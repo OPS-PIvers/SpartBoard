@@ -331,6 +331,7 @@ export const SoundboardConfigurationPanel: React.FC<
       <div className="flex flex-wrap gap-1.5 mt-2">
         <button
           type="button"
+          aria-pressed={allSelected}
           className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
             allSelected
               ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
@@ -356,6 +357,7 @@ export const SoundboardConfigurationPanel: React.FC<
                 `building-${soundId}-${building.id}-${key}`
               )}
               type="button"
+              aria-pressed={selected}
               className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
                 selected
                   ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
@@ -453,7 +455,7 @@ export const SoundboardConfigurationPanel: React.FC<
           </Button>
         </div>
         {sharedCustomSounds.length === 0 ? (
-          <div className="text-center py-8 text-sm text-slate-400 italic border-2 border-dashed border-slate-200 rounded-xl bg-white/50">
+          <div className="text-center py-8 text-sm text-slate-500 italic border-2 border-dashed border-slate-200 rounded-xl bg-white/50">
             No custom sounds added yet.
           </div>
         ) : (
@@ -473,10 +475,14 @@ export const SoundboardConfigurationPanel: React.FC<
                   <div className="flex-1 space-y-3">
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xxs font-bold text-slate-500 uppercase mb-1">
+                        <label
+                          htmlFor={`soundboard-label-${sound.id}`}
+                          className="block text-xxs font-bold text-slate-500 uppercase mb-1"
+                        >
                           Button Label
                         </label>
                         <TextField
+                          id={`soundboard-label-${sound.id}`}
                           anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'soundboard',
@@ -491,11 +497,15 @@ export const SoundboardConfigurationPanel: React.FC<
                         />
                       </div>
                       <div>
-                        <label className="block text-xxs font-bold text-slate-500 uppercase mb-1">
+                        <label
+                          htmlFor={`soundboard-color-${sound.id}`}
+                          className="block text-xxs font-bold text-slate-500 uppercase mb-1"
+                        >
                           Button Color
                         </label>
                         <div className="flex gap-2 items-center">
                           <input
+                            id={`soundboard-color-${sound.id}`}
                             type="color"
                             {...tourFieldAttr(
                               'admin.widget-config.field',
@@ -511,6 +521,7 @@ export const SoundboardConfigurationPanel: React.FC<
                             className="h-8 w-8 rounded-sm cursor-pointer border-0 p-0"
                           />
                           <TextField
+                            aria-label="Button Color"
                             anchor={tourFieldAttr(
                               'admin.widget-config.field',
                               'soundboard',
@@ -530,11 +541,15 @@ export const SoundboardConfigurationPanel: React.FC<
                     </div>
 
                     <div>
-                      <label className="block text-xxs font-bold text-slate-500 uppercase mb-1">
+                      <label
+                        htmlFor={`soundboard-url-${sound.id}`}
+                        className="block text-xxs font-bold text-slate-500 uppercase mb-1"
+                      >
                         Audio URL (mp3/wav)
                       </label>
                       <div className="flex gap-2">
                         <input
+                          id={`soundboard-url-${sound.id}`}
                           type="url"
                           {...tourFieldAttr(
                             'admin.widget-config.field',

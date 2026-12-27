@@ -1,3 +1,4 @@
+import { rememberCalendarName } from '@/utils/calendarNames';
 import { CalendarEvent } from '@/types';
 
 const CALENDAR_API_URL = 'https://www.googleapis.com/calendar/v3';
@@ -150,6 +151,7 @@ export class GoogleCalendarService {
         nextPageToken?: string;
       };
       calendarName ??= data.summary;
+      if (data.summary) rememberCalendarName(calendarId, data.summary);
       items.push(...(data.items ?? []));
       pageToken = data.nextPageToken;
       pages += 1;

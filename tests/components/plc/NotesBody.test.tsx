@@ -307,19 +307,6 @@ describe('NotesBody rich text editor', () => {
     });
     expect(updateNoteMock).not.toHaveBeenCalled();
   });
-
-  it('keeps the rich editor and writes through the CRDT', () => {
-    crdtContent = { title: 'Shared note', body: 'Hello', actionItems: [] };
-    render(<NotesBody plc={plc} />);
-    expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy();
-    const box = screen.getByRole('textbox', { name: 'Note' });
-    const p = box.querySelector('p');
-    if (!p) throw new Error('missing paragraph');
-    p.textContent = 'Hello team';
-    fireEvent.input(box);
-    expect(setBodyMock).toHaveBeenCalledWith('Hello team');
-    expect(updateNoteMock).not.toHaveBeenCalled();
-  });
 });
 
 describe('NotesBody meeting recording', () => {
@@ -477,5 +464,25 @@ describe('NotesBody with blocks from the Teams redesign', () => {
       })
     );
     openSpy.mockRestore();
+  });
+});
+
+describe('NotesBody note picked from outside the list', () => {
+  const titleValue = () =>
+    screen.getByPlaceholderText<HTMLInputElement>(/title/i).value;
+
+  it('opens the same note again when it is picked a second time', () => {
+    notes = [
+      noteAt('A body', 1000, 1, 'n1', 'Note A'),
+      noteAt('B body', 900, 1, 'n2', 'Note B'),
+    ];
+    crdtStatus = 'loading';
+    const { rerender } = render(
+      <NotesBody plc={plc} selectNoteId="n1" selectNoteRequest={0} />
+    );
+    fireEvent.click(screen.getByText('Note B'));
+    expect(titleValue()).toBe('Note B');
+    rerender(<NotesBody plc={plc} selectNoteId="n1" selectNoteRequest={1} />);
+    expect(titleValue()).toBe('Note A');
   });
 });

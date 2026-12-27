@@ -1,6 +1,5 @@
 import type { QuizBehaviorSettings } from '@/types';
 import {
-  resetLastAssignSettingsCache,
   useLastAssignSettings,
   type LastAssignSettings,
   type LastAssignSettingsSpec,
@@ -50,10 +49,6 @@ const QUIZ_SPEC: LastAssignSettingsSpec<QuizBehaviorSettings> = {
   parse: parseLastQuizAssignSettings,
   logTag: 'useLastQuizAssignSettings',
 };
-
-export function resetLastQuizAssignSettingsCache(): void {
-  resetLastAssignSettingsCache(LAST_QUIZ_ASSIGN_SETTINGS_FIELD);
-}
 
 export type LastQuizAssignSettings = LastAssignSettings<QuizBehaviorSettings>;
 

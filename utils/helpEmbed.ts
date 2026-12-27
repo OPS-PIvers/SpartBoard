@@ -1,4 +1,3 @@
-import { convertToEmbedUrl } from '@/utils/urlHelpers';
 import type { HelpEmbedType } from '@/types/helpCenter';
 
 export const HELP_IFRAME_SANDBOX =
@@ -49,5 +48,3 @@ export const helpIframeSandbox = (embedType: HelpEmbedType | null): string =>
   embedType === 'other' || embedType === 'pdf'
     ? 'allow-scripts allow-forms allow-popups'
     : HELP_IFRAME_SANDBOX;
-
-export const toHelpEmbedSrc = (url: string): string => convertToEmbedUrl(url);

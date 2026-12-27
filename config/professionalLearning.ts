@@ -24,18 +24,41 @@ export const RETURN_PART_PARAM = 'part';
 export const PL_CONTINUE_MESSAGE = 'spartboard:pl-continue';
 export const PL_FRAME_READY_MESSAGE = 'spartboard:pl-frame-ready';
 
+const FOLDED_MODULE_PREFIX = 'staff-';
+const FOLDED_PART_ID = 'activity';
+
+const isFoldedAssignment = (moduleId: string, partId: unknown): boolean =>
+  moduleId.startsWith(FOLDED_MODULE_PREFIX) && partId === FOLDED_PART_ID;
+
 export const learningReturnHref = (
   session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined
 ): string | null => {
   const moduleId = session?.plModuleId;
   if (typeof moduleId !== 'string' || !moduleId) return null;
   const partId = session?.plPartId;
+  if (isFoldedAssignment(moduleId, partId)) return null;
   const part =
     typeof partId === 'string' && partId
       ? `&${RETURN_PART_PARAM}=${encodeURIComponent(partId)}`
       : '';
   return `${learningItemUrl('', 'module', moduleId)}${part}`;
 };
+
+export const studentWorkHomeHref = (
+  session:
+    | { audience?: unknown; plModuleId?: unknown; plPartId?: unknown }
+    | null
+    | undefined
+): string =>
+  learningReturnHref(session) ??
+  (session?.audience === 'staff'
+    ? PROFESSIONAL_LEARNING_PATH
+    : '/my-assignments');
+
+export const tabWarningsOn = (
+  session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined,
+  setting: boolean | undefined
+): boolean => setting !== false && learningReturnHref(session) === null;
 
 export const eventCodeUrl = (
   origin: string,
@@ -172,6 +195,9 @@ export interface PositionCsvResult {
   skipped: { line: number; text: string }[];
 }
 
+const csvCell = (cell: string): string =>
+  cell.trim().replace(/^"|"$/g, '').replace(/""/g, '"');
+
 export function parsePositionsCsv(
   text: string,
   positions: readonly StaffPosition[]
@@ -181,11 +207,14 @@ export function parsePositionsCsv(
   text.split(/\r?\n/).forEach((line, i) => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    const [rawEmail = '', ...rest] = trimmed
-      .split(',')
-      .map((c) => c.trim().replace(/^"|"$/g, ''));
-    const email = staffEmailOf(rawEmail);
-    const position = positionByName(positions, rest.join(','));
+    const comma = trimmed.indexOf(',');
+    const email = staffEmailOf(
+      csvCell(comma < 0 ? trimmed : trimmed.slice(0, comma))
+    );
+    const position = positionByName(
+      positions,
+      csvCell(comma < 0 ? '' : trimmed.slice(comma + 1).replace(/[\s,]+$/, ''))
+    );
     if (!email || !position) {
       if (i === 0 && !email) return;
       skipped.push({ line: i + 1, text: trimmed });

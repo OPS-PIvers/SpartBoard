@@ -307,5 +307,3 @@ export const ProjectStudentPage: React.FC = () => {
     </StudentPageShell>
   );
 };
-
-export default ProjectStudentPage;

@@ -24,7 +24,6 @@ describe('FolderSidebar folder reordering', () => {
   it('hides Move up and Move down without a reorder handler', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}
@@ -39,7 +38,6 @@ describe('FolderSidebar folder reordering', () => {
     const onReorderSiblings = vi.fn().mockResolvedValue(undefined);
     render(
       <FolderSidebar
-        widget="quiz"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}
@@ -66,7 +64,6 @@ describe('FolderSidebar folder reordering', () => {
   it('offers no Move up on the first folder or Move down on the last', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}
@@ -85,7 +82,6 @@ describe('FolderSidebar folder reordering', () => {
     const onReorderSiblings = vi.fn().mockResolvedValue(undefined);
     render(
       <FolderSidebar
-        widget="quiz"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}
@@ -111,7 +107,6 @@ describe('FolderSidebar folder reordering', () => {
   it('makes no folder draggable without a reorder handler', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}

@@ -133,7 +133,7 @@ const Value: React.FC<{ value: unknown; depth: number }> = ({
                   {humanizeKey(k)}
                 </dt>
                 <dd
-                  className={`min-w-0 text-brand-gray-dark ${inline ? '' : 'col-span-2 border-l-2 border-brand-gray-lightest'}`}
+                  className={`min-w-0 text-brand-gray-dark ${inline ? '' : 'col-span-2'}`}
                   style={
                     inline ? undefined : { paddingLeft: 'min(8px, 2cqmin)' }
                   }

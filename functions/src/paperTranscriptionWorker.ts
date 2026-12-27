@@ -39,7 +39,6 @@ import {
 import {
   PAPER_HANDWRITING_AI_FEATURE,
   PAPER_HANDWRITTEN_FEATURE,
-  PAPER_PRIVATE_SUBCOLLECTION,
   PAPER_TRANSCRIPTION_JOBS,
   PAPER_WRITTEN_CROP_PREFIX,
   cleanBlanks,
@@ -50,7 +49,16 @@ import {
 } from './paperWrittenTypes';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import {
+  DRIVE_FILE_SCOPE,
+  refreshGoogleAccessTokenForUid,
+} from './googleOAuth';
+import {
+  rescoreClearedPaperResponse,
+  type PaperRescoreDeps,
+} from './paperRescore';
 import { runAsDistrictCaller, withDistrictCaller } from './districtScope';
+import { jobsCollection, privateRefFor } from './paperTranscriptionRefs';
 
 export const JOB_LEASE_MS = 6 * 60 * 1000;
 export const MAX_JOB_ATTEMPTS = 10;
@@ -60,9 +68,7 @@ const MAX_ERROR_CHARS = 300;
 export type JobOutcome =
   'missing' | 'not-claimed' | 'superseded' | 'over-quota' | 'failed' | 'done';
 
-export interface WorkerDeps {
-  db: Firestore;
-  now: () => number;
+export interface WorkerDeps extends PaperRescoreDeps {
   isAdmin: (uid: string) => Promise<boolean>;
   featureGranted: (uid: string) => Promise<boolean>;
   transcriptionGranted: (uid: string) => Promise<boolean>;
@@ -100,20 +106,12 @@ export const RETRYABLE_JOB_STATUSES: readonly PaperTranscriptionJobStatus[] = [
   'queued',
 ];
 
-function jobsCollection(db: Firestore, uid: string) {
-  return db.collection('users').doc(uid).collection(PAPER_TRANSCRIPTION_JOBS);
-}
-
 function responseRefFor(db: Firestore, job: PaperTranscriptionJob) {
   return db
     .collection('quiz_sessions')
     .doc(job.sessionId)
     .collection('responses')
     .doc(job.responseKey);
-}
-
-function privateRefFor(responseRef: DocumentReference, questionId: string) {
-  return responseRef.collection(PAPER_PRIVATE_SUBCOLLECTION).doc(questionId);
 }
 
 function answersOf(data: Record<string, unknown> | undefined): StoredAnswer[] {
@@ -457,6 +455,26 @@ async function archiveBoxes(
 }
 
 export async function runPaperTranscriptionJob(
+  uid: string,
+  jobId: string,
+  deps: WorkerDeps
+): Promise<JobOutcome> {
+  const outcome = await transcribeJob(uid, jobId, deps);
+  if (outcome === 'missing' || outcome === 'not-claimed') return outcome;
+  const job = parseJob(
+    (await jobsCollection(deps.db, uid).doc(jobId).get()).data()
+  );
+  if (!job) return outcome;
+  const session = await deps.db
+    .collection('quiz_sessions')
+    .doc(job.sessionId)
+    .get();
+  if (session.data()?.teacherUid === uid)
+    await rescoreClearedPaperResponse(deps, job.sessionId, job.responseKey);
+  return outcome;
+}
+
+async function transcribeJob(
   uid: string,
   jobId: string,
   deps: WorkerDeps
@@ -948,6 +966,17 @@ export function buildDefaultWorkerDeps(): WorkerDeps {
   return {
     db: admin.firestore(),
     now: () => Date.now(),
+    getAccessToken: async (uid) =>
+      (
+        await refreshGoogleAccessTokenForUid(uid, {
+          scope: DRIVE_FILE_SCOPE,
+        })
+      ).accessToken,
+    downloadDriveFile: async (accessToken, fileId) =>
+      (await import('./getQuizArtifactPlaybackUrl')).downloadDriveFileById(
+        accessToken,
+        fileId
+      ),
     isAdmin: isVerifiedAdmin,
     featureGranted: (uid) => grantedFor(PAPER_HANDWRITTEN_FEATURE, uid),
     transcriptionGranted: (uid) =>

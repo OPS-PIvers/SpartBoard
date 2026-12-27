@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { GoogleCalendarService } from './googleCalendarService';
 

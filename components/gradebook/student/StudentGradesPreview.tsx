@@ -1,22 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { Btn } from '@/components/admin/Organization/components/primitives';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { tourAttr } from '@/config/tourAnchors';
-import {
-  NewBadge,
-  StudentGradesList,
-} from '@/components/student/grades/StudentGradesList';
-import {
-  GradebookViewTabs,
-  type GradebookView,
-} from '@/components/student/grades/GradebookViewTabs';
-import { StudentTargetsView } from '@/components/student/grades/StudentTargetsView';
+import { LandingGradebook } from '@/components/student/landing/LandingGradebook';
+import type { StudentGradesState } from '@/hooks/useStudentGrades';
+import { EMPTY_LANDING, previewedWork } from '@/utils/studentLanding';
 import {
   buildStudentGradesPreview,
+  seenMarksFor,
   studentGradeRows,
   type PreviewInputs,
-  type StudentGradeRow,
 } from '@/utils/gradebook/studentGrades';
 
 export const PreviewAsStudentButton: React.FC<{ onClick: () => void }> = ({
@@ -52,13 +45,23 @@ export const StudentGradesPreview: React.FC<StudentGradesPreviewProps> = ({
   inputs,
   onExit,
 }) => {
-  const [view, setView] = useState<GradebookView>('scores');
-  const data = useMemo(() => buildStudentGradesPreview(inputs), [inputs]);
-  const rows = useMemo(() => studentGradeRows(data), [data]);
-  const isNew = (row: StudentGradeRow) =>
-    row.status !== 'hidden' &&
-    inputs.now - row.updatedAt < PREVIEW_NEW_WINDOW_MS;
-  const anyNew = rows.some(isNew);
+  const { user } = useAuth();
+  const grades = useMemo(
+    (): StudentGradesState & { status: 'ready' } => ({
+      status: 'ready',
+      data: buildStudentGradesPreview(inputs),
+    }),
+    [inputs]
+  );
+  const previewed = useMemo(
+    () => previewedWork(inputs.rows, inputs.now),
+    [inputs]
+  );
+  const seen = seenMarksFor(
+    studentGradeRows(grades.data).filter(
+      (row) => inputs.now - row.updatedAt >= PREVIEW_NEW_WINDOW_MS
+    )
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,7 +69,7 @@ export const StudentGradesPreview: React.FC<StudentGradesPreviewProps> = ({
         <b>
           Previewing as {firstName} {lastName}
         </b>
-        <span>This is exactly what the student sees.</span>
+        <span>This is the Gradebook tab the student sees.</span>
         <span className="flex-1" />
         <Btn
           size="sm"
@@ -76,49 +79,32 @@ export const StudentGradesPreview: React.FC<StudentGradesPreviewProps> = ({
           Back to gradebook
         </Btn>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[220px_1fr]">
-        <nav
-          aria-label="My classes"
-          className="flex flex-col gap-0.5 self-start text-sm"
-        >
-          <div className="px-3 py-2 text-xs text-slate-500">My classes</div>
-          <div className="rounded-lg bg-brand-blue-primary px-3 py-2 font-semibold text-white">
-            {className}
-          </div>
-        </nav>
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold text-slate-900">{className}</h2>
-            <span className="flex-1" />
-            <SegmentedControl
-              ariaLabel="Class view"
-              value="grades"
-              onChange={() => undefined}
-              options={[
-                { value: 'assignments', label: 'Assignments' },
-                {
-                  value: 'grades',
-                  label: 'Gradebook',
-                  badge: anyNew ? <NewBadge /> : undefined,
-                },
-              ]}
-            />
-          </div>
-          {data.standards !== null && (
-            <div className="mt-3">
-              <GradebookViewTabs value={view} onChange={setView} />
-            </div>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          {className}
+        </h2>
+        <LandingGradebook
+          grades={grades}
+          partition={EMPTY_LANDING}
+          previewed={previewed}
+          checks={{}}
+          nowMs={inputs.now}
+          studentUid={null}
+          classId=""
+          teachers={user?.displayName ?? ''}
+          initialSeen={seen}
+          onLockedClick={() => undefined}
+        />
+        <div className="flex flex-col gap-1 text-xs text-slate-600">
+          {grades.data.standards === null && (
+            <p>
+              Standards mastery is off for this class. Turn it on in Settings.
+            </p>
           )}
-          {data.standards !== null && view === 'targets' ? (
-            <StudentTargetsView data={data} />
-          ) : (
-            <StudentGradesList
-              data={data}
-              rows={rows}
-              isNew={isNew}
-              teacherPreview
-            />
-          )}
+          <p>
+            Unpublished scores, private comments and hidden flags never reach
+            the student.
+          </p>
         </div>
       </div>
     </div>

@@ -413,6 +413,7 @@ export const MobileRemoteView: React.FC = () => {
             <button /* no-tour-anchor: phone remote page, never on the board */
               key={i}
               onClick={() => scrollToIndex(i)}
+              aria-pressed={i === currentIndex}
               className={`rounded-full transition-all ${
                 i === currentIndex
                   ? 'bg-blue-400 w-5 h-2'

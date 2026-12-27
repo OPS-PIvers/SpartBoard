@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  beforeAll,
+} from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { QuizBehaviorSettings, QuizData } from '@/types';
@@ -41,6 +49,9 @@ vi.mock('@/context/useDialog', () => ({
 }));
 
 import { QuizStudentView } from '@/components/quiz/QuizStudentView';
+import { preloadStudentParts } from '@/components/quiz/onDemandStudentParts';
+
+beforeAll(() => preloadStudentParts());
 
 const QUIZ: QuizData = {
   id: 'quiz-1',

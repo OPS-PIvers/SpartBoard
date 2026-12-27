@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAuth } from '@/context/useAuth';
-import { GoogleDriveService } from '@/utils/googleDriveService';
+import {
+  GoogleDriveService,
+  type DownloadedDriveFile,
+} from '@/utils/googleDriveService';
 import {
   driveImageUrl,
   driveViewUrl,
   uploadDriveAsset,
 } from '@/utils/driveAssetUpload';
+import { MAX_BACKGROUND_IMAGE_DIMENSION } from '@/utils/imageCompression';
+import { useImageCompression } from './useImageCompression';
 import { isDriveAuthError, onDriveTokenChange } from '@/utils/driveAuthErrors';
 import { APP_NAME } from '@/config/constants';
 import { DRIVE_APP_FOLDER, IS_DEV_PROJECT } from '@/config/devProject';
@@ -17,10 +22,9 @@ const LEGACY_FOLDER_NAME = 'SPART Board';
 const MIGRATION_COMPLETED_FLAG = 'true';
 const migrationKey = (uid: string) => `spart_drive_folder_migrated_v2_${uid}`;
 
-export { setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
-
 export const useGoogleDrive = () => {
   const { googleAccessToken, refreshGoogleToken, user } = useAuth();
+  const compressImage = useImageCompression();
 
   const driveService = useMemo(() => {
     if (!googleAccessToken) return null;
@@ -60,15 +64,18 @@ export const useGoogleDrive = () => {
         throw new Error('Google Drive is not connected. Please sign in again.');
       }
 
+      const image = await compressImage(file, {
+        maxDimension: MAX_BACKGROUND_IMAGE_DIMENSION,
+      });
       const driveFile = await uploadDriveAsset(driveService, {
-        blob: file,
-        name: file.name,
+        blob: image,
+        name: image.name,
         folder: BACKGROUNDS_FOLDER,
         audience: 'anyone',
       });
       return driveImageUrl(driveFile.id);
     },
-    [driveService]
+    [driveService, compressImage]
   );
 
   const getUserBackgroundsFromDrive = useCallback(async (): Promise<
@@ -130,9 +137,7 @@ export const useGoogleDrive = () => {
   );
 
   const getDriveFileAsBlob = useCallback(
-    async (
-      fileId: string
-    ): Promise<{ blob: Blob; mimeType: string; name: string } | null> => {
+    async (fileId: string): Promise<DownloadedDriveFile | null> => {
       if (!driveService) return null;
       try {
         return await driveService.downloadFileAsBlob(fileId);
@@ -148,7 +153,7 @@ export const useGoogleDrive = () => {
     async (
       fileId: string,
       googleDocAs: 'docx' | 'pdf' = 'docx'
-    ): Promise<{ blob: Blob; mimeType: string; name: string } | null> => {
+    ): Promise<DownloadedDriveFile | null> => {
       if (!driveService) return null;
       try {
         return await driveService.downloadDocumentAsBlob(fileId, googleDocAs);

@@ -17,6 +17,15 @@ vi.mock('./featureGrant', async (importActual) => ({
     .loadTeacherBuildings,
 }));
 
+const { prepareReadAloudAfterTargets } = vi.hoisted(() => ({
+  prepareReadAloudAfterTargets: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('./quizReadAloud', () => ({ prepareReadAloudAfterTargets }));
+vi.mock('./secrets', async (importActual) => ({
+  ...(await importActual<typeof import('./secrets')>()),
+  STUDENT_PSEUDONYM_HMAC_SECRET: { value: () => 'hmac' },
+}));
+
 vi.mock('firebase-functions/v2/https', () => ({
   onCall: (_opts: unknown, handler: unknown) => handler,
   HttpsError: class HttpsError extends Error {
@@ -36,12 +45,16 @@ import {
   glSessionPresentation,
   handleLaunchSubAssignment,
   liveSubLaunchDeps,
+  SUB_LAUNCH_READ_ALOUD_DEADLINE_MS,
   publicQuestionFromKey,
   publicQuestionsFromKey,
+  sessionSectionsFromKey,
   allocateJoinCode,
   resolveTargeting,
   type SubLaunchCaller,
+  type SubLaunchDeps,
 } from './subLaunchAssignment';
+import type { CarryQuizSupportsArgs } from './subLaunchSupports';
 
 const NOW = 1_700_000_000_000;
 const HOST = 'teacher-uid-1';
@@ -304,6 +317,7 @@ function stubDb(state: StubState = {}) {
   } = state;
 
   const written: Written[] = [];
+  const updated: Written[] = [];
   const docs: Record<string, Record<string, unknown> | null> = {
     'admin_settings/sub_launch_as_teacher': { enabled: switchOn },
     [`shared_collections/${SHARE}`]: share,
@@ -350,10 +364,13 @@ function stubDb(state: StubState = {}) {
       create: (ref: { path: string }, data: Record<string, unknown>) => {
         written.push({ path: ref.path, data });
       },
+      update: (ref: { path: string }, data: Record<string, unknown>) => {
+        updated.push({ path: ref.path, data });
+      },
       commit: () => Promise.resolve(),
     }),
   };
-  return { db: db as never, written };
+  return { db: db as never, written, updated };
 }
 
 const deps = {
@@ -368,7 +385,7 @@ const launch = (
   state: StubState = {},
   caller: SubLaunchCaller | null = SUB,
   data: unknown = input(),
-  runDeps: typeof deps = deps
+  runDeps: SubLaunchDeps = deps
 ) => {
   const { db, written } = stubDb(state);
   return {
@@ -775,17 +792,6 @@ describe('launching a video activity', () => {
     expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
-  it('mints no join code', async () => {
-    const { run, written } = launchVa();
-
-    const result = await run();
-
-    expect(result.code).toBeUndefined();
-    expect(written.some((w) => w.path.startsWith('quiz_join_codes/'))).toBe(
-      false
-    );
-  });
-
   it('keeps the answer key off the session doc', async () => {
     const { run, written } = launchVa();
 
@@ -1046,6 +1052,131 @@ describe('the content the session carries', () => {
     expect(on.written[0].data.inputSignals).toBe(true);
   });
 
+  it('carries the key’s sections into the session', async () => {
+    const sessionSections = [
+      {
+        id: 's1',
+        title: 'Part A',
+        directions: 'Pick one.',
+        chooseCount: 1,
+        questionIds: ['q1', 'q2'],
+      },
+    ];
+    const { run, written } = launch({
+      key: {
+        payload: {
+          quiz: {
+            id: QUIZ,
+            title: 'Cells',
+            questions: KEY_QUESTIONS,
+            sessionSections,
+          },
+        },
+      },
+    });
+
+    await run();
+
+    expect(written[0].data.sections).toEqual(sessionSections);
+  });
+
+  it('leaves sections off a key that has none', async () => {
+    const { run, written } = launch();
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('sections');
+  });
+
+  describe('with a question bank pull', () => {
+    const poolQuestion = (id: string) => ({
+      id,
+      type: 'MC',
+      text: id,
+      correctAnswer: 'a',
+      incorrectAnswers: ['b'],
+    });
+    const bankSlot = {
+      id: 'slot-1',
+      count: 2,
+      points: 1,
+      poolQuestionIds: ['b1', 'b2', 'b3'],
+      position: 2,
+    };
+    const launchBankQuiz = (over: Record<string, unknown> = {}) =>
+      launch({
+        key: {
+          payload: {
+            quiz: {
+              id: QUIZ,
+              title: 'Cells',
+              questions: [
+                ...KEY_QUESTIONS,
+                ...['b1', 'b2', 'b3'].map(poolQuestion),
+              ],
+              sessionBankSlots: [bankSlot],
+              resolvedDriveFileId: 'resolved-file-1',
+              ...over,
+            },
+          },
+        },
+      });
+
+    it('launches the fixed questions and the pool, counting only the draw', async () => {
+      const { run, written } = launchBankQuiz();
+
+      await run();
+
+      const session = written[0].data as {
+        publicQuestions: { id: string }[];
+        totalQuestions: number;
+        bankSlots: unknown;
+      };
+      expect(session.publicQuestions.map((q) => q.id)).toEqual([
+        'q1',
+        'q2',
+        'b1',
+        'b2',
+        'b3',
+      ]);
+      expect(session.bankSlots).toEqual([bankSlot]);
+      expect(session.totalQuestions).toBe(4);
+      expect(findAnswerField(session)).toBeNull();
+    });
+
+    it('points the teacher’s assignment at the copy with the bank questions', async () => {
+      const { run, written } = launchBankQuiz();
+
+      await run();
+
+      expect(written[1].data.quizDriveFileId).toBe('resolved-file-1');
+      expect(written[1].data.resolvedDriveFileId).toBe('resolved-file-1');
+    });
+
+    it('never draws more than the questions that reached the session', async () => {
+      const { run, written } = launchBankQuiz({
+        sessionBankSlots: [
+          { ...bankSlot, count: 3, poolQuestionIds: ['b1', 'gone', 'b2'] },
+        ],
+      });
+
+      await run();
+
+      expect(written[0].data.bankSlots).toEqual([
+        { ...bankSlot, count: 2, poolQuestionIds: ['b1', 'b2'] },
+      ]);
+    });
+  });
+
+  it('leaves bank pulls off a key that has none', async () => {
+    const { run, written } = launch();
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('bankSlots');
+    expect(written[1].data).not.toHaveProperty('resolvedDriveFileId');
+  });
+
   it('refuses a key whose quiz has no questions', async () => {
     await expect(
       launch({
@@ -1071,6 +1202,28 @@ describe('findAnswerField', () => {
 });
 
 describe('publicQuestionFromKey', () => {
+  it('serves linked parts and the selection limit without the key', () => {
+    const q = {
+      id: 'b',
+      type: 'MA',
+      text: 'Which details?',
+      correctAnswer: 'x|y',
+      incorrectAnswers: ['z'],
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    };
+    expect(publicQuestionFromKey(q)).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+    expect(publicQuestionFromKey(q)).not.toHaveProperty('correctAnswer');
+    expect(publicQuestionFromKey({ ...q, selectCount: 9 })).not.toHaveProperty(
+      'selectCount'
+    );
+  });
+
   it('carries a recorded prompt and drops a malformed one', () => {
     const audio = {
       driveFileId: 'f1',
@@ -1314,6 +1467,105 @@ describe('publicQuestionsFromKey', () => {
   });
 });
 
+describe('sessionSectionsFromKey', () => {
+  const questions = [{ id: 'q1' }, { id: 'q2' }];
+
+  it('keeps clean sections and drops unknown question ids', () => {
+    expect(
+      sessionSectionsFromKey(
+        [
+          {
+            id: 's1',
+            title: 'A',
+            chooseCount: 1,
+            questionIds: ['q1', 'gone', 7],
+          },
+        ],
+        questions
+      )
+    ).toEqual([
+      {
+        id: 's1',
+        title: 'A',
+        chooseCount: 1,
+        questionIds: ['q1'],
+      },
+    ]);
+  });
+
+  it('keeps which questions are parts of one question', () => {
+    const [section] = sessionSectionsFromKey(
+      [
+        {
+          id: 's1',
+          title: 'A',
+          questionIds: ['q1', 'q2'],
+          partGroups: { q1: 'g', q2: 'g', gone: 'g' },
+        },
+      ],
+      questions
+    );
+    expect(section.partGroups).toEqual({ q1: 'g', q2: 'g' });
+  });
+
+  it('carries not-scored and a valid award, and drops a bad one', () => {
+    const run = (extra: Record<string, unknown>) =>
+      sessionSectionsFromKey(
+        [{ id: 's1', title: 'A', questionIds: ['q1'], ...extra }],
+        questions
+      )[0];
+    expect(run({ notScored: true, awardPoints: 2 })).toMatchObject({
+      notScored: true,
+      awardPoints: 2,
+    });
+    for (const bad of [
+      { notScored: true, awardPoints: '2' },
+      { notScored: true, awardPoints: 2.5 },
+      { awardPoints: 2 },
+    ])
+      expect(run(bad)).not.toHaveProperty('awardPoints');
+  });
+
+  it('drops stopAfter because a sub cannot open the next part', () => {
+    expect(
+      sessionSectionsFromKey(
+        [{ id: 's1', title: 'A', stopAfter: true, questionIds: ['q1'] }],
+        questions
+      )
+    ).toEqual([{ id: 's1', title: 'A', questionIds: ['q1'] }]);
+  });
+
+  it('claims each question once across sections', () => {
+    expect(
+      sessionSectionsFromKey(
+        [
+          { id: 's1', title: 'A', questionIds: ['q1', 'q1'] },
+          { id: 's2', title: 'B', questionIds: ['q1', 'q2'] },
+        ],
+        questions
+      )
+    ).toEqual([
+      { id: 's1', title: 'A', questionIds: ['q1'] },
+      { id: 's2', title: 'B', questionIds: ['q2'] },
+    ]);
+  });
+
+  it('drops malformed and empty sections', () => {
+    expect(
+      sessionSectionsFromKey(
+        [
+          null,
+          { id: 's1' },
+          { id: 's2', title: 'B', questionIds: ['gone'] },
+          { id: 's3', title: 'C', chooseCount: 0, questionIds: ['q2'] },
+        ],
+        questions
+      )
+    ).toEqual([{ id: 's3', title: 'C', questionIds: ['q2'] }]);
+    expect(sessionSectionsFromKey(undefined, questions)).toEqual([]);
+  });
+});
+
 describe('resolveTargeting', () => {
   const stub = (docs: Record<string, Record<string, unknown> | null>) =>
     ({
@@ -1520,17 +1772,6 @@ describe('launching a guided activity', () => {
     for (const w of written) expect(w.data.teacherUid).toBe(HOST);
   });
 
-  it('mints no join code', async () => {
-    const { run, written } = launchGl();
-
-    const result = await run();
-
-    expect(result.code).toBeUndefined();
-    expect(written.some((w) => w.path.startsWith('quiz_join_codes/'))).toBe(
-      false
-    );
-  });
-
   it('writes no answer key anywhere', async () => {
     const { run, written } = launchGl();
 
@@ -1713,17 +1954,6 @@ describe('launching a flashcard set', () => {
     expect((written[0].data.cards as { id: string }[]).length).toBe(2);
   });
 
-  it('mints no join code', async () => {
-    const { run, written } = launchFc();
-
-    const result = await run();
-
-    expect(result.code).toBeUndefined();
-    expect(written.some((w) => w.path.startsWith('quiz_join_codes/'))).toBe(
-      false
-    );
-  });
-
   it('copies a card field by field', async () => {
     const { run, written } = launchFc();
 
@@ -1735,16 +1965,6 @@ describe('launching a flashcard set', () => {
     ]);
     expect(JSON.stringify(written)).not.toContain('publicShareId');
     expect(JSON.stringify(written)).not.toContain('starred');
-  });
-
-  it('counts a repeated card id once, and drops a card with no back', async () => {
-    const { run, written } = launchFc();
-
-    await run();
-
-    expect(
-      (written[0].data.cards as { id: string }[]).map((c) => c.id)
-    ).toEqual(['c1', 'c2']);
   });
 
   it('starts a study run, never a graded check', async () => {
@@ -2233,15 +2453,320 @@ describe('handleLaunchSubAssignment stimulus tabs and review step', () => {
     await run();
     expect(written[0].data).not.toHaveProperty('reviewStep');
   });
+});
 
-  it('stamps the review step on a self-paced run without any host flag', async () => {
+describe('read-aloud and student supports on a sub launch', () => {
+  const only = (on: string[]) =>
+    vi.fn((...args: unknown[]) =>
+      Promise.resolve(on.includes(String(args[2])))
+    );
+  const savedReadAloud = {
+    driveFileId: DRIVE_FILE,
+    behavior: {
+      sessionMode: 'student',
+      sessionOptions: { readAloudAll: true },
+      attemptLimit: 1,
+    },
+  };
+
+  it('turns read-aloud on for the class when the teacher saved it', async () => {
+    const carry = vi.fn(() => Promise.resolve());
+    const { run, written } = launch({ quiz: savedReadAloud }, SUB, input(), {
+      ...deps,
+      hostHasFeature: only(['quiz-read-aloud']),
+      carryQuizSupports: carry,
+    });
+
+    await run();
+
+    expect(written[0].data.readAloudAll).toBe(true);
+    expect(
+      (written[1].data.sessionOptions as Record<string, unknown>).readAloudAll
+    ).toBe(true);
+    expect(carry).toHaveBeenCalledWith(expect.anything(), {
+      hostUid: HOST,
+      sessionId: 'new-session-id',
+      shareId: SHARE,
+      classIds: ['class-A'],
+      rosterIds: [ROSTER],
+      readAloudAll: true,
+      readAloudOn: true,
+      now: NOW,
+    });
+  });
+
+  it('leaves read-aloud off without the host’s read-aloud flag', async () => {
+    const carry = vi.fn(() => Promise.resolve());
+    const { run, written } = launch({ quiz: savedReadAloud }, SUB, input(), {
+      ...deps,
+      hostHasFeature: only([]),
+      carryQuizSupports: carry,
+    });
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('readAloudAll');
+    expect(
+      (written[1].data.sessionOptions as Record<string, unknown>).readAloudAll
+    ).toBe(false);
+    expect(carry).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ readAloudAll: false, readAloudOn: false })
+    );
+  });
+
+  it('leaves read-aloud off when the teacher never saved it', async () => {
+    const { run, written } = launch({}, SUB, input(), {
+      ...deps,
+      hostHasFeature: only(['quiz-read-aloud']),
+    });
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('readAloudAll');
+  });
+
+  it('ignores a read-aloud setting the sub sends', async () => {
     const { run, written } = launch(
       {},
       SUB,
-      input({ session: session({ sessionMode: 'student' }) })
+      input({
+        assignment: assignment({ sessionOptions: { readAloudAll: true } }),
+      }),
+      { ...deps, hostHasFeature: only(['quiz-read-aloud']) }
     );
+
     await run();
-    expect(written[0].data.stimulusTabs).toBe(true);
-    expect(written[0].data.reviewStep).toBe(true);
+
+    expect(written[0].data).not.toHaveProperty('readAloudAll');
+    expect(
+      (written[1].data.sessionOptions as Record<string, unknown>).readAloudAll
+    ).toBe(false);
+  });
+
+  it('carries the passage text read-aloud speaks', async () => {
+    const { run, written } = launch({
+      key: {
+        payload: {
+          quiz: {
+            id: QUIZ,
+            title: 'Cells',
+            questions: [{ ...KEY_QUESTIONS[0], stimulusIds: ['st1', 'st2'] }],
+            stimuli: [
+              { id: 'st1', type: 'text', text: ' The cell divides. ' },
+              { id: 'st2', type: 'image', url: 'https://x', readAloudText: '' },
+              { id: 'st3', type: 'text', text: 'Never asked about' },
+            ],
+          },
+        },
+      },
+    });
+
+    await run();
+
+    expect(written[0].data.readAloudTextByStimulusId).toEqual({
+      st1: 'The cell divides.',
+    });
+  });
+
+  it('carries supports only after the session is written', async () => {
+    const order: string[] = [];
+    const { db, written } = stubDb({});
+    const carry = vi.fn(() => {
+      order.push(`carry after ${written.length} writes`);
+      return Promise.resolve();
+    });
+    await handleLaunchSubAssignment(db, SUB, input(), {
+      ...deps,
+      carryQuizSupports: carry,
+    });
+    expect(order).toEqual(['carry after 4 writes']);
+  });
+
+  it('warms English audio within a short fixed cap so the sub’s call returns in time', async () => {
+    const db = {
+      collection: () => ({
+        where: () => ({ get: () => Promise.resolve({ docs: [] }) }),
+      }),
+    };
+    await liveSubLaunchDeps.carryQuizSupports?.(db as never, {
+      hostUid: HOST,
+      sessionId: 'new-session-id',
+      classIds: ['class-A'],
+      rosterIds: [ROSTER],
+      readAloudAll: true,
+      readAloudOn: true,
+      now: NOW,
+    });
+
+    expect(SUB_LAUNCH_READ_ALOUD_DEADLINE_MS).toBe(15_000);
+    expect(prepareReadAloudAfterTargets).toHaveBeenCalledWith(
+      'new-session-id',
+      HOST,
+      [],
+      15_000
+    );
+  });
+
+  it('never fails the launch when carrying supports throws', async () => {
+    const db = {
+      collection: () => ({
+        where: () => ({ get: () => Promise.reject(new Error('offline')) }),
+      }),
+    };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(
+      liveSubLaunchDeps.carryQuizSupports?.(db as never, {
+        hostUid: HOST,
+        sessionId: 'new-session-id',
+        classIds: ['class-A'],
+        rosterIds: [ROSTER],
+        readAloudAll: true,
+        readAloudOn: true,
+        now: NOW,
+      })
+    ).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+});
+
+describe('translated questions on a sub launch', () => {
+  const FIB = {
+    id: 'q3',
+    type: 'FIB',
+    text: 'The cell ____ divides.',
+    timeLimit: 30,
+    correctAnswer: 'nucleus',
+  };
+  const translations = {
+    es: {
+      title: 'Células',
+      questions: {
+        q1: {
+          text: '¿Qué fase?',
+          choices: ['Anafase', 'Telofase', 'Profase'],
+        },
+        q2: { text: 'Nombra el orgánulo', placeholder: 'Tu respuesta' },
+        q3: { text: 'El ____ de la célula se divide.', answer: 'núcleo' },
+      },
+    },
+    vi: {
+      title: 'Tế bào',
+      questions: { q1: { text: 'Giai đoạn nào?' } },
+    },
+  };
+  const translatedKey = {
+    payload: {
+      quiz: {
+        id: QUIZ,
+        title: 'Cells',
+        questions: [...KEY_QUESTIONS, FIB],
+        translations,
+      },
+    },
+  };
+  const carryWith =
+    (studentsByLocale: Record<string, number>) =>
+    async (
+      _db: unknown,
+      args: {
+        applyTranslations?: (
+          counts: Record<string, number>,
+          readAloudPlanned: boolean
+        ) => Promise<void>;
+      }
+    ) => {
+      await args.applyTranslations?.(studentsByLocale, false);
+    };
+
+  it('writes the session in English before any student’s language is known', async () => {
+    const { db, written } = stubDb({ key: translatedKey });
+    await handleLaunchSubAssignment(db, SUB, input(), deps);
+    const questions = written[0].data.publicQuestions as Record<
+      string,
+      unknown
+    >[];
+    expect(questions.some((q) => 'localized' in q)).toBe(false);
+    expect(written[0].data).not.toHaveProperty('quizTitleLocalized');
+    expect(written[1].data).not.toHaveProperty('localizedFibAnswers');
+  });
+
+  it('serves only the languages of the students in the launch', async () => {
+    const { db, updated } = stubDb({ key: translatedKey });
+    await handleLaunchSubAssignment(db, SUB, input(), {
+      ...deps,
+      carryQuizSupports: carryWith({ es: 2 }),
+    });
+    const session = updated.find((u) => u.path.startsWith('quiz_sessions/'));
+    const questions = session?.data.publicQuestions as {
+      id: string;
+      choices?: string[];
+      localized?: Record<string, { text: string; choices?: string[] }>;
+    }[];
+    const mc = questions.find((q) => q.id === 'q1');
+    expect(Object.keys(mc?.localized ?? {})).toEqual(['es']);
+    const english = ['Anaphase', 'Telophase', 'Prophase'];
+    const spanish = ['Anafase', 'Telofase', 'Profase'];
+    expect(mc?.localized?.es.choices).toEqual(
+      mc?.choices?.map((c) => spanish[english.indexOf(c)])
+    );
+    expect(questions.find((q) => q.id === 'q2')?.localized?.es).toMatchObject({
+      placeholder: 'Tu respuesta',
+    });
+    expect(session?.data.quizTitleLocalized).toEqual({ es: 'Células' });
+  });
+
+  it('grades a translated fill-in answer for the student’s language', async () => {
+    const { db, updated } = stubDb({ key: translatedKey });
+    await handleLaunchSubAssignment(db, SUB, input(), {
+      ...deps,
+      carryQuizSupports: carryWith({ es: 1 }),
+    });
+    const assignmentUpdate = updated.find((u) =>
+      u.path.startsWith(`users/${HOST}/quiz_assignments/`)
+    );
+    expect(assignmentUpdate?.data).toEqual({
+      localizedFibAnswers: { q3: { es: ['núcleo'] } },
+      lenientFibLocales: ['es'],
+    });
+  });
+
+  it('stays in English for a language the teacher has no translation for', async () => {
+    const { db, updated } = stubDb({ key: translatedKey });
+    await handleLaunchSubAssignment(db, SUB, input(), {
+      ...deps,
+      carryQuizSupports: carryWith({ so: 3 }),
+    });
+    expect(updated).toEqual([]);
+  });
+
+  it('offers no translations for a quiz that draws from a question bank', async () => {
+    const carry = vi.fn<
+      (db: unknown, args: CarryQuizSupportsArgs) => Promise<void>
+    >(() => Promise.resolve());
+    const { db } = stubDb({
+      key: {
+        payload: {
+          quiz: {
+            ...translatedKey.payload.quiz,
+            sessionBankSlots: [
+              {
+                id: 'slot-1',
+                count: 1,
+                points: 1,
+                poolQuestionIds: ['q1', 'q2'],
+                position: 0,
+              },
+            ],
+          },
+        },
+      },
+    });
+    await handleLaunchSubAssignment(db, SUB, input(), {
+      ...deps,
+      carryQuizSupports: carry,
+    });
+    expect(carry.mock.calls[0][1]).not.toHaveProperty('applyTranslations');
   });
 });

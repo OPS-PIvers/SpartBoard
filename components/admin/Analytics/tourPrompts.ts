@@ -1,4 +1,6 @@
-export type TourPromptSource = 'first-use' | 'widget-update';
+import type { TourPromptSource } from '@/utils/tourPromptCounts';
+
+export type { TourPromptSource };
 
 export interface TourPromptTotals {
   shown: number;

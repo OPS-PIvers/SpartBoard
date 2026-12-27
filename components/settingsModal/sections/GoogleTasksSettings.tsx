@@ -24,6 +24,7 @@ export const GoogleTasksSettings: React.FC = () => {
   const { user } = useAuth();
   const uid = user?.uid;
   const [status, setStatus] = React.useState<SyncStatus | null>(null);
+  const [statusFailed, setStatusFailed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -32,13 +33,13 @@ export const GoogleTasksSettings: React.FC = () => {
     let cancelled = false;
     httpsCallable<void, SyncStatus>(functions, 'getGoogleTasksSyncStatusV1')()
       .then((res) => {
-        if (!cancelled) setStatus(res.data);
+        if (cancelled) return;
+        setStatusFailed(false);
+        setStatus(res.data);
       })
       .catch((err: unknown) => {
         logError('GoogleTasksSettings.status', err, { uid });
-        if (!cancelled) {
-          setStatus({ enabled: false, disconnectReason: null, syncedCount: 0 });
-        }
+        if (!cancelled) setStatusFailed(true);
       });
     return () => {
       cancelled = true;
@@ -106,7 +107,7 @@ export const GoogleTasksSettings: React.FC = () => {
               defaultValue: 'Send my team action items to Google Tasks',
             })}
           </span>
-          {busy || status === null ? (
+          {statusFailed ? null : busy || status === null ? (
             <Spinner size="sm" tone="muted" />
           ) : (
             <Toggle
@@ -123,6 +124,14 @@ export const GoogleTasksSettings: React.FC = () => {
             />
           )}
         </div>
+        {statusFailed && (
+          <p className="mt-1.5 text-xs text-brand-red-primary" role="alert">
+            {t('settings.connectedApps.googleTasks.statusFailed', {
+              defaultValue:
+                "Couldn't check Google Tasks sync. Refresh to try again.",
+            })}
+          </p>
+        )}
         {status?.enabled && (
           <p className="mt-1.5 text-xs text-slate-500">
             {t('settings.connectedApps.googleTasks.connected', {

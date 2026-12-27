@@ -31,10 +31,6 @@ describe('pronunciation groups', () => {
     }
   );
 
-  it('keeps tokens the vocabulary lacks out of the tables', () => {
-    for (const t of ['ʏ', 'ər', 'ɪə', 'g']) expect(tokens.has(t)).toBe(false);
-  });
-
   it.each(SPEAK_LANGUAGES)(
     '%s: no pair is listed twice or is also tolerated',
     (language) => {

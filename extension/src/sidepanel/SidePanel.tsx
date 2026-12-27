@@ -354,6 +354,7 @@ export const SidePanel: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const picking = useRef<RecorderPick | null>(null);
+  const openJob = useRef<{ dest: string; jobId: string } | null>(null);
 
   const refresh = useCallback(() => {
     void send<RecorderStatus>({ type: 'rec/status' }).then((s) => {
@@ -526,6 +527,7 @@ export const SidePanel: React.FC = () => {
   };
 
   const closeSend = () => {
+    openJob.current = null;
     setSending(null);
     void send({ type: 'rec/intakeIdle' });
   };
@@ -537,7 +539,8 @@ export const SidePanel: React.FC = () => {
     setBusy(true);
     setError('');
     try {
-      let jobId: string | undefined;
+      let jobId =
+        openJob.current?.dest === dest ? openJob.current.jobId : undefined;
       for (let i = 0; i < list.length; i += SEND_BATCH) {
         const out = await Promise.all(
           list.slice(i, i + SEND_BATCH).map(toRecorded)
@@ -568,14 +571,17 @@ export const SidePanel: React.FC = () => {
             ...(jobId ? { jobId } : {}),
           });
           if (!job) {
+            if (job === '') openJob.current = null;
             setError("Steps couldn't be sent. Try again.");
             return;
           }
           jobId = job;
+          openJob.current = { dest, jobId };
         }
         const sent = new Set(out.map((o) => o.id));
         setSteps((all) => (all ?? []).filter((x) => !sent.has(x.capture.id)));
       }
+      openJob.current = null;
       setSending(null);
     } catch {
       setError("Steps couldn't be sent. Try again.");

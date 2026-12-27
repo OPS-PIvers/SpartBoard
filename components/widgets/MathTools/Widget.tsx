@@ -186,6 +186,7 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
             key={s.id}
             {...tourFieldAttr('math-tools.tab', 'mathTools', s.id)}
             onClick={() => setActiveTab(s.id)}
+            aria-pressed={activeTab === s.id}
             className={`rounded-t-xl font-black transition-colors border-t border-x ${
               activeTab === s.id
                 ? 'bg-white text-brand-blue-dark border-slate-200'
@@ -218,7 +219,7 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
           style={{ padding: 'min(12px, 2.5cqmin)' }}
         >
           <div
-            className="flex items-center text-slate-400 font-medium shrink-0"
+            className="flex items-center text-slate-500 font-medium shrink-0"
             style={{
               fontSize:
                 'calc(min(9px, 3.2cqmin) * var(--widget-text-scale, 1))',
@@ -235,7 +236,7 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
 
           {visibleTools.length === 0 && (
             <div
-              className="flex flex-col items-center justify-center text-slate-400 flex-1 min-h-0"
+              className="flex flex-col items-center justify-center text-slate-500 flex-1 min-h-0"
               style={{ gap: 'min(8px, 1.5cqmin)' }}
             >
               <span

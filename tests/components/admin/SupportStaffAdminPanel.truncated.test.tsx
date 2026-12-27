@@ -27,6 +27,7 @@ vi.mock('@/context/useDialog', () => ({
 }));
 
 import { SupportStaffAdminPanel } from '@/components/admin/SupportStaff/SupportStaffAdminPanel';
+import { addCaseload, suggestCaseload } from '@/utils/supportStaff/adminApi';
 
 const row = {
   id: 'r1',
@@ -63,6 +64,20 @@ describe('SupportStaffAdminPanel truncated list', () => {
     ).toBeInTheDocument();
   });
 
+  it('says ClassLink did not answer above a partial list', async () => {
+    listCaseload.mockResolvedValue({
+      ...result(false, [row]),
+      partial: true,
+    });
+    render(<SupportStaffAdminPanel />);
+    expect(
+      await screen.findByText(
+        'ClassLink did not answer. Try again in a minute.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('aide@school.org')).toBeInTheDocument();
+  });
+
   it('hides the notice when the list is complete', async () => {
     listCaseload.mockResolvedValue(result(false));
     render(<SupportStaffAdminPanel />);
@@ -91,5 +106,35 @@ describe('SupportStaffAdminPanel truncated list', () => {
       expect(screen.queryByText(/may be incomplete/)).toBeNull()
     );
     expect(listCaseload).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('SupportStaffAdminPanel save all with a failed lookup', () => {
+  it('keeps the person whose lookup failed in the list', async () => {
+    listCaseload.mockReset();
+    listCaseload.mockResolvedValue(result(false));
+    vi.mocked(suggestCaseload).mockImplementation((email: string) =>
+      email.startsWith('bad')
+        ? Promise.reject(new Error('lookup failed'))
+        : Promise.resolve({
+            classLink: true,
+            students: [{ sourcedId: 's1', name: 'Lee, Ana', grade: '07' }],
+          })
+    );
+    vi.mocked(addCaseload).mockResolvedValue({ expanded: true } as never);
+    render(<SupportStaffAdminPanel />);
+    await screen.findByText('No support staff added by an admin yet.');
+    const input = screen.getByLabelText(/support staff email|staff/i, {
+      selector: 'input',
+    });
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => 'good@school.org bad@school.org' },
+    });
+    const save = await screen.findByRole('button', { name: /save all/i });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await screen.findByText(/Added 1 student\./);
+    expect(screen.getByText('bad@school.org')).toBeInTheDocument();
+    expect(screen.queryByText('good@school.org')).toBeNull();
   });
 });

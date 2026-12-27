@@ -41,11 +41,3 @@ export function reportStudentLoadIssue(issue: StudentLoadIssueInput): void {
   queue.push(issue);
   timer ??= setTimeout(flush, FLUSH_DELAY_MS);
 }
-
-export function resetStudentLoadIssuesForTest(): void {
-  queue = [];
-  sent = 0;
-  seen.clear();
-  if (timer) clearTimeout(timer);
-  timer = null;
-}

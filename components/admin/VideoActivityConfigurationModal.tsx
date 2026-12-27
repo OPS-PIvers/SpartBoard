@@ -1,5 +1,11 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState, useEffect, useCallback } from 'react';
-import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import {
+  tourAliasAttr,
+  tourAttr,
+  tourFieldAttr,
+  tourTypeAttr,
+} from '@/config/tourAnchors';
 import {
   collection,
   onSnapshot,
@@ -24,7 +30,6 @@ import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 interface VideoActivityConfigurationModalProps {
   onClose: () => void;
@@ -196,11 +201,8 @@ export const VideoActivityConfigurationModal: React.FC<
             'list'
           )}
           onClick={() => setView('list')}
-          {...tourFieldAttr(
-            'admin.widget-config.field',
-            'video-activity',
-            'view-list'
-          )}
+          {...tourAliasAttr('admin.widget-config.field', 'view-list')}
+          aria-pressed={view === 'list'}
           className={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
             view === 'list'
               ? 'border-brand-blue-primary text-brand-blue-primary'
@@ -217,11 +219,8 @@ export const VideoActivityConfigurationModal: React.FC<
             'settings'
           )}
           onClick={() => setView('settings')}
-          {...tourFieldAttr(
-            'admin.widget-config.field',
-            'video-activity',
-            'view-settings'
-          )}
+          {...tourAliasAttr('admin.widget-config.field', 'view-settings')}
+          aria-pressed={view === 'settings'}
           className={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
             view === 'settings'
               ? 'border-brand-blue-primary text-brand-blue-primary'
@@ -247,17 +246,21 @@ export const VideoActivityConfigurationModal: React.FC<
         ) : (
           <div className="max-w-4xl mx-auto space-y-4">
             {loading ? (
-              <div className="py-12 text-center text-slate-500">
-                <Spinner size="lg" tone="brand" className="mx-auto mb-4" />
-                Loading activities...
-              </div>
+              <PageSkeleton
+                layout="list"
+                toolbar={false}
+                padded={false}
+                plain
+                rows={3}
+                label="Loading activities..."
+              />
             ) : activities.length === 0 ? (
               <div className="py-12 text-center bg-white border border-slate-200 rounded-xl">
                 <Video className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <p className="text-slate-500 font-medium mb-1">
                   No global video activities found
                 </p>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-slate-500">
                   Share an activity from the Video Activity widget to add it
                   here. Teachers in its assigned buildings can use it.
                 </p>
@@ -306,13 +309,18 @@ export const VideoActivityConfigurationModal: React.FC<
                           </SectionLabel>
                           <div className="flex flex-wrap gap-1.5">
                             <button
-                              {...tourAttr('video-activity.admin-building-all')}
+                              {...tourTypeAttr(
+                                'video-activity.admin-building-all',
+                                'video-activity'
+                              )}
                               onClick={() => toggleAllBuildings(activity)}
-                              {...tourFieldAttr(
+                              {...tourAliasAttr(
                                 'admin.widget-config.field',
-                                'video-activity',
                                 `buildings-all-${activity.id}`
                               )}
+                              aria-pressed={
+                                (activity.buildings ?? []).length === 0
+                              }
                               className={`px-2.5 py-1 rounded-md text-xs font-bold border transition-all ${
                                 (activity.buildings ?? []).length === 0
                                   ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -333,14 +341,16 @@ export const VideoActivityConfigurationModal: React.FC<
                                     building.id
                                   )}
                                   key={building.id}
-                                  {...tourFieldAttr(
+                                  {...tourAliasAttr(
                                     'admin.widget-config.field',
-                                    'video-activity',
                                     `building-${activity.id}-${building.id}`
                                   )}
                                   onClick={() =>
                                     toggleBuilding(activity, building.id)
                                   }
+                                  aria-pressed={assignedBuildings.includes(
+                                    building.id
+                                  )}
                                   className={`px-2.5 py-1 rounded-md text-xs font-bold border transition-all ${
                                     assignedBuildings.includes(building.id)
                                       ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -357,11 +367,13 @@ export const VideoActivityConfigurationModal: React.FC<
 
                       <div className="flex flex-col items-end gap-2 shrink-0">
                         <button
-                          {...tourAttr('video-activity.admin-delete')}
+                          {...tourTypeAttr(
+                            'video-activity.admin-delete',
+                            'video-activity'
+                          )}
                           onClick={() => handleDelete(activity.id)}
-                          {...tourFieldAttr(
+                          {...tourAliasAttr(
                             'admin.widget-config.field',
-                            'video-activity',
                             `remove-${activity.id}`
                           )}
                           disabled={savingId === activity.id}

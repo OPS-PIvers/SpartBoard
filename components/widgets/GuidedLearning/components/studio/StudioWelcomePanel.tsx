@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Field, hintClass, inputClass } from './panelControls';
+import { Field, inputClass } from './panelControls';
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { tourAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
@@ -62,12 +62,7 @@ export const StudioWelcomePanel: React.FC<{ state: WelcomeState }> = ({
           onChange={(checked) => setWelcomeEnabled(checked)}
           className="mt-0.5"
         />
-        <span className="flex flex-col gap-0.5">
-          <span className="text-xs font-bold">
-            {t('glStudio.welcomeToggle')}
-          </span>
-          <span className={hintClass}>{t('glStudio.welcomeHint')}</span>
-        </span>
+        <span className="text-xs font-bold">{t('glStudio.welcomeToggle')}</span>
       </label>
       <div className="flex flex-col gap-2">
         <span className="text-xs font-bold text-slate-600">

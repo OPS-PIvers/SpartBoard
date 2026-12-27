@@ -11,7 +11,6 @@ export interface FolderSelectFieldProps {
   onChange: (folderId: string | null) => void;
   label?: string;
   disabled?: boolean;
-  disabledReason?: string;
   variant?: 'field' | 'header';
   anchor?: TourAnchorAttrs;
 }
@@ -22,7 +21,6 @@ export const FolderSelectField: React.FC<FolderSelectFieldProps> = ({
   onChange,
   label = 'Folder',
   disabled = false,
-  disabledReason,
   variant = 'field',
   anchor,
 }) => {
@@ -56,7 +54,7 @@ export const FolderSelectField: React.FC<FolderSelectFieldProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => setPickerOpen(true)}
-        title={disabled ? disabledReason : isHeader ? label : undefined}
+        title={!disabled && isHeader ? label : undefined}
         aria-label={isHeader ? `${label}: ${displayName}` : undefined}
         aria-haspopup="dialog"
         aria-expanded={pickerOpen}

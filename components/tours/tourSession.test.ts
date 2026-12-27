@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { isDestructiveAnchor, isPersistsAnchor } from '@/config/tourAnchors';
 import type { GuidedLearningSet } from '@/types';
+import { autopilotGate, replayGate, teacherMustClick } from './tourGates';
 import {
-  autopilotGate,
   liveTourStepsOf,
-  replayGate,
   resolveTourAutopilotPolicy,
-  teacherMustClick,
   tourClickedTypes,
   tourQuickAccess,
   tourWelcome,

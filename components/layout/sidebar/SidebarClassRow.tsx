@@ -1,27 +1,31 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { GraduationCap, MoreVertical, Pencil } from 'lucide-react';
-
-import type { ClassRoster } from '@/types';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
-import { classActionItems, classNeedsBackfill } from './classActionItems';
+import {
+  classActionItems,
+  classNeedsBackfill,
+  type ClassActionArgs,
+} from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-interface SidebarClassRowProps {
-  roster: ClassRoster;
-  classLinkEnabled: boolean;
+interface SidebarClassRowProps extends Pick<
+  ClassActionArgs,
+  | 'roster'
+  | 'classLinkEnabled'
+  | 'onSyncClassLink'
+  | 'onLinkClassroom'
+  | 'onViewStudentPage'
+  | 'onDelete'
+  | 'onSupportStaff'
+  | 'inCourse'
+> {
   rowKey: string;
   onEdit: () => void;
-  onSyncClassLink: () => void;
-  onLinkClassroom: () => void;
-  onViewStudentPage?: () => void;
-  onDelete: () => void;
-  onSupportStaff?: () => void;
   supportStaffNote?: 'waiting' | 'new';
-  inCourse?: boolean;
 }
 
 export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
@@ -50,6 +54,8 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
     onSupportStaff,
     inCourse,
   });
+
+  const showsBackfill = classLinkEnabled && needsBackfill;
 
   return (
     <li className="flex items-center gap-1 py-2 px-2 transition-colors hover:bg-slate-50">
@@ -131,17 +137,27 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
       <div className="shrink-0">
         <OverflowMenu
           items={items}
-          ariaLabel={`${t('sidebar.classes.actionsMenuFor', {
-            defaultValue: 'Class actions for {{name}}',
-            name: r.name,
-          })}${
-            classLinkEnabled && needsBackfill
-              ? `, ${t('sidebar.classes.linkClassLink', { defaultValue: 'Link to ClassLink class' })}`
-              : ''
-          }`}
-          triggerTitle={t('sidebar.classes.actionsMenu', {
-            defaultValue: 'Class actions',
-          })}
+          ariaLabel={
+            showsBackfill
+              ? t('sidebar.classes.actionsMenuForNotLinked', {
+                  defaultValue:
+                    'Class actions for {{name}} (not linked to ClassLink)',
+                  name: r.name,
+                })
+              : t('sidebar.classes.actionsMenuFor', {
+                  defaultValue: 'Class actions for {{name}}',
+                  name: r.name,
+                })
+          }
+          triggerTitle={
+            showsBackfill
+              ? t('sidebar.classes.actionsMenuNotLinked', {
+                  defaultValue: 'Class actions (not linked to ClassLink)',
+                })
+              : t('sidebar.classes.actionsMenu', {
+                  defaultValue: 'Class actions',
+                })
+          }
           triggerAnchor={tourFieldAttr(
             'classes.row-actions',
             'classes',
@@ -151,7 +167,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
           triggerContent={
             <span className="relative flex">
               <MoreVertical className="w-4 h-4" />
-              {classLinkEnabled && needsBackfill && (
+              {showsBackfill && (
                 <span
                   aria-hidden="true"
                   className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500"

@@ -10,6 +10,7 @@ import {
   isDetachMarkerFor,
   plcJoinSeat,
 } from './plcSyncJoinGuards';
+import type { JoinSyncGroupResponse } from './syncGroupJoin';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -20,18 +21,12 @@ export interface JoinPlcVideoActivitySyncGroupRequest {
   plcVideoActivityId?: unknown;
 }
 
-export interface JoinPlcVideoActivitySyncGroupResponse {
-  groupId: string;
-  version: number;
-  alreadyJoined: boolean;
-}
-
 export async function handleJoinPlcVideoActivitySyncGroup(
   db: admin.firestore.Firestore,
   uid: string,
   plcId: string,
   plcVideoActivityId: string
-): Promise<JoinPlcVideoActivitySyncGroupResponse> {
+): Promise<JoinSyncGroupResponse> {
   const plcRef = db.collection('plcs').doc(plcId);
   const entryRef = plcRef
     .collection('video_activities')

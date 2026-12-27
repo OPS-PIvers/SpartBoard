@@ -74,7 +74,7 @@ export interface TourRunLog {
 
 export function startTourRunLog(
   setId: string,
-  uid: string,
+  _uid: string,
   start: Pick<TourRun, 'v' | 'furthest' | 'surface'> & {
     from?: TourRun;
     admin?: boolean;

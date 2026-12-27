@@ -36,6 +36,7 @@ export interface ReadTestDocumentOptions {
   useAi?: boolean;
   multiAnswer?: boolean;
   passages?: boolean;
+  structure?: boolean;
   pdfMarks?: boolean;
   answerPictures?: boolean;
   pages?: readonly Blob[];
@@ -59,6 +60,7 @@ export async function readTestDocument(
       ...(kind === 'image' ? { pdf: browserImageDeps(pages), pages } : {}),
       ...(options.multiAnswer ? { multiAnswer: true } : {}),
       ...(options.passages ? { passages: true } : {}),
+      ...(options.structure ? { structure: true } : {}),
       ...(options.pdfMarks ? { pdfMarks: true } : {}),
       ...(options.answerPictures ? { answerPictures: true } : {}),
       ...(options.fetchRemoteImage

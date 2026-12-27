@@ -1,5 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type {
   Plc,
@@ -187,6 +195,42 @@ export async function loadBankContentsFor(
     })
   );
   return out;
+}
+
+export async function loadBankContentsOnce(
+  quiz: Pick<QuizData, 'bankSlots'>,
+  userId: string,
+  loadBankData: (driveFileId: string) => Promise<QuestionBankData>
+): Promise<Map<string, BankContent>> {
+  const slots = randomBankSlots(quiz);
+  const bankIds = [...new Set(slots.map((s) => s.bankId))];
+  const readOwnBanks = async (): Promise<QuestionBankMetadata[]> => {
+    const snaps = await Promise.all(
+      bankIds.map((id) =>
+        getDoc(doc(db, 'users', userId, BANKS_COLLECTION, id))
+      )
+    );
+    return snaps.flatMap((snap, i) =>
+      snap.exists()
+        ? [{ ...(snap.data() as QuestionBankMetadata), id: bankIds[i] }]
+        : []
+    );
+  };
+  const readPlcs = async (): Promise<TrustedPlc[]> => {
+    if (!slots.some((s) => s.syncGroupId && !s.syncOwnerUid)) return [];
+    const snap = await getDocs(
+      query(
+        collection(db, 'plcs'),
+        where('memberUids', 'array-contains', userId)
+      )
+    );
+    return snap.docs.map((d) => ({
+      id: d.id,
+      memberUids: (d.data() as Pick<Plc, 'memberUids'>).memberUids,
+    }));
+  };
+  const [banks, plcs] = await Promise.all([readOwnBanks(), readPlcs()]);
+  return loadBankContentsFor(quiz, banks, loadBankData, userId, plcs);
 }
 
 export function useBankSources(

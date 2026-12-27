@@ -41,6 +41,7 @@ import type {
   SpeakLookupOutput,
   SpeakLookupTerm,
 } from './types';
+import { isRecord } from '../utils/guards';
 
 export const FLASHCARDS_SPEAK_FEATURE_ID = 'flashcards-speak';
 export { SPEAK_G2P_VERSION, SPEAK_G2P_VOICES_PENDING };
@@ -55,9 +56,6 @@ const DIALECTS: Record<SpeakLanguage, readonly SpeakDialect[]> = {
   de: ['de-DE'],
   en: ['en-US'],
 };
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function parseLookupInput(raw: unknown): SpeakLookupInput {
   const bad = (msg: string): never => {

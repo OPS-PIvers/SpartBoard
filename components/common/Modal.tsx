@@ -20,12 +20,10 @@ import { ModalHeader } from './ModalHeader';
 import { PortalRootContext, usePortalRoot } from './portalRoot';
 import { usePopOutWindow } from './usePopOutWindow';
 import { PoppedOutNotice } from './PoppedOutNotice';
+import { useDialogFocus } from './useDialogFocus';
 import { useWidgetAccent, widgetAccentVars } from './widgetAccentContext';
-import {
-  tourAttr,
-  tourFieldAttr,
-  type TourAnchorId,
-} from '@/config/tourAnchors';
+import type { TourAnchorId } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAttrs';
 
 const isFromOwnPortal = (e: KeyboardEvent, root: HTMLElement | null) =>
   isElementNode(e.target) &&
@@ -156,6 +154,7 @@ export const Modal: React.FC<ModalProps> = ({
   const dismissibleRef = useRef(dismissible);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
   dismissibleRef.current = dismissible;
+  useDialogFocus({ open: isOpen, rootRef, doc: root.doc });
   const exitFullscreenRef = useRef<(() => void) | null>(null);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
   exitFullscreenRef.current = poppedOut
@@ -211,6 +210,10 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (typeof document === 'undefined') return null;
 
+  const bottomCorners = isFullscreen
+    ? ''
+    : `rounded-b-2xl ${fullBleedOnPhone ? 'max-md:rounded-none!' : ''} ${placement === 'sheet' ? 'max-sm:rounded-b-none!' : ''}`;
+
   const tree = (
     <div
       className={`fixed inset-0 ${zIndex} flex justify-center ${placement === 'sheet' ? 'items-end sm:items-center' : 'items-center'} ${isFullscreen ? 'p-0' : `${fullBleedOnPhone || placement === 'sheet' ? 'p-0' : 'p-4'} ${fullBleedOnPhone ? 'md:p-4' : placement === 'sheet' ? 'sm:p-4' : ''}`} bg-slate-900/50 backdrop-blur-xs ${animateIn ? 'animate-in fade-in duration-200' : ''}`}
@@ -255,7 +258,7 @@ export const Modal: React.FC<ModalProps> = ({
           ))}
 
         <div
-          className={`flex-1 overflow-y-auto custom-scrollbar ${variant === 'default' ? contentClassName : ''}`}
+          className={`flex-1 overflow-y-auto custom-scrollbar ${variant === 'default' ? contentClassName : ''} ${variant === 'default' && !footer ? bottomCorners : ''}`}
         >
           {children}
         </div>
@@ -265,7 +268,7 @@ export const Modal: React.FC<ModalProps> = ({
             data-modal-footer=""
             className={
               variant === 'default'
-                ? `shrink-0 bg-slate-50 border-t border-slate-200 ${isFullscreen ? '' : 'rounded-b-2xl'} ${footerClassName}`
+                ? `shrink-0 bg-slate-50 border-t border-slate-200 ${bottomCorners} ${footerClassName === '' ? '*:rounded-b-[inherit]' : footerClassName}`
                 : footerClassName
             }
           >

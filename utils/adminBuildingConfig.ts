@@ -151,19 +151,6 @@ export const getAdminBuildingConfig = (
     }
     case 'reveal-grid': {
       const validRevealModes = ['flip', 'fade'] as const;
-      const validRevealFonts = [
-        'sans',
-        'serif',
-        'mono',
-        'handwritten',
-        'rounded',
-        'fun',
-        'comic',
-        'slab',
-        'retro',
-        'marker',
-        'cursive',
-      ] as const;
       const validColumns = [2, 3, 4, 5] as const;
       if (
         typeof raw.columns === 'number' &&
@@ -177,11 +164,7 @@ export const getAdminBuildingConfig = (
         out.revealMode = raw.revealMode;
       if (typeof raw.isMemoryMode === 'boolean')
         out.isMemoryMode = raw.isMemoryMode;
-      if (
-        typeof raw.fontFamily === 'string' &&
-        (validRevealFonts as readonly string[]).includes(raw.fontFamily)
-      )
-        out.fontFamily = raw.fontFamily;
+      if (isGlobalFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (
         typeof raw.defaultCardColor === 'string' &&
         raw.defaultCardColor.trim() !== ''

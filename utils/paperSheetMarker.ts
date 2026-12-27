@@ -18,8 +18,6 @@ const DATA_BITS =
   FLAG_BITS +
   RESERVED_BITS;
 
-const TOTAL_BITS = DATA_BITS + CRC_BITS;
-
 export const MAX_SEAT = (1 << SEAT_BITS) - 1;
 export const MAX_PAGE = (1 << PAGE_BITS) - 1;
 export const RESOURCE_PAGE = MAX_PAGE;
@@ -133,8 +131,4 @@ export function decodePaperMarker(
 ): PaperMarkerPayload | null {
   if (cells.length !== MARKER_CELL_COUNT) return null;
   return decodeOriented(cells) ?? decodeOriented([...cells].reverse());
-}
-
-export function markerFitsGrid(): boolean {
-  return TOTAL_BITS === MARKER_CELL_COUNT;
 }

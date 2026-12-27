@@ -51,7 +51,6 @@ describe('widgetSettings.common leaves', () => {
   it('finds the renderer leaves to check', () => {
     expect(leaves).toEqual(
       expect.arrayContaining([
-        'reset',
         'addRow',
         'removeRow',
         'reorderRow',

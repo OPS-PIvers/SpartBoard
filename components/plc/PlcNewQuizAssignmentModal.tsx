@@ -25,12 +25,13 @@ import {
   PlcSharePickerModal,
   type PlcSharePickerItem,
 } from './PlcSharePickerModal';
-import { formatShortDate } from './newAssignmentHelpers';
+
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import type { AssignClassesValue } from '@/utils/assignTargets';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
 import {
@@ -44,6 +45,7 @@ import {
   planPlcQuizStepperAssign,
   plcStepperCreateFields,
 } from './plcQuizStepperAssign';
+import { formatMonthDayYear as formatShortDate } from '@/utils/formatDates';
 
 interface PlcNewQuizAssignmentModalProps {
   plc: Plc;
@@ -69,6 +71,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
   const periodAccess = useAssignPeriodAccess(updateRoster);
   const handRaiseMode = useQuizHandRaiseMode();
   const { setAssignmentTargets } = useSetAssignmentTargets();
+  const { autoTranslateTargetedLocales } = useAssignAutoTranslate(addToast);
   const [stepperClasses, setStepperClasses] = useState<AssignClassesValue>({
     classIds: [],
     studentsByClass: {},
@@ -181,6 +184,11 @@ export const PlcNewQuizAssignmentModal: React.FC<
           bellWindow: periodAccess?.bellWindow,
           questions: content.questions,
         });
+        const translationIndex = await autoTranslateTargetedLocales(
+          pickedQuiz,
+          data,
+          stepperPlan.mixed.targeting?.overridesByKey ?? {}
+        );
         const {
           plcLinkage,
           plcPoolSyncGroupId,
@@ -210,7 +218,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
           plcLinkage,
           plcPoolSyncGroupId,
           plcTemplateSyncGroupId,
-          translationIndex: pickedQuiz.translations,
+          translationIndex,
         });
         const { id: assignmentId } = await createAssignment(
           buildAssignQuizRef({
@@ -313,6 +321,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       saveLastAssignSettings,
       setAssignmentTargets,
       setAssignmentTargetSkippedCount,
+      autoTranslateTargetedLocales,
     ]
   );
 

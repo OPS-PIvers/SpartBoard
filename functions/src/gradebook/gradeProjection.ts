@@ -11,6 +11,11 @@ import {
   buildStudentGradeEntry,
   buildStudentStandards,
   flagsRemovedByScore,
+  isScoredMiniAppRow,
+  isSessionRow,
+  missingAfter,
+  sessionStudentUids,
+  unopenedRow,
   parseScale,
   resolveScale,
   storedScale,
@@ -27,6 +32,7 @@ import { GRADE_INDEX, stableStringify } from './gradeIndex';
 import type { IndexRow } from './types';
 import type { ClassStudents } from './projectMemberAuthority';
 import { RosterUnavailableError } from './rosterUnavailable';
+import { asRecord, finiteOrNull, nonEmptyStringsIn } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -35,22 +41,14 @@ export const STUDENT_GRADES = GRADEBOOK_COLLECTIONS.studentGrades;
 export const GRADEBOOK_MARKS = GRADEBOOK_COLLECTIONS.marks;
 export const GRADEBOOK_COLUMNS = GRADEBOOK_COLLECTIONS.columns;
 
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const asStrings = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
-    : [];
-const finite = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 export function parseMark(raw: unknown): GradebookMark | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = asRecord(raw);
   const override = asRecord(r.override);
   const comment = asRecord(r.comment);
-  const points = finite(override.points);
+  const points = finiteOrNull(override.points);
   const text = asString(comment.text);
   const publish = r.publishOverride;
   return {
@@ -58,17 +56,22 @@ export function parseMark(raw: unknown): GradebookMark | null {
     sessionId: asString(r.sessionId),
     studentUid: asString(r.studentUid),
     ownerUid: asString(r.ownerUid),
-    editorUids: asStrings(r.editorUids),
-    rosterIds: asStrings(r.rosterIds),
-    override: points !== null ? { points, at: finite(override.at) ?? 0 } : null,
+    editorUids: nonEmptyStringsIn(r.editorUids),
+    rosterIds: nonEmptyStringsIn(r.rosterIds),
+    override:
+      points !== null ? { points, at: finiteOrNull(override.at) ?? 0 } : null,
     comment: text
-      ? { text, shared: comment.shared === true, at: finite(comment.at) ?? 0 }
+      ? {
+          text,
+          shared: comment.shared === true,
+          at: finiteOrNull(comment.at) ?? 0,
+        }
       : null,
-    flags: asStrings(r.flags),
-    suppressedAuto: asStrings(r.suppressedAuto),
+    flags: nonEmptyStringsIn(r.flags),
+    suppressedAuto: nonEmptyStringsIn(r.suppressedAuto),
     publishOverride:
       publish === 'published' || publish === 'unpublished' ? publish : null,
-    updatedAt: finite(r.updatedAt) ?? 0,
+    updatedAt: finiteOrNull(r.updatedAt) ?? 0,
   };
 }
 
@@ -78,12 +81,12 @@ export function parseColumn(raw: unknown): GradebookColumnConfig | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = asRecord(raw);
   const policy = asString(r.attemptPolicy) as AttemptPolicy;
-  const max = finite(r.maxPointsOverride);
+  const max = finiteOrNull(r.maxPointsOverride);
   return {
     kind: r.kind as GradebookColumnConfig['kind'],
     sessionId: asString(r.sessionId),
     ownerUid: asString(r.ownerUid),
-    editorUids: asStrings(r.editorUids),
+    editorUids: nonEmptyStringsIn(r.editorUids),
     category: asString(r.category) || null,
     countsTowardOverall: r.countsTowardOverall !== false,
     maxPointsOverride: max !== null && max > 0 ? max : null,
@@ -91,8 +94,8 @@ export function parseColumn(raw: unknown): GradebookColumnConfig | null {
     targets: Array.isArray(r.targets)
       ? (r.targets as GradebookColumnConfig['targets'])
       : [],
-    hiddenInRosterIds: asStrings(r.hiddenInRosterIds),
-    updatedAt: finite(r.updatedAt) ?? 0,
+    hiddenInRosterIds: nonEmptyStringsIn(r.hiddenInRosterIds),
+    updatedAt: finiteOrNull(r.updatedAt) ?? 0,
   };
 }
 
@@ -174,8 +177,8 @@ export async function loadClassSettings(
       .doc(`plcs/${settings.scale.plcId}/meta/learningTargets`)
       .get();
     const c = asRecord(lt.data()?.masteryCutoffs);
-    const proficient = finite(c.proficient);
-    const approaching = finite(c.approaching);
+    const proficient = finiteOrNull(c.proficient);
+    const approaching = finiteOrNull(c.approaching);
     if (proficient !== null && approaching !== null)
       plcCutoffs = { proficient, approaching };
   }
@@ -216,6 +219,8 @@ export function studentStandards(
 ): StudentStandardEntry[] {
   return buildStudentStandards(inputs, settings, scale, now);
 }
+
+const REPROJECT_CHUNK = 10;
 
 const projectionPath = (studentUid: string, classId: string): string =>
   `${STUDENT_GRADES}/${studentUid}/${GRADEBOOK_COLLECTIONS.studentClasses}/${classId}`;
@@ -437,6 +442,171 @@ async function untrustedOwners(
   return out;
 }
 
+async function markedUnopenedRows(
+  db: Firestore,
+  studentUid: string,
+  opened: ReadonlySet<string>
+): Promise<IndexRow[]> {
+  const marks = await db
+    .collection(GRADEBOOK_MARKS)
+    .where('studentUid', '==', studentUid)
+    .get();
+  const rows = await Promise.all(
+    marks.docs
+      .map((d) => parseMark(d.data()))
+      .filter((m) => m?.override && !opened.has(m.sessionId))
+      .map((m) => loadUnopenedRow(db, m?.sessionId ?? '', studentUid, m))
+  );
+  return rows.filter((r): r is IndexRow => r !== null);
+}
+
+async function loadSessionRow(
+  db: Firestore,
+  sessionId: string
+): Promise<IndexRow | null> {
+  const snap = await rowsForSession(db, sessionId)
+    .where('studentUid', '==', '')
+    .get();
+  return (snap.docs[0]?.data() as IndexRow | undefined) ?? null;
+}
+
+const scoredMaxOf = (rows: readonly IndexRow[]): number | null =>
+  rows.find((r) => isScoredMiniAppRow(r) && r.max)?.max ?? null;
+
+export async function loadUnopenedRow(
+  db: Firestore,
+  sessionId: string,
+  studentUid: string,
+  mark: GradebookMark | null
+): Promise<IndexRow | null> {
+  const session = await loadSessionRow(db, sessionId);
+  if (!session) return null;
+  const rows =
+    session.kind === 'mini-app'
+      ? (await rowsForSession(db, sessionId).get()).docs.map(
+          (d) => d.data() as IndexRow
+        )
+      : [];
+  return deriveUnopened(session, studentUid, mark, scoredMaxOf(rows));
+}
+
+function deriveUnopened(
+  session: IndexRow | null,
+  studentUid: string,
+  mark: GradebookMark | null,
+  scoredMax: number | null
+): IndexRow | null {
+  return unopenedRow(session, studentUid, {
+    mark,
+    scoredMax,
+  }) as IndexRow | null;
+}
+
+const isPastDue = (session: IndexRow | null, row: IndexRow): boolean => {
+  const deadline = missingAfter(row);
+  return (
+    deadline !== null &&
+    session?.missedAt !== undefined &&
+    deadline <= session.missedAt
+  );
+};
+
+async function marksForSession(
+  db: Firestore,
+  session: IndexRow
+): Promise<Map<string, GradebookMark>> {
+  const snap = await db
+    .collection(GRADEBOOK_MARKS)
+    .where('sessionId', '==', session.sessionId)
+    .get();
+  const out = new Map<string, GradebookMark>();
+  for (const d of snap.docs) {
+    const mark = parseMark(d.data());
+    if (mark?.studentUid && mark.ownerUid === session.ownerUid)
+      out.set(mark.studentUid, mark);
+  }
+  return out;
+}
+
+async function inChunks<T>(
+  items: readonly T[],
+  run: (item: T) => Promise<void>
+): Promise<void> {
+  for (let i = 0; i < items.length; i += REPROJECT_CHUNK)
+    await Promise.all(items.slice(i, i + REPROJECT_CHUNK).map(run));
+}
+
+const signature = (session: IndexRow | null, row: IndexRow | null): string => {
+  if (!row) return '';
+  const { updatedAt: _u, ...rest } = row;
+  void _u;
+  return `${isPastDue(session, row)}${stableStringify(rest)}`;
+};
+
+export async function projectSessionRow(
+  db: Firestore,
+  after: IndexRow | null,
+  before: IndexRow | null,
+  now = Date.now(),
+  enrolled: ClassEnrollmentCheck = defaultClassEnrollment(db)
+): Promise<void> {
+  const session = after ?? before;
+  if (!session) return;
+  const [rowSnap, marks] = await Promise.all([
+    rowsForSession(db, session.sessionId).get(),
+    marksForSession(db, session),
+  ]);
+  const opened = new Map(
+    rowSnap.docs
+      .map((d) => d.data() as IndexRow)
+      .filter((r) => !isSessionRow(r) && r.kind === session.kind)
+      .map((r) => [r.studentUid, r])
+  );
+  const scoredMax = scoredMaxOf([...opened.values()]);
+  const uids = new Set([
+    ...(before ? sessionStudentUids(before) : []),
+    ...(after ? sessionStudentUids(after) : []),
+    ...marks.keys(),
+  ]);
+  await inChunks([...uids], async (uid) => {
+    const real = opened.get(uid);
+    if (real) {
+      if (
+        real.submittedAt === null &&
+        isPastDue(after, real) !== isPastDue(before, real)
+      )
+        await projectRow(db, real, null, now, enrolled);
+      return;
+    }
+    const mark = marks.get(uid) ?? null;
+    const next = deriveUnopened(after, uid, mark, scoredMax);
+    const last = deriveUnopened(before, uid, mark, scoredMax);
+    if (signature(after, next) === signature(before, last)) return;
+    const shown = (s: IndexRow | null, r: IndexRow | null): boolean =>
+      r !== null && (mark !== null || isPastDue(s, r));
+    if (!shown(after, next) && !shown(before, last)) return;
+    await projectRow(db, shown(after, next) ? next : null, last, now, enrolled);
+  });
+}
+
+async function shownUnopenedRows(
+  db: Firestore,
+  session: IndexRow,
+  opened: readonly IndexRow[]
+): Promise<IndexRow[]> {
+  const mine = opened.filter((r) => r.sessionId === session.sessionId);
+  const skip = new Set(mine.map((r) => r.studentUid));
+  const marks = await marksForSession(db, session);
+  const scoredMax = scoredMaxOf(mine);
+  return [...new Set([...sessionStudentUids(session), ...marks.keys()])]
+    .filter((uid) => !skip.has(uid))
+    .flatMap((uid) => {
+      const mark = marks.get(uid) ?? null;
+      const row = deriveUnopened(session, uid, mark, scoredMax);
+      return row && (mark || isPastDue(session, row)) ? [row] : [];
+    });
+}
+
 async function classStandards(
   db: Firestore,
   row: IndexRow,
@@ -458,7 +628,14 @@ async function classStandards(
         r.ownerUid === row.ownerUid &&
         r.sessionId !== row.sessionId
     );
-  const others = await Promise.all(classRows.map((r) => loadRowInputs(db, r)));
+  const opened = new Set(rows.docs.map((d) => asString(d.data().sessionId)));
+  opened.add(row.sessionId);
+  const unopened = (
+    await markedUnopenedRows(db, row.studentUid, opened)
+  ).filter((r) => r.classId === row.classId && r.ownerUid === row.ownerUid);
+  const others = await Promise.all(
+    [...classRows, ...unopened].map((r) => loadRowInputs(db, r))
+  );
   return studentStandards(
     own ? [own, ...others] : others,
     settings,
@@ -512,6 +689,8 @@ export async function projectRow(
   now = Date.now(),
   lookup: ClassEnrollmentCheck = defaultClassEnrollment(db)
 ): Promise<void> {
+  const written = after ?? before;
+  if (!written || isSessionRow(written)) return;
   const enrolled: ClassEnrollmentCheck = (owner, classId, student) =>
     lookup(owner, classId, student).catch((err: unknown) => {
       throw retryable(err);
@@ -590,8 +769,6 @@ async function removeEntry(
   );
 }
 
-const REPROJECT_CHUNK = 10;
-
 export async function reprojectRows(
   db: Firestore,
   query: admin.firestore.Query,
@@ -599,20 +776,19 @@ export async function reprojectRows(
   enrolled: ClassEnrollmentCheck = defaultClassEnrollment(db)
 ): Promise<number> {
   const snap = await query.get();
-  const rows = snap.docs.map((d) => d.data() as IndexRow).filter(keep);
+  const stored = snap.docs.map((d) => d.data() as IndexRow);
+  const opened = stored.filter((r) => !isSessionRow(r));
+  const unopened: IndexRow[] = [];
+  for (const session of stored.filter(isSessionRow))
+    unopened.push(...(await shownUnopenedRows(db, session, opened)));
+  const rows = [...opened, ...unopened].filter(keep);
   const byStudent = new Map<string, IndexRow[]>();
   for (const r of rows) {
     byStudent.set(r.studentUid, [...(byStudent.get(r.studentUid) ?? []), r]);
   }
-  const groups = [...byStudent.values()];
-  for (let i = 0; i < groups.length; i += REPROJECT_CHUNK) {
-    await Promise.all(
-      groups.slice(i, i + REPROJECT_CHUNK).map(async (group) => {
-        for (const r of group)
-          await projectRow(db, r, null, Date.now(), enrolled);
-      })
-    );
-  }
+  await inChunks([...byStudent.values()], async (group) => {
+    for (const r of group) await projectRow(db, r, null, Date.now(), enrolled);
+  });
   return rows.length;
 }
 

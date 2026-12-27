@@ -5,7 +5,11 @@ import {
   type TourSurfaceNeed,
 } from './tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from './tourAnchorSurfaces.generated';
-import { isSideMenuAnchor, parseTourAnchorRef } from './tourAnchors';
+import {
+  isSideMenuAnchor,
+  parseTourAnchorRef,
+  tourAnchorRef,
+} from './tourAnchors';
 
 export interface TourAnchorRoute {
   surface: string;
@@ -15,6 +19,7 @@ export interface TourAnchorRoute {
   url?: string;
   path: string[];
   needs: TourSurfaceNeed[];
+  opener?: string;
 }
 
 const MAX_DEPTH = 12;
@@ -50,7 +55,7 @@ export function revealChain(
 type AnchorSurfaces = Readonly<Record<string, readonly string[]>>;
 
 export function openerSurface(
-  def: TourSurfaceDef,
+  def: Pick<TourSurfaceDef, 'opensWith' | 'parent'>,
   anchorSurfaces: AnchorSurfaces = TOUR_ANCHOR_SURFACES
 ): string | undefined {
   if (!def.opensWith) return undefined;
@@ -101,29 +106,94 @@ export function surfaceShowing(
   );
 }
 
+export interface SurfaceReach {
+  path: string[] | null;
+  needs: TourSurfaceNeed[];
+  opener?: string;
+}
+
+export function surfaceReaches(
+  surfaceId: string,
+  anchorSurfaces: AnchorSurfaces = TOUR_ANCHOR_SURFACES
+): SurfaceReach[] {
+  const def = TOUR_SURFACES[surfaceId];
+  if (!def?.mounts) {
+    const reach = surfacePath(surfaceId, anchorSurfaces);
+    return reach ? [reach] : [];
+  }
+  return def.mounts.map((mount) => {
+    const host = openerSurface(mount, anchorSurfaces);
+    const reach = host ? surfacePath(host, anchorSurfaces) : null;
+    if (!host || !reach)
+      return { path: null, needs: [], opener: mount.opensWith };
+    const { id } = parseTourAnchorRef(mount.opensWith);
+    return {
+      path: [
+        ...reach.path,
+        ...revealChain(TOUR_SURFACES[host], id),
+        mount.opensWith,
+      ],
+      needs: reach.needs,
+      opener: mount.opensWith,
+    };
+  });
+}
+
 export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
   const { id } = parseTourAnchorRef(ref);
   return (TOUR_ANCHOR_SURFACES[id] ?? []).flatMap((surface) => {
     const def = TOUR_SURFACES[surface];
-    const reach = def ? surfacePath(surface) : null;
-    if (!def || !reach) return [];
+    if (!def) return [];
     const inner = revealChain(def, id);
-    return [
-      {
-        surface,
-        kind: def.kind,
-        label: def.label,
-        ...(def.widgetType ? { widgetType: def.widgetType } : {}),
-        ...(def.url ? { url: def.url } : {}),
-        path: [...reach.path, ...inner],
-        needs: reach.needs,
-      },
-    ];
+    return surfaceReaches(surface).map(({ path, needs, opener }) => ({
+      surface,
+      kind: def.kind,
+      label: def.label,
+      ...(def.widgetType ? { widgetType: def.widgetType } : {}),
+      ...(def.url ? { url: def.url } : {}),
+      path: [...(path ?? (opener ? [opener] : [])), ...inner],
+      needs,
+      ...(opener ? { opener } : {}),
+    }));
   });
+}
+
+const CARD_ROW_KEY = /^(row-\d+)-item-([^.]+)/;
+
+const ROW_KEYED_IDS = new Set([
+  'library-shell.card-menu-item',
+  'library-shell.card-side-menu',
+  'library-shell.card-side-menu-item',
+]);
+
+function ownCardRoutes(ref: string): TourAnchorRoute[] | null {
+  const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
+  if (!ROW_KEYED_IDS.has(id) || !widgetType) return null;
+  const match = CARD_ROW_KEY.exec(fieldKey ?? '');
+  if (!match) return null;
+  const [, row, parent] = match;
+  const keyed: Readonly<Record<string, string>> = {
+    'library-shell.card-menu': tourAnchorRef(
+      'library-shell.card-menu',
+      widgetType,
+      row
+    ),
+    'library-shell.card-side-menu': tourAnchorRef(
+      'library-shell.card-side-menu',
+      widgetType,
+      `${row}-item-${parent}`
+    ),
+  };
+  return tourAnchorRoutes(ref).map((route) => ({
+    ...route,
+    path: route.path.map((step) => keyed[step] ?? step),
+  }));
 }
 
 export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
   const { id } = parseTourAnchorRef(ref);
+  const own = ownCardRoutes(ref);
+  if (own) return own;
   return tourAnchorRoutes(ref).flatMap((route) => {
     const def = TOUR_SURFACES[route.surface];
     const reach = route.path.slice(
@@ -135,11 +205,14 @@ export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
       .map((opener) => ({
         ...route,
         path: [
-          ...reach,
+          ...(route.opener ? [route.opener] : reach),
           ...revealChain(def, parseTourAnchorRef(opener).id),
           opener,
         ],
       }));
-    return [route, ...sides];
+    const fromOpener = route.opener
+      ? { ...route, path: [route.opener, ...revealChain(def, id)] }
+      : route;
+    return [fromOpener, ...sides];
   });
 }

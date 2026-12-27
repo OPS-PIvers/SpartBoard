@@ -1,6 +1,7 @@
 import { stripTagsOnce } from '../writingResponseState';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import type { CaseloadKind } from './caseload';
+import { asRecord, finiteOrNull } from '../utils/guards';
 
 function plainLabel(html: string): string {
   let text = html;
@@ -40,11 +41,7 @@ export interface SessionProgressInfo {
 
 const DEFAULT_MASTERY = 3;
 
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const num = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 const ms = (v: unknown): number | null => {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
@@ -111,7 +108,9 @@ async function readProgressInfo(
     items = field ? list(session[field]) : null;
   }
   const total =
-    kind === 'quiz' ? num(session.totalQuestions) : (items?.length ?? null);
+    kind === 'quiz'
+      ? finiteOrNull(session.totalQuestions)
+      : (items?.length ?? null);
   return {
     total,
     items: (items ?? []).flatMap((it, i) => {
@@ -137,7 +136,7 @@ async function readProgressInfo(
             .map((c) => asRecord(c).id)
             .filter((id): id is string => typeof id === 'string')
         : [],
-    threshold: num(session.masteryThreshold) ?? DEFAULT_MASTERY,
+    threshold: finiteOrNull(session.masteryThreshold) ?? DEFAULT_MASTERY,
     flashcardKind:
       kind !== 'flashcards'
         ? null
@@ -165,7 +164,7 @@ const answeredLive = (e: unknown): boolean => {
   const r = asRecord(e);
   return (
     r.done === true ||
-    (num(r.attempts) ?? 0) > 0 ||
+    (finiteOrNull(r.attempts) ?? 0) > 0 ||
     (typeof r.response === 'string' && r.response.trim() !== '')
   );
 };
@@ -180,13 +179,14 @@ function flashcardProgress(
       : [];
   const ids = subset.length > 0 ? subset : info.cardIds;
   if (info.flashcardKind === 'check') {
-    const submitted = num(d.submittedAt) !== null && Array.isArray(d.answerLog);
+    const submitted =
+      finiteOrNull(d.submittedAt) !== null && Array.isArray(d.answerLog);
     return {
       unit: 'answered',
       done: submitted
         ? list(d.answerLog).length
         : Object.values(asRecord(d.checkLog)).filter(answeredLive).length,
-      total: num(d.total) ?? (ids.length || null),
+      total: finiteOrNull(d.total) ?? (ids.length || null),
     };
   }
   const cards = asRecord(d.cards);
@@ -197,7 +197,7 @@ function flashcardProgress(
     mastered: 0,
   };
   for (const id of ids) {
-    const streak = num(asRecord(cards[id]).s) ?? 0;
+    const streak = finiteOrNull(asRecord(cards[id]).s) ?? 0;
     if (streak >= info.threshold) buckets.mastered += 1;
     else if (streak === 0) buckets.new += 1;
     else if (streak === 1) buckets.learning += 1;
@@ -236,7 +236,7 @@ export function progressOf(
       if (d && ms(d.completedAt) !== null && total !== null)
         return { unit: 'slides', done: total, total };
       if (!gl) return null;
-      const furthest = Math.max(0, num(gl.furthestStepIdx) ?? 0) + 1;
+      const furthest = Math.max(0, finiteOrNull(gl.furthestStepIdx) ?? 0) + 1;
       return {
         unit: 'slides',
         done: total !== null ? Math.min(furthest, total) : furthest,
@@ -246,7 +246,7 @@ export function progressOf(
     case 'flashcards':
       return d && info ? flashcardProgress(d, info) : null;
     case 'writing': {
-      const words = num(asRecord(d?.summary).wordCount);
+      const words = finiteOrNull(asRecord(d?.summary).wordCount);
       return d && words !== null
         ? { unit: 'words', done: words, total: null }
         : null;
@@ -340,7 +340,7 @@ export function detailOf(
       }
       const cards = asRecord(d?.cards);
       return items.map((it) => {
-        const streak = num(asRecord(cards[it.id]).s) ?? 0;
+        const streak = finiteOrNull(asRecord(cards[it.id]).s) ?? 0;
         const state: CaseloadDetailState =
           streak >= info.threshold
             ? 'mastered'
@@ -354,7 +354,7 @@ export function detailOf(
     }
     case 'guided-learning': {
       const all = d !== null && ms(d.completedAt) !== null;
-      const furthest = gl ? (num(gl.furthestStepIdx) ?? -1) : -1;
+      const furthest = gl ? (finiteOrNull(gl.furthestStepIdx) ?? -1) : -1;
       return info.items.map((it, i) => ({
         label: it.label,
         state: all || i <= furthest ? 'done' : 'open',

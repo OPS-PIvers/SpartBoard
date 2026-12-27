@@ -1,12 +1,7 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Card } from '@/components/common/Card';
-import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import React, { useId } from 'react';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import {
   TrafficLightGlobalConfig,
@@ -38,7 +33,7 @@ const LIGHT_OPTIONS: {
     value: 'green',
     label: 'Green',
     description: 'Ready to work',
-    activeClass: 'bg-green-500 text-white border-green-500',
+    activeClass: 'bg-green-700 text-white border-green-700',
     inactiveClass: 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50',
     dotClass: 'bg-green-500',
   },
@@ -63,35 +58,18 @@ const LIGHT_OPTIONS: {
 export const TrafficLightConfigurationPanel: React.FC<
   TrafficLightConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const fieldId = useId();
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingTrafficLightDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    buildings: BUILDINGS,
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     active: null,
-  };
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingTrafficLightDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  }));
 
   return (
     <div className="space-y-6">
@@ -116,10 +94,17 @@ export const TrafficLightConfigurationPanel: React.FC<
 
         {/* Default Active Light */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-active-state-on`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Active State on Load
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-active-state-on`}
+            className="grid grid-cols-2 gap-2"
+          >
             {LIGHT_OPTIONS.map((opt) => {
               const isSelected = currentBuildingConfig.active === opt.value;
               return (
@@ -143,7 +128,7 @@ export const TrafficLightConfigurationPanel: React.FC<
                   <div>
                     <div className="text-xs font-bold">{opt.label}</div>
                     <div
-                      className={`text-xxs ${isSelected ? 'opacity-80' : 'text-slate-400'}`}
+                      className={`text-xxs ${isSelected ? 'opacity-80' : 'text-slate-500'}`}
                     >
                       {opt.description}
                     </div>

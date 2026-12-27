@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -16,8 +13,8 @@ import {
   collection,
   doc,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-drawing-objects-rules-test';
 const TEACHER_UID = 'teacher-uid-1';
 const OTHER_TEACHER_UID = 'teacher-uid-2';
 const STUDENT_UID = 'student-uid-1';
@@ -25,10 +22,6 @@ const DASHBOARD_ID = 'dash-1';
 const WIDGET_ID = 'drawing-widget-1';
 const PAGE_ID = 'page-1';
 const OBJECT_ID = 'object-1';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -83,16 +76,7 @@ const objectDocFields = () => ({
 });
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

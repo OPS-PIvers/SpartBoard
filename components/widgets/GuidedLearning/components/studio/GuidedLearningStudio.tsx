@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   ClipboardCopy,
   Folder as FolderIcon,
-  History,
   Inbox,
   Keyboard,
   Laptop,
@@ -89,19 +88,16 @@ import {
 } from './useStudioShortcuts';
 import { stepClipboardIsLatest } from './stepClipboard';
 import { StudioShortcutSheet } from './StudioShortcutSheet';
-import {
-  useReturnFocusOnClose,
-  useStudioFocusTrap,
-} from './useStudioFocusTrap';
 import { StudioMenu, type StudioMenuItem } from './StudioMenu';
 import {
   COMPACT_HEADER_QUERY,
   SMALL_SCREEN_QUERY,
   useMediaQuery,
-} from './useMediaQuery';
+} from '@/hooks/useMediaQuery';
 import { SetTooLargeError } from '@/utils/firestoreDocSize';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
 
 const MAX_ISSUE_TOASTS = 3;
 const SMALL_SCREEN_NOTE_KEY = 'gl-studio-small-screen-note-dismissed';
@@ -128,7 +124,6 @@ export interface GuidedLearningStudioProps {
     driveFileId?: string,
     guard?: GuidedLearningSaveGuard
   ) => Promise<void>;
-  onOpenClassic?: (latest: GuidedLearningSet) => void;
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
@@ -141,7 +136,6 @@ export interface GuidedLearningStudioProps {
 export const GuidedLearningStudio: React.FC<GuidedLearningStudioProps> = (
   props
 ) => {
-  useReturnFocusOnClose();
   const [reloaded, setReloaded] = useState<{
     from: GuidedLearningSet;
     latest: GuidedLearningLatestSet;
@@ -180,7 +174,6 @@ const StudioSession: React.FC<
   meta,
   onClose,
   onSave,
-  onOpenClassic,
   folders,
   folderId,
   onFolderChange,
@@ -231,10 +224,6 @@ const StudioSession: React.FC<
 
   const editorState = useGuidedLearningEditorState({
     existingSet: set,
-    existingMeta: meta,
-    folders,
-    folderId,
-    onFolderChange,
     setWideTimeline: true,
     onUploadIssues: toastUploadIssues,
   });
@@ -428,12 +417,6 @@ const StudioSession: React.FC<
     closeEditor();
     requestEditTour({ setId: set.id });
   }, [conflict, readOnly, autosave, addToast, t, closeEditor, set.id]);
-
-  const openClassic = useCallback(async () => {
-    if (!onOpenClassic) return;
-    await autosave.flush();
-    onOpenClassic(buildSavedSet() ?? set);
-  }, [onOpenClassic, autosave, buildSavedSet, set]);
 
   const choosePreset = useCallback((next: DevicePreset) => {
     setPreset(next);
@@ -737,10 +720,11 @@ const StudioSession: React.FC<
   );
   const shortcutsEnabled =
     !showAiGen && !currentDialog && !readOnly && !shortcutsOpen;
-  useStudioFocusTrap(
+  useDialogFocus({
+    open: true,
     rootRef,
-    !showAiGen && !currentDialog && !capturing && !shortcutsOpen
-  );
+    trap: !showAiGen && !currentDialog && !capturing && !shortcutsOpen,
+  });
   useStudioShortcuts(playing ? playKeymap : editKeymap, {
     enabled: shortcutsEnabled,
     editing: !playing && tools.editingStepId !== null,
@@ -840,16 +824,6 @@ const StudioSession: React.FC<
           icon: Keyboard,
           onSelect: () => setShortcutsOpen(true),
         },
-        ...(onOpenClassic
-          ? [
-              {
-                id: 'classic',
-                label: t('glStudio.openClassicEditor'),
-                icon: History,
-                onSelect: () => void openClassic(),
-              },
-            ]
-          : []),
       ]
     : [];
 
@@ -885,9 +859,6 @@ const StudioSession: React.FC<
           onRetrySave={() => void autosave.flush()}
           onDraftWithAi={
             canUseAi && !compact ? () => setShowAiGen(true) : undefined
-          }
-          onOpenClassic={
-            onOpenClassic && !compact ? () => void openClassic() : undefined
           }
           onClose={() => void requestClose()}
           backLabel={asPage?.backLabel}

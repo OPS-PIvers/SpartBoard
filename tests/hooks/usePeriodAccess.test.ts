@@ -8,7 +8,13 @@ import {
   type Mock,
 } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { FieldPath, getDocs, updateDoc, writeBatch } from 'firebase/firestore';
+import {
+  FieldPath,
+  getDocs,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
 import type {
   BuildingScheduleDefaults,
   FeaturePermission,
@@ -24,6 +30,7 @@ import {
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
 
 vi.mock('firebase/firestore', () => ({
+  arrayRemove: vi.fn((v: unknown) => ({ remove: v })),
   deleteField: vi.fn(() => '__delete__'),
   collection: vi.fn((_db: unknown, ...segs: string[]) => segs.join('/')),
   doc: vi.fn((_db: unknown, ...segs: string[]) => segs.join('/')),
@@ -38,7 +45,7 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(() => '__ts__'),
   Timestamp: { fromMillis: vi.fn((ms: number) => ms) },
   updateDoc: vi.fn(),
-  where: vi.fn(),
+  where: vi.fn((...args: unknown[]) => args),
   writeBatch: vi.fn(),
 }));
 vi.mock('@/config/firebase', () => ({ db: {} }));
@@ -527,5 +534,66 @@ describe('usePeriodAccess', () => {
       { 'periodAccess.cl-1.closeAt': at(9, 15) },
       { 'periodAccess.cl-1.closeAt': null },
     ]);
+  });
+
+  it('clears a reopened student back to the class, dropping their reopen so the next turn-in submits them', async () => {
+    const reopen = (ref: string, status: string) => ({
+      ref,
+      get: (f: string) => ({ unlocked: true, unlockKind: 'reopen', status })[f],
+    });
+    const plain = {
+      ref: 'resp-plain',
+      get: (f: string) => (f === 'unlocked' ? false : undefined),
+    };
+    (getDocs as Mock).mockResolvedValue({
+      docs: [reopen('resp-u1', 'in-progress'), plain],
+    });
+    const reopened = {
+      ...session,
+      reopenedFor: ['u1', 'u2'],
+      studentAccess: { u1: at(9, 0), u2: at(9, 0) },
+    };
+    const { result } = renderHook(() =>
+      usePeriodAccess(reopened, collections, rosters)
+    );
+    await act(async () => {
+      await result.current.setStudentTime('u1', null);
+    });
+    expect(where).toHaveBeenCalledWith('studentUid', '==', 'u1');
+    expect(fieldWrites('quiz_sessions/s1')).toEqual([
+      {
+        'studentAccess.u1': '__delete__',
+        'studentAccessFrom.u1': '__delete__',
+        reopenedFor: { remove: 'u1' },
+      },
+    ]);
+    expect(fieldWrites('users/teacher-1/quiz_assignments/s1')).toEqual([
+      { reopenedFor: { remove: 'u1' } },
+    ]);
+    expect(update).toHaveBeenCalledWith('resp-u1', {
+      unlocked: false,
+      unlockKind: '__delete__',
+    });
+    expect(update).not.toHaveBeenCalledWith('resp-plain', expect.anything());
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('clears a student who was not reopened with a plain field delete', async () => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        { ...session, reopenedFor: ['u2'], studentAccess: { u1: at(9, 0) } },
+        collections,
+        rosters
+      )
+    );
+    await act(async () => {
+      await result.current.setStudentTime('u1', null);
+    });
+    expect(getDocs).not.toHaveBeenCalled();
+    expect(letInWrites()).toEqual({
+      'studentAccess.u1': '__delete__',
+      'studentAccessFrom.u1': '__delete__',
+    });
   });
 });

@@ -2,14 +2,7 @@ import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  ChevronRight,
-  Grid3x3,
-  Trash2,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Grid3x3, Trash2 } from 'lucide-react';
 import type {
   PaperSheetStimulus,
   PaperSheetTemplate,
@@ -92,7 +85,6 @@ export interface PaperSheetStimuliSectionProps {
   onUploadFile: (file: File) => Promise<PaperSheetStimulus | null>;
   busy: boolean;
   disabled?: boolean;
-  bare?: boolean;
 }
 
 function templateFields(
@@ -273,10 +265,7 @@ export const PaperSheetStimuliSection: React.FC<
   onUploadFile,
   busy,
   disabled = false,
-  bare = false,
 }) => {
-  const [openState, setOpen] = useState(stimuli.length > 0);
-  const open = bare || openState;
   const [showQuizPicker, setShowQuizPicker] = useState(false);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
 
@@ -320,281 +309,247 @@ export const PaperSheetStimuliSection: React.FC<
   const failedIds = new Set(failed.map((s) => s.id));
 
   return (
-    <div className={bare ? 'pl-6' : 'rounded-xl border border-slate-200'}>
-      {!bare && (
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          {...tourTypeAttr('quiz-print.sheet-stimuli-toggle', 'quiz')}
-          className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
-        >
-          {open ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
-          ) : (
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-          )}
-          <span className="flex-1 text-sm font-semibold text-slate-800">
-            Add to the response sheet
-          </span>
-          <span className="text-xs text-slate-500">
-            {stimuli.length === 0
-              ? 'Nothing yet'
-              : `${stimuli.length} item${stimuli.length === 1 ? '' : 's'}`}
-          </span>
-        </button>
-      )}
+    <div className="pl-6">
+      <div className="space-y-3">
+        <p className="text-xs text-slate-600">
+          Adding anything here drops the sheet to 25 questions a page.
+        </p>
 
-      {open && (
-        <div
-          className={
-            bare
-              ? 'space-y-3'
-              : 'space-y-3 border-t border-slate-100 px-3 pb-3 pt-3'
-          }
-        >
-          <p className="text-xs text-slate-600">
-            Adding anything here drops the sheet to 25 questions a page.
-          </p>
-
-          <ImagePicker
-            upload={uploadForPicker}
-            onChange={addFromPicker}
-            allowPdf
-            disabled={busy || disabled}
-            tourScope={{ type: 'quiz', field: 'sheet-stimuli' }}
-            tourOverrides={{
-              upload: tourTypeAttr('quiz-print.sheet-stimuli-upload', 'quiz'),
-              drive: tourTypeAttr('quiz-print.sheet-stimuli-drive', 'quiz'),
-            }}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            {quizImageStimuli.length > 0 && (
-              <button
-                type="button"
-                disabled={busy || disabled}
-                onClick={() => setShowQuizPicker((v) => !v)}
-                aria-expanded={showQuizPicker}
-                {...tourTypeAttr('quiz-print.sheet-stimuli-from-quiz', 'quiz')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-              >
-                From this quiz
-              </button>
-            )}
+        <ImagePicker
+          upload={uploadForPicker}
+          onChange={addFromPicker}
+          allowPdf
+          disabled={busy || disabled}
+          tourScope={{ type: 'quiz', field: 'sheet-stimuli' }}
+          tourOverrides={{
+            upload: tourTypeAttr('quiz-print.sheet-stimuli-upload', 'quiz'),
+            drive: tourTypeAttr('quiz-print.sheet-stimuli-drive', 'quiz'),
+          }}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {quizImageStimuli.length > 0 && (
             <button
               type="button"
               disabled={busy || disabled}
-              onClick={() => setShowTemplatePicker((v) => !v)}
-              aria-expanded={showTemplatePicker}
-              {...tourTypeAttr('quiz-print.sheet-stimuli-template', 'quiz')}
+              onClick={() => setShowQuizPicker((v) => !v)}
+              aria-expanded={showQuizPicker}
+              {...tourTypeAttr('quiz-print.sheet-stimuli-from-quiz', 'quiz')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
             >
-              <Grid3x3 className="h-3.5 w-3.5" />
-              Grid or lines
+              From this quiz
             </button>
-          </div>
-
-          {showTemplatePicker && (
-            <ul className="space-y-1 rounded-lg border border-slate-200 p-2">
-              {TEMPLATE_CHOICES.map((template) => (
-                <li key={templateLabel(template)}>
-                  <button
-                    type="button"
-                    {...tourFieldAttr(
-                      'quiz-print.sheet-stimuli-template-choice',
-                      'quiz',
-                      templateLabel(template)
-                    )}
-                    onClick={() => {
-                      add({
-                        id: crypto.randomUUID(),
-                        label: templateLabel(template),
-                        source: 'template',
-                        template,
-                      });
-                      setShowTemplatePicker(false);
-                    }}
-                    className="w-full truncate rounded-sm px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-50"
-                  >
-                    {templateLabel(template)}
-                  </button>
-                </li>
-              ))}
-            </ul>
           )}
-
-          {showQuizPicker && (
-            <ul className="space-y-1 rounded-lg border border-slate-200 p-2">
-              {quizImageStimuli.map((s) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    {...tourFieldAttr(
-                      'quiz-print.sheet-stimuli-quiz-image',
-                      'quiz',
-                      s.id
-                    )}
-                    onClick={() => {
-                      add({
-                        id: crypto.randomUUID(),
-                        label: s.label,
-                        source: 'image',
-                        ...(s.driveFileId
-                          ? { driveFileId: s.driveFileId }
-                          : {}),
-                        ...(s.url ? { url: s.url } : {}),
-                      });
-                      setShowQuizPicker(false);
-                    }}
-                    className="w-full truncate rounded-sm px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-50"
-                  >
-                    {s.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {stimuli.length > 0 && (
-            <div className="flex gap-3">
-              <SheetPreview stimuli={stimuli} imageSrc={imageSrc} />
-              <ul className="min-w-0 flex-1 space-y-2">
-                {stimuli.map((stimulus, index) => (
-                  <li
-                    key={stimulus.id}
-                    className="rounded-lg border border-slate-200 p-2"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">
-                        {stimulus.label}
-                      </span>
-                      <IconButton
-                        icon={<ArrowUp className="h-3.5 w-3.5" />}
-                        label={`Move ${stimulus.label} up`}
-                        size="xs"
-                        shape="tight"
-                        onClick={() => move(index, -1)}
-                        disabled={index === 0}
-                        {...tourFieldAttr(
-                          'quiz-print.sheet-stimulus-move-up',
-                          'quiz',
-                          String(index + 1)
-                        )}
-                      />
-                      <IconButton
-                        icon={<ArrowDown className="h-3.5 w-3.5" />}
-                        label={`Move ${stimulus.label} down`}
-                        size="xs"
-                        shape="tight"
-                        onClick={() => move(index, 1)}
-                        disabled={index === stimuli.length - 1}
-                        {...tourFieldAttr(
-                          'quiz-print.sheet-stimulus-move-down',
-                          'quiz',
-                          String(index + 1)
-                        )}
-                      />
-                      <IconButton
-                        icon={<Trash2 className="h-3.5 w-3.5" />}
-                        label={`Remove ${stimulus.label}`}
-                        variant="danger-hover"
-                        size="xs"
-                        shape="tight"
-                        onClick={() =>
-                          onChange(stimuli.filter((s) => s.id !== stimulus.id))
-                        }
-                        {...tourFieldAttr(
-                          'quiz-print.sheet-stimulus-remove',
-                          'quiz',
-                          String(index + 1)
-                        )}
-                      />
-                    </div>
-                    {failedIds.has(stimulus.id) && (
-                      <p className="mt-1 text-xs font-semibold text-rose-700">
-                        Could not load this image, so it will not print.
-                      </p>
-                    )}
-                    {stimulus.template && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        {templateFields(stimulus.template, (template) =>
-                          update(stimulus.id, {
-                            template,
-                            label: templateLabel(template),
-                          })
-                        )}
-                      </div>
-                    )}
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <TextField
-                        value={stimulus.caption ?? ''}
-                        maxLength={CAPTION_MAX_LENGTH}
-                        placeholder="Caption (optional)"
-                        aria-label={`Caption for ${stimulus.label}`}
-                        anchor={tourFieldAttr(
-                          'quiz-print.sheet-stimulus-caption',
-                          'quiz',
-                          String(index + 1)
-                        )}
-                        onChange={(v) => update(stimulus.id, { caption: v })}
-                        size="xs"
-                        className="min-w-0 flex-1"
-                      />
-                      <Select
-                        value={String(stimulus.page ?? 0)}
-                        aria-label={`Pages for ${stimulus.label}`}
-                        anchor={tourFieldAttr(
-                          'quiz-print.sheet-stimulus-pages',
-                          'quiz',
-                          String(index + 1)
-                        )}
-                        onChange={(value) => {
-                          const page = Number(value);
-                          update(stimulus.id, {
-                            page: page === 0 ? undefined : page,
-                          });
-                        }}
-                        size="xs"
-                        className="w-auto"
-                      >
-                        <option value={0}>Every page</option>
-                        {Array.from({ length: pageCount }, (_, i) => (
-                          <option key={i + 1} value={i + 1}>
-                            Page {i + 1}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {unshared.length > 0 && (
-            <p className="text-xs text-slate-600">
-              {unshared.map((s) => s.label).join(', ')}{' '}
-              {unshared.length === 1 ? 'is' : 'are'} only visible to you. Share{' '}
-              {unshared.length === 1 ? 'it' : 'them'} when you print so your PLC
-              sees {unshared.length === 1 ? 'it' : 'them'}.
-            </p>
-          )}
-          {offTheEnd.length > 0 && (
-            <p className="text-xs font-semibold text-amber-800">
-              {offTheEnd.map((s) => s.label).join(', ')}{' '}
-              {offTheEnd.length === 1 ? 'is' : 'are'} pinned to a page this test
-              no longer has. Pick another page or{' '}
-              {offTheEnd.length === 1 ? 'it' : 'they'} will not print.
-            </p>
-          )}
-          {overCap && (
-            <p className="text-xs font-semibold text-amber-800">
-              A page prints at most {MAX_STIMULI_PER_PAGE} of these, so move
-              some to another page.
-            </p>
-          )}
+          <button
+            type="button"
+            disabled={busy || disabled}
+            onClick={() => setShowTemplatePicker((v) => !v)}
+            aria-expanded={showTemplatePicker}
+            {...tourTypeAttr('quiz-print.sheet-stimuli-template', 'quiz')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Grid3x3 className="h-3.5 w-3.5" />
+            Grid or lines
+          </button>
         </div>
-      )}
+
+        {showTemplatePicker && (
+          <ul className="space-y-1 rounded-lg border border-slate-200 p-2">
+            {TEMPLATE_CHOICES.map((template) => (
+              <li key={templateLabel(template)}>
+                <button
+                  type="button"
+                  {...tourFieldAttr(
+                    'quiz-print.sheet-stimuli-template-choice',
+                    'quiz',
+                    templateLabel(template)
+                  )}
+                  onClick={() => {
+                    add({
+                      id: crypto.randomUUID(),
+                      label: templateLabel(template),
+                      source: 'template',
+                      template,
+                    });
+                    setShowTemplatePicker(false);
+                  }}
+                  className="w-full truncate rounded-sm px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-50"
+                >
+                  {templateLabel(template)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {showQuizPicker && (
+          <ul className="space-y-1 rounded-lg border border-slate-200 p-2">
+            {quizImageStimuli.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  {...tourFieldAttr(
+                    'quiz-print.sheet-stimuli-quiz-image',
+                    'quiz',
+                    s.id
+                  )}
+                  onClick={() => {
+                    add({
+                      id: crypto.randomUUID(),
+                      label: s.label,
+                      source: 'image',
+                      ...(s.driveFileId ? { driveFileId: s.driveFileId } : {}),
+                      ...(s.url ? { url: s.url } : {}),
+                    });
+                    setShowQuizPicker(false);
+                  }}
+                  className="w-full truncate rounded-sm px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-50"
+                >
+                  {s.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {stimuli.length > 0 && (
+          <div className="flex gap-3">
+            <SheetPreview stimuli={stimuli} imageSrc={imageSrc} />
+            <ul className="min-w-0 flex-1 space-y-2">
+              {stimuli.map((stimulus, index) => (
+                <li
+                  key={stimulus.id}
+                  className="rounded-lg border border-slate-200 p-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">
+                      {stimulus.label}
+                    </span>
+                    <IconButton
+                      icon={<ArrowUp className="h-3.5 w-3.5" />}
+                      label={`Move ${stimulus.label} up`}
+                      size="xs"
+                      shape="tight"
+                      onClick={() => move(index, -1)}
+                      disabled={index === 0}
+                      {...tourFieldAttr(
+                        'quiz-print.sheet-stimulus-move-up',
+                        'quiz',
+                        String(index + 1)
+                      )}
+                    />
+                    <IconButton
+                      icon={<ArrowDown className="h-3.5 w-3.5" />}
+                      label={`Move ${stimulus.label} down`}
+                      size="xs"
+                      shape="tight"
+                      onClick={() => move(index, 1)}
+                      disabled={index === stimuli.length - 1}
+                      {...tourFieldAttr(
+                        'quiz-print.sheet-stimulus-move-down',
+                        'quiz',
+                        String(index + 1)
+                      )}
+                    />
+                    <IconButton
+                      icon={<Trash2 className="h-3.5 w-3.5" />}
+                      label={`Remove ${stimulus.label}`}
+                      variant="danger-hover"
+                      size="xs"
+                      shape="tight"
+                      onClick={() =>
+                        onChange(stimuli.filter((s) => s.id !== stimulus.id))
+                      }
+                      {...tourFieldAttr(
+                        'quiz-print.sheet-stimulus-remove',
+                        'quiz',
+                        String(index + 1)
+                      )}
+                    />
+                  </div>
+                  {failedIds.has(stimulus.id) && (
+                    <p className="mt-1 text-xs font-semibold text-rose-700">
+                      Could not load this image, so it will not print.
+                    </p>
+                  )}
+                  {stimulus.template && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {templateFields(stimulus.template, (template) =>
+                        update(stimulus.id, {
+                          template,
+                          label: templateLabel(template),
+                        })
+                      )}
+                    </div>
+                  )}
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <TextField
+                      value={stimulus.caption ?? ''}
+                      maxLength={CAPTION_MAX_LENGTH}
+                      placeholder="Caption (optional)"
+                      aria-label={`Caption for ${stimulus.label}`}
+                      anchor={tourFieldAttr(
+                        'quiz-print.sheet-stimulus-caption',
+                        'quiz',
+                        String(index + 1)
+                      )}
+                      onChange={(v) => update(stimulus.id, { caption: v })}
+                      size="xs"
+                      className="min-w-0 flex-1"
+                    />
+                    <Select
+                      value={String(stimulus.page ?? 0)}
+                      aria-label={`Pages for ${stimulus.label}`}
+                      anchor={tourFieldAttr(
+                        'quiz-print.sheet-stimulus-pages',
+                        'quiz',
+                        String(index + 1)
+                      )}
+                      onChange={(value) => {
+                        const page = Number(value);
+                        update(stimulus.id, {
+                          page: page === 0 ? undefined : page,
+                        });
+                      }}
+                      size="xs"
+                      className="w-auto"
+                    >
+                      <option value={0}>Every page</option>
+                      {Array.from({ length: pageCount }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                          Page {i + 1}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {unshared.length > 0 && (
+          <p className="text-xs text-slate-600">
+            {unshared.map((s) => s.label).join(', ')}{' '}
+            {unshared.length === 1 ? 'is' : 'are'} only visible to you. Share{' '}
+            {unshared.length === 1 ? 'it' : 'them'} when you print so your PLC
+            sees {unshared.length === 1 ? 'it' : 'them'}.
+          </p>
+        )}
+        {offTheEnd.length > 0 && (
+          <p className="text-xs font-semibold text-amber-800">
+            {offTheEnd.map((s) => s.label).join(', ')}{' '}
+            {offTheEnd.length === 1 ? 'is' : 'are'} pinned to a page this test
+            no longer has. Pick another page or{' '}
+            {offTheEnd.length === 1 ? 'it' : 'they'} will not print.
+          </p>
+        )}
+        {overCap && (
+          <p className="text-xs font-semibold text-amber-800">
+            A page prints at most {MAX_STIMULI_PER_PAGE} of these, so move some
+            to another page.
+          </p>
+        )}
+      </div>
     </div>
   );
 };

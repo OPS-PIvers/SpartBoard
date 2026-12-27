@@ -1,30 +1,12 @@
 import React from 'react';
-import {
-  proficiencyLevel,
-  topCutoff,
-  type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+import { proficiencyLevel, topCutoff } from '@/utils/gradebook/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';
-import {
-  levelColors,
-  shownScore,
-  type StandardsStudent,
-  type StandardsTarget,
-} from './levels';
+import { levelColors, shownScore } from './levels';
+import type { StandardsChartProps } from './levels';
 
-interface StandardsTableProps {
-  scale: ProficiencyScale;
-  targets: StandardsTarget[];
-  students: StandardsStudent[];
-  value: (uid: string, targetId: string) => number | null;
-  onSelectTarget?: (id: string) => void;
-  onSelectStudent?: (uid: string) => void;
-  empty?: string;
-}
-
-export const StandardsTable: React.FC<StandardsTableProps> = ({
+export const StandardsTable: React.FC<StandardsChartProps> = ({
   scale,
   targets,
   students,
@@ -43,9 +25,9 @@ export const StandardsTable: React.FC<StandardsTableProps> = ({
   return (
     <div className="flex flex-col gap-3">
       <LevelLegend scale={scale} glyph />
-      <div className="max-h-[560px] overflow-auto rounded-lg border border-slate-200">
+      <div className="max-h-[560px] overflow-auto rounded-lg border border-slate-200 print:max-h-none print:overflow-visible">
         <table className="w-full border-collapse text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-50">
+          <thead className="sticky top-0 z-10 bg-slate-50 print:static">
             <tr>
               <th className="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-slate-600">
                 Student
@@ -57,18 +39,21 @@ export const StandardsTable: React.FC<StandardsTableProps> = ({
                   className="whitespace-nowrap px-3 py-2 text-right text-xs font-semibold text-slate-600"
                 >
                   {onSelectTarget ? (
-                    <button
-                      type="button"
-                      {...tourFieldAttr(
-                        'gradebook.analysis.heatmap-column',
-                        'analysis',
-                        t.id
-                      )}
-                      onClick={() => onSelectTarget(t.id)}
-                      className="hover:text-brand-blue-primary hover:underline"
-                    >
-                      {t.code}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        {...tourFieldAttr(
+                          'gradebook.analysis.heatmap-column',
+                          'analysis',
+                          t.id
+                        )}
+                        onClick={() => onSelectTarget(t.id)}
+                        className="hover:text-brand-blue-primary hover:underline print:hidden"
+                      >
+                        {t.code}
+                      </button>
+                      <span className="hidden print:inline">{t.code}</span>
+                    </>
                   ) : (
                     t.code
                   )}
@@ -80,7 +65,7 @@ export const StandardsTable: React.FC<StandardsTableProps> = ({
             {students.map((s) => (
               <tr
                 key={s.uid}
-                className="group border-t border-slate-100 hover:bg-slate-50"
+                className="group break-inside-avoid border-t border-slate-100 hover:bg-slate-50"
               >
                 <th
                   scope="row"
@@ -141,7 +126,7 @@ export const StandardsTable: React.FC<StandardsTableProps> = ({
               </tr>
             ))}
           </tbody>
-          <tfoot className="sticky bottom-0 bg-slate-50">
+          <tfoot className="sticky bottom-0 bg-slate-50 print:static print:table-row-group">
             <tr className="border-t border-slate-200">
               <th className="sticky left-0 bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-slate-600">
                 % {top}

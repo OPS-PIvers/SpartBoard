@@ -1,3 +1,6 @@
+import { objectOrEmpty } from './utils/guards';
+import { shuffled } from './utils/shuffled';
+
 export interface VaKeyQuestion {
   id: string;
   type?: string;
@@ -96,15 +99,6 @@ export function gradeVaPoints(
   return { isCorrect, fraction: Math.max(0, Math.min(1, raw)) };
 }
 
-function shuffled<T>(items: T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
 export const isDriveFileId = (v: unknown): v is string =>
   typeof v === 'string' && /^[\w-]{10,200}$/.test(v);
 
@@ -161,15 +155,12 @@ export interface VaAnswerRules {
   requireCorrectAnswer: boolean;
 }
 
-const asRecord = (v: unknown): Record<string, unknown> =>
-  typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
-
 export function vaAnswerRules(
   settings: unknown,
   sessionOptions: unknown
 ): VaAnswerRules {
-  const requireCorrect = asRecord(settings).requireCorrectAnswer !== false;
-  const o = asRecord(sessionOptions);
+  const requireCorrect = objectOrEmpty(settings).requireCorrectAnswer !== false;
+  const o = objectOrEmpty(sessionOptions);
   if (o.answerRulesSet !== true)
     return {
       showResult: true,

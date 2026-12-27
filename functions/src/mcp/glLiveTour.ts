@@ -11,6 +11,7 @@ import {
   savedSummary,
   validateCreate,
   type HelpCenterPlacement,
+  SLIDE_STEP_FIELDS,
 } from './glCreate';
 import {
   BUILDING,
@@ -185,16 +186,7 @@ async function nextOrder(
 export const tourStep = liveTourStep;
 
 const SLIDE_FIELDS = [
-  'xPct',
-  'yPct',
-  'imageIndex',
-  'region',
-  'calloutPin',
-  'calloutWidthPct',
-  'calloutScale',
-  'calloutTone',
-  'calloutAlign',
-  'calloutBox',
+  ...SLIDE_STEP_FIELDS,
   'tooltipPosition',
   'tooltipOffset',
   'panZoomScale',

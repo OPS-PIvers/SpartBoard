@@ -3,6 +3,7 @@ import type {
   FlashcardCardProgress,
   FlashcardSpeakProgress,
   FlashcardStudyState,
+  SpeakSoundCounts,
 } from '@/types';
 import speakVocab from '@/utils/pronunciation/xlsr53EspeakVocab.json';
 
@@ -171,10 +172,7 @@ export const countMasteredFlashcards = (
     0
   );
 
-export type FlashcardSpeakTally = Record<
-  string,
-  { n: number; m: number; f: number }
->;
+export type FlashcardSpeakTally = Record<string, SpeakSoundCounts>;
 
 const clampInt = (value: number, min: number, max: number): number =>
   Number.isFinite(value)

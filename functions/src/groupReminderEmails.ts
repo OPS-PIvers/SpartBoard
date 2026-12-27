@@ -11,6 +11,8 @@ import {
   dueEmailAlerts,
   type EmailAlertDoc,
 } from './groupReminderSchedule';
+import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent } from './mailDoc';
 
 const PAGE_SIZE = 500;
 
@@ -24,15 +26,6 @@ export {
   type EmailAlertDoc,
 } from './groupReminderSchedule';
 
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 export function formatTime12(time: string): string {
   const [h, m] = time.split(':').map(Number);
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
@@ -41,7 +34,7 @@ export function formatTime12(time: string): string {
 export function buildGroupAlertEmail(
   doc: EmailAlertDoc,
   time: string
-): { subject: string; text: string; html: string } {
+): MailContent {
   const when = formatTime12(time);
   const name = doc.groupName.trim();
   const subject = name ? `${name} at ${when}` : `Group reminder at ${when}`;

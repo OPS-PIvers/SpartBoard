@@ -191,40 +191,6 @@ describe('RandomClassContextButton', () => {
     expect(document.activeElement).toBe(active);
   });
 
-  it('shows a visible Classes label', () => {
-    const r1 = makeRoster('r1', 'Period 1');
-    mockUseDashboard([r1, makeRoster('r2', 'Period 2')]);
-    render(
-      <RandomClassContextButton
-        roster={r1}
-        rosterMode="class"
-        onOpenAbsentModal={noop}
-        onSelectClass={noop}
-      />
-    );
-    expect(screen.getByText('Classes')).toBeInTheDocument();
-  });
-
-  it("checks the widget's own class", () => {
-    const r1 = makeRoster('r1', 'Period 1');
-    const r2 = makeRoster('r2', 'Period 2');
-    mockUseDashboard([r1, r2]);
-    render(
-      <RandomClassContextButton
-        roster={r1}
-        rosterMode="class"
-        onOpenAbsentModal={noop}
-        onSelectClass={vi.fn()}
-      />
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: /Active class: Period 1/i })
-    );
-    expect(
-      screen.getByRole('menuitemradio', { checked: true }).textContent
-    ).toMatch(/Period 1/);
-  });
-
   it('calls onSelectClass when a different class is picked', () => {
     const r1 = makeRoster('r1', 'Period 1');
     const r2 = makeRoster('r2', 'Period 2');

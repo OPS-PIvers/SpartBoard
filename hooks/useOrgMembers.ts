@@ -7,6 +7,7 @@ import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { MemberRecord, UserRecord } from '@/types/organization';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
 import { devOrgFixture } from '@/utils/devOrgFixture';
+import type { InviteIntent } from '@/utils/csvImport';
 
 export interface InviteResult {
   email: string;
@@ -47,13 +48,6 @@ export interface DeleteUserResponse {
   email: string;
   blockers: DeleteUserBlocker[];
   summary: DeleteUserSummary;
-}
-
-export interface BulkInviteIntent {
-  email: string;
-  roleId: string;
-  buildingIds: string[];
-  name?: string;
 }
 
 const BATCH_CHUNK = 1000;
@@ -299,7 +293,7 @@ export const useOrgMembers = (orgId: string | null) => {
     const callable = httpsCallable<
       {
         orgId: string;
-        invitations: BulkInviteIntent[];
+        invitations: InviteIntent[];
         message?: string;
       },
       InviteResponse
@@ -317,7 +311,7 @@ export const useOrgMembers = (orgId: string | null) => {
   };
 
   const bulkInviteMembers = async (
-    intents: BulkInviteIntent[],
+    intents: InviteIntent[],
     message?: string
   ): Promise<InviteResponse> => {
     if (!orgId) {
@@ -329,7 +323,7 @@ export const useOrgMembers = (orgId: string | null) => {
     const callable = httpsCallable<
       {
         orgId: string;
-        invitations: BulkInviteIntent[];
+        invitations: InviteIntent[];
         message?: string;
         skipExisting: boolean;
       },
@@ -356,7 +350,7 @@ export const useOrgMembers = (orgId: string | null) => {
     const callable = httpsCallable<
       {
         orgId: string;
-        invitations: BulkInviteIntent[];
+        invitations: InviteIntent[];
         message?: string;
       },
       InviteResponse
@@ -394,7 +388,6 @@ export const useOrgMembers = (orgId: string | null) => {
     loading: fixture ? false : loading,
     error,
     activityPartial: activityPartial.partial,
-    activityFailedBatchCount: activityPartial.failedBatchCount,
     updateMember,
     bulkUpdateMembers,
     removeMembers,

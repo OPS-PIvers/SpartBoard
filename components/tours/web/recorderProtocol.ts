@@ -114,6 +114,18 @@ export const MAX_GOAL_CHARS = 500;
 
 export const MAX_PICTURE_CHARS = 1_500_000;
 
+export const isCapturedPicture = (
+  v: unknown
+): v is NonNullable<RecordedWebStep['picture']> =>
+  isObj(v) &&
+  isStr(v.dataUrl, MAX_PICTURE_CHARS) &&
+  v.dataUrl.startsWith('data:image/jpeg;base64,') &&
+  isNum(v.w) &&
+  isNum(v.h) &&
+  isUnitBox(v.target) &&
+  isOriginal(v.original) &&
+  (v.cssW === undefined || (isNum(v.cssW) && v.cssW > 0));
+
 export const isRecordedStep = (v: unknown): v is RecordedWebStep =>
   isObj(v) &&
   isStr(v.id, 64) &&
@@ -124,16 +136,7 @@ export const isRecordedStep = (v: unknown): v is RecordedWebStep =>
   isLocator(v.locator) &&
   optStr(v.tip, MAX_TIP_CHARS) &&
   optStr(v.note, MAX_NOTE_CHARS) &&
-  (v.picture === undefined ||
-    (isObj(v.picture) &&
-      isStr(v.picture.dataUrl, MAX_PICTURE_CHARS) &&
-      v.picture.dataUrl.startsWith('data:image/jpeg;base64,') &&
-      isNum(v.picture.w) &&
-      isNum(v.picture.h) &&
-      isUnitBox(v.picture.target) &&
-      isOriginal(v.picture.original) &&
-      (v.picture.cssW === undefined ||
-        (isNum(v.picture.cssW) && v.picture.cssW > 0))));
+  (v.picture === undefined || isCapturedPicture(v.picture));
 
 export function stepForPage(
   step: RecordedWebStep,

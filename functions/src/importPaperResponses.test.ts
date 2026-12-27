@@ -263,6 +263,51 @@ describe('handleImportPaperResponses', () => {
     ).toEqual({ extraMs: 6000 });
   });
 
+  it('clears added time left from the device attempt the paper replaces', async () => {
+    const docs = baseDocs();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`] = {
+      studentUid: 'pin-period_1-01',
+      status: 'in-progress',
+      supportRun: { extraMs: 1000, pausedAt: NOW - 5000 },
+    };
+    await call(docs, [sheet(1, { replaceExisting: true })]);
+    expect(
+      docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`]
+    ).not.toHaveProperty('supportRun');
+  });
+
+  it('clears the written-answers seat when a full import replaces the response', async () => {
+    const docs = baseDocs();
+    const path = `quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`;
+    docs[path] = {
+      studentUid: 'pin-period_1-01',
+      status: 'joined',
+      paperWrittenBatchId: 'written-batch',
+      paperWrittenSeat: 7,
+    };
+    await call(docs, [sheet(1, { replaceExisting: true })]);
+    expect(docs[path]).not.toHaveProperty('paperWrittenBatchId');
+    expect(docs[path]).not.toHaveProperty('paperWrittenSeat');
+    expect(docs[path]).toMatchObject({ paperBatchId: BATCH, paperSeat: 1 });
+  });
+
+  it('clears the written-answers seat when the same full batch is imported again', async () => {
+    const docs = baseDocs();
+    const path = `quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`;
+    docs[path] = {
+      studentUid: 'pin-period_1-01',
+      status: 'completed',
+      paperBatchId: BATCH,
+      paperSeat: 1,
+      paperWrittenBatchId: 'written-batch',
+      paperWrittenSeat: 7,
+    };
+    await call(docs, [sheet(1)]);
+    expect(docs[path]).not.toHaveProperty('paperWrittenBatchId');
+    expect(docs[path]).not.toHaveProperty('paperWrittenSeat');
+    expect(docs[path]).toMatchObject({ paperBatchId: BATCH, paperSeat: 1 });
+  });
+
   it('keys an unindexed student by pin and period, as an anonymous joiner would be', async () => {
     const { result, docs } = await call(baseDocs(), [sheet(1)]);
     expect(result).toEqual({ written: [1], collisions: [] });
@@ -315,6 +360,20 @@ describe('handleImportPaperResponses', () => {
       attempt: 1,
       updatedAt: NOW,
     });
+  });
+
+  it('drops the new-scan marker so a re-import is not scored early', async () => {
+    const docs = baseDocs();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`] = {
+      studentUid: 'pin-period_1-01',
+      paperBatchId: BATCH,
+      score: null,
+      scoreClearedBy: 'newScan',
+    };
+    await call(docs, [sheet(1)]);
+    expect(
+      docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`]
+    ).not.toHaveProperty('scoreClearedBy');
   });
 
   it('keys an indexed student by the SSO pseudonym so the result reaches My Assignments', async () => {
@@ -746,13 +805,50 @@ describe('handlePublishPaperResults', () => {
       classId: 'other-teachers-class',
     };
     const { result } = await publish(docs);
-    expect(result).toEqual({ pointersWritten: 0, unlinked: 1, unplaced: 3 });
+    expect(result).toEqual({
+      pointersWritten: 0,
+      unlinked: 1,
+      unplaced: 3,
+      noPinRecord: [
+        {
+          studentUid: 'someone-else',
+          classId: 'class-1',
+          pin: '',
+          classPeriod: '',
+        },
+      ],
+    });
     expect(
       docs[`student_assignments/someone-else/items/${ASSIGNMENT}`]
     ).toBeUndefined();
     expect(
       docs[`student_assignments/pseudo-s2/items/${ASSIGNMENT}`]
     ).toBeUndefined();
+  });
+
+  it('names a paper student whose pin_index entry is gone', async () => {
+    const docs = withResponses();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/gone`] = {
+      studentUid: 'gone',
+      classId: 'class-1',
+      paperBatchId: BATCH,
+      pin: '0042',
+      classPeriod: 'Period 1',
+    };
+    const { result } = await publish(docs);
+    expect(result).toEqual({
+      pointersWritten: 1,
+      unlinked: 1,
+      unplaced: 2,
+      noPinRecord: [
+        {
+          studentUid: 'gone',
+          classId: 'class-1',
+          pin: '0042',
+          classPeriod: 'Period 1',
+        },
+      ],
+    });
   });
 
   it("leaves another teacher's or another kind's pointer at this id untouched", async () => {

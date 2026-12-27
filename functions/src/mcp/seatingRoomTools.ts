@@ -14,6 +14,7 @@ import {
   type RoomPiece,
 } from './seatingRoomPicture';
 import { CREATES, READ_ONLY, iso, run } from './toolKit';
+import { isRecord } from '../utils/guards';
 
 export const MAX_SAVED_ROOMS = 30;
 const UNITS_PER_FT = 40;
@@ -33,20 +34,17 @@ interface SavedRoom {
 
 const profilePath = (uid: string) => `users/${uid}/userProfile/profile`;
 
-const isObject = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
 const rawRoomsOf = (profile: Doc | undefined): unknown[] => {
   const presets = profile?.savedWidgetPresets;
-  const seating = isObject(presets) ? presets['seating-chart'] : undefined;
-  const list: unknown = isObject(seating) ? seating.savedRooms : undefined;
+  const seating = isRecord(presets) ? presets['seating-chart'] : undefined;
+  const list: unknown = isRecord(seating) ? seating.savedRooms : undefined;
   return Array.isArray(list) ? (list as unknown[]) : [];
 };
 
 const roomsOf = (profile: Doc | undefined): SavedRoom[] =>
   rawRoomsOf(profile).filter(
     (r): r is SavedRoom =>
-      isObject(r) && typeof r.id === 'string' && Array.isArray(r.furniture)
+      isRecord(r) && typeof r.id === 'string' && Array.isArray(r.furniture)
   );
 
 const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
@@ -84,21 +82,6 @@ const withPicture = (
         ],
       };
 
-async function assertAccess(ctx: ToolContext): Promise<void> {
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  if (
-    !(await isGlobalFeatureGranted(
-      ctx.db,
-      'seating-chart-v2',
-      ctx.email,
-      ctx.uid
-    ))
-  )
-    throw new ToolError(
-      "Saved rooms need the new Seating Chart editor, which this teacher doesn't have yet."
-    );
-}
-
 export function registerSeatingRoomTools(
   server: McpServer,
   ctx: ToolContext
@@ -114,7 +97,6 @@ export function registerSeatingRoomTools(
     },
     () =>
       run('list_seating_rooms', ctx, async () => {
-        await assertAccess(ctx);
         const snap = await ctx.db.doc(profilePath(ctx.uid)).get();
         const rooms = roomsOf(snap.data());
         return {
@@ -144,7 +126,6 @@ export function registerSeatingRoomTools(
     async ({ room_id }) => {
       let png: Buffer | null = null;
       const result = await run('get_seating_room', ctx, async () => {
-        await assertAccess(ctx);
         const snap = await ctx.db.doc(profilePath(ctx.uid)).get();
         const room = roomsOf(snap.data()).find((r) => r.id === room_id);
         if (!room)
@@ -206,7 +187,6 @@ export function registerSeatingRoomTools(
       const result = await run('save_seating_room', ctx, async () => {
         if ((room_plan === undefined) === (room_layout === undefined))
           throw new ToolError('Send room_plan or room_layout, one of them.');
-        await assertAccess(ctx);
         let built: Doc | undefined;
         try {
           built = expandRoomLayout(
@@ -250,7 +230,7 @@ export function registerSeatingRoomTools(
             savedAt: Date.now(),
           };
           const next = room_id
-            ? raw.map((r) => (isObject(r) && r.id === room_id ? saved : r))
+            ? raw.map((r) => (isRecord(r) && r.id === room_id ? saved : r))
             : [...raw, saved];
           tx.set(
             ref,

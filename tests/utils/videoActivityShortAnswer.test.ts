@@ -15,7 +15,6 @@ import {
   vaGraderResponses,
 } from '@/utils/videoActivityGraderShape';
 import { questionOptions } from '@/utils/videoActivityOptions';
-import { buildVideoActivityResultsSheetData } from '@/utils/videoActivityDriveService';
 
 const sa: VideoActivityQuestion = {
   id: 'sa',
@@ -85,12 +84,6 @@ describe('short answer in teacher views', () => {
   it('item analysis skips unmarked answers without crashing', () => {
     expect(videoItemRows([sa], [response()])[0].pct).toBeNull();
     expect(videoItemRows([sa], [response(), marked(1)])[0].pct).toBe(50);
-  });
-
-  it('exports the teacher mark as the points', () => {
-    const { dataRows } = buildVideoActivityResultsSheetData([marked(1)], [sa]);
-    expect(dataRows[0][7]).toBe('1');
-    expect(dataRows[0][6]).toBe('50%');
   });
 
   it('hands the grader only short answers students wrote, escaped', () => {

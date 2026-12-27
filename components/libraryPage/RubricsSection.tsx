@@ -41,22 +41,19 @@ import {
   RubricImportFlow,
   type RubricImportJob,
 } from '@/components/import/RubricImportFlow';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { formatMonthDay } from '@/utils/formatDates';
 
 const plural = (n: number, one: string, other: string) =>
   `${n} ${n === 1 ? one : other}`;
-
-const fmtDate = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
 
 const rubricSubtitle = (r: Rubric) =>
   [
     plural(r.criteria.length, 'category', 'categories'),
     plural(rubricTotalPoints(r), 'point', 'points'),
-    `Updated ${fmtDate(r.updatedAt)}`,
+    `Updated ${formatMonthDay(r.updatedAt)}`,
   ].join(' · ');
 
 type OpenRubric =
@@ -149,10 +146,8 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
 
   if (open && 'rubric' in open) {
     return (
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal flex flex-col bg-white"
-        role="dialog"
-        aria-modal="true"
         aria-label={open.rubric.title || 'New rubric'}
       >
         <RubricTableModal
@@ -167,7 +162,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
           editStructure
           asPage={{ backLabel: 'Back to Rubrics' }}
         />
-      </div>
+      </FullPageDialog>
     );
   }
 
@@ -224,9 +219,11 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
         }
       >
         {loading ? (
-          <div className="grid place-items-center py-16">
-            <Spinner size="lg" tone="brand" label="Loading" />
-          </div>
+          <LibraryListLoading>
+            <div className="grid place-items-center py-16">
+              <Spinner size="lg" tone="brand" label="Loading" />
+            </div>
+          </LibraryListLoading>
         ) : error ? (
           <p className="py-16 text-center text-sm font-semibold text-slate-600">
             Couldn&apos;t load your rubrics. Reload the page.

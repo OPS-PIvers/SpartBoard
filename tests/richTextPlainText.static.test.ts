@@ -14,7 +14,7 @@ const ALLOWED: Record<string, string> = {
     'htmlToPlainText: annotation offsets must match the DOM walk that renders highlights',
   'utils/writingResponseState.ts':
     'word count, mirrored in functions; never shown',
-  'hooks/useQuizSession.ts': 'blank-answer check; never shown',
+  'hooks/quizSession/grading.ts': 'blank-answer check; never shown',
   'utils/quizSections.ts': 'blank-answer check; never shown',
   'utils/quizReadAloudApi.ts': 'read-aloud speech text, mirrored in functions',
   'utils/googleCalendarService.ts': 'Google Calendar event descriptions',

@@ -21,7 +21,7 @@ import {
   listPendingQuizCopyBatches,
 } from '@/utils/paperBatchStore';
 import { buildQuizSearchText } from '@/utils/quizSearchText';
-import { countQuestionsNeedingKey } from '@/utils/quizNeedsKey';
+import { quizNeedsKeyTotal } from '@/utils/quizNeedsKey';
 import { logError } from '@/utils/logError';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 
@@ -158,7 +158,7 @@ export async function reconcilePendingQuizCopies(
         driveFileId,
         questionCount: quizServedQuestionCount(quizData),
         searchText: buildQuizSearchText(canonical.questions),
-        needsKeyCount: countQuestionsNeedingKey(canonical.questions),
+        needsKeyCount: quizNeedsKeyTotal(canonical),
         createdAt: pending.requestedAt,
         updatedAt: now,
         sync: {

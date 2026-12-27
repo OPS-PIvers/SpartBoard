@@ -1,6 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from './firebaseAdmin';
 import { isExcludedFrom } from './permissionExclusion';
+import { invalid } from './utils/invalid';
 
 export const MAX_ID_LENGTH = 128;
 
@@ -14,19 +15,15 @@ export interface SubShareCaller {
   studentRole: boolean;
 }
 
-export function bad(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
 export function denied(message: string): never {
   throw new HttpsError('permission-denied', message);
 }
 
 export function shortId(value: unknown, field: string): string {
   if (typeof value !== 'string' || !value || value.length > MAX_ID_LENGTH) {
-    bad(`${field} must be a non-empty id`);
+    invalid(`${field} must be a non-empty id`);
   }
-  if (value.includes('/')) bad(`${field} must not be a path`);
+  if (value.includes('/')) invalid(`${field} must not be a path`);
   return value;
 }
 

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizResponse } from '@/types';
 import { NOT_CHOSEN } from '@/types';
@@ -82,6 +83,7 @@ describe('computeStudentDrilldown', () => {
     const gradeFn = makeQuestionGradeFn({
       answers: { q1: { es: ['perro'] } },
       overridesByStudentUid: { s1: { language: 'es' } },
+      questions: undefined,
     });
     expect(computeStudentDrilldown([fib], r, gradeFn).lines[0].mark).toBe(
       'correct'

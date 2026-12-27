@@ -1,0 +1,1 @@
+- **AB-739 Course and Agenda pilot leftovers** (S): `docs/plans/COURSE_AND_AGENDA.md` thread F. Every build thread shipped. Next: a read-only script in `scripts/` that lists each pilot Course's deck last-modified and last-checked times (`saveCourseV1` already stores both), then the Getting Started Live tour if spartboard-dev doesn't have it yet. The pilot is PT-225.

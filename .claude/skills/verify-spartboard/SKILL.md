@@ -42,7 +42,7 @@ VITE_AUTH_BYPASS=true VITE_FIREBASE_API_KEY=dummy VITE_FIREBASE_AUTH_DOMAIN=dumm
 
 (Bash tool, `run_in_background: true`). Ready when `doctor.mjs` exits 0; poll it in a bounded loop, never a fixed sleep. Shell env vars beat `.env.development`, which is how this stays off `spartboard-dev`.
 
-Real on dev: follow the project `show-me` skill (`preview_start {name:"vite-dev"}`, the user signs in with Google in the pane; you never type credentials). Port 3000 is the only one with Drive/Picker origins registered.
+Real on dev: follow the project `show-me` skill (`preview_start {name:"vite-dev"}`, the user signs in with Google in the pane; you never type credentials). Drive and the Picker work only on ports 3000-3004.
 
 Can two instances run side by side? Yes: 56320 (isolated), 56300 (`vite-harness`), 3000 (`vite-dev`) use different ports and per-origin storage. Never drive a port someone else started (the user's own `pnpm dev` on 3000 is their session); start your own.
 
@@ -99,9 +99,13 @@ Proof standards:
 ## Cleanup
 
 1. `mcp__Claude_Browser__preview_stop` with the `serverId` you recorded.
-2. Shell-launched server: kill the process holding the port you started, never by name:
+2. Shell-launched server: kill the process holding the port you started, never by name. On Windows:
    ```powershell
    Get-NetTCPConnection -LocalPort 56320 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+   ```
+   On Linux or macOS:
+   ```bash
+   lsof -ti tcp:56320 -sTCP:LISTEN | xargs kill
    ```
 3. Reset the pane viewport: `resize_window { preset: "desktop" }`. Close tabs you opened on dev (they are live clients that autosave the board they show).
 4. Leave `.claude/verify-runs/` alone; evidence outlives the server. Confirm the run folder still exists before reporting.

@@ -3,8 +3,9 @@ import type { LucideIcon } from 'lucide-react';
 import type { tourAttr } from '@/config/tourAnchors';
 import type { TourPublishStatus } from '@/components/tours/tourSnapshot';
 import type { TourKind, TourMainAction, TourMainState } from './tourMainAction';
+import type { TourEditorSaveState } from '@/components/tours/editor/useTourEditorSession';
 
-export type TourShellSaveState = 'saved' | 'saving' | 'error' | 'conflict';
+export type TourShellSaveState = TourEditorSaveState;
 
 export interface TourShellStep {
   id: string;
@@ -85,6 +86,7 @@ export interface TourShellAdapter {
   statusNote?: { text: string; tone: 'public' | 'warn' } | null;
   steps: readonly TourShellStep[];
   selected: number;
+  highlighted?: ReadonlySet<string>;
   onSelect: (index: number) => void;
   onMove?: (stepId: string, toIndex: number) => void;
   renderCard: (stepId: string, index: number) => React.ReactNode;

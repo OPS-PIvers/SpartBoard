@@ -97,13 +97,6 @@ describe('videoActivityImportAdapter', () => {
       ),
     });
 
-    it('declares supported sources and widget label', () => {
-      const adapter = createVideoActivityImportAdapter(baseOptions());
-      expect(adapter.widgetLabel).toBe('Video Activity');
-      expect(adapter.supportedSources).toContain('csv');
-      expect(adapter.supportedSources).toContain('file');
-    });
-
     it('parses a CSV payload into sorted questions', async () => {
       const adapter = createVideoActivityImportAdapter(baseOptions());
       const csv = [
@@ -187,19 +180,6 @@ describe('videoActivityImportAdapter', () => {
       const [savedData, savedTitle] = options.onSave.mock.calls[0] ?? [];
       expect(savedData?.title).toBe('Final Title');
       expect(savedTitle).toBe('Final Title');
-    });
-
-    it('exposes an AI-assist path when configured', () => {
-      const adapter = createVideoActivityImportAdapter({
-        ...baseOptions(),
-        aiAssist: {
-          promptPlaceholder: 'Describe the video…',
-          generate:
-            vi.fn<(ctx: { prompt: string }) => Promise<VideoActivityData>>(),
-        },
-      });
-      expect(adapter.aiAssist).toBeDefined();
-      expect(adapter.aiAssist?.promptPlaceholder).toContain('Describe');
     });
 
     it('omits the template helper when createTemplateSheet is not supplied', () => {

@@ -86,10 +86,8 @@ export type PaperBoxSize = 'S' | 'M' | 'L' | 'full' | PaperBoxPages | number;
 export type PaperBoxPages = 'pages-2' | 'pages-3' | 'pages-4';
 export type PaperBoxStyle =
   'lines' | 'blank' | 'graph' | 'coordinate' | 'image';
-export type PaperTranscriptState = 'pending' | 'done' | 'blank' | 'image';
 export type PaperPrivateStatus =
   'pending' | 'done' | 'failed' | 'blank' | 'over-quota' | 'image';
-export type WrittenReturnMode = 'handwriting' | 'typed' | 'both';
 
 export interface PaperPrivateAnswer {
   scanId: string;
@@ -155,23 +153,6 @@ export interface PaperWrittenImportResult {
   pagesOverQuota: number;
 }
 
-export interface PaperKeptPagePayload {
-  seat: number;
-  page: number;
-  storagePath: string;
-  mimeType?: 'image/webp' | 'image/png';
-}
-
-export interface PaperKeptPagesRequestField {
-  pages?: PaperKeptPagePayload[];
-}
-
-export interface GetPaperPageRequest {
-  sessionId: string;
-  responseKey: string;
-  page: number;
-}
-
 export type PaperPageUnavailableReason =
   'no-page' | 'missing' | 'archiving' | 'deleted' | 'failed' | 'too-large';
 
@@ -189,9 +170,7 @@ export const PAPER_KEPT_PAGES_FEATURE = 'paper-kept-pages';
 export const PAPER_SCORE_BUBBLES_FEATURE = 'paper-score-bubbles';
 export const PAPER_RUBRIC_PAGES_FEATURE = 'paper-rubric-pages';
 export const PAPER_PAGES_STUDENT_VIEW_FEATURE = 'paper-pages-student-view';
-export const PAPER_IMAGE_MARKUP_FEATURE = 'paper-image-markup';
 export const PAPER_PAGE_PREFIX = 'paper_pages';
-export const PAPER_PAGE_CALLABLE = 'getPaperPageV1';
 export const PAPER_PAGE_SCANS = 'paper_page_scans';
 export const PAPER_HANDWRITING_AI_FEATURE = 'paper-handwriting-ai';
 export const PAPER_HANDWRITTEN_DEFAULT_DAILY_LIMIT = 300;
@@ -240,15 +219,6 @@ export function paperTranscriptionJobId(
   attempt: number
 ): string {
   return `${scanId}_${seat}_${page}_${attempt}`;
-}
-
-export function publicTranscriptState(
-  status: PaperPrivateStatus
-): PaperTranscriptState {
-  if (status === 'done') return 'done';
-  if (status === 'blank') return 'blank';
-  if (status === 'image') return 'image';
-  return 'pending';
 }
 
 export const MAX_FIB_BLANKS = 50;

@@ -63,6 +63,7 @@ export const LinkBackgroundInput: React.FC<LinkBackgroundInputProps> = ({
           type="button"
           {...tourFieldAttr('url.background-tab', 'url', 'color')}
           onClick={() => setTab('color')}
+          aria-pressed={tab === 'color'}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all border-2 ${
             tab === 'color'
               ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
@@ -76,6 +77,7 @@ export const LinkBackgroundInput: React.FC<LinkBackgroundInputProps> = ({
           type="button"
           {...tourFieldAttr('url.background-tab', 'url', 'image')}
           onClick={() => setTab('image')}
+          aria-pressed={tab === 'image'}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all border-2 ${
             tab === 'image'
               ? 'bg-blue-600 border-blue-600 text-white shadow-xs'

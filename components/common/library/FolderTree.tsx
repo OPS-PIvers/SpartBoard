@@ -2,6 +2,7 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -77,7 +78,21 @@ interface FolderDragState {
 
 const FolderDragContext = createContext<FolderDragState | null>(null);
 
-interface FolderRowProps {
+interface FolderRowProps extends Pick<
+  FolderTreeProps,
+  | 'onSelectFolder'
+  | 'onToggleExpanded'
+  | 'onOpenMenu'
+  | 'onStartRename'
+  | 'onCommitRename'
+  | 'onCancelRename'
+  | 'onRequestDelete'
+  | 'onCreateChild'
+  | 'onMoveToRoot'
+  | 'onSetColor'
+  | 'onShare'
+  | 'onCopyLink'
+> {
   folder: LibraryFolder;
   depth: number;
   hasChildren: boolean;
@@ -87,18 +102,6 @@ interface FolderRowProps {
   isRenaming: boolean;
   count: number;
   enableDrop: boolean;
-  onSelectFolder: (folderId: string | null) => void;
-  onToggleExpanded: (folderId: string) => void;
-  onOpenMenu: (folderId: string | null) => void;
-  onStartRename: (folderId: string) => void;
-  onCommitRename: (folderId: string, nextName: string) => void;
-  onCancelRename: () => void;
-  onRequestDelete: (folder: LibraryFolder) => void;
-  onCreateChild: (parentId: string) => void;
-  onMoveToRoot: (folderId: string) => void;
-  onSetColor?: (folderId: string, color: LibraryFolderColor | null) => void;
-  onShare?: (folder: LibraryFolder) => void;
-  onCopyLink?: (folder: LibraryFolder) => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   dragSiblings?: readonly string[];
@@ -135,7 +138,9 @@ const FolderRow: React.FC<FolderRowProps> = ({
   const panelMode = useFolderPanelMode();
   const drag = useContext(FolderDragContext);
   const isRail = panelMode === 'rail';
-  const onPage = useLibraryPageChrome() != null;
+  const pageChrome = useLibraryPageChrome();
+  const onPage = pageChrome != null;
+  const framed = pageChrome?.framed ?? false;
   const iconTint =
     folderColorSwatch(folder.color)?.icon ??
     (onPage
@@ -170,6 +175,25 @@ const FolderRow: React.FC<FolderRowProps> = ({
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
   }, [isMenuOpen, onOpenMenu]);
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const trigger = kebabRef.current;
+    if (!isMenuOpen || !framed || !menu || !trigger) return undefined;
+    const at = trigger.getBoundingClientRect();
+    const lowest = window.innerHeight - menu.offsetHeight - 8;
+    menu.style.top = `${Math.max(8, Math.min(at.bottom + 4, lowest))}px`;
+    menu.style.right = `${window.innerWidth - at.right}px`;
+    const closeOnScroll = (e: Event) => {
+      if (!menu.contains(e.target as Node)) onOpenMenu(null);
+    };
+    window.addEventListener('scroll', closeOnScroll, true);
+    window.addEventListener('resize', closeOnScroll);
+    return () => {
+      window.removeEventListener('scroll', closeOnScroll, true);
+      window.removeEventListener('resize', closeOnScroll);
+    };
+  }, [isMenuOpen, framed, onOpenMenu]);
 
   const draggable = !isRail && !isRenaming && dragSiblings != null && !!drag;
   const draggingSibling =
@@ -422,7 +446,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
               aria-hidden="true"
               className={`inline-flex items-center justify-center leading-none transition-opacity ${
                 onPage
-                  ? 'text-xs tabular-nums text-slate-400'
+                  ? 'text-xs tabular-nums text-slate-500'
                   : isSelected
                     ? 'rounded-full font-bold bg-brand-blue-primary/20 text-brand-blue-dark'
                     : 'rounded-full font-bold bg-slate-200 text-slate-600'
@@ -481,7 +505,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
           ref={menuRef}
           role="menu"
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-1 top-full mt-1 z-20 min-w-[160px] rounded-xl bg-white shadow-xl border border-slate-200 p-1 text-sm"
+          className={`${framed ? 'fixed' : 'absolute right-1 top-full mt-1'} z-20 min-w-[160px] rounded-xl bg-white shadow-xl border border-slate-200 p-1 text-sm`}
         >
           <button
             type="button"
@@ -664,6 +688,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
           <li
             key={folder.id}
             role="treeitem"
+            aria-selected={isSelected}
             aria-expanded={hasChildren ? isExpanded : undefined}
           >
             <FolderRow
@@ -745,5 +770,3 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
     </FolderDragContext.Provider>
   );
 };
-
-export default FolderTree;

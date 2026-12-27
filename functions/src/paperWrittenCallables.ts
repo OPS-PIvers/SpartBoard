@@ -1,10 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
-import type {
-  DocumentReference,
-  Firestore,
-  Transaction,
-} from 'firebase-admin/firestore';
+import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import './functionsInit';
 import { withDistrictCaller } from './districtScope';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -24,13 +20,12 @@ import {
   blankAnswerFromTranscript,
   transcriptToHtml,
 } from './paperTranscribe';
+import { preparePaperPageCharge } from './paperHandwritingQuota';
 import { parseJob } from './paperTranscriptionWorker';
 import { studentMaySeeHandwriting } from './quizResultsVisibilityServer';
 import {
   PAPER_KEPT_PAGES_FEATURE,
   PAPER_PAGES_STUDENT_VIEW_FEATURE,
-  PAPER_PRIVATE_SUBCOLLECTION,
-  PAPER_TRANSCRIPTION_JOBS,
   PAPER_WRITTEN_CROP_PREFIX,
   cleanBlanks,
   paperCropStoragePath,
@@ -48,6 +43,11 @@ import {
   type AnswerVerdictFields,
 } from './quizAnswerVerdict';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
+import {
+  rescoreClearedPaperResponse,
+  SCORE_CLEARED_BY_NEW_SCAN,
+} from './paperRescore';
+import { jobsCollection, privateRefFor } from './paperTranscriptionRefs';
 
 export const MAX_CROP_BYTES = 3 * 1024 * 1024;
 
@@ -202,14 +202,6 @@ function responseRefOf(db: Firestore, t: AnswerTarget) {
   return sessionRefOf(db, t.sessionId)
     .collection('responses')
     .doc(t.responseKey);
-}
-
-function privateRefOf(responseRef: DocumentReference, questionId: string) {
-  return responseRef.collection(PAPER_PRIVATE_SUBCOLLECTION).doc(questionId);
-}
-
-function jobsOf(db: Firestore, uid: string) {
-  return db.collection('users').doc(uid).collection(PAPER_TRANSCRIPTION_JOBS);
 }
 
 async function requireSessionTeacher(
@@ -583,7 +575,7 @@ export async function handleGetPaperWrittenCrop(
   );
   if (scan === 'newer') {
     const priv = (
-      await privateRefOf(responseRef, target.questionId).get()
+      await privateRefFor(responseRef, target.questionId).get()
     ).data();
     const newer = isRec(priv?.newerScan) ? priv.newerScan : null;
     if (
@@ -611,7 +603,7 @@ export async function handleGetPaperWrittenCrop(
   const artifact = handwritingArtifactOf(answer);
   if (!artifact) return { status: 'not-available', reason: 'no-crop' };
   const priv = (
-    await privateRefOf(responseRef, target.questionId).get()
+    await privateRefFor(responseRef, target.questionId).get()
   ).data();
   const seat = serverSeat(
     priv?.seat,
@@ -643,7 +635,9 @@ async function findLatestPageJob(
   page: number
 ): Promise<LatestJob | null> {
   const prefix = `${scanId}_${seat}_${page}_`;
-  const snap = await jobsOf(db, uid).where('scanId', '==', scanId).get();
+  const snap = await jobsCollection(db, uid)
+    .where('scanId', '==', scanId)
+    .get();
   let latest: LatestJob | null = null;
   for (const doc of snap.docs) {
     if (!doc.id.startsWith(prefix)) continue;
@@ -662,7 +656,9 @@ async function findBoxJob(
   responseKey: string,
   questionId: string
 ): Promise<{ page: number; blanks?: number } | null> {
-  const snap = await jobsOf(db, uid).where('scanId', '==', scanId).get();
+  const snap = await jobsCollection(db, uid)
+    .where('scanId', '==', scanId)
+    .get();
   for (const doc of snap.docs) {
     if (seat !== null && !doc.id.startsWith(`${scanId}_${seat}_`)) continue;
     const job = parseJob(doc.data());
@@ -695,8 +691,8 @@ async function queueBoxJob(
     job.page,
     attempt
   );
-  const nextRef = jobsOf(db, uid).doc(jobId);
-  const latestRef = latest ? jobsOf(db, uid).doc(latest.id) : null;
+  const nextRef = jobsCollection(db, uid).doc(jobId);
+  const latestRef = latest ? jobsCollection(db, uid).doc(latest.id) : null;
   const [nextSnap, latestSnap] = await Promise.all([
     tx.get(nextRef),
     latestRef ? tx.get(latestRef) : Promise.resolve(null),
@@ -724,6 +720,14 @@ async function queueBoxJob(
   const carried = open
     ? prev.boxes.filter((b) => b.questionId !== job.box.questionId)
     : [];
+  const stuckCharge =
+    latestRef && prev?.status === 'running' && prev.charged
+      ? await preparePaperPageCharge(tx, db, {
+          uid,
+          jobRef: latestRef,
+          nowMs: now,
+        })
+      : null;
   const fresh: PaperTranscriptionJob = {
     sessionId: job.sessionId,
     responseKey: job.responseKey,
@@ -739,6 +743,7 @@ async function queueBoxJob(
   return {
     jobId,
     write: () => {
+      stuckCharge?.release();
       tx.create(nextRef, fresh);
       if (open && latestRef) {
         tx.update(latestRef, {
@@ -789,7 +794,7 @@ export async function handleUpdatePaperTranscript(
     caller.uid
   );
   const responseRef = responseRefOf(deps.db, target);
-  const privateRef = privateRefOf(responseRef, target.questionId);
+  const privateRef = privateRefFor(responseRef, target.questionId);
   const now = deps.now();
   const storedAnswer = answersOf((await responseRef.get()).data()).find(
     (a) => a.questionId === target.questionId
@@ -819,7 +824,7 @@ export async function handleUpdatePaperTranscript(
     ? blankAnswerFromTranscript(data.text.split('\u001F').join('\n'), blanks)
     : transcriptToHtml(data.text);
 
-  return deps.db.runTransaction(async (tx) => {
+  const result = await deps.db.runTransaction(async (tx) => {
     const [responseSnap, privateSnap, liveSession] = await Promise.all([
       tx.get(responseRef),
       tx.get(privateRef),
@@ -890,6 +895,8 @@ export async function handleUpdatePaperTranscript(
     });
     return { answer: html, snapshotRewritten: hasSnapshot };
   });
+  await rescoreClearedPaperResponse(deps, target.sessionId, target.responseKey);
+  return result;
 }
 
 export interface ApplyNewerScanResult {
@@ -911,7 +918,7 @@ export async function handleApplyPaperNewerScan(
     caller.uid
   );
   const responseRef = responseRefOf(deps.db, target);
-  const privateRef = privateRefOf(responseRef, target.questionId);
+  const privateRef = privateRefFor(responseRef, target.questionId);
 
   const [responseSnap, privateSnap] = await Promise.all([
     responseRef.get(),
@@ -1025,10 +1032,11 @@ export async function handleApplyPaperNewerScan(
           (a) => isRec(a) && a.kind !== 'handwriting'
         )
       : [];
+    const clearsMark = !!blanks;
     const nextAnswers = answers.map((a, i) =>
       i === index
         ? {
-            ...a,
+            ...(clearsMark ? withoutAnswerVerdict(a) : a),
             answer: '',
             answeredAt: now,
             paperScanId: newScanId,
@@ -1049,19 +1057,37 @@ export async function handleApplyPaperNewerScan(
     );
     const grading = isRec(data?.grading) ? data.grading : {};
     const grade = grading[target.questionId];
+    const otherGrades = { ...grading };
+    delete otherGrades[target.questionId];
+    const staleScore =
+      clearsMark &&
+      (typeof data?.score === 'number' || isRec(data?.scorePoints));
     const responsePatch = {
       answers: nextAnswers,
+      ...(staleScore
+        ? {
+            score: null,
+            scorePoints: null,
+            scoreClearedBy: SCORE_CLEARED_BY_NEW_SCAN,
+          }
+        : {}),
       ...(isRec(grade)
         ? {
-            grading: {
-              ...grading,
-              [target.questionId]: withoutSnapshot(grade),
-            },
+            grading: clearsMark
+              ? otherGrades
+              : {
+                  ...grading,
+                  [target.questionId]: withoutSnapshot(grade),
+                },
           }
         : {}),
     };
     tx.update(responseRef, responsePatch);
-    if (isRec(grade))
+    if (
+      isRec(grade) ||
+      staleScore ||
+      (clearsMark && typeof old.isCorrect === 'boolean')
+    )
       setGradeDoc(
         tx,
         deps.db,
@@ -1097,7 +1123,7 @@ export async function handleTranscribePaperBlank(
   const target = parseTarget(raw);
   await requireSessionTeacher(deps.db, target.sessionId, caller.uid);
   const responseRef = responseRefOf(deps.db, target);
-  const privateRef = privateRefOf(responseRef, target.questionId);
+  const privateRef = privateRefFor(responseRef, target.questionId);
 
   const response = (await responseRef.get()).data();
   const answer = answersOf(response).find(
@@ -1328,7 +1354,7 @@ export const getPaperPageV1 = onCall(
 );
 
 export const updatePaperTranscriptV1 = onCall(
-  CALLABLE_OPTS,
+  { ...CALLABLE_OPTS, secrets: QUIZ_MEDIA_GOOGLE_SECRETS },
   withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request);
     return handleUpdatePaperTranscript(

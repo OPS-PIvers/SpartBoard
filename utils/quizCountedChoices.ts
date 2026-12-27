@@ -1,13 +1,19 @@
 import type {
   QuizCountedChoices,
   QuizData,
+  QuizQuestion,
   QuizResponse,
   QuizResponseAnswer,
+  QuizSection,
   QuizSessionSection,
 } from '@/types';
+import { stableStringify } from '@/utils/stableStringify';
+import { sectionAward } from '@/utils/quizSectionScoring';
 import {
   notChosenQuestionIds,
   overAnsweredResponseSections,
+  sectionChoices,
+  withCurrentParts,
 } from '@/utils/quizSections';
 
 export function restorePassedAnswers(
@@ -61,7 +67,11 @@ export function countedChoicesPatch(
     }
   }
   const inSection = new Set(over.section.questionIds);
-  const pickedSet = new Set(ids);
+  const pickedSet = new Set(
+    sectionChoices(over.section, response.servedQuestionIds)
+      .filter((choice) => choice.some((id) => ids.includes(id)))
+      .flat()
+  );
   const revived = new Set(current?.revived ?? []);
   const answers = (response.answers ?? []).map((a) => {
     if (!inSection.has(a.questionId)) return a;
@@ -144,37 +154,74 @@ export function countedChoiceSections(
   }));
 }
 
-export function chooseCountChanges(
+export type SectionRuleChange = Partial<
+  Pick<QuizSection, 'chooseCount' | 'notScored' | 'awardPoints'>
+>;
+
+export type SectionRuleChanges = ReadonlyMap<string, SectionRuleChange>;
+
+export function sectionRuleChanges(
   before: Pick<QuizData, 'sections'> | null | undefined,
   after: Pick<QuizData, 'sections'> | null | undefined
-): Map<string, number | undefined> {
-  const out = new Map<string, number | undefined>();
+): Map<string, SectionRuleChange> {
+  const out = new Map<string, SectionRuleChange>();
   const old = new Map((before?.sections ?? []).map((s) => [s.id, s]));
   for (const s of after?.sections ?? []) {
     const prev = old.get(s.id);
-    if (prev && prev.chooseCount !== s.chooseCount)
-      out.set(s.id, s.chooseCount);
+    if (!prev) continue;
+    const change: SectionRuleChange = {};
+    if (prev.chooseCount !== s.chooseCount) change.chooseCount = s.chooseCount;
+    const scoringChanged = (prev.notScored === true) !== (s.notScored === true);
+    if (scoringChanged) change.notScored = s.notScored === true;
+    if (scoringChanged || sectionAward(prev) !== sectionAward(s))
+      change.awardPoints = sectionAward(s);
+    if (Object.keys(change).length > 0) out.set(s.id, change);
   }
   return out;
 }
 
-export function sectionsWithCounts(
+export function changesSectionScoring(changes: SectionRuleChanges): boolean {
+  return [...changes.values()].some(
+    (c) => 'notScored' in c || 'awardPoints' in c
+  );
+}
+
+export function sectionsWithRules(
   sections: readonly QuizSessionSection[] | undefined,
-  changes: ReadonlyMap<string, number | undefined>
+  changes: SectionRuleChanges,
+  questions: readonly Pick<QuizQuestion, 'id' | 'partGroup'>[]
 ): QuizSessionSection[] | null {
   let changed = false;
   const next = (sections ?? []).map((s) => {
-    if (!changes.has(s.id)) return s;
-    const want = changes.get(s.id);
+    const change = changes.get(s.id);
+    if (!change) return s;
+    const { chooseCount, notScored, awardPoints, ...rest } = s;
+    const wanted = { chooseCount, notScored, awardPoints, ...change };
+    const want = wanted.chooseCount;
     const count =
       want !== undefined && Number.isInteger(want) && want > 0
         ? want
         : undefined;
-    if (count === s.chooseCount) return s;
+    const award = sectionAward(wanted);
+    const updated: QuizSessionSection = {
+      ...rest,
+      ...(count === undefined ? {} : { chooseCount: count }),
+      ...(wanted.notScored === true ? { notScored: true } : {}),
+      ...(award > 0 ? { awardPoints: award } : {}),
+    };
+    const ruled =
+      'chooseCount' in change && count !== undefined
+        ? withCurrentParts(updated, questions)
+        : updated;
+    if (
+      ruled.chooseCount === chooseCount &&
+      stableStringify(ruled.partGroups) === stableStringify(s.partGroups) &&
+      (wanted.notScored === true) === (notScored === true) &&
+      award === sectionAward(s)
+    )
+      return s;
     changed = true;
-    const { chooseCount: _old, ...rest } = s;
-    void _old;
-    return count === undefined ? rest : { ...rest, chooseCount: count };
+    return ruled;
   });
   return changed ? next : null;
 }

@@ -30,7 +30,9 @@ import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { Button } from '@/components/common/Button';
 import { useDialog } from '@/context/useDialog';
+import { useDashboard } from '@/context/useDashboard';
 import { extractYouTubeId } from '@/utils/youtube';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -84,21 +86,23 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
   onUploadEnd,
 }) => {
   const { user } = useAuth();
+  const compressImage = useImageCompression();
 
   const saveThumbnail = useCallback(
     async (file: File) => {
       onUploadStart();
       try {
         const timestamp = Date.now();
-        const path = `admin_music_thumbnails/${user?.uid ?? 'anon'}/${timestamp}-${file.name}`;
+        const image = await compressImage(file);
+        const path = `admin_music_thumbnails/${user?.uid ?? 'anon'}/${timestamp}-${image.name}`;
         const sRef = storageRef(storage, path);
-        const snap = await uploadBytes(sRef, file);
+        const snap = await uploadBytes(sRef, image);
         return await getDownloadURL(snap.ref);
       } finally {
         onUploadEnd();
       }
     },
-    [user, onUploadStart, onUploadEnd]
+    [user, onUploadStart, onUploadEnd, compressImage]
   );
 
   return (
@@ -129,6 +133,19 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
   );
 };
 
+const blankStation = (id: string, order: number): MusicStation => ({
+  id,
+  title: 'New Station',
+  channel: 'Channel / Artist',
+  url: '',
+  thumbnail: '',
+  color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  isActive: true,
+  order,
+  genre: undefined,
+  buildingIds: [],
+});
+
 export const MusicManager: React.FC = () => {
   const BUILDINGS = useAdminBuildings();
   const [stations, setStations] = useState<MusicStation[]>([]);
@@ -137,12 +154,17 @@ export const MusicManager: React.FC = () => {
   const [editForm, setEditForm] = useState<Partial<MusicStation>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
   const { showConfirm } = useDialog();
+  const { addToast } = useDashboard();
   const stationsRef = useRef(stations);
   useLayoutEffect(() => {
     stationsRef.current = stations;
   }, [stations]);
   const [isNewStation, setIsNewStation] = useState(false);
   const [isThumbnailUploading, setIsThumbnailUploading] = useState(false);
+  const editingIdRef = useRef(editingId);
+  useLayoutEffect(() => {
+    editingIdRef.current = editingId;
+  }, [editingId]);
 
   useEffect(() => {
     const docRef = doc(db, 'global_music_stations', 'library');
@@ -192,27 +214,35 @@ export const MusicManager: React.FC = () => {
         { stations: updated },
         { merge: true }
       );
+      return true;
     } catch (err) {
       console.error('Failed to save music stations', err);
+      return false;
     }
   };
 
+  const listedStations =
+    isNewStation && editingId && !stations.some((s) => s.id === editingId)
+      ? [
+          ...stations,
+          {
+            ...blankStation(editingId, stations.length),
+            ...editForm,
+            id: editingId,
+          },
+        ]
+      : stations;
+
+  const savedStations = () =>
+    isNewStation ? stations.filter((s) => s.id !== editingId) : stations;
+
   const handleAddStation = () => {
-    const newStation: MusicStation = {
-      id: crypto.randomUUID(),
-      title: 'New Station',
-      channel: 'Channel / Artist',
-      url: '',
-      thumbnail: '',
-      color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-      isActive: true,
-      order: stations.length,
-      genre: undefined,
-      buildingIds: [],
-    };
-    setStations([...stations, newStation]);
+    const saved = savedStations();
+    const newStation = blankStation(crypto.randomUUID(), saved.length);
+    setStations([...saved, newStation]);
     setEditingId(newStation.id);
     setEditForm(newStation);
+    setValidationError(null);
     setIsNewStation(true);
   };
 
@@ -240,11 +270,21 @@ export const MusicManager: React.FC = () => {
       return;
     }
     setValidationError(null);
-    const updated = stations.map((s) =>
+    const updated = listedStations.map((s) =>
       s.id === editingId ? { ...s, ...editForm } : s
     );
+    const attempt = { id: editingId, form: editForm, isNew: isNewStation };
     setStations(updated);
-    void saveToFirestore(updated);
+    void saveToFirestore(updated).then((saved) => {
+      if (saved) return;
+      addToast('Save failed', 'error');
+      const openId = editingIdRef.current;
+      if (openId !== null && openId !== attempt.id) return;
+      setEditingId(attempt.id);
+      setEditForm(attempt.form);
+      setIsNewStation(attempt.isNew);
+      setValidationError(null);
+    });
     setEditingId(null);
     setEditForm({});
     setIsNewStation(false);
@@ -268,6 +308,9 @@ export const MusicManager: React.FC = () => {
   };
 
   const startEdit = (station: MusicStation) => {
+    setStations(savedStations());
+    setIsNewStation(false);
+    setValidationError(null);
     setEditingId(station.id);
     setEditForm(station);
   };
@@ -296,19 +339,19 @@ export const MusicManager: React.FC = () => {
 
       <div className="space-y-2">
         {isLoading ? (
-          <p className="text-sm text-slate-400 animate-pulse">
+          <p className="text-sm text-slate-500 animate-pulse">
             Loading stations...
           </p>
-        ) : stations.length === 0 ? (
+        ) : listedStations.length === 0 ? (
           <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
             <Music className="w-8 h-8 text-slate-300 mx-auto mb-2" />
             <p className="text-sm text-slate-500">No stations added yet.</p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Click &quot;Add Station&quot; to create your first radio station.
             </p>
           </div>
         ) : (
-          stations.map((station) => (
+          listedStations.map((station) => (
             <div
               key={station.id}
               className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden"
@@ -392,7 +435,7 @@ export const MusicManager: React.FC = () => {
                   <div>
                     <SectionLabel size="xs" weight="semibold" tracking="wider">
                       Visible to Buildings{' '}
-                      <span className="normal-case font-normal text-slate-400">
+                      <span className="normal-case font-normal text-slate-500">
                         (leave unchecked for all buildings)
                       </span>
                     </SectionLabel>
@@ -411,6 +454,7 @@ export const MusicManager: React.FC = () => {
                             key={building.id}
                             type="button"
                             onClick={() => toggleBuildingInForm(building.id)}
+                            aria-pressed={checked}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${
                               checked
                                 ? 'bg-indigo-50 border-indigo-400 text-indigo-700'
@@ -441,7 +485,7 @@ export const MusicManager: React.FC = () => {
                               )}
                             </span>
                             {building.name}
-                            <span className="text-slate-400 font-normal">
+                            <span className="text-slate-500 font-normal">
                               ({building.gradeLabel})
                             </span>
                           </button>

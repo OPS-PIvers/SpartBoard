@@ -168,6 +168,34 @@ describe('VideoActivityManager — targetSkippedCount row marker (M17 E2 F3)', (
   });
 });
 
+describe('VideoActivityManager assignment row titles', () => {
+  const run = (id: string, when: string) =>
+    makeVaAssignment({ id, className: `Cell Division - ${when}` });
+
+  it('shows the video name once, without the assigned time', async () => {
+    renderManager(makeVaMeta(), vi.fn(), [run('a', 'Dec 24, 7:14 AM')]);
+
+    fireEvent.click(await screen.findByRole('tab', { name: /in progress/i }));
+
+    expect(await screen.findAllByText('Cell Division')).toHaveLength(1);
+    expect(screen.queryByText(/7:14/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the time and the video name for two runs', async () => {
+    renderManager(makeVaMeta(), vi.fn(), [
+      run('a', 'Dec 24, 7:14 AM'),
+      run('b', 'Dec 23, 1:02 PM'),
+    ]);
+
+    fireEvent.click(await screen.findByRole('tab', { name: /in progress/i }));
+
+    expect(
+      await screen.findByText('Cell Division - Dec 24, 7:14 AM')
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Cell Division')).toHaveLength(2);
+  });
+});
+
 describe('VideoActivityManager assign stepper — make-up prefill', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -241,6 +269,27 @@ describe('VideoActivityManager assign stepper — make-up prefill', () => {
       expect.objectContaining({ sourcedId: 'sid-b' }),
     ]);
     expect(onPendingAssignDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('VideoActivityManager with nothing in it', () => {
+  it('shows the empty message in dark text', () => {
+    render(
+      <VideoActivityManager
+        activities={[]}
+        loading={false}
+        error={null}
+        onNew={vi.fn()}
+        onImport={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onAssign={vi.fn()}
+        rosters={[]}
+        assignments={[]}
+        assignmentsLoading={false}
+      />
+    );
+    expect(screen.getByText('No Activities')).toHaveClass('text-slate-700');
   });
 });
 

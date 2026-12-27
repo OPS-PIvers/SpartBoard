@@ -1,3 +1,5 @@
+import { cleanText } from './utils/cleanText';
+
 export interface GoalCoachCriterion {
   id: string;
   label: string;
@@ -42,9 +44,6 @@ export const DEFAULT_GOAL_COACH_RUBRIC: readonly GoalCoachCriterion[] = [
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
-const text = (v: unknown, max: number): string =>
-  typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
-
 export function resolveGoalCoachRubric(raw: unknown): GoalCoachCriterion[] {
   if (!Array.isArray(raw)) return [...DEFAULT_GOAL_COACH_RUBRIC];
   const seen = new Set<string>();
@@ -52,9 +51,9 @@ export function resolveGoalCoachRubric(raw: unknown): GoalCoachCriterion[] {
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue;
     const d = item as Record<string, unknown>;
-    const id = text(d.id, 40);
-    const label = text(d.label, 80);
-    const description = text(d.description, 400);
+    const id = cleanText(d.id, 40);
+    const label = cleanText(d.label, 80);
+    const description = cleanText(d.description, 400);
     if (!ID_RE.test(id) || seen.has(id) || !label || !description) continue;
     seen.add(id);
     out.push({ id, label, description });

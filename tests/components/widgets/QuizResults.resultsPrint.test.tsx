@@ -234,11 +234,6 @@ describe('QuizResults — results print', () => {
     expect(screen.queryByRole('dialog', { name: 'Print results' })).toBeNull();
   });
 
-  it('is hidden for PLC teammates', () => {
-    renderResults({ plcView: true });
-    expect(screen.queryByRole('button', { name: 'Print results' })).toBeNull();
-  });
-
   it('preselects the bulk bar selection', () => {
     renderResults({ studentResultsActions: makeActions() });
     fireEvent.click(screen.getByRole('button', { name: /^students/i }));

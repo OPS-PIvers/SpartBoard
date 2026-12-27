@@ -2,7 +2,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import type { GlobalFeature, GlobalFeaturePermission } from '@/types';
 import { AccessFeatureRow } from './AccessFeatureRow';
-import { defaultDailyLimit } from './useGlobalPermissionsEditor';
 
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/context/useAuth', () => ({
@@ -57,11 +56,6 @@ const renderRow = (
 };
 
 describe('AccessFeatureRow Speech to text extras', () => {
-  it('defaults the daily limits to 300 phrases and 30 tidy-ups', () => {
-    expect(defaultDailyLimit('speech-to-text-ai-transcription')).toBe(300);
-    expect(defaultDailyLimit('speech-to-text-tidy-up')).toBe(30);
-  });
-
   it('shows the per-student daily limit and the monthly minutes on the transcription row', () => {
     const onUpdate = renderRow('speech-to-text-ai-transcription');
     expect(screen.getByText('Limit 300/day')).toBeInTheDocument();

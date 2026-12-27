@@ -5,7 +5,6 @@ import { planPaperPages } from './paperPageMap';
 import {
   analyzePaperQuiz,
   buildPaperStubQuiz,
-  isPaperStubAnalysis,
   planPaperBatch,
   paperChoiceOrder,
 } from './paperSheetPlan';
@@ -151,31 +150,6 @@ describe('analyzePaperQuiz written list', () => {
     );
     expect(result.writtenRefusals).toEqual([]);
     expect(result.written).toHaveLength(1);
-  });
-
-  it('does not treat a written-only quiz as a stub', () => {
-    const only = quiz({ questions: [fr()] });
-    expect(isPaperStubAnalysis(analyzePaperQuiz(only))).toBe(true);
-    expect(isPaperStubAnalysis(analyzePaperQuiz(only, { written: true }))).toBe(
-      false
-    );
-  });
-
-  it('does not treat a matching-only quiz as a stub when groups print', () => {
-    const only = quiz({
-      questions: [
-        mc({
-          id: 'match',
-          type: 'Matching',
-          text: 'Pairs',
-          correctAnswer: 'A:One|B:Two|C:Three',
-          incorrectAnswers: [],
-        }),
-      ],
-    });
-    expect(isPaperStubAnalysis(analyzePaperQuiz(only, { groups: true }))).toBe(
-      false
-    );
   });
 
   it('stamps layoutVersion 2 and the page count when a batch carries page maps', () => {

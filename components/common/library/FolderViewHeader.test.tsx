@@ -85,7 +85,6 @@ describe('FolderSidebar in the folder view', () => {
     const m = model({ kind: 'all' });
     render(
       <FolderSidebar
-        widget="flashcards"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}

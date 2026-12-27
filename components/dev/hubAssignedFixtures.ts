@@ -13,6 +13,9 @@ import {
   ASSIGNED_ROSTERS,
   ASSIGNED_QUIZZES,
   loadAssignedQuiz,
+  VA_ASSIGNED_FIXTURES,
+  VA_ASSIGNED_QUESTIONS,
+  VA_ASSIGNED_RESPONSES,
 } from './assignedTabFixtures';
 
 const now = Date.now();
@@ -49,7 +52,19 @@ const va = [
     status: 'paused',
     rosterIds: [KEYS[1]],
   },
+  ...VA_ASSIGNED_FIXTURES.filter((a) => a.id === 'osmosis').map((a) => ({
+    ...a,
+    id: 'va-osmosis',
+  })),
 ] as unknown as VideoActivityAssignment[];
+
+export const HUB_VA_FIXTURE = {
+  responses: {
+    'va-volcano': [],
+    'va-osmosis': VA_ASSIGNED_RESPONSES.osmosis,
+  },
+  questions: { 'va-osmosis': VA_ASSIGNED_QUESTIONS.osmosis },
+};
 
 const gl = [
   {

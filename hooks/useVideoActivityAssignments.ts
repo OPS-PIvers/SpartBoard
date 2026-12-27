@@ -33,7 +33,18 @@ import {
 import { logError } from '@/utils/logError';
 import { resolveAllowAnonymousJoin } from '@/utils/anonymousJoinStamp';
 import { importedPlcLinkage } from '@/utils/plc';
+import {
+  PLC_VIDEO_RESULTS_FEATURE,
+  videoActivityPlcLink,
+  videoActivityPlcSessionFields,
+  type VideoActivityPlcLink,
+} from '@/utils/plcVideoResults';
 import { vaClassPublishPatcher } from '@/utils/studentResultsPublish';
+import {
+  vaGradeDoc,
+  vaGradeRef,
+  type VaGradeDoc,
+} from '@/utils/videoActivityGradeDocs';
 import {
   isLiveVideoActivitySession,
   scoredVideoActivityQuestions,
@@ -61,6 +72,7 @@ import type {
   VideoActivityScoreVisibility,
   VideoActivitySession,
   VideoActivitySessionOptions,
+  AssignmentWindowFields,
 } from '@/types';
 import {
   VA_KEY_DOC_ID,
@@ -96,6 +108,37 @@ import {
 } from '@/utils/videoActivityClip';
 import { librarySharePath } from '@/utils/shareRoutes';
 
+async function videoActivityPlcLinkFor(
+  userId: string,
+  assignmentId: string,
+  plcId: string,
+  now: number
+): Promise<VideoActivityPlcLink | undefined> {
+  const assignmentSnap = await getDoc(
+    doc(
+      db,
+      'users',
+      userId,
+      VIDEO_ACTIVITY_ASSIGNMENTS_COLLECTION,
+      assignmentId
+    )
+  );
+  const activityId = (
+    assignmentSnap.data() as Partial<VideoActivityAssignment> | undefined
+  )?.activityId;
+  if (!activityId) return undefined;
+  const metaSnap = await getDoc(
+    doc(db, 'users', userId, VIDEO_ACTIVITY_METADATA_COLLECTION, activityId)
+  );
+  const meta = metaSnap.data() as Partial<VideoActivityMetadata> | undefined;
+  return videoActivityPlcLink({
+    plcId,
+    syncGroupId: meta?.sync?.groupId,
+    activityId,
+    now,
+  });
+}
+
 function vaStatusToIndexStatus(
   s: VideoActivityAssignmentStatus
 ): PlcAssignmentIndexEntry['status'] {
@@ -108,12 +151,9 @@ const VIDEO_ACTIVITY_METADATA_COLLECTION = 'video_activities';
 const SHARED_VA_ASSIGNMENTS_COLLECTION = 'shared_video_activity_assignments';
 const RESPONSES_COLLECTION = 'responses';
 
-export type VideoAssignmentSettingsPatch =
+export type VideoAssignmentSettingsPatch = AssignmentWindowFields &
   Partial<VideoActivityAssignmentSettings> & {
     sessionOptionEdits?: Partial<VideoActivitySessionOptions>;
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
     dueAtByRosterId?: Record<string, number>;
     dueAtByClassId?: Record<string, number>;
     periodAccessEdits?: PeriodAccessWindowEdits;
@@ -129,6 +169,7 @@ export interface AssignmentActivityRef {
   clip?: VideoActivityData['clip'];
   notes?: VideoActivityData['notes'];
   questions: VideoActivityData['questions'];
+  syncGroupId?: string;
 }
 
 export interface UseVideoActivityAssignmentsResult {
@@ -216,6 +257,8 @@ export const useVideoActivityAssignments = (
   const pageProtectionsOn =
     canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const schoolProfileOn = canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
+  const plcVideoResultsOn =
+    canAccessFeature?.(PLC_VIDEO_RESULTS_FEATURE) === true;
   const { setAssignmentTargets } = useSetAssignmentTargets();
 
   const assignmentsRef = useRef<VideoActivityAssignment[]>(assignments);
@@ -339,6 +382,14 @@ export const useVideoActivityAssignments = (
         periodNames: targetPeriodNames,
         rosterIds: targetRosterIds,
         window,
+        plcLink: plcVideoResultsOn
+          ? videoActivityPlcLink({
+              plcId: settings.plc?.id,
+              syncGroupId: activity.syncGroupId,
+              activityId: activity.id,
+              now,
+            })
+          : undefined,
       });
 
       const district = await sessionDistrictStamp();
@@ -377,7 +428,13 @@ export const useVideoActivityAssignments = (
 
       return { id: assignmentId };
     },
-    [userId, tabAwayTimerOn, pageProtectionsOn, schoolProfileOn]
+    [
+      userId,
+      tabAwayTimerOn,
+      pageProtectionsOn,
+      schoolProfileOn,
+      plcVideoResultsOn,
+    ]
   );
 
   const setStatus = useCallback(
@@ -497,12 +554,13 @@ export const useVideoActivityAssignments = (
           RESPONSES_COLLECTION
         )
       );
-      const BATCH_LIMIT = 500;
+      const BATCH_LIMIT = 250;
       for (let i = 0; i < responseDocs.length; i += BATCH_LIMIT) {
         const batch = writeBatch(db);
-        responseDocs
-          .slice(i, i + BATCH_LIMIT)
-          .forEach((d) => batch.delete(d.ref));
+        responseDocs.slice(i, i + BATCH_LIMIT).forEach((d) => {
+          batch.delete(d.ref);
+          batch.delete(vaGradeRef(assignmentId, d.id));
+        });
         await batch.commit();
       }
 
@@ -566,8 +624,27 @@ export const useVideoActivityAssignments = (
       if ('dueAtByRosterId' in patch)
         assignmentPatch.dueAtByRosterId =
           patch.dueAtByRosterId ?? deleteField();
+      const clearingPlc = 'plc' in patch && patch.plc === undefined;
+      if (clearingPlc) assignmentPatch.plc = deleteField();
       batchUpdateWithPaths(batch, assignmentRef, assignmentPatch, rowWrites);
       const sessionPatch: Record<string, unknown> = { ...optionPaths };
+      if (clearingPlc) {
+        sessionPatch.plcId = deleteField();
+        sessionPatch.syncGroupId = deleteField();
+        sessionPatch.plcLinkedAt = deleteField();
+      } else if (patch.plc && plcVideoResultsOn) {
+        Object.assign(
+          sessionPatch,
+          videoActivityPlcSessionFields(
+            await videoActivityPlcLinkFor(
+              userId,
+              assignmentId,
+              patch.plc.id,
+              now
+            )
+          )
+        );
+      }
       if (patch.sessionSettings) sessionPatch.settings = patch.sessionSettings;
       if (patch.sessionOptions)
         sessionPatch.sessionOptions = patch.sessionOptions;
@@ -599,11 +676,7 @@ export const useVideoActivityAssignments = (
         ],
         () => batch.commit()
       );
-      const pointerWindow: {
-        openAt?: number | null;
-        closeAt?: number | null;
-        dueAt?: number | null;
-      } = {};
+      const pointerWindow: AssignmentWindowFields = {};
       if ('openAt' in patch) pointerWindow.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) pointerWindow.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) pointerWindow.dueAt = patch.dueAt ?? null;
@@ -629,7 +702,7 @@ export const useVideoActivityAssignments = (
         }
       }
     },
-    [userId, setAssignmentTargets]
+    [userId, setAssignmentTargets, plcVideoResultsOn]
   );
 
   const setAssignmentClasses = useCallback<
@@ -838,9 +911,11 @@ export const useVideoActivityAssignments = (
         questions: typeof sharedDoc.questions;
         playback: ReturnType<typeof syncedPlayback>;
       } | null = null;
+      let joinedGroupId: string | undefined;
       if (options.mode === 'sync' && sharedDoc.syncGroupId) {
         try {
           const joinResult = await callJoinSyncedVideoActivityGroup(shareId);
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const canonical = await pullSyncedVideoActivityContent(
             joinResult.groupId
           );
@@ -855,15 +930,14 @@ export const useVideoActivityAssignments = (
             syncedVersion: canonical.version,
           };
         } catch (err) {
-          if (sharedDoc.syncGroupId) {
-            await callLeaveSyncedVideoActivityGroup(
-              sharedDoc.syncGroupId
-            ).catch((leaveErr) =>
-              logError(
-                'useVideoActivityAssignments.importSharedAssignment.rollbackJoin',
-                leaveErr,
-                { shareId }
-              )
+          if (joinedGroupId) {
+            await callLeaveSyncedVideoActivityGroup(joinedGroupId).catch(
+              (leaveErr) =>
+                logError(
+                  'useVideoActivityAssignments.importSharedAssignment.rollbackJoin',
+                  leaveErr,
+                  { shareId }
+                )
             );
           }
           throw err;
@@ -881,10 +955,10 @@ export const useVideoActivityAssignments = (
       };
 
       const rollbackLeave = async (rollbackErrCtx: string): Promise<void> => {
-        if (!syncedFromLinkage) return;
-        await callLeaveSyncedVideoActivityGroup(
-          syncedFromLinkage.groupId
-        ).catch((leaveErr) => logError(rollbackErrCtx, leaveErr, { shareId }));
+        if (!joinedGroupId) return;
+        await callLeaveSyncedVideoActivityGroup(joinedGroupId).catch(
+          (leaveErr) => logError(rollbackErrCtx, leaveErr, { shareId })
+        );
       };
 
       try {
@@ -929,6 +1003,9 @@ export const useVideoActivityAssignments = (
             youtubeUrl: savedMeta.youtubeUrl,
             ...videoActivityPlayback(importedActivity),
             questions: importedActivity.questions,
+            ...(syncedFromLinkage
+              ? { syncGroupId: syncedFromLinkage.groupId }
+              : {}),
           },
           importedSettings,
           'paused'
@@ -1030,17 +1107,23 @@ export const useVideoActivityAssignments = (
       interface ResponseUpdate {
         ref: ReturnType<typeof doc>;
         patch: Record<string, unknown>;
+        gradeRef: ReturnType<typeof doc>;
+        grade: VaGradeDoc;
       }
       const updates: ResponseUpdate[] = [];
       for (const d of responseDocs) {
         const data = d.data() as VideoActivityResponse;
+        const patch = publishPatch(data, d.id);
         updates.push({
           ref: d.ref,
-          patch: publishPatch(data, d.id),
+          patch,
+          gradeRef: vaGradeRef(assignmentId, d.id),
+          grade: vaGradeDoc(data, patch, visibility, now),
         });
       }
 
       const MAX_BATCH_WRITES = 400;
+      const RESPONSES_PER_BATCH = MAX_BATCH_WRITES / 2;
       const firstBatch = writeBatch(db);
       firstBatch.update(assignmentRef, {
         scoreVisibility: visibility,
@@ -1054,9 +1137,10 @@ export const useVideoActivityAssignments = (
       };
       firstBatch.update(sessionRef, sessionPatch);
 
-      const firstChunkSize = Math.min(updates.length, MAX_BATCH_WRITES - 2);
+      const firstChunkSize = Math.min(updates.length, RESPONSES_PER_BATCH - 1);
       for (let i = 0; i < firstChunkSize; i++) {
         firstBatch.update(updates[i].ref, updates[i].patch);
+        firstBatch.set(updates[i].gradeRef, updates[i].grade);
       }
       await firstBatch.commit();
       let responsesCommitted = firstChunkSize;
@@ -1065,12 +1149,13 @@ export const useVideoActivityAssignments = (
         for (
           let cursor = firstChunkSize;
           cursor < updates.length;
-          cursor += MAX_BATCH_WRITES
+          cursor += RESPONSES_PER_BATCH
         ) {
-          const chunk = updates.slice(cursor, cursor + MAX_BATCH_WRITES);
+          const chunk = updates.slice(cursor, cursor + RESPONSES_PER_BATCH);
           const chunkBatch = writeBatch(db);
           for (const u of chunk) {
             chunkBatch.update(u.ref, u.patch);
+            chunkBatch.set(u.gradeRef, u.grade);
           }
           await chunkBatch.commit();
           responsesCommitted += chunk.length;

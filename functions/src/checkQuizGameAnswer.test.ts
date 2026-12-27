@@ -235,6 +235,68 @@ describe('handleCheckQuizGameAnswer', () => {
     });
   });
 
+  describe('part B that needs part A', () => {
+    const key = {
+      questions: [
+        { ...KEY_QUESTIONS[0], partGroup: 'g' },
+        { ...KEY_QUESTIONS[3], partGroup: 'g', needsPartA: true },
+      ],
+    };
+    const answered = (answer: string, isCorrect: boolean, game: Doc = {}) =>
+      world({
+        key,
+        response: {
+          answers: [{ questionId: 'q1', answer, answeredAt: 1, isCorrect }],
+          game: {
+            points: 0,
+            streak: isCorrect ? 1 : 0,
+            answered: 1,
+            firstTry: { q1: isCorrect },
+            lastCorrect: { q1: isCorrect },
+            last: { questionId: 'q1' },
+            ...game,
+          },
+        },
+      });
+    const partB = { questionId: 'q4', answer: 'Four' };
+
+    it('scores nothing after a wrong part A and adds nothing to the reply', async () => {
+      const docs = answered('Rome', false);
+      expect(await call(docs, partB)).toEqual({
+        isCorrect: false,
+        points: 0,
+        speedBonus: 0,
+        streak: 0,
+        totalPoints: 0,
+        correctAnswer: 'Four',
+        firstTry: true,
+      });
+      expect(docs[RESPONSE].game).toMatchObject({ firstTry: { q4: false } });
+      expect(docs[RESPONSE].answers).toMatchObject([
+        { questionId: 'q1' },
+        { questionId: 'q4', isCorrect: false },
+      ]);
+    });
+
+    it('scores after a right part A', async () => {
+      expect(await call(answered('Paris', true), partB)).toMatchObject({
+        isCorrect: true,
+        points: 1,
+        streak: 2,
+      });
+    });
+
+    it('opens once the student gets part A right on a repeat', async () => {
+      const docs = answered('Rome', false, { lastCorrect: { q1: true } });
+      expect(await call(docs, partB)).toMatchObject({ isCorrect: true });
+    });
+
+    it('stays open when part A was not served', async () => {
+      const docs = world({ key, response: { servedQuestionIds: ['q4'] } });
+      expect(await call(docs, partB)).toMatchObject({ isCorrect: true });
+    });
+  });
+
   it('adds the speed bonus and streak multiplier when the session has them', async () => {
     const docs = world({
       session: { speedBonusEnabled: true, streakBonusEnabled: true },

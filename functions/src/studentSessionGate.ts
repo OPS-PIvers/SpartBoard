@@ -1,20 +1,16 @@
 import { LEGACY_PIN_TOKEN_GRACE_MS } from './viewAsGuard';
-
-const nonEmptyIds = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((c): c is string => typeof c === 'string' && c.length > 0)
-    : [];
+import { nonEmptyStringsIn } from './utils/guards';
 
 function sessionClassesOf(session: Record<string, unknown>): string[] {
-  const listed = nonEmptyIds(session.classIds);
-  return listed.length ? listed : nonEmptyIds([session.classId]);
+  const listed = nonEmptyStringsIn(session.classIds);
+  return listed.length ? listed : nonEmptyStringsIn([session.classId]);
 }
 
 const sharesClass = (
   session: Record<string, unknown>,
   claims: Record<string, unknown>
 ): boolean => {
-  const tokenClasses = nonEmptyIds(claims.classIds);
+  const tokenClasses = nonEmptyStringsIn(claims.classIds);
   return sessionClassesOf(session).some((c) => tokenClasses.includes(c));
 };
 

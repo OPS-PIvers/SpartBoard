@@ -17,7 +17,6 @@ type Stage = 'in' | 'out';
 
 export const EventCodes: React.FC<{
   module: LearningModule;
-  onClose: () => void;
   load?: typeof loadEventCodes;
 }> = ({ module, load = loadEventCodes }) => {
   const events = module.parts.filter((p) => p.kind === 'event');

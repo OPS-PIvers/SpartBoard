@@ -9,7 +9,7 @@ import type {
   ResponseArtifact,
 } from '@/types';
 import { planPaperPages, type PaperSheetEntry } from '@/utils/paperPageMap';
-import { planSheetReprint } from '@/utils/paperSheetReprint';
+import { planHybridReprint, planSheetReprint } from '@/utils/paperSheetReprint';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
 import type {
   ResultsPrintJob,
@@ -389,4 +389,112 @@ export function bubbleResponse(
       keptPageArtifactFor('scan-B', p)
     ),
   } as unknown as QuizResponse;
+}
+
+export function hybridPageMaps(): PaperPageMap[] {
+  const plan = planPaperPages({
+    entries: entries().filter((e) => e.kind === 'written'),
+    grid: 2,
+    stems: true,
+  });
+  if (!plan.ok) throw new Error('plan refused');
+  return plan.pageMaps;
+}
+
+export function hybridBatch(): PaperBatch {
+  const pageMaps = hybridPageMaps();
+  return {
+    id: 'batch-hybrid',
+    quizId: SCAN_QUIZ.id,
+    rosterIds: [],
+    questionCount: 0,
+    choiceCount: 2,
+    seats: {},
+    spareSeats: [],
+    pagesPerSheet: pageMaps.length,
+    createdAt: 1,
+    layoutVersion: 2,
+    pageMaps,
+    columnsPerPage: 2,
+  };
+}
+
+export function hybridMarkup(): PaperMarkupItem[] {
+  const map = hybridPageMaps().find((m) =>
+    m.items.some((i) => i.kind === 'written' && i.questionId === 'w1')
+  );
+  const item = map?.items.find(
+    (i) => i.kind === 'written' && i.questionId === 'w1'
+  );
+  if (!item || item.kind !== 'written') throw new Error('no box for w1');
+  const b = item.boxMm;
+  return [
+    {
+      id: 'h1',
+      kind: 'highlight',
+      rectMm: { x: b.x + 4, y: b.y + 2, w: 70, h: 6 },
+      comment: 'Strong claim.',
+    },
+    {
+      id: 'p1',
+      kind: 'pin',
+      atMm: { x: b.x + 110, y: b.y + 12 },
+      comment: 'Which gas do plants take in?',
+    },
+  ];
+}
+
+export function hybridResponse(
+  opts: Pick<
+    ScanFixtureOptions,
+    'keptPages' | 'responseKey' | 'period' | 'markup'
+  > = {}
+): QuizResponse {
+  const base = scanResponse({
+    responseKey: opts.responseKey ?? 'hybrid-1',
+    period: opts.period,
+    markup: opts.markup,
+  });
+  const { paperBatchId: _batch, paperSeat: _seat, ...device } = base;
+  return {
+    ...device,
+    paperWrittenBatchId: 'batch-hybrid',
+    paperWrittenSeat: 4,
+    paperPages: (opts.keptPages ?? []).map((p) =>
+      keptPageArtifactFor('scan-A', p)
+    ),
+  };
+}
+
+export function hybridJob(
+  opts: Pick<ScanFixtureOptions, 'imageMarkup'> = {},
+  keptPages?: Record<number, string | null>
+): ResultsPrintJob {
+  const response = hybridResponse({ markup: { w1: hybridMarkup() } });
+  const reprint = planHybridReprint(response, hybridBatch(), SCAN_QUIZ);
+  if (!reprint) throw new Error('expected a hybrid reprint plan');
+  const student: ResultsPrintStudent = {
+    key: 'hybrid-1',
+    name: 'Jordan Larson',
+    sortName: 'Larson Jordan',
+    period: 'Period 2',
+    status: 'completed',
+    drilldown: computeStudentDrilldown(SCAN_QUESTIONS, response),
+    targets: [],
+    lettered: false,
+    sheet: reprint,
+    paperWritten: {
+      w1: { answer: answerOf(response, 'w1'), cropSrc: CROP_SRC },
+      w2: { answer: answerOf(response, 'w2'), cropSrc: CROP_SRC },
+    },
+    ...(keptPages ? { keptPages } : {}),
+  };
+  return {
+    quizTitle: SCAN_QUIZ.title,
+    stimuli: [],
+    periodOrder: ['Period 2'],
+    students: [student],
+    writtenMode: 'handwriting',
+    ...(opts.imageMarkup ? { imageMarkup: true } : {}),
+  };
 }

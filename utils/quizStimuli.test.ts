@@ -4,6 +4,7 @@ import {
   isDocShapedStimulus,
   isPlayLimitedType,
   projectSessionStimuli,
+  stimulusAltText,
   questionsUsingStimulus,
   readAloudTextByStimulusId,
   resolveStimuli,
@@ -79,6 +80,20 @@ describe('sanitizeStimulusPointers', () => {
   });
 });
 
+describe('stimulusAltText', () => {
+  it('uses the description, then the tab name students see, never the private label', () => {
+    expect(stimulusAltText({ alt: ' A map ', tabLabel: 'Source A' })).toBe(
+      'A map'
+    );
+    expect(stimulusAltText({ alt: ' ', tabLabel: 'Source A' })).toBe(
+      'Source A'
+    );
+    expect(stimulusAltText(stim('s1', { label: 'answer is Paris' }))).toBe(
+      'Question stimulus'
+    );
+  });
+});
+
 describe('projectSessionStimuli', () => {
   it('keeps only referenced entries and strips labels', () => {
     const quiz = {
@@ -90,6 +105,14 @@ describe('projectSessionStimuli', () => {
     expect(projected[0].id).toBe('s1');
     expect(projected[0].label).toBe('');
     expect(quiz.stimuli[0].label).toBe('secret name');
+  });
+
+  it('keeps the picture description for students', () => {
+    const projected = projectSessionStimuli({
+      questions: [q('a', ['s1'])],
+      stimuli: [stim('s1', { alt: 'A map of the river' })],
+    });
+    expect(projected[0].alt).toBe('A map of the river');
   });
 
   it('keeps playLimit on projected entries', () => {

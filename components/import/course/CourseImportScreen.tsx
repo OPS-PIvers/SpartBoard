@@ -19,6 +19,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { AI_CONVERSION_LIMIT_NOTE } from '@/utils/import/aiConversion';
 import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/utils/import/contract';
 import {
+  courseSourceKey,
   isAiTarget,
   nextAiBatch,
   planCourseImport,
@@ -37,6 +38,8 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { hostOf } from '@/utils/hostOf';
+import { countOf } from '@/utils/countOf';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -70,15 +73,40 @@ function targetLabel(kind: CourseRowKind, target: CourseRowTarget): string {
   }
 }
 
-const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n} ${n === 1 ? one : many}`;
+const FOLDER_KINDS: readonly (readonly [CourseRowTarget, string])[] = [
+  ['quiz', 'quizzes'],
+  ['questionBank', 'question banks'],
+  ['flashcards', 'flashcards'],
+];
 
-const hostOf = (url: string): string => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
+const LIBRARY_SENTENCES: readonly (readonly [CourseRowTarget, string])[] = [
+  ['activityWall', 'Activity Walls are in the Activity Wall widget.'],
+  ['pdf', 'PDFs are in the PDF library.'],
+];
+
+const placeSentences = (
+  targets: ReadonlySet<CourseRowTarget>,
+  courseName: string
+): string[] => {
+  const kinds = FOLDER_KINDS.filter(([target]) => targets.has(target)).map(
+    ([, label]) => label
+  );
+  const list =
+    kinds.length === 1
+      ? kinds[0]
+      : `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}`;
+  const folder =
+    kinds.length > 0
+      ? [
+          `${list.charAt(0).toUpperCase()}${list.slice(1)} are in the “${courseName}” folder.`,
+        ]
+      : [];
+  return [
+    ...folder,
+    ...LIBRARY_SENTENCES.filter(([target]) => targets.has(target)).map(
+      ([, sentence]) => sentence
+    ),
+  ];
 };
 
 function rowDetail(row: CourseRow): string {
@@ -86,7 +114,7 @@ function rowDetail(row: CourseRow): string {
     case 'quiz':
     case 'bank':
       return row.questionCount
-        ? plural(row.questionCount, 'question')
+        ? countOf(row.questionCount, 'question')
         : 'No questions in the export';
     case 'file':
       return row.material?.fileName ?? 'File';
@@ -131,16 +159,18 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   const [picks, setPicks] = useState<Map<string, CourseRowTarget>>(new Map());
   const [sharePictures, setSharePictures] = useState(true);
   const [phase, setPhase] = useState<Phase>({ kind: 'checklist' });
-  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [saved, setSaved] = useState<Map<string, CourseRowTarget>>(new Map());
   const [failed, setFailed] = useState<CourseRow[]>([]);
   const [aiQueue, setAiQueue] = useState<CourseRow[]>([]);
-  const [aiSaved, setAiSaved] = useState(0);
+  const [aiSaved, setAiSaved] = useState<
+    { row: CourseRow; target: CourseRowTarget }[]
+  >([]);
   const [links, setLinks] = useState<CourseRow[]>([]);
   const [linksBoard, setLinksBoard] = useState<'idle' | 'making' | 'made'>(
     'idle'
   );
   const [aiParse, setAiParse] = useState<AiParse>({ kind: 'reading' });
-  const savedNow = useRef(new Set<string>());
+  const savedNow = useRef(new Map<string, CourseRowTarget>());
   const reviewing = useRef<string | null>(null);
 
   useEffect(() => {
@@ -176,11 +206,20 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
             read.course.banks,
             read.course.materials,
             api.access
-          ).map((row) =>
-            api.isDuplicate(row, row.guess, courseName) && row.guess !== 'skip'
-              ? { ...row, guess: 'skip' as const, duplicate: true }
-              : row
           )
+            .map((row) => ({
+              ...row,
+              sourceKey: courseSourceKey(read.course.title, row.id),
+            }))
+            .map((row) => {
+              const targets = row.kind === 'page' ? row.options : [row.guess];
+              return targets.some(
+                (target) =>
+                  target !== 'skip' && api.isDuplicate(row, target, courseName)
+              )
+                ? { ...row, guess: 'skip' as const, duplicate: true }
+                : row;
+            })
         : [],
     [read, courseName, api]
   );
@@ -206,7 +245,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       try {
         if (target !== 'links' && target !== 'skip')
           await api.save(row, target, courseName, withPictures);
-        savedNow.current.add(row.id);
+        savedNow.current.set(row.id, target);
       } catch (err) {
         console.error('[CourseImport] save failed', err);
         failures.push(row);
@@ -214,7 +253,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       done += 1;
       setPhase({ kind: 'saving', done, total: targets.length });
     });
-    setSaved(new Set(savedNow.current));
+    setSaved(new Map(savedNow.current));
     setFailed(targets.filter((r) => failures.includes(r)));
     setPhase({ kind: 'finished' });
   };
@@ -261,7 +300,12 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   ): void => {
     if (phase.kind !== 'reviewing' || reviewing.current !== rowId) return;
     reviewing.current = null;
-    if (outcome === 'saved') setAiSaved((n) => n + 1);
+    const reviewed = phase.batch[phase.index];
+    if (outcome === 'saved')
+      setAiSaved((rows) => [
+        ...rows,
+        { row: reviewed, target: targetOf(reviewed, picks) },
+      ]);
     const index = phase.index + 1;
     if (outcome === 'closed' || index >= phase.batch.length) {
       const done = phase.batch.slice(0, index);
@@ -414,13 +458,14 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       </div>
     );
   } else if (phase.kind === 'finished') {
-    const savedCount =
-      [...saved].filter((id) => !links.some((l) => l.id === id)).length +
-      aiSaved;
+    const savedTargets = [
+      ...[...saved.values()].filter((target) => target !== 'links'),
+      ...aiSaved.map((entry) => entry.target),
+    ];
     body = (
       <FinishScreen
-        courseName={courseName}
-        savedCount={savedCount}
+        places={placeSentences(new Set(savedTargets), courseName)}
+        savedCount={savedTargets.length}
         failed={failed}
         aiLeft={aiQueue.length}
         links={links}
@@ -470,7 +515,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
           shape="xl"
         >
           <CheckCircle2 className="h-4 w-4" />
-          Import {plural(chosen, 'item')}
+          Import {countOf(chosen, 'item')}
         </Button>
       )}
       {phase.kind === 'finished' && failed.length > 0 && (
@@ -564,8 +609,8 @@ const Checklist: React.FC<ChecklistProps> = ({
       </div>
 
       <p className="text-xs font-bold text-slate-600">
-        {plural(parserCount, 'item')} to save
-        {aiCount > 0 ? ` · ${plural(aiCount, 'page')} to make with AI` : ''}
+        {countOf(parserCount, 'item')} to save
+        {aiCount > 0 ? ` · ${countOf(aiCount, 'page')} to make with AI` : ''}
       </p>
       {aiCount > 0 && (
         <p className="text-xs text-slate-500">{AI_CONVERSION_LIMIT_NOTE}</p>
@@ -606,8 +651,8 @@ const Checklist: React.FC<ChecklistProps> = ({
           />
           <span>
             {canUploadPictures
-              ? `Copy ${plural(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, the quizzes are saved without pictures.`
-              : `Connect Google Drive to bring in ${plural(pictureCount, 'picture')}. The quizzes will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
+              ? `Copy ${countOf(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, the quizzes are saved without pictures.`
+              : `Connect Google Drive to bring in ${countOf(pictureCount, 'picture')}. The quizzes will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
           </span>
         </label>
       )}
@@ -657,7 +702,7 @@ const CourseRowItem: React.FC<{
 );
 
 const FinishScreen: React.FC<{
-  courseName: string;
+  places: string[];
   savedCount: number;
   failed: CourseRow[];
   aiLeft: number;
@@ -666,7 +711,7 @@ const FinishScreen: React.FC<{
   onReview: () => void;
   onLinksBoard: () => void;
 }> = ({
-  courseName,
+  places,
   savedCount,
   failed,
   aiLeft,
@@ -680,15 +725,14 @@ const FinishScreen: React.FC<{
       <p className="flex items-start gap-2 text-sm font-medium text-slate-700">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
         <span>
-          {plural(savedCount, 'item')} saved. Quizzes, question banks and
-          flashcards are in the “{courseName}” folder.
+          {[`${countOf(savedCount, 'item')} saved.`, ...places].join(' ')}
         </span>
       </p>
     )}
     {failed.length > 0 && (
       <div role="alert" className="text-sm text-brand-red-dark">
         <p className="font-bold">
-          {plural(failed.length, 'item')} couldn’t be saved:
+          {countOf(failed.length, 'item')} couldn’t be saved:
         </p>
         <ul className="mt-1 list-disc pl-5">
           {failed.map((r) => (
@@ -700,7 +744,7 @@ const FinishScreen: React.FC<{
     {aiLeft > 0 && (
       <section className="space-y-2 border-t border-slate-200 pt-4">
         <p className="text-sm text-slate-700">
-          {plural(aiLeft, 'page')} to make with AI. Each one opens for you to
+          {countOf(aiLeft, 'page')} to make with AI. Each one opens for you to
           check before it saves.
         </p>
         <Button

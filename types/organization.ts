@@ -76,6 +76,7 @@ export interface DomainRecord {
   orgId: string;
   domain: string;
   authMethod: AuthMethod;
+  samlMetadataUrl?: string;
   status: DomainStatus;
   role: DomainRole;
   users: number;
@@ -104,19 +105,6 @@ export interface MemberRecord {
   lastActive?: string | null;
   addedBy?: string;
   addedBySource?: string;
-}
-
-export interface InvitationRecord {
-  token: string;
-  orgId: string;
-  email: string;
-  roleId: RoleId;
-  buildingIds: string[];
-  createdAt: string;
-  expiresAt: string;
-  issuedBy: string;
-  claimedAt?: string;
-  claimedByUid?: string;
 }
 
 export interface UserRecord {

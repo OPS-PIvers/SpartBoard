@@ -27,10 +27,7 @@ export interface PopoverProps {
   triggerClassName?: string;
   triggerAnchor?: TourAnchorAttrs;
   open?: boolean;
-  onOpenChange?: (open: boolean) => void;
   shrink?: boolean;
-  zIndex?: number;
-  disabled?: boolean;
 }
 
 const GAP = 4;
@@ -72,6 +69,7 @@ export interface AnchoredPanelProps {
   className?: string;
   zIndex?: number;
   captureEscape?: boolean;
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 export const PopoverLayer: React.FC<{ children: React.ReactNode }> = ({
@@ -98,6 +96,7 @@ export const AnchoredPanel: React.FC<AnchoredPanelProps> = ({
   className = '',
   zIndex = Z_INDEX.popover,
   captureEscape = false,
+  initialFocusRef,
 }) => {
   const { doc, win } = usePortalRoot();
   const [pos, setPos] = useState<PanelPos | null>(null);
@@ -151,8 +150,8 @@ export const AnchoredPanel: React.FC<AnchoredPanelProps> = ({
 
   const placed = Boolean(pos);
   useEffect(() => {
-    if (placed) panelRef.current?.focus();
-  }, [placed]);
+    if (placed) (initialFocusRef?.current ?? panelRef.current)?.focus();
+  }, [placed, initialFocusRef]);
 
   useEffect(() => {
     const closeOnScroll = (e: Event) => {
@@ -255,16 +254,12 @@ export const Popover: React.FC<PopoverProps> = ({
   triggerClassName = '',
   triggerAnchor,
   open: openProp,
-  onOpenChange,
   shrink = false,
-  zIndex = Z_INDEX.popover,
-  disabled,
 }) => {
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = (next: boolean) => {
     if (openProp === undefined) setOwnOpen(next);
-    onOpenChange?.(next);
   };
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closePanel = () => setOpen(false);
@@ -279,7 +274,6 @@ export const Popover: React.FC<PopoverProps> = ({
         {...triggerAnchor}
         ref={triggerRef}
         type="button"
-        disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={triggerLabel}
@@ -299,7 +293,7 @@ export const Popover: React.FC<PopoverProps> = ({
           align={align}
           width={width}
           padding={padding}
-          zIndex={zIndex}
+          zIndex={Z_INDEX.popover}
         >
           {typeof children === 'function' ? children(closePanel) : children}
         </AnchoredPanel>

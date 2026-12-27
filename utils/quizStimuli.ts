@@ -105,12 +105,18 @@ export function sanitizeStimulusPointers<
     stimulusIds?: string[];
     modifiedStimulusIds?: string[];
     modifiedLevel2?: { stimulusIds?: string[] };
+    passageRef?: { stimulusId: string };
   },
 >(questions: T[], stimuli: QuizStimulus[] | undefined): T[] {
   const valid = new Set((stimuli ?? []).map((s) => s.id));
   let changed = false;
   const next = questions.map((q) => {
     let out = q;
+    const ref = q.passageRef;
+    if (ref && !valid.has(ref.stimulusId)) {
+      changed = true;
+      out = { ...out, passageRef: undefined };
+    }
     for (const key of ['stimulusIds', 'modifiedStimulusIds'] as const) {
       const ids = q[key];
       if (!ids || ids.length === 0) continue;
@@ -184,6 +190,7 @@ export function readAloudTextByStimulusId(
   for (const s of quiz.stimuli ?? []) {
     if (!referenced.has(s.id) || out[s.id] !== undefined) continue;
     if (s.type === 'text') {
+      if (s.passage && !s.passage.readAloud) continue;
       const passage = s.text?.trim();
       if (passage) out[s.id] = passage;
       continue;
@@ -208,6 +215,12 @@ export function resolveStimuli(
   }
   return out;
 }
+
+export const stimulusAltText = (
+  s: Pick<QuizStimulus, 'alt' | 'tabLabel'>
+): string =>
+  [s.alt, s.tabLabel].map((text) => text?.trim()).find(Boolean) ??
+  'Question stimulus';
 
 export function stimulusPlayKey(attemptIndex: number, stimulusId: string) {
   return `a${attemptIndex}:${stimulusId}`;
@@ -297,13 +310,18 @@ export function isDefaultStimulusLabel(
 }
 
 export function stimulusDisplayName(
-  s: Pick<QuizStimulus, 'label' | 'text' | 'url' | 'type' | 'driveFileId'>
+  s: Pick<
+    QuizStimulus,
+    'label' | 'text' | 'url' | 'type' | 'driveFileId' | 'passage'
+  >
 ): string {
   const typeLabel = STIMULUS_TYPE_LABELS[s.type];
   const label = s.label.trim();
   if (label && !isDefaultStimulusLabel(s.type, label)) return label;
-  const passage = s.text?.replace(/\s+/g, ' ').trim();
-  if (passage) return clip(passage);
+  const title = s.passage?.title?.trim();
+  if (title) return clip(title);
+  const text = s.text?.replace(/\s+/g, ' ').trim();
+  if (text) return clip(text);
   if (s.driveFileId || /^data:/i.test(s.url)) return typeLabel;
   if (/(^|\.)(google\.com|youtube\.com|youtu\.be)$/i.test(hostOf(s.url)))
     return typeLabel;
@@ -342,7 +360,9 @@ export function stimulusPickerTitle(
 }
 
 export const isEmptyTextStimulus = (s: QuizStimulus): boolean =>
-  (s.type === 'text' || s.type === 'word-bank') && !s.text?.trim();
+  (s.type === 'text' || s.type === 'word-bank') &&
+  !s.text?.trim() &&
+  !s.passage?.blocks.some((b) => b.kind === 'image');
 
 const clip = (text: string) => {
   if (text.length <= 60) return text;

@@ -125,6 +125,7 @@ function setup(
   opts: {
     admin?: boolean;
     teacher?: boolean;
+    video?: boolean;
     extra?: Record<string, StubData>;
   } = {}
 ) {
@@ -136,12 +137,43 @@ function setup(
     charge: vi.fn(() => Promise.resolve(CHARGE)),
     refund: vi.fn(() => Promise.resolve()),
     record: vi.fn(() => Promise.resolve(ADMIN_CHARGE)),
+    seesVideoResults: vi.fn(() => Promise.resolve(opts.video === true)),
     generate: vi.fn(() =>
       Promise.resolve(goodResponse({ 'baseline-target': false }))
     ),
   };
   return { fs, deps };
 }
+
+describe('goal coach video assessments', () => {
+  const extra = {
+    [`plcs/${PLC}/assessments/v1`]: {
+      title: 'Cell video check',
+      kind: 'video-activity',
+      updatedAt: 3,
+    },
+  };
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('with video results access %s, sends it %s', async (video, sent) => {
+    const { deps } = setup({ extra, video });
+    await runGoalCoach({ plcId: PLC, goal: GOAL }, MEMBER, {}, deps);
+    const prompt = vi.mocked(deps.generate).mock.calls[0][0];
+    expect(prompt.includes('Cell video check')).toBe(sent);
+    expect(prompt).toContain('Unit 4 CFA');
+  });
+
+  it('leaves video assessments out when the access check fails', async () => {
+    const { deps } = setup({ extra, video: true });
+    vi.mocked(deps.seesVideoResults).mockRejectedValueOnce(new Error('down'));
+    await runGoalCoach({ plcId: PLC, goal: GOAL }, MEMBER, {}, deps);
+    const prompt = vi.mocked(deps.generate).mock.calls[0][0];
+    expect(prompt).not.toContain('Cell video check');
+    expect(prompt).toContain('Unit 4 CFA');
+  });
+});
 
 describe('parseGoalCoachRequest', () => {
   it('refuses an empty or whitespace goal with the empty-goal reason', () => {

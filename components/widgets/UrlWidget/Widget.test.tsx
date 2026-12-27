@@ -39,12 +39,6 @@ describe('UrlWidget', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders correctly with URLs', () => {
-    const widget = createMockWidget();
-    render(<UrlWidget widget={widget} />);
-    expect(screen.getByText('Example')).toBeInTheDocument();
-  });
-
   it('opens URL in a new tab when the card is clicked', () => {
     const widget = createMockWidget();
     render(<UrlWidget widget={widget} />);
@@ -57,14 +51,6 @@ describe('UrlWidget', () => {
       '_blank',
       'noopener,noreferrer'
     );
-  });
-
-  it('does not render a corner Create QR Code button (paste flow handles QR choice)', () => {
-    const widget = createMockWidget();
-    render(<UrlWidget widget={widget} />);
-
-    expect(screen.queryByTitle('Create QR Code')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Create QR Code')).not.toBeInTheDocument();
   });
 
   it('renders an image-background tile (with bottom text plate) when imageUrl is set', () => {

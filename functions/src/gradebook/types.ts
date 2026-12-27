@@ -43,6 +43,7 @@ export interface SessionMeta {
   assignmentId: string;
   ownerUid: string;
   title: string;
+  studentTitle?: string;
   rosterIds: string[];
   classIds: string[];
   openAt: number | null;
@@ -51,6 +52,9 @@ export interface SessionMeta {
   createdAt: number | null;
   individualTargeting: boolean;
   studentWindows?: boolean;
+  viewOnly?: boolean;
+  passUntilByUid?: Record<string, number>;
+  openPeriodCloseAt?: Record<string, number | null>;
   rosterIdByClassId: Record<string, string>;
   dueAtByRosterId: Record<string, number>;
   dueAtByClassId: Record<string, number>;

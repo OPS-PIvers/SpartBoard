@@ -7,6 +7,7 @@ import { ALLOWED_ORIGINS } from './classlinkShared';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { claimUnlessBuilt } from './glClaimLock';
 
 export const GL_BUILDING_COLLECTION = 'building_guided_learning';
 export const GL_BUILDING_INDEX_COLLECTION = 'building_guided_learning_index';
@@ -113,7 +114,6 @@ export async function syncGlBuildingIndexEntry(
 export const GL_INDEX_META_ID = '_meta';
 export const GL_INDEX_LOCK_ID = '_lock';
 const CONTROL_IDS = new Set([GL_INDEX_META_ID, GL_INDEX_LOCK_ID]);
-export const GL_INDEX_LOCK_STALE_MS = 10 * 60 * 1000;
 
 export async function claimGlBuildingIndexRebuild(
   db: admin.firestore.Firestore,
@@ -122,19 +122,7 @@ export async function claimGlBuildingIndexRebuild(
   const index = db.collection(GL_BUILDING_INDEX_COLLECTION);
   const metaRef = index.doc(GL_INDEX_META_ID);
   const lockRef = index.doc(GL_INDEX_LOCK_ID);
-  return db.runTransaction(async (tx) => {
-    const [meta, lock] = await Promise.all([tx.get(metaRef), tx.get(lockRef)]);
-    if (meta.exists) return false;
-    const startedAt: unknown = lock.exists ? lock.get('startedAt') : undefined;
-    if (
-      typeof startedAt === 'number' &&
-      now - startedAt < GL_INDEX_LOCK_STALE_MS
-    ) {
-      return false;
-    }
-    tx.set(lockRef, { startedAt: now });
-    return true;
-  });
+  return claimUnlessBuilt(db, metaRef, lockRef, now);
 }
 
 export async function ensureGlBuildingIndexBackfilled(

@@ -158,8 +158,11 @@ describe('VideoActivityStudentApp — per-period access', () => {
     hookState.session = perPeriod({ state: 'closed' });
     render(<VideoActivityStudentApp />);
     expect(await screen.findByText('Not open yet')).toBeInTheDocument();
-    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Closed')).toBeNull();
     expect(screen.queryByTestId('va-player')).toBeNull();
+    await waitFor(() =>
+      expect(document.title).toBe('Mitosis clip · SpartBoard')
+    );
   });
 
   it('names the scheduled open time', async () => {
@@ -178,7 +181,7 @@ describe('VideoActivityStudentApp — per-period access', () => {
     expect(
       await screen.findByText('Paused for your class')
     ).toBeInTheDocument();
-    expect(screen.getByText('Paused')).toBeInTheDocument();
+    expect(screen.queryByText('Paused')).toBeNull();
     expect(screen.queryByTestId('va-player')).toBeNull();
   });
 
@@ -190,6 +193,30 @@ describe('VideoActivityStudentApp — per-period access', () => {
     expect(await screen.findByText('Not open yet')).toBeInTheDocument();
     expect(screen.queryByText('Activity Complete!')).toBeNull();
   });
+
+  it.each(['score-only', 'score-responses-and-answers'] as const)(
+    'shows the published score (%s) once the class has closed, without its questions',
+    async (scoreVisibility) => {
+      hookState.session = perPeriod(
+        { closeAt: Date.now() - 600_000 },
+        { publicQuestions: [], scoreVisibility, scorePublishedAt: 9 }
+      );
+      hookState.myResponse = buildResponse({
+        completedAt: 5,
+        completedAttempts: 1,
+        score: 80,
+        answers: [
+          { questionId: 'q1', answer: 'a', answeredAt: 2, isCorrect: true },
+        ],
+      });
+      hookState.contentPending = true;
+      hookState.retakePending = true;
+      render(<VideoActivityStudentApp />);
+      expect(await screen.findByText('80%')).toBeInTheDocument();
+      expect(screen.queryByText(/ correct$/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'New attempt' })).toBeNull();
+    }
+  );
 
   it('sends a finished student to the done screen even with the period closed', async () => {
     hookState.session = perPeriod({ state: 'closed' });

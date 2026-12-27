@@ -1,0 +1,1 @@
+- **AB-485 Support staff building-admin scope by school** A building admin's Support staff scope stays by grade range, not the student's school. A Community Education building admin therefore covers grades K-12. (Paul, 2026-12-22.)

@@ -25,6 +25,7 @@ export interface GradeWriteQueue {
     grade: WrittenAnswerGrade,
     studentName: string
   ) => void;
+  cancel: (responseKey: string, targetKey: string) => void;
   status: GradeWriteStatus;
   failed: FailedGradeWrite[];
   retryAll: () => void;
@@ -42,6 +43,7 @@ interface Entry {
   attempt: number;
   inFlight: Promise<void> | null;
   dirty: boolean;
+  cancelled: boolean;
   retryTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -123,6 +125,10 @@ export function useGradeWriteQueue(
           logError('useGradeWriteQueue', error);
           if (!mounted.current) return;
           if (entry.dirty) return;
+          if (entry.cancelled) {
+            entries.current.delete(key);
+            return;
+          }
           const delay = backoffMs[entry.attempt];
           entry.attempt += 1;
           if (delay === undefined) {
@@ -172,6 +178,7 @@ export function useGradeWriteQueue(
         existing.grade = grade;
         existing.studentName = studentName;
         existing.attempt = 0;
+        existing.cancelled = false;
         void send(existing);
         return;
       }
@@ -183,12 +190,32 @@ export function useGradeWriteQueue(
         attempt: 0,
         inFlight: null,
         dirty: false,
+        cancelled: false,
         retryTimer: null,
       };
       entries.current.set(key, entry);
       void send(entry);
     },
     [send]
+  );
+
+  const cancel = useCallback<GradeWriteQueue['cancel']>(
+    (responseKey, targetKey) => {
+      setFailed((prev) =>
+        prev.filter(
+          (f) => !(f.responseKey === responseKey && f.targetKey === targetKey)
+        )
+      );
+      const key = `${responseKey}::${targetKey}`;
+      const entry = entries.current.get(key);
+      if (!entry) return;
+      if (entry.retryTimer) clearTimeout(entry.retryTimer);
+      entry.retryTimer = null;
+      entry.dirty = false;
+      entry.cancelled = true;
+      if (!entry.inFlight) entries.current.delete(key);
+    },
+    [setFailed]
   );
 
   const retryAll = useCallback(() => {
@@ -237,7 +264,7 @@ export function useGradeWriteQueue(
           : 'idle';
 
   return useMemo(
-    () => ({ enqueue, status, failed, retryAll, flushAll }),
-    [enqueue, status, failed, retryAll, flushAll]
+    () => ({ enqueue, cancel, status, failed, retryAll, flushAll }),
+    [enqueue, cancel, status, failed, retryAll, flushAll]
   );
 }

@@ -14,23 +14,22 @@ import {
 
 const VIDEO_ACTIVITIES_SUBCOLLECTION = 'video_activities';
 
-interface ShareVideoActivityWithPlcInput {
+interface ShareVideoActivityWithPlcInput extends Pick<
+  PlcVideoActivityEntry,
+  | 'syncGroupId'
+  | 'title'
+  | 'youtubeUrl'
+  | 'questionCount'
+  | 'sharedByName'
+  | 'sharedByEmail'
+> {
   plcVideoActivityId: string;
-  syncGroupId: string;
-  title: string;
-  youtubeUrl: string;
-  questionCount: number;
-  sharedByName: string;
-  sharedByEmail: string;
 }
 
 interface UsePlcVideoActivitiesResult {
   videoActivities: PlcVideoActivityEntry[];
   loading: boolean;
   error: Error | null;
-  shareVideoActivityWithPlc: (
-    input: ShareVideoActivityWithPlcInput
-  ) => Promise<void>;
   mirrorPlcVideoActivityHeader: (
     plcVideoActivityId: string,
     patch: {
@@ -96,8 +95,10 @@ export const usePlcVideoActivities = (
   plcId: string | null
 ): UsePlcVideoActivitiesResult => {
   const { user } = useAuth();
-  const { entries, loading, error, share, unshare, restore } =
-    usePlcLibraryEntries(plcId, VIDEO_ACTIVITY_LIBRARY);
+  const { entries, loading, error, unshare, restore } = usePlcLibraryEntries(
+    plcId,
+    VIDEO_ACTIVITY_LIBRARY
+  );
 
   const mirrorPlcVideoActivityHeader = useCallback(
     async (
@@ -134,20 +135,11 @@ export const usePlcVideoActivities = (
       videoActivities: entries,
       loading,
       error,
-      shareVideoActivityWithPlc: share,
       mirrorPlcVideoActivityHeader,
       unshareVideoActivityFromPlc: unshare,
       restoreVideoActivityInPlc: restore,
     }),
-    [
-      entries,
-      loading,
-      error,
-      share,
-      mirrorPlcVideoActivityHeader,
-      unshare,
-      restore,
-    ]
+    [entries, loading, error, mirrorPlcVideoActivityHeader, unshare, restore]
   );
 };
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./functionsInit', () => ({}));
 vi.mock('./firebaseAdmin', () => ({ firestore: () => ({}) }));
@@ -9,7 +9,13 @@ import {
   purgeCutoff,
   deleteStrayChunks,
   purgeResponse,
+  runWritingLogPurge,
 } from './writingLogPurge';
+import {
+  WRITING_LOG,
+  WRITING_RESPONSES,
+  WRITING_SESSIONS,
+} from './writingResponses';
 
 const AUG_1 = Date.UTC(2027, 7, 1, 8);
 const CUTOFF = purgeCutoff(AUG_1);
@@ -139,5 +145,175 @@ describe('chunk ids the purge reads (security #6)', () => {
     expect(getAll.mock.calls[0].map((r) => r.id)).toEqual(
       Array.from({ length: 10 }, (_, i) => String(i))
     );
+  });
+});
+
+describe('runWritingLogPurge', () => {
+  let clock = 0;
+
+  beforeEach(() => {
+    clock = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const fakeDb = () => {
+    const sessionIds = ['s1', 's2'];
+    const runs = new Map<string, Record<string, unknown>>();
+    const purged = new Set<string>();
+    const failing = new Set<string>();
+    const sessionsRead: string[] = [];
+    let sessionQueries = 0;
+    let current = '';
+
+    const responseRef = (id: string) => ({
+      firestore: {
+        batch: () => ({
+          delete: () => undefined,
+          commit: () => Promise.resolve(),
+        }),
+      },
+      collection: (name: string) => {
+        expect(name).toBe(WRITING_LOG);
+        return {
+          select: () => ({
+            limit: () => ({
+              get: () => {
+                current = id;
+                return Promise.resolve({ docs: [] });
+              },
+            }),
+          }),
+        };
+      },
+    });
+
+    const session = (id: string) => ({
+      id,
+      ref: {
+        collection: (name: string) => {
+          expect(name).toBe(WRITING_RESPONSES);
+          return {
+            select: () => ({
+              get: () => {
+                sessionsRead.push(id);
+                return Promise.resolve({
+                  size: 1,
+                  docs: [
+                    {
+                      ref: responseRef(id),
+                      get: () => (purged.has(id) ? AUG_1 : undefined),
+                    },
+                  ],
+                });
+              },
+            }),
+          };
+        },
+      },
+    });
+
+    const query = (after: string) => ({
+      startAfter: (id: string) => query(id),
+      get: () => {
+        sessionQueries += 1;
+        const docs = sessionIds.filter((id) => id > after).map(session);
+        return Promise.resolve({
+          docs,
+          size: docs.length,
+          empty: docs.length === 0,
+        });
+      },
+    });
+
+    const db = {
+      collection: (name: string) =>
+        name === WRITING_SESSIONS
+          ? { orderBy: () => ({ select: () => ({ limit: () => query('') }) }) }
+          : {
+              doc: (year: string) => ({
+                get: () => {
+                  const data = runs.get(year);
+                  return Promise.resolve({
+                    get: (field: string) => data?.[field],
+                  });
+                },
+                set: (data: Record<string, unknown>) => {
+                  runs.set(year, data);
+                  return Promise.resolve();
+                },
+              }),
+            },
+      runTransaction: () => {
+        clock += 1;
+        if (failing.has(current)) return Promise.reject(new Error('boom'));
+        purged.add(current);
+        return Promise.resolve(true);
+      },
+    };
+
+    const night = (deadline = Infinity) =>
+      runWritingLogPurge(db as never, AUG_1, deadline);
+
+    return {
+      night,
+      purged,
+      failing,
+      sessionsRead,
+      sessionQueries: () => sessionQueries,
+    };
+  };
+
+  it('retries a failure from a night that ran out of time', async () => {
+    const { night, purged, failing } = fakeDb();
+    failing.add('s1');
+    expect(await night(0)).toMatchObject({ done: false });
+    failing.clear();
+    expect(await night()).toMatchObject({ done: false });
+    expect(await night()).toMatchObject({ done: true });
+    expect(purged).toContain('s1');
+  });
+
+  it('is done after one run with no failures', async () => {
+    const { night, purged } = fakeDb();
+    expect(await night()).toEqual({ purged: 2, checked: 2, done: true });
+    expect([...purged]).toEqual(['s1', 's2']);
+  });
+
+  it('retries a failure from a run that finished', async () => {
+    const { night, purged, failing } = fakeDb();
+    failing.add('s1');
+    expect(await night()).toMatchObject({ done: false });
+    failing.clear();
+    expect(await night()).toEqual({ purged: 1, checked: 2, done: true });
+    expect(purged).toContain('s1');
+  });
+
+  it('resumes after the saved session when time ran out', async () => {
+    const { night, sessionsRead } = fakeDb();
+    expect(await night(0)).toMatchObject({ done: false });
+    expect(await night()).toMatchObject({ done: true });
+    expect(sessionsRead).toEqual(['s1', 's2']);
+  });
+
+  it('remembers a failure through two timed-out nights', async () => {
+    const { night, failing } = fakeDb();
+    failing.add('s1');
+    expect(await night(0)).toMatchObject({ done: false });
+    failing.clear();
+    expect(await night(0)).toMatchObject({ done: false });
+    expect(await night()).toMatchObject({ done: false });
+    expect(await night()).toMatchObject({ done: true });
+  });
+
+  it('reads no session once the year is done', async () => {
+    const { night, sessionQueries } = fakeDb();
+    await night();
+    const queries = sessionQueries();
+    expect(await night()).toEqual({ purged: 0, checked: 0, done: true });
+    expect(sessionQueries()).toBe(queries);
   });
 });

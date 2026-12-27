@@ -6,7 +6,6 @@ import {
   cachedClassStudentIds,
   cachedTeacherClassIds,
   classChecker,
-  classStillTaught,
 } from './classStillTaught';
 
 const grant = {
@@ -25,7 +24,7 @@ const deps = (
   classStudentIds: () => Promise.resolve(new Set(students)),
 });
 
-describe('classStillTaught', () => {
+describe('classChecker', () => {
   beforeEach(() => __resetClassStillTaughtCache());
 
   it('passes while the roster exists and ClassLink lists the teacher', async () => {
@@ -33,7 +32,7 @@ describe('classStillTaught', () => {
       'users/t1/rosters/r1': { classlinkClassId: 'c1' },
     });
     await expect(
-      classStillTaught(db as unknown as Firestore, grant, deps(['c1']))
+      classChecker(db as unknown as Firestore, deps(['c1']))(grant)
     ).resolves.toBe(true);
   });
 
@@ -67,7 +66,7 @@ describe('classStillTaught', () => {
   ])('fails when %s', async (_label, seed, d) => {
     const { db } = makeStubFirestore(seed);
     await expect(
-      classStillTaught(db as unknown as Firestore, grant, d)
+      classChecker(db as unknown as Firestore, d)(grant)
     ).resolves.toBe(false);
   });
 
@@ -76,10 +75,10 @@ describe('classStillTaught', () => {
       'users/t1/rosters/r1': { classlinkClassId: 'c1' },
     });
     await expect(
-      classStillTaught(db as unknown as Firestore, grant, {
+      classChecker(db as unknown as Firestore, {
         ...deps(['c1']),
         classStudentIds: () => Promise.reject(new Error('down')),
-      })
+      })(grant)
     ).rejects.toThrow('down');
   });
 
@@ -102,10 +101,10 @@ describe('classStillTaught', () => {
       'users/t1/rosters/r1': { testClassId: 'c1' },
     });
     await expect(
-      classStillTaught(db as unknown as Firestore, grant, {
+      classChecker(db as unknown as Firestore, {
         ...deps(null),
         mockClasses: true,
-      })
+      })(grant)
     ).resolves.toBe(true);
   });
 
@@ -115,10 +114,10 @@ describe('classStillTaught', () => {
       'organizations/orono/testClasses/c1': { memberEmails: [] },
     });
     await expect(
-      classStillTaught(db as unknown as Firestore, grant, {
+      classChecker(db as unknown as Firestore, {
         ...deps(null),
         mockClasses: false,
-      })
+      })(grant)
     ).resolves.toBe(true);
   });
 
@@ -127,10 +126,10 @@ describe('classStillTaught', () => {
       'users/t1/rosters/r1': { testClassId: 'c1' },
     });
     await expect(
-      classStillTaught(db as unknown as Firestore, grant, {
+      classChecker(db as unknown as Firestore, {
         ...deps(null),
         mockClasses: false,
-      })
+      })(grant)
     ).resolves.toBe(false);
   });
 

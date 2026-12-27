@@ -234,3 +234,49 @@ export function withDuration(
     return null;
   }
 }
+
+const CLUSTER_TAG = Buffer.from([0x1f, 0x43, 0xb6, 0x75]);
+
+export function webmHeader(b: Buffer): Buffer | null {
+  try {
+    const { seg } = segmentStart(b);
+    for (let o = seg.data; o < b.length;) {
+      const h = header(b, o);
+      if (h.id === ID.Cluster) return b.subarray(0, o);
+      if (h.size === null) return null;
+      o = h.data + h.size;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function clusterTimecodes(b: Buffer): { at: number; size: number }[] {
+  const out: { at: number; size: number }[] = [];
+  for (
+    let at = b.indexOf(CLUSTER_TAG);
+    at >= 0;
+    at = b.indexOf(CLUSTER_TAG, at + 1)
+  ) {
+    const cluster = tryHeader(b, at);
+    const tc = cluster && tryHeader(b, cluster.data);
+    if (!tc || tc.id !== ID.Timecode || tc.size === null) continue;
+    if (tc.size < 1 || tc.size > 6 || tc.data + tc.size > b.length) continue;
+    out.push({ at: tc.data, size: tc.size });
+  }
+  return out;
+}
+
+export function firstClusterTime(b: Buffer): number | null {
+  const first = clusterTimecodes(b)[0];
+  return first ? readUInt(b, first.at, first.size) : null;
+}
+
+export function shiftClusterTimes(b: Buffer, base: number): Buffer {
+  const out = Buffer.from(b);
+  for (const { at, size } of clusterTimecodes(b)) {
+    out.writeUIntBE(Math.max(0, readUInt(b, at, size) - base), at, size);
+  }
+  return out;
+}

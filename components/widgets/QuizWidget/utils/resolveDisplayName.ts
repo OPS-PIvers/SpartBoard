@@ -47,10 +47,6 @@ export function resolveResponseExportName(
   return resolveResponseDisplayName(response, exportPinToName, undefined);
 }
 
-export function hasPinIdentity(response: QuizResponse): boolean {
-  return typeof response.pin === 'string' && response.pin.length > 0;
-}
-
 export function findDuplicateResponseIds(
   responses: QuizResponse[],
   pinToName: Record<string, string>,

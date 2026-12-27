@@ -374,9 +374,9 @@ const TopOverlay: React.FC<Omit<Props, 'i18n'>> = ({
                     className="mt-2 text-sm font-semibold text-slate-700"
                   >
                     {t(
-                      state.checkWait === 'value'
-                        ? 'tours.webCheckValue'
-                        : 'tours.webCheckLeft'
+                      state.checkWait === 'press'
+                        ? 'tours.webCheckLeft'
+                        : 'tours.webCheckValue'
                     )}
                   </p>
                 )}

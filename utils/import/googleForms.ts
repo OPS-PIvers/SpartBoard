@@ -206,9 +206,6 @@ export async function fetchGoogleForm(
   }
 }
 
-export const formQuestionCount = (form: ImportForm | undefined): number =>
-  form?.items.filter((i) => i.kind !== 'image').length ?? 0;
-
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const letter = (i: number) =>
   i < LETTERS.length ? LETTERS[i] : `${LETTERS[i % 26]}${Math.floor(i / 26)}`;

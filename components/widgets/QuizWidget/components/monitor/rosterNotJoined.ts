@@ -51,7 +51,10 @@ interface Candidate {
   studentId: string | null;
 }
 
-export function buildNotJoined(params: {
+type JoinedResponse = Pick<QuizResponse, 'studentUid'> &
+  Partial<Pick<QuizResponse, 'pin' | 'classPeriod' | 'classId'>>;
+
+export function buildNotJoined<R extends JoinedResponse>(params: {
   session: Pick<
     QuizSession,
     | 'rosterIds'
@@ -62,12 +65,12 @@ export function buildNotJoined(params: {
     | 'periodNames'
   >;
   rosters: ClassRoster[];
-  responses: QuizResponse[];
+  responses: readonly R[];
   targets: MonitorRosterTargets | null;
   byStudentUid: Map<string, StudentName>;
   targetRefKeyByStudentUid: Map<string, string>;
   lookupReady: boolean;
-  responseName: (r: QuizResponse) => string;
+  responseName: (r: R) => string;
   today: string;
   paperSeats?: ReadonlySet<string>;
   orgId?: string | null;
@@ -185,7 +188,7 @@ export function buildNotJoined(params: {
     }
   }
 
-  const periodOf = (r: QuizResponse): string =>
+  const periodOf = (r: R): string =>
     r.classPeriod ??
     (r.classId ? session.classPeriodByClassId?.[r.classId] : undefined) ??
     '';

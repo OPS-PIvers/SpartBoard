@@ -1,18 +1,9 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
-import React, { useState } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import React, { useId, useState } from 'react';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  ChecklistGlobalConfig,
-  BuildingChecklistDefaults,
-  ChecklistDefaultItem,
-} from '@/types';
+import { ChecklistGlobalConfig, ChecklistDefaultItem } from '@/types';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { HexColorField } from './HexColorField';
@@ -28,38 +19,20 @@ interface ChecklistConfigurationPanelProps {
 export const ChecklistConfigurationPanel: React.FC<
   ChecklistConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
+  const fieldId = useId();
   const [newItemText, setNewItemText] = useState('');
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingChecklistDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     items: [],
-  };
+  }));
 
   const items: ChecklistDefaultItem[] = currentBuildingConfig.items ?? [];
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingChecklistDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
 
   const handleAddItem = () => {
     const text = newItemText.trim();
@@ -114,6 +87,7 @@ export const ChecklistConfigurationPanel: React.FC<
             Default Text Scale ({scaleMultiplier.toFixed(1)}x)
           </label>
           <input
+            aria-label="Default Text Scale"
             type="range"
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -131,7 +105,7 @@ export const ChecklistConfigurationPanel: React.FC<
             }
             className="w-full accent-brand-blue-primary"
           />
-          <div className="flex justify-between text-xxs text-slate-400 mt-0.5">
+          <div className="flex justify-between text-xxs text-slate-500 mt-0.5">
             <span>0.5x (Small)</span>
             <span>1.0x (Normal)</span>
             <span>2.5x (Large)</span>
@@ -144,10 +118,14 @@ export const ChecklistConfigurationPanel: React.FC<
             Appearance Defaults
           </span>
           <div>
-            <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+            <label
+              htmlFor={`${fieldId}-default-font-family`}
+              className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+            >
               Default Font Family
             </label>
             <Select
+              id={`${fieldId}-default-font-family`}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'checklist',
@@ -225,7 +203,7 @@ export const ChecklistConfigurationPanel: React.FC<
             <label className="text-xxs font-bold text-slate-500 uppercase block">
               Default Checklist Items
             </label>
-            <span className="text-xxs text-slate-400">
+            <span className="text-xxs text-slate-500">
               {items.length} item{items.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -250,6 +228,7 @@ export const ChecklistConfigurationPanel: React.FC<
                   placeholder="Item text..."
                 />
                 <button
+                  aria-label={`Remove ${item.text || 'item'}`}
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'checklist',
@@ -263,7 +242,7 @@ export const ChecklistConfigurationPanel: React.FC<
               </div>
             ))}
             {items.length === 0 && (
-              <div className="text-center py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xxs italic">
+              <div className="text-center py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 text-xxs italic">
                 No default items configured. Add items below.
               </div>
             )}

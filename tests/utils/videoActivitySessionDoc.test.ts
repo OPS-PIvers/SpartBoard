@@ -159,4 +159,22 @@ describe('buildVideoActivitySessionDoc', () => {
     expect(session.classId).toBe('c1');
     expect(session.mode).toBe('view-only');
   });
+
+  it('stamps the PLC link the team results read', () => {
+    const { session } = buildVideoActivitySessionDoc(
+      base({ plcLink: { plcId: 'p1', syncGroupId: 'g1', linkedAt: 1000 } })
+    );
+    expect(session).toMatchObject({
+      plcId: 'p1',
+      syncGroupId: 'g1',
+      plcLinkedAt: 1000,
+    });
+  });
+
+  it('leaves a session without a PLC link unlinked', () => {
+    const { session } = buildVideoActivitySessionDoc(base());
+    expect(session).not.toHaveProperty('plcId');
+    expect(session).not.toHaveProperty('syncGroupId');
+    expect(session).not.toHaveProperty('plcLinkedAt');
+  });
 });

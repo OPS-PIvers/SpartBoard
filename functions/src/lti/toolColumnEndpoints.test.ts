@@ -140,24 +140,37 @@ vi.mock('./config', async (orig) => ({
     .mockResolvedValue({ clientId: 'client-1', tokenUrl: 'https://lms/token' }),
 }));
 
-const { pushSectionMock, restMock, deleteLineItemMock, nrpsMock } = vi.hoisted(
-  () => ({
+const {
+  pushSectionMock,
+  restMock,
+  deleteLineItemMock,
+  nrpsMock,
+  completeNrpsMock,
+} = vi.hoisted(() => {
+  const nrps = vi.fn();
+  return {
     pushSectionMock: vi.fn(),
     deleteLineItemMock: vi.fn(),
-    nrpsMock: vi.fn(),
+    nrpsMock: nrps,
+    completeNrpsMock: vi.fn((url: string, token: string): unknown =>
+      nrps(url, token)
+    ),
     restMock: {
       listGradingCategories: vi.fn(),
       createGradingCategories: vi.fn(),
       getColumnCategory: vi.fn(),
     },
-  })
-);
+  };
+});
 vi.mock('./ags', () => ({
   getAgsAccessToken: vi.fn().mockResolvedValue('tok'),
   postScore: vi.fn(),
   pacedScorePoster: ({ post }: { post: unknown }) => post,
 }));
-vi.mock('./nrps', () => ({ fetchNrpsMembers: nrpsMock }));
+vi.mock('./nrps', () => ({
+  fetchNrpsMembers: nrpsMock,
+  fetchCompleteNrpsMembers: completeNrpsMock,
+}));
 vi.mock('./toolColumns', async (orig) => ({
   ...(await orig<typeof import('./toolColumns')>()),
   pushSection: pushSectionMock,
@@ -240,6 +253,11 @@ beforeEach(() => {
   restMock.getColumnCategory.mockReset().mockResolvedValue('7');
   deleteLineItemMock.mockReset().mockResolvedValue('deleted');
   nrpsMock.mockReset().mockResolvedValue([INSTRUCTOR_MEMBER]);
+  completeNrpsMock
+    .mockReset()
+    .mockImplementation((url: string, token: string): unknown =>
+      nrpsMock(url, token)
+    );
 
   docs.set('quiz_sessions/S1', {
     teacherUid: 'teacher-1',
@@ -409,6 +427,31 @@ describe('ltiPushToolColumnV1', () => {
     );
   });
 
+  it('fails a section whose roster is cut short, without creating a column', async () => {
+    completeNrpsMock.mockRejectedValueOnce(
+      new Error('NRPS membership roster was cut short')
+    );
+    const res = await push({ auth: T, data: pushData });
+    expect((res.sections as { status: string }[]).map((s) => s.status)).toEqual(
+      ['failed', 'pushed']
+    );
+    expect(pushSectionMock).toHaveBeenCalledTimes(1);
+    expect(pushSectionMock.mock.calls[0][1]).toMatchObject({
+      section: { contextId: '222' },
+    });
+  });
+
+  it('reports every entry as section failed when no roster is complete', async () => {
+    completeNrpsMock.mockRejectedValue(
+      new Error('NRPS membership roster was cut short')
+    );
+    const res = await push({ auth: T, data: pushData });
+    expect((res.results as { reason?: string }[]).map((r) => r.reason)).toEqual(
+      ['section failed', 'section failed']
+    );
+    expect(pushSectionMock).not.toHaveBeenCalled();
+  });
+
   it('refuses sections the caller no longer teaches, sharing one NRPS read', async () => {
     nrpsMock.mockImplementation(teachesOnly111);
     pushSectionMock.mockImplementationOnce(
@@ -439,6 +482,7 @@ describe('ltiPushToolColumnV1', () => {
       ['pushed', 'failed']
     );
     expect(nrpsMock).toHaveBeenCalledTimes(2);
+    expect(completeNrpsMock).toHaveBeenCalledTimes(2);
   });
 
   it('does not recreate a session deleted during the push', async () => {

@@ -28,6 +28,7 @@ import {
 } from '@/types';
 import { BlockState, WidgetAction } from './types';
 import { useWidgetState } from './WidgetStateContext';
+import { CardKeyTarget } from '@/components/common/CardKeyTarget';
 
 interface BlockProps<T> {
   block: CustomBlockDefinition;
@@ -134,6 +135,13 @@ function RevealBlock({
         dispatch({ type: 'BLOCK_EVENT', sourceId: block.id, event: 'on-click' })
       }
     >
+      <CardKeyTarget
+        label={
+          (isRevealed && config.contentType !== 'image' && config.content) ||
+          'Click to reveal'
+        }
+        revealed={isRevealed}
+      />
       <div
         className="w-full h-full flex items-center justify-center transition-all duration-500"
         style={{
@@ -174,6 +182,13 @@ function RevealBlock({
   );
 }
 
+function flipCardLabel(config: FlipCardBlockConfig, flipped: boolean): string {
+  const [type, content] = flipped
+    ? [config.backType, config.backContent]
+    : [config.frontType, config.frontContent];
+  return (type !== 'image' && content) || 'Card';
+}
+
 function FlipCardBlock({
   block,
   config,
@@ -183,12 +198,16 @@ function FlipCardBlock({
   const isFlipped = blockState.flipped;
   return (
     <div
-      className="w-full h-full cursor-pointer"
+      className="relative w-full h-full cursor-pointer"
       style={{ perspective: '600px' }}
       onClick={() =>
         dispatch({ type: 'BLOCK_EVENT', sourceId: block.id, event: 'on-click' })
       }
     >
+      <CardKeyTarget
+        label={flipCardLabel(config, isFlipped)}
+        revealed={isFlipped}
+      />
       <div
         className="w-full h-full relative transition-transform duration-500 motion-reduce:transition-none"
         style={{
@@ -258,18 +277,15 @@ function ConditionalLabelBlock({
   block,
   config,
   blockState,
+  dispatch,
 }: BlockProps<ConditionalLabelBlockConfig>) {
-  const displayText = blockState.text || config.initialText;
   return (
-    <div
-      className="w-full h-full flex items-center justify-center overflow-hidden p-1"
-      style={{
-        color: block.style.textColor ?? undefined,
-        fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      <span className="min-w-0 text-center wrap-anywhere">{displayText}</span>
-    </div>
+    <TextBlock
+      block={block}
+      config={{ text: config.initialText }}
+      blockState={blockState}
+      dispatch={dispatch}
+    />
   );
 }
 
@@ -537,6 +553,8 @@ function ToggleBlock({
       )}
       {/* no-tour-anchor: block in a teacher-built custom widget, content varies per widget */}
       <button
+        aria-label={config.label?.trim() ? config.label : 'Toggle'}
+        aria-pressed={isOn}
         onClick={handleToggle}
         className="relative rounded-full transition-colors duration-200"
         style={{
@@ -1019,6 +1037,7 @@ function SortBinBlock({
           <button
             key={i}
             onClick={() => handleItemClick(i)}
+            aria-pressed={selectedItem === i}
             className={`rounded text-white transition-colors ${
               selectedItem === i
                 ? 'bg-brand-blue-primary'

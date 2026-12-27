@@ -4,17 +4,13 @@ import {
   pinIndexKey,
   quizPinKeySegment,
 } from './classlinkShared';
+import { stringsIn } from './utils/guards';
 
 const isId = (value: unknown): value is string =>
   typeof value === 'string' &&
   value.length > 0 &&
   value.length <= 128 &&
   !value.includes('/');
-
-const asStringList = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === 'string')
-    : [];
 
 export function seatPinIndexKey(
   responseId: string,
@@ -39,8 +35,8 @@ export async function isUnrosteredPinSeat(
   response: Record<string, unknown>
 ): Promise<boolean> {
   if (responseId === callerUid) return false;
-  const rosterIds = asStringList(session.rosterIds).filter(isId);
-  if (rosterIds.length === 0 || asStringList(session.classIds).length === 0)
+  const rosterIds = stringsIn(session.rosterIds).filter(isId);
+  if (rosterIds.length === 0 || stringsIn(session.classIds).length === 0)
     return false;
   const teacherUid = session.teacherUid;
   const seat = seatPinIndexKey(responseId, response);

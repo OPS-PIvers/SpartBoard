@@ -7,6 +7,8 @@ const h = vi.hoisted(() => ({
   current: undefined as undefined | Record<string, unknown>,
   linked: [] as Array<Record<string, unknown>>,
   getFails: false,
+  failPath: undefined as undefined | string,
+  adminDoc: undefined as undefined | Record<string, unknown>,
   auth: {
     getUser: vi.fn(),
     getUserByEmail: vi.fn(),
@@ -42,15 +44,17 @@ vi.mock('./firebaseAdmin', () => ({
         },
       }),
     }),
-    doc: () => ({
+    doc: (path: string) => ({
       get: () =>
-        h.getFails
+        h.getFails || (h.failPath && path.startsWith(h.failPath))
           ? Promise.reject(new Error('unavailable'))
-          : Promise.resolve({
-              exists: h.current !== undefined,
-              data: () => h.current,
-              get: (k: string) => h.current?.[k],
-            }),
+          : path.startsWith('admins/') && h.adminDoc
+            ? Promise.resolve({ exists: true, data: () => h.adminDoc })
+            : Promise.resolve({
+                exists: h.current !== undefined,
+                data: () => h.current,
+                get: (k: string) => h.current?.[k],
+              }),
       set: vi.fn(),
       update: vi.fn(),
       delete: mirrorDelete,
@@ -79,6 +83,9 @@ describe('organizationMembersSync deactivation claim wiring', () => {
     user.customClaims = {};
     h.linked = [];
     h.getFails = false;
+    h.failPath = undefined;
+    h.adminDoc = undefined;
+    mirrorDelete.mockReset();
     h.auth.getUser.mockResolvedValue(user);
     h.auth.getUserByEmail.mockResolvedValue(user);
     h.auth.setCustomUserClaims.mockResolvedValue(undefined);
@@ -136,6 +143,35 @@ describe('organizationMembersSync deactivation claim wiring', () => {
     h.getFails = true;
     await expect(
       h.handler!(event({ status: 'active', roleId: 'domain_admin' }))
+    ).rejects.toThrow('unavailable');
+  });
+
+  it('retries when the admin record cannot be read', async () => {
+    h.failPath = 'admins/';
+    h.current = { status: 'active', roleId: 'teacher' };
+    await expect(
+      h.handler!(event({ status: 'active', roleId: 'domain_admin' }))
+    ).rejects.toThrow('unavailable');
+  });
+
+  it('retries when the admin record cannot be removed', async () => {
+    h.current = { status: 'active', roleId: 'teacher' };
+    h.adminDoc = { source: 'organizationMembersSync', orgId: 'orono' };
+    mirrorDelete.mockRejectedValue(new Error('write 503'));
+    await expect(
+      h.handler!(event({ status: 'active', roleId: 'domain_admin' }))
+    ).rejects.toThrow('write 503');
+  });
+
+  it('retries when the operator member cannot be read', async () => {
+    h.failPath = 'organizations/orono/';
+    h.current = { status: 'active', roleId: 'teacher' };
+    h.adminDoc = { source: 'organizationMembersSync', orgId: 'other' };
+    await expect(
+      h.handler!({
+        ...event({ status: 'active', roleId: 'domain_admin' }),
+        params: { orgId: 'other', emailLower: 'a@other.org' },
+      })
     ).rejects.toThrow('unavailable');
   });
 

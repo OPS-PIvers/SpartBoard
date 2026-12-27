@@ -41,6 +41,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { isPausedAlone } from '@/hooks/useStudentPause';
 import { VaMonitorStudent, vaRosterRows } from './vaMonitorData';
+import { rosterIconSize } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
 
 const TYPE = 'video-activity';
 
@@ -48,10 +49,6 @@ const TOOLBAR_ANCHORS: RosterToolbarAnchors = {
   tabWarnings: tourAttr('video-activity.monitor-tab-warnings'),
   sort: tourTypeAttr('video-activity.monitor-roster-sort', TYPE),
   filter: tourTypeAttr('video-activity.monitor-roster-filter', TYPE),
-};
-const iconSize = {
-  width: 'min(12px, 4cqmin)',
-  height: 'min(12px, 4cqmin)',
 };
 const markSize = {
   width: 'min(14px, 4.5cqmin)',
@@ -285,7 +282,7 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                       'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
-                  <AlertTriangle aria-hidden style={iconSize} />
+                  <AlertTriangle aria-hidden style={rosterIconSize} />
                   {s.tabWarnings}
                 </span>
               </TabExitsPopover>
@@ -294,14 +291,14 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
               <Lock
                 className="text-brand-gray-primary"
                 aria-label="Locked"
-                style={iconSize}
+                style={rosterIconSize}
               />
             )}
             {r.unlocked && s.bucket !== 'done' && (
               <Unlock
                 className="text-emerald-600"
                 aria-label="Resumed after unlock"
-                style={iconSize}
+                style={rosterIconSize}
               />
             )}
             {s.bucket !== 'notStarted' && s.marks.length > 0 && (

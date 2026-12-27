@@ -12,6 +12,7 @@ import {
   diffText,
   utf8Length,
 } from '@/utils/writingLog';
+import { isRecord } from '@/utils/guards';
 
 export const MANAGED_PROFILE_FEATURE = 'managed-profile-check' as const;
 
@@ -395,9 +396,6 @@ const mergeList = (a: string | undefined, b: string | undefined): string =>
     .filter(Boolean)
     .slice(0, 4)
     .join('|');
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function readAttemptSignals(
   signals: unknown,

@@ -42,10 +42,6 @@ import {
   MAX_DOCUMENT_BYTES,
   MAX_DOCUMENT_PAGES,
   MAX_VERSIONED_DOCUMENT_PAGES,
-  buildDocumentMapSchema,
-  buildRubricPrompt,
-  buildRubricSchema,
-  buildVersionPrompt,
   normalizeAiRubric,
   normalizeDocumentMap,
   remapFigurePages,
@@ -711,11 +707,13 @@ describe('extractQuizFromDocument', () => {
 
   it('does not send the document when the quota is spent', async () => {
     const { deps } = makeDeps({
-      chargeQuiz: vi.fn(() => Promise.reject(new Error('Daily limit'))),
+      chargeQuiz: vi.fn(() =>
+        Promise.reject(new Error('Quiz import AI limit reached'))
+      ),
     });
     await expect(
       extractQuizFromDocument(request(), teacher, deps)
-    ).rejects.toThrow(/Daily limit/);
+    ).rejects.toThrow(/Quiz import AI limit reached/);
     expect(deps.extract).not.toHaveBeenCalled();
   });
 
@@ -1225,32 +1223,6 @@ describe('extractQuizFromDocument, versioned mode', () => {
   });
 });
 
-describe('versioned prompts', () => {
-  it('keeps lettered parts in one written response (V1)', () => {
-    expect(buildVersionPrompt('Version A', false, false)).toMatch(
-      /ONE free-response question/
-    );
-  });
-
-  it('asks for rubric text verbatim (V3)', () => {
-    expect(buildRubricPrompt('RUBRIC', false)).toMatch(/Never reword/);
-  });
-
-  it('requires every rubric row field in the schema', () => {
-    const schema = buildRubricSchema() as {
-      properties: { criteria: { items: { required: string[] } } };
-    };
-    expect(schema.properties.criteria.items.required).toEqual([
-      'letter',
-      'prompt',
-      'points',
-      'credit',
-      'notes',
-    ]);
-    expect(buildDocumentMapSchema().required).toContain('sections');
-  });
-});
-
 describe('chargeQuizQuota', () => {
   const NOW = Date.UTC(2026, 8, 21);
   const today = '2026-09-21';
@@ -1273,7 +1245,9 @@ describe('chargeQuizQuota', () => {
     });
     await expect(
       chargeQuizQuota(db, 'u1', 'teacher@school.org', NOW)
-    ).rejects.toThrow(/Daily limit for AI quiz import reached \(3 per day\)/);
+    ).rejects.toThrow(
+      'Quiz import AI limit reached (3 per day). Try again tomorrow.'
+    );
   });
 
   it('lets an admin past the limit', async () => {
@@ -1303,7 +1277,7 @@ describe('chargeQuizQuota', () => {
     });
     await expect(
       chargeQuizQuota(db, 'u1', 'teacher@school.org', NOW)
-    ).rejects.toThrow(/Daily limit/);
+    ).rejects.toThrow(/Quiz import AI limit reached/);
   });
 
   it('honours the limit being switched off entirely', async () => {
@@ -1327,7 +1301,7 @@ describe('chargeQuizQuota', () => {
       },
     });
     await expect(chargeQuizQuota(db, 'u1', null, NOW)).rejects.toThrow(
-      /Daily limit/
+      /Quiz import AI limit reached/
     );
   });
 });

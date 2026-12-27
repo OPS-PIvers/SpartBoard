@@ -1,12 +1,23 @@
-import { heldOf } from '@/utils/assignedStatus';
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import { LeftOpenHost } from '@/components/common/library/assigned/LeftOpenHost';
+import {
+  heldOf,
+  deriveAssignedStatus,
+  runStatus,
+  scoresShown,
+  type AssignedClass,
+  type AssignedExtras,
+  type AssignedInput,
+  type AssignedResponse,
+  type AssignedStatus,
+} from '@/utils/assignedStatus';
+import React, { useContext, useEffect, useState } from 'react';
 import { collection, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { AssignmentKind, ClassRoster, StudentTargetRef } from '@/types';
 import {
-  pickedClassSizes,
+  assignedClassSizes,
   pickedStudents,
   type PickedStudents,
 } from '@/utils/assignedStudents';
@@ -19,33 +30,24 @@ import {
   type AssignmentLifecycle,
   type AssignmentRun,
 } from '@/hooks/useAssignmentClassActions';
-import {
-  deriveAssignedStatus,
-  runStatus,
-  scoresShown,
-  type AssignedClass,
-  type AssignedExtras,
-  type AssignedInput,
-  type AssignedResponse,
-  type AssignedStatus,
-} from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
+import { runClassIds } from '@/utils/resolveAssignmentTargets';
+import { isViewTracked } from '@/hooks/useSessionViewCount';
+import { ShareViewCount } from '../ShareViewCount';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
-import { AssignedSplitTab } from './AssignedSplitTab';
-import { AssignedSplitRows } from './AssignedSplitRows';
-import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
+import { AssignedHome } from './AssignedHome';
+import { AssignedHomeRow } from './AssignedHomeRow';
+import { homeWords } from './assignedHomeModel';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
-import { AssignmentMakeUp } from './AssignmentMakeUp';
+import { RunMakeUp } from './RunMakeUp';
 import { AssignedHeldStudents } from './HeldStudents';
 import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
 import { AssignedCountsRequest, useAskedCounts } from './assignedCounts';
-import type { SettingItem } from './AssignmentSettingsCard';
-import { commonSettings } from './assignmentSettings';
 import {
   classBellText,
   closeText,
@@ -53,6 +55,7 @@ import {
   mainActionLabel,
   type ClassActionKind,
 } from './assignedWording';
+import { useNow } from '@/hooks/useNow';
 
 export interface RunAssignment extends AssignmentRun {
   createdAt: number;
@@ -79,8 +82,8 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   responsesPath: (a: A) => string;
   toResponses: (a: A, docs: DocumentData[]) => AssignedResponse[];
   classCounts?: (a: A) => boolean;
-  onMonitor?: (a: A) => void;
-  onResults?: (a: A) => void;
+  onMonitor?: (a: A, classKey?: string | null) => void;
+  onResults?: (a: A, classKey?: string | null) => void;
   onPublish?: (a: A) => void;
   fallbackPrimary: (a: A) => { label: string; onClick: () => void } | null;
   menu: (a: A) => LibraryMenuAction[];
@@ -90,14 +93,12 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   normalize?: (a: A, nowMs: number) => A;
   submits?: (a: A) => boolean;
   footerLead?: (a: A) => string | null;
-  settingsOf?: (a: A) => SettingItem[];
   onBulkDelete?: (assignments: A[]) => Promise<number>;
   onBulkPublish?: (assignments: A[]) => void | Promise<boolean>;
-  split?: { kindLabel: string; searchPlaceholder: string };
+  page?: boolean;
   makeUp?: { kind: AssignmentKind; accent?: string };
 }
 
-const TICK_MS = 30_000;
 const PIN_MS = 15 * 60_000;
 
 function wantsLiveData(
@@ -146,11 +147,15 @@ function useRunResponses<A extends RunAssignment>(
           (snap) =>
             setRaw((prev) => ({
               ...prev,
-              [id]: snap.docs.map((d) => d.data()),
+              [id]: snap.docs.map((d) => ({ ...d.data(), docId: d.id })),
             })),
           (err) => {
             logError('RunAssignedTab.responses', err, { assignmentId: id });
-            setRaw((prev) => ({ ...prev, [id]: [] }));
+            setRaw((prev) =>
+              Object.fromEntries(
+                Object.entries(prev).filter(([key]) => key !== id)
+              )
+            );
           }
         )
       );
@@ -170,15 +175,6 @@ function useRunResponses<A extends RunAssignment>(
     out[a.id] = docs ? toResponses(a, docs) : null;
   }
   return out;
-}
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
 }
 
 interface RowModel<A> {
@@ -212,7 +208,7 @@ export function RunAssignedTab<A extends RunAssignment>(
     normalize,
     onBulkDelete,
     onBulkPublish,
-    split,
+    page = false,
   } = props;
   const { featurePermissions } = useAuth();
   const now = useNow();
@@ -231,31 +227,17 @@ export function RunAssignedTab<A extends RunAssignment>(
     const responses = wants(a) ? loaded : (loaded ?? []);
     const bellFor = (access: { rosterId?: string }) =>
       todaysBell(access, rosters, featurePermissions, now);
-    const sizeOf = (rosterId: string | undefined) => {
-      const r = rosters.find((x) => x.id === rosterId);
-      return r && r.students.length > 0 ? r.students.length : undefined;
-    };
     const bells: Record<string, EpochWindow | null> = {};
-    const classSizes: Record<string, number> = {};
     for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
       bells[k] = bellFor({ rosterId: row.rosterId ?? k });
-      const n = sizeOf(row.rosterId ?? k);
-      if (n != null) classSizes[k] = n;
-    }
-    if (a.rosterIds?.length === 1) {
-      const n = sizeOf(a.rosterIds[0]);
-      if (n != null) classSizes[''] = n;
     }
     const picked = pickedStudents(a, rosters);
-    const sizes = picked
-      ? pickedClassSizes(picked, a.periodAccess, classSizes)
-      : classSizes;
     const status = deriveAssignedStatus(
       toInput(a, {
         responses,
         needsGrading: 0,
         countsKnown: loaded != null || viewOnly(a),
-        classSizes: sizes,
+        classSizes: assignedClassSizes(a, rosters),
         bellFor,
       }),
       now
@@ -294,27 +276,24 @@ export function RunAssignedTab<A extends RunAssignment>(
     )
     .sort((a, b) => b.assignment.createdAt - a.assignment.createdAt)[0];
 
-  if (split)
+  if (page)
     return (
       <AssignedCountsRequest.Provider value={askCounts}>
-        <AssignedSplitTab<RowModel<A>>
+        <AssignedHome<RowModel<A>>
           rows={rows}
           titleOf={(r) => props.title(r.assignment)}
           rosters={rosters}
           now={now}
           loading={loading}
-          kindLabel={split.kindLabel}
-          searchPlaceholder={split.searchPlaceholder}
           emptyTitle={emptyTitle}
           emptySub={emptySub}
           tourWidgetType={tourWidgetType}
-          host={(row, index, classKey) => (
+          host={(row) => (
             <RunAssignedRowHost<A>
-              key={`${row.id}:${classKey ?? ''}`}
               row={row}
-              index={index}
+              index={0}
               now={now}
-              classKey={classKey}
+              asPage
               {...props}
             />
           )}
@@ -392,30 +371,19 @@ function RunLeftOpenHost<A extends RunAssignment>({
   index: number;
   onLeaveOpen: () => void;
 }): React.ReactElement {
-  const a = row.assignment;
-  const actions = useAssignmentClassActions(
-    a,
-    collections,
-    lifecycle ?? NO_LIFECYCLE,
-    rosters
-  );
-  const run = usePeriodRunner('RunAssignedTab.leftOpen');
-  const [busy, setBusy] = useState(false);
-  const single = row.status.singleLine;
   return (
-    <AssignedLeftOpenFlag
-      title={title(a)}
-      classLabel={single ? null : cls.label}
-      busy={busy}
-      onClose={() => {
-        setBusy(true);
-        void run(() => actions.closeClass(single ? null : cls.key)).finally(
-          () => setBusy(false)
-        );
-      }}
-      onLeaveOpen={onLeaveOpen}
-      tourIndex={index}
+    <LeftOpenHost
+      assignment={row.assignment}
+      collections={collections}
+      lifecycle={lifecycle ?? NO_LIFECYCLE}
+      rosters={rosters}
+      singleLine={row.status.singleLine}
+      cls={cls}
+      index={index}
+      title={title(row.assignment)}
       tourWidgetType={tourWidgetType}
+      logContext="RunAssignedTab.leftOpen"
+      onLeaveOpen={onLeaveOpen}
     />
   );
 }
@@ -439,15 +407,13 @@ function RunAssignedRowHost<A extends RunAssignment>({
   replacedMenuIds,
   submits,
   footerLead,
-  settingsOf,
-  split,
   makeUp: makeUpKind,
-  classKey: splitKey,
+  asPage = false,
 }: RunAssignedTabProps<A> & {
   row: RowModel<A>;
   index: number;
   now: number;
-  classKey?: string | null;
+  asPage?: boolean;
 }): React.ReactElement {
   const { assignment: a, status, bells } = row;
   const { user } = useAuth();
@@ -476,7 +442,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        if (split && makeUpKind && !viewOnly && a.periodAccess)
+        if (asPage && makeUpKind && !viewOnly && a.periodAccess)
           return setMakeUp({ key });
         if (key == null)
           return withUndo(
@@ -487,55 +453,22 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'reopen':
         return void exec(() => actions.reopenClass(key));
       case 'monitor':
-        return monitor?.(a);
+        return monitor?.(a, key);
     }
   };
 
   const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
-  const makeUpKey = makeUp?.key;
-  const closeForMakeUp = useCallback(async () => {
-    try {
-      await (makeUpKey == null
-        ? actions.closeAll()
-        : actions.closeClass(makeUpKey));
-    } catch (err) {
-      logError('RunAssignedTab.makeUpClose', err);
-      addToast('Could not close the class. Try again.', 'error');
-      throw err;
-    }
-  }, [makeUpKey, actions, addToast]);
-  const endMakeUp = useCallback(() => setMakeUp(null), []);
-  const makeUpKey0 =
-    makeUp && (makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? '');
   const makeUpDialog = makeUp && makeUpKind && user && (
-    <AssignmentMakeUp
+    <RunMakeUp
+      kind={makeUpKind.kind}
+      run={a}
       title={title}
-      classLabel={
-        (makeUp.key != null
-          ? status.classes.find((c) => c.key === makeUp.key)?.label
-          : status.classes[0]?.label) ?? title
-      }
       accent={makeUpKind.accent}
-      target={{
-        kind: makeUpKind.kind,
-        sessionId: a.sessionId ?? a.id,
-        classIds: a.classIds,
-        rosterId:
-          a.periodAccess?.[makeUpKey0 ?? '']?.rosterId ?? makeUpKey0 ?? '',
-        targetMode: a.targetMode,
-        targetStudents: a.targetStudents,
-        excludedTargets: a.excludedTargets,
-      }}
-      docs={{
-        sessionCollection: collections.sessionCollection,
-        sessionId: a.sessionId ?? a.id,
-        assignmentCollection: collections.assignmentCollection,
-        assignmentId: a.id,
-        teacherUid: a.teacherUid,
-      }}
-      rosters={[...rosters]}
-      close={closeForMakeUp}
-      onDone={endMakeUp}
+      classKey={makeUp.key}
+      collections={collections}
+      lifecycle={lifecycle}
+      rosters={rosters}
+      onDone={() => setMakeUp(null)}
     />
   );
 
@@ -584,11 +517,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
     published: row.published,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: split
+    onMoveToDone: asPage
       ? undefined
       : () =>
           withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
-    page: !!split,
+    page: asPage,
     onReopen: viewOnly
       ? () => onClassAction('reopen', null)
       : () => setReopening(true),
@@ -604,7 +537,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'resume':
         return () => onClassAction(kind, classKey);
       case 'monitor':
-        return monitor ? () => monitor(a) : null;
+        return monitor ? () => monitor(a, classKey) : null;
       case 'publish': {
         const publish = onPublish ?? onResults;
         return publish ? () => publish(a) : null;
@@ -625,7 +558,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
   const onMain = derived ?? (() => fallback?.onClick());
 
   const turnsIn = submits ? submits(a) : true;
-  const counts = turnsIn && (classCounts ? classCounts(a) : true);
+  const counts = !viewOnly && turnsIn && (classCounts ? classCounts(a) : true);
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
   const detail: string | undefined =
     status.bucket === 'done' && scoresShown(a.scoreVisibility) && !viewOnly
@@ -643,6 +576,13 @@ function RunAssignedRowHost<A extends RunAssignment>({
             .join(' · ')
         : undefined;
 
+  const views = viewOnly && isViewTracked(collections.sessionCollection) && (
+    <ShareViewCount
+      collection={collections.sessionCollection}
+      sessionId={a.sessionId ?? a.id}
+    />
+  );
+
   const lead = footerLead?.(a);
   const footer = [
     ...(lead ? [lead] : []),
@@ -659,33 +599,35 @@ function RunAssignedRowHost<A extends RunAssignment>({
     />
   );
 
-  if (split)
+  if (asPage)
     return (
       <>
         {reopenDialog}
         {makeUpDialog}
-        <AssignedSplitRows
+        <AssignedHomeRow
+          assignment={a}
           title={title}
           status={status}
           now={now}
-          classKey={splitKey ?? null}
-          index={index}
           tourWidgetType={tourWidgetType}
-          viewOnly={viewOnly}
           busy={busy}
           override={viewOnly && !allClosed ? fallback : null}
           fallback={viewOnly ? null : fallback}
           canPause={!viewOnly && !!lifecycle.pause}
-          onMonitor={monitor ? () => monitor(a) : undefined}
-          onResults={onResults ? () => onResults(a) : undefined}
+          closesInMonitor={
+            !viewOnly && Object.keys(a.periodAccess ?? {}).length > 0
+          }
+          onPublish={onPublish ? () => onPublish(a) : undefined}
+          onMonitor={monitor ? (key) => monitor(a, key) : undefined}
+          onResults={onResults ? (key) => onResults(a, key) : undefined}
           onClassAction={onClassAction}
           classCounts={counts}
-          summary={detail}
-          settings={
-            splitKey == null
-              ? (settingsOf?.(a) ?? commonSettings(a))
+          total={
+            !counts && !viewOnly && turnsIn && submitted > 0
+              ? `${submitted} submitted`
               : undefined
           }
+          meta={views || undefined}
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'
@@ -695,7 +637,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
                     <AssignedHeldStudents
                       run={{
                         id: a.sessionId ?? a.id,
-                        classIds: a.classIds,
+                        classIds: runClassIds(a, rosters),
                         targetMode: a.targetMode,
                         targetStudents: a.targetStudents,
                       }}
@@ -716,7 +658,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
                                 assignmentId: a.id,
                                 teacherUid: a.teacherUid,
                               },
-                              noun: split?.kindLabel.toLowerCase(),
+                              noun: homeWords(tourWidgetType).noun,
                             }
                           : null
                       }
@@ -734,13 +676,18 @@ function RunAssignedRowHost<A extends RunAssignment>({
     <>
       {reopenDialog}
       <AssignedRow
+        assignment={a}
         title={title}
         status={status}
         nowMs={now}
         mainLabel={mainLabel}
         onMain={onMain}
         detail={detail}
-        onResults={onResults && !viewOnly ? () => onResults(a) : undefined}
+        onResults={
+          onResults && !viewOnly
+            ? (key) => onResults(a, key ?? undefined)
+            : undefined
+        }
         canPause={!viewOnly && !!lifecycle.pause}
         onClassAction={onClassAction}
         classCounts={counts}
@@ -753,6 +700,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
         tourWidgetType={tourWidgetType}
         picked={row.picked}
         periodAccess={a.periodAccess}
+        meta={views || undefined}
       />
     </>
   );

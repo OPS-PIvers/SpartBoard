@@ -39,7 +39,7 @@ const TAB_CLASS: Record<
     },
     onDark: {
       on: 'border-white text-white',
-      off: 'border-transparent text-white/75 hover:text-white',
+      off: 'border-transparent text-white/95 hover:text-white',
       ring: 'focus-visible:ring-white/60',
     },
   },
@@ -136,7 +136,7 @@ export function EditorTabs<K extends string>({
               <div className="px-2 pt-3 pb-1">
                 <span
                   className={`${collapse ? 'hidden lg:block' : 'block'} text-[10px] font-bold uppercase tracking-[0.18em] ${
-                    tone === 'onDark' ? 'text-white/45' : 'text-slate-400'
+                    tone === 'onDark' ? 'text-white/60' : 'text-slate-500'
                   }`}
                 >
                   {tab.section}

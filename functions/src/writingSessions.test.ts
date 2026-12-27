@@ -23,6 +23,7 @@ import {
   sessionSettings,
   snapshotLibraryItem,
 } from './writingSessions';
+import { uidForRef } from './studentTargetDirectory';
 
 const store = new Map<string, any>();
 const db = fakeFirestore(store);
@@ -405,6 +406,133 @@ describe('Manual assign and updateWritingSessionV1', () => {
         state: 'open',
         closedAt: null,
       });
+  });
+
+  it('moves the class dues that shared the old due time', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2', 'c3'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000, c2: 9_000_000, c3: 5_000_000 },
+    });
+    await update({ window: { dueAt: 12_000_000 } });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path)).toMatchObject({
+        dueAt: 12_000_000,
+        dueAtByClassId: { c1: 12_000_000, c2: 12_000_000, c3: 5_000_000 },
+      });
+    await update({ window: { dueAt: null } });
+    expect(store.get(SESSION).dueAtByClassId).toEqual({ c3: 5_000_000 });
+  });
+
+  it('moves every class due when each class had its own', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2', 'c3'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 5_000_000, c2: 7_000_000, c3: 9_000_000 },
+    });
+    await update({ window: { dueAt: 12_000_000 } });
+    expect(store.get(SESSION).dueAtByClassId).toEqual({
+      c1: 12_000_000,
+      c2: 12_000_000,
+      c3: 12_000_000,
+    });
+  });
+
+  it('takes the class dues it is sent over moving them itself', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000, c2: 9_000_000 },
+    });
+    await update({
+      window: {
+        dueAt: 12_000_000,
+        dueAtByClassId: { c1: 9_000_000, c2: 12_000_000 },
+      },
+    });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path).dueAtByClassId).toEqual({
+        c1: 9_000_000,
+        c2: 12_000_000,
+      });
+  });
+
+  it('drops a class due for a class the assignment does not have', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1', 'c2'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000, other: 1_000_000 },
+    });
+    expect(store.get(SESSION).dueAtByClassId).toEqual({ c1: 9_000_000 });
+    await update({
+      window: { dueAtByClassId: { c2: 12_000_000, other: 1_000_000 } },
+    });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path).dueAtByClassId).toEqual({ c2: 12_000_000 });
+  });
+
+  it('deletes the class dues when sent none', async () => {
+    store.delete(SESSION);
+    store.delete(RECORD);
+    await assign({
+      classIds: ['c1'],
+      dueAt: 9_000_000,
+      dueAtByClassId: { c1: 9_000_000 },
+    });
+    await update({ window: { dueAtByClassId: null } });
+    for (const path of [SESSION, RECORD])
+      expect(store.get(path).dueAtByClassId).toBeUndefined();
+  });
+
+  it("keeps the session open for a student's later close", async () => {
+    store.set(RECORD, {
+      ...store.get(RECORD),
+      overridesByStudentUid: { stu1: { closeAt: 90_000 }, stu2: {} },
+    });
+    await update({ window: { closeAt: 50_000 } });
+    expect(store.get(SESSION)).toMatchObject({
+      closeAt: 90_000,
+      studentWindows: { classCloseAt: 50_000, closeAt: 90_000 },
+    });
+    expect(store.get(RECORD).closeAt).toBe(50_000);
+    await update({ window: { closeAt: 95_000 } });
+    expect(store.get(SESSION)).toMatchObject({
+      closeAt: 95_000,
+      studentWindows: { classCloseAt: 95_000, closeAt: 95_000 },
+    });
+  });
+
+  it('ignores the later close of a removed or excluded student', async () => {
+    const gone = { kind: 'classlink' as const, sourcedId: 'gone' };
+    const skipped = { kind: 'classlink' as const, sourcedId: 'skipped' };
+    store.set(RECORD, {
+      ...store.get(RECORD),
+      excludedTargets: [skipped],
+      overridesByStudentUid: {
+        [uidForRef(gone, 'secret')]: { closeAt: 90_000 },
+        [uidForRef(skipped, 'secret')]: { closeAt: 80_000 },
+      },
+    });
+    await handleUpdateWritingSession(
+      db,
+      teacher,
+      {
+        sessionId: 'S1',
+        window: { closeAt: 50_000 },
+        record: { removedStudentRefs: [gone] },
+      },
+      7,
+      'secret'
+    );
+    expect(store.get(SESSION).closeAt).toBe(50_000);
   });
 
   it('lets a student in on the session only', async () => {

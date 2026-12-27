@@ -521,7 +521,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       }
       footer={
         <div
-          className="shrink-0 text-center font-black text-slate-400 uppercase tracking-widest border-t border-slate-100"
+          className="shrink-0 text-center font-black text-slate-500 uppercase tracking-widest border-t border-slate-100"
           style={{
             padding: 'min(8px, 2cqmin)',
             fontSize: 'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',

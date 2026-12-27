@@ -8,12 +8,12 @@ import { SubmissionsModal } from './SubmissionsModal';
 import { Spinner } from '@/components/common/Spinner';
 
 export const MiniAppAssignmentMonitor: React.FC<{
-  assignment: MiniAppAssignment;
+  assignment: Pick<MiniAppAssignment, 'sessionId' | 'assignmentName'>;
   view: 'monitor' | 'results';
   onClose: () => void;
   onMissing: () => void;
-  onView?: (view: 'monitor' | 'results') => void;
-}> = ({ assignment, view, onClose, onMissing, onView }) => {
+  initialClass?: string | null;
+}> = ({ assignment, view, onClose, onMissing, initialClass }) => {
   const [session, setSession] = useState<MiniAppSession | null>(null);
   const { sessionId } = assignment;
   const missing = useEffectEvent(onMissing);
@@ -50,7 +50,7 @@ export const MiniAppAssignmentMonitor: React.FC<{
       session={session}
       view={view}
       onClose={onClose}
-      onView={onView}
+      initialClass={initialClass}
     />
   );
 };

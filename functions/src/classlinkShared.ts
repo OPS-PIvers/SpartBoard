@@ -1,5 +1,5 @@
 import * as admin from './firebaseAdmin';
-import * as CryptoJS from 'crypto-js';
+import { hmacSha1Base64, hmacSha256Hex } from './cryptoHelpers';
 import OAuth from 'oauth-1.0a';
 
 export const ALLOWED_ORIGINS: (string | RegExp)[] = [
@@ -53,7 +53,7 @@ export function computeStudentUid(
     sourceOrgId === DEFAULT_CLASSLINK_ORG_ID
       ? `sid:${sourcedId}`
       : `org:${sourceOrgId}:sid:${sourcedId}`;
-  return CryptoJS.HmacSHA256(input, hmacSecret).toString(CryptoJS.enc.Hex);
+  return hmacSha256Hex(input, hmacSecret);
 }
 
 export function computeTestStudentUid(
@@ -104,7 +104,7 @@ export function getOAuthHeaders(
     consumer: { key: clientId, secret: clientSecret },
     signature_method: 'HMAC-SHA1',
     hash_function(base_string: string, key: string) {
-      return CryptoJS.HmacSHA1(base_string, key).toString(CryptoJS.enc.Base64);
+      return hmacSha1Base64(base_string, key);
     },
   });
   return oauth.toHeader(

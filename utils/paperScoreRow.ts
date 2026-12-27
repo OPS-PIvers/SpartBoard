@@ -56,11 +56,13 @@ export function scoreBubblesPerLine(widthMm: number): number {
 const bubbleCount = (row: { tens: number; ones: number }): number =>
   row.tens + row.ones + 1;
 
-export function scoreRowLines(row: {
+export interface ScoreRowLayout {
   tens: number;
   ones: number;
   wrap?: number;
-}): number {
+}
+
+export function scoreRowLines(row: ScoreRowLayout): number {
   return row.wrap ? Math.ceil(bubbleCount(row) / row.wrap) : 1;
 }
 
@@ -82,11 +84,7 @@ export function scoreRowLayout(
   };
 }
 
-export function scoreRowSpanMm(layout: {
-  tens: number;
-  ones: number;
-  wrap?: number;
-}): number {
+export function scoreRowSpanMm(layout: ScoreRowLayout): number {
   if (!layout.wrap) return scoreRowWidthMm(layout);
   return (
     SCORE_LABEL_W_MM + lineWidthMm(Math.min(layout.wrap, bubbleCount(layout)))
@@ -94,7 +92,7 @@ export function scoreRowSpanMm(layout: {
 }
 
 export function placeScoreRow(
-  layout: { tens: number; ones: number; wrap?: number },
+  layout: ScoreRowLayout,
   boxMm: PaperRectMm
 ): PaperScoreRow {
   return {
@@ -171,14 +169,4 @@ export function readScoreRow(
   if (!marked) return { score: null };
   if (score > points) return { score: null, doubt: 'over-max' };
   return { score };
-}
-
-export function isValidPaperScore(score: unknown, points: number): boolean {
-  return (
-    typeof score === 'number' &&
-    Number.isFinite(score) &&
-    score >= 0 &&
-    score <= points &&
-    Number.isInteger(score * 2)
-  );
 }

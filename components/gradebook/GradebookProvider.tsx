@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ClassRoster, Student } from '@/types';
 import {
   computeOverall,
@@ -8,7 +14,6 @@ import {
   type GradebookColumnConfig,
   type GradebookHistoryField,
   type GradebookMark,
-  type GradeIndexRow,
   type OverallCell,
   type OverallResult,
 } from '@/utils/gradebook/gradebookCore';
@@ -17,6 +22,7 @@ import {
   buildColumns,
   columnInPeriod,
   periodForDate,
+  rowLookup,
   sortStudents,
   studentName,
 } from '@/utils/gradebook/gradebookModel';
@@ -72,11 +78,48 @@ const newBatchId = (): string =>
     ? crypto.randomUUID()
     : `b${Date.now()}${Math.random().toString(36).slice(2)}`;
 
+const sameValue = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+const revertList = (
+  current: string[],
+  before: string[],
+  after: string[]
+): string[] => [
+  ...current.filter((id) => before.includes(id) || !after.includes(id)),
+  ...before.filter((id) => !after.includes(id) && !current.includes(id)),
+];
+
+const revertMark = (
+  current: GradebookMark,
+  before: GradebookMark,
+  after: GradebookMark,
+  isLatest: boolean
+): GradebookMark => {
+  const canRevert = (key: 'override' | 'comment' | 'publishOverride') =>
+    !sameValue(before[key], after[key]) &&
+    (isLatest || sameValue(current[key], after[key]));
+  return {
+    ...current,
+    override: canRevert('override') ? before.override : current.override,
+    comment: canRevert('comment') ? before.comment : current.comment,
+    publishOverride: canRevert('publishOverride')
+      ? before.publishOverride
+      : current.publishOverride,
+    flags: revertList(current.flags, before.flags, after.flags),
+    suppressedAuto: revertList(
+      current.suppressedAuto,
+      before.suppressedAuto,
+      after.suppressedAuto
+    ),
+  };
+};
+
 interface UndoStep {
   at: number;
-  label: string;
   field: GradebookHistoryField | null;
   before: GradebookMark[];
+  after: GradebookMark[];
 }
 
 interface GradebookProviderProps {
@@ -194,12 +237,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
     []
   );
 
-  const rowsByKey = useMemo(() => {
-    const m = new Map<string, GradeIndexRow>();
-    for (const r of source.rows)
-      m.set(gradebookDocId(r.sessionId, r.studentUid), r);
-    return m;
-  }, [source.rows]);
+  const rowOf = useMemo(() => rowLookup(source.rows).row, [source.rows]);
   const marksByKey = useMemo(() => {
     const m = new Map<string, GradebookMark>();
     for (const k of source.marks)
@@ -241,8 +279,8 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
   const computeCell = useCallback(
     (sessionId: string, studentUid: string): GradebookCell => {
       const key = gradebookDocId(sessionId, studentUid);
-      const row = rowsByKey.get(key) ?? null;
       const mark = marksByKey.get(key) ?? null;
+      const row = rowOf(sessionId, studentUid, mark);
       const column = columnById.get(sessionId);
       const config =
         column?.config ??
@@ -266,7 +304,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
         published: row ? isPublishedFor(row, mark) : false,
       };
     },
-    [rowsByKey, marksByKey, columnById, settings, now, uid]
+    [rowOf, marksByKey, columnById, settings, now, uid]
   );
   const cells = useMemo(() => {
     const m = new Map<string, GradebookCell>();
@@ -381,7 +419,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
       const key = gradebookDocId(sessionId, studentUid);
       const existing = marksByKey.get(key);
       if (existing) return existing;
-      const row = rowsByKey.get(key);
+      const row = rowOf(sessionId, studentUid, null);
       const kind = row?.kind ?? columnById.get(sessionId)?.kind ?? 'quiz';
       return {
         kind,
@@ -400,7 +438,7 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
         updatedAt: 0,
       };
     },
-    [marksByKey, rowsByKey, columnById, uid, rosterId]
+    [marksByKey, rowOf, columnById, uid, rosterId]
   );
 
   const writeMarks = useCallback(
@@ -446,14 +484,19 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
     [saveMarks]
   );
 
-  const undo = useCallback(async () => {
-    const step = undoStack.current.pop();
+  const undoStep = async (step: UndoStep | undefined) => {
+    const at = step ? undoStack.current.indexOf(step) : -1;
+    if (!step || at < 0) return;
+    const isLatest = at === undoStack.current.length - 1;
+    undoStack.current.splice(at, 1);
     syncUndoTop();
-    if (!step) return;
-    const pairs = step.before.map((b) => ({
-      before: baseMark(b.sessionId, b.studentUid),
-      after: b,
-    }));
+    const pairs = step.before.map((b, i) => {
+      const current = baseMark(b.sessionId, b.studentUid);
+      return {
+        before: current,
+        after: revertMark(current, b, step.after[i], isLatest),
+      };
+    });
     try {
       await writeMarks(
         pairs,
@@ -462,11 +505,19 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
       );
       toast('Undone');
     } catch {
-      undoStack.current.push(step);
+      undoStack.current.splice(at, 0, step);
       syncUndoTop();
       toast('Could not undo that change');
     }
-  }, [baseMark, writeMarks, toast, syncUndoTop]);
+  };
+  const undoStepRef = useRef(undoStep);
+  useLayoutEffect(() => {
+    undoStepRef.current = undoStep;
+  });
+  const undo = useCallback(
+    () => undoStepRef.current(undoStack.current[undoStack.current.length - 1]),
+    []
+  );
 
   const applyPatches = useCallback(
     async (
@@ -485,16 +536,17 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
         toast('Could not save that change');
         return;
       }
-      undoStack.current.push({
+      const step: UndoStep = {
         at: Date.now(),
-        label: label ?? 'Change',
         field,
         before: pairs.map((p) => p.before),
-      });
+        after: pairs.map((p) => p.after),
+      };
+      undoStack.current.push(step);
       syncUndoTop();
-      if (label) toast(label, () => void undo());
+      if (label) toast(label, () => void undoStepRef.current(step));
     },
-    [baseMark, writeMarks, toast, undo, syncUndoTop]
+    [baseMark, writeMarks, toast, syncUndoTop]
   );
 
   const toggleFlag = useCallback(

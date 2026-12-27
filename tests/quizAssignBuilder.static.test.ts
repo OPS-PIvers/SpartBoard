@@ -44,7 +44,7 @@ function handBuiltOptions(args: string, src: string): boolean {
 }
 
 const ALLOWED: Record<string, { count: number; why: string }> = {
-  'components/widgets/QuizWidget/Widget.tsx': { count: 1, why: 'paper batch' },
+  'hooks/useQuizPaperAssign.ts': { count: 1, why: 'paper batch' },
   'hooks/useQuizLinkShare.ts': { count: 1, why: 'view-only link' },
 };
 

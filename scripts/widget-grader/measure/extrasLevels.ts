@@ -281,20 +281,6 @@ const r5 = (r: ExtrasRaw): Implied => {
   };
 };
 
-export const EXTRA_CRITERIA: CriterionId[] = [
-  'I3',
-  'I4',
-  'I5',
-  'V2',
-  'V5',
-  'C4',
-  'C6',
-  'R1',
-  'R2',
-  'R3',
-  'R5',
-];
-
 export function summarizeExtras(
   widgetType: string,
   raw: ExtrasRaw,

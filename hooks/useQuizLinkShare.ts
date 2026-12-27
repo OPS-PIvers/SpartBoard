@@ -53,7 +53,7 @@ interface UseQuizLinkShareArgs {
   addToast: DashboardContextValue['addToast'];
   shareQuiz: UseQuizResult['shareQuiz'];
   loadBankContentsForQuiz: UseBankSourcesResult['loadBankContentsForQuiz'];
-  loadQuiz: (meta: QuizMetadata) => Promise<QuizData | null>;
+  loadQuizQuietly: (meta: QuizMetadata) => Promise<QuizData | null>;
   createAssignment: UseQuizAssignmentsResult['createAssignment'];
   shareAssignment: UseQuizAssignmentsResult['shareAssignment'];
   kindTag: { widgetKind: QuizWidgetKind };
@@ -64,7 +64,7 @@ export const useQuizLinkShare = ({
   addToast,
   shareQuiz,
   loadBankContentsForQuiz,
-  loadQuiz,
+  loadQuizQuietly,
   createAssignment,
   shareAssignment,
   kindTag,
@@ -85,7 +85,7 @@ export const useQuizLinkShare = ({
   };
 
   const onCreateViewOnlyShare = async (meta: QuizMetadata) => {
-    const data = await loadQuiz(meta);
+    const data = await loadQuizQuietly(meta);
     if (!data) {
       throw new Error('Failed to load quiz data');
     }
@@ -107,11 +107,11 @@ export const useQuizLinkShare = ({
         ...(data.language ? { language: data.language } : {}),
       },
       {
-        sessionMode: 'teacher',
+        sessionMode: 'student',
         sessionOptions: VIEW_ONLY_SESSION_OPTIONS,
         attemptLimit: null,
       },
-      { ...kindTag, initialStatus: 'paused', mode: 'view-only' }
+      { ...kindTag, initialStatus: 'active', mode: 'view-only' }
     );
     return `${window.location.origin}/quiz?code=${encodeURIComponent(code)}`;
   };
@@ -123,7 +123,7 @@ export const useQuizLinkShare = ({
       return;
     }
     try {
-      const data = await loadQuiz(meta);
+      const data = await loadQuizQuietly(meta);
       if (!data) return;
       const url = await shareAssignment(
         a.id,

@@ -27,6 +27,7 @@ import {
   type HelpResourceItem,
 } from '@/types/helpCenter';
 import { KIND_LABEL } from './helpCenterAdmin';
+import { byOrder } from '@/components/admin/HelpCenter/byOrder';
 
 export interface HelpListSection {
   id: string;
@@ -68,9 +69,6 @@ const collision: CollisionDetection = (args) => {
   );
   return closestCenter({ ...args, droppableContainers: rowContainers });
 };
-
-const byOrder = (a: HelpResourceItem, b: HelpResourceItem) =>
-  a.order - b.order || a.title.localeCompare(b.title);
 
 export const HelpItemList: React.FC<HelpItemListProps> = ({
   sections,
@@ -228,7 +226,7 @@ const Section: React.FC<{
         <span className="font-normal normal-case tracking-normal">{count}</span>
       </h3>
       {count === 0 ? (
-        <p className="px-2 py-2 text-sm text-slate-400">No items.</p>
+        <p className="px-2 py-2 text-sm text-slate-500">No items.</p>
       ) : (
         children
       )}

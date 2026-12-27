@@ -106,6 +106,24 @@ describe('useChangelog', () => {
     expect(r2.current.entries).toHaveLength(3);
   });
 
+  it('asks the server to revalidate one stable URL instead of downloading a fresh copy', async () => {
+    const { result } = renderHook(() => useChangelog());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(globalFetch).toHaveBeenCalledWith(
+      '/changelog.json',
+      expect.objectContaining({ cache: 'no-cache' })
+    );
+  });
+
+  it('fetches again on the next mount after a failure', async () => {
+    globalFetch.mockRejectedValueOnce(new Error('network'));
+    const { result: failed } = renderHook(() => useChangelog());
+    await waitFor(() => expect(failed.current.error).toBeInstanceOf(Error));
+    const { result: retried } = renderHook(() => useChangelog());
+    await waitFor(() => expect(retried.current.entries).toHaveLength(3));
+    expect(globalFetch).toHaveBeenCalledTimes(2);
+  });
+
   it('round-trips entries with overview and nested bullets unchanged', async () => {
     globalFetch.mockResolvedValueOnce({
       ok: true,

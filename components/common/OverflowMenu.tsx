@@ -20,14 +20,8 @@ import { Z_INDEX } from '@/config/zIndex';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { useCloseOnHostResize } from './useCloseOnHostResize';
-import { MenuPanel, MenuRow } from './MenuPanel';
+import { MenuPanel, MenuRow, type MenuIcon } from './MenuPanel';
 import type { MenuPanelLook } from './menuPanelStyles';
-
-type MenuIcon = React.ComponentType<{
-  size?: number;
-  className?: string;
-  style?: React.CSSProperties;
-}>;
 
 export interface OverflowMenuItem {
   label: string;
@@ -59,10 +53,18 @@ export interface OverflowMenuProps {
   triggerTitle?: string;
   triggerAnchor?: TourAnchorAttrs;
   triggerTestId?: string;
-  stretch?: boolean;
   tourId?: TourAnchorId;
   tourScope?: string;
-  itemAnchor?: (path: string) => TourAnchorAttrs | undefined;
+  itemAnchor?: (
+    path: string,
+    item: OverflowMenuItem,
+    parent?: OverflowMenuItem
+  ) => TourAnchorAttrs | undefined;
+  itemAlias?: (
+    path: string,
+    item: OverflowMenuItem,
+    parent?: OverflowMenuItem
+  ) => string | undefined;
   destructiveLast?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -140,10 +142,10 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   triggerTitle,
   triggerAnchor,
   triggerTestId,
-  stretch = false,
   tourId,
   tourScope,
   itemAnchor,
+  itemAlias,
   destructiveLast = true,
   open: openProp,
   onOpenChange,
@@ -351,12 +353,21 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     setSub({ key: keyOf(item), top, maxHeight, ...edge });
   };
 
-  const anchorFor = (item: OverflowMenuItem, path: string, index: number) =>
-    item.anchor ??
-    itemAnchor?.(path) ??
-    (tourId && tourScope
-      ? tourFieldAttr(tourId, tourScope, item.id ?? `item-${index + 1}`)
-      : {});
+  const anchorFor = (
+    item: OverflowMenuItem,
+    path: string,
+    index: number,
+    parent?: OverflowMenuItem
+  ): TourAnchorAttrs => {
+    const attrs =
+      item.anchor ??
+      itemAnchor?.(path, item, parent) ??
+      (tourId && tourScope
+        ? tourFieldAttr(tourId, tourScope, item.id ?? `item-${index + 1}`)
+        : {});
+    const alias = itemAlias?.(path, item, parent);
+    return alias ? { ...attrs, 'data-tour-alias': alias } : attrs;
+  };
 
   const run = (item: OverflowMenuItem) => {
     if (item.disabled || item.loading) return;
@@ -408,8 +419,9 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     item: OverflowMenuItem,
     path: string,
     index: number,
-    inSub: boolean
+    parent?: OverflowMenuItem
   ) => {
+    const inSub = parent !== undefined;
     const Icon = item.icon;
     const key = keyOf(item);
     const asking = !!item.confirmLabel && confirming === key;
@@ -423,7 +435,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
         aria-haspopup={hasSub ? 'menu' : undefined}
         aria-expanded={hasSub ? expanded : undefined}
         title={item.disabled ? item.disabledReason : (item.title ?? item.label)}
-        {...anchorFor(item, path, index)}
+        {...anchorFor(item, path, index, parent)}
         onPointerEnter={(e) => {
           if (inSub) return cancelSubClose();
           if (hasSub) {
@@ -482,7 +494,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
                 zIndex: Z_INDEX.popover,
               }}
             >
-              {ordered.map((item, i) => renderRow(item, `${i + 1}`, i, false))}
+              {ordered.map((item, i) => renderRow(item, `${i + 1}`, i))}
               {footer}
             </MenuPanel>
           </WidgetAccentScope>,
@@ -518,7 +530,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
               }}
             >
               {subParent.submenu.map((child, j) =>
-                renderRow(child, `${subParentIndex + 1}-${j + 1}`, j, true)
+                renderRow(child, `${subParentIndex + 1}-${j + 1}`, j, subParent)
               )}
             </MenuPanel>
           </WidgetAccentScope>,
@@ -536,7 +548,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   }
 
   return (
-    <div ref={wrapperRef} className={stretch ? 'relative flex' : 'relative'}>
+    <div ref={wrapperRef} className="relative">
       <button
         ref={triggerRef}
         type="button"
@@ -557,8 +569,8 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
           triggerContent != null
             ? triggerStyle
             : {
-                width: stretch ? 'min(32px, 9cqmin)' : 'min(36px, 10cqmin)',
-                height: stretch ? undefined : 'min(36px, 10cqmin)',
+                width: 'min(36px, 10cqmin)',
+                height: 'min(36px, 10cqmin)',
                 ...triggerStyle,
               }
         }

@@ -25,6 +25,7 @@ const WATCHED_ATTRS = [
   'aria-hidden',
   'data-state',
   'data-tour',
+  'data-tour-alias',
 ];
 
 const MOTION_START = ['transitionrun', 'animationstart'] as const;

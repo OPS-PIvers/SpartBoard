@@ -1,11 +1,6 @@
 import React from 'react';
 import { AUTH_CARD, AUTH_PAGE_BG, AUTH_PAGE_DOTS } from './authShellStyles';
-
-const LEGAL_NAV = [
-  { href: '/privacy', label: 'Privacy' },
-  { href: '/terms', label: 'Terms' },
-  { href: '/support', label: 'Support' },
-];
+import { LEGAL_NAV } from '@/components/legal/legalNav';
 
 interface AuthShellProps {
   children: React.ReactNode;

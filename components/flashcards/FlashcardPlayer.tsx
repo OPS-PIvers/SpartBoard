@@ -46,7 +46,7 @@ import {
   SPEAK_ATTEMPTS_MIN,
   clampSpeakAttempts,
 } from '@/config/flashcardsSpeakAdmin';
-import type { FlashcardProgressAdapter } from './adapters';
+import type { FlashcardProgressAdapter, FlashcardTestRecord } from './adapters';
 import type { SpeakModeProps } from './SpeakMode';
 import { FlashcardsMode } from './FlashcardsMode';
 import { WriteMode } from './WriteMode';
@@ -575,11 +575,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
     );
   };
 
-  const recordTest = (test: {
-    types: FlashcardTestType[];
-    count: number;
-    score: number;
-  }): void => {
+  const recordTest = (test: FlashcardTestRecord): void => {
     adapter.recordTest?.(test);
   };
 
@@ -908,6 +904,10 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                   height: 'min(5px, 1.1cqmin)',
                   marginTop: 'min(4px, .8cqmin)',
                 }}
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={progressCards.length}
+                aria-valuenow={mastered}
                 aria-label={t(
                   speaking
                     ? 'flashcards.speak.player.masteryLabel'
@@ -1763,7 +1763,7 @@ const ToggleSetting: React.FC<{
       </span>
       {description && (
         <span
-          className={cx('block', dark ? 'text-white/65' : 'text-slate-600')}
+          className={cx('block', dark ? 'text-white/85' : 'text-slate-600')}
           style={{
             marginTop: 'min(2px, .5cqmin)',
             fontSize: 'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',

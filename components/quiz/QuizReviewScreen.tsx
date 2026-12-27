@@ -1,16 +1,23 @@
 import React from 'react';
-import { ArrowLeft, Bookmark, CheckCircle2, Circle, Lock } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bookmark,
+  CheckCircle2,
+  Circle,
+  Lock,
+  UserRound,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
+import { PartLabel } from './QuizItemParts';
+import { questionName } from './questionName';
 import { clearAllReviewStates } from '@/utils/quizReviewMarksStore';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const focusCls =
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary';
+import { FOCUS_RING } from '@/components/common/focusRing';
 
 export const MarkForReviewButton: React.FC<{
   marked: boolean;
@@ -23,7 +30,7 @@ export const MarkForReviewButton: React.FC<{
       type="button"
       onClick={onToggle}
       aria-pressed={marked}
-      className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-bold border transition-colors [-webkit-tap-highlight-color:transparent] ${focusCls} ${
+      className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-bold border transition-colors [-webkit-tap-highlight-color:transparent] ${FOCUS_RING} ${
         marked
           ? 'bg-amber-50 border-amber-300 text-amber-800'
           : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-800'
@@ -62,6 +69,8 @@ const StatusIcon: React.FC<{ status: ReviewRow['status'] }> = ({ status }) =>
     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden />
   ) : status === 'locked' ? (
     <Lock className="w-5 h-5 text-slate-400 shrink-0" aria-hidden />
+  ) : status === 'teacher' ? (
+    <UserRound className="w-5 h-5 text-slate-500 shrink-0" aria-hidden />
   ) : (
     <Circle className="w-5 h-5 text-amber-500 shrink-0" aria-hidden />
   );
@@ -98,7 +107,9 @@ export const QuizReviewScreen: React.FC<{
       ? t('quizReview.answered', 'Answered')
       : status === 'locked'
         ? t('quizReview.locked', 'Locked')
-        : t('quizReview.unanswered', 'Not answered');
+        : status === 'teacher'
+          ? t('quizReview.teacherScored', 'Your teacher scores this one.')
+          : t('quizReview.unanswered', 'Not answered');
   const summary = [
     t('quizReview.countAnswered', '{{count}} answered', {
       count: counts.answered,
@@ -154,7 +165,7 @@ export const QuizReviewScreen: React.FC<{
           {rows.map((row) => {
             const locked = row.status === 'locked';
             const label = [
-              t('quizReview.questionN', 'Question {{n}}', { n: row.index + 1 }),
+              questionName(t, row),
               statusText(row.status),
               row.marked && t('quizReview.markedShort', 'marked for review'),
             ]
@@ -172,7 +183,7 @@ export const QuizReviewScreen: React.FC<{
                   onClick={() => onJump(row.index)}
                   disabled={locked}
                   aria-label={label}
-                  className={`w-full min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-2xl border text-left transition-colors [-webkit-tap-highlight-color:transparent] ${focusCls} ${
+                  className={`w-full min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-2xl border text-left transition-colors [-webkit-tap-highlight-color:transparent] ${FOCUS_RING} ${
                     locked
                       ? 'bg-slate-50 border-slate-200 cursor-default'
                       : row.status === 'unanswered'
@@ -183,6 +194,7 @@ export const QuizReviewScreen: React.FC<{
                   <span className="w-8 shrink-0 text-sm font-black text-slate-500 tabular-nums">
                     {row.index + 1}
                   </span>
+                  <PartLabel letter={row.part} className="shrink-0 text-sm" />
                   <span className="flex-1 min-w-0 text-sm text-slate-800 line-clamp-2">
                     <MathText
                       text={
@@ -222,7 +234,7 @@ export const QuizReviewScreen: React.FC<{
             type="button"
             onClick={onSubmit}
             disabled={submitting}
-            className={`w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 ${focusCls}`}
+            className={`w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 ${FOCUS_RING}`}
           >
             {submitting ? (
               <Spinner size="md" />

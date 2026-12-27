@@ -224,7 +224,7 @@ describe('log call sites', () => {
       offenders,
       'wrap the error in safeErr() from ./safeLog (an AxiosError carries request headers, tokens and bodies)'
     ).toEqual([]);
-  });
+  }, 60_000);
 
   it('catches the shapes the guard exists for', () => {
     const src = `

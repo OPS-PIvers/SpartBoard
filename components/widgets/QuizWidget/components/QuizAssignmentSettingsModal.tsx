@@ -10,6 +10,8 @@ import {
   hasModifiedVersion,
 } from '@/utils/quizModificationLevels';
 import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
+import { DashboardContext } from '@/context/DashboardContextValue';
+import { logError } from '@/utils/logError';
 import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { ClipboardCheck, Pause, Save, Share2 } from 'lucide-react';
 import type {
@@ -18,6 +20,7 @@ import type {
   ClassRoster,
   QuizData,
   StudentOverride,
+  StudentTargetRef,
 } from '@/types';
 import { changedSessionOptions } from '@/utils/changedSessionOptions';
 import type { QuizAssignmentSettingsPatch } from '@/hooks/useQuizAssignments';
@@ -89,6 +92,7 @@ interface QuizAssignmentSettingsModalProps {
     extra?: {
       overridesByKey?: Record<string, StudentOverride>;
       classes?: AssignClassesValue;
+      excludedStudents?: StudentTargetRef[];
     }
   ) => Promise<void> | void;
   loadEditContext?: () => Promise<SettingsEditContext>;
@@ -172,11 +176,17 @@ export const QuizAssignmentSettingsModal: React.FC<
   const [behavior, setBehavior] =
     useState<QuizBehaviorSettings>(initialBehavior);
   const { t } = useTranslation();
+  const addToast = useContext(DashboardContext)?.addToast;
+  const reportUnsaved = (message: string) => (err: unknown) => {
+    logError('QuizAssignmentSettingsModal.save', err);
+    addToast?.(message, 'error');
+  };
   const auth = useContext(AuthContext);
   const user = auth?.user;
-  const [targeting, setTargeting] = useState<AssignTargetingValue>(
-    EMPTY_ASSIGN_TARGETING_VALUE
-  );
+  const [targeting, setTargeting] = useState<AssignTargetingValue>(() => ({
+    ...EMPTY_ASSIGN_TARGETING_VALUE,
+    excludedStudents: assignment.excludedTargets ?? [],
+  }));
   const needsContext =
     (!!givenContext || !!loadEditContext) &&
     getAssignmentWidgetKind(assignment) === 'quiz' &&
@@ -264,6 +274,7 @@ export const QuizAssignmentSettingsModal: React.FC<
       baseline: availabilityBaseline,
       availability,
       rosters: selectedRostersForDue,
+      orgId: auth?.orgId,
     });
     const edit: QuizAssignmentSettingsPatch = {
       ...('openAt' in w ? { openAt: w.openAt } : {}),
@@ -375,12 +386,20 @@ export const QuizAssignmentSettingsModal: React.FC<
       const picksChanged =
         pickEdits !== null &&
         pickKeys(classesValue.studentsByClass) !== pickKeys(savedPicks);
+      const skipKeys = (refs: readonly StudentTargetRef[] | undefined) =>
+        (refs ?? []).map(studentTargetRefKey).sort().join();
+      const skipsChanged =
+        skipKeys(targeting.excludedStudents) !==
+        skipKeys(assignment.excludedTargets);
       await onSave(
         patch,
-        changed || picksChanged
+        changed || picksChanged || skipsChanged
           ? {
               ...(changed ? { overridesByKey: withChoices } : {}),
               ...(picksChanged ? { classes: classesValue } : {}),
+              ...(skipsChanged
+                ? { excludedStudents: targeting.excludedStudents ?? [] }
+                : {}),
             }
           : undefined
       );
@@ -391,10 +410,20 @@ export const QuizAssignmentSettingsModal: React.FC<
           passwordEdit.saved,
           passwordEdit.value
         );
-      if (passwordReq) await saveQuizPasswords(passwordReq);
+      if (passwordReq) {
+        await saveQuizPasswords(passwordReq).catch(
+          reportUnsaved(
+            'The quiz password was not saved. Open the quiz settings and set it again.'
+          )
+        );
+      }
       const picked = behavior.finalScore;
       if (user?.uid && picked !== undefined && picked !== savedPolicy) {
-        await saveAttemptPolicy(user.uid, assignment.id, 'quiz', picked);
+        await saveAttemptPolicy(user.uid, assignment.id, 'quiz', picked).catch(
+          reportUnsaved(
+            'The final score was not saved. Open the quiz settings and set it again.'
+          )
+        );
       }
       onClose();
     } catch (err) {

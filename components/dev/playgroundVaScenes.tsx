@@ -297,7 +297,6 @@ export const VaCreateScene: React.FC = () => (
     onBack={noop}
     onSave={resolved}
     aiEnabled
-    audioTranscriptionEnabled
     createTemplateSheet={() => Promise.resolve('')}
   />
 );

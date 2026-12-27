@@ -26,6 +26,7 @@ export function serializeQuestionForHash(q: QuizQuestion): string {
     (q.matchingDistractors ?? []).filter(Boolean),
     q.placeholder ?? EMPTY,
     q.rubricSnapshot ? stableStringify(q.rubricSnapshot) : EMPTY,
+    ...(q.categories?.length ? [q.categories] : []),
   ]);
 }
 

@@ -73,7 +73,6 @@ export interface TargetPickerProps {
   onClose: () => void;
   title?: string;
   allowReplace?: boolean;
-  defaultGrade?: string;
   benchmarksOnly?: boolean;
 }
 
@@ -90,7 +89,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
   onClose,
   title = 'Learning targets',
   allowReplace = false,
-  defaultGrade = '',
   benchmarksOnly = false,
 }) => {
   const { effectiveGrades: profileGrades, subjectsTaught } = useAuth();
@@ -100,7 +98,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
 
   const [query, setQuery] = useState('');
   const [gradeChoice, setGradeChoice] = useState<string>(() => {
-    if (defaultGrade) return defaultGrade;
     if (profileGrades.length > 1) return MY_GRADES_CHOICE;
     return profileGrades[0] ?? ALL_GRADES_CHOICE;
   });

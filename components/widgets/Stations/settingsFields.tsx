@@ -301,6 +301,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                 onDelete={() => void handleStationDelete(station.id)}
                 onMoveUp={() => handleMove(station.id, -1)}
                 onMoveDown={() => handleMove(station.id, 1)}
+                protectedImageUrls={protectedImageUrls}
               />
             ))}
           </div>
@@ -349,7 +350,7 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
                       />
                       <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <span className="truncate">{group.name}</span>
-                      <span className="ml-auto text-xs tabular-nums text-slate-400">
+                      <span className="ml-auto text-xs tabular-nums text-slate-500">
                         {countRosterGroupMembers(activeRoster, group.id) ?? 0}
                       </span>
                     </label>

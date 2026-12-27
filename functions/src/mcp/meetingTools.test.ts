@@ -5,11 +5,11 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import {
   buildClaudeDraft,
-  canEditPlc,
   draftBlocker,
   draftState,
   registerMeetingTools,
 } from './meetingTools';
+import { canEditPlc } from '../plcEditAccess';
 
 const granted = vi.hoisted(() => ({ value: true }));
 vi.mock('../featureGrant', () => ({

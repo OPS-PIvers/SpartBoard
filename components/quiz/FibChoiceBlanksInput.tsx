@@ -16,14 +16,10 @@ import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import { placementsFromValue } from '@/utils/quizBlankTypes';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { FOCUS_RING } from '@/components/common/focusRing';
+import { badgeCls } from '@/components/quiz/fibBadge';
 
 const BANK_ID = '__word-bank__';
-
-const badgeCls = (light: boolean) =>
-  light ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/20 text-amber-300';
-
-const focusCls =
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary';
 
 const Badge: React.FC<{ n: number; light: boolean }> = ({ n, light }) => (
   <span
@@ -135,7 +131,7 @@ const WordChip: React.FC<{
           ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
           : undefined
       }
-      className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold border-2 select-none touch-none transition-colors [-webkit-tap-highlight-color:transparent] ${focusCls} ${
+      className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold border-2 select-none touch-none transition-colors [-webkit-tap-highlight-color:transparent] ${FOCUS_RING} ${
         isDragging
           ? 'opacity-40'
           : selected
@@ -177,7 +173,7 @@ const Slot: React.FC<{
           }}
           disabled={disabled}
           aria-label={label}
-          className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold border-2 border-dashed text-left transition-colors ${focusCls} ${
+          className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold border-2 border-dashed text-left transition-colors ${FOCUS_RING} ${
             isOver || armed
               ? light
                 ? 'border-brand-blue-light bg-brand-blue-lighter text-brand-blue-primary'
@@ -397,7 +393,7 @@ const DragBlanks: React.FC<Props> = ({
               type="button"
               onClick={undo !== null ? undoReset : resetAll}
               disabled={disabled || (undo === null && placedSet.size === 0)}
-              className={`flex items-center gap-1 min-h-[44px] px-3 text-xs font-bold rounded-lg transition-colors disabled:opacity-30 ${focusCls} ${light ? 'text-slate-600 hover:text-slate-700 hover:bg-slate-100' : 'text-slate-300 hover:text-white hover:bg-slate-700'}`}
+              className={`flex items-center gap-1 min-h-[44px] px-3 text-xs font-bold rounded-lg transition-colors disabled:opacity-30 ${FOCUS_RING} ${light ? 'text-slate-600 hover:text-slate-700 hover:bg-slate-100' : 'text-slate-300 hover:text-white hover:bg-slate-700'}`}
               aria-label={
                 undo !== null
                   ? t('quizSubmit.undo', 'Undo')

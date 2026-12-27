@@ -37,6 +37,3 @@ export const LISTINGS: Record<ListingId, Listing> = {
       'BETGCxuhkepM0UtU1vX4Pux0te_7G1CNOT13ilYsf6v3dI-7vTHMkqlpd89EJmpvuKjFrchGrJqlaDjsVznBOjY',
   },
 };
-
-export const isListingId = (value: unknown): value is ListingId =>
-  value === 'prod' || value === 'dev';

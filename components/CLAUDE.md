@@ -79,6 +79,12 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 
 - An open menu is `OverflowMenu` (kebab, trigger, `anchorPoint` for right-click, controlled `open`, `placement`, `look`, `footer`), or `MenuPanel` with `MenuRow` rows where the caller positions it (all in `components/common`). Rows take `icon`, `iconClassName`, `description`, `hint`, `checked`, `hasSub`, `destructive` and `roomy`; pass your own `tourAttr` anchor. `tests/menuPanel.static.test.ts` fails on a new hand-rolled `role="menu"` or `role="menuitem"`; its baseline only shrinks.
 
+## Dialogs, left borders and pill tags
+
+- **No working dialog over another.** A short yes or no confirm (`useDialog().showConfirm`) may sit on top. A picker is a step in the same dialog, as `AssignStepper`'s `overlayView` prop does. `tests/nestedDialog.static.test.ts` sees `Modal`, `EditorModalShell` and components built on them, `ImageLightbox`, the `button` and `detached` layouts of `ImagePicker`, and the AI overlays. It does not see other hand-built `role="dialog"` markup or `FullPageDialog`. It fails on a new one of these opened from inside a dialog; its baseline only shrinks, and a real exception takes `allow-nested-dialog: reason`.
+- **No strip down the left** of a card, row or quote: no `border-l-2` or wider, `borderLeft` style or narrow `left-0` bar. A category color tints the card (`categoryTint`). The Activity Wall timeline rail is the one exception. `tests/leftStrip.static.test.ts` guards this; its baseline only shrinks, and a real non-card line takes `allow-left-strip: reason`.
+- **Badges are for exceptions**: Paused, Needs answers, Overdue, Locked, Missing, Failed, Not saved. Normal states, counts, types and folders are plain gray text or nothing. A badge is `StatusBadge`; `tests/pillTag.static.test.ts` fails on a new `rounded-full px-*` text tag, its baseline only shrinks, and a real non-badge pill takes `allow-pill: reason`.
+
 ## Buttons
 
 - A text button is `Button` (`variant` primary, outline, quiet, danger-solid and more; `textCase="sentence"` for normal case, `size` xs to lg, `fullWidth`), an icon-only button is `IconButton` (`variant` ghost, muted, danger-hover or on-dark; `size` xs to xl; `shape` circle, square, rounded or tight), and an AI action is `AiActionButton` (always the Wand2 icon; `variant="solid"` only when it submits). `tests/rawButton.static.test.ts` fails on a new raw `<button>` styled like one of these; its baseline only shrinks. Toggles, list rows and picture tiles stay raw.
@@ -112,7 +118,7 @@ SpartBoard is the quiet, competent tool that just works. It doesn't demand atten
 
 ### Design Principles
 
-1. **Clarity over cleverness** -- Every element earns its place. If it doesn't help the teacher understand or act, remove it. UI should be self-explanatory; if you need a tooltip, the design isn't done.
+1. **Clarity over cleverness** -- Every element earns its place. If it doesn't help the teacher understand or act, remove it. UI should be self-explanatory: a teacher can use a control without its tooltip, which holds only rarely needed detail.
 
 2. **Calm confidence** -- The interface should feel like a deep breath. Neutral surfaces, consistent spacing, predictable interactions. Teachers are managing 30 kids -- the tool must never add cognitive load.
 

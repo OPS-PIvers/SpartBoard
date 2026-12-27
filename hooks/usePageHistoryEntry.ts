@@ -10,9 +10,16 @@ export const pushPageItemEntry = (): void => {
   window.history.pushState({ ...base, libraryItem: true }, '');
 };
 
+type LeaveCheck = () => Promise<boolean> | boolean;
+
+const leaveChecks: LeaveCheck[] = [];
+
+export const openPageLeaveCheck = (): LeaveCheck | null =>
+  leaveChecks[leaveChecks.length - 1] ?? null;
+
 export function usePageHistoryEntry(
   active: boolean,
-  onBrowserBack: () => Promise<boolean> | boolean
+  onBrowserBack: LeaveCheck
 ): void {
   const latest = useRef(onBrowserBack);
   useLayoutEffect(() => {
@@ -29,6 +36,8 @@ export function usePageHistoryEntry(
       pushPageItemEntry();
       pushed.current = true;
     }
+    const check: LeaveCheck = () => latest.current();
+    if (!pushed.current) leaveChecks.push(check);
     let mounted = true;
     const onPop = () => {
       if (!pushed.current || isPageItemEntry(window.history.state)) return;
@@ -43,6 +52,8 @@ export function usePageHistoryEntry(
     window.addEventListener('popstate', onPop);
     return () => {
       mounted = false;
+      const at = leaveChecks.indexOf(check);
+      if (at >= 0) leaveChecks.splice(at, 1);
       window.removeEventListener('popstate', onPop);
       if (!pushed.current) return;
       leaveTimer.current = setTimeout(() => {

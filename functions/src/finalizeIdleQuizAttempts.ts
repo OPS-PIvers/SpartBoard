@@ -1,4 +1,3 @@
-import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import * as admin from './firebaseAdmin';
 import {
@@ -11,8 +10,7 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
-import { handedBack } from './studentAccess';
-import { runEndHeldRuns } from './endHeldRuns';
+import { handedBack, passRunning } from './studentAccess';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
 
@@ -75,6 +73,7 @@ interface QuizSessionDoc {
   closeAt?: admin.firestore.Timestamp | number | null;
   dueAt?: number | null;
   dueLocks?: boolean;
+  manualDue?: boolean;
   periodAccess?: unknown;
   studentAccess?: unknown;
   studentAccessFrom?: unknown;
@@ -101,8 +100,18 @@ function sessionRunOver(data: QuizSessionDoc, now: number): boolean {
   );
 }
 
+function manualDueWithoutPeriods(data: QuizSessionDoc): boolean {
+  const dueAtMs = toMillis(data.dueAt);
+  return (
+    data.manualDue === true &&
+    data.periodAccess == null &&
+    dueAtMs !== null &&
+    toMillis(data.closeAt) === dueAtMs
+  );
+}
+
 function sessionPastClose(data: QuizSessionDoc, now: number): boolean {
-  if (data.dueLocks !== true) return false;
+  if (data.dueLocks !== true && !manualDueWithoutPeriods(data)) return false;
   const closeAtMs = toMillis(data.closeAt) ?? toMillis(data.dueAt);
   return (
     closeAtMs !== null &&
@@ -146,7 +155,7 @@ function attemptOver(
   if (classClosedOver(session.periodGate, d, now)) return true;
   if (!session.pastClose || handedBackHere(d, session.periodGate, now))
     return false;
-  if (!session.dueLocks) return true;
+  if (!session.dueLocks) return !passRunning(session.periodGate, uidOf(d), now);
   return (
     isPeriodFrozen(session.periodGate, d as Record<string, unknown>, now) &&
     !pausedBeforeLateClose(session.periodGate, d, now)
@@ -500,21 +509,3 @@ export async function runFinalizeIdleQuizAttempts(
     writeBudgetExhausted,
   };
 }
-
-export const finalizeIdleQuizAttempts = onSchedule(
-  {
-    schedule: 'every 60 minutes',
-    timeoutSeconds: 540,
-    memory: '512MiB',
-    region: 'us-central1',
-  },
-  async () => {
-    const db = admin.firestore();
-    await runEndHeldRuns(db).catch((err: unknown) =>
-      logger.error('[finalizeIdleQuizAttempts] held runs failed', {
-        err: safeErr(err),
-      })
-    );
-    await runFinalizeIdleQuizAttempts(db);
-  }
-);

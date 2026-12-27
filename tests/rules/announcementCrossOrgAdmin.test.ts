@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -18,8 +15,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-
-const PROJECT_ID = 'spartboard-announcement-cross-org-admin';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const ORG_ID = 'org-orono';
 const OTHER_ORG_ID = 'org-elsewhere';
@@ -39,10 +35,6 @@ const SUPER_ADMIN_UID = 'super-admin-uid';
 const SUPER_ADMIN_EMAIL = 'super@orono.k12.mn.us';
 const MEMBER_ONLY_SUPER_ADMIN_UID = 'member-only-super-admin-uid';
 const MEMBER_ONLY_SUPER_ADMIN_EMAIL = 'member-only-super@orono.k12.mn.us';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -83,16 +75,7 @@ const asMemberOnlySuperAdmin = () =>
     .firestore();
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

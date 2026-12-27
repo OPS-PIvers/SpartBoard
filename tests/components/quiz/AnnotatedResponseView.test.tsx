@@ -106,19 +106,6 @@ describe('AnnotatedResponseView — read mode', () => {
     expect(screen.getByText('Teacher notes')).toBeInTheDocument();
     expect(screen.getByText('Good word')).toBeInTheDocument();
   });
-
-  it('renders no palette in read mode', () => {
-    render(
-      <AnnotatedResponseView
-        mode="read"
-        snapshot="<p>hello</p>"
-        annotations={[]}
-      />
-    );
-    expect(
-      screen.queryByRole('toolbar', { name: /annotation palette/i })
-    ).not.toBeInTheDocument();
-  });
 });
 
 describe('AnnotatedResponseView — edit mode', () => {

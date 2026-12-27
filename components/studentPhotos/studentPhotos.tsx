@@ -43,6 +43,7 @@ export const DriveStudentPhotosProvider: React.FC<{
   useLayoutEffect(() => {
     entriesRef.current = entries;
   });
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     if (!enabled || !driveService) return;
@@ -78,6 +79,7 @@ export const DriveStudentPhotosProvider: React.FC<{
           })
         );
         if (cancelled) return;
+        loadedRef.current = true;
         setEntries((prev) => {
           const merged = new Map(next);
           for (const [k, v] of prev ?? []) merged.set(k, v);
@@ -96,11 +98,32 @@ export const DriveStudentPhotosProvider: React.FC<{
 
   const saveChains = useRef(new Map<string, Promise<unknown>>());
 
+  const deleteStoredPhotos = useCallback(
+    async (key: string, keepId?: string) => {
+      if (!driveService) return;
+      try {
+        const files =
+          await driveService.listAppFolderFiles(STUDENT_PHOTO_FOLDER);
+        await Promise.all(
+          files
+            .filter(
+              (f) => f.id !== keepId && f.appProperties?.[PHOTO_PROP] === key
+            )
+            .map((f) => driveService.deleteFile(f.id).catch(() => undefined))
+        );
+      } catch (err) {
+        console.warn('[StudentPhotos] Old photos were not cleared', err);
+      }
+    },
+    [driveService]
+  );
+
   const saveNow = useCallback(
     async (key: string, image: Blob, nameHint: string) => {
       if (!driveService) throw new Error('Connect Google Drive to add photos.');
       const small = await shrinkPhoto(image);
       const old = entriesRef.current?.get(key);
+      const wasLoaded = loadedRef.current;
       const file = await uploadDriveAsset(driveService, {
         blob: small,
         name: `${nameHint || 'Student'} photo.jpg`,
@@ -119,8 +142,9 @@ export const DriveStudentPhotosProvider: React.FC<{
         forget(old);
         await driveService.deleteFile(old.fileId).catch(() => undefined);
       }
+      if (!wasLoaded) await deleteStoredPhotos(key, file.id);
     },
-    [driveService]
+    [driveService, deleteStoredPhotos]
   );
 
   const enqueue = useCallback(<T,>(key: string, task: () => Promise<T>) => {
@@ -146,8 +170,9 @@ export const DriveStudentPhotosProvider: React.FC<{
       entriesRef.current = next;
       setEntries(next);
       forget(old);
+      await deleteStoredPhotos(key);
     },
-    [driveService]
+    [driveService, deleteStoredPhotos]
   );
 
   const remove = useCallback(
@@ -179,65 +204,11 @@ export const DriveStudentPhotosProvider: React.FC<{
   );
 };
 
-export const MemoryStudentPhotosProvider: React.FC<{
-  initial?: Record<string, string>;
-  children: React.ReactNode;
-}> = ({ initial, children }) => {
-  const [urls, setUrls] = useState<Record<string, string>>(initial ?? {});
-  const api = useMemo<StudentPhotosApi>(
-    () => ({
-      status: 'ready',
-      urlFor: (key) => urls[key],
-      save: async (key, image) => {
-        const small = await shrinkPhoto(image);
-        const url = URL.createObjectURL(small);
-        setUrls((prev) => ({ ...prev, [key]: url }));
-      },
-      remove: (key) => {
-        setUrls((prev) => {
-          const next = { ...prev };
-          delete next[key];
-          return next;
-        });
-        return Promise.resolve();
-      },
-      dataUrlFor: async (key) => {
-        const url = urls[key];
-        if (!url) return undefined;
-        if (url.startsWith('data:')) return url;
-        const blob = await (await fetch(url)).blob();
-        return blobToDataUrl(blob);
-      },
-    }),
-    [urls]
-  );
-  return (
-    <StudentPhotosContext.Provider value={api}>
-      {children}
-    </StudentPhotosContext.Provider>
-  );
-};
-
-declare global {
-  interface Window {
-    __seatingDemoPhotos?: Record<string, string>;
-  }
-}
-
 export const StudentPhotosProvider: React.FC<{
   enabled: boolean;
   children: React.ReactNode;
-}> = ({ enabled, children }) => {
-  const demo = import.meta.env.DEV ? window.__seatingDemoPhotos : undefined;
-  if (demo && enabled)
-    return (
-      <MemoryStudentPhotosProvider initial={demo}>
-        {children}
-      </MemoryStudentPhotosProvider>
-    );
-  return (
-    <DriveStudentPhotosProvider enabled={enabled}>
-      {children}
-    </DriveStudentPhotosProvider>
-  );
-};
+}> = ({ enabled, children }) => (
+  <DriveStudentPhotosProvider enabled={enabled}>
+    {children}
+  </DriveStudentPhotosProvider>
+);

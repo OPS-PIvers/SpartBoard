@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import { collection, getCountFromServer } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 
-export type ViewTrackingCollection =
-  | 'quiz_sessions'
-  | 'video_activity_sessions'
-  | 'mini_app_sessions'
-  | 'guided_learning_sessions';
+const VIEW_TRACKING_COLLECTIONS = [
+  'quiz_sessions',
+  'video_activity_sessions',
+  'mini_app_sessions',
+  'guided_learning_sessions',
+] as const;
+
+export type ViewTrackingCollection = (typeof VIEW_TRACKING_COLLECTIONS)[number];
+
+export const isViewTracked = (name: string): name is ViewTrackingCollection =>
+  VIEW_TRACKING_COLLECTIONS.some((c) => c === name);
 
 interface CacheEntry {
   count: number | null;

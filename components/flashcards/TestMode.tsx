@@ -22,6 +22,7 @@ import { TestQuestionNav } from './TestQuestionNav';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
 import { Spinner } from '@/components/common/Spinner';
+import type { FlashcardTestRecord } from '@/components/flashcards/adapters';
 
 interface TestModeProps {
   cards: FlashcardCard[];
@@ -35,11 +36,7 @@ interface TestModeProps {
   dark: boolean;
   seed?: string;
   onRecordBatch: (answers: Array<{ cardId: string; correct: boolean }>) => void;
-  onComplete?: (result: {
-    types: FlashcardTestType[];
-    count: number;
-    score: number;
-  }) => void;
+  onComplete?: (result: FlashcardTestRecord) => void;
   check?: TestModeCheck;
   questionBar?: boolean;
   choiceCards?: FlashcardCard[];
@@ -144,7 +141,6 @@ interface FibAnswerProps {
   value: string;
   characters: readonly string[];
   dark: boolean;
-  disabled: boolean;
   onChange: (value: string) => void;
   autoFocus?: boolean;
   onEnter?: () => void;
@@ -155,7 +151,6 @@ const FibAnswer: React.FC<FibAnswerProps> = ({
   value,
   characters,
   dark,
-  disabled,
   onChange,
   autoFocus,
   onEnter,
@@ -180,7 +175,6 @@ const FibAnswer: React.FC<FibAnswerProps> = ({
           }
         }}
         autoFocus={autoFocus}
-        disabled={disabled}
         autoComplete="off"
         spellCheck={false}
         placeholder={t('flashcards.write.placeholder')}
@@ -195,17 +189,15 @@ const FibAnswer: React.FC<FibAnswerProps> = ({
           fontSize: '16px',
         }}
       />
-      {!disabled && (
-        <div style={{ marginTop: 'min(8px, 1.8cqmin)' }}>
-          <CharacterBar
-            characters={characters}
-            inputRef={inputRef}
-            value={value}
-            onChange={onChange}
-            dark={dark}
-          />
-        </div>
-      )}
+      <div style={{ marginTop: 'min(8px, 1.8cqmin)' }}>
+        <CharacterBar
+          characters={characters}
+          inputRef={inputRef}
+          value={value}
+          onChange={onChange}
+          dark={dark}
+        />
+      </div>
     </div>
   );
 };
@@ -253,9 +245,10 @@ export const TestMode: React.FC<TestModeProps> = ({
         retakeIds ? 'all' : testCount,
         isCheck ? seed : `${seed}:${round}:${cycle}`,
         check?.answerChoices,
-        choiceCards ?? pool
+        choiceCards ?? cards
       ),
     [
+      cards,
       choiceCards,
       check?.answerChoices,
       isCheck,
@@ -728,7 +721,6 @@ export const TestMode: React.FC<TestModeProps> = ({
                     value={responseFor(question)}
                     characters={characters}
                     dark={dark}
-                    disabled={false}
                     onChange={(value) => answer(question, value)}
                     autoFocus={questionBar && focusAnswer}
                     onEnter={

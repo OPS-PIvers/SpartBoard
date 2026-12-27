@@ -187,6 +187,7 @@ const NotebookViewsState: React.FC<{
       pageUrls={activeNotebook.pageUrls}
       cachedSvg={null}
       currentPage={page}
+      pageKey={String(page)}
       sections={activeNotebook.sections}
       objectLinks={activeNotebook.objectLinks}
       saveStatus="idle"

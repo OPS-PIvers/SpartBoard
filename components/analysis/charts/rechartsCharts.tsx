@@ -13,10 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
-import {
-  histogramBins,
-  type HistogramBin,
-} from '@/utils/analysis/analysisData';
+import { histogramBins } from '@/utils/analysis/analysisData';
 import { bandFor, scaleCutoffs } from './bands';
 
 const AXIS = {
@@ -38,7 +35,6 @@ export interface ScoreHistogramProps {
   scale: ProficiencyScale;
   ariaLabel: string;
   height?: number;
-  onSelectBin?: (bin: HistogramBin) => void;
 }
 
 export const ScoreHistogramImpl: React.FC<ScoreHistogramProps> = ({
@@ -46,7 +42,6 @@ export const ScoreHistogramImpl: React.FC<ScoreHistogramProps> = ({
   scale,
   ariaLabel,
   height = 180,
-  onSelectBin,
 }) => {
   const bins = histogramBins(values, scale).map((b) => ({
     ...b,
@@ -94,20 +89,7 @@ export const ScoreHistogramImpl: React.FC<ScoreHistogramProps> = ({
               );
             }}
           />
-          <Bar
-            dataKey="count"
-            radius={[4, 4, 0, 0]}
-            isAnimationActive={false}
-            cursor={onSelectBin ? 'pointer' : undefined}
-            onClick={
-              onSelectBin
-                ? (d: unknown) => {
-                    const p = (d as { payload?: HistogramBin }).payload;
-                    if (p) onSelectBin(p);
-                  }
-                : undefined
-            }
-          >
+          <Bar dataKey="count" radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {bins.map((b) => (
               <Cell
                 key={b.label}

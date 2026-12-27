@@ -1,4 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
+import { STATIC_LUCIDE_ICONS } from './lucideStaticIcons';
 
 export type LucideIconMap = Readonly<Record<string, React.ElementType>>;
 
@@ -32,12 +33,24 @@ const subscribe = (notify: () => void) => {
   };
 };
 
+const getLoaded = () => loaded;
+const getEmpty = () => EMPTY;
+const subscribeToNothing = () => () => undefined;
+
 export const useLucideIconMap = (): LucideIconMap =>
-  useSyncExternalStore(
-    subscribe,
-    () => loaded,
-    () => EMPTY
+  useSyncExternalStore(subscribe, getLoaded, getEmpty);
+
+export const useLucideIcon = (
+  name: string | undefined
+): React.ElementType | null => {
+  const staticIcon = name ? STATIC_LUCIDE_ICONS[name] : undefined;
+  const map = useSyncExternalStore(
+    name && !staticIcon ? subscribe : subscribeToNothing,
+    getLoaded,
+    getEmpty
   );
+  return staticIcon ?? (name ? map[name] : undefined) ?? null;
+};
 
 export const getLoadedLucideIconMap = (): LucideIconMap => loaded;
 
@@ -55,10 +68,8 @@ export const getNamedLucideIcon = (
   }
   let icon = byName.get(name);
   if (!icon) {
-    const NamedIcon = (props: Record<string, unknown>) => {
-      const map = useLucideIconMap();
-      return React.createElement(map[name] ?? fallback, props);
-    };
+    const NamedIcon = (props: Record<string, unknown>) =>
+      React.createElement(useLucideIcon(name) ?? fallback, props);
     NamedIcon.displayName = `LucideIcon(${name})`;
     icon = NamedIcon;
     byName.set(name, icon);
@@ -89,7 +100,5 @@ export const NamedLucideIcon = ({
   name,
   fallback,
   ...props
-}: NamedLucideIconProps) => {
-  const map = useLucideIconMap();
-  return React.createElement((name ? map[name] : undefined) ?? fallback, props);
-};
+}: NamedLucideIconProps) =>
+  React.createElement(useLucideIcon(name) ?? fallback, props);

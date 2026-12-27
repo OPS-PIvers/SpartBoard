@@ -141,6 +141,7 @@ export async function runWritingLogPurge(
     .doc(String(new Date(now).getUTCFullYear()));
   const run = await runRef.get();
   if (run.get('done') === true) return { purged: 0, checked: 0, done: true };
+  const failedEarlier = run.get('failed') === true;
   let after: string | null =
     typeof run.get('after') === 'string' ? (run.get('after') as string) : null;
   let purged = 0;
@@ -157,7 +158,12 @@ export async function runWritingLogPurge(
     if (sessions.empty) break;
     for (const s of sessions.docs) {
       if (Date.now() > deadline) {
-        await runRef.set({ after, done: false, updatedAt: now });
+        await runRef.set({
+          after,
+          done: false,
+          failed: failedEarlier || failed > 0,
+          updatedAt: now,
+        });
         return { purged, checked, done: false };
       }
       const responses = await s.ref
@@ -185,8 +191,9 @@ export async function runWritingLogPurge(
     }
     if (sessions.size < SESSION_PAGE) break;
   }
-  await runRef.set({ after: null, done: failed === 0, updatedAt: now });
-  return { purged, checked, done: failed === 0 };
+  const done = failed === 0 && !failedEarlier;
+  await runRef.set({ after: null, done, failed: false, updatedAt: now });
+  return { purged, checked, done };
 }
 
 export const purgeWritingLogs = onSchedule(

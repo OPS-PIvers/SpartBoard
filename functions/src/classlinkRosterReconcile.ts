@@ -123,8 +123,10 @@ export function reconcileClassLinkStudents(
     if (s.classLinkSourcedId) bySourcedId.set(s.classLinkSourcedId, i);
   });
 
+  const upstreamIds = new Set(upstream.map((s) => s.sourcedId));
   const byName = new Map<string, number[]>();
   result.forEach((s, i) => {
+    if (s.classLinkSourcedId && upstreamIds.has(s.classLinkSourcedId)) return;
     const key = normalizeNameKey(s.firstName, s.lastName);
     const queue = byName.get(key);
     if (queue) queue.push(i);
@@ -189,7 +191,6 @@ export function reconcileClassLinkStudents(
     });
   }
 
-  const upstreamIds = new Set(upstream.map((s) => s.sourcedId));
   const sisLinkedCount = existing.filter((s) => s.classLinkSourcedId).length;
   const departing = result.filter(
     (s) => s.classLinkSourcedId && !upstreamIds.has(s.classLinkSourcedId)

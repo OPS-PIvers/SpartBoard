@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -23,8 +20,8 @@ import {
   NOT_STAFF_DISTRICT_EMAILS,
   seedDistrictStaff,
 } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-shared-collections-rules-test';
 const SHARE_ID = 'col-share-rules-test';
 const BOARD_ID = 'board-snap-1';
 
@@ -39,10 +36,6 @@ const EXTERNAL_EMAIL = 'external@example.com';
 
 const ADMIN_UID = 'admin-uid-sc';
 const ADMIN_EMAIL = 'admin@orono.k12.mn.us';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -157,16 +150,7 @@ const asUnnamedOronoSub = () =>
     .firestore();
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -1297,6 +1281,51 @@ describe('shared_collections/keys — read', () => {
     });
     await assertSucceeds(getDoc(doc(asHost(), keyPath)));
     await assertSucceeds(getDoc(doc(asAdmin(), keyPath)));
+  });
+
+  const rosterSupportsPath = `shared_collections/${SHARE_ID}/keys/roster_supports`;
+  const seedRosterSupports = () =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), sharePath), namedSubShareDoc());
+      await setDoc(doc(ctx.firestore(), keyPath), keyDoc());
+      await setDoc(doc(ctx.firestore(), rosterSupportsPath), {
+        students: { 'test:s1@orono.k12.mn.us': { readAloud: true } },
+      });
+    });
+
+  it('negative: a named sub is refused the roster supports key but still reads other keys', async () => {
+    await seedRosterSupports();
+    await assertFails(getDoc(doc(asOronoTeacher(), rosterSupportsPath)));
+    await assertSucceeds(getDoc(doc(asOronoTeacher(), keyPath)));
+  });
+
+  it('positive: host and admin can read the roster supports key', async () => {
+    await seedRosterSupports();
+    await assertSucceeds(getDoc(doc(asHost(), rosterSupportsPath)));
+    await assertSucceeds(getDoc(doc(asAdmin(), rosterSupportsPath)));
+  });
+
+  it('positive: the host lists every key, roster supports included', async () => {
+    await seedRosterSupports();
+    const keysPath = `shared_collections/${SHARE_ID}/keys`;
+    await assertSucceeds(getDocs(collection(asHost(), keysPath)));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(asHost(), keysPath),
+          where('kind', '==', 'guidedLearning')
+        )
+      )
+    );
+  });
+
+  it('negative: a named sub cannot list the keys collection', async () => {
+    await seedRosterSupports();
+    await assertFails(
+      getDocs(
+        collection(asOronoTeacher(), `shared_collections/${SHARE_ID}/keys`)
+      )
+    );
   });
 
   it('negative: unauthenticated read of a key fails', async () => {

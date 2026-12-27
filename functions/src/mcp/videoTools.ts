@@ -12,7 +12,6 @@ import {
   type ToolContext,
 } from './activity';
 import { driveTokenFor, readDriveJson, saveQuizJson } from './drive';
-import { MA_MAX_OPTIONS, MC_MAX_WRONG } from './quizStore';
 import { prepareTargets, targetInputFields } from './targets';
 import { previewMeta, runWithPreview, videoView } from './apps';
 import {
@@ -38,6 +37,7 @@ import {
   run,
   titleAndFolderFilter,
 } from './toolKit';
+import { answerFields } from './answerFields';
 
 const COLLECTION = 'video_activities';
 const MAX_REVISION_BYTES = 800_000;
@@ -62,26 +62,7 @@ const questionSchema = z.object({
     .min(0)
     .max(86_400)
     .describe('When the video pauses for this question.'),
-  correct_answer: z
-    .string()
-    .max(1000)
-    .optional()
-    .describe('multiple_choice and fill_in_blank.'),
-  incorrect_answers: z
-    .array(z.string().max(1000))
-    .max(MA_MAX_OPTIONS)
-    .optional()
-    .describe(`multiple_choice (1-${MC_MAX_WRONG}) and choose_all.`),
-  correct_answers: z
-    .array(z.string().max(1000))
-    .max(MA_MAX_OPTIONS)
-    .optional()
-    .describe('choose_all: every correct option.'),
-  accepted_alternates: z
-    .array(z.string().max(1000))
-    .max(10)
-    .optional()
-    .describe('fill_in_blank: other spellings to accept.'),
+  ...answerFields,
   points: z.number().min(0).max(100).optional().describe('Defaults to 1.'),
   time_limit_seconds: z
     .number()

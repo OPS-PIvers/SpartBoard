@@ -1,4 +1,3 @@
-import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useState } from 'react';
 import type {
   WritingAssignmentSession,
@@ -142,15 +141,6 @@ export const WritingMonitorScene: React.FC = () => {
       onRowAction={() => undefined}
       onPause={() => undefined}
       canLetIn={manual}
-      pageViews={
-        new URLSearchParams(window.location.search).has('page') ? (
-          <AssignmentPageViews
-            view="students"
-            onView={() => undefined}
-            tourWidgetType="writing"
-          />
-        ) : undefined
-      }
       periodBar={manual ? PERIOD_BAR : null}
       fallbackClasses={{ classIds: [], periodNames: [] }}
       responses={RESPONSES}

@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -12,8 +9,8 @@ import {
   encodeResponseKeySegment,
   quizPinKeySegment,
 } from '@/utils/quizResponseKey';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-quiz-join-pins';
 const TEACHER = 'teacher-qjp';
 const ANON = 'anon-qjp';
 const ANON_OTHER = 'anon-other-qjp';
@@ -25,10 +22,6 @@ const ROSTERED = 'qjp-rostered';
 const VA_ROSTERED = 'qjp-va-rostered';
 const VA_PLAIN = 'qjp-va-plain';
 const NO_CLASS = 'qjp-no-class';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -78,16 +71,7 @@ const quizRef = (db: ReturnType<typeof anonDb>, session: string, key: string) =>
   doc(db, `quiz_sessions/${session}/responses/${key}`);
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

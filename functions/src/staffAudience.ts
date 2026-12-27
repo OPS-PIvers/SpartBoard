@@ -1,16 +1,17 @@
-import type * as admin from './firebaseAdmin';
+import * as admin from './firebaseAdmin';
 import { isDistrictStaffEmail } from './districtStaff';
+import { staffNameForUid } from './staffName';
 
 export interface StaffIdentity {
   staffEmail: string;
-  staffName: string;
+  staffName: () => Promise<string>;
 }
 
 const DISTRICT_EMAIL = /^[^@]+@orono\.k12\.mn\.us$/;
 
-export function staffIdentityFromToken(
+export function districtStaffEmailFromToken(
   token: Record<string, unknown> | null | undefined
-): StaffIdentity | null {
+): string | null {
   if (!token) return null;
   const email =
     typeof token.email === 'string' ? token.email.toLowerCase() : '';
@@ -22,19 +23,27 @@ export function staffIdentityFromToken(
   ) {
     return null;
   }
-  return {
-    staffEmail: email,
-    staffName: typeof token.name === 'string' ? token.name : '',
-  };
+  return email;
+}
+
+function tokenUid(token: Record<string, unknown>): string {
+  if (typeof token.uid === 'string') return token.uid;
+  return typeof token.sub === 'string' ? token.sub : '';
 }
 
 export async function verifiedStaffIdentity(
   db: admin.firestore.Firestore,
-  token: Record<string, unknown> | null | undefined
+  token: Record<string, unknown> | null | undefined,
+  auth: Pick<admin.auth.Auth, 'getUser'> = admin.auth()
 ): Promise<StaffIdentity | null> {
-  const identity = staffIdentityFromToken(token);
-  if (!identity) return null;
-  return (await isDistrictStaffEmail(db, identity.staffEmail))
-    ? identity
-    : null;
+  const staffEmail = districtStaffEmailFromToken(token);
+  if (!token || !staffEmail) return null;
+  if (!(await isDistrictStaffEmail(db, staffEmail))) return null;
+  const uid = tokenUid(token);
+  return {
+    staffEmail,
+    staffName: async () =>
+      (uid ? await staffNameForUid(db, auth, uid) : '') ||
+      staffEmail.split('@')[0],
+  };
 }

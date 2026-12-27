@@ -70,7 +70,7 @@ export const RecordingTranscript: React.FC<RecordingTranscriptProps> = ({
                 key={i}
                 className="py-0.5 text-xs leading-relaxed text-slate-700"
               >
-                <span className="mr-1.5 tabular-nums text-xxs text-slate-400">
+                <span className="mr-1.5 tabular-nums text-xxs text-slate-500">
                   {formatTranscriptTime(s.startMs)}
                 </span>
                 <span className="mr-1.5 font-bold text-slate-800">

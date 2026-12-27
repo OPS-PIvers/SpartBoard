@@ -7,6 +7,7 @@ import {
 } from './messages';
 import { loadLexend } from '../fonts';
 import { createShooter } from './shooter';
+import { frameElementIn } from './frameCover';
 import { canHold, createPressHold } from './pressHold';
 
 const FLAG = '__spartTourRecorder';
@@ -200,15 +201,8 @@ function showFixBar(fix: FixBarConfig): Pill {
   };
 }
 
-const frameElementFor = (url: string, index: number): Element | null => {
-  const frames = Array.from(document.querySelectorAll('iframe, frame'));
-  const byUrl = frames.filter((f) => {
-    const src = (f as HTMLIFrameElement).src;
-    return !!src && src === url;
-  });
-  if (byUrl.length === 1) return byUrl[0];
-  return frames[index] ?? null;
-};
+const frameElementFor = (url: string, index: number): Element | null =>
+  frameElementIn(document, url, index);
 
 const frameRect = (url: string, index: number): FrameRectReply => {
   const el = frameElementFor(url, index);

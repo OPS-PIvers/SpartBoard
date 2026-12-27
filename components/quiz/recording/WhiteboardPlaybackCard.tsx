@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Hourglass, Loader2, PenLine } from 'lucide-react';
 import type {
   ArtifactArchiveEntry,
-  ArtifactSlot,
   QuizResponseAnswer,
   WhiteboardStartingPage,
   WrittenAnswerAnnotation,
@@ -30,7 +29,6 @@ export interface WhiteboardPlaybackCardProps {
   sessionId: string;
   responseKey: string;
   questionId: string;
-  slot?: ArtifactSlot;
   answers: readonly QuizResponseAnswer[];
   artifactArchive: Record<string, ArtifactArchiveEntry> | undefined;
   startingPage?: WhiteboardStartingPage;
@@ -43,7 +41,6 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
   sessionId,
   responseKey,
   questionId,
-  slot = 'primary',
   answers,
   artifactArchive,
   startingPage,
@@ -57,7 +54,7 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
   const take = selectWhiteboardTake(
     answers,
     questionId,
-    slot,
+    'primary',
     gradedTakeIndex,
     artifactArchive
   );
@@ -94,7 +91,7 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
           sessionId,
           responseKey,
           questionId,
-          slot,
+          slot: 'primary',
           pictureId: take.picture.id,
           hasLog: logPlayable,
           hasAudio: audioPlayable,

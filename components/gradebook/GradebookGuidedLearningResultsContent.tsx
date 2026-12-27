@@ -8,6 +8,7 @@ import { normalizeGuidedLearningSet } from '@/components/widgets/GuidedLearning/
 import { withFrozenAnswerKeys } from '@/components/widgets/GuidedLearning/utils/resultsScoring';
 import { logError } from '@/utils/logError';
 import { Spinner } from '@/components/common/Spinner';
+import type { ResultsClass } from '@/utils/gradebook/resultsView';
 
 const GuidedLearningResults = lazy(() =>
   import('@/components/widgets/GuidedLearning/components/GuidedLearningResults').then(
@@ -17,6 +18,7 @@ const GuidedLearningResults = lazy(() =>
 
 interface Props {
   sessionId: string;
+  initialClass?: ResultsClass | null;
   onClose: () => void;
 }
 
@@ -28,6 +30,7 @@ const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 export const GradebookGuidedLearningResultsContent: React.FC<Props> = ({
   sessionId,
+  initialClass,
   onClose,
 }) => {
   const { user, canAccessFeature } = useAuth();
@@ -110,6 +113,7 @@ export const GradebookGuidedLearningResultsContent: React.FC<Props> = ({
       <GuidedLearningResults
         set={set}
         sessionId={sessionId}
+        initialClass={initialClass?.key}
         onClose={onClose}
         ended={assignment?.status === 'archived'}
       />

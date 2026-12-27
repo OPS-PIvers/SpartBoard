@@ -74,14 +74,6 @@ describe('PlcResourcesManager', () => {
     });
   });
 
-  it('renders the manager title and Add Resource button', () => {
-    render(<PlcResourcesManager />);
-    expect(screen.getByText('PLC Resources')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /add resource/i })
-    ).toBeInTheDocument();
-  });
-
   it('shows the create form after clicking Add Resource', () => {
     render(<PlcResourcesManager />);
     fireEvent.click(screen.getByRole('button', { name: /add resource/i }));

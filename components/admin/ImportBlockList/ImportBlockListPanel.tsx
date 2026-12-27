@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
@@ -17,9 +18,7 @@ import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
-const inputClass =
-  'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
+import { INPUT_CLASS } from '@/components/admin/adminInputClass';
 
 const formatWhen = (ms: number | null): string =>
   ms === null
@@ -39,6 +38,7 @@ const PLATFORM_NAMES: Record<string, string> = {
   youtube: 'YouTube',
   canvas: 'Canvas',
   generic: 'Any page',
+  'lms-export': 'LMS export',
 };
 
 const platformName = (id: string): string =>
@@ -51,14 +51,19 @@ const ReaderProblems: React.FC = () => {
     <section className="mt-10">
       <h3 className="text-base font-bold text-slate-900">Reader problems</h3>
       <p className="mt-1 text-sm text-slate-600">
-        Pages where a site reader couldn&apos;t find what it expected.
-        SpartBoard used the general page read instead.
+        Pages and files where a reader couldn&apos;t find what it expected. For
+        pages, SpartBoard used the general page read instead.
       </p>
       {loading ? (
-        <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+          className="mt-3"
+        />
       ) : error ? (
         <p role="alert" className="mt-3 text-sm text-red-600">
           Couldn&apos;t load reader problems.
@@ -80,21 +85,23 @@ const ReaderProblems: React.FC = () => {
                   {formatWhen(f.createdAtMs)}
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500 min-w-0">
-                {/^https?:\/\//i.test(f.url) ? (
-                  <a
-                    href={f.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="truncate max-w-full text-brand-blue-primary hover:underline"
-                    // no-tour-anchor: a per-entry log link, nothing a tour walks to
-                  >
-                    {f.url}
-                  </a>
-                ) : (
-                  <span className="truncate max-w-full">{f.url}</span>
-                )}
-              </div>
+              {f.url && (
+                <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500 min-w-0">
+                  {/^https?:\/\//i.test(f.url) ? (
+                    <a
+                      href={f.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="truncate max-w-full text-brand-blue-primary hover:underline"
+                      // no-tour-anchor: a per-entry log link, nothing a tour walks to
+                    >
+                      {f.url}
+                    </a>
+                  ) : (
+                    <span className="truncate max-w-full">{f.url}</span>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -161,10 +168,14 @@ export const ImportBlockListPanel: React.FC = () => {
       </p>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+        />
       ) : (
         <>
           {patterns.length === 0 ? (
@@ -213,7 +224,7 @@ export const ImportBlockListPanel: React.FC = () => {
               placeholder="Add an address, like *.example.com/grades*"
               value={newPattern}
               onChange={(e) => setNewPattern(e.target.value)}
-              className={`${inputClass} flex-1 font-mono`}
+              className={`${INPUT_CLASS} flex-1 font-mono`}
             />
             <Button
               {...tourAttr('admin.import-block-list.add')}
@@ -246,7 +257,7 @@ export const ImportBlockListPanel: React.FC = () => {
               placeholder="Test an address"
               value={testUrl}
               onChange={(e) => setTestUrl(e.target.value)}
-              className={`${inputClass} flex-1 min-w-48`}
+              className={`${INPUT_CLASS} flex-1 min-w-48`}
             />
             {testResult !== null && (
               <span

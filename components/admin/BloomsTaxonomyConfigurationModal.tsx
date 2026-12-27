@@ -69,7 +69,10 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
       onSave({
         config: config as unknown as Record<string, unknown>,
       });
-      addToast("Bloom's Taxonomy configuration saved!", 'success');
+      addToast(
+        "Not saved yet. Select Save on the Bloom's Taxonomy row.",
+        'info'
+      );
       onClose();
     } catch (err) {
       console.error("Failed to save Bloom's Taxonomy config:", err);
@@ -457,7 +460,7 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                             </div>
                           ))}
                           {items.length === 0 && (
-                            <p className="text-xs text-slate-400 italic">
+                            <p className="text-xs text-slate-500 italic">
                               No items. Click + to add.
                             </p>
                           )}

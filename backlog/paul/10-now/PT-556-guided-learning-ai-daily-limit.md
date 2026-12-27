@@ -1,0 +1,1 @@
+- [ ] **PT-556 You: set the Guided Learning AI daily limit to 10** (#8173). In Admin Settings, set the Guided Learning AI daily limit to 10. Since #8173, a reply that can't be used no longer counts toward the limit.

@@ -1,7 +1,5 @@
-import * as CryptoJS from 'crypto-js';
+import { hmacSha256Hex } from '../cryptoHelpers';
 
 export function ltiStudentUid(sub: string, hmacSecret: string): string {
-  return CryptoJS.HmacSHA256(`schoology-sub:${sub}`, hmacSecret).toString(
-    CryptoJS.enc.Hex
-  );
+  return hmacSha256Hex(`schoology-sub:${sub}`, hmacSecret);
 }

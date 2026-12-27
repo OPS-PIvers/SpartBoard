@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
-import { bundleSubShareContent } from '@/utils/bundleSubShareContent';
+import {
+  bundleSubShareContent,
+  subShareNeedsDrive,
+} from '@/utils/bundleSubShareContent';
+import { hashQuestionForTranslation } from '@/utils/quizTranslationHash';
 import type {
   Dashboard,
   DrawableObject,
+  QuizQuestion,
+  QuizTranslation,
   WidgetData,
   WidgetType,
 } from '@/types';
@@ -1015,28 +1021,33 @@ describe('bundleSubShareContent', () => {
         config: { selectedQuizId: quizId },
       }) as unknown as WidgetData;
 
-    it('bundles the open quiz as a key, field by field', async () => {
-      mockGetDoc.mockResolvedValue({
+    const metaDoc = (fields: Record<string, unknown> = {}) => ({
+      id: 'q-1',
+      exists: () => true,
+      data: () => ({ driveFileId: 'file-1', order: 3, ...fields }),
+    });
+
+    const quizBoards = [board('b1', 'Period 2', [quizWidget('w1', 'q-1')])];
+
+    it('bundles the open quiz from its Drive file, field by field', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc());
+      const loadQuiz = vi.fn().mockResolvedValue({
         id: 'q-1',
-        exists: () => true,
-        data: () => ({
-          id: 'q-1',
-          title: 'Cells',
-          questions: [{ id: 'q1', text: 'Nucleus?', correctAnswer: 'yes' }],
-          createdAt: 1,
-          updatedAt: 2,
-          language: 'es-MX',
-          bankSlots: [{ bankId: 'bank-1', count: 3 }],
-          syncLinkage: { groupId: 'g-1', lastSyncedVersion: 4 },
-          plcSheetUrl: 'https://docs.google.com/spreadsheets/d/x',
-        }),
+        title: 'Cells',
+        questions: [{ id: 'q1', text: 'Nucleus?', correctAnswer: 'yes' }],
+        createdAt: 1,
+        updatedAt: 2,
+        language: 'es-MX',
+        syncLinkage: { groupId: 'g-1', lastSyncedVersion: 4 },
       });
 
       const bundle = await bundleSubShareContent({
         hostUid: 'teacher-1',
-        boards: [board('b1', 'Period 2', [quizWidget('w1', 'q-1')])],
+        boards: quizBoards,
+        services: { loadQuiz },
       });
 
+      expect(loadQuiz).toHaveBeenCalledWith('file-1');
       expect(bundle.items).toEqual([]);
       expect(bundle.keys).toHaveLength(1);
       expect(bundle.keys[0].id).toBe('quiz_q-1');
@@ -1050,6 +1061,280 @@ describe('bundleSubShareContent', () => {
           language: 'es-MX',
         },
       });
+    });
+
+    it('bundles only reviewed, current translations into the key', async () => {
+      const questions = [
+        {
+          id: 'q1',
+          type: 'MC',
+          text: 'Nucleus?',
+          correctAnswer: 'yes',
+          incorrectAnswers: ['no'],
+          timeLimit: 30,
+        },
+        {
+          id: 'q2',
+          type: 'MC',
+          text: 'Wall?',
+          correctAnswer: 'yes',
+          incorrectAnswers: ['no'],
+          timeLimit: 30,
+        },
+        {
+          id: 'q3',
+          type: 'MC',
+          text: 'Edited since?',
+          correctAnswer: 'yes',
+          incorrectAnswers: ['no'],
+          timeLimit: 30,
+        },
+      ] as unknown as QuizQuestion[];
+      const fresh = {
+        q1: await hashQuestionForTranslation(questions[0]),
+        q2: await hashQuestionForTranslation(questions[1]),
+        q3: 'stale-hash',
+      };
+      mockGetDoc.mockResolvedValue(
+        metaDoc({
+          translations: {
+            es: { driveFileId: 'tr-es' },
+            vi: { driveFileId: 'tr-vi' },
+          },
+        })
+      );
+      const loadTranslation = vi.fn(
+        (fileId: string): Promise<QuizTranslation> =>
+          fileId === 'tr-es'
+            ? Promise.resolve({
+                locale: 'es',
+                title: 'Células',
+                sourceHashes: fresh,
+                reviewedQuestionIds: ['q1', 'q3'],
+                questions: {
+                  q1: {
+                    text: '¿Núcleo?',
+                    choices: ['sí', 'no'],
+                    rubricSnapshot: { id: 'r' },
+                  },
+                  q2: { text: '¿Pared?' },
+                  q3: { text: '¿Editado?' },
+                },
+              } as unknown as QuizTranslation)
+            : Promise.reject(new Error('sidecar missing'))
+      );
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+        services: {
+          loadQuiz: vi
+            .fn()
+            .mockResolvedValue({ id: 'q-1', title: 'Cells', questions }),
+          loadTranslation,
+        },
+      });
+
+      expect(
+        (bundle.keys[0].doc.payload as { quiz: Record<string, unknown> }).quiz
+          .translations
+      ).toEqual({
+        es: {
+          title: 'Células',
+          questions: { q1: { text: '¿Núcleo?', choices: ['sí', 'no'] } },
+        },
+      });
+    });
+
+    it('bundles the quiz’s sections as placed sections', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc());
+      const loadQuiz = vi.fn().mockResolvedValue({
+        id: 'q-1',
+        title: 'Cells',
+        questions: [
+          { id: 'q1', text: 'A?' },
+          { id: 'q2', text: 'B?' },
+        ],
+        order: [
+          { kind: 'section', id: 's1' },
+          { kind: 'question', id: 'q1' },
+          { kind: 'question', id: 'q2' },
+        ],
+        sections: [{ id: 's1', title: 'Part A', chooseCount: 1 }],
+        createdAt: 1,
+        updatedAt: 2,
+      });
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+        services: { loadQuiz },
+      });
+
+      expect(bundle.keys[0].doc.payload).toMatchObject({
+        quiz: {
+          sessionSections: [
+            {
+              id: 's1',
+              title: 'Part A',
+              chooseCount: 1,
+              questionIds: ['q1', 'q2'],
+            },
+          ],
+        },
+      });
+    });
+
+    describe('with a question bank pull', () => {
+      const bankQuiz = {
+        id: 'q-1',
+        title: 'Cells',
+        questions: [{ id: 'q1', text: 'Fixed?' }],
+        bankSlots: [
+          {
+            id: 'slot-1',
+            bankId: 'bank-1',
+            bankTitle: 'Organelles',
+            mode: 'random',
+            count: 1,
+            points: 2,
+          },
+        ],
+        order: [
+          { kind: 'section', id: 's1' },
+          { kind: 'question', id: 'q1' },
+          { kind: 'slot', id: 'slot-1' },
+        ],
+        sections: [{ id: 's1', title: 'Part A' }],
+        createdAt: 1,
+        updatedAt: 2,
+      };
+      const bank = {
+        id: 'bank-1',
+        title: 'Organelles',
+        questions: [
+          { id: 'b1', text: 'Ribosome?', stimulusIds: ['pic'] },
+          { id: 'b2', text: 'Vacuole?' },
+        ],
+        stimuli: [{ id: 'pic', type: 'text', title: 'Cell', text: 'A cell' }],
+      };
+      const bundleWith = (banks: Map<string, unknown>, quiz = bankQuiz) => {
+        mockGetDoc.mockResolvedValue(metaDoc());
+        const saveDriveSnapshot = vi.fn().mockResolvedValue('resolved-file-1');
+        return {
+          saveDriveSnapshot,
+          bundle: bundleSubShareContent({
+            hostUid: 'teacher-1',
+            boards: quizBoards,
+            services: {
+              loadQuiz: vi.fn().mockResolvedValue(quiz),
+              loadBankContentsForQuiz: vi.fn().mockResolvedValue(banks),
+              saveDriveSnapshot,
+            },
+          }),
+        };
+      };
+
+      it('bundles the fixed questions, the bank pool and how many to draw', async () => {
+        const { bundle, saveDriveSnapshot } = bundleWith(
+          new Map([['bank-1', bank]])
+        );
+        const { keys, failures } = await bundle;
+
+        expect(failures).toEqual([]);
+        expect(keys[0].doc.payload).toMatchObject({
+          quiz: {
+            questions: [
+              { id: 'q1' },
+              { id: 'b1', points: 2 },
+              { id: 'b2', points: 2 },
+            ],
+            stimuli: [{ id: 'pic' }],
+            sessionSections: [{ id: 's1', questionIds: ['q1', 'b1', 'b2'] }],
+            sessionBankSlots: [
+              {
+                id: 'slot-1',
+                count: 1,
+                points: 2,
+                poolQuestionIds: ['b1', 'b2'],
+                position: 1,
+              },
+            ],
+            resolvedDriveFileId: 'resolved-file-1',
+          },
+        });
+        expect(saveDriveSnapshot).toHaveBeenCalledTimes(1);
+      });
+
+      it('bundles a quiz made only of bank pulls', async () => {
+        const { bundle } = bundleWith(new Map([['bank-1', bank]]), {
+          ...bankQuiz,
+          questions: [],
+        });
+
+        expect((await bundle).keys[0].doc.payload).toMatchObject({
+          quiz: { questions: [{ id: 'b1' }, { id: 'b2' }] },
+        });
+      });
+
+      it('reports the quiz when a bank cannot be read', async () => {
+        const { bundle, saveDriveSnapshot } = bundleWith(new Map());
+        const { keys, failures } = await bundle;
+
+        expect(keys).toEqual([]);
+        expect(failures).toEqual([
+          { kind: 'quiz', itemId: 'q-1', label: 'Quiz on Period 2' },
+        ]);
+        expect(saveDriveSnapshot).not.toHaveBeenCalled();
+      });
+
+      it('reports a quiz whose bank pool is too large for one document', async () => {
+        const { bundle } = bundleWith(
+          new Map([
+            [
+              'bank-1',
+              {
+                ...bank,
+                questions: [{ id: 'b1', text: 'x'.repeat(1_000_000) }],
+              },
+            ],
+          ])
+        );
+        const { keys, failures } = await bundle;
+
+        expect(keys).toEqual([]);
+        expect(failures).toHaveLength(1);
+      });
+    });
+
+    it('reports a quiz with no Drive file', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc({ driveFileId: '' }));
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+        services: { loadQuiz: vi.fn() },
+      });
+
+      expect(bundle.keys).toEqual([]);
+      expect(bundle.failures).toHaveLength(1);
+    });
+
+    it('reports a quiz when there is no Drive reader', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc());
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+      });
+
+      expect(bundle.keys).toEqual([]);
+      expect(bundle.failures).toHaveLength(1);
+    });
+
+    it('needs Drive when a quiz is open', () => {
+      expect(subShareNeedsDrive(quizBoards)).toBe(true);
     });
 
     it('reads nothing for a widget with no quiz open', async () => {
@@ -1066,12 +1351,13 @@ describe('bundleSubShareContent', () => {
       mockGetDoc.mockResolvedValue({
         id: 'q-1',
         exists: () => true,
-        data: () => ({ title: 'Cells', questions: [] }),
+        data: () => ({ driveFileId: 'file-1' }),
       });
 
       await bundleSubShareContent({
         hostUid: 'teacher-1',
         boards: [board('b1', 'Period 2', [quizWidget('w1', 'q-1')])],
+        services: { loadQuiz: vi.fn().mockResolvedValue({ questions: [] }) },
       });
 
       expect((doc as Mock).mock.results.at(-1)?.value).toEqual({

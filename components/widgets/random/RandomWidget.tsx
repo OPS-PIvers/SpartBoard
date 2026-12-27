@@ -7,6 +7,7 @@ import React, {
   useLayoutEffect,
 } from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
+import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
 import { useDashboardCanvasStateGetter } from '@/context/dashboardCanvasStore';
@@ -55,7 +56,6 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { getAudioCtx, playTick, playWinner } from './audioUtils';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { logError } from '@/utils/logError';
-import { combineRosterNames } from '@/utils/rosterNameLists';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import {
   makeGroupsWithLockedCohorts,
@@ -84,6 +84,10 @@ import { RandomSlots } from './RandomSlots';
 import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
 
 const PLACEHOLDER_LENGTH = RANDOM_FLASH_PLACEHOLDER.length;
+import {
+  useFaceEditEnabled,
+  useWidgetFaceEdit,
+} from '@/components/widgets/faceEdit/useWidgetFaceEdit';
 import { RandomGroups } from './RandomGroups';
 import { buildNameFormatter, type NameParts } from './displayNames';
 import {
@@ -105,7 +109,11 @@ import {
 import { teamsFromGroups } from '@/components/widgets/Scoreboard/groupTeams';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
 import { useNamesFromStations } from './useNamesFromStations';
-import { inferRandomRosterId } from './widgetRoster';
+import {
+  inferRandomRosterId,
+  presentRosterStudents,
+  randomStudentNames,
+} from './widgetRoster';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -172,6 +180,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     setViewerRoster,
   } = useDashboard();
   const getCanvasState = useDashboardCanvasStateGetter();
+  const faceEditOn = useFaceEditEnabled();
+  const { editing: faceEditing } = useWidgetFaceEdit(widget);
+  const groupControls = !faceEditOn
+    ? 'always'
+    : faceEditing
+      ? 'selected'
+      : 'hidden';
   const rosterGroupsEnabled = useRosterGroupsGate();
   const config = widget.config as RandomConfig;
   const {
@@ -373,18 +388,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const presentClassStudents = useMemo<Student[]>(() => {
     if (rosterMode !== 'class' || !activeRoster) return [];
-    const today = getLocalIsoDate();
-    const absentIds =
-      activeRoster.absent?.date === today
-        ? new Set(activeRoster.absent.studentIds)
-        : new Set<string>();
-    const pool =
-      rosterGroupsEnabled && rosterPoolGroupId
-        ? activeRoster.groups?.find((g) => g.id === rosterPoolGroupId)
-        : undefined;
-    const inPool = pool ? new Set(pool.studentIds) : null;
-    return activeRoster.students.filter(
-      (s) => !absentIds.has(s.id) && (!inPool || inPool.has(s.id))
+    return presentRosterStudents(
+      activeRoster,
+      rosterGroupsEnabled ? rosterPoolGroupId : null
     );
   }, [activeRoster, rosterMode, rosterPoolGroupId, rosterGroupsEnabled]);
 
@@ -408,15 +414,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     presentClassStudents,
   ]);
 
-  const students = useMemo(() => {
-    if (rosterMode === 'class' && activeRoster) {
-      return presentClassStudents.map((s) =>
-        `${s.firstName} ${s.lastName}`.trim()
-      );
-    }
-
-    return combineRosterNames(firstNames, lastNames);
-  }, [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]);
+  const students = useMemo(
+    () =>
+      randomStudentNames(
+        { firstNames, lastNames },
+        rosterMode === 'class' && activeRoster ? presentClassStudents : null
+      ),
+    [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]
+  );
 
   const nameFormat = config.nameFormat ?? 'first-last';
   const formatName = useMemo(() => {
@@ -1238,7 +1243,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       };
       pendingFinishRef.current = finish;
 
-      if (visualStyle === 'flash') {
+      if (visualStyle !== 'wheel' && prefersReducedMotion()) {
+        setDisplayResult(winnerName);
+        if (soundEnabledRef.current) playWinner();
+        endSpin();
+        finish();
+      } else if (visualStyle === 'flash') {
         let count = 0;
         const stop = repeat(() => {
           const liveStudents = studentsRef.current;
@@ -1269,7 +1279,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
         setRotation(targetRotation);
 
-        const duration = 4000;
+        const duration = prefersReducedMotion() ? 0 : 4000;
         const startTime = Date.now();
 
         const tickSequence = (count: number) => {
@@ -2029,6 +2039,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupControls={groupControls}
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
@@ -2064,6 +2075,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupControls={groupControls}
                       groupLooks
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}

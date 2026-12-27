@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
   parseDelimitedRows,
@@ -124,13 +125,6 @@ describe('flashcard import', () => {
     ).toEqual([['Cat', 'Feline']]);
     expect(result.note).toMatch(/header/i);
     expect(result.warnings).toEqual([]);
-  });
-
-  it('also notes (not warns) for a genuine header row, the common case', () => {
-    const result = parseFlashcardText('Term\tDefinition\nCat\tFeline');
-
-    expect(result.warnings).toEqual([]);
-    expect(result.note).toMatch(/header/i);
   });
 });
 

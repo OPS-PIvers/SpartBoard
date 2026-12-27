@@ -185,7 +185,7 @@ const QuestionsDialog: React.FC<{
               )}
               className="mt-0.5"
             />
-            <span className="w-7 shrink-0 pt-px text-right text-xs tabular-nums text-slate-400">
+            <span className="w-7 shrink-0 pt-px text-right text-xs tabular-nums text-slate-500">
               {number}
             </span>
             <span className="min-w-0 flex-1">{question.label}</span>

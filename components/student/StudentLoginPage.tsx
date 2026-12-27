@@ -17,46 +17,6 @@ interface GsiCredentialResponse {
   clientId?: string;
 }
 
-interface GsiButtonConfig {
-  type?: 'standard' | 'icon';
-  theme?: 'outline' | 'filled_blue' | 'filled_black';
-  size?: 'small' | 'medium' | 'large';
-  text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
-  shape?: 'rectangular' | 'pill' | 'circle' | 'square';
-  logo_alignment?: 'left' | 'center';
-  width?: number | string;
-  locale?: string;
-}
-
-interface GsiInitializeOptions {
-  client_id: string;
-  callback: (response: GsiCredentialResponse) => void;
-  auto_select?: boolean;
-  cancel_on_tap_outside?: boolean;
-  use_fedcm_for_prompt?: boolean;
-  itp_support?: boolean;
-  ux_mode?: 'popup' | 'redirect';
-  context?: 'signin' | 'signup' | 'use';
-}
-
-interface GsiIdApi {
-  initialize(options: GsiInitializeOptions): void;
-  prompt(listener?: (notification: unknown) => void): void;
-  renderButton(parent: HTMLElement, config: GsiButtonConfig): void;
-  cancel(): void;
-  disableAutoSelect(): void;
-}
-
-declare global {
-  interface Window {
-    google?: {
-      accounts?: {
-        id?: GsiIdApi;
-      };
-    };
-  }
-}
-
 const base64UrlDecode = (input: string): string => {
   const base64 = input.replace(/-/g, '+').replace(/_/g, '/');
   const pad = base64.length % 4 === 0 ? 0 : 4 - (base64.length % 4);
@@ -499,5 +459,4 @@ const ErrorView: React.FC<ErrorViewProps> = ({ error, onRetry }) => {
   );
 };
 
-export default StudentLoginPage;
 export { StudentLoginPage };

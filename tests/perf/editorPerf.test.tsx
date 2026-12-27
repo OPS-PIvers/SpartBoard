@@ -6,10 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QuizEditorModal } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
-import { GuidedLearningEditorModal } from '@/components/widgets/GuidedLearning/components/GuidedLearningEditorModal';
 import type {
-  GuidedLearningSet,
-  GuidedLearningStep,
   QuizData,
   QuizQuestion,
   VideoActivityData,
@@ -33,7 +30,6 @@ vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({
     uploading: false,
     uploadHotspotImage: vi.fn(),
-    uploadGuidedLearningMedia: vi.fn(),
   }),
 }));
 
@@ -46,13 +42,6 @@ vi.mock('@/utils/ai', () => ({
 vi.mock('@/components/common/DriveFileAttachment', () => ({
   DriveFileAttachment: () => null,
 }));
-
-vi.mock(
-  '@/components/widgets/GuidedLearning/components/GuidedLearningAIGenerator',
-  () => ({
-    GuidedLearningAIGenerator: () => null,
-  })
-);
 
 vi.mock('@/utils/youtube', async () => {
   const actual =
@@ -275,34 +264,6 @@ function buildVideoActivity(): VideoActivityData {
   };
 }
 
-function buildGuidedLearningSet(): GuidedLearningSet {
-  const imageUrls = Array.from(
-    { length: 15 },
-    (_, i) => `https://example.com/slide-${i + 1}.png`
-  );
-  const steps: GuidedLearningStep[] = [];
-  for (let n = 1; n <= 30; n++) {
-    steps.push({
-      id: `gl-step${n}`,
-      xPct: 20 + (n % 5) * 10,
-      yPct: 20 + (n % 4) * 10,
-      imageIndex: (n - 1) % 15,
-      interactionType: 'text-popover',
-      showOverlay: 'none',
-      text: `Step ${n} text`,
-    });
-  }
-  return {
-    id: 'perf-gl',
-    title: 'Perf Baseline Guided Learning',
-    imageUrls,
-    steps,
-    mode: 'structured',
-    createdAt: 1000,
-    updatedAt: 2000,
-  };
-}
-
 const noop = () => undefined;
 const saveNoop = () => Promise.resolve();
 
@@ -389,59 +350,6 @@ describe('editor performance baseline', () => {
 
     expect(metrics.filter((m) => m.scenario.startsWith('va.'))).toHaveLength(4);
     for (const m of metrics.filter((m) => m.scenario.startsWith('va.'))) {
-      expect(m.commits).toBeGreaterThan(0);
-      expect(m.actualDurationMs).toBeGreaterThanOrEqual(0);
-    }
-  }, 30000);
-
-  it('GuidedLearningEditor: mount, type ×25, switch slides ×10, add step', async () => {
-    const rec = createRecorder();
-    const set = buildGuidedLearningSet();
-
-    rec.start();
-    render(
-      <Profiler id="gl-editor" onRender={rec.onRender}>
-        <GuidedLearningEditorModal
-          isOpen
-          set={set}
-          meta={null}
-          onClose={noop}
-          onSave={saveNoop}
-        />
-      </Profiler>
-    );
-    await settle();
-    rec.record('gl.mount');
-
-    const canvasImg = screen.getByAltText('Current step image');
-    fireEvent.load(canvasImg);
-    fireEvent.click(screen.getByRole('button', { name: /^Step 1 on image/ }));
-    await settle();
-
-    const textField = screen.getByPlaceholderText('Enter the text to display…');
-    rec.start();
-    typeIntoField(textField, 'Step 1 text ');
-    await settle();
-    rec.record('gl.type25');
-
-    rec.start();
-    for (let n = 2; n <= 11; n++) {
-      fireEvent.click(screen.getByRole('button', { name: `Slide ${n}` }));
-    }
-    await settle();
-    rec.record('gl.switchSlide10');
-
-    rec.start();
-    fireEvent.click(screen.getByRole('button', { name: 'Add hotspot' }));
-    fireEvent.click(canvasImg.parentElement as HTMLElement, {
-      clientX: 200,
-      clientY: 100,
-    });
-    await settle();
-    rec.record('gl.addStep');
-
-    expect(metrics.filter((m) => m.scenario.startsWith('gl.'))).toHaveLength(4);
-    for (const m of metrics.filter((m) => m.scenario.startsWith('gl.'))) {
       expect(m.commits).toBeGreaterThan(0);
       expect(m.actualDurationMs).toBeGreaterThanOrEqual(0);
     }

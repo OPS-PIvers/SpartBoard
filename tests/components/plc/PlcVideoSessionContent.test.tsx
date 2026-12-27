@@ -96,6 +96,7 @@ const ASSIGNMENT_ID = 'assign-1';
 
 const assignment = {
   id: ASSIGNMENT_ID,
+  activityTitle: 'Phase Changes',
   plc: { id: 'plc-1' },
 } as unknown as VideoActivityAssignment;
 

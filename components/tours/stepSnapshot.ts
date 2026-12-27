@@ -9,10 +9,7 @@ import {
   rectToImagePct,
   type RecordedPlacement,
 } from '@/components/widgets/GuidedLearning/components/recorder/resolveAnchor';
-import {
-  redactImage,
-  type RedactRect,
-} from '@/components/widgets/GuidedLearning/utils/redactImage';
+import { redactImage } from '@/components/widgets/GuidedLearning/utils/redactImage';
 import { snapshotFontEmbedCss } from './snapshotFonts';
 
 interface Size {
@@ -25,7 +22,6 @@ export const SNAPSHOT_MIN: Size = { w: 640, h: 360 };
 
 export interface StepSnapshot {
   frame: Blob;
-  boxes: RedactRect[];
   placement: RecordedPlacement;
 }
 
@@ -154,7 +150,6 @@ export async function captureStepSnapshot(
   const frame = await redactImage(await toBlob(out), boxes, { mode: 'blur' });
   return {
     frame,
-    boxes,
     placement: rectToImagePct(shift(rect, crop), size, size),
   };
 }

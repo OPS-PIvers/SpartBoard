@@ -32,7 +32,7 @@ export const isAllowedProjectUploadType = (contentType: string): boolean => {
 
 export function validateProjectUpload(file: File): string | null {
   if (!isAllowedProjectUploadType(file.type)) {
-    return 'Choose an image, audio, video, PDF, text or Office file.';
+    return 'Select an image, audio, video, PDF, text or Office file.';
   }
   if (file.size >= PROJECT_UPLOAD_MAX_BYTES) {
     return `Files must be smaller than ${Math.round(

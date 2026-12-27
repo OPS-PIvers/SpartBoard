@@ -231,7 +231,7 @@ describe('useDrawingObjectsDoc', () => {
     ]);
   });
 
-  it('updateObject calls setDoc with merge:true', async () => {
+  it('updateObject replaces the object so a removed field goes away', async () => {
     const { result } = renderHook(() =>
       useDrawingObjectsDoc({
         dashboardId: 'd1',
@@ -248,7 +248,8 @@ describe('useDrawingObjectsDoc', () => {
       await result.current.updateObject(pathObj({ id: 'x', color: '#fff' }));
     });
     const lastCall = setDocMock.mock.calls.at(-1);
-    expect(lastCall?.[2]).toEqual({ merge: true });
+    expect(lastCall?.[1]).toEqual(pathObj({ id: 'x', color: '#fff' }));
+    expect(lastCall?.[2]).toBeUndefined();
   });
 
   it('removeObject calls deleteDoc on the right path', async () => {
@@ -404,6 +405,32 @@ describe('useDrawingObjectsDoc', () => {
     const second = renderHook(() => useDrawingObjectsDoc(opts));
     expect(second.result.current.loading).toBe(false);
     expect(second.result.current.objects).toEqual([]);
+  });
+
+  it('keeps the owner canvas showing after a listener error', () => {
+    let errorCb: ((err: unknown) => void) | undefined;
+    let nextCb: OnSnapshotCallback | undefined;
+    onSnapshotMock = vi.fn(
+      (_ref: unknown, next: OnSnapshotCallback, err: (e: unknown) => void) => {
+        nextCb = next;
+        errorCb = err;
+        return () => undefined;
+      }
+    );
+    const { result } = renderHook(() =>
+      useDrawingObjectsDoc({
+        dashboardId: 'own-board',
+        widgetId: 'w-own-error',
+        pageId: 'pA',
+      })
+    );
+    act(() => {
+      nextCb?.({ docs: [{ data: () => pathObj({ id: 'kept' }) }] });
+    });
+    expect(result.current.objects.map((o) => o.id)).toEqual(['kept']);
+    act(() => errorCb?.(new Error('unavailable')));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.objects.map((o) => o.id)).toEqual(['kept']);
   });
 
   describe('synced board viewer', () => {

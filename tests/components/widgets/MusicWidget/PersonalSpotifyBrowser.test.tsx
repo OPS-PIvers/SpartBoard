@@ -99,26 +99,6 @@ describe('PersonalSpotifyBrowser', () => {
     expect(screen.getByText(/variant=default/i)).toBeInTheDocument();
   });
 
-  it('routes the small layout through the adaptive layout (no overlay)', () => {
-    render(
-      <PersonalSpotifyBrowser
-        widget={makeWidget({ layout: 'small' }) as never}
-      />
-    );
-    expect(screen.getByText(/mock-adaptive-layout/i)).toBeInTheDocument();
-    expect(screen.getByText(/variant=small/i)).toBeInTheDocument();
-  });
-
-  it('routes the minimal layout through the adaptive layout (no overlay)', () => {
-    render(
-      <PersonalSpotifyBrowser
-        widget={makeWidget({ layout: 'minimal' }) as never}
-      />
-    );
-    expect(screen.getByText(/mock-adaptive-layout/i)).toBeInTheDocument();
-    expect(screen.getByText(/variant=minimal/i)).toBeInTheDocument();
-  });
-
   it('tapping a track persists the URI (view state owned by the layout)', () => {
     render(
       <PersonalSpotifyBrowser

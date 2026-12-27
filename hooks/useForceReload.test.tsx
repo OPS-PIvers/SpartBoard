@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useForceReload } from './useForceReload';
+import { useForceReload, readReloadMoment } from './useForceReload';
 import {
   __resetReloadBlockersForTests,
   registerReloadBlocker,
@@ -77,6 +77,8 @@ describe('useForceReload', () => {
   });
 
   it('never reloads while a dialog is open', () => {
+    document.body.innerHTML = '<div aria-modal="true" data-main-menu></div>';
+    expect(readReloadMoment(1000, 0, 0).dialogOpen).toBe(false);
     document.body.innerHTML = '<div aria-modal="true"></div>';
     run();
     hideTab();

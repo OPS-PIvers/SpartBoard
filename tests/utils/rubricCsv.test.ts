@@ -101,16 +101,6 @@ describe('parseRubricCsv', () => {
     ]);
   });
 
-  it('parses a 5-level rubric correctly', () => {
-    const csv = [
-      'Criterion,Level 1 Label,Level 1 Points,Level 2 Label,Level 2 Points,Level 3 Label,Level 3 Points,Level 4 Label,Level 4 Points,Level 5 Label,Level 5 Points',
-      'Thesis,A,1,B,2,C,3,D,4,E,5',
-    ].join('\n');
-    const result = parseRubricCsv(csv);
-    expect(result.errors).toEqual([]);
-    expect(assertRubric(result.rubric).criteria[0].levels).toHaveLength(5);
-  });
-
   it('parses a 6-level rubric correctly', () => {
     const csv = [
       'Criterion,Level 1 Label,Level 1 Points,Level 2 Label,Level 2 Points,Level 3 Label,Level 3 Points,Level 4 Label,Level 4 Points,Level 5 Label,Level 5 Points,Level 6 Label,Level 6 Points',

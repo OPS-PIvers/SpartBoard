@@ -63,7 +63,3 @@ export async function saveTeamLayout(
     features,
   });
 }
-
-export async function resetTeamLayout(plcId: string): Promise<void> {
-  await callPlcSettings({ action: 'setLayout', plcId, layout: null });
-}

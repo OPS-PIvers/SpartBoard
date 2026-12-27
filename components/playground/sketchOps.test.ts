@@ -22,7 +22,6 @@ import {
   setPointer,
   addPiece,
   alignPieces,
-  borderPx,
   copyPieces,
   pastePieces,
   keyboardPasteInto,
@@ -39,6 +38,7 @@ import {
   updatePiece,
   resizeFrame,
 } from './sketchOps';
+import { borderPx } from '@/utils/sketchChanges';
 import { measureMarks } from './measure';
 import { shellZones } from './shells';
 

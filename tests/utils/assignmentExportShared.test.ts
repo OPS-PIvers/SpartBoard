@@ -63,6 +63,35 @@ describe('buildResultsSheetData', () => {
     };
   }
 
+  it('marks never-asked live questions "Not asked" and drops them from max points', () => {
+    const { headers, dataRows } = buildResultsSheetData(
+      [r()],
+      [
+        q({ id: 'q1', points: 2 }),
+        q({ id: 'q2', points: 3 }),
+        q({ id: 'q3', points: 1 }),
+      ],
+      ALWAYS_FULL,
+      { notAskedQuestionIds: ['q2'] }
+    );
+    expect(headers).toHaveLength(14);
+    expect(dataRows[0][8]).toBe('3');
+    expect(dataRows[0][6]).toBe('67%');
+    expect(dataRows[0].slice(11)).toEqual(['2', 'Not asked', '']);
+  });
+
+  it('leaves the sheet unchanged when no question is marked not asked', () => {
+    const questions = [q(), q({ id: 'q2' })];
+    const plain = buildResultsSheetData([r()], questions, ALWAYS_FULL);
+    const empty = buildResultsSheetData([r()], questions, ALWAYS_FULL, {
+      notAskedQuestionIds: [],
+    });
+    expect(empty.headers).toEqual(plain.headers);
+    expect(empty.dataRows.map((row) => row.slice(1))).toEqual(
+      plain.dataRows.map((row) => row.slice(1))
+    );
+  });
+
   it('emits the canonical column header layout', () => {
     const { headers } = buildResultsSheetData(
       [r()],

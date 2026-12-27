@@ -24,8 +24,6 @@ export const resumeAudio = async () => {
   }
 };
 
-export type TimerSound = 'Chime' | 'Gong' | 'Blip' | 'Alert';
-
 export const playTimerAlert = (sound: string) => {
   try {
     const ctx = getAudioCtx();

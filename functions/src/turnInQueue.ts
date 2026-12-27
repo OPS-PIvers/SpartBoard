@@ -485,10 +485,11 @@ function passExpiry(
   uid: string,
   now: number
 ): number | null {
-  if (r.unlocked === true || !uid) return null;
-  if (reopenedOf(session).includes(uid)) return null;
+  if (!uid) return null;
   const pass = (session.studentAccess as Doc | undefined)?.[uid];
-  return typeof pass === 'number' && pass > now ? pass : null;
+  const running = typeof pass === 'number' && pass > now ? pass : null;
+  if (reopenedOf(session).includes(uid)) return running;
+  return r.unlocked === true ? null : running;
 }
 
 async function openResponses(

@@ -23,13 +23,23 @@ vi.mock('lucide-react', () => {
   });
 });
 
-vi.mock('@/utils/lucideIconMap', async () => {
+vi.mock('@/utils/lucideStaticIcons', async () => {
   const lucide = await import('lucide-react');
   return {
-    useLucideIconMap: () => ({
-      Zap: lucide.Zap,
-      Lightbulb: lucide.Lightbulb,
-    }),
+    STATIC_LUCIDE_ICONS: { Zap: lucide.Zap, Lightbulb: lucide.Lightbulb },
+  };
+});
+
+vi.mock('@/utils/lucideIconMap', async () => {
+  const { STATIC_LUCIDE_ICONS } = await import('@/utils/lucideStaticIcons');
+  return {
+    NamedLucideIcon: ({
+      name,
+      fallback,
+    }: {
+      name: string;
+      fallback: React.ElementType;
+    }) => React.createElement(STATIC_LUCIDE_ICONS[name] ?? fallback),
   };
 });
 

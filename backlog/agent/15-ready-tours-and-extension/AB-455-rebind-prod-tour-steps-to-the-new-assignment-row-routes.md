@@ -1,0 +1,1 @@
+- **AB-455 Rebind prod tour steps to the new assignment-row routes** (S, no code). Paul picked (2026-12-22): do it. Prod live tours that open Share, PLC results, Publish or paper rows through the old row menu should bind to the new routes. With the prod SpartBoard connector, list the affected steps, dry-run the rebinding and show Paul on a decision card before saving.

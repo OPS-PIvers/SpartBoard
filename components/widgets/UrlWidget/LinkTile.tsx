@@ -12,6 +12,7 @@ export type UrlLink = UrlWidgetConfig['urls'][number];
 interface LinkProps {
   link: UrlLink;
   widgetType: WidgetType;
+  pencil?: React.ReactNode;
 }
 
 const getDisplayLabel = (title?: string, url?: string) => {
@@ -53,10 +54,16 @@ const LinkIcon: React.FC<{ id?: string; style: React.CSSProperties }> = ({
     style,
   });
 
+const touchTarget = (size: string) =>
+  ({
+    '--touch-target-width': size,
+    '--touch-target-height': size,
+  }) as React.CSSProperties;
+
 const PRESS_CLASS =
   'cursor-pointer outline-hidden transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset [-webkit-tap-highlight-color:transparent]';
 
-export const LinkTile: React.FC<LinkProps> = ({ link, widgetType }) => {
+export const LinkTile: React.FC<LinkProps> = ({ link, widgetType, pencil }) => {
   const label = getDisplayLabel(link.title, link.url);
   const isCircle = link.shape === 'circle';
   const image = linkImage(link);
@@ -130,14 +137,22 @@ export const LinkTile: React.FC<LinkProps> = ({ link, widgetType }) => {
           )}
         </button>
       </div>
+      {pencil && (
+        <div
+          className="absolute right-0.5 top-0.5 z-20"
+          style={touchTarget('clamp(28px, 40cqmin, 44px)')}
+        >
+          {pencil}
+        </div>
+      )}
     </div>
   );
 };
 
-export const LinkRow: React.FC<LinkProps> = ({ link, widgetType }) => {
+export const LinkRow: React.FC<LinkProps> = ({ link, widgetType, pencil }) => {
   const label = getDisplayLabel(link.title, link.url);
   const image = linkImage(link);
-  return (
+  const row = (
     <button
       type="button"
       {...tourFieldAttr('url.open-link', widgetType, link.id)}
@@ -168,5 +183,17 @@ export const LinkRow: React.FC<LinkProps> = ({ link, widgetType }) => {
         {label}
       </span>
     </button>
+  );
+  if (!pencil) return row;
+  return (
+    <div className="relative grid min-w-0">
+      {row}
+      <div
+        className="absolute inset-y-0 right-0.5 z-20 flex items-center"
+        style={touchTarget('28px')}
+      >
+        {pencil}
+      </div>
+    </div>
   );
 };

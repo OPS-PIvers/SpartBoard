@@ -140,7 +140,7 @@ export const PlcFlashcardResultRow: React.FC<{
           ) : (
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-xxs uppercase tracking-wider text-slate-400">
+                <tr className="text-left text-xxs uppercase tracking-wider text-slate-500">
                   <th className="py-1 font-bold">
                     {t('plcDashboard.flashcards.term', {
                       defaultValue: 'Term',
@@ -401,7 +401,7 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
         {label}
       </SectionLabel>
       <div className="flex items-center gap-3">
-        <span className="text-xxs text-slate-400">{count}</span>
+        <span className="text-xxs text-slate-500">{count}</span>
         {cta}
       </div>
     </div>

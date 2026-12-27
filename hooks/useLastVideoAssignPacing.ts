@@ -1,14 +1,11 @@
 import type { VideoActivitySessionMode } from '@/types';
 import {
-  resetLastAssignSettingsCache,
   useLastAssignSettings,
   type LastAssignSettings,
   type LastAssignSettingsSpec,
 } from '@/hooks/useLastAssignSettings';
 
 export const LAST_VIDEO_ASSIGN_PACING_FIELD = 'lastVideoAssignPacing';
-
-export const DEFAULT_VIDEO_ASSIGN_PACING: VideoActivitySessionMode = 'student';
 
 export function parseLastVideoAssignPacing(
   raw: unknown
@@ -21,10 +18,6 @@ const VIDEO_PACING_SPEC: LastAssignSettingsSpec<VideoActivitySessionMode> = {
   parse: parseLastVideoAssignPacing,
   logTag: 'useLastVideoAssignPacing',
 };
-
-export function resetLastVideoAssignPacingCache(): void {
-  resetLastAssignSettingsCache(LAST_VIDEO_ASSIGN_PACING_FIELD);
-}
 
 export function useLastVideoAssignPacing(
   uid: string | null | undefined,

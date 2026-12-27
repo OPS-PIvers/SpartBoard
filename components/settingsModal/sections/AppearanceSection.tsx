@@ -50,7 +50,7 @@ const ColorRow: React.FC<ColorRowProps> = ({
         </SectionLabel>
         <button
           onClick={onReset}
-          className="text-xxs font-bold uppercase text-slate-400 hover:text-brand-blue-primary flex items-center gap-1"
+          className="text-xxs font-bold uppercase text-slate-500 hover:text-brand-blue-primary flex items-center gap-1"
           title={t('style.resetToDefault', {
             defaultValue: 'Reset to default',
           })}
@@ -61,6 +61,7 @@ const ColorRow: React.FC<ColorRowProps> = ({
       </div>
       <div className="flex items-center gap-3 bg-white p-2 rounded-lg border border-slate-100">
         <input
+          aria-label={title}
           type="color"
           value={hex}
           {...anchor}
@@ -71,7 +72,7 @@ const ColorRow: React.FC<ColorRowProps> = ({
           <span className="text-xxs font-bold text-slate-600 uppercase">
             {title}
           </span>
-          <span className="text-xxs font-mono text-slate-400">{hex}</span>
+          <span className="text-xxs font-mono text-slate-500">{hex}</span>
         </div>
       </div>
     </div>
@@ -151,6 +152,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                     setField('fontFamily', f.id);
                     setIsFontMenuOpen(false);
                   }}
+                  aria-pressed={currentStyle.fontFamily === f.id}
                   className={`w-full flex items-center justify-between p-2.5 rounded-md transition-all ${
                     currentStyle.fontFamily === f.id
                       ? 'bg-brand-blue-primary text-white shadow-xs'
@@ -181,6 +183,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
           </span>
         </div>
         <input
+          aria-label={t('style.transparency', { defaultValue: 'Transparency' })}
           type="range"
           min="0"
           max="1"
@@ -229,6 +232,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                   r.id as GlobalStyle['windowBorderRadius']
                 )
               }
+              aria-pressed={currentStyle.windowBorderRadius === r.id}
               className={`flex-1 py-1.5 rounded-md text-xxs font-bold uppercase transition-all ${
                 currentStyle.windowBorderRadius === r.id
                   ? 'bg-white shadow-xs text-brand-blue-primary'
@@ -243,7 +247,7 @@ export const AppearanceSection: React.FC<AppearanceSectionProps> = ({
 
       {/* Colors */}
       <div className="space-y-4 pt-2 border-t border-slate-100">
-        <p className="text-xxs text-slate-400 px-1 leading-relaxed pt-2">
+        <p className="text-xxs text-slate-500 px-1 leading-relaxed pt-2">
           {t('style.colorsDescription', {
             defaultValue: 'Set custom brand colors for this dashboard.',
           })}

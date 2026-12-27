@@ -1,7 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import {
+  arrayRemove,
   collection,
   deleteField,
+  type DocumentReference,
   doc,
   FieldPath,
   getDocs,
@@ -150,6 +152,44 @@ export const closedRow = (now: number): Partial<PeriodAccess> => ({
   closedAt: now,
   pausedAt: now,
 });
+
+interface PeriodRefs {
+  session: DocumentReference;
+  assignment: DocumentReference | null;
+}
+
+async function endReopenFor(
+  refs: PeriodRefs,
+  sessionId: string,
+  uid: string
+): Promise<void> {
+  const snap = await getDocs(
+    query(
+      collection(db, 'quiz_sessions', sessionId, 'responses'),
+      where('studentUid', '==', uid)
+    )
+  );
+  const batch = writeBatch(db);
+  batch.update(
+    refs.session,
+    new FieldPath('studentAccess', uid),
+    deleteField(),
+    new FieldPath('studentAccessFrom', uid),
+    deleteField(),
+    new FieldPath('reopenedFor'),
+    arrayRemove(uid)
+  );
+  if (refs.assignment)
+    batch.update(
+      refs.assignment,
+      new FieldPath('reopenedFor'),
+      arrayRemove(uid)
+    );
+  for (const d of snap.docs)
+    if (d.get('unlocked') === true && d.get('unlockKind') === 'reopen')
+      batch.update(d.ref, { unlocked: false, unlockKind: deleteField() });
+  await batch.commit();
+}
 
 export function usePeriodAccess(
   session: PeriodSession | null,
@@ -404,16 +444,33 @@ export function usePeriodAccess(
         });
         return;
       }
-      await updateDoc(
-        refs.session,
-        new FieldPath('studentAccess', uid),
-        time ? time.until : deleteField(),
-        new FieldPath('studentAccessFrom', uid),
-        time ? time.from : deleteField()
-      );
+      if (
+        !time &&
+        sessionId &&
+        sessionCollection === 'quiz_sessions' &&
+        (session?.reopenedFor ?? []).includes(uid)
+      )
+        await endReopenFor(refs, sessionId, uid);
+      else
+        await updateDoc(
+          refs.session,
+          new FieldPath('studentAccess', uid),
+          time ? time.until : deleteField(),
+          new FieldPath('studentAccessFrom', uid),
+          time ? time.from : deleteField()
+        );
       await refreshHold(uid, time);
     },
-    [refs, commit, perClassRows, beforePass, refreshHold]
+    [
+      refs,
+      commit,
+      perClassRows,
+      beforePass,
+      refreshHold,
+      sessionId,
+      sessionCollection,
+      session?.reopenedFor,
+    ]
   );
 
   const keys = useMemo(() => Object.keys(periodAccess ?? {}), [periodAccess]);

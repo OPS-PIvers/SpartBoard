@@ -310,3 +310,132 @@ describe('OrderingResponseInput per-student bank', () => {
     expect(orders.size).toBeGreaterThan(1);
   });
 });
+
+async function tabTo(
+  user: ReturnType<typeof userEvent.setup>,
+  name: RegExp
+): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    const el = screen.queryByRole('button', { name });
+    if (el && el === document.activeElement) return;
+    await user.tab();
+  }
+  throw new Error(`Tab never reached ${String(name)}`);
+}
+
+const liveLine = () =>
+  document.querySelector('p[aria-live="polite"]')?.textContent;
+
+describe('OrderingResponseInput keyboard', () => {
+  const question = makeQuestion(['Alpha', 'Beta']);
+  const bankAlpha = /Alpha, in word bank/;
+  const bankBeta = /Beta, in word bank/;
+  const empty1 = /Empty drop zone, position 1/;
+  const empty2 = /Empty drop zone, position 2/;
+  const steps = [
+    bankAlpha,
+    empty1,
+    /^Alpha, position 1/,
+    empty2,
+    /^Alpha, position 2/,
+    /^Alpha, position 2/,
+    bankBeta,
+    empty1,
+  ];
+  const expected = ['Alpha|', '|Alpha', '|', 'Beta|'];
+
+  const answersByClick = async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const view = render(
+      <OrderingResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={onChange}
+      />
+    );
+    for (const name of steps)
+      await user.click(screen.getByRole('button', { name }));
+    view.unmount();
+    return onChange.mock.calls.map((c) => c[0] as string);
+  };
+
+  it.each(['{Enter}', ' '])(
+    'places, moves and returns with %j exactly as clicking does',
+    async (key) => {
+      const clicked = await answersByClick();
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <OrderingResponseInput
+          question={question}
+          savedAnswer={null}
+          onChange={onChange}
+        />
+      );
+      for (const name of steps) {
+        await tabTo(user, name);
+        await user.keyboard(key);
+      }
+      const typed = onChange.mock.calls.map((c) => c[0] as string);
+      expect(typed).toEqual(expected);
+      expect(typed).toEqual(clicked);
+    }
+  );
+
+  it('keeps focus on the item and says where it went', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderingResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    await tabTo(user, bankAlpha);
+    await user.keyboard('{Enter}');
+    await tabTo(user, empty1);
+    await user.keyboard('{Enter}');
+    expect(
+      screen.getByRole('button', { name: /^Alpha, position 1/ })
+    ).toHaveFocus();
+    expect(liveLine()).toBe('Alpha placed in position 1.');
+    await user.click(
+      screen.getByRole('button', { name: /Move position 1 down/ })
+    );
+    expect(liveLine()).toBe('Alpha placed in position 2.');
+    await tabTo(user, /^Alpha, position 2/);
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: bankAlpha })).toHaveFocus();
+    expect(liveLine()).toBe('Alpha returned to the word bank.');
+    expect(document.body.textContent).not.toMatch(/__bank__|bank-\d|slot-/);
+    expect(document.body.textContent).not.toMatch(/press the space bar/i);
+  });
+});
+
+describe('OrderingResponseInput question change', () => {
+  it('clears the spoken line for the next question', async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <OrderingResponseInput
+        question={makeQuestion(['Alpha', 'Beta'])}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    await user.click(
+      screen.getAllByRole('button', { name: /in word bank/ })[0]
+    );
+    await user.click(screen.getAllByRole('button', { name: /drop zone/i })[0]);
+    expect(liveLine()).toMatch(/placed in/);
+    view.rerender(
+      <OrderingResponseInput
+        question={{ ...makeQuestion(['Gamma', 'Delta']), id: 'next' }}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    expect(liveLine()).toBe('');
+  });
+});

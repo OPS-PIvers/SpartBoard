@@ -1,1 +1,0 @@
-export { ConceptWebWidget } from './Widget';

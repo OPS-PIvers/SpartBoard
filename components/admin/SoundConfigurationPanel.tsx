@@ -1,10 +1,5 @@
-import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import React, { useId } from 'react';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import { SoundGlobalConfig, BuildingSoundDefaults } from '@/types';
 import { Card } from '@/components/common/Card';
@@ -33,32 +28,16 @@ const VISUAL_OPTIONS: {
 export const SoundConfigurationPanel: React.FC<
   SoundConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const fieldId = useId();
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingSoundDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingSoundDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const sensitivity = currentBuildingConfig.sensitivity ?? 1;
 
@@ -78,10 +57,17 @@ export const SoundConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Visual Style */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-visual-style`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Visual Style
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-visual-style`}
+            className="grid grid-cols-2 gap-2"
+          >
             {VISUAL_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
@@ -91,6 +77,9 @@ export const SoundConfigurationPanel: React.FC<
                   `visual-${opt.value}`
                 )}
                 onClick={() => handleUpdateBuilding({ visual: opt.value })}
+                aria-pressed={
+                  (currentBuildingConfig.visual ?? 'thermometer') === opt.value
+                }
                 className={`p-2 rounded-lg border text-left transition-colors ${
                   (currentBuildingConfig.visual ?? 'thermometer') === opt.value
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -103,7 +92,7 @@ export const SoundConfigurationPanel: React.FC<
                     (currentBuildingConfig.visual ?? 'thermometer') ===
                     opt.value
                       ? 'text-blue-100'
-                      : 'text-slate-400'
+                      : 'text-slate-500'
                   }`}
                 >
                   {opt.description}
@@ -118,10 +107,11 @@ export const SoundConfigurationPanel: React.FC<
           <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
             Default Sensitivity ({sensitivity.toFixed(1)}x)
           </label>
-          <p className="text-xxs text-slate-400 mb-2 leading-tight">
+          <p className="text-xxs text-slate-500 mb-2 leading-tight">
             Higher picks up quieter sounds.
           </p>
           <input
+            aria-label="Default Sensitivity"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'sound',
@@ -139,7 +129,7 @@ export const SoundConfigurationPanel: React.FC<
             }
             className="w-full accent-brand-blue-primary"
           />
-          <div className="flex justify-between text-xxs text-slate-400 mt-0.5">
+          <div className="flex justify-between text-xxs text-slate-500 mt-0.5">
             <span>0.1x (Low)</span>
             <span>1.0x (Normal)</span>
             <span>3.0x (High)</span>

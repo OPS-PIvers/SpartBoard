@@ -6,7 +6,6 @@ const EMPTY_EVENTS: CalendarEvent[] = [];
 export interface SubShareCalendar {
   active: boolean;
   events: CalendarEvent[];
-  loading: boolean;
 }
 
 export function useSubShareCalendar(widgetId: string): SubShareCalendar {
@@ -18,6 +17,5 @@ export function useSubShareCalendar(widgetId: string): SubShareCalendar {
   return {
     active: inShare,
     events: bundled.payload?.events ?? EMPTY_EVENTS,
-    loading: bundled.status === 'loading',
   };
 }

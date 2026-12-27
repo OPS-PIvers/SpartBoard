@@ -1,4 +1,5 @@
 import { parseDocument } from './parseQuestions';
+import { parseStructuredDocument } from './structure';
 import { figureKey, type FigureBox } from './pdfFigures';
 import type { PdfContent } from './pdfReader';
 import type { MappedVersion } from './testSetReader';
@@ -333,10 +334,11 @@ export function splitPlainVersions(
   }
 
   const boxByKey = new Map(content.pictures.map((b) => [figureKey(b), b]));
+  const parse = reader.structure ? parseStructuredDocument : parseDocument;
   const versions = versionSections.map((s, i): MappedVersion => {
     const own = withoutHeading(linesOf(s.pages), s.printed ?? s.label);
     const lines = [...own, ...linesOf(keyPages.get(i) ?? [])];
-    const parsed = parseDocument(lines, { ...reader, answerPictures: false });
+    const parsed = parse(lines, { ...reader, answerPictures: false });
     const sharedText = new Map(parsed.texts.map((t) => [t.id, t.text]));
     let questions: ExtractedQuestion[] = parsed.questions.map((q) => {
       const passage = q.sharedTextId

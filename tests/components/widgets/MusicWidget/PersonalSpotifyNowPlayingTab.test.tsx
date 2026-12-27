@@ -28,13 +28,6 @@ describe('PersonalSpotifyNowPlayingTab', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the Open library button in the empty state', () => {
-    render(<PersonalSpotifyNowPlayingTab {...baseProps} url={null} />);
-    expect(
-      screen.getByRole('button', { name: /Open library/i })
-    ).toBeInTheDocument();
-  });
-
   it('calls onSwitchToLibrary when Open library is clicked', () => {
     const onSwitch = vi.fn();
     render(

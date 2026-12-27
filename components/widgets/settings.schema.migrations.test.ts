@@ -5,11 +5,6 @@ import checklistSchema from './Checklist/settings.schema';
 import expectationsSchema from './ExpectationsWidget/settings.schema';
 import urlSchema from './UrlWidget/settings.schema';
 import weatherSchema from './Weather/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
 import randomSchema from './random/settings.schema';
 
 const migratedSchemas = {
@@ -28,17 +23,6 @@ describe('next settings-drawer widget migrations', () => {
         errors: [],
         warnings: [],
       });
-    }
-  );
-
-  it.each(Object.keys(migratedSchemas))(
-    '%s is drawer-owned rather than legacy-panel-owned',
-    (type) => {
-      const widgetType = type as WidgetType;
-
-      expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 });

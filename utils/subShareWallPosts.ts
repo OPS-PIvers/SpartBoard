@@ -2,6 +2,7 @@ import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { getDownloadURL, ref as storageRef } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import { activityWallSessionId } from '@/utils/activityWallLinks';
+import { isPhotoWall } from '@/utils/activityWallTypes';
 import {
   normalizeActivityWallSubmission,
   normalizeActivityWallLibraryEntry,
@@ -59,7 +60,7 @@ export function wallPostsReader(
         normalizeActivityWallSubmission(
           docSnap.id,
           docSnap.data(),
-          entry.mode === 'photo'
+          isPhotoWall(entry)
         )
       )
       .filter((post) => post.status === 'approved');

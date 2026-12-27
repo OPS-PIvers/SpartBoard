@@ -255,17 +255,8 @@ export const FlashcardSetEditorModal: React.FC<
       termLanguage,
       definitionLanguage,
       cards,
-      state.speakEdit,
     ],
-    [
-      title,
-      description,
-      targets,
-      termLanguage,
-      definitionLanguage,
-      cards,
-      state.speakEdit,
-    ]
+    [title, description, targets, termLanguage, definitionLanguage, cards]
   );
 
   const incompleteNotice = flashcardSetIncompleteReason(
@@ -403,7 +394,7 @@ export const FlashcardSetEditorModal: React.FC<
             <SectionLabel as="span" size="xs" tracking="wider" space="none">
               Description
             </SectionLabel>
-            <span className="block text-xs text-slate-400">Optional</span>
+            <span className="block text-xs text-slate-500">Optional</span>
           </label>
           <input
             id={descriptionId}

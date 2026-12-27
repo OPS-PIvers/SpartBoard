@@ -1,0 +1,1 @@
+- **AB-180 Quiz import reader without its own flag** The quiz PDF reader keeps reading drawing data with answer marks off, so fraction bars are found. (Paul, 2026-12-22.)

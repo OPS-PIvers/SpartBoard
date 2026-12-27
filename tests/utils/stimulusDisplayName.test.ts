@@ -56,4 +56,25 @@ describe('stimulusDisplayName', () => {
       })
     ).toBe('Image');
   });
+
+  it('names a passage by its title, not its whole text', () => {
+    const passage = {
+      title: 'River Day',
+      byline: 'by M. Adams',
+      blocks: [
+        { id: 'p1', kind: 'paragraph' as const, text: 'Maya saw the river.' },
+      ],
+    };
+    const stimulus = {
+      ...base,
+      type: 'text' as const,
+      label: 'Text',
+      text: 'River Day\n\nby M. Adams\n\nMaya saw the river.',
+      passage,
+    };
+    expect(stimulusDisplayName(stimulus)).toBe('River Day');
+    expect(stimulusDisplayName({ ...stimulus, label: 'Unit 4' })).toBe(
+      'Unit 4'
+    );
+  });
 });

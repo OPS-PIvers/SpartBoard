@@ -172,7 +172,7 @@ const trafficSelectedClass = (color: TrafficColor | null) => {
     case 'yellow':
       return 'bg-yellow-300 text-yellow-900 font-semibold shadow-xs';
     case 'green':
-      return 'bg-green-500 text-white font-semibold shadow-xs';
+      return 'bg-green-700 text-white font-semibold shadow-xs';
     default:
       return 'bg-white text-slate-900 shadow-xs font-semibold';
   }

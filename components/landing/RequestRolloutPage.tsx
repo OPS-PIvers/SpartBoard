@@ -181,6 +181,7 @@ export const RequestRolloutPage: React.FC = () => {
                       key={value}
                       type="button"
                       onClick={() => setKind(value)}
+                      aria-pressed={kind === value}
                       className={`flex-1 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
                         kind === value
                           ? 'border-brand-blue-primary bg-brand-blue-primary/10 text-brand-blue-primary'
@@ -241,7 +242,7 @@ export const RequestRolloutPage: React.FC = () => {
                 />
               </Field>
 
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 We&rsquo;ll reply to {user.email}. Your contact info is used
                 only to follow up on this request — see our{' '}
                 <a className="underline" href="/privacy">
@@ -294,5 +295,3 @@ export const RequestRolloutPage: React.FC = () => {
     </div>
   );
 };
-
-export default RequestRolloutPage;

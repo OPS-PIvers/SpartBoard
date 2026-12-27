@@ -14,7 +14,7 @@ export const mockAuth: AuthContextType = {
   globalPermissionsLoaded: true,
   updateAppSettings: () => Promise.resolve(),
   canAccessWidget: () => true, // Allow everything in student view
-  canAccessFeature: () => true,
+  canAccessFeature: (featureId) => featureId !== 'widget-face-edit',
   userTier: 'free',
   hasOrg: false,
   isExternalUser: false,
@@ -78,6 +78,7 @@ export const mockAuth: AuthContextType = {
   },
   profileLoaded: true,
   setupCompleted: true,
+  returningTeacherChecked: true,
   completeSetup: async () => {
     // No-op in student view
   },
@@ -154,9 +155,6 @@ export const mockDashboard: DashboardContextValue = {
     // No-op
   },
   createNewDashboard: () => Promise.resolve(undefined),
-  saveCurrentDashboard: async () => {
-    // No-op
-  },
   deleteDashboard: async () => {
     /* mock */
   },
@@ -300,9 +298,6 @@ export const mockDashboard: DashboardContextValue = {
   loadSharedCollectionBoards: () => Promise.resolve([]),
   importSharedCollection: () => Promise.resolve(null),
   pendingSharedCollectionId: null,
-  setPendingSharedCollectionId: () => {
-    // No-op
-  },
   clearPendingSharedCollection: () => {
     // No-op
   },
@@ -314,10 +309,6 @@ export const mockDashboard: DashboardContextValue = {
   },
   loadSharedDashboard: async () => {
     return Promise.resolve(null);
-  },
-  pendingShareId: null,
-  clearPendingShare: () => {
-    // No-op
   },
   pendingShareImport: null,
   cancelPendingShareImport: () => {
@@ -346,9 +337,6 @@ export const mockDashboard: DashboardContextValue = {
     // No-op
   },
   pendingAssignmentEditId: null,
-  setPendingAssignmentEdit: () => {
-    // No-op — student view never edits assignment settings.
-  },
   clearPendingAssignmentEdit: () => {
     // No-op
   },

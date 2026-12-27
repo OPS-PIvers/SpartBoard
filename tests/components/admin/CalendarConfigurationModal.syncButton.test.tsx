@@ -53,13 +53,13 @@ beforeEach(() => {
 
 describe('CalendarConfigurationModal — Sync All Now gating', () => {
   it('is disabled while the connection probe is pending (null)', async () => {
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitFor(() => expect(getSyncButton()).toBeInTheDocument());
     expect(getSyncButton()).toBeDisabled();
   });
 
   it('stays disabled when the probe resolves to NOT connected (false)', async () => {
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitFor(() => expect(getSyncButton()).toBeInTheDocument());
 
     await act(async () => {
@@ -72,7 +72,7 @@ describe('CalendarConfigurationModal — Sync All Now gating', () => {
   });
 
   it('is enabled once the probe resolves to a real connection (true)', async () => {
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitFor(() => expect(getSyncButton()).toBeInTheDocument());
 
     await act(async () => {

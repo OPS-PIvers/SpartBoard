@@ -267,15 +267,6 @@ describe('SoundboardWidget', () => {
     expect(screen.getByText('No Sounds Selected')).toBeInTheDocument();
   });
 
-  it('shows selection bar when focused', () => {
-    vi.mocked(useIsWidgetSelected).mockReturnValue(true);
-
-    render(<SoundboardWidget widget={defaultWidget} />);
-
-    const buttons = screen.getAllByText('Applause');
-    expect(buttons.length).toBeGreaterThanOrEqual(1);
-  });
-
   it('respects explicit activeSoundIds to show subset of selected sounds', () => {
     vi.mocked(useAuth).mockReturnValue({
       selectedBuildings: ['school-1'],

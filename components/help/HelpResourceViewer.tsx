@@ -182,8 +182,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   if (!hasTour && !editDraft) return player;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-        <p className="text-sm text-slate-600">{t('tours.liveHint')}</p>
+      <div className="flex justify-end">
         <Button
           type="button"
           onClick={() =>

@@ -386,36 +386,6 @@ describe('useDrawingCanvas', () => {
     ]);
   });
 
-  it('uses a 1:1 ratio when canvas internal resolution matches CSS size', () => {
-    const canvas = makeCanvas();
-    const canvasRef = { current: canvas };
-    const onObjectComplete = vi.fn();
-
-    const { result } = renderHook(() =>
-      useDrawingCanvas({
-        canvasRef,
-        color: '#000',
-        width: 4,
-        objects: [],
-        onObjectComplete,
-        canvasSize: { width: 800, height: 600 },
-        nextZ: 0,
-      })
-    );
-
-    const mkEvent = (x: number, y: number) =>
-      ({ clientX: x, clientY: y }) as unknown as React.PointerEvent;
-    act(() => result.current.handleStart(mkEvent(100, 200)));
-    act(() => result.current.handleMove(mkEvent(300, 400)));
-    act(() => result.current.handleEnd());
-
-    const emitted = onObjectComplete.mock.calls[0][0] as PathObject;
-    expect(emitted.points).toEqual([
-      { x: 100, y: 200 },
-      { x: 300, y: 400 },
-    ]);
-  });
-
   const mkPtr = (x: number, y: number) =>
     ({ clientX: x, clientY: y }) as unknown as React.PointerEvent;
 

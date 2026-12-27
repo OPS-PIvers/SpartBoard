@@ -145,13 +145,3 @@ export const WidgetTypographySettings: React.FC<
     </div>
   );
 };
-
-export const UniversalStyleSettings: React.FC<UniversalStyleSettingsProps> = ({
-  widget,
-  updateWidget,
-}) => (
-  <div className="flex flex-col gap-4">
-    <WidgetBackgroundSettings widget={widget} updateWidget={updateWidget} />
-    <WidgetTypographySettings widget={widget} updateWidget={updateWidget} />
-  </div>
-);

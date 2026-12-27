@@ -1,13 +1,8 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { TextField } from '@/components/common/TextField';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import { QRGlobalConfig, BuildingQRDefaults } from '@/types';
+import { QRGlobalConfig } from '@/types';
 import { QrCode, Link, Palette } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -23,32 +18,16 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
   config,
   onChange,
 }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const fieldId = useId();
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingQRDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingQRDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   return (
     <div className="space-y-6">
@@ -66,10 +45,14 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-5">
         {/* Default URL */}
         <div className="space-y-2">
-          <label className="text-xxs font-bold text-slate-700 uppercase flex items-center gap-1.5">
+          <label
+            htmlFor={`${fieldId}-default-url`}
+            className="text-xxs font-bold text-slate-700 uppercase flex items-center gap-1.5"
+          >
             <Link className="w-3.5 h-3.5 text-slate-400" /> Default URL
           </label>
           <TextField
+            id={`${fieldId}-default-url`}
             anchor={tourFieldAttr(
               'admin.widget-config.field',
               'qr',
@@ -100,7 +83,10 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Foreground Color */}
             <div className="space-y-2">
-              <label className="text-xxs font-bold text-slate-600 uppercase">
+              <label
+                htmlFor={`${fieldId}-qr-color`}
+                className="text-xxs font-bold text-slate-600 uppercase"
+              >
                 QR Code Color
               </label>
               <div className="flex items-center gap-2">
@@ -119,6 +105,7 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   title="Pick color"
                 />
                 <TextField
+                  id={`${fieldId}-qr-color`}
                   anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
@@ -154,7 +141,10 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
 
             {/* Background Color */}
             <div className="space-y-2">
-              <label className="text-xxs font-bold text-slate-600 uppercase">
+              <label
+                htmlFor={`${fieldId}-background-color`}
+                className="text-xxs font-bold text-slate-600 uppercase"
+              >
                 Background Color
               </label>
               <div className="flex items-center gap-2">
@@ -173,6 +163,7 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                   title="Pick background color"
                 />
                 <TextField
+                  id={`${fieldId}-background-color`}
                   anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
@@ -223,7 +214,7 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
                 }}
               />
             </div>
-            <div className="text-xs text-slate-400 font-medium italic">
+            <div className="text-xs text-slate-500 font-medium italic">
               Branding preview
             </div>
           </div>

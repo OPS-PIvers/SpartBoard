@@ -1,3 +1,6 @@
+import { stringsIn } from './utils/guards';
+import type { PlLearner } from './plProgress';
+
 export interface PlPart {
   id: string;
   kind: string;
@@ -197,14 +200,11 @@ const wholeIn = (v: unknown, max: number): number =>
     ? Math.min(max, Math.max(0, Math.round(v)))
     : 0;
 
-const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
+export const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
   const a = wholeIn(maxAttempts, MAX_ATTEMPTS);
   const w = wholeIn(waitHours, MAX_WAIT_HOURS);
   return { ...(a ? { maxAttempts: a } : {}), ...(w ? { waitHours: w } : {}) };
 };
-
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 export function readModule(data: unknown): PlModule | null {
   if (!data || typeof data !== 'object') return null;
@@ -247,9 +247,9 @@ export function readAssignment(data: unknown): PlAssignment | null {
   const repeat = readRepeat(d.repeat);
   return {
     moduleId: d.moduleId,
-    positionIds: strings(d.positionIds),
-    buildingIds: strings(d.buildingIds),
-    emails: strings(d.emails).map((e) => e.toLowerCase()),
+    positionIds: stringsIn(d.positionIds),
+    buildingIds: stringsIn(d.buildingIds),
+    emails: stringsIn(d.emails).map((e) => e.toLowerCase()),
     ...(repeat ? { repeat } : {}),
   };
 }
@@ -320,7 +320,6 @@ export function completePart(
   if (checked) {
     if (!result?.submitted) return 'not-submitted';
     if (
-      SCORED_KINDS.includes(part.kind) &&
       prior?.cycleFrom !== undefined &&
       (result.submittedAt ?? 0) <= prior.cycleFrom
     ) {
@@ -615,11 +614,44 @@ export const RESPONSE_PATHS: Record<string, [string, string]> = {
 
 export const SCORED_KINDS: readonly string[] = ['quiz', 'video-activity'];
 
-export function responseSubmitted(kind: string, response: unknown): boolean {
-  if (!response || typeof response !== 'object') return false;
+export function responseSubmittedAt(
+  kind: string,
+  response: unknown
+): number | null {
+  if (!response || typeof response !== 'object') return null;
   const r: Record<string, unknown> = { ...response };
   const at = kind === 'guided-learning' ? r.completedAt : r.submittedAt;
-  return typeof at === 'number' && at > 0;
+  return typeof at === 'number' && at > 0 ? at : null;
+}
+
+export const responseSubmitted = (kind: string, response: unknown): boolean =>
+  responseSubmittedAt(kind, response) !== null;
+
+export const FRESH_KINDS: readonly string[] = [
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+
+export function staleResponse(
+  module: PlModule,
+  prior: PlProgress | null,
+  partId: string,
+  response: unknown
+): boolean {
+  const part = module.parts.find((p) => p.id === partId);
+  if (
+    !part ||
+    !FRESH_KINDS.includes(part.kind) ||
+    !CHECKED_REQUIREMENTS.includes(part.requirement.kind) ||
+    prior?.cycleFrom === undefined ||
+    prior.state === 'completed' ||
+    prior.parts[partId]
+  ) {
+    return false;
+  }
+  const at = responseSubmittedAt(part.kind, response);
+  return at !== null && at <= prior.cycleFrom;
 }
 
 export interface PlModuleInfo {
@@ -639,7 +671,7 @@ export function readModuleInfo(data: unknown): PlModuleInfo {
     title: text(d.title),
     hours: typeof d.hours === 'number' && d.hours > 0 ? d.hours : 0,
     category: text(d.category),
-    topics: strings(d.topics),
+    topics: stringsIn(d.topics),
     objective: text(d.objective),
     sponsor: text(d.ownerName),
   };
@@ -680,7 +712,7 @@ export function moduleScore(progress: PlProgress): number | null {
 export function completionDocs(
   info: PlModuleInfo,
   progress: PlProgress,
-  person: { email: string; uid: string; name: string },
+  person: PlLearner,
   code: string
 ): {
   record: Record<string, unknown>;

@@ -6,7 +6,6 @@ import type {
 } from '@/types';
 import { actionDefFor, connectionDefFor } from '@/config/widgetConnections';
 import { getTitle } from '@/utils/widgetHelpers';
-import { TOOLS } from '@/config/tools';
 
 export const connectionWidgetTitle = (
   w: WidgetData,
@@ -22,9 +21,7 @@ export const connectionWidgetTitle = (
       ? `${admin}${title.slice(generic.length)}`
       : title;
   }
-  const raw = w.type.charAt(0).toUpperCase() + w.type.slice(1);
-  if (title !== raw) return title;
-  return TOOLS.find((tool) => tool.type === w.type)?.label ?? title;
+  return title;
 };
 
 export interface EditorCard {

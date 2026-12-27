@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Button } from '@/components/common/Button';
@@ -10,17 +9,10 @@ import {
   shownScore,
   reteachGroups,
   type ReteachGroup,
-  type StandardsStudent,
-  type StandardsTarget,
 } from './levels';
+import type { StandardsChartProps } from './levels';
 
-interface ReteachListProps {
-  scale: ProficiencyScale;
-  targets: StandardsTarget[];
-  students: StandardsStudent[];
-  value: (uid: string, targetId: string) => number | null;
-  onSelectTarget?: (id: string) => void;
-  onSelectStudent?: (uid: string) => void;
+interface ReteachListProps extends Omit<StandardsChartProps, 'empty'> {
   onSaveTeam?: (name: string, uids: string[]) => Promise<void>;
 }
 

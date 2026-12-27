@@ -23,20 +23,9 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import type { TagQuestionSet } from '@/components/plc/teams/data/dataOverviewModel';
 
 const COMPACT_QUESTIONS = 7;
-
-export interface TagQuestion {
-  questionId: string;
-  text: string;
-  targetId: string | null;
-}
-
-export interface TagQuestionSet {
-  assessmentId: string;
-  title: string;
-  questions: TagQuestion[];
-}
 
 export interface ManageTargetsModalProps {
   list: LearningTargetList | null;
@@ -324,6 +313,12 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
               })}
             </span>
           </SectionHead>
+          <p className="mb-2 text-sm text-slate-500">
+            {t('plcDataOverview.tagInEditor', {
+              defaultValue:
+                'Add targets in the quiz editor, under Learning targets on each question.',
+            })}
+          </p>
           <ul className="divide-y divide-slate-100">
             {(showAll ? questions : questions.slice(0, COMPACT_QUESTIONS)).map(
               (q, i) => (

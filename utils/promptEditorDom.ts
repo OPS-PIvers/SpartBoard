@@ -1,5 +1,6 @@
 import {
   classifyPromptLine,
+  closedItalicText,
   markMayCloseBefore,
   markMayOpenAfter,
   parsePromptInline,
@@ -221,4 +222,95 @@ export function readPromptEditor(root: HTMLElement): string {
   });
   flush();
   return lines.join('\n');
+}
+
+function lineText(range: Range): string {
+  const fragment = range.cloneContents();
+  fragment.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  return fragment.textContent ?? '';
+}
+
+function isInFormat(node: Node, line: Element): boolean {
+  for (let el = node.parentElement; el && el !== line; el = el.parentElement) {
+    if (formatOf(el).length > 0) return true;
+  }
+  return false;
+}
+
+export function italicizeTypedMark(root: HTMLElement): string | null {
+  const doc = root.ownerDocument;
+  const sel = doc.getSelection();
+  const node = sel?.anchorNode;
+  if (!sel?.isCollapsed || !node || !root.contains(node)) return null;
+  if (node.nodeType !== Node.TEXT_NODE) return null;
+  const caret = sel.anchorOffset;
+  const block = node.parentElement?.closest('p, div, li');
+  const line = block && root.contains(block) ? block : root;
+  if (isInFormat(node, line)) return null;
+  const before = doc.createRange();
+  before.selectNodeContents(line);
+  before.setEnd(node, caret);
+  const after = doc.createRange();
+  after.selectNodeContents(line);
+  after.setStart(node, caret);
+  const inner = closedItalicText(
+    lineText(before).split('\n').at(-1) ?? '',
+    lineText(after)[0]
+  );
+  if (inner === null) return null;
+  const start = caret - inner.length - 2;
+  if (start < 0) return null;
+  const marked = doc.createRange();
+  marked.setStart(node, start);
+  marked.setEnd(node, caret);
+  sel.removeAllRanges();
+  sel.addRange(marked);
+  const italic = doc.createElement('i');
+  italic.textContent = inner;
+  doc.execCommand('insertHTML', false, italic.outerHTML);
+  endTypingItalic(doc);
+  return inner;
+}
+
+function endTypingItalic(doc: Document): void {
+  if (doc.queryCommandState('italic')) doc.execCommand('italic');
+}
+
+function caretEndsItalic(root: HTMLElement, inner: string): boolean {
+  const doc = root.ownerDocument;
+  const sel = doc.getSelection();
+  const node = sel?.anchorNode;
+  if (!sel?.isCollapsed || !node || !root.contains(node)) return false;
+  return Array.from(root.querySelectorAll('i')).some((italic) => {
+    if (italic.textContent !== inner) return false;
+    const range = doc.createRange();
+    range.setStartBefore(italic);
+    range.setEnd(node, sel.anchorOffset);
+    return range.toString() === inner;
+  });
+}
+
+export function restoreMarkBefore(
+  root: HTMLElement,
+  inner: string,
+  typed: string
+): boolean {
+  const next = typed[0];
+  if (markMayCloseBefore(next) || !caretEndsItalic(root, inner)) return false;
+  const doc = root.ownerDocument;
+  doc.execCommand('undo');
+  const sel = doc.getSelection();
+  if (sel && !sel.isCollapsed) sel.collapseToEnd();
+  doc.execCommand('insertText', false, typed);
+  return true;
+}
+
+export function endRedoneItalic(root: HTMLElement, inner: string): void {
+  if (caretEndsItalic(root, inner)) endTypingItalic(root.ownerDocument);
+}
+
+export function collapseRestoredMark(root: HTMLElement): void {
+  const sel = root.ownerDocument.getSelection();
+  if (!sel || sel.isCollapsed || !/^\*[\s\S]*\*$/.test(sel.toString())) return;
+  if (sel.anchorNode && root.contains(sel.anchorNode)) sel.collapseToEnd();
 }

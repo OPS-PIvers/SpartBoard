@@ -26,7 +26,7 @@ export const ProtractorTool: React.FC<ProtractorToolProps> = ({
       const my = cy - (e.clientY - rect.top);
       let deg = Math.round((Math.atan2(my, mx) * 180) / Math.PI);
       if (deg < 0) deg += 360;
-      if (deg >= 0 && deg <= 180) setAngleDeg(deg);
+      if (deg >= 0 && deg <= 180) setAngleDeg(180 - deg);
     },
     [cx, cy]
   );
@@ -163,7 +163,7 @@ export const ProtractorTool: React.FC<ProtractorToolProps> = ({
         </text>
       </svg>
       <p
-        className="text-center text-slate-400 mt-1 font-bold italic shrink-0"
+        className="text-center text-slate-500 mt-1 font-bold italic shrink-0"
         style={{
           fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}

@@ -113,23 +113,6 @@ describe('VideoActivityEditorModal — saved behavior', () => {
     vi.clearAllMocks();
   });
 
-  it('has no Questions or Settings tabs', () => {
-    render(
-      <VideoActivityEditorModal
-        isOpen
-        activity={fakeActivity}
-        onClose={vi.fn()}
-        onSave={vi.fn()}
-      />
-    );
-    expect(
-      screen.queryByRole('button', { name: /^settings$/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /^questions$/i })
-    ).not.toBeInTheDocument();
-  });
-
   it('saves DEFAULT_VA_BEHAVIOR as the 2nd arg without a behavior prop', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(

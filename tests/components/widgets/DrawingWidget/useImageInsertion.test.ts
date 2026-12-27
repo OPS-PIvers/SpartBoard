@@ -235,20 +235,6 @@ describe('useImageInsertion', () => {
     expect(preventDefault).toHaveBeenCalled();
   });
 
-  it('openPicker triggers a click on the hidden file input', () => {
-    const canvas = makeCanvas();
-    const { result } = setup(canvas);
-    const clickSpy = vi
-      .spyOn(HTMLInputElement.prototype, 'click')
-      .mockImplementation(() => {
-        /* noop spy */
-      });
-    const input = document.createElement('input');
-    result.current.fileInputProps.ref.current = input;
-    act(() => result.current.openPicker());
-    expect(clickSpy).toHaveBeenCalled();
-  });
-
   it('uploadFn routes through useStorage.uploadDisplayImage with the user uid', async () => {
     mockUploadDisplayImage.mockResolvedValue('https://cdn/from-display.png');
     const canvas = makeCanvas();

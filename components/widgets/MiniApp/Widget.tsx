@@ -1,3 +1,6 @@
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { MINI_APP_CLASS_COLLECTIONS } from './utils/miniAppClassLifecycle';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
@@ -28,6 +31,8 @@ import { logError } from '@/utils/logError';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { useAuth } from '@/context/useAuth';
+import { useTranslation } from 'react-i18next';
+import { appToRun } from '@/utils/miniAppSlimCopy';
 import { followConnection, followerIds } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { useMiniAppSessionTeacher } from '@/hooks/useMiniAppSession';
@@ -59,8 +64,8 @@ import { useDialog } from '@/context/useDialog';
 import { useSavedWidgets } from '@/context/useSavedWidgets';
 import { ImportWizard } from '@/components/common/library/importer';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
 import { type MiniAppImportData } from './adapters/miniAppImportAdapter';
@@ -98,6 +103,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     updateDashboard,
   } = useDashboard();
   const { user, getAssignmentMode, canAccessFeature, orgId } = useAuth();
+  const { t } = useTranslation();
   const connectionsOn = useConnectionsEnabled();
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   const resultsOn = miniAppResultsOn(assignmentMode);
@@ -109,10 +115,16 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     app: activeApp,
     loading: activeAppLoading,
     error: activeAppError,
+    deleted: activeAppDeleted,
+    unavailable: activeAppUnavailable,
     retry: retryActiveApp,
   } = useActiveAppHtml(config.activeApp ?? null, user?.uid);
   const driveHtml = useMiniAppHtml(activeApp);
-  const activeAppPending = activeAppLoading || activeAppError;
+  const activeAppPending =
+    activeAppLoading ||
+    activeAppError ||
+    activeAppDeleted ||
+    activeAppUnavailable;
   const activeHtml: MiniAppHtmlState = activeAppLoading
     ? { status: 'loading' }
     : activeAppError
@@ -144,7 +156,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const miniAppHandoff =
     importHandoff?.target === 'miniApp' ? importHandoff : null;
   const closeImportWizard = () => {
-    if (miniAppHandoff) takeImportHandoff(widget.id);
+    if (miniAppHandoff) cancelImportHandoff(widget.id);
     setShowImportWizard(false);
   };
   const miniApps = useMiniAppLibrary({ library, realLibrary, addToast });
@@ -183,6 +195,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const [monitoring, setMonitoring] = useState<{
     assignment: MiniAppAssignment;
     view: 'monitor' | 'results';
+    initialClass?: string | null;
   } | null>(null);
   const [publishingScores, setPublishingScores] =
     useState<MiniAppAssignment | null>(null);
@@ -351,9 +364,20 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     widget.id,
   ]);
 
+  const { slimCopiesOn } = miniApps;
   const handleRun = (app: MiniAppItem) => {
     updateWidget(widget.id, {
-      config: { ...config, activeApp: app },
+      config: {
+        ...config,
+        activeApp: appToRun({
+          app,
+          slimCopiesOn,
+          inShare,
+          linkedShareId: activeDashboard?.linkedShareId,
+          ownLibrary: realLibrary,
+          ownerUid: user?.uid,
+        }),
+      },
     });
   };
 
@@ -616,18 +640,35 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           <div className="w-full h-full flex flex-col relative overflow-hidden">
             {runningBar}
             <div className="flex-1 min-h-0 w-full flex flex-col bg-white">
-              <MiniAppHtmlGate state={activeHtml}>
-                {() => (
-                  <iframe
-                    ref={iframeRef}
-                    srcDoc={activeDoc}
-                    className="flex-1 min-h-0 w-full border-none bg-white"
-                    // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
-                    sandbox="allow-scripts allow-forms allow-popups allow-modals"
-                    title={activeApp.title}
-                  />
-                )}
-              </MiniAppHtmlGate>
+              {activeAppDeleted || activeAppUnavailable ? (
+                <ScaledEmptyState
+                  icon={LayoutGrid}
+                  titleClassName="text-slate-500"
+                  title={
+                    activeAppDeleted
+                      ? t('miniAppNotices.deletedFromLibrary', {
+                          defaultValue:
+                            'This app was deleted from your library.',
+                        })
+                      : t('miniAppNotices.unavailable', {
+                          defaultValue: "This app can't be shown here.",
+                        })
+                  }
+                />
+              ) : (
+                <MiniAppHtmlGate state={activeHtml}>
+                  {() => (
+                    <iframe
+                      ref={iframeRef}
+                      srcDoc={activeDoc}
+                      className="flex-1 min-h-0 w-full border-none bg-white"
+                      // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
+                      sandbox="allow-scripts allow-forms allow-popups allow-modals"
+                      title={activeApp.title}
+                    />
+                  )}
+                </MiniAppHtmlGate>
+              )}
             </div>
             {/* Save-to-library overlay (shown when user pastes HTML and hasn't saved yet) */}
             {showSaveForm && (
@@ -835,11 +876,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               onArchiveEditClasses={setEditingClasses}
               onArchivePublishScores={setPublishingScores}
               onArchivePublishMany={bulkPublish.request}
-              onArchiveMonitor={(assignment) =>
-                setMonitoring({ assignment, view: 'monitor' })
+              onArchiveMonitor={(assignment, initialClass) =>
+                setMonitoring({ assignment, view: 'monitor', initialClass })
               }
-              onArchiveResults={(assignment) =>
-                setMonitoring({ assignment, view: 'results' })
+              onArchiveResults={(assignment, initialClass) =>
+                setMonitoring({ assignment, view: 'results', initialClass })
               }
               assignmentClassNames={(assignment) =>
                 rosters
@@ -853,25 +894,34 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             />
             {!isStudentView && assign.dialog}
             {monitoring && (
-              <MiniAppAssignmentMonitor
-                key={monitoring.assignment.id}
-                assignment={monitoring.assignment}
-                view={monitoring.view}
-                onClose={() => setMonitoring(null)}
-                onView={
-                  canAccessFeature('assignment-page')
-                    ? (view) =>
-                        setMonitoring({
-                          assignment: monitoring.assignment,
-                          view,
-                        })
-                    : undefined
+              <MonitorClose
+                kind="mini-app"
+                run={
+                  monitoring.assignment.mode === 'view-only'
+                    ? null
+                    : assignments.find((a) => a.id === monitoring.assignment.id)
                 }
-                onMissing={() => {
-                  setMonitoring(null);
-                  addToast("Couldn't open this assignment.", 'error');
-                }}
-              />
+                title={
+                  monitoring.assignment.assignmentName ||
+                  monitoring.assignment.appTitle
+                }
+                accent={LIBRARY_HEADER_ACCENTS.miniApp}
+                collections={MINI_APP_CLASS_COLLECTIONS}
+                lifecycle={classLifecycle}
+                onClosed={() => setMonitoring(null)}
+              >
+                <MiniAppAssignmentMonitor
+                  key={monitoring.assignment.id}
+                  assignment={monitoring.assignment}
+                  view={monitoring.view}
+                  initialClass={monitoring.initialClass}
+                  onClose={() => setMonitoring(null)}
+                  onMissing={() => {
+                    setMonitoring(null);
+                    addToast("Couldn't open this assignment.", 'error');
+                  }}
+                />
+              </MonitorClose>
             )}
             {publishingScores && (
               <PublishScoresModal

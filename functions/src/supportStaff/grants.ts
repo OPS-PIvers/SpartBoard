@@ -63,47 +63,6 @@ export async function hasSupportStaffCaseload(
   return snap.docs.some((d) => d.get('schoolYear') === year);
 }
 
-export async function attachedStudentIds(
-  db: Firestore,
-  staffEmail: string,
-  teacherUid: string,
-  classlinkClassId: string,
-  now: number
-): Promise<Set<string>> {
-  const snap = await db
-    .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
-    .where('staffEmail', '==', staffEmail.trim().toLowerCase())
-    .where('teacherUid', '==', teacherUid)
-    .where('classlinkClassId', '==', classlinkClassId)
-    .get();
-  const ids = new Set<string>();
-  for (const d of snap.docs) {
-    const g = liveGrant(d.data(), now);
-    if (g) ids.add(g.studentSourcedId);
-  }
-  return ids;
-}
-
-export async function assertAttached(
-  db: Firestore,
-  staffEmail: string,
-  teacherUid: string,
-  classlinkClassId: string,
-  studentSourcedId: string,
-  now: number
-): Promise<void> {
-  const ids = await attachedStudentIds(
-    db,
-    staffEmail,
-    teacherUid,
-    classlinkClassId,
-    now
-  );
-  if (!ids.has(studentSourcedId)) {
-    throw new HttpsError('permission-denied', 'Not attached to this student.');
-  }
-}
-
 export async function assertSupportStaffFeature(
   db: Firestore,
   email: string | null,

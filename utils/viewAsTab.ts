@@ -1,4 +1,7 @@
-import type { StudentPreviewHandoff } from '@/types/viewAs';
+import type {
+  StudentPreviewHandoff,
+  StartViewAsSessionResponse,
+} from '@/types/viewAs';
 
 export const VIEW_AS_PARAM = 'viewAs';
 export const VIEW_AS_READY = 'spart-view-as-ready';
@@ -16,15 +19,7 @@ export const isStudentPreviewTab: boolean =
   new URLSearchParams(window.location.search).get(VIEW_AS_PARAM) ===
     VIEW_AS_STUDENT;
 
-export interface ViewAsHandoff {
-  sid: string;
-  token: string;
-  targetUid: string;
-  targetEmail: string;
-  adminTarget: boolean;
-  expiresAt: number;
-  canUnlock?: boolean;
-}
+export type ViewAsHandoff = StartViewAsSessionResponse;
 
 export interface ViewAsTabState {
   session: ViewAsHandoff | null;

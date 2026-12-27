@@ -10,16 +10,10 @@ import {
   hasWidgetSchema,
   loadWidgetSchemas,
 } from './widgetConfigValidator';
+import { isRecord } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Doc =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-export const APPEARANCE_KEYS: ReadonlySet<string> = new Set(
-  WIDGET_CONFIG_RUNTIME.appearanceKeys
-);
 
 export interface WidgetAccessContext {
   db: Firestore;
@@ -62,12 +56,12 @@ export async function loadWidgetAccessContext(
     selectedBuildings: Array.isArray(rawBuildings)
       ? canonicalizeBuildingIdsServer(rawBuildings)
       : [],
-    savedWidgetConfigs: isObject(rawSaved)
+    savedWidgetConfigs: isRecord(rawSaved)
       ? (Object.fromEntries(
-          Object.entries(rawSaved).filter(([, v]) => isObject(v))
+          Object.entries(rawSaved).filter(([, v]) => isRecord(v))
         ) as Record<string, Doc>)
       : {},
-    ...(isObject(rawMaterials) ? { materialsPreferences: rawMaterials } : {}),
+    ...(isRecord(rawMaterials) ? { materialsPreferences: rawMaterials } : {}),
     ...(typeof data.timeToolStartSeconds === 'number'
       ? { timeToolStartSeconds: data.timeToolStartSeconds }
       : {}),

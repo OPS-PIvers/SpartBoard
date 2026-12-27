@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export const dismissWelcomeToast = async (page: Page): Promise<void> => {
   const toast = page
-    .getByRole('status')
+    .locator('[data-toast]')
     .filter({ hasText: 'Welcome! Board created' });
   await toast
     .first()

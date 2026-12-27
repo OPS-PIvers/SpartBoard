@@ -65,7 +65,7 @@ describe('CalendarConfigurationModal sync frequency', () => {
     } as unknown as DocumentSnapshot);
     vi.mocked(setDoc).mockResolvedValue(undefined);
 
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
     const input = await screen.findByDisplayValue('4');
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.click(screen.getByText('Save Configuration'));
@@ -84,12 +84,54 @@ describe('CalendarConfigurationModal sync frequency', () => {
     } as unknown as DocumentSnapshot);
     vi.mocked(setDoc).mockResolvedValue(undefined);
 
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
     const input = await screen.findByDisplayValue('4');
     fireEvent.change(input, { target: { value: '0' } });
     expect((input as HTMLInputElement).value).toBe('1');
     fireEvent.change(input, { target: { value: '99' } });
     expect((input as HTMLInputElement).value).toBe('24');
+  });
+});
+
+describe('CalendarConfigurationModal saved record', () => {
+  afterEach(() => {
+    cleanup();
+    vi.mocked(getDoc).mockReset();
+    vi.mocked(setDoc).mockReset();
+  });
+
+  const saveWith = async (existing: Record<string, unknown> | undefined) => {
+    vi.mocked(getDoc).mockResolvedValue({
+      exists: () => existing !== undefined,
+      data: () => existing,
+    } as unknown as DocumentSnapshot);
+    vi.mocked(setDoc).mockResolvedValue(undefined);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
+    await screen.findByDisplayValue('4');
+    fireEvent.click(screen.getByText('Save Configuration'));
+    await waitFor(() => expect(setDoc).toHaveBeenCalled());
+    return vi.mocked(setDoc).mock.calls[0][1] as Record<string, unknown>;
+  };
+
+  it('can be found and stays on when no record existed', async () => {
+    expect(await saveWith(undefined)).toMatchObject({
+      widgetType: 'calendar',
+      accessLevel: 'public',
+      enabled: true,
+      minTier: 'org',
+    });
+  });
+
+  it('does not rewrite the access settings of an existing record', async () => {
+    const payload = await saveWith({
+      widgetType: 'calendar',
+      accessLevel: 'beta',
+      betaUsers: [],
+      enabled: false,
+    });
+    expect(payload).not.toHaveProperty('accessLevel');
+    expect(payload).not.toHaveProperty('enabled');
+    expect(payload).not.toHaveProperty('minTier');
   });
 });
 
@@ -103,7 +145,7 @@ describe('CalendarConfigurationModal failed load', () => {
   it('shows an error with retry instead of editable defaults when the read fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(getDoc).mockRejectedValueOnce(new Error('unavailable'));
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
 
     await screen.findByRole('alert');
     const save = screen.getByText('Save Configuration').closest('button');
@@ -124,7 +166,7 @@ describe('CalendarConfigurationModal failed load', () => {
   it('ignores Save clicks while a retry read is still pending', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(getDoc).mockRejectedValueOnce(new Error('unavailable'));
-    render(<CalendarConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<CalendarConfigurationModal onClose={vi.fn()} />);
     await screen.findByRole('alert');
 
     vi.mocked(getDoc).mockReturnValue(new Promise(() => undefined));

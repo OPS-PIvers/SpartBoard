@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { NumberLineMode } from '@/types';
 
@@ -18,6 +18,23 @@ function fractionLabel(num: number, denom: number): string {
   return `${whole} ${rem}/${denom}`;
 }
 
+function useNumberDraft(value: number, commit: (next: number) => void) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const isStale = draft !== null && draft !== '' && Number(draft) !== value;
+  return {
+    value: draft === null || isStale ? value : draft,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const text = e.target.value;
+      setDraft(text);
+      if (text !== '') commit(Number(text));
+    },
+    onBlur: () => setDraft(null),
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') setDraft(null);
+    },
+  };
+}
+
 export const NumberLineTool: React.FC<NumberLineToolProps> = ({
   mode = 'integers',
   min = -10,
@@ -25,7 +42,10 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
   onModeChange,
   onRangeChange,
 }) => {
+  const markerId = useId();
   const [hoveredTick, setHoveredTick] = useState<number | null>(null);
+  const minInput = useNumberDraft(min, (next) => onRangeChange?.(next, max));
+  const maxInput = useNumberDraft(max, (next) => onRangeChange?.(min, next));
 
   const svgH = 80;
   const padL = 32;
@@ -172,6 +192,7 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
                 key={m}
                 {...tourFieldAttr('math-tool.number-line-mode', 'mathTool', m)}
                 onClick={() => onModeChange(m)}
+                aria-pressed={mode === m}
                 className={`px-2 py-0.5 rounded-full font-black uppercase tracking-wider transition-colors border ${
                   mode === m
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
@@ -199,9 +220,8 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
               Min:
               <input
                 type="number"
-                value={min}
                 {...tourTypeAttr('math-tool.number-line-min', 'mathTool')}
-                onChange={(e) => onRangeChange(Number(e.target.value), max)}
+                {...minInput}
                 className="px-1 py-0.5 bg-slate-100 border border-slate-200 rounded-sm text-center"
                 style={{ width: 'min(56px, 15cqw)' }}
               />
@@ -210,9 +230,8 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
               Max:
               <input
                 type="number"
-                value={max}
                 {...tourTypeAttr('math-tool.number-line-max', 'mathTool')}
-                onChange={(e) => onRangeChange(min, Number(e.target.value))}
+                {...maxInput}
                 className="px-1 py-0.5 bg-slate-100 border border-slate-200 rounded-sm text-center"
                 style={{ width: 'min(56px, 15cqw)' }}
               />
@@ -233,7 +252,7 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
         >
           <defs>
             <marker
-              id="arrowL"
+              id={`${markerId}-arrowL`}
               markerWidth="8"
               markerHeight="8"
               refX="0"
@@ -243,7 +262,7 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
               <path d="M8,0 L0,4 L8,8 Z" fill="#1e293b" />
             </marker>
             <marker
-              id="arrowR"
+              id={`${markerId}-arrowR`}
               markerWidth="8"
               markerHeight="8"
               refX="8"
@@ -260,8 +279,8 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
             y2={axisY}
             stroke="#1e293b"
             strokeWidth={2}
-            markerStart="url(#arrowL)"
-            markerEnd="url(#arrowR)"
+            markerStart={`url(#${markerId}-arrowL)`}
+            markerEnd={`url(#${markerId}-arrowR)`}
           />
           {ticks}
         </svg>

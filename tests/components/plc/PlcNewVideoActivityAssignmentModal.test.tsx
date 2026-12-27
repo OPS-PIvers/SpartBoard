@@ -395,3 +395,26 @@ describe('PlcNewVideoActivityAssignmentModal — rule steps', () => {
     expect(settings.sessionSettings.allowSkipping).toBe(true);
   });
 });
+
+describe('PlcNewVideoActivityAssignmentModal tour anchors', () => {
+  it('answers both anchor ids on the name and sheet link fields', async () => {
+    mockLoadActivityData.mockResolvedValue({
+      id: 'va-1',
+      title: 'Cell Division',
+      youtubeUrl: 'https://youtube.com/watch?v=abc',
+      questions: [],
+    });
+    await renderAndPickActivity();
+    fireEvent.click(
+      screen.getByRole('button', { name: /^7SharingShared with Grade 6/ })
+    );
+    fireEvent.click(screen.getByRole('switch', { name: /PLC Sheet/ }));
+    for (const [own, other] of [
+      ['plc-video-assign.teacher-name', 'video-activity.plc-teacher-name'],
+      ['plc-video-assign.sheet-url', 'video-activity.plc-sheet-url'],
+    ]) {
+      const field = document.querySelector(`input[data-tour="${own}"]`);
+      expect(field?.getAttribute('data-tour-alias')).toMatch(`${other}#`);
+    }
+  });
+});

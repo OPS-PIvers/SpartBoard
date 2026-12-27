@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -16,8 +13,8 @@ import {
   increment,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-va-period-access-test';
 const TEACHER_UID = 'teacher-uid';
 const ADMIN_UID = 'admin-uid';
 const ADMIN_EMAIL = 'admin@example.org';
@@ -32,10 +29,6 @@ const ANON_KEY = 'pin-p5-1234';
 
 const PAST = 1_000_000_000_000;
 const FUTURE = 4_000_000_000_000;
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -160,16 +153,7 @@ const joinDoc = (uid: string, extra: Record<string, unknown> = {}) => ({
 const answer = { questionId: 'q1', answer: 'A', answeredAt: 1 };
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -459,6 +443,127 @@ describe('answer writes on a per-period video activity', () => {
     await seedSession(S);
     await seedResponse(S, STUDENT_UID, { studentUid: STUDENT_UID });
     await assertSucceeds(writeAnswer());
+  });
+});
+
+describe('starting a new attempt on a submitted activity', () => {
+  const S = 'va-retake-times';
+  const MINUTE = 60_000;
+  const path = `video_activity_sessions/${S}/responses/${STUDENT_UID}`;
+  const asPin = () =>
+    testEnv
+      .authenticatedContext(STUDENT_UID, {
+        email: '',
+        studentRole: true,
+        classIds: [CLASS_A],
+        pinLogin: true,
+        pinSessionId: S,
+        firebase: { sign_in_provider: 'custom' },
+      })
+      .firestore();
+  const retake = (db = asStudent()) =>
+    updateDoc(doc(db, path), { completedAt: null, answers: [] });
+  const seed = async (
+    session: Record<string, unknown>,
+    response: Record<string, unknown> = {}
+  ) => {
+    await seedSession(S, {
+      sessionOptions: { attemptLimit: 3 },
+      ...session,
+    });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      answers: [answer],
+      completedAt: 5,
+      completedAttempts: 1,
+      score: 80,
+      ...response,
+    });
+  };
+
+  it.each([
+    ['it just closed', () => ({ closeAt: Date.now() - 30_000 })],
+    ['it closed long ago', () => ({ closeAt: PAST })],
+    ['its open time was moved later', () => ({ openAt: FUTURE })],
+    [
+      'it just ended',
+      () => ({
+        status: 'ended',
+        endedAt: Date.now() - 30_000,
+        closeAt: Date.now() - 30_000,
+      }),
+    ],
+  ])('keeps the submitted answers when %s', async (_name, times) => {
+    await seed(times());
+    await assertFails(retake());
+  });
+
+  it.each([
+    ['with no times', () => ({})],
+    ['with times set to none', () => ({ openAt: null, closeAt: null })],
+    [
+      'inside its times',
+      () => ({ openAt: PAST, closeAt: Date.now() + 10 * MINUTE }),
+    ],
+    [
+      'on a Let in pass after it closed',
+      () => ({
+        closeAt: PAST,
+        studentAccess: { [STUDENT_UID]: Date.now() + 10 * MINUTE },
+      }),
+    ],
+  ])('starts one %s', async (_name, times) => {
+    await seed(times());
+    await assertSucceeds(retake());
+  });
+
+  it('keeps last-second answers and an unlocked attempt working after the close', async () => {
+    const closeAt = Date.now() - 30_000;
+    await seed({ closeAt }, { completedAt: null, completedAttempts: 0 });
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), path), {
+        answers: [answer, { ...answer, questionId: 'q2' }],
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), path), {
+        completedAt: Date.now(),
+        completedAttempts: 1,
+      })
+    );
+    await seed({ closeAt }, { unlocked: true });
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), path), { completedAt: null })
+    );
+  });
+
+  it('stays under the expression limit for a PIN student in an open class with every time set', async () => {
+    await seed({
+      openAt: PAST,
+      closeAt: Date.now() + 10 * MINUTE,
+      accessMode: 'assignment',
+      periodAccess: {
+        [CLASS_A]: period({ openAt: PAST, closeAt: FUTURE }),
+        [CLASS_B]: period({ label: 'P2' }),
+      },
+      studentAccess: { [OTHER_UID]: FUTURE },
+    });
+    await assertSucceeds(retake(asPin()));
+  });
+
+  it('stays under the expression limit for a let-in PIN student', async () => {
+    await seed({
+      openAt: PAST,
+      closeAt: FUTURE,
+      accessMode: 'assignment',
+      periodAccess: {
+        [CLASS_A]: period({ openAt: PAST, closeAt: PAST }),
+        [CLASS_B]: period({ label: 'P2' }),
+      },
+      studentAccess: { [STUDENT_UID]: Date.now() + 10 * MINUTE },
+    });
+    await assertSucceeds(retake(asPin()));
   });
 });
 

@@ -35,6 +35,43 @@ describe('useActiveAppHtml', () => {
     });
   });
 
+  it('takes the results fields from the library doc and keeps the slim ones when it is gone', async () => {
+    const stale = app({
+      collectsResults: true,
+      submitCheck: { len: 1, submits: false },
+    });
+    vi.mocked(getDoc).mockResolvedValue(
+      snap({ html: '<p>lib</p>', submitCheck: { len: 9, submits: true } })
+    );
+    const first = renderHook(() => useActiveAppHtml(stale, 'u1'));
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    expect(first.result.current.app).toMatchObject({
+      submitCheck: { len: 9, submits: true },
+    });
+    expect(first.result.current.app?.collectsResults).toBeUndefined();
+
+    vi.mocked(getDoc).mockResolvedValue(snap());
+    const gone = renderHook(() => useActiveAppHtml(stale, 'u1'));
+    await waitFor(() => expect(gone.result.current.loading).toBe(false));
+    expect(gone.result.current.app).toMatchObject({
+      collectsResults: true,
+      submitCheck: { len: 1, submits: false },
+    });
+  });
+
+  it.each([
+    ['their own deleted app', 'u1', true],
+    ['an app from another library', 'u2', false],
+    ['an app with no recorded library', undefined, false],
+  ])('reports deleted for %s: %s', async (_label, owner, deleted) => {
+    vi.mocked(getDoc).mockResolvedValue(snap());
+    const slimApp = app(owner ? { libraryOwnerUid: owner } : {});
+    const { result } = renderHook(() => useActiveAppHtml(slimApp, 'u1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.deleted).toBe(deleted);
+    expect(result.current.unavailable).toBe(!deleted);
+  });
+
   it('leaves an inline activeApp alone and reads nothing', () => {
     const inline = app({ html: '<p>inline</p>' });
     const { result } = renderHook(() => useActiveAppHtml(inline, 'u1'));

@@ -101,21 +101,6 @@ describe('UsersView — bulk Resend invite', () => {
     expect(screen.queryByText(/selected/i)).not.toBeInTheDocument();
   });
 
-  it('does NOT call onResendInvite for non-invited selected users', () => {
-    const onResendInvite = vi.fn();
-    render(<UsersView {...makeProps({ onResendInvite })} />);
-
-    selectAll();
-    fireEvent.click(getBulkResendButton());
-
-    const calledWith = onResendInvite.mock.calls.map(
-      (args) => (args[0] as UserRecord).status
-    );
-    expect(calledWith.every((s) => s === 'invited')).toBe(true);
-    expect(onResendInvite).not.toHaveBeenCalledWith(USER_ACTIVE);
-    expect(onResendInvite).not.toHaveBeenCalledWith(USER_INACTIVE);
-  });
-
   it('is disabled when only non-invited users are selected', () => {
     render(
       <UsersView

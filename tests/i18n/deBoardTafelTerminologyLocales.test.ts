@@ -77,19 +77,6 @@ describe('EN locale — affected keys baseline', () => {
 });
 
 describe('DE locale — "Board" terminology replaced with "Tafel"', () => {
-  it.each(AFFECTED_KEYS)(
-    'de.$path is the Tafel-based translation, not the Board drift',
-    ({ path, expectedDe }) => {
-      const value = getLeaf(de, path);
-      expect(value, `de.${path} is missing`).toBeDefined();
-      expect(
-        value,
-        `de.${path} should be "${expectedDe}" (project convention is "Tafel", not the English ` +
-          `loanword "Board") but got "${value}"`
-      ).toBe(expectedDe);
-    }
-  );
-
   it('has no remaining standalone "Board"/"Boards" usages anywhere in the locale', () => {
     const all: Array<[string, string]> = [];
     collectStrings(de, '', all);

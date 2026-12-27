@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import { PlcQuizEntry, QuizSessionMode, QuizSessionOptions } from '@/types';
+import { PlcQuizEntry, QuizSessionOptions } from '@/types';
 import { logError } from '@/utils/logError';
 import {
   setPlcContentDoc,
@@ -32,17 +32,19 @@ const SESSION_OPTION_KEYS: readonly (keyof QuizSessionOptions)[] = [
   'soundEffectsEnabled',
 ];
 
-interface ShareQuizWithPlcInput {
+interface ShareQuizWithPlcInput extends Pick<
+  PlcQuizEntry,
+  | 'quizId'
+  | 'syncGroupId'
+  | 'title'
+  | 'questionCount'
+  | 'sessionMode'
+  | 'sessionOptions'
+  | 'attemptLimit'
+  | 'sharedByName'
+  | 'sharedByEmail'
+> {
   plcQuizId: string;
-  syncGroupId: string;
-  title: string;
-  questionCount: number;
-  sharedByName: string;
-  sharedByEmail: string;
-  sessionMode?: QuizSessionMode;
-  sessionOptions?: QuizSessionOptions;
-  attemptLimit?: number | null;
-  quizId?: string;
 }
 
 function runSettingsFields(
@@ -59,12 +61,11 @@ function runSettingsFields(
   return fields;
 }
 
-export interface PlcQuizHeaderPatch {
+export interface PlcQuizHeaderPatch extends Partial<
+  Pick<PlcQuizEntry, 'sessionMode' | 'sessionOptions' | 'attemptLimit'>
+> {
   title?: string;
   questionCount?: number;
-  sessionMode?: QuizSessionMode;
-  sessionOptions?: QuizSessionOptions;
-  attemptLimit?: number | null;
 }
 
 function headerPatchFields(patch: PlcQuizHeaderPatch): Record<string, unknown> {
@@ -116,13 +117,10 @@ interface UsePlcQuizzesResult {
   quizzes: PlcQuizEntry[];
   loading: boolean;
   error: Error | null;
-  shareQuizWithPlc: (input: ShareQuizWithPlcInput) => Promise<void>;
   mirrorPlcQuizHeader: (
     plcQuizId: string,
     patch: PlcQuizHeaderPatch
   ) => Promise<void>;
-  unshareQuizFromPlc: (plcQuizId: string) => Promise<void>;
-  restoreQuizInPlc: (plcQuizId: string) => Promise<void>;
 }
 
 export function parsePlcQuizEntry(
@@ -202,8 +200,7 @@ const QUIZ_LIBRARY: PlcLibrarySpec<PlcQuizEntry, ShareQuizWithPlcInput> = {
 
 export const usePlcQuizzes = (plcId: string | null): UsePlcQuizzesResult => {
   const { user } = useAuth();
-  const { entries, loading, error, share, unshare, restore } =
-    usePlcLibraryEntries(plcId, QUIZ_LIBRARY);
+  const { entries, loading, error } = usePlcLibraryEntries(plcId, QUIZ_LIBRARY);
 
   const mirrorPlcQuizHeader = useCallback(
     async (plcQuizId: string, patch: PlcQuizHeaderPatch): Promise<void> => {
@@ -227,12 +224,9 @@ export const usePlcQuizzes = (plcId: string | null): UsePlcQuizzesResult => {
       quizzes: entries,
       loading,
       error,
-      shareQuizWithPlc: share,
       mirrorPlcQuizHeader,
-      unshareQuizFromPlc: unshare,
-      restoreQuizInPlc: restore,
     }),
-    [entries, loading, error, share, mirrorPlcQuizHeader, unshare, restore]
+    [entries, loading, error, mirrorPlcQuizHeader]
   );
 };
 

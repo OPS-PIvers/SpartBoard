@@ -28,7 +28,6 @@ import { detachPlan } from '../seatingPlans';
 import {
   alignPieces,
   clampToRoom,
-  distributePieces,
   duplicatePieces,
   isSeatPiece,
   seatCapacity,
@@ -199,17 +198,25 @@ export function useSeatingEditor(widget: WidgetData) {
   const syncHist = () =>
     setHist({ undo: undoStack.current.length, redo: redoStack.current.length });
 
+  const labelEdit = useRef<string | null>(null);
+  const endLabelEdit = () => {
+    labelEdit.current = null;
+  };
+
   const commitRoom = useCallback(
     (
       next: FurnitureItem[],
       nextRoom?: RoomSize,
-      extra?: Partial<SeatingChartConfig>
+      extra?: Partial<SeatingChartConfig>,
+      labelledId: string | null = null
     ) => {
       const cur = latest.current;
-      undoStack.current = [
-        ...undoStack.current.slice(-(HISTORY_LIMIT - 1)),
-        { furniture: cur.furniture ?? [], room: roomFor(cur) },
-      ];
+      if (labelledId === null || labelledId !== labelEdit.current)
+        undoStack.current = [
+          ...undoStack.current.slice(-(HISTORY_LIMIT - 1)),
+          { furniture: cur.furniture ?? [], room: roomFor(cur) },
+        ];
+      labelEdit.current = labelledId;
       redoStack.current = [];
       syncHist();
       const r = nextRoom ?? roomAround(next, roomFor(cur));
@@ -221,6 +228,7 @@ export function useSeatingEditor(widget: WidgetData) {
   const restore = (from: typeof undoStack, to: typeof undoStack) => {
     const snap = from.current.pop();
     if (!snap) return;
+    labelEdit.current = null;
     const cur = latest.current;
     to.current.push({ furniture: cur.furniture ?? [], room: roomFor(cur) });
     syncHist();
@@ -266,14 +274,15 @@ export function useSeatingEditor(widget: WidgetData) {
 
   const align = (m: AlignMode) =>
     commitRoom(alignPieces(furniture, selectedIds, m));
-  const distribute = (axis: 'x' | 'y') =>
-    commitRoom(distributePieces(furniture, selectedIds, axis));
 
   const updatePiece = (id: string, change: Partial<FurnitureItem>) =>
     commitRoom(
       furniture.map((f) =>
         f.id === id ? clampToRoom({ ...f, ...change }, room) : f
-      )
+      ),
+      undefined,
+      undefined,
+      Object.keys(change).join() === 'label' ? id : null
     );
 
   const setRoomSize = (next: RoomSize) =>
@@ -461,16 +470,6 @@ export function useSeatingEditor(widget: WidgetData) {
     }
   };
 
-  const removePhoto = async (studentId: string) => {
-    const s = allStudents.find((x) => x.id === studentId);
-    if (!s) return;
-    await photos
-      .remove(s.photoKey)
-      .catch(() =>
-        addToast('The photo could not be removed. Try again.', 'error')
-      );
-  };
-
   const randomTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(
     () => () => {
@@ -553,7 +552,6 @@ export function useSeatingEditor(widget: WidgetData) {
     roster,
     widgetRoster,
     noClass,
-    groupsOn,
     students,
     allStudents,
     unseated,
@@ -577,8 +575,8 @@ export function useSeatingEditor(widget: WidgetData) {
     rotateSelected,
     nudgeSelected,
     align,
-    distribute,
     updatePiece,
+    endLabelEdit,
     setRoomSize,
     roomShape,
     setRoomShape,
@@ -590,9 +588,7 @@ export function useSeatingEditor(widget: WidgetData) {
     shuffleAll,
     clearSeats,
     savePhoto,
-    removePhoto,
     pickRandom,
-    rules,
     addToast,
   };
 }

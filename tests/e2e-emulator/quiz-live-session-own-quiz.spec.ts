@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   expectToast,
   openBoard,
+  readJoinCode,
   setFeatureOverrides,
   teacherFeatureOverrides,
 } from './helpers/quiz';
@@ -172,15 +173,6 @@ const touchSession = async (sessionId: string, n: number): Promise<void> => {
     }
   );
   expect(res.ok).toBe(true);
-};
-
-const readJoinCode = async (widget: Locator): Promise<string> => {
-  await widget.getByRole('button', { name: 'Join code' }).click();
-  const code = widget.getByText(/^[A-Z0-9]{6}$/);
-  await expect(code).toBeVisible();
-  const text = (await code.innerText()).trim();
-  await widget.getByRole('button', { name: 'Back' }).click();
-  return text;
 };
 
 test.beforeEach(async ({ page }) => {

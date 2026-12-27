@@ -106,3 +106,68 @@ describe('QuestionInteraction from the author’s copy', () => {
     ).toEqual(['-- select --', 'Meow', 'Woof']);
   });
 });
+
+describe('QuestionInteraction screen reader names', () => {
+  it('marks only the chosen choice as pressed', () => {
+    render(
+      <QuestionInteraction
+        step={authored({
+          type: 'multiple-choice',
+          text: 'Pick one',
+          choices: ['Red', 'Blue'],
+          correctAnswer: 'Red',
+        })}
+        onAnswer={() => undefined}
+        onContinue={() => undefined}
+        correctAnswer="Red"
+      />
+    );
+    const pressed = () =>
+      ['Red', 'Blue'].map((name) =>
+        screen.getByRole('button', { name }).getAttribute('aria-pressed')
+      );
+    expect(pressed()).toEqual(['false', 'false']);
+    fireEvent.click(screen.getByRole('button', { name: 'Blue' }));
+    expect(pressed()).toEqual(['false', 'true']);
+  });
+});
+
+describe('QuestionInteraction control names', () => {
+  it('names each matching dropdown after its term', () => {
+    render(
+      <QuestionInteraction
+        step={authored({
+          type: 'matching',
+          text: 'Match the sounds',
+          matchingPairs: PAIRS,
+        })}
+        onAnswer={() => undefined}
+        onContinue={() => undefined}
+      />
+    );
+    for (const p of PAIRS)
+      expect(screen.getByRole('combobox', { name: p.left })).toBeTruthy();
+  });
+
+  it('names each sort button after its item', () => {
+    render(
+      <QuestionInteraction
+        step={authored({
+          type: 'sorting',
+          text: 'Put them in order',
+          sortingItems: ORDER,
+        })}
+        onAnswer={() => undefined}
+        onContinue={() => undefined}
+      />
+    );
+    for (const item of ORDER) {
+      expect(
+        screen.getByRole('button', { name: `Move ${item} up` })
+      ).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: `Move ${item} down` })
+      ).toBeTruthy();
+    }
+  });
+});

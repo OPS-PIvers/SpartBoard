@@ -99,7 +99,6 @@ const ReadOnlyView: React.FC<ReadProps> = ({
   const articleCls = light
     ? 'border-slate-200 bg-white text-slate-800'
     : 'border-slate-700 bg-slate-800/60 text-slate-100';
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [pulsedId, setPulsedId] = useState<string | null>(null);
@@ -270,7 +269,6 @@ const ReadOnlyView: React.FC<ReadProps> = ({
 
   return (
     <div
-      ref={containerRef}
       className="grid grid-cols-[1fr_auto] gap-4"
       style={{ gridTemplateColumns: `1fr ${COMMENT_COLUMN_WIDTH_PX}px` }}
     >

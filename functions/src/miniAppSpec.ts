@@ -125,6 +125,3 @@ ${RESULTS_PROTOCOL}
 JSON only, no other text:
 \`{ "title": "...", "html": "...", "collects_results": true, "manifest": { "questions": [...] }, "answer_key": { "questions": { ... } } }\`
 When \`collects_results\` is false, leave \`manifest\` and \`answer_key\` out.`;
-
-export const skillReferenceMarkdown = (): string =>
-  `<!-- Generated from SpartBoard functions/src/miniAppSpec.ts; edit it there. -->\n\n${MINI_APP_RESULTS_SPEC}\n`;

@@ -14,6 +14,7 @@ import {
   wrapUpThresholdSeconds,
 } from '@/config/quizRecordingDefaults';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
+import { CANDIDATE_MIME_TYPES } from '@/utils/audioRecordingTypes';
 
 export type WhiteboardRecordingPhase =
   | 'prep'
@@ -40,6 +41,7 @@ export interface WhiteboardCapturedTake {
   micState?: WhiteboardMicState;
   stopReason: WhiteboardStopReason;
   startedAt: number;
+  takeId?: string;
 }
 
 export interface WhiteboardTake {
@@ -48,6 +50,7 @@ export interface WhiteboardTake {
   log: Blob;
   durationMs: number;
   micState?: WhiteboardMicState;
+  takeId?: string;
 }
 
 export interface WhiteboardRecordingDeps {
@@ -66,6 +69,7 @@ export interface UseWhiteboardRecordingOptions {
   onStarted?: (info: {
     mimeType: string;
     micState?: WhiteboardMicState;
+    takeId: string;
   }) => void;
   onBeforeStop?: () => void;
   onAudioChunk?: (chunk: Blob, mimeType: string) => void;
@@ -92,13 +96,6 @@ export interface UseWhiteboardRecordingResult {
 
 export const WHITEBOARD_AUDIO_BITS_PER_SECOND = 32_000;
 export const WHITEBOARD_CHUNK_MS = 1_000;
-
-const CANDIDATE_MIME_TYPES = [
-  'audio/webm;codecs=opus',
-  'audio/webm',
-  'audio/mp4',
-  'audio/ogg;codecs=opus',
-];
 
 const realDeps: WhiteboardRecordingDeps = {
   getStream: () =>
@@ -148,6 +145,7 @@ export function toCapturedTake(
     micState: found.micState,
     stopReason: 'cutoff',
     startedAt: found.startedAt,
+    ...(found.takeId ? { takeId: found.takeId } : {}),
   };
 }
 
@@ -185,6 +183,7 @@ export function useWhiteboardRecording(
   const isStartingRef = useRef(false);
   const mountedRef = useRef(true);
   const startedAtRef = useRef(0);
+  const takeIdRef = useRef('');
   const micStateRef = useRef<WhiteboardMicState | undefined>(undefined);
   const prepTimerRef = useRef<number | null>(null);
   const recordTimerRef = useRef<number | null>(null);
@@ -235,6 +234,7 @@ export function useWhiteboardRecording(
         micState: micStateRef.current,
         stopReason: reason,
         startedAt: startedAtRef.current,
+        takeId: takeIdRef.current,
       };
       takeRef.current = captured;
       if (mountedRef.current) {
@@ -351,6 +351,8 @@ export function useWhiteboardRecording(
 
       const t0 = deps.now();
       startedAtRef.current = t0;
+      const takeId = crypto.randomUUID();
+      takeIdRef.current = takeId;
       logSink.start(t0);
       try {
         recorder?.start(WHITEBOARD_CHUNK_MS);
@@ -365,6 +367,7 @@ export function useWhiteboardRecording(
       optionsRef.current.onStarted?.({
         mimeType: recorder ? chunkMime : '',
         micState: micStateRef.current,
+        takeId,
       });
       setPhase('recording');
       setRecordSecondsLeft(config.limitSeconds);

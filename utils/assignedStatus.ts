@@ -1,4 +1,5 @@
 import type {
+  AssignmentAudience,
   AssignmentKind,
   HeldPass,
   PassHold,
@@ -14,12 +15,30 @@ export interface HeldStudent extends HeldPass {
   uid: string;
 }
 
+export type SubmittedTimes = ReadonlyMap<string, number | null>;
+
+export const submittedTimes = (
+  responses: readonly Pick<
+    AssignedResponse,
+    'uid' | 'submitted' | 'submittedAt'
+  >[]
+): SubmittedTimes =>
+  new Map(
+    responses.flatMap((r) =>
+      r.uid && r.submitted ? [[r.uid, r.submittedAt ?? null] as const] : []
+    )
+  );
+
 export function heldStudents(
   hold: PassHold | null | undefined,
-  nowMs: number
+  nowMs: number,
+  submitted?: SubmittedTimes
 ): HeldStudent[] {
+  const finished = (uid: string, from: number | null) =>
+    !!submitted?.has(uid) &&
+    (from == null || (submitted.get(uid) ?? 0) >= from);
   return Object.entries(hold?.students ?? {})
-    .filter(([, p]) => p.until > nowMs)
+    .filter(([uid, p]) => p.until > nowMs && !finished(uid, p.from))
     .map(([uid, p]) => ({ uid, ...p }))
     .sort((a, b) => (a.from ?? 0) - (b.from ?? 0));
 }
@@ -72,9 +91,11 @@ export interface AssignedInput {
   viewOnly: boolean;
   needsGrading: number | null;
   passHold?: PassHold | null;
+  submittedAt?: SubmittedTimes;
   publishesScores: boolean;
   scoresPublished: boolean;
   countsKnown?: boolean;
+  onPaper?: boolean;
 }
 
 export interface AssignedClass {
@@ -159,13 +180,7 @@ export interface AssignedStatus {
   action: AssignedMainAction;
   sortKey: { group: number; at: number };
   countsKnown: boolean;
-}
-
-export function isClassClosed(access: GateFields, nowMs: number): boolean {
-  const eff = effectivePeriodState(access, nowMs);
-  return (
-    eff === 'ended' || (access.state === 'closed' && access.closedAt != null)
-  );
+  onPaper?: boolean;
 }
 
 function classOf(
@@ -340,7 +355,7 @@ export function deriveAssignedStatus(
   const gradingDone = grading === 'no-scores' || grading === 'scores-published';
   const held: HeldStudent[] =
     allClosed && item.status !== 'inactive'
-      ? heldStudents(item.passHold, nowMs)
+      ? heldStudents(item.passHold, nowMs, item.submittedAt)
       : [];
   const bucket: AssignedBucket =
     legacyDone || movedToDone || (allClosed && gradingDone && held.length === 0)
@@ -462,6 +477,7 @@ export function deriveAssignedStatus(
     action,
     sortKey,
     countsKnown: item.countsKnown ?? true,
+    onPaper: !!item.onPaper && !allClosed,
   };
 }
 
@@ -482,10 +498,13 @@ export function runStatus(status: string): QuizAssignmentStatus {
 }
 
 export interface AssignedResponse {
+  uid?: string;
+  submittedAt?: number | null;
   classId?: string;
   classPeriod?: string;
   started: boolean;
   submitted: boolean;
+  staff?: boolean;
   needsGrade?: boolean;
   scorePct?: number | null;
 }
@@ -498,8 +517,11 @@ export interface AssignedExtras {
   countsKnown?: boolean;
 }
 
+export const STAFF_LABEL = 'Staff';
+
 export interface AssignedRunFields {
   id: string;
+  audience?: AssignmentAudience;
   status: string;
   createdAt: number;
   periodAccess?: Record<string, PeriodAccess>;
@@ -520,6 +542,7 @@ export interface AssignedKindFields {
   viewOnly: boolean;
   publishesScores: boolean;
   scoresPublished: boolean;
+  onPaper?: boolean;
 }
 
 export function buildAssignedInput(
@@ -530,6 +553,7 @@ export function buildAssignedInput(
   const responses = extras.responses ?? [];
   const pa = run.periodAccess;
   const perClass = !!pa && Object.keys(pa).length > 0;
+  const gradingKnown = responses.some((r) => r.needsGrade !== undefined);
   const tally = (match: (r: AssignedResponse) => boolean) => {
     const mine = responses.filter(match);
     const scored = mine.flatMap((r) =>
@@ -538,9 +562,7 @@ export function buildAssignedInput(
     return {
       started: mine.filter((r) => r.started).length,
       submitted: mine.filter((r) => r.submitted).length,
-      toGrade: mine.some((r) => r.needsGrade !== undefined)
-        ? mine.filter((r) => r.needsGrade).length
-        : null,
+      toGrade: gradingKnown ? mine.filter((r) => r.needsGrade).length : null,
       avgPct:
         scored.length > 0
           ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length)
@@ -563,9 +585,12 @@ export function buildAssignedInput(
     : [
         {
           key: '',
-          label: run.className?.trim()
-            ? run.className
-            : (run.periodNames ?? []).join(', '),
+          label:
+            run.audience === 'staff' || responses.some((r) => r.staff)
+              ? STAFF_LABEL
+              : run.className?.trim()
+                ? run.className
+                : (run.periodNames ?? []).join(', '),
           access: null,
           ...tally(() => true),
           total: extras.classSizes?.[''] ?? null,
@@ -589,10 +614,12 @@ export function buildAssignedInput(
     closeAt: run.closeAt ?? null,
     openedAt: run.openedAt ?? null,
     passHold: run.passHold ?? null,
+    submittedAt: submittedTimes(responses),
     viewOnly: fields.viewOnly,
     needsGrading: extras.responses == null ? null : extras.needsGrading,
     publishesScores: fields.publishesScores,
     scoresPublished: fields.scoresPublished,
+    onPaper: fields.onPaper,
     countsKnown: extras.countsKnown ?? extras.responses != null,
   };
 }
@@ -600,7 +627,8 @@ export function buildAssignedInput(
 export const scoresShown = (visibility: string | null | undefined): boolean =>
   !!visibility && visibility !== 'none';
 
-type QuizCounted = Pick<QuizResponse, 'status' | 'classId' | 'classPeriod'>;
+type QuizCounted = Pick<QuizResponse, 'status' | 'classId' | 'classPeriod'> &
+  Partial<Pick<QuizResponse, 'studentUid' | 'submittedAt'>>;
 
 export interface QuizAssignedExtras<
   R extends QuizCounted = QuizCounted,
@@ -609,9 +637,9 @@ export interface QuizAssignedExtras<
   gradeOf?: (r: R) => Pick<AssignedResponse, 'needsGrade' | 'scorePct'>;
 }
 
-export const quizAssignedResponse = (
-  r: Pick<QuizResponse, 'status' | 'classId' | 'classPeriod'>
-): AssignedResponse => ({
+export const quizAssignedResponse = (r: QuizCounted): AssignedResponse => ({
+  uid: r.studentUid,
+  submittedAt: r.submittedAt,
   classId: r.classId,
   classPeriod: r.classPeriod,
   started: r.status !== 'joined',
@@ -624,13 +652,14 @@ export function quizAssignedInput<R extends QuizCounted>(
 ): AssignedInput {
   const viewOnly = a.mode === 'view-only';
   return buildAssignedInput(
-    a,
+    viewOnly && a.status === 'paused' ? { ...a, status: 'active' } : a,
     {
       kind: 'quiz',
       title: a.quizTitle,
       viewOnly,
       publishesScores: !viewOnly,
       scoresPublished: scoresShown(a.scoreVisibility),
+      onPaper: !!a.paper,
     },
     {
       ...extras,

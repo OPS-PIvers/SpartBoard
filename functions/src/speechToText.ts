@@ -1,4 +1,4 @@
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { onCall } from 'firebase-functions/v2/https';
 import { usageDistrict } from './usageDistrict';
 import { withDistrictCaller } from './districtScope';
 import { ThinkingLevel } from '@google/genai';
@@ -12,6 +12,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { isExcludedFrom } from './permissionExclusion';
 import { SESSION_COLLECTION_BY_KIND } from './studentAssignmentTargets';
+import { invalid } from './utils/invalid';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -193,10 +194,6 @@ export function isSpeechRateLimited(
 export function __resetSpeechRateLimits(): void {
   callTimes.clear();
 }
-
-const invalid = (message: string): never => {
-  throw new HttpsError('invalid-argument', message);
-};
 
 function parseAssignment(data: unknown): {
   src: Record<string, unknown>;

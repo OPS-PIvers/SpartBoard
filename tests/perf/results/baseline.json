@@ -42,26 +42,6 @@
       "scenario": "va.addTask",
       "commits": 2,
       "actualDurationMs": 17.451
-    },
-    {
-      "scenario": "gl.mount",
-      "commits": 3,
-      "actualDurationMs": 38.31
-    },
-    {
-      "scenario": "gl.type25",
-      "commits": 25,
-      "actualDurationMs": 225.018
-    },
-    {
-      "scenario": "gl.switchSlide10",
-      "commits": 10,
-      "actualDurationMs": 95.099
-    },
-    {
-      "scenario": "gl.addStep",
-      "commits": 3,
-      "actualDurationMs": 25.656
     }
   ]
 }

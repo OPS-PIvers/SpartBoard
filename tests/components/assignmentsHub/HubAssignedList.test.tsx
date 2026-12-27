@@ -1,10 +1,20 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { onSnapshot } from 'firebase/firestore';
 import { HubAssignedList } from '@/components/assignmentsHub/HubAssignedList';
 import type {
   UnifiedAssignmentRow,
   UnifiedAssignmentSources,
 } from '@/components/assignmentsHub/useUnifiedAssignments';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
+import {
+  DashboardContext,
+  type DashboardContextValue,
+} from '@/context/DashboardContextValue';
+import {
+  skippedRefs,
+  skippedRosters,
+} from '@/components/common/library/__fixtures__/excludedStudentCount';
 
 const openClass = vi.fn(() => Promise.resolve([]));
 const classActions = {
@@ -31,7 +41,7 @@ vi.mock('@/config/firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn((_db: unknown, path: string) => path),
   doc: vi.fn(),
-  getDoc: vi.fn(),
+  getDoc: vi.fn(() => Promise.resolve({ data: () => undefined })),
   updateDoc: vi.fn(),
   writeBatch: vi.fn(),
   runTransaction: vi.fn(),
@@ -45,6 +55,9 @@ vi.mock('firebase/firestore', () => ({
 }));
 vi.mock('@/hooks/useQuiz', () => ({
   useQuiz: () => ({ quizzes: [], loadQuizData: vi.fn() }),
+}));
+vi.mock('@/hooks/useQuestionBanks', () => ({
+  useQuestionBanks: () => ({ loadBankData: vi.fn() }),
 }));
 vi.mock('@/hooks/useQuizClassActions', () => ({
   useQuizClassActions: () => classActions,
@@ -163,12 +176,13 @@ const menuItems = (): string[] => {
 function renderList(
   rows: UnifiedAssignmentRow[],
   onSelect = vi.fn(),
-  selectedId: string | null = null
+  selectedId: string | null = null,
+  from: UnifiedAssignmentSources = sources
 ) {
   render(
     <HubAssignedList
       rows={rows}
-      sources={sources}
+      sources={from}
       loading={false}
       rosters={[]}
       selectedId={selectedId}
@@ -309,5 +323,74 @@ describe('HubAssignedList', () => {
     ).not.toBeNull();
     fireEvent.click(screen.getByText('Volcano Video'));
     expect(onSelect).toHaveBeenLastCalledWith('v1');
+  });
+});
+
+describe('HubAssignedList student-work listener error', () => {
+  it('drops the counts it had', () => {
+    let next = (_snap: { docs: unknown[] }): void => undefined;
+    let fail = (_err: Error): void => undefined;
+    vi.mocked(onSnapshot).mockImplementationOnce(((
+      _ref: unknown,
+      onNext: typeof next,
+      onError: typeof fail
+    ) => {
+      next = onNext;
+      fail = onError;
+      return () => undefined;
+    }) as never);
+    renderList([row('m1', 'mini-app')], vi.fn(), null, {
+      ...sources,
+      miniApp: {
+        ...sources.miniApp,
+        assignments: [{ ...mini, periodAccess: { P1: pa('P1', 'open') } }],
+      },
+    } as unknown as UnifiedAssignmentSources);
+    act(() => next({ docs: [{ id: 'r1', data: () => ({}) }] }));
+    expect(screen.getByText(/\d+ (of \d+ )?submitted/)).toBeInTheDocument();
+    act(() => fail(new Error('denied')));
+    expect(screen.queryByText(/\d+ (of \d+ )?submitted/)).toBeNull();
+  });
+});
+
+describe('HubAssignedList skipped students', () => {
+  it('shows the count on a row that is not a quiz', () => {
+    const skipped = {
+      ...sources,
+      videoActivity: {
+        ...sources.videoActivity,
+        assignments: [
+          {
+            ...va,
+            rosterIds: ['p3'],
+            excludedTargets: [skippedRefs.ada, skippedRefs.cy],
+          },
+        ],
+      },
+    } as unknown as UnifiedAssignmentSources;
+    render(
+      <AuthContext.Provider
+        value={{ canAccessFeature: () => true } as unknown as AuthContextType}
+      >
+        <DashboardContext.Provider
+          value={
+            { rosters: skippedRosters } as unknown as DashboardContextValue
+          }
+        >
+          <HubAssignedList
+            rows={[row('v1', 'video-activity')]}
+            sources={skipped}
+            loading={false}
+            rosters={skippedRosters}
+            selectedId={null}
+            onSelect={vi.fn()}
+            kindLabel={kindLabel}
+          />
+        </DashboardContext.Provider>
+      </AuthContext.Provider>
+    );
+    expect(screen.getByTestId('excluded-student-count')).toHaveTextContent(
+      '1 student skipped'
+    );
   });
 });

@@ -1,1 +1,0 @@
-export { FlashcardsWidget } from './Widget';

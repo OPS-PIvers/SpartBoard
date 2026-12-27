@@ -47,7 +47,6 @@ vi.mock('@/config/firebase', () => ({
 import {
   getSpotifyRedirectUri,
   parseSpotifyResource,
-  spotifyUriFromInput,
   spotifyOpenUrlFromInput,
   prettifyConnectErrorReason,
   SPOTIFY_SCOPES,
@@ -191,14 +190,6 @@ describe('parseSpotifyResource', () => {
 });
 
 describe('spotifyUriFromInput / spotifyOpenUrlFromInput', () => {
-  it('derives the spotify: URI from any accepted input', () => {
-    expect(spotifyUriFromInput('spotify:track:abc')).toBe('spotify:track:abc');
-    expect(spotifyUriFromInput('https://open.spotify.com/album/xyz')).toBe(
-      'spotify:album:xyz'
-    );
-    expect(spotifyUriFromInput('garbage')).toBeNull();
-  });
-
   it('derives the open.spotify.com https URL from any accepted input', () => {
     expect(spotifyOpenUrlFromInput('spotify:playlist:pl1')).toBe(
       'https://open.spotify.com/playlist/pl1'

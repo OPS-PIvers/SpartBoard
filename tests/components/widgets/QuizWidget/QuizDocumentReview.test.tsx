@@ -5,6 +5,12 @@ import { QuizDocumentReview } from '@/components/widgets/QuizWidget/components/Q
 import type { QuizData, QuizQuestion } from '@/types';
 import type { ExtractedImage } from '@/utils/quizDocumentImport';
 import { extractedToQuizData } from '@/utils/quizDocumentImport/toQuizData';
+import { parseStructuredDocument } from '@/utils/quizDocumentImport/structure';
+import {
+  KEY_TEXT,
+  TEST_TEXT,
+  toLines,
+} from '@/tests/utils/quizDocumentImport/structure/gradeFourTest';
 
 function question(over: Partial<QuizQuestion> = {}): QuizQuestion {
   return {
@@ -435,5 +441,84 @@ describe('QuizDocumentReview reader notes', () => {
     fireEvent.click(radios[0]);
     expect(latest().questions[0].correctAnswer).toBe('A');
     expect(latest().questions[0].optionOrder).toBeUndefined();
+  });
+});
+
+describe('QuizDocumentReview with imported structure', () => {
+  it('shows sections, parts, quotes and categories', () => {
+    const read = parseStructuredDocument(toLines(`${TEST_TEXT}\n${KEY_TEXT}`), {
+      multiAnswer: true,
+      passages: true,
+    });
+    setup(
+      extractedToQuizData(
+        { title: 'Unit 3', images: [], structured: true, ...read },
+        { sections: true }
+      )
+    );
+    expect(
+      screen.getByText(
+        'Section 4 | Self-Reflection · Not scored · 2 points for everyone who submits'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Section 1 | Fluency · Wait for teacher after this section'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Read the passage. Then answer the questions.')
+    ).toBeInTheDocument();
+    for (const label of [
+      'Teacher scored',
+      'Select 2',
+      'Part A',
+      'Part B',
+      'Categorize',
+      'Quotes paragraph 4',
+      'Quotes paragraphs 8 to 9',
+      'Part A must be correct in order to earn credit for Part B.',
+    ])
+      expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText('Figurative').closest('li')).toHaveTextContent(
+      'Figurative: A stone settled in her stomach, The wind roared like a lion'
+    );
+    expect(screen.queryByText('Check text')).not.toBeInTheDocument();
+  });
+
+  it('never asks for an answer in a section that is not scored', () => {
+    const parsed = parseStructuredDocument(
+      `Section 1 | Reading
+1. What color is the sky?
+A. Blue
+B. Red
+Section 2 | Self-Reflection
+2. How sure are you about your answers?
+A. Very sure
+B. Not sure
+Answer Key
+Section 1 | Reading
+1. 2 POINTS
+Section 2 | Self-Reflection
+Award 2 points to all students.`
+        .split('\n')
+        .map((text) => ({ text })),
+      { structure: true, passages: true, multiAnswer: true }
+    );
+    const quiz = extractedToQuizData(
+      {
+        title: 'Quiz',
+        questions: parsed.questions,
+        images: [],
+        warnings: [],
+        structured: true,
+      },
+      { sections: true }
+    );
+    expect(quiz.sections?.[1]?.notScored).toBe(true);
+    render(<QuizDocumentReview data={quiz} onChange={vi.fn()} />);
+    expect(screen.getByText('1 still needs an answer')).toBeInTheDocument();
+    expect(screen.getAllByText('Needs answer')).toHaveLength(1);
+    expect(screen.getByText('Show only flagged rows (1)')).toBeInTheDocument();
   });
 });

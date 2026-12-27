@@ -674,6 +674,8 @@ Status: accepted. 463 entries.
 - **roster-cache-failure**: Only cache on successful load. Legitimate empty rosters still get cached via this success path; transient failures (stale token, network blip) fall through to the catch below so the next snapshot / token refresh can retry.
 - **roster-cache-failure**: Throw on failure so the caller can distinguish "genuinely empty roster" from "load failed — retry later". Silently returning [] here poisons the per-roster cache (see buildRosters) and blocks retries after a token refresh.
 - **roster-pii-placement**: What the nightly ClassLink sync last changed. Written server-side and carried through read/prune/write untouched — it holds student names, so it lives here rather than on the PII-free Firestore roster doc.
+- **roster-content-rev**: Every content save stamps a random `contentRev` on the roster doc after the Drive write. A tab that sees a stamp it didn't write drops its cached file, so it can't overwrite another device's edit with an old copy.
+- **roster-create-needs-drive**: `addRoster` with students rejects and removes the new doc when Drive fails, because the names exist nowhere else.
 
 ## `hooks/useSchoologySeenSections.ts`
 

@@ -17,7 +17,6 @@ import type {
   SharedCollection,
   SharedCollectionBoardDoc,
   SubstituteShareFields,
-  SubstituteShareDriveGrant,
 } from '@/types';
 
 function friendlySubShareError(err: {
@@ -476,5 +475,3 @@ export function useSubShareContentVersion(
 
   return live?.shareId === shareId ? live.version : null;
 }
-
-export type { SubstituteShareDriveGrant };

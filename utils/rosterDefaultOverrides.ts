@@ -18,6 +18,15 @@ export const isEmptyStudentOverride = (
 
 const WINDOW_SHIFT_KEYS = new Set(['openAt', 'closeAt']);
 
+export const withoutWindowShift = (
+  override: StudentOverride
+): StudentOverride => {
+  if (override.openAt === undefined && override.closeAt === undefined)
+    return override;
+  const { openAt: _openAt, closeAt: _closeAt, ...rest } = override;
+  return rest;
+};
+
 const compactStudentOverride = (override: StudentOverride): StudentOverride => {
   const next: Record<string, unknown> = {};
   const entries: Array<[string, unknown]> = Object.entries(override);

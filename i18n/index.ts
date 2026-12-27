@@ -12,9 +12,6 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'fr', label: 'French', nativeLabel: 'Français' },
 ] as const;
 
-export type SupportedLanguageCode =
-  (typeof SUPPORTED_LANGUAGES)[number]['code'];
-
 const LOCALE_LOADERS: Record<string, () => Promise<{ default: object }>> = {
   es: () => import('@/locales/es.json'),
   de: () => import('@/locales/de.json'),
@@ -37,6 +34,10 @@ const localeBackend: BackendModule = {
     );
   },
 };
+
+i18n.on('languageChanged', (language: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
+});
 
 export const i18nReady = i18n
   .use(localeBackend)

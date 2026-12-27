@@ -44,7 +44,6 @@ const makeCtx = (config: Partial<HotspotImageConfig>, updateConfig = vi.fn()) =>
     widget,
     canAccessFeature: () => false,
     t: (key: string) => key.replace('widgetSettings.hotspot-image.', ''),
-    surface: 'drawer',
     updateConfig,
     id: 'hs-field',
     labelId: 'hs-field-label',

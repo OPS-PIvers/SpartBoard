@@ -69,8 +69,3 @@ export function webStepState(
   if (misses + weak <= ALERT_AFTER_RUNS) return 'ok';
   return misses > 0 ? 'missed' : 'weak';
 }
-
-const RANK: Record<WebStepState, number> = { ok: 0, weak: 1, missed: 2 };
-
-export const worstWebState = (states: readonly WebStepState[]): WebStepState =>
-  states.reduce<WebStepState>((w, s) => (RANK[s] > RANK[w] ? s : w), 'ok');

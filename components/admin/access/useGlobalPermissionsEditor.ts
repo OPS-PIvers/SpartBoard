@@ -29,6 +29,7 @@ import type {
   GlobalFeaturePermission,
   SpeechToTextUsage,
 } from '@/types';
+import type { AiTier } from '@/config/aiIntegrations';
 
 export const GEMINI_FEATURES: GlobalFeature[] = [
   'gemini-functions',
@@ -115,7 +116,7 @@ export const MONTHLY_CAPS: Partial<Record<GlobalFeature, MonthlyCap>> = {
 
 export const MODEL_TIER_FEATURES: GlobalFeature[] = [PAPER_HANDWRITTEN_FEATURE];
 
-export type AiModelTier = 'standard' | 'advanced';
+export type AiModelTier = AiTier;
 export const DEFAULT_MODEL_TIER: AiModelTier = 'standard';
 
 export const defaultDailyLimit = (featureId: GlobalFeature): number => {

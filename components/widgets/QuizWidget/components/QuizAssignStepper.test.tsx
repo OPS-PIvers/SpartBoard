@@ -66,7 +66,17 @@ describe('QuizAssignStepper Assign on paper', () => {
     const onAssignOnPaper = vi.fn();
     render(<Harness onAssignOnPaper={onAssignOnPaper} />);
     fireEvent.click(screen.getByRole('button', { name: 'Assign on paper' }));
-    expect(onAssignOnPaper).toHaveBeenCalledTimes(1);
+    expect(onAssignOnPaper).toHaveBeenCalledExactlyOnceWith({
+      classIds: ['c1', 'c2'],
+      studentsByClass: {},
+    });
+  });
+
+  it('takes no classes along when the quiz is for staff', () => {
+    const onAssignOnPaper = vi.fn();
+    render(<Harness staff onAssignOnPaper={onAssignOnPaper} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Assign on paper' }));
+    expect(onAssignOnPaper).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 });
 
@@ -258,19 +268,28 @@ const PRESET_ROSTERS: ClassRoster[] = SAMPLE_ROSTERS.map((r) =>
 const PresetHarness: React.FC<{
   onTargeting: (next: AssignTargetingValue) => void;
   onSubmit?: (extra: unknown) => void;
-}> = ({ onTargeting, onSubmit = vi.fn() }) => {
+  rosters?: ClassRoster[];
+  features?: string[];
+  studentsByClass?: AssignClassesValue['studentsByClass'];
+}> = ({
+  onTargeting,
+  onSubmit = vi.fn(),
+  rosters = PRESET_ROSTERS,
+  features = ['quiz-read-aloud'],
+  studentsByClass = {},
+}) => {
   const [targeting, setTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
   );
   const auth = {
-    canAccessFeature: (id: string) => id === 'quiz-read-aloud',
+    canAccessFeature: (id: string) => features.includes(id),
   } as unknown as React.ContextType<typeof AuthContext>;
   return (
     <AuthContext.Provider value={auth}>
       <QuizAssignStepper
         title="Unit 1 checkpoint"
-        rosters={PRESET_ROSTERS}
-        classes={{ classIds: ['c1'], studentsByClass: {} }}
+        rosters={rosters}
+        classes={{ classIds: ['c1'], studentsByClass }}
         onClassesChange={vi.fn()}
         when={defaultWhenValue({
           activity: 'quiz',
@@ -330,6 +349,126 @@ describe('QuizAssignStepper class presets', () => {
       { readAloud: true, timeMultiplier: 1.5 },
       { readAloud: true, timeMultiplier: 1.5 },
     ]);
+  });
+});
+
+describe('QuizAssignStepper skip students', () => {
+  const open = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^\dModifications/ }));
+  const rowOf = (studentId: string) => {
+    const row = classStudentRows({
+      rosters: SAMPLE_ROSTERS,
+      selectedRosterIds: ['c1'],
+    }).find((r) => r.studentId === studentId);
+    if (!row) throw new Error('no row');
+    return row;
+  };
+  const openMenu = () => {
+    const button = document.querySelector('[data-tour="assign-mods.skip"]');
+    if (!button) throw new Error('no menu');
+    fireEvent.click(button);
+  };
+
+  it('stays hidden while the preview is off', () => {
+    render(<PresetHarness onTargeting={vi.fn()} />);
+    open();
+    expect(screen.queryByText('Skip students')).toBeNull();
+  });
+
+  it('skips a student and says how many are skipped', () => {
+    const onTargeting = vi.fn();
+    render(
+      <PresetHarness
+        onTargeting={onTargeting}
+        rosters={SAMPLE_ROSTERS}
+        features={['quiz-skip-students']}
+      />
+    );
+    open();
+    openMenu();
+    fireEvent.click(screen.getByRole('checkbox', { name: rowOf('a').name }));
+    const last = onTargeting.mock.calls.at(-1)?.[0] as AssignTargetingValue;
+    expect(last.excludedStudents).toEqual([rowOf('a').ref]);
+    fireEvent.click(screen.getByRole('checkbox', { name: rowOf('a').name }));
+    const cleared = onTargeting.mock.calls.at(-1)?.[0] as AssignTargetingValue;
+    expect(cleared.excludedStudents).toEqual([]);
+    fireEvent.click(screen.getByRole('checkbox', { name: rowOf('a').name }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      screen.getByRole('button', { name: /^\dModifications.*1 skipped/ })
+    ).toBeInTheDocument();
+  });
+
+  it('is not offered for students picked one by one', () => {
+    render(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        rosters={SAMPLE_ROSTERS}
+        features={['quiz-skip-students']}
+        studentsByClass={{ c1: [rowOf('a').ref] }}
+      />
+    );
+    open();
+    expect(screen.queryByText('Skip students')).toBeNull();
+  });
+});
+
+describe('QuizAssignStepper when support staff change a student while it is open', () => {
+  const withStanding = (standing: Record<string, StudentOverride>) =>
+    SAMPLE_ROSTERS.map((r) =>
+      r.id === 'c1' ? { ...r, defaultOverridesByStudentId: standing } : r
+    );
+  const submittedBy = (onSubmit: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    return (
+      onSubmit.mock.calls[0]?.[0] as {
+        overridesByKey: Record<string, StudentOverride>;
+      }
+    ).overridesByKey;
+  };
+
+  it('assigns with the new accommodations', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ c: { readAloud: true } })}
+      />
+    );
+    rerender(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ a: { timeMultiplier: 2 } })}
+      />
+    );
+    expect(submittedBy(onSubmit)).toEqual({
+      [keyOf('c1', 'a')]: { timeMultiplier: 2 },
+    });
+  });
+
+  it('keeps what the teacher already changed for that student', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ a: { timeMultiplier: 2 } })}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^\dModifications/ }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Read aloud' }));
+    rerender(
+      <PresetHarness
+        onTargeting={vi.fn()}
+        onSubmit={onSubmit}
+        rosters={withStanding({ a: { timeMultiplier: 1.5 } })}
+      />
+    );
+    expect(submittedBy(onSubmit)).toEqual({
+      [keyOf('c1', 'a')]: { timeMultiplier: 2, readAloud: true },
+    });
   });
 });
 

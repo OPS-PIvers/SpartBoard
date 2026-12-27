@@ -35,7 +35,6 @@ the single switch that rejects every non-Orono Google account today
 (`org_internal` / `Error 403: org_internal`) _before any app code runs_. All
 the code-side gating (tier model, org isolation, free-tier feature hiding) is
 already shipped and is a no-op for Orono users — see
-[external-availability-journal.md](external-availability-journal.md) and
 [wide-distro-plan.md](wide-distro-plan.md) Phase 4. This runbook covers only
 the Google Console side.
 
@@ -440,7 +439,6 @@ from the interstitial, a Classroom-scope error, anything anomalous):
 
 ---
 
-_Cross-references: [external-availability-journal.md](external-availability-journal.md)
-(work-item context + locked decisions), [wide-distro-plan.md](wide-distro-plan.md)
+_Cross-references: [wide-distro-plan.md](wide-distro-plan.md)
 Phase 4 (the launch switch), [classroom-addon-gcp-state.md](classroom-addon-gcp-state.md)
 (Marketplace / consent-screen history, App Visibility irreversibility)._

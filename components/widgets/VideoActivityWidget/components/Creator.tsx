@@ -12,7 +12,11 @@ import {
   Check,
 } from 'lucide-react';
 import { VideoActivityData } from '@/types';
-import { generateVideoActivity, recommendVideoForActivity } from '@/utils/ai';
+import {
+  generateVideoActivity,
+  recommendVideoForActivity,
+  type VideoActivityRecommendation,
+} from '@/utils/ai';
 import {
   searchYouTube,
   formatDuration,
@@ -32,7 +36,6 @@ interface CreatorProps {
   backLabel?: string;
   onSave: (activity: VideoActivityData) => Promise<void>;
   aiEnabled: boolean;
-  audioTranscriptionEnabled: boolean;
   createTemplateSheet: (title: string) => Promise<string>;
 }
 
@@ -64,11 +67,8 @@ export const Creator: React.FC<CreatorProps> = ({
   const [recommendTopic, setRecommendTopic] = useState('');
   const [recommending, setRecommending] = useState(false);
   const [recommendError, setRecommendError] = useState<string | null>(null);
-  const [recommendation, setRecommendation] = useState<{
-    videoId: string;
-    title: string;
-    rationale: string;
-  } | null>(null);
+  const [recommendation, setRecommendation] =
+    useState<VideoActivityRecommendation | null>(null);
 
   const handleNextFromInfo = () => {
     if (!url.trim() || !title.trim()) {
@@ -603,6 +603,7 @@ export const Creator: React.FC<CreatorProps> = ({
                     <span>{questionCount}</span>
                   </SectionLabel>
                   <input
+                    aria-label="Questions"
                     {...tourAttr('video-activity.creator-ai-count')}
                     type="range"
                     min={3}
@@ -810,7 +811,7 @@ const SearchTab: React.FC<SearchTabProps> = ({
                 </p>
                 {r.durationSeconds > 0 && (
                   <p
-                    className="text-slate-400 font-mono mt-1"
+                    className="text-slate-500 font-mono mt-1"
                     style={{
                       fontSize:
                         'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
@@ -843,7 +844,7 @@ interface RecommendTabProps {
   onSubmit: () => void;
   recommending: boolean;
   error: string | null;
-  recommendation: { videoId: string; title: string; rationale: string } | null;
+  recommendation: VideoActivityRecommendation | null;
   onAccept: () => void;
   pickedUrl: string;
 }

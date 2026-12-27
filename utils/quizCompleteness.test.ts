@@ -3,7 +3,7 @@ import {
   isQuestionAnswered,
   isQuestionOpen,
   countAnsweredQuestions,
-  countOpenQuestions,
+  countStudentAnswered,
   listOpenQuestions,
   type CompletenessAnswer,
 } from './quizCompleteness';
@@ -37,6 +37,23 @@ describe('isQuestionAnswered', () => {
       { questionId: 'q1' },
     ];
     expect(isQuestionAnswered(answers, 'q1')).toBe(true);
+  });
+});
+
+describe('countStudentAnswered', () => {
+  const answers: CompletenessAnswer[] = [
+    { questionId: 'q1' },
+    { questionId: 'q1' },
+    { questionId: 'q2', unresponded: 'abandoned' },
+    { questionId: 'q3' },
+  ];
+
+  it('counts the saved answers when a closed quiz no longer sends its questions', () => {
+    expect(countStudentAnswered(answers, [])).toBe(2);
+  });
+
+  it('counts only served questions once they are loaded', () => {
+    expect(countStudentAnswered(answers, ['q1', 'q2'])).toBe(1);
   });
 });
 
@@ -142,14 +159,6 @@ describe('isQuestionOpen', () => {
 });
 
 describe('countOpenQuestions', () => {
-  it('counts only the questions the student can still fill', () => {
-    const answers: CompletenessAnswer[] = [
-      { questionId: 'q1' },
-      { questionId: 'q2', unresponded: 'capture-unavailable' },
-    ];
-    expect(countOpenQuestions(answers, ['q1', 'q2', 'q3', 'q4'])).toBe(2);
-  });
-
   it('lists the open ids in the order asked', () => {
     const answers: CompletenessAnswer[] = [
       { questionId: 'q1' },

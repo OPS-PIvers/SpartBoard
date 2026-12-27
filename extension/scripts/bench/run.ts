@@ -10,7 +10,7 @@ import {
   type Worker,
 } from '@playwright/test';
 import { SCENARIOS, type BenchScenario } from './scenarios.ts';
-import { redrawnSteps, waitPlan } from './plan.ts';
+import { redrawnSteps, shardOf, waitPlan } from './plan.ts';
 import { LAUNCHER, OTHER_PORT, SITE, startServers } from './server.ts';
 import type { WebTourStartMessage } from '../../../components/tours/web/extensionProtocol.ts';
 
@@ -752,9 +752,12 @@ async function main() {
   const runs = Number(arg('runs', '3'));
   const throttles = arg('throttle', '1,4').split(',').map(Number);
   const only = arg('only', '');
-  const scenarios = only
-    ? SCENARIOS.filter((s) => only.split(',').includes(s.name))
-    : SCENARIOS;
+  const scenarios = shardOf(
+    only
+      ? SCENARIOS.filter((s) => only.split(',').includes(s.name))
+      : SCENARIOS,
+    arg('shard', '')
+  );
   const stop = await startServers();
   try {
     const results: ScenarioResult[] = [];

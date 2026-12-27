@@ -14,8 +14,9 @@ import {
   PL_FRAME_READY_MESSAGE,
 } from '@/config/professionalLearning';
 
-const { completePart, watchPartSessions } = vi.hoisted(() => ({
+const { completePart, freshStartPart, watchPartSessions } = vi.hoisted(() => ({
   completePart: vi.fn(() => Promise.resolve('in-progress')),
+  freshStartPart: vi.fn(() => Promise.resolve(true)),
   watchPartSessions: vi.fn(
     (_id: string, onChange: (m: Map<string, unknown>) => void) => {
       onChange(
@@ -30,6 +31,16 @@ const { completePart, watchPartSessions } = vi.hoisted(() => ({
               code: 'ABC123',
             },
           ],
+          [
+            'tour',
+            {
+              kind: 'guided-learning',
+              itemId: 'g1',
+              sessionId: 'g-s1',
+              variant: '',
+              code: null,
+            },
+          ],
         ])
       );
       return () => undefined;
@@ -38,6 +49,7 @@ const { completePart, watchPartSessions } = vi.hoisted(() => ({
 }));
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   completePart,
+  freshStartPart,
   watchPartSessions,
 }));
 
@@ -197,6 +209,101 @@ describe('ModuleView', () => {
       );
     });
     expect(completePart).toHaveBeenCalledWith('m1', 'quiz', undefined);
+  });
+
+  it('opens the activity again after a Continue below the passing score', async () => {
+    completePart.mockRejectedValueOnce(
+      Object.assign(new Error('Your score was 33%. Take it again.'), {
+        code: 'functions/failed-precondition',
+        details: { takeAgain: true },
+      })
+    );
+    render(
+      <ModuleView
+        module={{
+          ...module,
+          parts: [
+            {
+              id: 'quiz',
+              kind: 'quiz' as const,
+              title: 'Privacy check',
+              itemId: 'q1',
+              requirement: { kind: 'score' as const, minPercent: 80 },
+            },
+          ],
+        }}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    pick(/Part 1: Privacy check/);
+    const frame = screen.getByTitle<HTMLIFrameElement>('Privacy check');
+    const post = (type: string, from: HTMLIFrameElement) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type },
+            origin: window.location.origin,
+            source: from.contentWindow,
+          })
+        );
+      });
+    post(PL_CONTINUE_MESSAGE, frame);
+    await screen.findByText('Your score was 33%. Take it again.');
+    const reopened = screen.getByTitle<HTMLIFrameElement>('Privacy check');
+    expect(reopened).not.toBe(frame);
+    expect(reopened.getAttribute('src')).toBe(
+      `${window.location.origin}/quiz?code=ABC123`
+    );
+    post(PL_FRAME_READY_MESSAGE, reopened);
+    expect(reopened.className).not.toContain('invisible');
+  });
+
+  it.each([
+    ['passes', undefined],
+    ['waits for a grade', 'functions/failed-precondition'],
+    ['fails to save', 'functions/unavailable'],
+  ])('leaves the activity alone after a Continue that %s', async (_, code) => {
+    if (code)
+      completePart.mockRejectedValueOnce(
+        Object.assign(new Error('Not yet.'), { code })
+      );
+    render(
+      <ModuleView
+        module={{
+          ...module,
+          parts: [
+            {
+              id: 'quiz',
+              kind: 'quiz' as const,
+              title: 'Privacy check',
+              itemId: 'q1',
+              requirement: { kind: 'score' as const, minPercent: 80 },
+            },
+          ],
+        }}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    pick(/Part 1: Privacy check/);
+    const frame = screen.getByTitle<HTMLIFrameElement>('Privacy check');
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PL_CONTINUE_MESSAGE },
+          origin: window.location.origin,
+          source: frame.contentWindow,
+        })
+      );
+      await Promise.resolve();
+    });
+    expect(completePart).toHaveBeenCalledWith('m1', 'quiz', undefined);
+    expect(screen.getByTitle('Privacy check')).toBe(frame);
   });
 
   it('says an activity Part is not ready when it has no session', () => {
@@ -373,5 +480,122 @@ describe('ModuleView', () => {
     expect(
       screen.getByRole('heading', { name: 'You finished this module' })
     ).toBeTruthy();
+  });
+
+  describe('a Guided Learning Part in a repeat cycle', () => {
+    const glModule = {
+      ...module,
+      parts: [
+        {
+          id: 'tour',
+          kind: 'guided-learning' as const,
+          title: 'Privacy tour',
+          itemId: 'g1',
+          requirement: { kind: 'submit' as const },
+        },
+      ],
+    };
+    const show = (repeatCycle: boolean) => {
+      render(
+        <ModuleView
+          module={glModule}
+          progress={undefined}
+          repeatCycle={repeatCycle}
+          dueAt={null}
+          now={1}
+          onClose={vi.fn()}
+        />
+      );
+      pick(/Part 1: Privacy tour/);
+    };
+
+    it('clears the last cycle’s response before the activity loads', async () => {
+      freshStartPart.mockClear();
+      let finish: (reset: boolean) => void = () => undefined;
+      freshStartPart.mockImplementationOnce(
+        () =>
+          new Promise<boolean>((resolve) => {
+            finish = resolve;
+          })
+      );
+      show(true);
+      expect(freshStartPart).toHaveBeenCalledWith('m1', 'tour');
+      expect(screen.queryByTitle('Privacy tour')).toBeNull();
+      expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+      await act(async () => {
+        finish(true);
+        await Promise.resolve();
+      });
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour').getAttribute('src')).toBe(
+          `${window.location.origin}/guided-learning/g-s1`
+        )
+      );
+    });
+
+    it('tries the fresh start once more, then loads the activity anyway', async () => {
+      freshStartPart.mockClear();
+      const quiet = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      freshStartPart
+        .mockImplementationOnce(() => Promise.reject(new Error('offline')))
+        .mockImplementationOnce(() => Promise.reject(new Error('offline')));
+      show(true);
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour')).toBeTruthy()
+      );
+      expect(freshStartPart).toHaveBeenCalledTimes(2);
+      quiet.mockRestore();
+    });
+
+    it('stops after the retry when it works the second time', async () => {
+      freshStartPart.mockClear();
+      freshStartPart.mockImplementationOnce(() =>
+        Promise.reject(new Error('offline'))
+      );
+      show(true);
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour')).toBeTruthy()
+      );
+      expect(freshStartPart).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts fresh only once while the Part stays open', async () => {
+      freshStartPart.mockClear();
+      const view = render(
+        <ModuleView
+          module={glModule}
+          progress={undefined}
+          repeatCycle
+          dueAt={null}
+          now={1}
+          onClose={vi.fn()}
+        />
+      );
+      pick(/Part 1: Privacy tour/);
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour')).toBeTruthy()
+      );
+      view.rerender(
+        <ModuleView
+          module={glModule}
+          progress={undefined}
+          repeatCycle
+          dueAt={null}
+          now={2}
+          onClose={vi.fn()}
+        />
+      );
+      expect(screen.getByTitle('Privacy tour')).toBeTruthy();
+      expect(freshStartPart).toHaveBeenCalledTimes(1);
+    });
+
+    it('loads the activity straight away on a first cycle', () => {
+      freshStartPart.mockClear();
+      show(false);
+      expect(freshStartPart).not.toHaveBeenCalled();
+      expect(screen.getByTitle('Privacy tour')).toBeTruthy();
+    });
   });
 });

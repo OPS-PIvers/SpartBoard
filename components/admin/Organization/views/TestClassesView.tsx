@@ -14,16 +14,18 @@ import {
   ViewHeader,
   LocalModal,
 } from '@/components/admin/Organization/components/primitives';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import { StatTile } from '@/components/admin/Organization/components/StatTile';
+
+export interface AddTestClassInput {
+  classId?: string;
+  title: string;
+  subject?: string;
+  memberEmails: string;
+}
 
 interface Props {
   testClasses: TestClassRecord[];
-  onAdd: (input: {
-    classId?: string;
-    title: string;
-    subject?: string;
-    memberEmails: string;
-  }) => void;
+  onAdd: (input: AddTestClassInput) => void;
   onUpdate: (
     id: string,
     patch: { title?: string; subject?: string; memberEmails?: string }
@@ -94,17 +96,17 @@ export const TestClassesView: React.FC<Props> = ({
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-            <Stat
+            <StatTile
               icon={<FlaskConical size={14} />}
               label="Test classes"
               value={testClasses.length.toString()}
             />
-            <Stat
+            <StatTile
               icon={<Users size={14} />}
               label="Total member emails"
               value={totalMembers.toString()}
             />
-            <Stat
+            <StatTile
               icon={<Mail size={14} />}
               label="Bypass path"
               value={
@@ -199,37 +201,11 @@ export const TestClassesView: React.FC<Props> = ({
   );
 };
 
-const Stat: React.FC<{
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-}> = ({ icon, label, value }) => (
-  <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-[0_1px_2px_rgba(29,42,93,.06)]">
-    <SectionLabel
-      as="div"
-      size="mini"
-      weight="semibold"
-      tracking="wide"
-      block={false}
-      className="flex items-center gap-2"
-    >
-      <span className="text-slate-400">{icon}</span>
-      {label}
-    </SectionLabel>
-    <div className="mt-2 text-2xl font-bold text-slate-900">{value}</div>
-  </div>
-);
-
 interface ModalProps {
   mode: 'add' | 'edit';
   initial?: TestClassRecord;
   onClose: () => void;
-  onSubmit: (input: {
-    classId?: string;
-    title: string;
-    subject?: string;
-    memberEmails: string;
-  }) => void;
+  onSubmit: (input: AddTestClassInput) => void;
 }
 
 const TestClassModal: React.FC<ModalProps> = ({

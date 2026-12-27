@@ -299,10 +299,10 @@ describe('QuizLiveMonitor roster rows', () => {
     ).toHaveTextContent('1');
     openBucket(/Not started/);
     expect(
-      screen.getByRole('button', { name: 'Absent', pressed: true })
+      screen.getByRole('button', { name: /^Absent: /, pressed: true })
     ).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(
-      screen.getByRole('button', { name: 'Absent', pressed: false })
+      screen.getByRole('button', { name: /^Absent: /, pressed: false })
     );
     expect(setAbsentStudents).toHaveBeenCalledWith(roster.id, ['s2', 's1']);
   });
@@ -436,7 +436,9 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(screen.getByText(/Raised hand/)).toBeInTheDocument();
     expect(screen.getByLabelText('Idle 5 min')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Clear raised hand for / })
+    );
     await act(async () => {
       await Promise.resolve();
     });
@@ -855,6 +857,54 @@ describe('QuestionDetail correct-answer lock', () => {
       screen.queryByText(/appear in results after the session ends/i)
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Correct answer')).toBeInTheDocument();
+  });
+});
+
+describe('QuestionDetail blank answers', () => {
+  const question = makeQuizData().questions[0];
+  const blank = {
+    questionId: 'q1',
+    answer: '',
+    answeredAt: 100,
+    unresponded: 'passed' as const,
+  };
+
+  it('counts only real answers and shows submitted blanks as a No answer bar', () => {
+    render(
+      <QuestionDetail
+        session={makeSession({ status: 'ended' })}
+        question={question}
+        index={0}
+        responses={[
+          makeResponse({ pin: '1111', classPeriod: 'Period 1' }),
+          makeResponse({
+            pin: '2222',
+            classPeriod: 'Period 1',
+            answers: [{ questionId: 'q1', answer: 'b', answeredAt: 100 }],
+          }),
+          makeResponse({
+            pin: '3333',
+            classPeriod: 'Period 1',
+            answers: [blank],
+          }),
+          makeResponse({
+            pin: '4444',
+            classPeriod: 'Period 1',
+            status: 'in-progress',
+            answers: [blank],
+          }),
+        ]}
+      />
+    );
+    expect(screen.getByText(/· 2 answered/)).toBeInTheDocument();
+    const rows = screen.getAllByTestId('answer-distribution-row');
+    expect(rows).toHaveLength(5);
+    expect(rows[4]).toHaveTextContent('No answer');
+    const widths = rows.map(
+      (row) =>
+        (row.lastElementChild?.firstElementChild as HTMLElement).style.width
+    );
+    expect(widths).toEqual(['33%', '33%', '0%', '0%', '33%']);
   });
 });
 

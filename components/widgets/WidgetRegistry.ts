@@ -1,10 +1,5 @@
 import React, { lazy } from 'react';
-import {
-  WidgetData,
-  WidgetType,
-  ScalingConfig,
-  WidgetComponentProps,
-} from '@/types';
+import { WidgetType, ScalingConfig, WidgetComponentProps } from '@/types';
 import {
   attemptChunkReload,
   isChunkLoadError,
@@ -13,16 +8,9 @@ import {
 import type { WidgetSettingsSchema } from '@/components/settings/schema/types';
 import { LIBRARY_WIDGET_SIZE } from '@/config/widgetDefaults';
 
-type SettingsComponentProps = {
-  widget: WidgetData;
-};
-
 type WidgetComponent =
   | React.ComponentType<WidgetComponentProps>
   | React.LazyExoticComponent<React.ComponentType<WidgetComponentProps>>;
-type SettingsComponent =
-  | React.ComponentType<SettingsComponentProps>
-  | React.LazyExoticComponent<React.ComponentType<SettingsComponentProps>>;
 
 const lazyNamed = (
   importFactory: () => Promise<Record<string, unknown>>,
@@ -218,8 +206,14 @@ export const WIDGET_COMPONENTS: Partial<Record<WidgetType, WidgetComponent>> = {
   projects: lazyNamed(() => import('./Projects/Widget'), 'ProjectsWidget'),
 };
 
-export const WIDGET_SETTINGS_SCHEMAS: Partial<
-  Record<WidgetType, () => Promise<WidgetSettingsSchema>>
+const loadNoSettingsSchema = () =>
+  import('@/components/settings/schema/noSettingsSchema').then(
+    (m) => m.default
+  );
+
+export const WIDGET_SETTINGS_SCHEMAS: Record<
+  WidgetType,
+  () => Promise<WidgetSettingsSchema>
 > = {
   soundboard: () =>
     import('./SoundboardWidget/settings.schema').then((m) => m.default),
@@ -309,44 +303,24 @@ export const WIDGET_SETTINGS_SCHEMAS: Partial<
   'custom-widget': () =>
     import('./CustomWidget/settings.schema').then((m) => m.default),
   catalyst: () => import('./Catalyst/settings.schema').then((m) => m.default),
-  'catalyst-instruction': () =>
-    import('@/components/settings/schema/noSettingsSchema').then(
-      (m) => m.default
-    ),
-  'catalyst-visual': () =>
-    import('@/components/settings/schema/noSettingsSchema').then(
-      (m) => m.default
-    ),
+  'catalyst-instruction': loadNoSettingsSchema,
+  'catalyst-visual': loadNoSettingsSchema,
   smartNotebook: () =>
     import('./SmartNotebook/settings.schema').then((m) => m.default),
   miniApp: () => import('./MiniApp/settings.schema').then((m) => m.default),
-  traffic: () =>
-    import('@/components/settings/schema/noSettingsSchema').then(
-      (m) => m.default
-    ),
-  classes: () =>
-    import('@/components/settings/schema/noSettingsSchema').then(
-      (m) => m.default
-    ),
-  routineGuide: () =>
-    import('@/components/settings/schema/noSettingsSchema').then(
-      (m) => m.default
-    ),
+  traffic: loadNoSettingsSchema,
+  classes: loadNoSettingsSchema,
+  routineGuide: loadNoSettingsSchema,
   projects: () => import('./Projects/settings.schema').then((m) => m.default),
   'activity-wall': () =>
     import('./ActivityWall/settings.schema').then((m) => m.default),
   'talking-tool': () =>
     import('./TalkingTool/settings.schema').then((m) => m.default),
   stickers: () => import('./stickers/settings.schema').then((m) => m.default),
+  sticker: loadNoSettingsSchema,
+  onboarding: loadNoSettingsSchema,
+  'blooms-detail': loadNoSettingsSchema,
 };
-
-export const WIDGET_SETTINGS_COMPONENTS: Partial<
-  Record<WidgetType, SettingsComponent>
-> = {};
-
-export const WIDGET_APPEARANCE_COMPONENTS: Partial<
-  Record<WidgetType, SettingsComponent>
-> = {};
 
 export const DEFAULT_SCALING_CONFIG: ScalingConfig = {
   baseWidth: 300,

@@ -427,6 +427,7 @@ async function rescoreSessionResponses(opts: {
             if (graded.score !== null) {
               rescored = graded;
               const shown = rescoreReveals(data, session, Date.now());
+              if (data.scoreClearedBy) fields.push(['scoreClearedBy', null]);
               fields.push(
                 ...Object.entries({
                   ...publishScoreFields(graded),

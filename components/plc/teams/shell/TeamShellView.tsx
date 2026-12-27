@@ -14,6 +14,8 @@ import {
   HomeAvatarStack,
   type HomeAvatarPerson,
 } from '@/components/plc/home/HomeAvatarCluster';
+import { usePageFrame } from '@/hooks/usePageFrame';
+import { TeamFrameView } from './TeamFrameView';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -47,17 +49,26 @@ export interface TeamShellViewProps {
   onPage: (id: string) => void;
   onClose: () => void;
   searchSlot?: React.ReactNode;
-  banner?: React.ReactNode;
   headerPopover?: React.ReactNode;
   subHeaderPopover?: React.ReactNode;
   fullBleed?: boolean;
   showMobileMenu?: boolean;
   onMobileMenu?: () => void;
+  onMembers?: () => void;
+  membersActive?: boolean;
+  ownTitle?: boolean;
   panelId: string;
   children: React.ReactNode;
 }
 
-export const TeamShellView: React.FC<TeamShellViewProps> = ({
+export const TeamShellView: React.FC<TeamShellViewProps> = (props) =>
+  usePageFrame() ? (
+    <TeamFrameView {...props} />
+  ) : (
+    <ClassicShellView {...props} />
+  );
+
+const ClassicShellView: React.FC<TeamShellViewProps> = ({
   name,
   typeLabel,
   whatsNew,
@@ -73,7 +84,6 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
   onPage,
   onClose,
   searchSlot,
-  banner,
   headerPopover,
   subHeaderPopover,
   fullBleed = false,
@@ -261,8 +271,6 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
         )}
         {subHeaderPopover}
       </div>
-
-      {banner}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <PlcDashboardRail

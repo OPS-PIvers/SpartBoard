@@ -88,6 +88,37 @@ async function dropVoterSaltOfEndedSession(
   await db.collection('poll_voter_salts').doc(sessionId).delete();
 }
 
+const CLEAR_PAGE = 400;
+
+async function deleteAll(db: Firestore, query: admin.firestore.Query) {
+  for (;;) {
+    const page = await query.limit(CLEAR_PAGE).get();
+    if (page.empty) return;
+    const batch = db.batch();
+    for (const d of page.docs) batch.delete(d.ref);
+    await batch.commit();
+    if (page.size < CLEAR_PAGE) return;
+  }
+}
+
+async function clearVotersOfRevivedSession(
+  db: Firestore,
+  sessionId: string,
+  change: Change
+): Promise<void> {
+  if (change.before.exists && isJoinable(change.before.data())) return;
+  const sessionRef = db.collection('poll_sessions').doc(sessionId);
+  const now = await sessionRef.get();
+  if (!now.exists || !isJoinable(now.data())) return;
+  const salt = await db.collection('poll_voter_salts').doc(sessionId).get();
+  if (salt.exists) return;
+  await deleteAll(
+    db,
+    db.collection('poll_joins').where('sessionId', '==', sessionId)
+  );
+  await deleteAll(db, sessionRef.collection('votes'));
+}
+
 export async function handlePollSessionWrite(
   db: Firestore,
   sessionId: string,
@@ -95,6 +126,7 @@ export async function handlePollSessionWrite(
 ): Promise<void> {
   if (!change) return;
   await dropVoterSaltOfEndedSession(db, sessionId, change);
+  await clearVotersOfRevivedSession(db, sessionId, change);
   const code = codeOfSessionId(sessionId);
   if (!code) return;
   const pointerRef = db.collection('poll_codes').doc(code);
@@ -143,7 +175,12 @@ export async function handlePollSessionWrite(
 }
 
 export const pollCodePointer = onDocumentWritten(
-  { document: 'poll_sessions/{sessionId}', memory: '256MiB', maxInstances: 10 },
+  {
+    document: 'poll_sessions/{sessionId}',
+    memory: '256MiB',
+    maxInstances: 10,
+    retry: true,
+  },
   async (event) => {
     await handlePollSessionWrite(
       admin.firestore(),

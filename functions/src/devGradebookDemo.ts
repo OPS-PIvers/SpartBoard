@@ -28,11 +28,13 @@ import {
   type FillKeyQuestion,
   type FillKind,
   type FillResult,
+  rng,
 } from './devGradebookDemo/studentWork';
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import { writingGradingMax } from './writingResponseState';
-import { projectRow } from './gradebook/gradeProjection';
+import { projectRow, projectSessionRow } from './gradebook/gradeProjection';
+import { isSessionRow } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
 
 type Firestore = admin.firestore.Firestore;
@@ -52,28 +54,6 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   writing: 'writing_assignment_sessions',
   'activity-wall': 'activity_wall_sessions',
 };
-
-function hashSeed(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-type Rand = () => number;
-
-function rng(key: string): Rand {
-  let a = hashSeed(key);
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((r) => setTimeout(r, ms));
@@ -899,8 +879,10 @@ export async function finishGradebookDemo(
       .collection('grade_index')
       .where('sessionId', 'in', sids.slice(i, i + 30))
       .get();
-    rowsBuilt += snap.size;
-    for (const d of snap.docs) await projectRow(db, d.data() as IndexRow, null);
+    const rows = snap.docs.map((d) => d.data() as IndexRow);
+    rowsBuilt += rows.filter((r) => !isSessionRow(r)).length;
+    for (const row of rows)
+      await (isSessionRow(row) ? projectSessionRow : projectRow)(db, row, null);
   }
   await releaseRunLock(db, uid);
   return { rowsBuilt, retakes };

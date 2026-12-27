@@ -23,6 +23,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { Settings } from 'lucide-react';
+import { KEYBOARD_DRAG_CODES } from '@/utils/dndKeyboardCodes';
 
 interface SortableTokenProps {
   token: SyntaxToken;
@@ -91,13 +92,16 @@ const SortableToken: React.FC<SortableTokenProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (e.shiftKey) {
-        onColorCycle(token.id);
-      } else {
-        onMaskToggle(token.id);
-      }
+    if (e.key !== 'Enter' || isDragging) {
+      listeners?.onKeyDown?.(e);
+      return;
+    }
+    e.preventDefault();
+    if (e.repeat) return;
+    if (e.shiftKey) {
+      onColorCycle(token.id);
+    } else {
+      onMaskToggle(token.id);
     }
   };
 
@@ -120,9 +124,9 @@ const SortableToken: React.FC<SortableTokenProps> = ({
       `}
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
-      onKeyDown={handleKeyDown}
       {...attributes}
       {...listeners}
+      onKeyDown={handleKeyDown}
       title="Click to mask/unmask. Shift+Click to change color. Drag to move."
       aria-label={token.isMasked ? 'Masked token' : `Token: ${token.value}`}
     >
@@ -156,6 +160,7 @@ export const SyntaxFramerWidget: React.FC<WidgetComponentProps> = ({
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: KEYBOARD_DRAG_CODES,
     })
   );
 
@@ -211,8 +216,8 @@ export const SyntaxFramerWidget: React.FC<WidgetComponentProps> = ({
             icon={Settings}
             title="No Tokens"
             subtitle="Open settings to add tokens"
-            titleClassName="text-slate-400"
-            subtitleClassName="text-slate-400 italic"
+            titleClassName="text-slate-500"
+            subtitleClassName="text-slate-500 italic"
           />
         }
       />

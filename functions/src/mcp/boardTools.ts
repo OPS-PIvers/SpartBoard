@@ -50,6 +50,7 @@ import {
   tidyBoard,
   type EditResult,
 } from './boardWrite';
+import { finiteOrZero } from '../utils/guards';
 
 const MAX_GUIDE_WIDGETS = 8;
 
@@ -79,11 +80,9 @@ const where = (name: string) =>
 
 const str = (value: unknown): string =>
   typeof value === 'string' ? value : '';
-const num = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
 const lastChanged = (data: Record<string, unknown>): number =>
-  num(data.updatedAt) || num(data.createdAt);
+  finiteOrZero(data.updatedAt) || finiteOrZero(data.createdAt);
 
 const BOARD_LIST_FIELDS = [
   'name',
@@ -136,7 +135,7 @@ const CHAINING = [
   'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in SpartBoard.',
   'Station rotation: a Stations widget with the station names, a timer set to the rotation length and Expectations for noise level.',
   'Discussion: a Text widget with the question, a name picker, and an Activity Wall made with create_activity_wall for responses.',
-  'Seating chart: to build the teacher\'s real room from a photo or a description, call save_seating_room: it saves the room to their Seating Chart, ready on every board, with no board needed. To set up a Seating widget on a board, send settings.room_layout, for example { "layout": "pods", "seats": 28 }, or settings.room_plan, when the teacher has the new Seating Chart editor; otherwise send furniture. Ask for widget_details of seating-chart first. The teacher seats students in SpartBoard.',
+  'Seating chart: to build the teacher\'s real room from a photo or a description, call save_seating_room: it saves the room to their Seating Chart, ready on every board, with no board needed. To set up a Seating widget on a board, send settings.room_layout, for example { "layout": "pods", "seats": 28 }, or settings.room_plan. Ask for widget_details of seating-chart first. The teacher seats students in SpartBoard.',
   'Lesson slides: an Embed widget with the Google Slides link (an edit link works), with a Text widget for key points beside it.',
 ];
 

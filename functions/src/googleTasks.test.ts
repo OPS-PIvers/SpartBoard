@@ -362,6 +362,29 @@ describe('setGoogleTasksSyncV1', () => {
     });
   });
 
+  it('turning it off and on again does not add the same item twice', async () => {
+    store.set('users/u1/private/googleTasks', {});
+    store.set('plcs/p1/notes/n1', note([item(), item({ id: 'b' })]));
+    const inserts = () =>
+      calls.filter((c) => c.method === 'POST' && c.url.endsWith('/tasks'));
+    await call(true);
+    expect(inserts()).toHaveLength(2);
+    await call(false);
+    expect(store.get('users/u1/private/googleTasks')).toMatchObject({
+      enabled: false,
+    });
+    store.set(
+      'plcs/p1/notes/n1',
+      note([item(), item({ id: 'b', done: true })])
+    );
+    const res = await call(true);
+    expect(inserts()).toHaveLength(2);
+    expect(res).toEqual({ enabled: true, syncedCount: 2 });
+    const patches = calls.filter((c) => c.method === 'PATCH');
+    expect(patches).toHaveLength(1);
+    expect(patches[0].data?.status).toBe('completed');
+  });
+
   it('refuses to connect without the Tasks scope', async () => {
     store.set('users/u1/private/googleAuth', { scope: 'drive.file' });
     await expect(call(true)).rejects.toMatchObject({
@@ -369,13 +392,13 @@ describe('setGoogleTasksSyncV1', () => {
     });
   });
 
-  it('turning off clears the map but leaves Google untouched', async () => {
+  it('turning off leaves Google untouched and remembers which tasks it made', async () => {
     await write(undefined, note([item()]));
     calls.length = 0;
     await call(false);
     expect(calls).toHaveLength(0);
     expect([...store.keys()].some((k) => k.includes('/googleTasks/map/'))).toBe(
-      false
+      true
     );
     expect(store.get('users/u1/private/googleTasks')?.enabled).toBe(false);
   });

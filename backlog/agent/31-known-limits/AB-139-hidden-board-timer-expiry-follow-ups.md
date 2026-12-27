@@ -1,0 +1,1 @@
+- **AB-139 Hidden-board timer expiry follow-ups** A timer on a hidden board can rarely stay at 0 or skip its end action with a badly wrong clock. Fixing it needs server time for timers; wait for a teacher report. (Paul, 2026-12-22.)

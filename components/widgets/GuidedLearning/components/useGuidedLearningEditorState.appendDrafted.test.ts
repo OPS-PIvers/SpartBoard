@@ -54,7 +54,6 @@ const render = (set: GuidedLearningSet) =>
   renderHook(() =>
     useGuidedLearningEditorState({
       existingSet: set,
-      existingMeta: null,
       setWideTimeline: true,
     })
   );

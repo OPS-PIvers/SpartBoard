@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   answerDisplayLines,
   expandAnswerRows,
-  hasAnswerShorthand,
   joinAnswerRows,
   splitAnswerRows,
 } from './flashcardAnswerRows';
@@ -26,9 +25,18 @@ describe('flashcard answer rows', () => {
   });
 
   it('keeps one-letter slash words like km/h whole', () => {
-    expect(hasAnswerShorthand('km/h', 'en-US')).toBe(false);
-    expect(hasAnswerShorthand('el/la doctor/a', 'es')).toBe(true);
     expect(expandAnswerRows('km/h', 'en-US')).toEqual(['km/h']);
+  });
+
+  it.each(['yes/no', 'true/false', 'and/or', 'input/output'])(
+    'keeps %s as one answer',
+    (term) => {
+      expect(expandAnswerRows(term, 'en-US')).toEqual([term]);
+    }
+  );
+
+  it('still splits other unspaced pairs into rows', () => {
+    expect(expandAnswerRows('big/large', 'en-US')).toEqual(['big', 'large']);
   });
 
   it('keeps the full phrases of a spaced swap on a shared tail', () => {

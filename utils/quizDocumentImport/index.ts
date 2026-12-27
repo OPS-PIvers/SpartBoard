@@ -1,4 +1,5 @@
 import { parseDocument } from './parseQuestions';
+import { parseStructuredDocument } from './structure';
 import { readDocx } from './docxReader';
 import { readOdt } from './odtReader';
 import { readRtf } from './rtfReader';
@@ -39,94 +40,30 @@ export {
 export {
   parseDocument,
   parseQuestionLines,
-  isTrueFalse,
   splitAtColumnMarkers,
 } from './parseQuestions';
-export { findAnswerKey } from './answerKey';
 export {
-  keyFromLines,
-  applyAnswerKey,
   mergeAnswerKey,
   readAnswerKeyFile,
   type ReadKeyFileOptions,
 } from './keyFile';
-export { keyItemLabel } from './mergeKey';
-export { readKeyItems } from './keyForms';
+export { fillSavedQuizKey, type SavedKeyFill } from './savedQuizKey';
+export { NOT_AN_EXAMVIEW_TEST } from './examViewTestReader';
 export {
-  fillSavedQuizKey,
-  type SavedKeyFill,
-  type SavedKeySkip,
-} from './savedQuizKey';
-export { readDocx } from './docxReader';
-export { readOdt } from './odtReader';
-export {
-  readExamViewTest,
-  parseExamViewTest,
-  NOT_AN_EXAMVIEW_TEST,
-} from './examViewTestReader';
-export { readRtf, parseRtf } from './rtfReader';
-export {
-  readCartridge,
+  CartridgeReadError,
   readCartridgeBanks,
-  collectionTitle,
   readCourseMaterials,
   courseFileReader,
-  mimeTypeFor,
   type CartridgeBank,
   type CartridgeBankCollection,
   type CourseMaterial,
-  type CourseMaterialKind,
-  type CourseMaterials,
 } from './cartridgeReader';
-export { readPdf, groupItemsIntoLines } from './pdfReader';
-export {
-  columnBands,
-  bandOf,
-  layoutPage,
-  ocrItems,
-  stripRunningLines,
-  type OcrPage,
-} from './pdfLayout';
-export {
-  extractedToQuizData,
-  readerNotes,
-  reviewExtrasFor,
-  type ReviewExtras,
-} from './toQuizData';
-export {
-  cropPdfFigures,
-  pixelRect,
-  figureKey,
-  FIGURE_PADDING,
-  type FigureBox,
-  type PdfCropperDeps,
-  type PixelRect,
-} from './pdfFigures';
-export {
-  readQuizDocumentWithAi,
-  aiQuizToExtracted,
-  graftDocxImages,
-  blobToBase64,
-  type AiExtractFn,
-  type AiExtractedQuiz,
-} from './aiReader';
-export { attachDocumentImages, type StimulusUploader } from './attachImages';
+export { extractedToQuizData, reviewExtrasFor } from './toQuizData';
+export { type AiExtractFn } from './aiReader';
+export { attachDocumentImages } from './attachImages';
 export { importSections } from './importSections';
-export {
-  driveStimulusUploader,
-  STIMULUS_FOLDER,
-  type StimulusDrive,
-} from './driveStimulusUploader';
-export {
-  MAX_DOCUMENT_BYTES,
-  MAX_EXAMVIEW_TEST_BYTES,
-  MAX_DOCUMENT_PAGES,
-  byteLimitFor,
-  DocumentTooLargeError,
-  assertWithinByteLimit,
-  assertWithinByteLimitOf,
-  assertWithinPageLimit,
-} from './limits';
+export { driveStimulusUploader } from './driveStimulusUploader';
+export { MAX_DOCUMENT_BYTES, DocumentTooLargeError } from './limits';
 
 export interface ReadDocumentOptions {
   fileName?: string;
@@ -134,6 +71,7 @@ export interface ReadDocumentOptions {
   pdfCropper?: (file: Blob) => Promise<PdfCropperDeps>;
   multiAnswer?: boolean;
   passages?: boolean;
+  structure?: boolean;
   pages?: readonly Blob[];
   bmpToPng?: BmpToPng;
   fetchRemoteImage?: RemoteImageFetcher;
@@ -164,6 +102,14 @@ export async function readQuizDocument(
   file: Blob,
   options: ReadDocumentOptions = {}
 ): Promise<ExtractedQuiz> {
+  const quiz = await readDocumentAs(file, options);
+  return options.structure ? { ...quiz, structured: true } : quiz;
+}
+
+async function readDocumentAs(
+  file: Blob,
+  options: ReadDocumentOptions
+): Promise<ExtractedQuiz> {
   const fileName = options.fileName ?? (file as File).name ?? '';
   const kind = documentKind(file, fileName);
   if (!kind) {
@@ -172,11 +118,13 @@ export async function readQuizDocument(
   const reader = {
     multiAnswer: options.multiAnswer === true,
     ...(options.passages ? { passages: true } : {}),
+    ...(options.structure ? { structure: true } : {}),
     ...(options.answerPictures ? { answerPictures: true } : {}),
     ...(options.fetchRemoteImage
       ? { fetchRemoteImage: options.fetchRemoteImage }
       : {}),
   };
+  const parse = options.structure ? parseStructuredDocument : parseDocument;
   const pages =
     kind === 'image' && options.pages?.length ? options.pages : [file];
   assertWithinByteLimitOf(byteLimitFor(kind), pages);
@@ -217,7 +165,7 @@ export async function readQuizDocument(
 
   if (kind === 'rtf') {
     const { lines, pictures } = await readRtf(file);
-    return withPictures(parseDocument(lines, reader), pictures);
+    return withPictures(parse(lines, reader), pictures);
   }
 
   if (kind === 'examview') {
@@ -255,13 +203,15 @@ export async function readQuizDocument(
 
   if (kind === 'docx' || kind === 'odt') {
     const { lines, images } =
-      kind === 'docx' ? await readDocx(file) : await readOdt(file);
+      kind === 'docx'
+        ? await readDocx(file, { marks: options.structure === true })
+        : await readOdt(file);
     const {
       questions,
       texts,
       warnings: keyWarnings,
       keySummary,
-    } = parseDocument(lines, reader);
+    } = parse(lines, reader);
     warnings.push(...keyWarnings);
     const used = new Set(questions.flatMap((q) => q.imageIds));
     return {
@@ -286,12 +236,19 @@ export async function readQuizDocument(
     warnings.push(
       'The photos were read by eye, so check the questions and answers below.'
     );
-    const { questions, texts } = parseDocument(lines, reader);
+    const {
+      questions,
+      texts,
+      warnings: keyWarnings,
+      keySummary,
+    } = parse(lines, reader);
+    warnings.push(...keyWarnings);
     return {
       title: titleFromFileName(fileName),
       questions,
       images: [],
       ...(texts.length > 0 ? { texts } : {}),
+      ...(keySummary ? { keySummary } : {}),
       warnings,
     };
   }
@@ -360,7 +317,7 @@ export async function readQuizDocument(
     texts,
     warnings: keyWarnings,
     keySummary,
-  } = parseDocument(lines, reader);
+  } = parse(lines, reader);
   warnings.push(...keyWarnings);
   const withTexts = {
     ...(texts.length > 0 ? { texts } : {}),

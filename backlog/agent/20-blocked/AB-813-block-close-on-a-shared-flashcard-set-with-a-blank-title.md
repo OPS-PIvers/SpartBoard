@@ -1,0 +1,1 @@
+- **AB-813 Block Close on a shared flashcard set with a blank title** (S, blocked on PT-620). A set with a `publicShareId` whose title is cleared fails the public-set rule on Close, with no message. Keep the editor open and show a message; the proposal reuses the existing `Not ready to use yet: …` notice from `flashcardSetIncompleteReason`. From AB-120 (4).

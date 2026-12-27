@@ -16,6 +16,7 @@ import type {
 import type { ExtractedImage } from '@/utils/quizDocumentImport';
 import { rasterPreviewUrl } from '@/utils/quizDocumentImport/rasterPicture';
 import { questionNeedsKey } from '@/utils/quizNeedsKey';
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import { questionFromRows, rowsFromQuestion } from '@/utils/quizChoiceRows';
 import {
   multiAnswerCorrectOptions,
@@ -37,6 +38,16 @@ import {
   WithSuggestedTargets,
   type SuggestedTargetsSlots,
 } from './QuizImportSuggestedTargets';
+import {
+  ImportCategories,
+  ImportQuestionFacts,
+  ImportSectionHeading,
+} from './QuizImportStructure';
+import {
+  hasFormatMarks,
+  importTypeLabel,
+  quotedParagraphsLabel,
+} from '@/utils/quizImportLabels';
 import { WithKeyStandards } from './QuizImportKeyStandards';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -57,6 +68,7 @@ const TYPE_LABEL: Record<QuizQuestionType, string> = {
   FIB: 'Fill in the blank',
   Matching: 'Matching',
   Ordering: 'Ordering',
+  Categorize: 'Categorize',
   MA: 'Choose all that apply',
   'free-response': 'Written response',
 };
@@ -77,6 +89,7 @@ const shownNumber = (q: QuizQuestion, index: number): string =>
   q.sourceLabel?.trim() ? q.sourceLabel : String(index + 1);
 
 const choicesOf = (q: QuizQuestion): string[] => {
+  if (q.type === 'Categorize') return [];
   if (q.type === 'MA') return multiAnswerOptions(q);
   if (q.type === 'MC') return rowsFromQuestion(q).map((row) => row.text);
   return q.correctAnswer.trim()
@@ -109,6 +122,7 @@ const ReviewTable: React.FC<
   const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>(
     extras?.allQuestions ?? data.questions
   );
+  const structured = extras?.structured === true;
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(
     () => new Set(extras?.untick.keys())
   );
@@ -251,8 +265,11 @@ const ReviewTable: React.FC<
   }
 
   const includedCount = allQuestions.length - excluded.size;
+  const unscored = notScoredQuestionIds(extras?.sections ? extras : data);
+  const needsAnswer = (q: QuizQuestion): boolean =>
+    questionNeedsKey(q) && !unscored.has(q.id);
   const needingKey = allQuestions.filter(
-    (q) => !excluded.has(q.id) && questionNeedsKey(q)
+    (q) => !excluded.has(q.id) && needsAnswer(q)
   ).length;
   const spills = new Map<string, SpillWarning[]>(
     allQuestions.map((q) => [
@@ -261,7 +278,7 @@ const ReviewTable: React.FC<
     ])
   );
   const isFlagged = (q: QuizQuestion): boolean =>
-    questionNeedsKey(q) ||
+    needsAnswer(q) ||
     (spills.get(q.id)?.length ?? 0) > 0 ||
     (extras?.notes.has(q.id) ?? false);
   const flaggedCount = allQuestions.filter(isFlagged).length;
@@ -317,16 +334,15 @@ const ReviewTable: React.FC<
             .map((img) => img.id)
             .filter((id) => !linked.includes(id));
           const section = sectionAbove.get(q.id);
+          const quoted = quotedParagraphsLabel(q, data.stimuli);
           const rowNotes = extras?.notes.get(q.id) ?? [];
           return (
             <React.Fragment key={q.id}>
               {section && (
-                <li className="px-1 pt-1 text-xs font-bold text-slate-600">
-                  {section.title}
-                  {section.chooseCount
-                    ? ` · Students answer ${section.chooseCount} of these`
-                    : ''}
-                </li>
+                <ImportSectionHeading
+                  section={section}
+                  showDirections={structured}
+                />
               )}
               <li
                 className={`rounded-xl border p-2.5 transition-colors ${
@@ -349,13 +365,18 @@ const ReviewTable: React.FC<
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-baseline gap-2">
-                      <span className="font-mono text-xs font-bold text-slate-400">
+                      <span className="font-mono text-xs font-bold text-slate-500">
                         {shownNumber(q, index)}
                       </span>
                       <StatusBadge tone="neutral" shape="tag">
-                        {TYPE_LABEL[q.type]}
+                        {importTypeLabel(q, TYPE_LABEL[q.type])}
                       </StatusBadge>
-                      {questionNeedsKey(q) && (
+                      <ImportQuestionFacts
+                        question={q}
+                        questions={allQuestions}
+                        showPoints={structured}
+                      />
+                      {needsAnswer(q) && (
                         <StatusBadge tone="warn" shape="tag">
                           Needs answer
                         </StatusBadge>
@@ -404,6 +425,9 @@ const ReviewTable: React.FC<
                           </p>
                         );
                       })}
+                    {quoted && (
+                      <p className="text-xs text-slate-500">{quoted}</p>
+                    )}
 
                     <TextAreaField
                       anchor={tourFieldAttr(
@@ -421,7 +445,8 @@ const ReviewTable: React.FC<
                       rows={2}
                       aria-label={`Question ${shownNumber(q, index)} text`}
                     />
-                    {hasPromptMath(q.text) && (
+                    {(hasPromptMath(q.text) ||
+                      (structured && hasFormatMarks(q.text))) && (
                       <p className="text-sm text-slate-800 whitespace-pre-line wrap-break-word">
                         <MathText text={q.text} format />
                       </p>
@@ -496,6 +521,10 @@ const ReviewTable: React.FC<
                           );
                         })}
                       </fieldset>
+                    )}
+
+                    {q.type === 'Categorize' && (
+                      <ImportCategories question={q} />
                     )}
 
                     {q.type === 'Matching' && q.correctAnswer.trim() && (

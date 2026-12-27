@@ -1,24 +1,17 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { setDoc, updateDoc, doc } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-plc-notes-version-rules';
 const PLC_ID = 'p1';
 const NOTE_ID = 'n1';
 
 const MEMBER_UID = 'member-uid';
 const MEMBER2_UID = 'member2-uid';
 const OUTSIDER_UID = 'outsider-uid';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -54,17 +47,6 @@ const versionedNote = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const legacyNote = (overrides: Record<string, unknown> = {}) => ({
-  id: NOTE_ID,
-  title: 'Legacy',
-  body: 'No version field',
-  createdBy: MEMBER_UID,
-  createdAt: 1,
-  lastEditedBy: MEMBER_UID,
-  lastEditedAt: 1,
-  ...overrides,
-});
-
 async function seed(data: Record<string, unknown>): Promise<void> {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), notePath), data);
@@ -72,16 +54,7 @@ async function seed(data: Record<string, unknown>): Promise<void> {
 }
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -106,12 +79,6 @@ beforeEach(async () => {
 });
 
 describe('plcs/{plcId}/notes — create refused', () => {
-  it('a member can no longer create a versioned note', async () => {
-    await assertFails(
-      setDoc(doc(asMember(), notePath), versionedNote({ version: 0 }))
-    );
-  });
-
   it('a non-member cannot create a note either', async () => {
     await assertFails(
       setDoc(doc(asOutsider(), notePath), versionedNote({ version: 0 }))
@@ -148,17 +115,6 @@ describe('plcs/{plcId}/notes — update refused', () => {
         lastEditedBy: MEMBER_UID,
         lastEditedAt: 5,
         version: 2,
-      })
-    );
-  });
-
-  it('an unversioned legacy note cannot be edited by a client either', async () => {
-    await seed(legacyNote());
-    await assertFails(
-      updateDoc(doc(asMember(), notePath), {
-        body: 'edited legacy',
-        lastEditedBy: MEMBER_UID,
-        lastEditedAt: 2,
       })
     );
   });

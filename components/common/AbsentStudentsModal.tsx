@@ -140,7 +140,7 @@ export const AbsentStudentsModal: React.FC<AbsentStudentsModalProps> = ({
     >
       <div className="flex flex-col h-full gap-3 min-h-0 pt-4">
         {sortedStudents.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center text-slate-400 text-sm italic">
+          <div className="flex-1 flex items-center justify-center text-slate-500 text-sm italic">
             {t('widgets.random.absent.emptyRoster', {
               defaultValue: 'This class has no students yet.',
             })}
@@ -185,7 +185,7 @@ export const AbsentStudentsModal: React.FC<AbsentStudentsModalProps> = ({
             </div>
           </div>
         )}
-        <p className="text-xs text-slate-400 italic shrink-0 text-center">
+        <p className="text-xs text-slate-500 italic shrink-0 text-center">
           {t('widgets.random.absent.footer', {
             defaultValue: 'Absent marks clear tomorrow.',
           })}

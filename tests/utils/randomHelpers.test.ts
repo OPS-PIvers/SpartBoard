@@ -1,9 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  getRandomInt,
-  shuffleArray,
-  generateSecureSessionCode,
-} from '@/utils/randomHelpers';
+import { getRandomInt, shuffleArray } from '@/utils/randomHelpers';
 
 describe('randomHelpers', () => {
   const originalCryptoDescriptor = Object.getOwnPropertyDescriptor(
@@ -124,58 +120,6 @@ describe('randomHelpers', () => {
 
       expect(result).toEqual([42]);
       expect(result).not.toBe(original);
-    });
-  });
-
-  describe('generateSecureSessionCode', () => {
-    it('returns a 6-character uppercase string using crypto.randomUUID', () => {
-      const mockRandomUUID = vi
-        .fn()
-        .mockReturnValue('12345678-abcd-efgh-ijkl-mnopqrstuvwx');
-
-      Object.defineProperty(globalThis, 'crypto', {
-        value: {
-          randomUUID: mockRandomUUID,
-        },
-        configurable: true,
-      });
-
-      const result = generateSecureSessionCode();
-
-      expect(mockRandomUUID).toHaveBeenCalled();
-      expect(result).toBe('123456');
-      expect(result.length).toBe(6);
-    });
-
-    it('falls back to Math.random() strategy if crypto.randomUUID is not available', () => {
-      Object.defineProperty(globalThis, 'crypto', {
-        value: undefined,
-        configurable: true,
-      });
-
-      const mockMathRandom = vi.fn().mockReturnValue(0.123456789);
-      Math.random = mockMathRandom;
-
-      const result = generateSecureSessionCode();
-
-      expect(mockMathRandom).toHaveBeenCalled();
-      expect(result).toBe('4FZZZX');
-    });
-
-    it('pads the end with 0s if Math.random string is too short', () => {
-      Object.defineProperty(globalThis, 'crypto', {
-        value: undefined,
-        configurable: true,
-      });
-
-      const mockMathRandom = vi.fn().mockReturnValue(0);
-      Math.random = mockMathRandom;
-
-      const result = generateSecureSessionCode();
-
-      expect(mockMathRandom).toHaveBeenCalled();
-      expect(result).toBe('000000');
-      expect(result.length).toBe(6);
     });
   });
 });

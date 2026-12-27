@@ -105,6 +105,31 @@ describe('listLineItems', () => {
     );
   });
 
+  it('filters by the resource link Schoology made the column for', async () => {
+    const fetchMock = stubFetch(json([]));
+    await listLineItems(lineitemsUrl, 'tok', { resourceLinkId: 'rl 1' });
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${lineitemsUrl}?resource_link_id=rl+1`
+    );
+  });
+
+  it('keeps the resource link id Schoology returns on each item', async () => {
+    stubFetch(
+      json([
+        {
+          id: ITEM_URL,
+          label: 'Quiz',
+          scoreMaximum: 10,
+          resourceLinkId: 'rl-1',
+        },
+      ])
+    );
+    const items = await listLineItems(lineitemsUrl, 'tok', {
+      resourceLinkId: 'rl-1',
+    });
+    expect(items.map((i) => i.resourceLinkId)).toEqual(['rl-1']);
+  });
+
   it('never sends the token to a foreign host', async () => {
     const fetchMock = stubFetch();
     await expect(

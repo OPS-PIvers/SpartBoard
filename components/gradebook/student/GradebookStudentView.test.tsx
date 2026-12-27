@@ -10,11 +10,19 @@ import type { GradebookSource } from '@/hooks/useGradebookSource';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import { GradebookProvider } from '../GradebookProvider';
+import { DialogContext } from '@/context/DialogContextValue';
 import { GradebookStudentView } from './GradebookStudentView';
 
 vi.mock('@/components/analysis/charts/LazyCharts', () => ({
   ScoreTrendChart: () => <div data-testid="trend" />,
   ScoreHistogram: () => null,
+}));
+
+vi.mock('@/hooks/gradebook/useTargetLookup', () => ({
+  useTargetLookup: () => (id: string) =>
+    id === 'plc-lt1'
+      ? { id, kind: 'plc', code: 'LT1', label: 'Compare two themes' }
+      : undefined,
 }));
 
 const NOW = new Date(2026, 9, 1).getTime();
@@ -59,13 +67,17 @@ const row = (uid: string, points: number | null): GradeIndexRow => ({
   updatedAt: 1,
 });
 
-function setup(uid: string, auth?: Partial<AuthContextType>) {
+function setup(
+  uid: string,
+  auth?: Partial<AuthContextType>,
+  rows = [row('u1', 8), row('u2', null)]
+) {
   const saveClassState = vi.fn<GradebookSource['saveClassState']>(() =>
     Promise.resolve()
   );
   const source: GradebookSource = {
     status: 'ready',
-    rows: [row('u1', 8), row('u2', null)],
+    rows,
     marks: [],
     columnConfigs: [],
     classState: null,
@@ -97,7 +109,16 @@ function setup(uid: string, auth?: Partial<AuthContextType>) {
   render(
     auth ? (
       <AuthContext.Provider value={auth as AuthContextType}>
-        {view}
+        <DialogContext.Provider
+          value={{
+            currentDialog: null,
+            showAlert: vi.fn(),
+            showConfirm: vi.fn(),
+            showPrompt: vi.fn(),
+          }}
+        >
+          {view}
+        </DialogContext.Provider>
       </AuthContext.Provider>
     ) : (
       view
@@ -107,6 +128,27 @@ function setup(uid: string, auth?: Partial<AuthContextType>) {
 }
 
 describe('GradebookStudentView', () => {
+  it('names learning targets instead of showing their ids', () => {
+    setup('u1', undefined, [
+      {
+        ...row('u1', 8),
+        targetEvidence: [
+          { targetId: 'plc-lt1', kind: 'plc', earned: 3, possible: 4 },
+          {
+            targetId: 'gone-lt2',
+            kind: 'personal',
+            label: 'Name the narrator',
+            earned: 1,
+            possible: 4,
+          },
+        ],
+      },
+    ]);
+    expect(screen.getAllByText(/Compare two themes/).length).toBeTruthy();
+    expect(screen.getAllByText(/Name the narrator/).length).toBeTruthy();
+    expect(screen.queryByText(/-lt\d/)).toBeNull();
+  });
+
   it('shows the student KPIs, evidence and assignment row', () => {
     setup('u1');
     expect(screen.getByRole('heading', { name: 'Ana Ruiz' })).toBeTruthy();
@@ -163,10 +205,27 @@ describe('GradebookStudentView', () => {
     setup('u1', { canAccessFeature: () => true });
     fireEvent.click(screen.getByRole('button', { name: 'Preview as student' }));
     expect(screen.getByText('Previewing as Ana Ruiz')).toBeTruthy();
+    expect(screen.getByText('8/10')).toBeTruthy();
+    expect(screen.queryByText('My classes')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to gradebook' }));
     expect(
       screen.getByRole('button', { name: 'Customize cards' })
     ).toBeTruthy();
+  });
+
+  it('previews submitted work the teacher has not published as Awaiting grade', () => {
+    setup('u1', { canAccessFeature: () => true }, [
+      { ...row('u1', 8), published: false },
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Preview as student' }));
+    expect(screen.getByText('Awaiting grade')).toBeTruthy();
+    expect(screen.queryByText('8/10')).toBeNull();
+  });
+
+  it('previews missing work the way the student page words it', () => {
+    setup('u2', { canAccessFeature: () => true });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview as student' }));
+    expect(screen.getByText('Not submitted')).toBeTruthy();
   });
 
   it('hides Preview as student without the flag or an auth provider', () => {

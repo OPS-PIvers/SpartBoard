@@ -24,6 +24,7 @@ import {
   type SchoologySection,
 } from '../schoology/restClient';
 import { safeErr } from '../safeLog';
+import { schoologyApiCredentials } from '../schoology/apiCredentials';
 
 const LTI_TOOL_PRIVATE_KEY = defineSecret('LTI_TOOL_PRIVATE_KEY');
 const SCHOOLOGY_API_CONSUMER_KEY = defineSecret('SCHOOLOGY_API_CONSUMER_KEY');
@@ -93,20 +94,11 @@ export async function inBatches<T, R>(
   return items.map((item, i) => (done[i] ? out[i] : late(item)));
 }
 
-function restCreds(): SchoologyApiCredentials | null {
-  const creds = {
-    consumerKey: SCHOOLOGY_API_CONSUMER_KEY.value().trim(),
-    consumerSecret: SCHOOLOGY_API_CONSUMER_SECRET.value().trim(),
-  };
-  if (
-    !creds.consumerKey ||
-    !creds.consumerSecret ||
-    /placeholder/i.test(creds.consumerKey)
-  ) {
-    return null;
-  }
-  return creds;
-}
+const restCreds = () =>
+  schoologyApiCredentials(
+    SCHOOLOGY_API_CONSUMER_KEY.value(),
+    SCHOOLOGY_API_CONSUMER_SECRET.value()
+  );
 
 export function onePerClass(rosters: OwnedRoster[]): OwnedRoster[] {
   const byClass = new Map<string, OwnedRoster>();

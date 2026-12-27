@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { auth } from '@/config/firebase';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import {
   firebaseMeetingRecordingBackend,
   type MeetingRecordingBackend,
+  type CreateRecordingInput,
 } from '@/utils/meetingRecording/backend';
 import {
   defaultSegmentQueue,
@@ -19,6 +21,7 @@ import {
   plcRecordingSegmentPath,
 } from '@/utils/plcRecording';
 import { logError } from '@/utils/logError';
+import { isPermanentUploadError } from '@/utils/paperCropStore';
 
 export const STOP_FLUSH_MS = 15_000;
 export const SPEECH_BITS_PER_SECOND = 32_000;
@@ -49,6 +52,7 @@ export interface MeetingRecorderDeps {
   readMic: () => string | null;
   writeMic: (deviceId: string | null) => void;
   now: () => number;
+  currentUid: () => string | null;
 }
 
 const realDeps = (): MeetingRecorderDeps => ({
@@ -91,6 +95,7 @@ const realDeps = (): MeetingRecorderDeps => ({
     }
   },
   now: () => Date.now(),
+  currentUid: () => auth.currentUser?.uid ?? null,
 });
 
 interface ActivePart {
@@ -108,12 +113,6 @@ interface Session {
   recordingId: string;
 }
 
-export interface StartMeetingRecordingInput {
-  plcId: string;
-  noteId: string;
-  recorderUid: string;
-}
-
 export interface UseMeetingRecorderResult {
   isSupported: boolean;
   phase: MeetingRecorderPhase;
@@ -125,7 +124,7 @@ export interface UseMeetingRecorderResult {
   error: MeetingRecorderError | null;
   mics: MicOption[];
   selectedMicId: string | null;
-  start: (input: StartMeetingRecordingInput) => Promise<void>;
+  start: (input: CreateRecordingInput) => Promise<void>;
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   stop: () => Promise<void>;
@@ -134,11 +133,6 @@ export interface UseMeetingRecorderResult {
   refreshMics: () => Promise<void>;
   dismissMicFallback: () => void;
 }
-
-const isPermanentUploadError = (err: unknown) =>
-  !!err &&
-  typeof err === 'object' &&
-  (err as { code?: unknown }).code === 'storage/unauthorized';
 
 const isPermissionError = (err: unknown) =>
   !!err &&
@@ -221,8 +215,9 @@ export function useMeetingRecorder(
     (path: string, blob: Blob) => {
       if (inflightRef.current.has(path)) return;
       queuedRef.current.add(path);
+      const uid = deps.currentUid();
       const task = deps.queue
-        .put({ path, blob, queuedAt: deps.now() })
+        .put({ path, blob, queuedAt: deps.now(), ...(uid ? { uid } : {}) })
         .catch((err: unknown) =>
           logError('useMeetingRecorder.queue', err, { path })
         )
@@ -254,7 +249,10 @@ export function useMeetingRecorder(
     if (drainingRef.current) return;
     drainingRef.current = true;
     try {
-      const queued = await deps.queue.list().catch(() => []);
+      const uid = deps.currentUid();
+      const queued = (await deps.queue.list().catch(() => [])).filter(
+        (seg) => !seg.uid || seg.uid === uid
+      );
       for (const seg of queued) queuedRef.current.add(seg.path);
       syncPending();
       for (const seg of queued) {
@@ -407,7 +405,7 @@ export function useMeetingRecorder(
   }, [deps]);
 
   const start = useCallback(
-    (input: StartMeetingRecordingInput) =>
+    (input: CreateRecordingInput) =>
       runExclusive(async () => {
         if (phaseRef.current !== 'idle' && phaseRef.current !== 'stopped') {
           return;

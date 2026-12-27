@@ -44,11 +44,17 @@ import type {
   SessionMeta,
 } from './types';
 import { isForeignPointer } from '../pointerOwnership';
+import { quizGradeRef, quizGradesOf } from '../quizGradeDocs';
+import { GRADE_READERS } from './gradeReaders';
+import { withClassRosters } from './sessionRosters';
 import {
-  quizGradeRef,
-  quizGradesOf,
-  readQuizGradeSnaps,
-} from '../quizGradeDocs';
+  buildSessionRow,
+  classIdFromSessionRow,
+  sessionRowDeps,
+  sessionRowId,
+  type SessionRowDeps,
+} from './gradeSessionRow';
+import { asRecord, nonEmptyStringsIn } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -76,19 +82,14 @@ export const STUDENT_SUBCOLLECTION: Record<GradeKind, string> = {
   writing: 'responses',
 };
 
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const asStrings = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
-    : [];
 
 export interface SessionContext {
   kind: GradeKind;
   sessionId: string;
   session: Doc;
   meta: SessionMeta;
+  madeAt: number | null;
   score: (
     studentUid: string,
     perStudent: Doc,
@@ -107,9 +108,19 @@ export async function loadSessionContext(
   kind: GradeKind,
   sessionId: string
 ): Promise<SessionContext | null> {
+  const ctx = await readSessionContext(db, kind, sessionId);
+  return ctx && { ...ctx, meta: await withClassRosters(db, ctx.meta) };
+}
+
+async function readSessionContext(
+  db: Firestore,
+  kind: GradeKind,
+  sessionId: string
+): Promise<SessionContext | null> {
   const ref = db.collection(SESSION_COLLECTION[kind]).doc(sessionId);
   const snap = await ref.get();
   if (!snap.exists) return null;
+  const madeAt = snap.createTime?.toMillis() ?? null;
   let session = snap.data() ?? {};
   const teacherUid = asString(session.teacherUid);
   if (!teacherUid) return null;
@@ -138,7 +149,7 @@ export async function loadSessionContext(
       ),
       fibAnswersByStudent: (uid) => servedFibAnswersByLocale(assignment, uid),
       overrideQuestionIds: (uid) =>
-        asStrings(
+        nonEmptyStringsIn(
           asRecord(asRecord(assignment.overridesByStudentUid)[uid]).questionIds
         ),
       modificationLevel: (uid, response) =>
@@ -148,7 +159,9 @@ export async function loadSessionContext(
               asRecord(asRecord(assignment.overridesByStudentUid)[uid])
             )
           : 0,
-      paperCopyBatchIds: new Set(asStrings(assignment.paperCopyBatchIds)),
+      paperCopyBatchIds: new Set(
+        nonEmptyStringsIn(assignment.paperCopyBatchIds)
+      ),
     };
     const s = session;
     return {
@@ -156,6 +169,7 @@ export async function loadSessionContext(
       sessionId,
       session: s,
       meta: parseSessionMeta(kind, sessionId, s, assignment),
+      madeAt,
       score: (_uid, response, docId) =>
         scoreQuizResponse(s, response, ctx, docId),
       quiz: ctx,
@@ -175,6 +189,7 @@ export async function loadSessionContext(
       sessionId,
       session: s,
       meta: parseSessionMeta(kind, sessionId, s),
+      madeAt,
       score: (_uid, response) => scoreVideoResponse(s, response, questions),
     };
   }
@@ -203,7 +218,7 @@ export async function loadSessionContext(
       s.kind === 'check' ? scoreFlashcardProgress(s, progress) : null,
     projects: () => null,
     'mini-app': (_uid, submission) => {
-      const classId = meta.classIds.length === 1 ? meta.classIds[0] : null;
+      const classId = asString(submission.classId) || null;
       return (
         (s.resultsVersion === 2
           ? scoreMiniAppBest(s, submission, classId)
@@ -213,12 +228,12 @@ export async function loadSessionContext(
     'activity-wall': (_uid, submission) =>
       scoreCompletion(
         toMillis(submission.submittedAt),
-        meta.classIds.length === 1 ? meta.classIds[0] : null
+        asString(submission.classId) || null
       ),
     writing: (_uid, response) =>
       scoreWritingResponse(writingMaxPoints(s), response),
   };
-  return { kind, sessionId, session: s, meta, score: scorers[kind] };
+  return { kind, sessionId, session: s, meta, madeAt, score: scorers[kind] };
 }
 
 export function studentUidFor(
@@ -254,15 +269,23 @@ interface TargetingInfo {
   assigned: boolean;
   pointerDueAt: number | null;
   pointerCloseAt: number | null;
+  pointerExtendedTo: number | null;
+  pointerClassId: string | null;
 }
 
 async function targetingFor(
   db: Firestore,
   meta: SessionMeta,
-  studentUid: string
+  studentUid: string,
+  needsClass: boolean
 ): Promise<TargetingInfo> {
-  const none = { pointerDueAt: null, pointerCloseAt: null };
-  if (!meta.individualTargeting && !meta.studentWindows)
+  const none = {
+    pointerDueAt: null,
+    pointerCloseAt: null,
+    pointerExtendedTo: null,
+    pointerClassId: null,
+  };
+  if (!meta.individualTargeting && !meta.studentWindows && !needsClass)
     return { assigned: true, ...none };
   const pointer = await db
     .collection('student_assignments')
@@ -284,8 +307,13 @@ async function targetingFor(
     assigned: true,
     pointerDueAt: toMillis(data.dueAt),
     pointerCloseAt: meta.studentWindows ? toMillis(data.closeAt) : null,
+    pointerExtendedTo: toMillis(asRecord(data.override).closeAt),
+    pointerClassId: asString(data.classId) || null,
   };
 }
+
+type ClassOfStudent = (studentUid: string) => Promise<string | null>;
+const noClass: ClassOfStudent = () => Promise.resolve(null);
 
 async function buildRow(
   db: Firestore,
@@ -293,19 +321,31 @@ async function buildRow(
   studentUid: string,
   score: RowScore,
   previous: Doc | undefined,
-  now: number
+  now: number,
+  classOf: ClassOfStudent
 ): Promise<IndexRow> {
-  const targeting = await targetingFor(db, ctx.meta, studentUid);
+  const { classIds } = ctx.meta;
+  const needsClass =
+    classIds.length > 1 && !(score.classId && classIds.includes(score.classId));
+  const targeting = await targetingFor(db, ctx.meta, studentUid, needsClass);
+  const known = [targeting.pointerClassId, asString(previous?.classId)].find(
+    (id) => id && classIds.includes(id)
+  );
+  const classId = needsClass ? (known ?? (await classOf(studentUid))) : null;
   return assembleRow({
     meta: ctx.meta,
     studentUid,
-    score,
+    score: needsClass ? { ...score, classId } : score,
     previousAttempts: previousAttemptsOf(previous),
+    previousEvidence: Array.isArray(previous?.targetEvidence)
+      ? (previous.targetEvidence as IndexRow['targetEvidence'])
+      : undefined,
     previousCreatedAt:
       typeof previous?.createdAt === 'number' ? previous.createdAt : null,
     assigned: targeting.assigned,
     pointerDueAt: targeting.pointerDueAt,
     pointerCloseAt: targeting.pointerCloseAt,
+    pointerExtendedTo: targeting.pointerExtendedTo,
     now,
   });
 }
@@ -425,7 +465,8 @@ async function freshStudentDoc(
 ): Promise<Doc | undefined> {
   const sessionRef = db.collection(SESSION_COLLECTION[w.kind]).doc(w.sessionId);
   const ref = sessionRef.collection(STUDENT_SUBCOLLECTION[w.kind]).doc(w.docId);
-  if (w.kind !== 'quiz') {
+  const readGrade = GRADE_READERS[w.kind];
+  if (!readGrade) {
     const snap = await ref.get();
     return snap.exists ? (snap.data() ?? undefined) : undefined;
   }
@@ -434,7 +475,10 @@ async function freshStudentDoc(
     quizGradeRef(sessionRef, w.docId).get(),
   ]);
   if (!snap.exists) return undefined;
-  return readQuizGradeSnaps(snap, gradeSnap.exists ? gradeSnap : undefined);
+  return readGrade(
+    snap.data() ?? {},
+    gradeSnap.exists ? gradeSnap.data() : undefined
+  );
 }
 
 async function deleteRow(
@@ -535,7 +579,7 @@ async function projectRows(
     .doc(groupId)
     .get();
   const group = groupSnap.data() ?? {};
-  const memberUids = asStrings(group.memberUids);
+  const memberUids = nonEmptyStringsIn(group.memberUids);
   if (!grade) return { upserts: [], memberUids, denied: [] };
   const overrideSnap = await db
     .collection(SESSION_COLLECTION.projects)
@@ -569,7 +613,8 @@ async function projectRows(
         uid,
         scoreProjectMember(scored, group, uid),
         previous,
-        now
+        now,
+        noClass
       )
     );
   }
@@ -721,7 +766,19 @@ export async function applyDocWrite(
   }
   const prev = await previousRow(db, w.kind, w.sessionId, studentUid);
   if (prev === null) return 0;
-  const row = await buildRow(db, ctx, studentUid, score, prev, now);
+  const classOf: ClassOfStudent = async (uid) => {
+    const snap = await db
+      .collection(GRADE_INDEX)
+      .doc(sessionRowId(w.kind, w.sessionId))
+      .get();
+    const found = classIdFromSessionRow(
+      snap.data() as IndexRow | undefined,
+      uid
+    );
+    if (!found) await markSessionDirty(db, w.kind, w.sessionId, now);
+    return found;
+  };
+  const row = await buildRow(db, ctx, studentUid, score, prev, now, classOf);
   return (await writeRow(db, row, prev)) ? 1 : 0;
 }
 
@@ -732,6 +789,56 @@ export async function recomputeSession(
   now = Date.now(),
   authority?: ProjectMemberAuthority
 ): Promise<{ written: number; deleted: number }> {
+  const { written, deleted } = await runRecompute(
+    db,
+    kind,
+    sessionId,
+    now,
+    authority
+  );
+  return { written, deleted };
+}
+
+export async function refreshStudentRows(
+  db: Firestore,
+  kind: GradeKind,
+  sessionId: string,
+  now = Date.now()
+): Promise<{ written: number; deleted: number }> {
+  const { written, deleted } = await runRecompute(
+    db,
+    kind,
+    sessionId,
+    now,
+    undefined,
+    true
+  );
+  return { written, deleted };
+}
+
+function classFinder(meta: SessionMeta, deps: SessionRowDeps): ClassOfStudent {
+  let uidsByClass: Promise<[string, Set<string>][]> | null = null;
+  return async (uid) => {
+    uidsByClass ??= Promise.all(
+      meta.classIds.map(async (id): Promise<[string, Set<string>]> => {
+        const found = await deps
+          .enrollment(meta.ownerUid, id)
+          .catch(() => null);
+        return [id, found?.uids ?? new Set<string>()];
+      })
+    );
+    return (await uidsByClass).find(([, uids]) => uids.has(uid))?.[0] ?? null;
+  };
+}
+
+async function runRecompute(
+  db: Firestore,
+  kind: GradeKind,
+  sessionId: string,
+  now: number,
+  authority?: ProjectMemberAuthority,
+  keepSessionRow = false
+): Promise<{ written: number; deleted: number; nextAt: number | null }> {
   const existingSnap = await db
     .collection(GRADE_INDEX)
     .where('sessionId', '==', sessionId)
@@ -748,12 +855,25 @@ export async function recomputeSession(
   const ctx = await loadSessionContext(db, kind, sessionId);
   const keep = new Set<string>();
   let written = 0;
+  let nextAt: number | null = null;
 
   if (ctx) {
+    const sessionDocId = sessionRowId(kind, sessionId);
+    const deps = sessionRowDeps(db);
+    const storedSessionRow = existing.get(sessionDocId) as IndexRow | undefined;
+    const built = keepSessionRow
+      ? { row: storedSessionRow ?? null, nextAt: null }
+      : await buildSessionRow(db, ctx, storedSessionRow, now, deps);
+    nextAt = built.nextAt;
+    const enrolledClass = classFinder(ctx.meta, deps);
+    const classOf: ClassOfStudent = async (uid) =>
+      classIdFromSessionRow(built.row ?? undefined, uid) ??
+      (await enrolledClass(uid));
     const sessionRef = db.collection(SESSION_COLLECTION[kind]).doc(sessionId);
-    const [docs, quizGrades] = await Promise.all([
+    const readGrade = GRADE_READERS[kind];
+    const [docs, grades] = await Promise.all([
       sessionRef.collection(STUDENT_SUBCOLLECTION[kind]).get(),
-      kind === 'quiz' ? quizGradesOf(sessionRef) : null,
+      readGrade ? quizGradesOf(sessionRef) : null,
     ]);
     const rows: IndexRow[] = [];
     if (kind === 'projects') {
@@ -780,8 +900,8 @@ export async function recomputeSession(
     } else {
       const wallFirst = new Map<string, number>();
       for (const d of docs.docs) {
-        const data = quizGrades
-          ? readQuizGradeSnaps(d, quizGrades.get(d.id))
+        const data = readGrade
+          ? readGrade(d.data(), grades?.get(d.id)?.data())
           : d.data();
         const uid = studentUidFor(kind, d.id, data);
         if (!uid) continue;
@@ -792,12 +912,16 @@ export async function recomputeSession(
         }
         const score = ctx.score(uid, data, d.id);
         if (!score) continue;
-        rows.push(await buildRow(db, ctx, uid, score, prevOf(uid), now));
+        rows.push(
+          await buildRow(db, ctx, uid, score, prevOf(uid), now, classOf)
+        );
       }
       for (const [uid, at] of wallFirst) {
         const score = ctx.score(uid, { submittedAt: at });
         if (score)
-          rows.push(await buildRow(db, ctx, uid, score, prevOf(uid), now));
+          rows.push(
+            await buildRow(db, ctx, uid, score, prevOf(uid), now, classOf)
+          );
       }
     }
     for (const row of rows) {
@@ -810,15 +934,23 @@ export async function recomputeSession(
         continue;
       if (await writeRowIfNotNewer(db, row, startedAt)) written++;
     }
+    if (built.row) {
+      keep.add(sessionDocId);
+      if (!sameRow(built.row, existing.get(sessionDocId)))
+        await db
+          .collection(GRADE_INDEX)
+          .doc(sessionDocId)
+          .set(built.row as unknown as Doc);
+    }
   }
 
   let deleted = 0;
   for (const id of existing.keys()) {
     if (keep.has(id)) continue;
     await db.collection(GRADE_INDEX).doc(id).delete();
-    deleted++;
+    if (id !== sessionRowId(kind, sessionId)) deleted++;
   }
-  return { written, deleted };
+  return { written, deleted, nextAt };
 }
 
 export const RECOMPUTE_LIMIT = 200;
@@ -880,12 +1012,22 @@ export async function drainDirtySessions(
     });
     if (!claimed) continue;
     try {
-      await recomputeSession(db, kind, asString(data.sessionId) || doc.id);
+      const sessionId = asString(data.sessionId) || doc.id;
+      const { nextAt } = await runRecompute(db, kind, sessionId, Date.now());
       recomputed++;
       await db.runTransaction(async (tx) => {
         const current = await tx.get(doc.ref);
         if (!current.exists) return;
-        if (current.data()?.dirtyAt === claimedAt) tx.delete(doc.ref);
+        if (current.data()?.dirtyAt === claimedAt) {
+          if (nextAt === null) tx.delete(doc.ref);
+          else
+            tx.set(doc.ref, {
+              kind,
+              sessionId,
+              dirtyAt: nextAt,
+              retryAt: nextAt,
+            });
+        }
         // Re-dirtied mid-run: the compute succeeded, so drop the claim's failure backoff.
         else tx.update(doc.ref, { failures: 0, retryAt: Date.now() });
       });

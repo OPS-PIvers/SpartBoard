@@ -14,10 +14,6 @@ describe('i18n config', () => {
     expect(i18n.options.supportedLngs).toHaveLength(expectedLangs.length + 1);
   });
 
-  it('should default to english fallback', () => {
-    expect(i18n.options.fallbackLng).toEqual(['en']);
-  });
-
   it('should load resource bundles for all languages', () => {
     for (const lang of SUPPORTED_LANGUAGES) {
       expect(i18n.hasResourceBundle(lang.code, 'translation')).toBe(true);

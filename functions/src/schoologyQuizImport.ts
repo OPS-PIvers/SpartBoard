@@ -6,16 +6,21 @@ import * as admin from './firebaseAdmin';
 import { randomUUID } from 'node:crypto';
 import { isDistrictStaffEmail } from './districtStaff';
 import {
-  DISTRICT_DOMAIN,
   EXTENSION_OAUTH_CLIENTS,
   ExtensionCallError,
   bearerToken,
   fetchTokenInfo,
-  verifiedTokenEmail,
-  type TokenInfo,
 } from './extensionAuth';
 import { trustedUidForEmail } from './trustedSignIn';
 import { safeErr } from './safeLog';
+import {
+  checkImporterAccess,
+  type Importer,
+  type ImporterDeps,
+} from './importerAccess';
+
+export const checkImporter = (token: string, deps: ImporterDeps) =>
+  checkImporterAccess(token, deps, 'Schoology import is not set up yet.');
 
 type Firestore = admin.firestore.Firestore;
 
@@ -29,7 +34,6 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_IMAGE_CHARS = Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
 export const MAX_IMAGE_TOTAL_CHARS = 24 * 1024 * 1024;
 const MAX_DOC_BYTES = 900_000;
-const SIGN_IN = 'Sign in to Chrome with your Orono account.';
 const KINDS = new Set(['testQuiz', 'assessment', 'questionBank']);
 const TYPES = new Set([
   'MC',
@@ -56,29 +60,6 @@ const fail = (status: number, message: string) =>
   new ExtensionCallError(status, message);
 const malformed = (what: string) =>
   fail(400, `That quiz is malformed: ${what}.`);
-
-export interface ImporterDeps {
-  clientId: string;
-  tokenInfo: (token: string) => Promise<TokenInfo | null>;
-  uidForEmail: (email: string) => Promise<string | null>;
-  allowed: (email: string, uid: string | null) => Promise<boolean>;
-}
-
-export interface Importer {
-  email: string;
-  uid: string | null;
-  enabled: boolean;
-}
-
-export async function checkImporter(
-  token: string,
-  deps: ImporterDeps
-): Promise<Importer> {
-  if (!deps.clientId) throw fail(503, 'Schoology import is not set up yet.');
-  const email = await verifiedTokenEmail(token, deps, DISTRICT_DOMAIN, SIGN_IN);
-  const uid = await deps.uidForEmail(email);
-  return { email, uid, enabled: await deps.allowed(email, uid) };
-}
 
 export interface InboxSource {
   kind: 'testQuiz' | 'assessment' | 'questionBank';

@@ -64,3 +64,17 @@ export const serveCallables = async (page: Page): Promise<void> => {
     });
   }
 };
+
+export const stubCallable = async (
+  page: Page,
+  name: string,
+  result: unknown
+): Promise<void> => {
+  await page.route(`${ORIGIN}/${name}`, async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS });
+      return;
+    }
+    await route.fulfill({ headers: CORS, json: { result } });
+  });
+};

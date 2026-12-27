@@ -1,0 +1,2 @@
+- **AB-825 Small Math Tools fixes** (S). Low-severity bugs from the 2026-12-25 whole-repo audit, confirmed by reading the code only. Reproduce each with a failing test before you fix it, and drop any that doesn't reproduce. Line numbers are from commit d151aef2. A changed screen or wording needs Paul's screenshot OK before merge, so put those in their own PR.
+  - `components/widgets/math-tools/CoordinatePlaneTool.tsx:82`: A teacher plots A and B, removes A, then plots another point: it is also called B.

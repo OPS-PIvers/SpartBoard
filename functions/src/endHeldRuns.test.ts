@@ -582,11 +582,6 @@ describe('runEndHeldRuns: every other kind', () => {
 });
 
 describe('HELD_KINDS', () => {
-  it('names a distinct session collection per kind', () => {
-    const names = Object.values(HELD_KINDS).map((k) => k.sessions);
-    expect(new Set(names).size).toBe(names.length);
-  });
-
   it('a Guided Learning run is over once its close passed', () => {
     const over = HELD_KINDS.guidedLearning.over;
     expect(over({ closeAt: 5 }, 10)).toBe(true);

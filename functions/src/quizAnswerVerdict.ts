@@ -1,5 +1,4 @@
-const norm = (s: string): string =>
-  s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
+import { normalizeAnswerText } from './utils/normalizeAnswerText';
 
 const parts = (value: string): string[] =>
   (value ?? '').split('|').filter((s) => s.trim().length > 0);
@@ -44,9 +43,9 @@ export function answerVerdict(
   out.earnedPoints = Math.round(grade.pointsEarned * 100) / 100;
   out.possiblePoints = Math.round(grade.pointsMax * 100) / 100;
   if (question.type === 'MA' && typeof question.correctAnswer === 'string') {
-    const key = new Set(parts(question.correctAnswer).map(norm));
+    const key = new Set(parts(question.correctAnswer).map(normalizeAnswerText));
     const picks = (studentAnswer ?? '').split('|').filter((p) => p.length > 0);
-    const right = picks.filter((p) => key.has(norm(p)));
+    const right = picks.filter((p) => key.has(normalizeAnswerText(p)));
     if (picks.length <= key.size) out.rightPicks = right;
   }
   return out;

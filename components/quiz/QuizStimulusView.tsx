@@ -30,12 +30,14 @@ import {
   drivePreviewUrl,
   driveMediaUrl,
   drivePdfExportUrl,
+  stimulusAltText,
   stimulusDocFileId,
   stimulusMediaUrl,
 } from '@/utils/quizStimuli';
 import { convertToEmbedUrl } from '@/utils/urlHelpers';
 import { parseWordBank, wordBankColumns } from '@/utils/quizWordBank';
 import { WordBankFillContext } from './wordBankFill';
+import { PassageBody } from './passage/PassageBody';
 import { chunkReadAloudText } from '@/utils/quizReadAloudApi';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import type { ReadAloudStatus } from './readAloud/useQuizReadAloud';
@@ -305,7 +307,7 @@ const ImageStimulus: React.FC<InnerProps> = ({
         ref={scrollerRef}
         {...{ [LINE_READER_TARGET_ATTR]: '' }}
         data-testid="image-stimulus-viewport"
-        className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${capCls}`}
+        className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${!natural && !fill && !cqScaled ? 'min-h-40' : ''} ${capCls}`}
         style={{
           touchAction: 'pan-x pan-y',
           ...(cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined),
@@ -315,7 +317,7 @@ const ImageStimulus: React.FC<InnerProps> = ({
           <img
             key={`${retryNonce}-${attempt}`}
             src={stimulusMediaUrl(stimulus)}
-            alt="Question stimulus"
+            alt={stimulusAltText(stimulus)}
             draggable={false}
             className={`block object-contain ${fill ? 'm-auto shrink-0' : 'mx-auto'} ${
               size ? 'max-w-none' : `max-w-full ${capCls}`
@@ -593,12 +595,14 @@ const TextStimulus: React.FC<StimulusRendererProps> = ({
     ref.current?.dispatchEvent(
       new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
     );
-  }, [stimulus.text]);
+  }, [stimulus.text, stimulus.passage]);
   return (
     <div
       ref={ref}
       {...{ [ANNOTATE_ROOT_ATTR]: 'text', [LINE_READER_TARGET_ATTR]: '' }}
-      className={`w-full h-full overflow-auto rounded-xl leading-relaxed whitespace-pre-wrap ${
+      className={`w-full h-full overflow-auto rounded-xl leading-relaxed ${
+        stimulus.passage ? '' : 'whitespace-pre-wrap'
+      } ${
         cqScaled ? '' : 'min-h-[120px] p-4 text-base'
       } ${light ? 'bg-white text-slate-800' : 'bg-slate-800/60 text-slate-100'}`}
       style={
@@ -607,7 +611,11 @@ const TextStimulus: React.FC<StimulusRendererProps> = ({
           : undefined
       }
     >
-      {stimulus.text ?? ''}
+      {stimulus.passage ? (
+        <PassageBody passage={stimulus.passage} />
+      ) : (
+        (stimulus.text ?? '')
+      )}
     </div>
   );
 };

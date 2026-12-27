@@ -20,12 +20,18 @@ const TYPES: Record<string, string> = {
 };
 
 const SLOW_PAGE_MS = 1200;
+const scripts = new Map<string, string>();
 
 function handler(req: http.IncomingMessage, res: http.ServerResponse) {
   const url = new URL(req.url ?? '/', 'http://x');
   if (url.pathname === '/slow/2' && !req.headers['x-sb-waited']) {
     req.headers['x-sb-waited'] = '1';
     setTimeout(() => handler(req, res), SLOW_PAGE_MS);
+    return;
+  }
+  const script = scripts.get(url.pathname);
+  if (script !== undefined) {
+    res.writeHead(200, { 'content-type': TYPES['.js'] }).end(script);
     return;
   }
   let file = url.pathname.startsWith('/spa/')
@@ -71,7 +77,10 @@ function cert(): { key: Buffer; cert: Buffer } {
   return { key: readFileSync(key), cert: readFileSync(crt) };
 }
 
-export async function startServers(): Promise<() => Promise<void>> {
+export async function startServers(
+  built: Record<string, string> = {}
+): Promise<() => Promise<void>> {
+  for (const [at, code] of Object.entries(built)) scripts.set(at, code);
   const tls = cert();
   const servers = [
     https.createServer(tls, handler).listen(HTTPS_PORT),

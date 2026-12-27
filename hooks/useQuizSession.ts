@@ -1,29 +1,20 @@
+import { quizResponseRef } from '@/hooks/quizSession/quizResponseRef';
 import {
   needsQuizPassword,
   QuizPasswordRequiredError,
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
+import { quizPinLogin } from '@/hooks/quizSession/pinLogin';
+import { contentReviewKey } from '@/utils/quizResultsVisibility';
 import {
   warningTakeBack,
   type UnlockOpts,
   type UnlockStudentAttempt,
 } from '@/utils/unlockWarning';
-import {
-  isPartialRubricGrade,
-  publicLevel2,
-  type RubricLevels,
-} from '@/utils/quizPublicLevel2';
-import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
+import { calcAttemptKey } from '@/utils/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { districtOf } from '@/utils/sessionDistrict';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
-import { isAnswerKeyboard } from '@/config/studentKeyboards';
-import { alignedOrderingImages } from '@/utils/quizOrderingImages';
-import {
-  imagesForLabels,
-  publicImageOnlyAnswers,
-} from '@/utils/quizAnswerImages';
-import { stripRubricExamples } from '@/utils/rubricGuide';
 import { needsAttemptClock } from '@/utils/quizStudentPhase';
 import {
   INPUT_SIGNALS_FLUSH_EVENT,
@@ -76,27 +67,18 @@ import { httpsCallable } from 'firebase/functions';
 import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
 import { useAbsentHold } from '@/hooks/useAbsentHold';
 import {
+  QuizAssignment,
   QuizSession,
   QuizReadAloudManifest,
   QuizLiveState,
   QuizResponse,
   QuizResponseAnswer,
-  QuizQuestion,
-  Rubric,
-  QuizPublicQuestion,
-  QuestionTranslation,
-  LocalizedQuestionStrings,
   QuizAttemptLedger,
-  GradeResult,
   ArtifactUploadState,
   UnrespondedReason,
   TabExit,
   InputSignalCounts,
-  isFreeResponseType,
-  NOT_CHOSEN,
 } from '@/types';
-import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
-import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import {
   isRecordingSlotClosed,
   nextTakeIndex,
@@ -129,12 +111,6 @@ import {
 } from '@/utils/snapshotThrottle';
 
 import { normalizeQuizSession } from '@/utils/quizQuestionNormalize';
-import { multiAnswerOptions, scoreMultiAnswer } from '@/utils/quizMultiAnswer';
-import {
-  keepsOptionOrder,
-  permutationLike,
-  rowsFromQuestion,
-} from '@/utils/quizChoiceRows';
 import {
   mergeQuizSessionContent,
   QUIZ_CONTENT_COLLECTION,
@@ -148,35 +124,22 @@ import {
   pickPeriodKey,
   studentPeriodKeys,
 } from '@/utils/periodAccess';
-import { isInvalidWordRange } from '@/utils/wordLimit';
 import { getServerNow, retryWithFreshClock } from '@/utils/serverTime';
+import { quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
 import { deleteLiveLog, deleteLiveState } from '@/utils/quizLiveViewStore';
+import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
 import {
-  attemptClockRanOut,
-  classPauses,
-  clampQuizTimeLimitMinutes,
-  timestampMillis,
-} from '@/utils/quizTimeLimit';
+  readReopenTimeMultiplier,
+  reopenRestartsClock,
+} from '@/hooks/quizSession/reopenClock';
 import { withNotChosen } from '@/utils/quizSections';
 import { restorePassedAnswers } from '@/utils/quizCountedChoices';
-import { publicBlankFields } from '@/utils/quizBlankTypes';
 import {
   sessionClassPredicate,
   targetingKey,
   targetsFromKey,
 } from '@/utils/sessionClassFilter';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
-import {
-  FIB_BLANK_SEP,
-  fibBlankCount,
-  isMultiBlank,
-  scoreFibBlanks,
-} from '@/utils/quizFibBlanks';
-import {
-  fibExtrasParts,
-  fibLenientAccepts,
-  type FibExtras,
-} from '@/utils/quizFibMatch';
 import {
   ANONYMOUS_JOIN_BLOCKED_MESSAGE,
   isAnonymousJoinBlocked,
@@ -199,46 +162,40 @@ import {
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
+  buildTakeAnswer,
+  storedTake,
   type CommitRecordingTakeInput,
   type CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 export {
-  committedFromPatch,
   HISTORY_REMOVAL_WINDOW_SKEW_MS,
-  isAnswerLocked,
   isHistoryDocInRemovalWindow,
   isUnsafeBlankDraft,
   isUnsafeStatusDowngrade,
   isWriteAtAfter,
-  quizLedgerKey,
   servedSnapshotPatch,
   settleDraftsWithin,
   shouldSnapshotHistory,
   snapshotAtToMillis,
-  takeArtifacts,
-} from '@/hooks/quizSession/draftHelpers';
-export type {
-  CommitRecordingTakeInput,
-  CommittedAnswers,
 } from '@/hooks/quizSession/draftHelpers';
 
 import {
   AttemptLimitReachedError,
   computeQuizResponseKey,
   computeResponseKey,
-  retakeKeyStrip,
+  overrideStrip,
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
 export {
   AttemptLimitReachedError,
-  computeQuizResponseKey,
   computeResponseKey,
   getResponseDocKey,
   retakeKeyStrip,
   SessionEndedError,
 } from '@/hooks/quizSession/responseKeys';
 export type { ResponseDocKey } from '@/hooks/quizSession/responseKeys';
+import { retakeGate, retakePatch } from '@/hooks/quizSession/retakeGate';
+import { donePartPatch } from '@/hooks/quizSession/partState';
 
 import {
   ARCHIVED_RESPONSES_COLLECTION,
@@ -250,14 +207,22 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 export {
-  ARCHIVED_RESPONSES_COLLECTION,
-  QUIZ_ATTEMPT_LEDGER_COLLECTION,
-  QUIZ_LIVE_COLLECTION,
-  QUIZ_LIVE_STATE_DOC,
   QUIZ_SESSIONS_COLLECTION,
-  RESPONSE_HISTORY_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
+
+export {
+  projectRubricForStudents,
+  toPublicQuestion,
+} from '@/hooks/quizSession/publicQuestion';
+export {
+  normalizeAnswer,
+  hasSubmittedContent,
+  isWrittenAnswerAwaitingGrade,
+  isPaperWrittenSlotAwaiting,
+  paperAnswerFor,
+  gradeAnswer,
+} from '@/hooks/quizSession/grading';
 
 const RECORDING_UNRESPONDED_REASONS = new Set<UnrespondedReason>([
   'passed',
@@ -268,578 +233,6 @@ const RECORDING_UNRESPONDED_REASONS = new Set<UnrespondedReason>([
 
 const DRAFT_SETTLE_MS = 4000;
 
-function randomPermutation(length: number): number[] {
-  const result = Array.from({ length }, (_, i) => i);
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-function permuteAligned(
-  source: string[] | undefined,
-  expectedLength: number,
-  permutation: number[]
-): string[] | undefined {
-  if (!source || source.length !== expectedLength) return undefined;
-  return permutation.map((i) => source[i]);
-}
-
-const hasDuplicates = (a: string[]) => new Set(a).size !== a.length;
-
-function introducesAmbiguity(
-  labels: string[] | undefined,
-  english: string[]
-): boolean {
-  return !!labels && hasDuplicates(labels) && !hasDuplicates(english);
-}
-
-function carriesDelimiter(
-  labels: string[] | undefined,
-  chars: string
-): boolean {
-  return !!labels && labels.some((s) => [...chars].some((c) => s.includes(c)));
-}
-
-function rubricForScoredResults(rubric: Rubric): Rubric {
-  return {
-    id: rubric.id,
-    title: rubric.title,
-    createdAt: rubric.createdAt,
-    updatedAt: rubric.updatedAt,
-    ...(rubric.totalPoints !== undefined && {
-      totalPoints: rubric.totalPoints,
-    }),
-    ...(rubric.scale !== undefined && { scale: rubric.scale }),
-    criteria: (rubric.criteria ?? []).map((c) => ({
-      id: c.id,
-      name: c.name,
-      levels: (c.levels ?? []).map((l) => ({
-        id: l.id,
-        label: l.label,
-        points: l.points,
-      })),
-      ...(c.guide && { guide: {} }),
-    })),
-  };
-}
-
-export const projectRubricForStudents = (rubric: Rubric, hidden: boolean) =>
-  hidden ? rubricForScoredResults(rubric) : stripRubricExamples(rubric);
-
-function choicePermutation(q: QuizQuestion, english: string[]): number[] {
-  if (!keepsOptionOrder(q)) return randomPermutation(english.length);
-  return permutationLike(
-    english,
-    rowsFromQuestion(q).map((r) => r.text)
-  );
-}
-
-export function toPublicQuestion(
-  q: QuizQuestion,
-  translations?: Record<string, QuestionTranslation>
-): QuizPublicQuestion {
-  const entries = isTranslatableQuestionType(q.type)
-    ? Object.entries(translations ?? {})
-    : [];
-  const localized: Record<string, LocalizedQuestionStrings> = {};
-  for (const [loc, tr] of entries) localized[loc] = { text: tr.text };
-  const base: QuizPublicQuestion = {
-    id: q.id,
-    type: q.type,
-    text: q.text,
-    timeLimit: q.timeLimit,
-  };
-  if (q.targets?.length) base.targets = q.targets.map((t) => ({ ...t }));
-  if (q.modifiedText?.trim()) base.modifiedText = q.modifiedText.trim();
-  if (q.promptAudio?.driveFileId) base.promptAudio = { ...q.promptAudio };
-  if (
-    (q.type === 'FIB' || isFreeResponseType(q.type)) &&
-    isAnswerKeyboard(q.answerKeyboard)
-  )
-    base.answerKeyboard = q.answerKeyboard;
-  if (q.type === 'FIB' && q.calc?.variables.length) {
-    base.calcVariables = q.calc.variables.map((v) => ({ ...v }));
-    base.calcSeed = q.calc.seed;
-  }
-  if (keepsOptionOrder(q)) base.keepOptionOrder = true;
-  if (q.type === 'MC') {
-    const english = [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];
-    const permutation = choicePermutation(q, english);
-    base.choices = permutation.map((i) => english[i]);
-    const images = imagesForLabels(base.choices, q.answerImages);
-    if (images) base.choiceImages = images;
-    for (const [loc, tr] of entries) {
-      const choices = permuteAligned(tr.choices, english.length, permutation);
-      if (choices && !introducesAmbiguity(choices, english))
-        localized[loc].choices = choices;
-    }
-  } else if (q.type === 'MA') {
-    const english = multiAnswerOptions(q);
-    const permutation = choicePermutation(q, english);
-    base.choices = permutation.map((i) => english[i]);
-    const images = imagesForLabels(base.choices, q.answerImages);
-    if (images) base.choiceImages = images;
-    for (const [loc, tr] of entries) {
-      const choices = permuteAligned(tr.choices, english.length, permutation);
-      if (
-        choices &&
-        !carriesDelimiter(choices, '|') &&
-        !introducesAmbiguity(choices, english)
-      )
-        localized[loc].choices = choices;
-    }
-  } else if (q.type === 'Matching') {
-    const pairs = q.correctAnswer.split('|').map((p) => {
-      const sep = p.indexOf(':');
-      if (sep < 0) return { left: p, right: '' };
-      return { left: p.slice(0, sep), right: p.slice(sep + 1) };
-    });
-    const distractors = (q.matchingDistractors ?? []).filter(Boolean);
-    base.matchingLeft = pairs.map((p) => p.left);
-    const englishRight = [...pairs.map((p) => p.right), ...distractors];
-    const permutation = randomPermutation(englishRight.length);
-    base.matchingRight = permutation.map((i) => englishRight[i]);
-    const leftImages = imagesForLabels(base.matchingLeft, q.matchingTermImages);
-    if (leftImages) base.matchingLeftImages = leftImages;
-    const rightImages = imagesForLabels(base.matchingRight, q.answerImages);
-    if (rightImages) base.matchingRightImages = rightImages;
-    for (const [loc, tr] of entries) {
-      const englishLeft = pairs.map((p) => p.left);
-      const left = permuteAligned(
-        tr.matchingLeft,
-        pairs.length,
-        pairs.map((_, i) => i)
-      );
-      const mergedLabels = tr.matchingRight
-        ? [...tr.matchingRight, ...(tr.matchingDistractors ?? [])]
-        : undefined;
-      const right = permuteAligned(
-        mergedLabels,
-        englishRight.length,
-        permutation
-      );
-      const unsafeMatching =
-        carriesDelimiter(left, ':|') ||
-        carriesDelimiter(right, ':|') ||
-        introducesAmbiguity(left, englishLeft) ||
-        introducesAmbiguity(right, englishRight);
-      if (!unsafeMatching) {
-        if (left) localized[loc].matchingLeft = left;
-        if (right) localized[loc].matchingRight = right;
-      }
-    }
-    // Do NOT copy `distractors` onto the public payload. The shuffled
-    // `matchingRight` already mixes them in; exposing the explicit list lets
-    // a student pop devtools and read off exactly which entries are wrong.
-  } else if (q.type === 'Ordering') {
-    const english = q.correctAnswer.split('|');
-    const permutation = randomPermutation(english.length);
-    base.orderingItems = permutation.map((i) => english[i]);
-    const images = alignedOrderingImages(q.orderingImages, english.length);
-    if (images) base.orderingImages = permutation.map((i) => images[i]);
-    for (const [loc, tr] of entries) {
-      const items = permuteAligned(
-        tr.orderingItems,
-        english.length,
-        permutation
-      );
-      if (
-        items &&
-        !carriesDelimiter(items, '|') &&
-        !introducesAmbiguity(items, english)
-      )
-        localized[loc].orderingItems = items;
-    }
-  } else if (isFreeResponseType(q.type)) {
-    if (q.placeholder) base.placeholder = q.placeholder;
-    if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
-    if (q.maxWords && q.maxWords > 0) base.maxWords = q.maxWords;
-    if (
-      q.enforceWordLimit &&
-      (base.minWords || base.maxWords) &&
-      !isInvalidWordRange(base.minWords, base.maxWords)
-    ) {
-      base.enforceWordLimit = true;
-    }
-    if (q.noSpellCheck === true) base.noSpellCheck = true;
-    if (q.points && q.points > 0) base.points = q.points;
-    const hideRubric = q.rubricVisibleToStudents !== true;
-    if (q.rubricSnapshot) {
-      base.rubricSnapshot = projectRubricForStudents(
-        q.rubricSnapshot,
-        hideRubric
-      );
-      if (hideRubric) base.rubricHidden = true;
-      if (q.modifiedRubricSnapshot)
-        base.modifiedRubricSnapshot = projectRubricForStudents(
-          q.modifiedRubricSnapshot,
-          hideRubric
-        );
-    }
-    for (const [loc, tr] of entries) {
-      if (base.placeholder && tr.placeholder)
-        localized[loc].placeholder = tr.placeholder;
-      if (base.rubricSnapshot && tr.rubricSnapshot)
-        localized[loc].rubricSnapshot = projectRubricForStudents(
-          tr.rubricSnapshot,
-          hideRubric
-        );
-    }
-  }
-  if (isMultiBlank(q)) base.blankCount = fibBlankCount(q);
-  if (q.type === 'FIB') Object.assign(base, publicBlankFields(q));
-  const imageOnly = publicImageOnlyAnswers(q.imageOnlyAnswers, [
-    { labels: base.choices ?? [], images: base.choiceImages },
-    { labels: base.matchingLeft ?? [], images: base.matchingLeftImages },
-    { labels: base.matchingRight ?? [], images: base.matchingRightImages },
-    { labels: base.orderingItems ?? [], images: base.orderingImages },
-  ]);
-  if (imageOnly) base.imageOnlyAnswers = imageOnly;
-  if (q.stimulusIds && q.stimulusIds.length > 0) {
-    base.stimulusIds = [...q.stimulusIds];
-  }
-  if (q.modifiedStimulusIds?.length)
-    base.modifiedStimulusIds = [...q.modifiedStimulusIds];
-  if (q.modifiedPromptAudio?.driveFileId)
-    base.modifiedPromptAudio = { ...q.modifiedPromptAudio };
-  const level2 = publicLevel2(q, projectRubricForStudents);
-  if (level2) base.modifiedLevel2 = level2;
-  const recording = isFreeResponseType(q.type)
-    ? normalizeRecordingConfig(q.recording)
-    : undefined;
-  if (recording) base.recording = recording;
-  if (entries.length > 0) base.localized = localized;
-  return base;
-}
-
-export const normalizeAnswer = (s: string) =>
-  s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
-
-function longestOrderedSubsequenceLength(
-  correct: string[],
-  given: string[]
-): number {
-  const correctNorm = correct.map(normalizeAnswer);
-  const used = new Array<boolean>(correct.length).fill(false);
-  const seq: number[] = [];
-  for (const g of given) {
-    const target = normalizeAnswer(g);
-    let chosen = -1;
-    for (let i = 0; i < correctNorm.length; i++) {
-      if (!used[i] && correctNorm[i] === target) {
-        chosen = i;
-        break;
-      }
-    }
-    if (chosen >= 0) {
-      used[chosen] = true;
-      seq.push(chosen);
-    }
-  }
-  const tails: number[] = [];
-  for (const x of seq) {
-    let lo = 0;
-    let hi = tails.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (tails[mid] < x) lo = mid + 1;
-      else hi = mid;
-    }
-    tails[lo] = x;
-  }
-  return tails.length;
-}
-
-export function hasSubmittedContent(studentAnswer: string): boolean {
-  const input = studentAnswer ?? '';
-  const out: string[] = [];
-  const open: number[] = [];
-  for (let i = 0; i < input.length; i++) {
-    const ch = input[i];
-    if (ch === '<') {
-      open.push(out.length);
-      out.push(ch);
-    } else if (ch === '>' && open.length > 0) {
-      out.length = open.pop() as number;
-    } else {
-      out.push(ch);
-    }
-  }
-  const stripped = out.join('');
-  return (
-    stripped
-      .replace(/&nbsp;/gi, ' ')
-      .split(FIB_BLANK_SEP)
-      .join('')
-      .trim().length > 0
-  );
-}
-
-export function isWrittenAnswerAwaitingGrade(
-  question: RubricLevels | undefined,
-  studentAnswer: string,
-  grade: import('@/types').WrittenAnswerGrade | undefined,
-  paperTranscript?: import('@/types').PaperTranscriptState
-): boolean {
-  if (!grade)
-    return (
-      paperTranscript === 'pending' ||
-      paperTranscript === 'image' ||
-      hasSubmittedContent(studentAnswer)
-    );
-  return question ? isPartialRubricGrade(question, grade) : false;
-}
-
-type PaperSlotResponse = Pick<
-  QuizResponse,
-  'answers' | 'grading' | typeof NOT_CHOSEN | 'servedQuestionIds'
->;
-
-export function isPaperWrittenSlotAwaiting(
-  response: PaperSlotResponse,
-  questionId: string,
-  paperWrittenQuestionIds: readonly string[] | undefined
-): boolean {
-  if (!paperWrittenQuestionIds?.includes(questionId)) return false;
-  if (response[NOT_CHOSEN]?.includes(questionId)) return false;
-  const served = response.servedQuestionIds;
-  if (served && served.length > 0 && !served.includes(questionId)) return false;
-  if (response.grading?.[questionId]) return false;
-  return !(response.answers ?? []).some(
-    (a) =>
-      a?.questionId === questionId &&
-      (a.paperTranscript !== undefined || hasSubmittedContent(a.answer))
-  );
-}
-
-export function hasPaperWrittenAwaiting(
-  response: PaperSlotResponse,
-  questionIds: readonly string[],
-  paperWrittenQuestionIds: readonly string[] | undefined
-): boolean {
-  if (!paperWrittenQuestionIds?.length) return false;
-  return questionIds.some((id) =>
-    isPaperWrittenSlotAwaiting(response, id, paperWrittenQuestionIds)
-  );
-}
-
-export function paperAnswerFor(
-  response: { answers?: readonly QuizResponseAnswer[] } | undefined,
-  questionId: string
-): QuizResponseAnswer | undefined {
-  return response?.answers?.find((a) => a.questionId === questionId);
-}
-
-export function gradeAnswer(
-  question: QuizQuestion,
-  studentAnswer: string,
-  manualGrade?: import('@/types').WrittenAnswerGrade,
-  acceptedAnswers?: FibExtras,
-  paperTranscript?: import('@/types').PaperTranscriptState
-): GradeResult {
-  const max = question.points ?? 1;
-  if (manualGrade?.override === true && !isFreeResponseType(question.type)) {
-    const auto = gradeAnswer(
-      question,
-      studentAnswer,
-      undefined,
-      acceptedAnswers,
-      paperTranscript
-    );
-    const awarded = Math.min(max, Math.max(0, manualGrade.pointsAwarded));
-    return {
-      isCorrect: awarded === max && max > 0,
-      pointsEarned: awarded,
-      pointsMax: max,
-      state: 'scored',
-      autoPointsEarned: auto.pointsEarned,
-    };
-  }
-  const partial = question.allowPartialCredit === true;
-  const attempted = hasSubmittedContent(studentAnswer);
-
-  if (isFreeResponseType(question.type)) {
-    const awaiting = isWrittenAnswerAwaitingGrade(
-      question,
-      studentAnswer,
-      manualGrade,
-      paperTranscript
-    );
-    if (!manualGrade) {
-      return {
-        isCorrect: false,
-        pointsEarned: 0,
-        pointsMax: max,
-        state: awaiting ? 'awaiting-grade' : 'not-attempted',
-      };
-    }
-    const awarded = Math.min(max, Math.max(0, manualGrade.pointsAwarded));
-    return {
-      isCorrect: awarded === max && max > 0,
-      pointsEarned: awarded,
-      pointsMax: max,
-      state: awaiting ? 'awaiting-grade' : 'scored',
-    };
-  }
-
-  if (
-    question.type === 'FIB' &&
-    (paperTranscript === 'pending' || paperTranscript === 'image')
-  ) {
-    if (!manualGrade) {
-      return {
-        isCorrect: false,
-        pointsEarned: 0,
-        pointsMax: max,
-        state: 'awaiting-grade',
-      };
-    }
-    const awarded = Math.min(max, Math.max(0, manualGrade.pointsAwarded));
-    return {
-      isCorrect: awarded === max && max > 0,
-      pointsEarned: awarded,
-      pointsMax: max,
-      state: 'scored',
-    };
-  }
-
-  const state: GradeResult['state'] = attempted ? 'scored' : 'not-attempted';
-  if (question.type === 'FIB' && question.calc) {
-    const isCorrect =
-      attempted &&
-      !!question.calcValues &&
-      calcAnswerAccepted(question.calc, question.calcValues, studentAnswer);
-    return {
-      isCorrect,
-      pointsEarned: isCorrect ? max : 0,
-      pointsMax: max,
-      state,
-    };
-  }
-  const correct = normalizeAnswer(question.correctAnswer);
-  const given = normalizeAnswer(studentAnswer);
-
-  if (isMultiBlank(question)) {
-    const { correct: right, total } = scoreFibBlanks(
-      question,
-      studentAnswer,
-      normalizeAnswer,
-      acceptedAnswers
-    );
-    const exact = right === total;
-    return {
-      isCorrect: exact,
-      pointsEarned: partial ? (right / total) * max : exact ? max : 0,
-      pointsMax: max,
-      state,
-    };
-  }
-  if (question.type === 'MC' || question.type === 'FIB') {
-    const extras = fibExtrasParts(acceptedAnswers);
-    const isCorrect =
-      correct === given ||
-      (question.type === 'FIB' &&
-        given !== '' &&
-        (extras.lenientLocale
-          ? fibLenientAccepts(
-              studentAnswer,
-              [question.correctAnswer, ...(question.alternateAnswers ?? [])],
-              extras,
-              normalizeAnswer
-            )
-          : [
-              ...(question.alternateAnswers ?? []),
-              ...extras.answers,
-              ...extras.exact,
-            ].some((a) => normalizeAnswer(a) === given)));
-    return {
-      isCorrect,
-      pointsEarned: isCorrect ? max : 0,
-      pointsMax: max,
-      state,
-    };
-  }
-  if (question.type === 'MA') {
-    const score = scoreMultiAnswer(
-      question.correctAnswer,
-      question.incorrectAnswers,
-      studentAnswer,
-      normalizeAnswer,
-      question.extraPickScoring === true
-    );
-    if (!partial) {
-      return {
-        isCorrect: score.exact,
-        pointsEarned: score.exact ? max : 0,
-        pointsMax: max,
-        state,
-      };
-    }
-    return {
-      isCorrect: score.exact,
-      pointsEarned: score.fraction * max,
-      pointsMax: max,
-      state,
-    };
-  }
-  if (question.type === 'Matching') {
-    const correctPairs = correct.split('|').map(normalizeAnswer);
-    const givenPairs = given.split('|').map(normalizeAnswer);
-    const splitPair = (p: string): [string, string] => {
-      const sep = p.indexOf(':');
-      return sep < 0 ? [p, ''] : [p.slice(0, sep), p.slice(sep + 1)];
-    };
-    const correctMap = new Map<string, string>();
-    for (const p of correctPairs) {
-      const [left, right] = splitPair(p);
-      correctMap.set(left, right);
-    }
-    const seenLefts = new Set<string>();
-    let matched = 0;
-    for (const p of givenPairs) {
-      const [left, right] = splitPair(p);
-      if (seenLefts.has(left)) continue;
-      seenLefts.add(left);
-      if (correctMap.has(left) && correctMap.get(left) === right) {
-        matched++;
-      }
-    }
-    const total = correctMap.size;
-    const strictCorrect = matched === total && seenLefts.size === total;
-    if (!partial) {
-      return {
-        isCorrect: strictCorrect,
-        pointsEarned: strictCorrect ? max : 0,
-        pointsMax: max,
-        state,
-      };
-    }
-    const pointsEarned = total === 0 ? 0 : (matched / total) * max;
-    const isCorrect = matched === total;
-    return { isCorrect, pointsEarned, pointsMax: max, state };
-  }
-  if (question.type === 'Ordering') {
-    const isCorrect = correct === given;
-    if (!partial) {
-      return {
-        isCorrect,
-        pointsEarned: isCorrect ? max : 0,
-        pointsMax: max,
-        state,
-      };
-    }
-    const correctItems = question.correctAnswer.split('|');
-    const givenItems = studentAnswer.split('|');
-    const lis = longestOrderedSubsequenceLength(correctItems, givenItems);
-    const pointsEarned =
-      correctItems.length === 0 ? 0 : (lis / correctItems.length) * max;
-    const partialIsCorrect = lis === correctItems.length;
-    return { isCorrect: partialIsCorrect, pointsEarned, pointsMax: max, state };
-  }
-  return { isCorrect: false, pointsEarned: 0, pointsMax: max, state };
-}
 import {
   findExistingResponseDoc,
   claimScannedResponse,
@@ -849,6 +242,13 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import {
+  keepLookup,
+  readLedgerCompleted,
+  reusableLookup,
+  startLedgerRead,
+  type LookedUpSession,
+} from '@/hooks/quizSession/signedInJoin';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
@@ -870,7 +270,8 @@ export interface UseQuizSessionTeacherResult {
 }
 
 export const useQuizSessionTeacher = (
-  sessionId: string | undefined | null
+  sessionId: string | undefined | null,
+  overridesByStudentUid?: QuizAssignment['overridesByStudentUid'] | null
 ): UseQuizSessionTeacherResult => {
   const [state, dispatch] = useReducer(
     quizTeacherSessionReducer,
@@ -1037,13 +438,7 @@ export const useQuizSessionTeacher = (
       let target = responses.find(
         (r) => (r._responseKey ?? r.studentUid) === responseKey
       );
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       if (!target) {
         try {
           const fallbackSnap = await getDoc(responseRef);
@@ -1173,13 +568,7 @@ export const useQuizSessionTeacher = (
           'Student response not found — they may have already been removed or rejoined.'
         );
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const ledgerRef = sessionId
         ? doc(
             db,
@@ -1187,23 +576,6 @@ export const useQuizSessionTeacher = (
             quizLedgerKey(sessionId, target.studentUid)
           )
         : null;
-      const clockRanOut = attemptClockRanOut(
-        target.timeUp,
-        timestampMillis(target.attemptStartedAt),
-        rawSession?.timeLimitMinutes,
-        Date.now(),
-        classPauses(
-          {
-            pauseSpans: rawSession?.pauseSpans,
-            pausedAt: rawSession?.pausedAt,
-            periodAccess: rawSession?.periodAccess,
-            studentAccess: rawSession?.studentAccess,
-            studentAccessFrom: rawSession?.studentAccessFrom,
-          },
-          target.classId,
-          { uid: target.studentUid, now: getServerNow() }
-        ).pauseSpans
-      );
       const currentAttempts = target.completedAttempts ?? 0;
       const refundedAttempts = Math.max(0, currentAttempts - 1);
       const restoredAnswers = restorePassedAnswers(target);
@@ -1216,7 +588,21 @@ export const useQuizSessionTeacher = (
           ? { answers: baseAnswers.map(withoutAnswerVerdict) }
           : {};
 
-      const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
+      const [ledgerSnap, multiplier] = await Promise.all([
+        ledgerRef ? getDoc(ledgerRef) : null,
+        readReopenTimeMultiplier(
+          rawSession,
+          auth.currentUser?.uid,
+          target,
+          overridesByStudentUid
+        ),
+      ]);
+      const restartClock = reopenRestartsClock(
+        target,
+        rawSession ?? {},
+        getServerNow(),
+        multiplier
+      );
 
       const batch = writeBatch(db);
       batch.update(responseRef, {
@@ -1231,20 +617,19 @@ export const useQuizSessionTeacher = (
         revealedRubricExamples: deleteField(),
         revealedExplanations: deleteField(),
         revealedRubrics: deleteField(),
-        'resultsOverride.revealedAnswers': deleteField(),
-        'resultsOverride.revealedRubricExamples': deleteField(),
-        'resultsOverride.revealedExplanations': deleteField(),
-        'resultsOverride.revealedRubrics': deleteField(),
+        ...overrideStrip(reopen, rawSession?.teacherUid, auth.currentUser?.uid),
         unlocked: true,
         unlockedAt: Date.now(),
         ...warningTakeBack(target, back),
         unlockKind: reopen ? 'reopen' : deleteField(),
         supportAction: teacherActionMark(reopen ? 'reopen' : 'unlock'),
-        ...(clockRanOut
+        supportRun: deleteField(),
+        ...(restartClock
           ? { timeUp: deleteField(), attemptStartedAt: serverTimestamp() }
           : {}),
         lastWriteAt: serverTimestamp(),
       });
+      batch.delete(quizGradeRef(sessionId, responseKey));
       if (ledgerRef && ledgerSnap?.exists()) {
         const ledgerCurrent =
           (ledgerSnap.data() as QuizAttemptLedger | undefined)
@@ -1255,16 +640,7 @@ export const useQuizSessionTeacher = (
       }
       await batch.commit();
     },
-    [
-      sessionId,
-      responses,
-      rawSession?.timeLimitMinutes,
-      rawSession?.pauseSpans,
-      rawSession?.pausedAt,
-      rawSession?.periodAccess,
-      rawSession?.studentAccess,
-      rawSession?.studentAccessFrom,
-    ]
+    [sessionId, responses, rawSession, overridesByStudentUid]
   );
   const unlockStudentAttempt = useCallback(
     (responseKey: string, opts?: UnlockOpts) =>
@@ -1281,13 +657,7 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot submit.');
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const questionIds = (session?.publicQuestions ?? []).map((q) => q.id);
       const completenessModel = session?.completenessModel;
       await runTransaction(db, async (tx) => {
@@ -1317,13 +687,7 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot unlock results.');
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const snap = await getDoc(responseRef);
       if (!snap.exists()) {
         throw new Error(
@@ -1346,13 +710,7 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot clear hand.');
       }
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       await updateDoc(responseRef, { handRaisedAt: null });
     },
     [sessionId]
@@ -1363,16 +721,10 @@ export const useQuizSessionTeacher = (
       if (!sessionId) {
         throw new Error('No active session — cannot allow any browser.');
       }
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { allowAnyBrowser: true, profileBlocked: null }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        allowAnyBrowser: true,
+        profileBlocked: null,
+      });
     },
     [sessionId]
   );
@@ -1490,6 +842,24 @@ export const useQuizSessionTeacher = (
   };
 };
 
+export interface QuizSessionLookup {
+  periodNames: string[];
+  classIds: string[];
+  sessionId: string;
+  anonymousJoinBlocked: boolean;
+  staffAudience: boolean;
+  viewOnly: boolean;
+}
+
+export interface SubmitAnswerOptions {
+  isDraft?: boolean;
+  timedOutUnderMinimum?: boolean;
+  timedOut?: boolean;
+  locale?: string;
+  liveRevisit?: boolean;
+  dictated?: boolean;
+}
+
 export interface UseQuizSessionStudentResult {
   session: QuizSession | null;
   myResponse: QuizResponse | null;
@@ -1501,13 +871,7 @@ export interface UseQuizSessionStudentResult {
   lookupSession: (
     code: string,
     teacherUid?: string
-  ) => Promise<{
-    periodNames: string[];
-    classIds: string[];
-    sessionId: string;
-    anonymousJoinBlocked: boolean;
-    staffAudience: boolean;
-  } | null>;
+  ) => Promise<QuizSessionLookup | null>;
   joinQuizSession: (
     code: string,
     pin?: string,
@@ -1520,14 +884,7 @@ export interface UseQuizSessionStudentResult {
     questionId: string,
     answer: string,
     speedBonus?: number,
-    opts?: {
-      isDraft?: boolean;
-      timedOutUnderMinimum?: boolean;
-      timedOut?: boolean;
-      locale?: string;
-      liveRevisit?: boolean;
-      dictated?: boolean;
-    }
+    opts?: SubmitAnswerOptions
   ) => Promise<void>;
   commitRecordingTake: (
     input: CommitRecordingTakeInput
@@ -1582,8 +939,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const sessionDistrictRef = useRef<{ orgId?: string }>({});
   const isAnonymousRef = useRef<boolean | null>(null);
   const myResponseRef = useRef<QuizResponse | null>(null);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  myResponseRef.current = myResponse;
+  useLayoutEffect(() => {
+    myResponseRef.current = myResponse;
+  }, [myResponse]);
   const committedAnswersRef = useRef<CommittedAnswers | null>(null);
   const inFlightDraftsRef = useRef<Set<Promise<unknown>>>(new Set());
   const inFlightTxRef = useRef<Set<Promise<unknown>>>(new Set());
@@ -1614,11 +972,13 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   );
 
   const mediaResponseEnabledRef = useRef(false);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  useLayoutEffect(() => {
+    mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
+  }, [session?.mediaResponseEnabled]);
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
-  paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  useLayoutEffect(() => {
+    paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
+  }, [session?.paperWrittenQuestionIds]);
   const isPaperAnswered = useCallback(
     (existing: QuizResponse, questionId: string) =>
       !!existing.answers?.some(
@@ -1703,13 +1063,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     if (!sessionIdState || !responseKeyState) return;
     committedAnswersRef.current = null;
     return onSnapshot(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionIdState,
-        RESPONSES_COLLECTION,
-        responseKeyState
-      ),
+      quizResponseRef(sessionIdState, responseKeyState),
       (snap) => {
         const committed = committedAnswersRef.current;
         if (
@@ -1756,6 +1110,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         auth.currentUser
           ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
           : null,
+        contentReviewKey(session, myResponse),
       ])
     : '';
   useEffect(() => {
@@ -1906,17 +1261,14 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       : merged;
   }, [session, content, readAloudPaths, names, myCalcKey]);
 
+  const lookupRef = useRef<LookedUpSession | null>(null);
   const lookupSession = useCallback(
     async (
       code: string,
       teacherUid?: string
-    ): Promise<{
-      periodNames: string[];
-      classIds: string[];
-      sessionId: string;
-      anonymousJoinBlocked: boolean;
-      staffAudience: boolean;
-    } | null> => {
+    ): Promise<QuizSessionLookup | null> => {
+      lookupRef.current = null;
+      const uid = auth.currentUser?.uid;
       try {
         const normCode = normalizeQuizCode(code);
         if (!normCode) return null;
@@ -1928,8 +1280,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         joinable.sort(
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
-        const sessionData = joinable[0].data;
-        const sessionId = joinable[0].id;
+        const { id: sessionId, data: sessionData } = joinable[0];
+        lookupRef.current = keepLookup(normCode, teacherUid, uid, joinable[0]);
         return {
           periodNames: resolvePeriodNames(sessionData),
           classIds: Array.isArray(sessionData.classIds)
@@ -1938,6 +1290,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           sessionId,
           anonymousJoinBlocked: isAnonymousJoinBlocked(sessionData),
           staffAudience: isStaffAudience(sessionData),
+          viewOnly: sessionData.mode === 'view-only',
         };
       } catch (err) {
         const msg =
@@ -1968,6 +1321,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       classPeriod?: string,
       teacherUid?: string
     ): Promise<string> => {
+      const lookedUp = lookupRef.current;
+      lookupRef.current = null;
       if (studentPreviewBlocksWrite()) throw new Error('View-only');
       setLoading(true);
       setError(null);
@@ -1987,20 +1342,20 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         let isAnonymous = currentUser.isAnonymous;
 
         const sanitizedPin = (pin ?? '').trim().substring(0, 10);
-        if (isAnonymous && !sanitizedPin) {
-          throw new Error('PIN is required');
-        }
 
-        const matches = await findQuizSessionsByCode(
-          normCode,
-          teacherUid
-        ).catch((err: unknown) =>
-          logQuizJoinFirestoreError('lookup-sessions', err, {
-            codeNorm: normCode,
-            studentUid,
-            isAnonymous,
-          })
-        );
+        const isLinkJoin = !sanitizedPin && !classPeriod;
+        const matches =
+          (isLinkJoin
+            ? reusableLookup(lookedUp, normCode, teacherUid, currentUser)
+            : null) ??
+          (await findQuizSessionsByCode(normCode, teacherUid).catch(
+            (err: unknown) =>
+              logQuizJoinFirestoreError('lookup-sessions', err, {
+                codeNorm: normCode,
+                studentUid,
+                isAnonymous,
+              })
+          ));
         if (matches.length === 0)
           throw new Error('No active quiz found with that code.');
 
@@ -2013,6 +1368,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         );
         const sessionDoc = joinable[0];
         const sessionData = sessionDoc.data;
+        const viewOnly = sessionData.mode === 'view-only';
+        if (isAnonymous && !sanitizedPin && !viewOnly)
+          throw new Error('PIN is required');
 
         if (!isAnonymous) {
           const user = await dropPinLoginFromOtherSession(auth, sessionDoc.id);
@@ -2020,7 +1378,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             currentUser = user;
             studentUid = user.uid;
             isAnonymous = user.isAnonymous;
-            if (isAnonymous && !sanitizedPin)
+            if (isAnonymous && !sanitizedPin && !viewOnly)
               throw new Error('PIN is required');
           }
         }
@@ -2037,45 +1395,16 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           isAnonymous &&
           sanitizedPin &&
           sessionHasRosters &&
+          !viewOnly &&
           !claimRejoinRef.current
         ) {
           try {
-            const callable = httpsCallable<
-              {
-                kind: 'quiz';
-                code: string;
-                sessionId: string;
-                pin: string;
-                period?: string;
-              },
-              { matched: boolean; customToken?: string; reason?: string }
-            >(functions, 'pinLoginV1');
-            const callBridge = () =>
-              callable({
-                kind: 'quiz',
-                code: normCode,
-                sessionId: sessionDoc.id,
-                pin: sanitizedPin,
-                period: classPeriod,
-              });
-            let res;
-            try {
-              res = await callBridge();
-            } catch (err) {
-              const code = getErrorCode(err);
-              const transient =
-                code === 'unavailable' ||
-                code === 'deadline-exceeded' ||
-                code === 'internal' ||
-                code === 'aborted';
-              if (!transient) throw err;
-              console.warn(
-                '[useQuizSession] pinLoginV1 bridge transient failure — retrying:',
-                { code }
-              );
-              await new Promise((r) => setTimeout(r, 300));
-              res = await callBridge();
-            }
+            const res = await quizPinLogin({
+              code: normCode,
+              sessionId: sessionDoc.id,
+              pin: sanitizedPin,
+              period: classPeriod,
+            });
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
               if (auth.currentUser) markPinLoginInThisTab(auth.currentUser.uid);
@@ -2124,25 +1453,46 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           }
         }
 
+        if (viewOnly) {
+          if (needsQuizPassword(sessionData, studentUid))
+            throw new QuizPasswordRequiredError(sessionDoc.id);
+          sessionIdRef.current = sessionDoc.id;
+          responseKeyRef.current = null;
+          setPeriodKeys([]);
+          setContent(null);
+          setSessionIdState(sessionDoc.id);
+          setResponseKeyState(null);
+          setMyResponse({
+            studentUid,
+            joinedAt: getServerNow(),
+            status: 'joined',
+            answers: [],
+            score: null,
+            submittedAt: null,
+            completedAttempts: 0,
+          });
+          setSession(normalizeQuizSession(sessionData));
+          return sessionDoc.id;
+        }
+
         const deterministicKey = computeQuizResponseKey(
           studentUid,
           isAnonymous,
           sanitizedPin,
           classPeriod
         );
-        const { key: responseKey, snap: existingSnap } =
-          await findExistingResponseDoc(
-            sessionDoc.id,
-            studentUid,
-            isAnonymous,
-            deterministicKey,
-            computeResponseKey(
-              studentUid,
-              isAnonymous,
-              sanitizedPin,
-              classPeriod
-            )
-          );
+        const responseRead = findExistingResponseDoc(
+          sessionDoc.id,
+          studentUid,
+          isAnonymous,
+          deterministicKey,
+          computeResponseKey(studentUid, isAnonymous, sanitizedPin, classPeriod)
+        );
+        const ledgerRead =
+          isLinkJoin && !isAnonymous
+            ? startLedgerRead(sessionDoc.id, studentUid)
+            : null;
+        const { key: responseKey, snap: existingSnap } = await responseRead;
 
         if (
           !existingSnap?.exists() &&
@@ -2165,36 +1515,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         warningCountRef.current = 0;
         setWarningCount(0);
 
-        const responseRef = doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionDoc.id,
-          RESPONSES_COLLECTION,
-          responseKey
-        );
+        const responseRef = quizResponseRef(sessionDoc.id, responseKey);
 
-        let ledgerCompleted = 0;
-        if (!isAnonymous) {
-          const ledgerRef = doc(
-            db,
-            QUIZ_ATTEMPT_LEDGER_COLLECTION,
-            quizLedgerKey(sessionDoc.id, studentUid)
-          );
-          const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
-            if (getErrorCode(err) === 'permission-denied') {
-              console.warn(
-                '[useQuizSession] permission-denied reading ledger; treating as 0',
-                { quizId: sessionData.quizId, studentUid, err }
-              );
-              return null;
-            }
-            throw err;
-          });
-          if (ledgerSnap?.exists()) {
-            const ledger = ledgerSnap.data() as QuizAttemptLedger;
-            ledgerCompleted = ledger.completedAttempts ?? 0;
-          }
-        }
+        const ledgerCompleted = isAnonymous
+          ? 0
+          : await (ledgerRead ??
+              readLedgerCompleted(sessionDoc.id, studentUid));
 
         const limit = sessionData.attemptLimit ?? null;
         const hasTimeLimit =
@@ -2232,34 +1558,31 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             if (limit !== null && completed >= limit) {
               throw new AttemptLimitReachedError();
             }
+            const gate = await retakeGate(
+              sessionDoc.id,
+              sessionData,
+              existing,
+              studentUid,
+              isAnonymous
+            );
+            if (!gate.open) {
+              setPeriodKeys(gate.periodKeys);
+              setContent(null);
+              setSessionIdState(sessionDoc.id);
+              setResponseKeyState(responseKey);
+              setSession(normalizeQuizSession(sessionData));
+              return sessionDoc.id;
+            }
             if (
               Array.isArray(sessionData.bankSlots) &&
               sessionData.bankSlots.length > 0
             ) {
               servedQuestionIdsRef.current = undefined;
             }
-            await updateDoc(responseRef, {
-              status: 'joined',
-              answers: [],
-              score: null,
-              submittedAt: null,
-              preSyncVersion: 0,
-              ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
-              ...(existing.timeUp ? { timeUp: deleteField() } : {}),
-              ...(existing.partsDone != null
-                ? { partsDone: deleteField() }
-                : {}),
-              ...(existing.partHeld != null ? { partHeld: deleteField() } : {}),
-              ...retakeKeyStrip(existing),
-              ...(Array.isArray(sessionData.bankSlots) &&
-              sessionData.bankSlots.length > 0
-                ? { servedQuestionIds: deleteField() }
-                : {}),
-              lastWriteAt: serverTimestamp(),
-              ...(classPeriod && existing.classPeriod !== classPeriod
-                ? { classPeriod }
-                : {}),
-            }).catch((err: unknown) =>
+            await updateDoc(
+              responseRef,
+              retakePatch(sessionData, existing, hasTimeLimit, classPeriod)
+            ).catch((err: unknown) =>
               logQuizJoinFirestoreError('update-reset-completed', err, {
                 sessionId: sessionDoc.id,
                 responseKey,
@@ -2582,27 +1905,14 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       questionId: string,
       answer: string,
       speedBonus?: number,
-      opts?: {
-        isDraft?: boolean;
-        timedOutUnderMinimum?: boolean;
-        timedOut?: boolean;
-        locale?: string;
-        liveRevisit?: boolean;
-        dictated?: boolean;
-      }
+      opts?: SubmitAnswerOptions
     ) => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
       const isDraft = opts?.isDraft === true;
 
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
 
       const dictatedKey = `${sessionId}/${responseKey}/${questionId}`;
       if (
@@ -2834,13 +2144,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       if (!sessionId || !responseKey) return null;
       if (!mediaResponseEnabledRef.current) return null;
 
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
 
       let writtenTakeIndex: number | null = null;
       const commit: { written: CommittedAnswers | null } = { written: null };
@@ -2851,24 +2155,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           const snap = await tx.get(responseRef);
           if (!snap.exists()) return;
           const existing = snap.data() as QuizResponse;
+          const alreadyStored = storedTake(existing.answers, input);
+          if (alreadyStored) {
+            writtenTakeIndex = alreadyStored.uploadTakeIndex;
+            return;
+          }
           if (isAnswerLocked(existing)) return;
           if (isPaperAnswered(existing, input.questionId)) return;
           const existingAnswers = existing.answers ?? [];
           if (isRecordingSlotClosed(existingAnswers, input.questionId)) return;
           const takeIndex = nextTakeIndex(existingAnswers, input.questionId);
 
-          const newAnswer: QuizResponseAnswer = {
-            questionId: input.questionId,
-            answer: '',
-            answeredAt: Date.now(),
-            status: 'submitted',
-            takeIndex,
-            artifacts: takeArtifacts(input),
-          };
-          if (input.noticeAckedAt)
-            newAnswer.noticeAckedAt = input.noticeAckedAt;
-          if (input.locale) newAnswer.locale = input.locale;
-          if (input.micState) newAnswer.micState = input.micState;
+          const newAnswer = buildTakeAnswer(input, takeIndex);
 
           const updated = [...existingAnswers, newAnswer];
           const nextStatus =
@@ -2900,16 +2198,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
     if (myResponseRef.current?.recordingNoticeAckedAt) return;
-    await updateDoc(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      ),
-      { recordingNoticeAckedAt: at, lastWriteAt: serverTimestamp() }
-    );
+    await updateDoc(quizResponseRef(sessionId, responseKey), {
+      recordingNoticeAckedAt: at,
+      lastWriteAt: serverTimestamp(),
+    });
   }, []);
 
   const setArtifactUploadState = useCallback(
@@ -2921,13 +2213,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return false;
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const commit: { written: CommittedAnswers | null } = { written: null };
       let locked = false;
       await runAnswersTx(commit, () =>
@@ -2977,13 +2263,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       )
         return;
 
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       const commit: { written: CommittedAnswers | null } = { written: null };
       await runAnswersTx(commit, () =>
         runTransaction(db, async (tx) => {
@@ -3050,13 +2330,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     await settleDraftsWithin(inFlightDraftsRef.current, DRAFT_SETTLE_MS);
     await settleDraftsWithin(inFlightTxRef.current, DRAFT_SETTLE_MS);
 
-    const responseRef = doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      sessionId,
-      RESPONSES_COLLECTION,
-      responseKey
-    );
+    const responseRef = quizResponseRef(sessionId, responseKey);
 
     const studentUid = auth.currentUser?.uid ?? null;
     const isAnonymous = isAnonymousRef.current ?? true;
@@ -3129,13 +2403,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
-    const responseRef = doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      sessionId,
-      RESPONSES_COLLECTION,
-      responseKey
-    );
+    const responseRef = quizResponseRef(sessionId, responseKey);
     await updateDoc(responseRef, {
       handRaisedAt: raised ? serverTimestamp() : null,
     });
@@ -3146,16 +2414,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { profileBlocked: blocked ? true : null }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        profileBlocked: blocked ? true : null,
+      });
     },
     []
   );
@@ -3164,16 +2425,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
-    await updateDoc(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      ),
-      { attemptStartedAt: serverTimestamp() }
-    );
+    await updateDoc(quizResponseRef(sessionId, responseKey), {
+      attemptStartedAt: serverTimestamp(),
+    });
   }, []);
 
   const writePartState = useCallback(
@@ -3181,22 +2435,16 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { ...patch, lastWriteAt: serverTimestamp() }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        ...patch,
+        lastWriteAt: serverTimestamp(),
+      });
     },
     []
   );
   const submitPart = useCallback(
     (part: number, held: boolean) =>
-      writePartState({ partsDone: part, partHeld: held ? true : null }),
+      writePartState(donePartPatch(part, held, myResponseRef.current?.status)),
     [writePartState]
   );
   const resumePart = useCallback(
@@ -3209,13 +2457,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       try {
         await updateDoc(responseRef, {
           [`stimulusPlays.${playKey}`]: increment(1),
@@ -3232,13 +2474,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      const responseRef = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
+      const responseRef = quizResponseRef(sessionId, responseKey);
       try {
         await updateDoc(responseRef, {
           [`stimulusErrors.${stimulusId}`]: increment(1),
@@ -3255,13 +2491,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return 0;
 
-    const responseRef = doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      sessionId,
-      RESPONSES_COLLECTION,
-      responseKey
-    );
+    const responseRef = quizResponseRef(sessionId, responseKey);
 
     const baseCount = Math.max(
       warningCountRef.current,
@@ -3296,16 +2526,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
     if (!sessionId || !responseKey) return;
-    await updateDoc(
-      doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      ),
-      { tabExits: exits }
-    );
+    await updateDoc(quizResponseRef(sessionId, responseKey), {
+      tabExits: exits,
+    });
   }, []);
 
   const saveInputSignals = useCallback(
@@ -3316,16 +2539,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { [`inputSignals.${attempt}`]: counts }
-      );
+      await updateDoc(quizResponseRef(sessionId, responseKey), {
+        [`inputSignals.${attempt}`]: counts,
+      });
     },
     []
   );
@@ -3386,13 +2602,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         });
         const sessionDoc = docs[0];
         const responseSnap = await getDoc(
-          doc(
-            db,
-            QUIZ_SESSIONS_COLLECTION,
-            sessionDoc.id,
-            RESPONSES_COLLECTION,
-            studentUid
-          )
+          quizResponseRef(sessionDoc.id, studentUid)
         );
         if (!responseSnap.exists()) {
           throw new Error(

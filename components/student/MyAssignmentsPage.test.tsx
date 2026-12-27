@@ -185,6 +185,7 @@ describe('MyAssignmentsPage bell period', () => {
     render(<MyAssignmentsPage />);
     expect(sidebarOrder()).toEqual(['Biology', 'Algebra', 'Art']);
     expect(heading()).toBe('Biology');
+    expect(document.title).toBe('Assignments · SpartBoard');
   });
 
   it('opens the Overview when no class is in session', () => {
@@ -254,6 +255,11 @@ describe('MyAssignmentsPage bell period', () => {
     rerender(<MyAssignmentsPage />);
     expect(heading()).toBe('Biology');
     expect(window.location.pathname).toBe('/my-assignments');
+    const notice = 'This class link no longer works.';
+    expect(screen.getByText(notice)).toBeTruthy();
+    expect(screen.getByText('Select your class from the list.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Art/ }));
+    expect(screen.queryByText(notice)).toBeNull();
   });
 
   it('never switches once the student has picked a class', () => {

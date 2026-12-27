@@ -94,7 +94,7 @@ describe('enforceAiFeatureAccess matches the client gate', () => {
         'video-activity-ai',
         true
       )
-    ).rejects.toThrow('beta feature');
+    ).rejects.toThrow("Your account doesn't have access to Video Activity AI.");
   });
 
   it('applies a Public rollout percent with the doc id, keeping Beta Users in', async () => {
@@ -116,10 +116,10 @@ describe('enforceAiFeatureAccess matches the client gate', () => {
       );
     await expect(call('t6@x.org')).resolves.toBeDefined();
     await expect(call('t0@x.org')).rejects.toThrow(
-      'You do not have access to video-activity-ai.'
+      "Your account doesn't have access to Video Activity AI."
     );
     await expect(call('t6@x.org', false)).rejects.toThrow(
-      'You do not have access to video-activity-ai.'
+      "Your account doesn't have access to Video Activity AI."
     );
     docs['global_permissions/video-activity-ai'].betaUsers = ['t0@x.org'];
     await expect(call('t0@x.org')).resolves.toBeDefined();
@@ -140,7 +140,7 @@ describe('enforceAiFeatureAccess matches the client gate', () => {
         'video-activity-ai',
         true
       )
-    ).rejects.toThrow('restricted to administrators');
+    ).rejects.toThrow('Only administrators can use');
   });
 
   it('applies a missing doc’s default tier floor', async () => {
@@ -153,7 +153,7 @@ describe('enforceAiFeatureAccess matches the client gate', () => {
         'ai-file-context',
         true
       )
-    ).rejects.toThrow('You do not have access to ai-file-context.');
+    ).rejects.toThrow("Your account doesn't have access to this AI feature.");
     await expect(
       enforceAiFeatureAccess(
         db,
@@ -174,6 +174,6 @@ describe('enforceAiFeatureAccess matches the client gate', () => {
         'flashcards-ai',
         true
       )
-    ).rejects.toThrow('You do not have access to flashcards-ai.');
+    ).rejects.toThrow("Your account doesn't have access to Flashcards AI.");
   });
 });

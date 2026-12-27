@@ -1,8 +1,9 @@
 import { tourAttr } from '@/config/tourAnchors';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
 import { getOpenModalCount } from '@/components/common/modalStore';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
@@ -56,6 +57,8 @@ interface BoardsModalProps {
 
 export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
   const { t } = useTranslation();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useDialogFocus({ open: true, rootRef });
   const { showPrompt, showConfirm } = useDialog();
   const confirmLinkedRemoval = useConfirmLinkedBoardRemoval();
   const confirmLinkedCollectionMove = useConfirmLinkedCollectionMove();
@@ -347,10 +350,10 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       results,
       'boardsModal.bulkDeleteSuccess',
       'Deleted {{count}} item(s)',
-      'boardsModal.bulkPartialFailure',
-      'Deleted {{succeeded}} item(s) — {{failed}} failed',
-      'boardsModal.bulkAllFailed',
-      'No items could be deleted — please retry'
+      'boardsModal.bulkDeletePartialFailure',
+      'Deleted {{succeeded}} item(s). {{failed}} failed.',
+      'boardsModal.bulkDeleteAllFailed',
+      'No items could be deleted. Try again.'
     );
   }, [
     showConfirm,
@@ -363,18 +366,29 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     reportBulkResult,
   ]);
 
+  const settleSelectedBoards = useCallback(
+    async (
+      action: (id: string, options: { silent: true }) => Promise<unknown>
+    ) => {
+      const ids = Array.from(multi.selectedIds).filter((id) =>
+        dashboards.some((d) => d.id === id)
+      );
+      if (ids.length === 0) {
+        toastNoBoardsInSelection();
+        return null;
+      }
+      const results = await Promise.allSettled(
+        ids.map((id) => action(id, { silent: true }))
+      );
+      multi.clearSelection();
+      return results;
+    },
+    [multi, dashboards, toastNoBoardsInSelection]
+  );
+
   const handleBulkPin = useCallback(async () => {
-    const ids = Array.from(multi.selectedIds).filter((id) =>
-      dashboards.some((d) => d.id === id)
-    );
-    if (ids.length === 0) {
-      toastNoBoardsInSelection();
-      return;
-    }
-    const results = await Promise.allSettled(
-      ids.map((id) => pinBoard(id, { silent: true }))
-    );
-    multi.clearSelection();
+    const results = await settleSelectedBoards(pinBoard);
+    if (!results) return;
     reportBulkResult(
       results,
       'boardsModal.bulkPinSuccess',
@@ -384,20 +398,11 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       'boardsModal.bulkAllFailed',
       'No boards could be pinned — please retry'
     );
-  }, [multi, dashboards, pinBoard, reportBulkResult, toastNoBoardsInSelection]);
+  }, [settleSelectedBoards, pinBoard, reportBulkResult]);
 
   const handleBulkUnpin = useCallback(async () => {
-    const ids = Array.from(multi.selectedIds).filter((id) =>
-      dashboards.some((d) => d.id === id)
-    );
-    if (ids.length === 0) {
-      toastNoBoardsInSelection();
-      return;
-    }
-    const results = await Promise.allSettled(
-      ids.map((id) => unpinBoard(id, { silent: true }))
-    );
-    multi.clearSelection();
+    const results = await settleSelectedBoards(unpinBoard);
+    if (!results) return;
     reportBulkResult(
       results,
       'boardsModal.bulkUnpinSuccess',
@@ -407,13 +412,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       'boardsModal.bulkAllFailed',
       'No boards could be unpinned — please retry'
     );
-  }, [
-    multi,
-    dashboards,
-    unpinBoard,
-    reportBulkResult,
-    toastNoBoardsInSelection,
-  ]);
+  }, [settleSelectedBoards, unpinBoard, reportBulkResult]);
 
   const handleBulkMove = useCallback(() => {
     setSingleMoveTargetId(null);
@@ -554,6 +553,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-modal bg-slate-50 flex flex-col overscroll-none"
       role="dialog"
       aria-modal="true"
@@ -620,6 +620,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
                 boards={filteredBoards}
                 selectedCollectionId={selectedCollectionId}
                 onSelectCollection={setSelectedCollectionId}
+                onOpenBoard={handleOpenBoard}
               />
               <BoardGrid
                 selectedCollectionId={selectedCollectionId}

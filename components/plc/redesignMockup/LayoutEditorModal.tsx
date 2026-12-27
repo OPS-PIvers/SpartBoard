@@ -101,7 +101,7 @@ export const OrderRow: React.FC<{
       <Icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
     )}
     <span
-      className={`min-w-0 flex-1 truncate text-sm ${on && !disabled ? 'text-slate-800' : 'text-slate-400'}`}
+      className={`min-w-0 flex-1 truncate text-sm ${on && !disabled ? 'text-slate-800' : 'text-slate-500'}`}
     >
       {label}
     </span>

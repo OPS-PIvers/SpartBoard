@@ -120,11 +120,6 @@ describe('useLibraryView', () => {
     expect(result.current.visibleItems.map((i) => i.id).sort()).toEqual(['c']);
   });
 
-  it('reorder is unlocked when sort=manual and search is empty', () => {
-    const { result } = renderHook(() => useLibraryView(baseOptions()));
-    expect(result.current.reorderLocked).toBe(false);
-  });
-
   it('reorder locks when search is non-empty', () => {
     const { result } = renderHook(() => useLibraryView(baseOptions()));
     act(() => {

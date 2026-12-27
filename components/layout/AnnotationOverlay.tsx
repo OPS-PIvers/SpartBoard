@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { toPng } from 'html-to-image';
 import {
   ArrowRight,
   Camera,
@@ -38,6 +37,7 @@ import {
 import {
   useImageInsertion,
   INSERT_MAX_BYTES,
+  type ImageInsertionResult,
 } from '@/components/widgets/DrawingWidget/useImageInsertion';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { useSelection } from '@/components/widgets/DrawingWidget/useSelection';
@@ -69,6 +69,7 @@ import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { getAnnotationWorldRect } from '@/utils/annotationSize';
 import { nextZ } from '@/utils/migrateDrawingConfig';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { loadHtmlToImage } from '@/utils/htmlToImage';
 
 const TOOL_BUTTONS: ReadonlyArray<{
   tool: ShapeTool;
@@ -291,19 +292,7 @@ export const AnnotationOverlay: React.FC = () => {
   }, []);
 
   const handleImageReady = useCallback(
-    ({
-      src,
-      x,
-      y,
-      w,
-      h,
-    }: {
-      src: string;
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-    }) => {
+    ({ src, x, y, w, h }: ImageInsertionResult) => {
       const obj: ImageObject = {
         id: crypto.randomUUID(),
         kind: 'image',
@@ -554,6 +543,7 @@ export const AnnotationOverlay: React.FC = () => {
   const capturePng = useCallback(async (): Promise<string | null> => {
     const root = document.getElementById('dashboard-root');
     if (!root) return null;
+    const { toPng } = await loadHtmlToImage();
     const dataUrl = await toPng(root, {
       cacheBust: true,
       pixelRatio: 2,

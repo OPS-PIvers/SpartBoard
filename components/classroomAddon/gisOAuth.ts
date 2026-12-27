@@ -39,14 +39,9 @@ export function ensureGis(): Promise<void> {
   });
 }
 
-export interface RequestAccessTokenOptions {
-  prompt?: '' | 'none';
-}
-
 export function requestAccessToken(
   scope: string,
-  loginHint: string | undefined,
-  options: RequestAccessTokenOptions = {}
+  loginHint: string | undefined
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     if (isViewAsTab) {
@@ -63,7 +58,7 @@ export function requestAccessToken(
       hint?: string;
       callback: (resp: { access_token?: string; error?: string }) => void;
       error_callback?: (err: { type?: string; message?: string }) => void;
-    }) => { requestAccessToken: (overrides?: { prompt?: string }) => void };
+    }) => { requestAccessToken: () => void };
 
     const client = init({
       client_id: CLIENT_ID,
@@ -88,9 +83,7 @@ export function requestAccessToken(
         );
       },
     });
-    client.requestAccessToken(
-      options.prompt !== undefined ? { prompt: options.prompt } : undefined
-    );
+    client.requestAccessToken();
   });
 }
 

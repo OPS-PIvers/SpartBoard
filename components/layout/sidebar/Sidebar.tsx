@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useEffectEvent } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
 import {
@@ -92,12 +98,16 @@ import {
 import { writeHelpCenterSelection } from '@/components/admin/HelpCenter/helpCenterSelection';
 import type { AdminSettingsTabRequest } from '@/components/admin/AdminSettings';
 import { TOUR_EDIT_EVENT } from '@/components/tours/editor/tourEditStore';
+import { STARTER_BOARD_PREVIEW_EVENT } from '@/utils/starterBoard';
 import { useTourFrameHold } from '@/components/tours/tourFrame';
 import { AdminSettingsSlot } from './AdminSettingsSlot';
 import {
   preloadAdminSettings,
   usePreloadAdminSettings,
 } from './adminSettingsLoader';
+import { getOpenModalCount } from '@/components/common/modalStore';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
+import { isTextEntryTarget } from '@/utils/domHelpers';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -117,6 +127,8 @@ const formatBuildDate = (language: string | undefined): string | null => {
     return buildDate.toLocaleDateString(undefined, opts);
   }
 };
+
+const MODAL_OVER_MENU = '[aria-modal="true"]:not([data-main-menu])';
 
 type MenuSection = 'main' | 'classes' | 'plcs' | 'google-drive';
 
@@ -150,6 +162,23 @@ export const Sidebar: React.FC = () => {
   const { showConfirm } = useDialog();
   const [isOpen, setIsOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<MenuSection>('main');
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuTitleId = useId();
+  useDialogFocus({ open: isOpen, rootRef: menuRef });
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.isComposing || isTextEntryTarget(e.target)) return;
+      if (getOpenModalCount() > 0) return;
+      if (document.querySelector(MODAL_OVER_MENU)) return;
+      e.stopPropagation();
+      setIsOpen(false);
+      setActiveSection('main');
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const {
@@ -188,6 +217,9 @@ export const Sidebar: React.FC = () => {
   const plcInvitationsHook = usePlcInvitations({ enabled: plcsEnabled });
 
   const { isConnected: isDriveConnected } = useGoogleDrive();
+  const driveStatusLabel = isDriveConnected
+    ? t('sidebar.settings.connectedSynced', { defaultValue: 'Connected' })
+    : t('sidebar.settings.disconnected', { defaultValue: 'Disconnected' });
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -263,7 +295,9 @@ export const Sidebar: React.FC = () => {
     window.addEventListener(TOUR_RECORD_EVENT, clearBoard);
     window.addEventListener(TOUR_START_EVENT, clearBoard);
     window.addEventListener(TOUR_EDIT_EVENT, clearBoard);
+    window.addEventListener(STARTER_BOARD_PREVIEW_EVENT, clearBoard);
     return () => {
+      window.removeEventListener(STARTER_BOARD_PREVIEW_EVENT, clearBoard);
       window.removeEventListener(TOUR_RECORD_EVENT, clearBoard);
       window.removeEventListener(TOUR_START_EVENT, clearBoard);
       window.removeEventListener(TOUR_EDIT_EVENT, clearBoard);
@@ -516,7 +550,15 @@ export const Sidebar: React.FC = () => {
               setActiveSection('main');
             }}
           />
-          <div className="relative w-full max-w-80 h-full bg-white shadow-2xl flex flex-col p-0 animate-in slide-in-from-left duration-300 border-r border-slate-200">
+          <div
+            ref={menuRef}
+            // allow-popover: full-height side menu, not an anchored panel
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={menuTitleId}
+            data-main-menu=""
+            className="relative w-full max-w-80 h-full bg-white shadow-2xl flex flex-col p-0 animate-in slide-in-from-left duration-300 border-r border-slate-200"
+          >
             {/* Header */}
             <div className="h-16 flex items-center justify-between px-4 shrink-0 bg-brand-blue-primary text-white z-10">
               <div className="flex items-center gap-3 min-w-0">
@@ -545,6 +587,7 @@ export const Sidebar: React.FC = () => {
                   </div>
                 )}
                 <SectionLabel
+                  id={menuTitleId}
                   as="span"
                   size="sm"
                   tracking="wider"
@@ -587,7 +630,7 @@ export const Sidebar: React.FC = () => {
               >
                 {/* WORKSPACE Section */}
                 <div className="px-5 mb-1.5 mt-1">
-                  <span className="text-xxs font-bold text-slate-400 uppercase tracking-[0.15em]">
+                  <span className="text-xxs font-bold text-slate-500 uppercase tracking-[0.15em]">
                     {t('sidebar.nav.workspace')}
                   </span>
                 </div>
@@ -604,7 +647,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.backgrounds')}
-                    onClick={() => setIsBackgroundsModalOpen(true)}
+                    onClick={() => {
+                      setIsBackgroundsModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Paintbrush}
                     label={t('sidebar.nav.backgrounds')}
                   />
@@ -747,7 +793,7 @@ export const Sidebar: React.FC = () => {
 
                 {/* CUSTOMIZE Section */}
                 <div className="px-5 mb-1.5">
-                  <span className="text-xxs font-bold text-slate-400 uppercase tracking-[0.15em]">
+                  <span className="text-xxs font-bold text-slate-500 uppercase tracking-[0.15em]">
                     {t('sidebar.nav.configuration', {
                       defaultValue: 'Customize',
                     })}
@@ -768,7 +814,10 @@ export const Sidebar: React.FC = () => {
                   />
                   <SidebarNavRow
                     {...tourAttr('sidebar.quick-access')}
-                    onClick={() => setIsQuickAccessModalOpen(true)}
+                    onClick={() => {
+                      setIsQuickAccessModalOpen(true);
+                      setIsOpen(false);
+                    }}
                     icon={Zap}
                     label={t('sidebar.nav.quickAccess', {
                       defaultValue: 'Quick Access',
@@ -787,7 +836,7 @@ export const Sidebar: React.FC = () => {
 
                 {/* ACCOUNT Section */}
                 <div className="px-5 mb-1.5">
-                  <span className="text-xxs font-bold text-slate-400 uppercase tracking-[0.15em]">
+                  <span className="text-xxs font-bold text-slate-500 uppercase tracking-[0.15em]">
                     {t('sidebar.nav.account', { defaultValue: 'Account' })}
                   </span>
                 </div>
@@ -808,9 +857,16 @@ export const Sidebar: React.FC = () => {
                         defaultValue: 'Google Drive',
                       })}
                       trailing={
-                        <div
-                          className={`w-2 h-2 rounded-full shrink-0 ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
-                        />
+                        <span
+                          title={driveStatusLabel}
+                          className="flex shrink-0 p-1"
+                        >
+                          <span className="sr-only">{driveStatusLabel}</span>
+                          <span
+                            aria-hidden="true"
+                            className={`w-2 h-2 rounded-full ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                          />
+                        </span>
                       }
                     />
                   )}
@@ -822,7 +878,10 @@ export const Sidebar: React.FC = () => {
                   {!isExternalUser && (
                     <SidebarNavRow
                       {...tourAttr('sidebar.whats-new')}
-                      onClick={() => setShowWhatsNew(true)}
+                      onClick={() => {
+                        setShowWhatsNew(true);
+                        setIsOpen(false);
+                      }}
                       icon={Sparkles}
                       dot={hasUnreadWhatsNew}
                       label={t('sidebar.nav.whatsNew', {
@@ -988,7 +1047,7 @@ export const Sidebar: React.FC = () => {
               </div>
               <div className="px-4 pb-3 flex justify-between items-center">
                 <span
-                  className="text-xxs text-slate-400"
+                  className="text-xxs text-slate-500"
                   title={t('sidebar.header.buildId', {
                     version: __APP_VERSION__,
                     build: __APP_BUILD_ID__,

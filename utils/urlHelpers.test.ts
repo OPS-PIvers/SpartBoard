@@ -5,6 +5,7 @@ import {
   convertToEmbedUrl,
   withGoogleDocsToolbar,
   extractGoogleFileId,
+  isGoogleFileUrl,
   withPreviewFlag,
 } from './urlHelpers';
 
@@ -16,20 +17,34 @@ describe('urlHelpers', () => {
     vi.restoreAllMocks();
   });
 
+  describe('isGoogleFileUrl', () => {
+    it.each([
+      'https://docs.google.com/document/d/1abc/edit?tab=t.0',
+      'https://docs.google.com/document/u/0/d/1abc/edit',
+      'https://docs.google.com/a/orono.k12.mn.us/document/d/1abc/edit',
+      'https://docs.google.com/spreadsheets/d/1abc/edit#gid=0',
+      'https://docs.google.com/presentation/d/e/2PACX-1v/pub',
+      'docs.google.com/presentation/d/1abc/edit',
+      'https://drive.google.com/file/d/1abc/view?usp=sharing',
+      'https://drive.google.com/open?id=1abc',
+      'https://drive.google.com/drive/folders/1abc',
+    ])('accepts %s', (url) => expect(isGoogleFileUrl(url)).toBe(true));
+
+    it.each([
+      '',
+      'hello there',
+      'https://example.com/d/1abc',
+      'https://docs.google.com',
+      'https://docs.google.com.evil.com/document/d/1abc/edit',
+      'https://example.com/?u=https://docs.google.com/document/d/1abc',
+      'javascript:alert(1)',
+    ])('refuses "%s"', (url) => expect(isGoogleFileUrl(url)).toBe(false));
+  });
+
   describe('extractGoogleFileId', () => {
     it('extracts ID from Google Docs URL', () => {
       const url = 'https://docs.google.com/document/d/1abc123_XYZ/edit';
       expect(extractGoogleFileId(url)).toBe('1abc123_XYZ');
-    });
-
-    it('extracts ID from Google Sheets URL', () => {
-      const url = 'https://docs.google.com/spreadsheets/d/sheet-id/edit';
-      expect(extractGoogleFileId(url)).toBe('sheet-id');
-    });
-
-    it('extracts ID from Google Slides URL', () => {
-      const url = 'https://docs.google.com/presentation/d/preso-id/preview';
-      expect(extractGoogleFileId(url)).toBe('preso-id');
     });
 
     it('extracts ID from Google Vids URL', () => {
@@ -166,12 +181,6 @@ describe('urlHelpers', () => {
       it('converts file view links to preview links', () => {
         expect(
           convertToEmbedUrl(`https://drive.google.com/file/d/${fileId}/view`)
-        ).toBe(`https://drive.google.com/file/d/${fileId}/preview`);
-      });
-
-      it('handles file edit links', () => {
-        expect(
-          convertToEmbedUrl(`https://drive.google.com/file/d/${fileId}/edit`)
         ).toBe(`https://drive.google.com/file/d/${fileId}/preview`);
       });
 

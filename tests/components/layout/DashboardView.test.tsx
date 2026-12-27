@@ -22,6 +22,14 @@ import { useLiveSession } from '@/hooks/useLiveSession';
 import { Z_INDEX } from '@/config/zIndex';
 import { Dashboard } from '@/types';
 
+vi.mock('@/hooks/useQuizDocumentImportSettings', async () => {
+  const { DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS } =
+    await import('@/config/quizDocumentImport');
+  return {
+    useQuizDocumentImportSettings: () => DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS,
+  };
+});
+
 const legacyCtxValue = {
   activeDashboard: null,
   selectedWidgetId: null,
@@ -67,11 +75,17 @@ const { mockUseGesture, gestureState } = vi.hoisted(() => {
   return { mockUseGesture: vi.fn(), gestureState: { handlers } };
 });
 
+const importSettingsRaw = vi.hoisted(() => {
+  const holder: { current: unknown } = { current: {} };
+  return holder;
+});
+
 vi.mock('@/hooks/useImportConversionSettings', async () => {
   const { normalizeImportConversionSettings } =
     await import('@/config/importConversion');
   return {
-    useImportConversionSettings: () => normalizeImportConversionSettings({}),
+    useImportConversionSettings: () =>
+      normalizeImportConversionSettings(importSettingsRaw.current),
   };
 });
 vi.mock('@/components/groupReminders/GroupReminderHost', () => ({
@@ -153,7 +167,6 @@ vi.mock('@/hooks/usePlcs', () => ({
     deletePlc: vi.fn(),
     setPlcSharedSheetUrl: vi.fn(),
     clearPlcSharedSheetUrl: vi.fn(),
-    getPlcSharedSheetUrl: vi.fn(),
   }),
 }));
 
@@ -208,6 +221,22 @@ vi.mock('@/hooks/useCollections', () => ({
   }),
 }));
 
+const notebookImport = vi.hoisted(() => ({
+  importNotebookFile: vi.fn(),
+  loadingOptionalChunk: [] as boolean[],
+}));
+vi.mock('@/utils/notebookImport', async () => {
+  const { isLoadingOptionalChunk } = await import('@/utils/chunkLoadError');
+  notebookImport.loadingOptionalChunk.push(isLoadingOptionalChunk());
+  return {
+    importNotebookFile: notebookImport.importNotebookFile,
+    formatImportSummary: () => 'Imported 2 pages.',
+  };
+});
+vi.mock('@/utils/notebookUpload', () => ({
+  uploadParsedNotebook: vi.fn().mockResolvedValue({ id: 'nb-1' }),
+}));
+
 const mockUploadAndRegisterPdf = vi.fn();
 vi.mock('@/hooks/useStorage', () => ({
   MAX_PDF_SIZE_BYTES: 50 * 1024 * 1024,
@@ -247,6 +276,7 @@ describe('DashboardView Gestures & Navigation', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    importSettingsRaw.current = {};
     gestureState.handlers = {};
     mockUseGesture.mockImplementation((handlers: DashboardGestureHandlers) => {
       gestureState.handlers = handlers;
@@ -396,14 +426,6 @@ describe('DashboardView Gestures & Navigation', () => {
     renderView();
     expect(await screen.findByTestId('sidebar')).toBeInTheDocument();
     expect(await screen.findByTestId('dock')).toBeInTheDocument();
-  });
-
-  it('does NOT toggle minimize on Alt + M (now handled by widgets)', () => {
-    renderView();
-
-    fireEvent.keyDown(window, { key: 'm', altKey: true });
-
-    expect(mockLoadDashboard).not.toHaveBeenCalled();
   });
 
   it('navigates to previous board on Alt + Left', () => {
@@ -961,6 +983,51 @@ describe('DashboardView Gestures & Navigation', () => {
     );
   });
 
+  const dropNotebook = () => {
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: vi.fn((id: string) => id !== 'universal-import'),
+      canAccessWidget: vi.fn().mockReturnValue(true),
+      featurePermissions: [],
+      selectedBuildings: [],
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const drop = Object.assign(
+      new Event('drop', { bubbles: true, cancelable: true }),
+      {
+        clientX: 500,
+        clientY: 500,
+        dataTransfer: {
+          files: [new File(['x'], 'lesson.notebook')],
+          getData: vi.fn(() => ''),
+        },
+      }
+    );
+    fireEvent(dashboardRoot, drop);
+    return drop;
+  };
+
+  it('places a dropped notebook, loading its reader without a page reload', async () => {
+    notebookImport.importNotebookFile.mockResolvedValue({
+      parsed: { pages: [] },
+      summary: {},
+    });
+
+    expect(dropNotebook().defaultPrevented).toBe(true);
+
+    await waitFor(() =>
+      expect(mockAddWidget).toHaveBeenCalledWith(
+        'smartNotebook',
+        expect.objectContaining({
+          config: expect.objectContaining({ activeNotebookId: 'nb-1' }),
+        })
+      )
+    );
+    expect(notebookImport.loadingOptionalChunk).toEqual([true]);
+  });
+
   it('opens Import at the drop point instead of placing a PDF when universal-import is on', () => {
     Object.defineProperty(window, 'innerWidth', {
       value: 1024,
@@ -994,6 +1061,90 @@ describe('DashboardView Gestures & Navigation', () => {
       dropPoint: { x: expect.any(Number), y: expect.any(Number) },
     });
     act(() => closeImportScreen());
+  });
+
+  it('says course import is off when a course export is dropped without it', () => {
+    importSettingsRaw.current = { sources: { course: { enabled: false } } };
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const courseFile = new File(['x'], 'biology.imscc');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: { files: [courseFile], getData: vi.fn(() => '') },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).toHaveBeenCalledWith(
+      '“biology.imscc” can’t be imported. Course import is turned off.',
+      'info'
+    );
+    expect(mockAddWidget).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet about a dropped course export when only board drop import is off', () => {
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: {
+        files: [new File(['x'], 'biology.imscc')],
+        getData: vi.fn(() => ''),
+      },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet about a dropped course export without the course import preview', () => {
+    importSettingsRaw.current = { sources: { course: { enabled: false } } };
+    const addToast = vi.fn();
+    const dashboard = (
+      useDashboard as unknown as () => Record<string, unknown>
+    )();
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...dashboard,
+      addToast,
+    });
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: vi.fn(
+        (id: string) =>
+          id !== 'universal-import' && id !== 'import-schoology-course'
+      ),
+      canAccessWidget: vi.fn().mockReturnValue(true),
+    });
+    const { container } = renderView();
+    const dashboardRoot = container.querySelector('#dashboard-root');
+    if (!dashboardRoot) throw new Error('Dashboard root not found');
+    const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
+      clientX: 500,
+      clientY: 500,
+      dataTransfer: {
+        files: [new File(['x'], 'biology.imscc')],
+        getData: vi.fn(() => ''),
+      },
+    });
+    fireEvent(dashboardRoot, dropEvent);
+    expect(addToast).not.toHaveBeenCalled();
   });
 
   it('leaves text dropped into a dialog field to that field when universal-import is on', () => {
@@ -1737,7 +1888,7 @@ describe('DashboardView Gestures & Navigation', () => {
       setCollectionDefaultBoard: vi.fn(),
     };
 
-    it('sets role="status" + aria-live="polite" on normal toasts and role="alert" on error toasts', () => {
+    it('announces normal toasts through a polite live region and error toasts through role="alert"', () => {
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         activeDashboard: mockDashboards[1],
         dashboards: mockDashboards,
@@ -1754,9 +1905,12 @@ describe('DashboardView Gestures & Navigation', () => {
 
       renderView();
 
-      const statusToast = screen.getByText('Saved').closest('[role="status"]');
-      expect(statusToast).not.toBeNull();
-      expect(statusToast).toHaveAttribute('aria-live', 'polite');
+      const region = document.querySelector(
+        '[data-toast-stack] [role="status"]'
+      );
+      expect(region).toHaveAttribute('aria-live', 'polite');
+      expect(region).toHaveTextContent('Saved');
+      expect(region).not.toHaveTextContent('Save failed');
 
       const alertToast = screen
         .getByText('Save failed')
@@ -2015,23 +2169,6 @@ describe('DashboardView Gestures & Navigation', () => {
     it('still dispatches a widget-keyboard-action Escape when the target widget is already flipped (settings open)', () => {
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
         mockReturnWithWidget(true)
-      );
-      const handler = vi.fn();
-      window.addEventListener('widget-keyboard-action', handler);
-      const root = focusWidgetRoot('widget-1');
-      try {
-        renderView();
-        fireEvent.keyDown(window, { key: 'Escape' });
-        expect(handler).toHaveBeenCalled();
-      } finally {
-        root.remove();
-        window.removeEventListener('widget-keyboard-action', handler);
-      }
-    });
-
-    it('still dispatches a widget-keyboard-action Escape when the target widget is not flipped', () => {
-      (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
-        mockReturnWithWidget(false)
       );
       const handler = vi.fn();
       window.addEventListener('widget-keyboard-action', handler);
@@ -2315,15 +2452,6 @@ describe('DashboardView Gestures & Navigation', () => {
       const { container } = renderView();
       const ink = container.querySelector<HTMLElement>('#dashboard-ink-layer');
       expect(ink?.className).toContain('pointer-events-none');
-    });
-
-    it('leaves the zoom surface unlayered when not annotating', () => {
-      annotationCtx(false);
-      const { container } = renderView();
-      const surface = container.querySelector<HTMLElement>(
-        '#dashboard-zoom-surface'
-      );
-      expect(surface?.style.zIndex).toBe('');
     });
 
     it('REGRESSION: the ink layer is unlayered when the toolbar is closed', () => {

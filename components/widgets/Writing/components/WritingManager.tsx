@@ -53,7 +53,6 @@ import {
 } from '@/components/common/library';
 import type {
   LibraryMenuAction,
-  LibrarySortOption,
   LibraryTab,
 } from '@/components/common/library/types';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
@@ -72,23 +71,13 @@ import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { formatMonthDayYear } from '@/utils/formatDates';
+import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
 type Item = WritingAssignmentDefinition;
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
-const SORT_OPTIONS: LibrarySortOption[] = [
-  { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
-  { key: 'title', label: 'Title', defaultDir: 'asc' },
-  { key: 'updatedAt', label: 'Last updated', defaultDir: 'desc' },
-  { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
-];
 
 const LIBRARY_SEARCH_FIELDS = (a: Item): string[] => [a.title];
 const LIBRARY_INITIAL_SORT = { key: 'manual', dir: 'asc' as const };
@@ -126,12 +115,17 @@ export interface WritingLibrarySources {
 }
 
 export const WritingManager: React.FC<
-  | { widget: WidgetData; libraryPage?: undefined }
+  | {
+      widget: WidgetData;
+      libraryPage?: undefined;
+      onResultsClass?: (sessionId: string, classKey: string | null) => void;
+    }
   | {
       widget?: undefined;
+      onResultsClass?: undefined;
       libraryPage: LibraryPageHost<WritingConfig, WritingLibrarySources>;
     }
-> = ({ widget, libraryPage }) => {
+> = ({ widget, libraryPage, onResultsClass }) => {
   const config = (libraryPage?.config ?? widget?.config) as WritingConfig;
   const widgetId = widget?.id;
   const sources = libraryPage?.sources;
@@ -191,6 +185,7 @@ export const WritingManager: React.FC<
 
   const [widgetEditingId, setWidgetEditingId] = useState<string | null>(null);
   const [pageEditingId, setPageEditingId] = useLibraryPageItem<string>();
+  const [unsavedNew, setUnsavedNew] = useState<Item | null>(null);
   const editingId = libraryPage ? pageEditingId : widgetEditingId;
   const setEditingId = libraryPage ? setPageEditingId : setWidgetEditingId;
   const [assigningId, setAssigningId] = useState<string | null>(null);
@@ -292,24 +287,22 @@ export const WritingManager: React.FC<
     [reorder, reorderDragActive, view]
   );
 
-  const handleCreate = async (): Promise<void> => {
+  const handleCreate = (): void => {
     const next = newWritingAssignment(
       crypto.randomUUID(),
       'New writing assignment',
       view.selectedFolderId,
       Date.now()
     );
-    try {
-      await saveAssignment(next);
-      setEditingId(next.id);
-    } catch {
-      addToast('That writing assignment could not be created.', 'error');
-    }
+    setUnsavedNew(next);
+    setEditingId(next.id);
   };
 
   const handleSave = useCallback(
     async (next: Item): Promise<void> => {
-      const current = byIdRef.current.get(next.id);
+      const current =
+        byIdRef.current.get(next.id) ??
+        (unsavedNew?.id === next.id ? unsavedNew : undefined);
       if (!current) return;
       try {
         await saveAssignment({
@@ -317,12 +310,13 @@ export const WritingManager: React.FC<
           archivedAt: current.archivedAt ?? null,
           order: current.order,
         });
+        setUnsavedNew((prev) => (prev?.id === next.id ? next : prev));
       } catch {
         addToast('That writing assignment could not be saved.', 'error');
         throw new Error('save failed');
       }
     },
-    [addToast, saveAssignment]
+    [addToast, saveAssignment, unsavedNew]
   );
 
   const performAssign = async ({
@@ -417,7 +411,7 @@ export const WritingManager: React.FC<
     <span>
       {writingGradingLabel(item.grading)}
       {' · Updated '}
-      {formatDate(item.updatedAt)}
+      {formatMonthDayYear(item.updatedAt)}
     </span>
   );
 
@@ -468,7 +462,10 @@ export const WritingManager: React.FC<
     );
   };
 
-  const editing = editingId ? byId.get(editingId) : undefined;
+  const editing = editingId
+    ? (byId.get(editingId) ??
+      (unsavedNew?.id === editingId ? unsavedNew : undefined))
+    : undefined;
   const renderEditor = (item: Item, asPage?: { backLabel: string }) => (
     <WritingEditorModal
       isOpen
@@ -485,6 +482,21 @@ export const WritingManager: React.FC<
   );
   const assigning = assigningId ? byId.get(assigningId) : undefined;
 
+  const openMonitor = (
+    r: WritingAssignmentRecord,
+    classKey: string | null = null
+  ) => {
+    onResultsClass?.(r.id, classKey);
+    update({ view: 'monitor', monitorSessionId: r.id });
+  };
+  const openResults = (
+    r: WritingAssignmentRecord,
+    classKey: string | null = null
+  ) => {
+    onResultsClass?.(r.id, classKey);
+    update({ view: 'results', resultsSessionId: r.id });
+  };
+
   const renderRecords = (
     records: WritingAssignmentRecord[],
     mode: 'active' | 'archive'
@@ -494,6 +506,8 @@ export const WritingManager: React.FC<
     ) : records.length === 0 ? (
       <ScaledEmptyState
         icon={Inbox}
+        titleClassName="text-slate-700"
+        subtitleClassName="text-slate-500"
         title={
           mode === 'active'
             ? 'No writing assignments in progress'
@@ -515,12 +529,8 @@ export const WritingManager: React.FC<
             tourIndex={index}
             onEnd={(r) => void handleEnd(r)}
             onDelete={(r) => void handleDeleteRecord(r)}
-            onMonitor={(r) =>
-              update({ view: 'monitor', monitorSessionId: r.id })
-            }
-            onResults={(r) =>
-              update({ view: 'results', resultsSessionId: r.id })
-            }
+            onMonitor={openMonitor}
+            onResults={openResults}
           />
         ))}
       </div>
@@ -529,7 +539,6 @@ export const WritingManager: React.FC<
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="writing"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -591,7 +600,7 @@ export const WritingManager: React.FC<
           ? {
               label: 'New writing assignment',
               icon: Plus,
-              onClick: () => void handleCreate(),
+              onClick: handleCreate,
             }
           : undefined
       }
@@ -604,7 +613,7 @@ export const WritingManager: React.FC<
         tab === 'library' ? (
           <LibraryToolbar
             {...view.toolbarProps}
-            sortOptions={SORT_OPTIONS}
+            sortOptions={MANUAL_TITLE_DATE_SORT_OPTIONS}
             searchPlaceholder="Search writing assignments…"
             widgetType="writing"
             rightSlot={selectButton}
@@ -629,21 +638,19 @@ export const WritingManager: React.FC<
             </p>
           )}
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={exitSelection}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-                anchors={{
-                  move: tourAttr('writing.bulk-move'),
-                  delete: tourAttr('writing.bulk-delete'),
-                  clear: tourAttr('writing.bulk-clear'),
-                }}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={exitSelection}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+              anchors={{
+                move: tourAttr('writing.bulk-move'),
+                delete: tourAttr('writing.bulk-delete'),
+                clear: tourAttr('writing.bulk-clear'),
+              }}
+            />
           )}
           <LibraryGrid<Item>
             items={reorder.orderedItems}
@@ -660,6 +667,8 @@ export const WritingManager: React.FC<
             emptyState={
               <ScaledEmptyState
                 icon={NotebookPen}
+                titleClassName="text-slate-700"
+                subtitleClassName="text-slate-500"
                 title={
                   libraryItems.length === 0
                     ? 'No writing assignments yet'
@@ -676,13 +685,13 @@ export const WritingManager: React.FC<
         </div>
       ) : tab === 'active' && assignedOn ? (
         <WritingAssignedTab
-          split={pageOn}
+          page={pageOn}
           records={sessions.records}
           loading={sessions.loading}
           rosters={rosters}
           pinnedId={justAssignedId}
-          onMonitor={(r) => update({ view: 'monitor', monitorSessionId: r.id })}
-          onResults={(r) => update({ view: 'results', resultsSessionId: r.id })}
+          onMonitor={openMonitor}
+          onResults={openResults}
           onDelete={(r) => void handleDeleteRecord(r)}
           onBulkDelete={async (list) => {
             const results = await Promise.allSettled(
@@ -760,14 +769,12 @@ export const WritingManager: React.FC<
 
       {editing &&
         (libraryPage ? (
-          <div
+          <FullPageDialog
             className="fixed inset-0 z-modal flex flex-col bg-white"
-            role="dialog"
-            aria-modal="true"
             aria-label={editing.title}
           >
             {renderEditor(editing, { backLabel: 'Back to Writing' })}
-          </div>
+          </FullPageDialog>
         ) : (
           renderEditor(editing)
         ))}
@@ -776,14 +783,16 @@ export const WritingManager: React.FC<
 };
 
 const LoadingRow: React.FC = () => (
-  <div
-    className="flex items-center justify-center text-brand-blue-primary"
-    style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-  >
-    <Spinner
-      size="ml"
-      label="Loading"
-      style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-    />
-  </div>
+  <LibraryListLoading>
+    <div
+      className="flex items-center justify-center text-brand-blue-primary"
+      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
+    >
+      <Spinner
+        size="ml"
+        label="Loading"
+        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
+      />
+    </div>
+  </LibraryListLoading>
 );

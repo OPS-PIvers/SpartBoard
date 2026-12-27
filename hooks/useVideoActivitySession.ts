@@ -1,4 +1,9 @@
 import { warningTakeBack, type UnlockOpts } from '@/utils/unlockWarning';
+import { vaGradeRef } from '@/utils/videoActivityGradeDocs';
+import {
+  PLC_VIDEO_RESULTS_FEATURE,
+  type VideoActivityPlcLink,
+} from '@/utils/plcVideoResults';
 import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
@@ -20,9 +25,6 @@ import {
   increment,
   runTransaction,
   Unsubscribe,
-  query,
-  where,
-  orderBy,
   writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
@@ -55,6 +57,8 @@ import {
   encodeResponseKeySegment,
   AttemptLimitReachedError,
 } from '@/hooks/useQuizSession';
+import { videoRetakeCheck } from '@/hooks/quizSession/retakeGate';
+import { resultsPublishedToStudent } from '@/utils/quizResultsVisibility';
 import { normalizeVideoActivitySession } from '@/utils/videoActivityNormalize';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import {
@@ -107,18 +111,12 @@ import {
   setVideoActivitySessionDocs,
   type VideoActivitySessionWindow,
 } from '@/utils/videoActivitySessionDoc';
+import { quizLedgerKey } from '@/hooks/quizSession/draftHelpers';
 
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 const RESPONSES_SUBCOLLECTION = 'responses';
 const VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION =
   'video_activity_attempt_ledger';
-
-function videoActivityLedgerKey(
-  assignmentId: string,
-  studentUid: string
-): string {
-  return `${assignmentId}__${studentUid}`;
-}
 
 export interface UseVideoActivitySessionTeacherResult {
   createSession: (
@@ -136,14 +134,9 @@ export interface UseVideoActivitySessionTeacherResult {
     periodGate?: Pick<VideoActivitySession, 'accessMode' | 'periodAccess'>,
     sessionMode?: VideoActivitySessionMode,
     audience?: AssignmentAudience,
-    window?: VideoActivitySessionWindow
+    window?: VideoActivitySessionWindow,
+    plcLink?: VideoActivityPlcLink
   ) => Promise<string>;
-  sessions: VideoActivitySession[];
-  sessionsLoading: boolean;
-  subscribeToActivitySessions: (activityId: string, teacherUid: string) => void;
-  unsubscribeFromActivitySessions: () => void;
-  renameSession: (sessionId: string, assignmentName: string) => Promise<void>;
-  endSession: (sessionId: string) => Promise<void>;
   responses: VideoActivityResponse[];
   liveSession: VideoActivitySession | null;
   subscribeToSession: (sessionId: string) => void;
@@ -159,8 +152,6 @@ export interface UseVideoActivitySessionTeacherResult {
 
 export const useVideoActivitySessionTeacher =
   (): UseVideoActivitySessionTeacherResult => {
-    const [sessions, setSessions] = useState<VideoActivitySession[]>([]);
-    const [sessionsLoading, setSessionsLoading] = useState(false);
     const [responses, setResponses] = useState<VideoActivityResponse[]>([]);
     const [liveSession, setLiveSession] = useState<VideoActivitySession | null>(
       null
@@ -169,7 +160,6 @@ export const useVideoActivitySessionTeacher =
     const [error, setError] = useState<string | null>(null);
     const unsubRef = useRef<Unsubscribe | null>(null);
     const sessionDocUnsubRef = useRef<Unsubscribe | null>(null);
-    const sessionsUnsubRef = useRef<Unsubscribe | null>(null);
     const authContext = useContext(AuthContext);
     const tabAwayTimerOn =
       authContext?.canAccessFeature?.('tab-away-timer') === true;
@@ -177,6 +167,8 @@ export const useVideoActivitySessionTeacher =
       authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
     const schoolProfileOn =
       authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
+    const plcVideoResultsOn =
+      authContext?.canAccessFeature?.(PLC_VIDEO_RESULTS_FEATURE) === true;
     const authRef = useRef(authContext);
     useEffect(() => {
       authRef.current = authContext;
@@ -198,7 +190,8 @@ export const useVideoActivitySessionTeacher =
         periodGate?: Pick<VideoActivitySession, 'accessMode' | 'periodAccess'>,
         sessionMode: VideoActivitySessionMode = 'student',
         audience?: AssignmentAudience,
-        window?: VideoActivitySessionWindow
+        window?: VideoActivitySessionWindow,
+        plcLink?: VideoActivityPlcLink
       ): Promise<string> => {
         const sessionId = crypto.randomUUID();
         const allowAnonymousJoin = await resolveAllowAnonymousJoin(
@@ -239,6 +232,7 @@ export const useVideoActivitySessionTeacher =
           periodGate,
           audience,
           window,
+          plcLink: plcVideoResultsOn ? plcLink : undefined,
         });
 
         const district = await sessionDistrictStamp();
@@ -250,72 +244,8 @@ export const useVideoActivitySessionTeacher =
 
         return sessionId;
       },
-      [tabAwayTimerOn, pageProtectionsOn, schoolProfileOn]
+      [tabAwayTimerOn, pageProtectionsOn, schoolProfileOn, plcVideoResultsOn]
     );
-
-    const subscribeToActivitySessions = useCallback(
-      (activityId: string, teacherUid: string) => {
-        if (sessionsUnsubRef.current) {
-          sessionsUnsubRef.current();
-          sessionsUnsubRef.current = null;
-        }
-
-        setSessionsLoading(true);
-        sessionsUnsubRef.current = onSnapshot(
-          query(
-            collection(db, SESSIONS_COLLECTION),
-            where('activityId', '==', activityId),
-            where('teacherUid', '==', teacherUid),
-            orderBy('createdAt', 'desc')
-          ),
-          (snap) => {
-            setSessions(
-              snap.docs.map((sessionDoc) => {
-                const data = sessionDoc.data() as Partial<VideoActivitySession>;
-                return normalizeVideoActivitySession(sessionDoc.id, data);
-              })
-            );
-            setSessionsLoading(false);
-          },
-          (err) => {
-            console.error(
-              '[useVideoActivitySessionTeacher] Activity session list error:',
-              err
-            );
-            setSessions([]);
-            setSessionsLoading(false);
-          }
-        );
-      },
-      []
-    );
-
-    const unsubscribeFromActivitySessions = useCallback(() => {
-      if (sessionsUnsubRef.current) {
-        sessionsUnsubRef.current();
-        sessionsUnsubRef.current = null;
-      }
-      setSessions([]);
-      setSessionsLoading(false);
-    }, []);
-
-    const renameSession = useCallback(
-      async (sessionId: string, assignmentName: string): Promise<void> => {
-        await updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
-          assignmentName: assignmentName.trim(),
-        });
-      },
-      []
-    );
-
-    const endSession = useCallback(async (sessionId: string): Promise<void> => {
-      const now = Date.now();
-      await updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
-        status: 'ended',
-        endedAt: now,
-        expiresAt: now,
-      });
-    }, []);
 
     const subscribeToSession = useCallback((sessionId: string) => {
       if (unsubRef.current) {
@@ -414,12 +344,13 @@ export const useVideoActivitySessionTeacher =
             ? doc(
                 db,
                 VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-                videoActivityLedgerKey(sessionId, existing.studentUid)
+                quizLedgerKey(sessionId, existing.studentUid)
               )
             : null;
         const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
 
         const batch = writeBatch(db);
+        batch.delete(vaGradeRef(sessionId, responseKey));
         batch.update(responseRef, {
           ...unlockPatch(existing, Date.now()),
           ...warningTakeBack(existing, opts?.takeBackWarning),
@@ -453,10 +384,6 @@ export const useVideoActivitySessionTeacher =
 
     useEffect(() => {
       return () => {
-        if (sessionsUnsubRef.current) {
-          sessionsUnsubRef.current();
-          sessionsUnsubRef.current = null;
-        }
         if (unsubRef.current) {
           unsubRef.current();
           unsubRef.current = null;
@@ -480,12 +407,6 @@ export const useVideoActivitySessionTeacher =
 
     return useSandboxedVideoActivitySession({
       createSession,
-      sessions,
-      sessionsLoading,
-      subscribeToActivitySessions,
-      unsubscribeFromActivitySessions,
-      renameSession,
-      endSession,
       responses: visibleResponses,
       liveSession,
       subscribeToSession,
@@ -553,16 +474,13 @@ export const useVideoActivitySessionStudent =
     const deferredResetRef = useRef<{
       ref: DocumentReference;
       updates: Record<string, unknown>;
-      keys: string[];
+      allowed: (session: VideoActivitySession) => boolean;
     } | null>(null);
 
     const runDeferredReset = useCallback((s: VideoActivitySession) => {
       const pending = deferredResetRef.current;
       if (!pending || studentPreviewBlocksWrite()) return;
-      if (
-        !studentCanEnter(s, pending.keys, auth.currentUser?.uid, getServerNow())
-      )
-        return;
+      if (!pending.allowed(s)) return;
       deferredResetRef.current = null;
       updateDoc(pending.ref, pending.updates).then(
         () => setRetakePending(false),
@@ -877,6 +795,17 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
+          if (sessionData.mode === 'view-only') {
+            setSessionId(targetSessionId);
+            setResponseDocId(null);
+            setMyResponse(null);
+            setPeriodKeys([]);
+            setContent(null);
+            setSession(sessionData);
+            setJoinStatus('joined');
+            return;
+          }
+
           const responseDocKey = computeResponseKey(
             currentUser.uid,
             isAnonymous,
@@ -986,16 +915,17 @@ export const useVideoActivitySessionStudent =
           const effectiveClassPeriod = periodKey
             ? (sessionData.periodAccess?.[periodKey]?.label ?? classPeriod)
             : classPeriod;
-          const canResetNow =
-            !periodKey ||
-            studentCanEnter(sessionData, keys, currentUser.uid, getServerNow());
+          const { uid } = currentUser;
+          const classOpen = (s: VideoActivitySession) =>
+            !periodKey || studentCanEnter(s, keys, uid, getServerNow());
+          const canEnterNow = classOpen(sessionData);
 
           let ledgerCompleted = 0;
           if (!isAnonymous) {
             const ledgerRef = doc(
               db,
               VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-              videoActivityLedgerKey(targetSessionId, currentUser.uid)
+              quizLedgerKey(targetSessionId, currentUser.uid)
             );
             const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
               logError('useVideoActivitySessionStudent.ledgerRead', err, {
@@ -1023,11 +953,11 @@ export const useVideoActivitySessionStudent =
                   ? { classPeriod: effectiveClassPeriod }
                   : {}),
               };
-              if (!canResetNow) {
+              if (!canEnterNow) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: resume,
-                  keys,
+                  allowed: classOpen,
                 };
                 setRetakePending(true);
               } else
@@ -1054,14 +984,38 @@ export const useVideoActivitySessionStudent =
                   ? { classPeriod: effectiveClassPeriod }
                   : {}),
               };
-              if (!canResetNow) {
+              const allowed = await videoRetakeCheck(
+                targetSessionId,
+                sessionData.teacherUid,
+                keys,
+                uid,
+                isAnonymous
+              );
+              const resetRefused =
+                allowed(sessionData) &&
+                (await updateDoc(effectiveResponseRef, reset).then(
+                  () => false,
+                  (err: unknown) => {
+                    if ((err as { code?: string }).code !== 'permission-denied')
+                      throw err;
+                    return true;
+                  }
+                ));
+              const waitsForClass = (s: VideoActivitySession) =>
+                !resultsPublishedToStudent(s, existing);
+              if (
+                resetRefused ||
+                (!allowed(sessionData) &&
+                  !canEnterNow &&
+                  waitsForClass(sessionData))
+              ) {
                 deferredResetRef.current = {
                   ref: effectiveResponseRef,
                   updates: reset,
-                  keys,
+                  allowed: (s) => allowed(s) && waitsForClass(s),
                 };
                 setRetakePending(true);
-              } else await updateDoc(effectiveResponseRef, reset);
+              }
             }
           } else if (limit !== null && ledgerCompleted >= limit) {
             throw new AttemptLimitReachedError();
@@ -1195,7 +1149,7 @@ export const useVideoActivitySessionStudent =
         ? doc(
             db,
             VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-            videoActivityLedgerKey(sessionId, studentUid)
+            quizLedgerKey(sessionId, studentUid)
           )
         : null;
 

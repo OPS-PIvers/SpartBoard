@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
+import { slimMiniAppCopiesOn } from './miniAppSlim';
 import {
   ToolError,
   logActivity,
@@ -41,6 +42,7 @@ import {
   boardWidgets,
   boardsPath,
   fillSlimMiniApps,
+  MAX_SHARED_BOARD_BYTES,
   hiddenKey,
   layoutWidget,
   libraryItemOf,
@@ -69,6 +71,7 @@ import {
   partialWidgetSchema,
   widgetDefinitions,
 } from './widgetConfigValidator';
+import { isRecord, finiteOrZero } from '../utils/guards';
 
 type Doc = Record<string, unknown>;
 
@@ -82,12 +85,8 @@ const MAX_ERRORS = 10;
 const COMMIT_ATTEMPTS = 3;
 const CONFIG_VERSION = 0;
 
-const isObject = (value: unknown): value is Doc =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const str = (value: unknown): string =>
   typeof value === 'string' ? value : '';
-const num = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
 const ITEM_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -144,6 +143,8 @@ export const NOTE_CLASS =
   'Class-based widgets use the class picked in SpartBoard. If none is picked, the teacher picks one on the board.';
 export const NOTE_KEPT_CLASS =
   'Class and student fields inside lists (such as station sizes or vote counts) were left as they were; the teacher changes those in SpartBoard.';
+export const NOTE_SHARE_TOO_BIG =
+  'A Mini App on this board is too large to copy into the shared board, so the people it is shared with may see it empty. Tell the teacher.';
 export const NOTE_ASSIGN =
   'Quiz and video activity widgets open on the teacher’s library; the teacher assigns the item from there.';
 
@@ -191,31 +192,12 @@ function expanded(type: string, settings: Doc | undefined): Doc | undefined {
   }
 }
 
-async function assertRoomLayoutAllowed(
-  ctx: ToolContext,
-  settings: Doc | undefined
-): Promise<void> {
-  if (!settings || !(ROOM_LAYOUT_KEY in settings || ROOM_PLAN_KEY in settings))
-    return;
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  if (
-    !(await isGlobalFeatureGranted(
-      ctx.db,
-      'seating-chart-v2',
-      ctx.email,
-      ctx.uid
-    ))
-  )
-    throw new OpProblem(
-      'room_layout and room_plan need the new Seating Chart editor, which this teacher does not have yet; send furniture instead'
-    );
-}
-
 interface WriteSession {
   ctx: ToolContext;
   access: WidgetAccessContext;
   screen: ScreenShape;
   library: Map<string, Promise<Doc | null>>;
+  slimCopies?: Promise<boolean>;
   notes: Set<string>;
   picks: Set<string>;
 }
@@ -316,7 +298,7 @@ function findMarker(value: unknown, depth: number): string | null {
 }
 
 function resolveSchema(schema: unknown, depth = 0): Doc | null {
-  if (!isObject(schema) || depth > 10) return null;
+  if (!isRecord(schema) || depth > 10) return null;
   if (typeof schema.$ref === 'string')
     return resolveSchema(
       widgetDefinitions()[
@@ -328,7 +310,7 @@ function resolveSchema(schema: unknown, depth = 0): Doc | null {
   if (Array.isArray(branches)) {
     const objects = branches
       .map((b) => resolveSchema(b, depth + 1))
-      .filter((b): b is Doc => !!b && (isObject(b.properties) || !!b.items));
+      .filter((b): b is Doc => !!b && (isRecord(b.properties) || !!b.items));
     return objects.length === 1 ? objects[0] : null;
   }
   return schema;
@@ -356,22 +338,22 @@ export function keepHidden(
   if (Array.isArray(claude)) {
     const byId = new Map(
       (Array.isArray(stored) ? stored : [])
-        .filter(isObject)
+        .filter(isRecord)
         .filter((item) => str(item.id))
         .map((item) => [str(item.id), item])
     );
     return claude.map((item: unknown) =>
       keepHidden(
         item,
-        isObject(item) && str(item.id) ? byId.get(str(item.id)) : undefined,
+        isRecord(item) && str(item.id) ? byId.get(str(item.id)) : undefined,
         s?.items,
         depth + 1
       )
     );
   }
-  if (!isObject(claude)) return claude;
-  const props = isObject(s?.properties) ? s.properties : {};
-  const prev = isObject(stored) ? stored : undefined;
+  if (!isRecord(claude)) return claude;
+  const props = isRecord(s?.properties) ? s.properties : {};
+  const prev = isRecord(stored) ? stored : undefined;
   const out: Doc = {};
   for (const [key, value] of Object.entries(claude))
     if (!hiddenKey(key))
@@ -406,7 +388,7 @@ function withHidden(
   if (notes && Object.values(settings).some((v) => hasNestedHidden(v)))
     notes.add(NOTE_KEPT_CLASS);
   const props = partialWidgetSchema(type)?.properties;
-  const schemaProps = isObject(props) ? props : {};
+  const schemaProps = isRecord(props) ? props : {};
   return Object.fromEntries(
     Object.entries(settings).map(([key, value]) => [
       key,
@@ -442,7 +424,7 @@ function hasClassTeams(config: Doc): boolean {
     Array.isArray(config.teams) &&
     config.teams.some(
       (t: unknown) =>
-        isObject(t) &&
+        isRecord(t) &&
         (Array.isArray(t.memberStudentIds) ||
           str(t.linkedRosterGroupId) ||
           /^(?:pin|uid)-/.test(str(t.id)))
@@ -487,7 +469,7 @@ async function libraryItem(
         .get()
         .then((snap) => {
           const data = snap.data();
-          return snap.exists && isObject(data) ? data : null;
+          return snap.exists && isRecord(data) ? data : null;
         })
     );
   const data = await session.library.get(key);
@@ -540,20 +522,36 @@ async function libraryPatch(
       return { view: 'player', playerSetId: id, playerSetOwnerUid: uid };
     case 'miniApp': {
       const htmlFile =
-        typeof item.html === 'string' && !item.html && isObject(item.htmlFile)
+        typeof item.html === 'string' && !item.html && isRecord(item.htmlFile)
           ? item.htmlFile
           : null;
       if (!htmlFile && (typeof item.html !== 'string' || !item.html.trim()))
         throw new OpProblem(`mini-app ${id} has no app to show`);
+      session.slimCopies ??= slimMiniAppCopiesOn(session.ctx);
+      if (await session.slimCopies)
+        return {
+          activeApp: {
+            id,
+            libraryOwnerUid: session.ctx.uid,
+            title,
+            createdAt: finiteOrZero(item.createdAt) || Date.now(),
+            ...(item.collectsResults === true ? { collectsResults: true } : {}),
+            ...(isRecord(item.manifest) ? { manifest: item.manifest } : {}),
+            ...(isRecord(item.submitCheck)
+              ? { submitCheck: item.submitCheck }
+              : {}),
+          },
+          activeAppUnsaved: false,
+        };
       return {
         activeApp: {
           id,
           title,
           html: htmlFile ? '' : item.html,
           ...(htmlFile ? { htmlFile } : {}),
-          createdAt: num(item.createdAt) || Date.now(),
+          createdAt: finiteOrZero(item.createdAt) || Date.now(),
           ...(item.collectsResults === true ? { collectsResults: true } : {}),
-          ...(isObject(item.manifest) ? { manifest: item.manifest } : {}),
+          ...(isRecord(item.manifest) ? { manifest: item.manifest } : {}),
         },
         activeAppUnsaved: false,
       };
@@ -567,7 +565,7 @@ async function libraryPatch(
 
 function topDefaults(type: string): Doc {
   const raw: unknown = WIDGET_CONFIG_RUNTIME.defaults[type];
-  if (!isObject(raw)) return {};
+  if (!isRecord(raw)) return {};
   const out: Doc = {};
   for (const [key, value] of Object.entries(raw))
     if (!['x', 'y', 'w', 'h', 'config'].includes(key))
@@ -583,7 +581,6 @@ async function buildNewWidget(
 ): Promise<Doc> {
   const access = await canUseWidget(session.access, spec.type);
   if (!access.ok) throw new OpProblem(access.message);
-  await assertRoomLayoutAllowed(session.ctx, spec.settings);
   const settings = expanded(spec.type, spec.settings);
   guardSettings(spec.type, settings);
   const built = buildWidgetConfig(
@@ -626,10 +623,14 @@ function noteEmbed(session: WriteSession, config: Doc): void {
 }
 
 const maxZ = (widgets: Doc[]): number =>
-  widgets.reduce((max, w) => Math.max(max, num(w.z)), 0);
+  widgets.reduce((max, w) => Math.max(max, finiteOrZero(w.z)), 0);
 
 function bumped(widget: Doc, patch: Doc): Doc {
-  return { ...widget, ...patch, version: Math.max(1, num(widget.version)) + 1 };
+  return {
+    ...widget,
+    ...patch,
+    version: Math.max(1, finiteOrZero(widget.version)) + 1,
+  };
 }
 
 interface Applied {
@@ -710,9 +711,8 @@ async function applyOps(
           once(op.widget_id);
           const widget = widgets[i];
           const type = str(widget.type);
-          const current = isObject(widget.config) ? widget.config : {};
+          const current = isRecord(widget.config) ? widget.config : {};
           let config: Doc = current;
-          await assertRoomLayoutAllowed(session.ctx, op.settings);
           const settings = expanded(type, op.settings);
           if (settings) {
             guardSettings(type, settings);
@@ -883,7 +883,7 @@ export function withoutUndefined<T>(value: T): T {
     return value.map((v: unknown) =>
       v === undefined ? null : withoutUndefined(v)
     ) as T;
-  if (!isObject(value)) return value;
+  if (!isRecord(value)) return value;
   const out: Doc = {};
   for (const [key, child] of Object.entries(value))
     if (child !== undefined) out[key] = withoutUndefined(child);
@@ -909,7 +909,7 @@ export function revisionData(board: Doc): { data: Doc; inkLeftOut: boolean } {
   const widgets = boardWidgets(data).map((w) => {
     const next: Doc = { ...w };
     delete next.annotation;
-    if (isObject(w.config) && 'paths' in w.config) {
+    if (isRecord(w.config) && 'paths' in w.config) {
       const config: Doc = { ...w.config };
       delete config.paths;
       next.config = config;
@@ -1017,7 +1017,7 @@ async function commitBoardAttempts(
   for (let attempt = 1; ; attempt++) {
     const snap = await ref.get();
     const stored = snap.data();
-    if (!snap.exists || !isObject(stored)) throw new ToolError(missing);
+    if (!snap.exists || !isRecord(stored)) throw new ToolError(missing);
     const shared = await shareStateOf(ctx, stored, snap.createTime?.toMillis());
     const before = withShareContent(stored, shared.share);
     const next = await change(before);
@@ -1048,6 +1048,7 @@ async function commitBoardAttempts(
       data: revision.data,
     });
     const stamp = claudeStamp(stored, now);
+    const notes = [...(next.notes ?? [])];
     const name = str(board.name);
     const background = str(board.background);
     batch.update(
@@ -1056,7 +1057,7 @@ async function commitBoardAttempts(
         ...(name !== str(stored.name) ? { name } : {}),
         ...(background !== str(stored.background) ? { background } : {}),
         ...(background !== str(stored.background) &&
-        isObject(stored.settings) &&
+        isRecord(stored.settings) &&
         stored.settings.backgroundFromApp
           ? {
               'settings.backgroundFromApp': admin.firestore.FieldValue.delete(),
@@ -1084,7 +1085,15 @@ async function commitBoardAttempts(
         name,
         background,
         widgets: shared.share
-          ? await fillSlimMiniApps(ctx, boardWidgets(board))
+          ? await fillSlimMiniApps(
+              ctx,
+              boardWidgets(board),
+              {
+                bytes: MAX_SHARED_BOARD_BYTES,
+                onOver: () => notes.push(NOTE_SHARE_TOO_BIG),
+              },
+              shared.share.data.widgets
+            )
           : [],
       },
       now
@@ -1113,7 +1122,6 @@ async function commitBoardAttempts(
         );
       throw err;
     }
-    const notes = [...(next.notes ?? [])];
     if (shared.share)
       notes.push(
         'This board is shared live, so the teachers it is shared with see the change too.'
@@ -1182,7 +1190,8 @@ export async function tidyBoard(
           isFixed(layout[i]) ||
           isOffCanvas(layout[i]) ||
           GEOMETRY_KEYS.every(
-            (key) => Math.abs(num(widget[key]) - placed[key]) < SAME_GEOMETRY
+            (key) =>
+              Math.abs(finiteOrZero(widget[key]) - placed[key]) < SAME_GEOMETRY
           )
         )
           return widget;
@@ -1268,7 +1277,8 @@ export async function createBoards(
     .select('order')
     .limit(1)
     .get();
-  let order = Math.min(0, num(top.docs[0]?.get('order'))) - inputs.length;
+  let order =
+    Math.min(0, finiteOrZero(top.docs[0]?.get('order'))) - inputs.length;
 
   const now = Date.now();
   const boards: (Doc & { id: string })[] = [];
@@ -1358,7 +1368,7 @@ export async function createBoards(
 }
 
 function withCurrentState(saved: Doc, now: Doc | undefined): Doc {
-  if (!now || !isObject(saved.config) || !isObject(now.config)) return saved;
+  if (!now || !isRecord(saved.config) || !isRecord(now.config)) return saved;
   const config = keepHidden(
     saved.config,
     now.config,
@@ -1372,9 +1382,9 @@ function withCurrentInk(saved: Doc, now: Doc | undefined): Doc {
   const out: Doc = { ...saved };
   if (!('annotation' in saved) && 'annotation' in now)
     out.annotation = now.annotation;
-  const nowConfig = isObject(now.config) ? now.config : {};
+  const nowConfig = isRecord(now.config) ? now.config : {};
   if (
-    isObject(saved.config) &&
+    isRecord(saved.config) &&
     !('paths' in saved.config) &&
     'paths' in nowConfig
   )
@@ -1389,7 +1399,7 @@ export async function restoreBoard(
   const boardId = String(rev.get('itemId'));
   assertBoardId(boardId);
   const saved: unknown = rev.get('data');
-  if (!isObject(saved))
+  if (!isRecord(saved))
     throw new ToolError('That revision cannot be restored.');
   return commitBoardChange(
     ctx,
@@ -1398,7 +1408,7 @@ export async function restoreBoard(
     'The board no longer exists in SpartBoard, so it cannot be restored.',
     (before) => {
       const versions = new Map(
-        boardWidgets(before).map((w) => [str(w.id), num(w.version)])
+        boardWidgets(before).map((w) => [str(w.id), finiteOrZero(w.version)])
       );
       const current = new Map(boardWidgets(before).map((w) => [str(w.id), w]));
       const inkLeftOut = saved[INK_LEFT_OUT] === true;
@@ -1407,7 +1417,9 @@ export async function restoreBoard(
           inkLeftOut ? withCurrentInk(w, current.get(str(w.id))) : w,
           current.get(str(w.id))
         ),
-        version: Math.max(1, num(w.version), versions.get(str(w.id)) ?? 0) + 1,
+        version:
+          Math.max(1, finiteOrZero(w.version), versions.get(str(w.id)) ?? 0) +
+          1,
       }));
       const notes: string[] = [];
       if (widgets.some((w) => w.type === 'drawing'))

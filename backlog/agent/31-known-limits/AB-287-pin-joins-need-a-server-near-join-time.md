@@ -1,0 +1,1 @@
+- **AB-287 Old PINs on rosters not saved lately** A roster's old PIN is only refused by `retired_pins` once the roster has been saved; no back-fill script. (Paul, 2026-12-22.)

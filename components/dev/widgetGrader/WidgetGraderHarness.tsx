@@ -47,7 +47,6 @@ const ALT_GLOBAL_STYLE: GlobalStyle = {
   windowBorderRadius: 'none',
 };
 
-const noop = (): void => undefined;
 const resolved = (): Promise<void> => Promise.resolve();
 const noSession = (): Promise<LiveSession> =>
   Promise.reject(new Error('Live sessions are off in the grader harness'));
@@ -275,11 +274,6 @@ const HarnessBoard: React.FC<{ params: HarnessParams }> = ({ params }) => {
               removeStudent={resolved}
               toggleFreezeStudent={resolved}
               toggleGlobalFreeze={resolved}
-              updateWidget={updateWidget}
-              removeWidget={removeWidget}
-              duplicateWidget={noop}
-              bringToFront={bringToFront}
-              addToast={noop}
               globalStyle={globalStyle}
               dashboardBackground={BOARD_BACKGROUND}
               dashboardSettings={dashboard.settings}

@@ -34,7 +34,7 @@ describe('TrafficLightConfigurationPanel — legacy building id canonicalization
     );
 
     const greenButton = screen.getByRole('button', { name: /Green/ });
-    expect(greenButton.className).toContain('bg-green-500');
+    expect(greenButton.className).toContain('bg-green-700');
   });
 
   it('saves building defaults under the canonical building id, not the legacy raw id', () => {

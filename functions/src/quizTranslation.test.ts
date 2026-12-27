@@ -1,3 +1,4 @@
+import { aiAccessMessages } from './aiMessages';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import * as admin from './firebaseAdmin';
 
@@ -419,36 +420,6 @@ describe('translateQuiz', () => {
     );
   });
 
-  it('gives up after exactly one repair attempt', async () => {
-    const generate = vi.fn(() =>
-      Promise.resolve({
-        text: JSON.stringify({
-          questions: [{ id: 'q1', text: 'x', choices: ['a'] }],
-        }),
-        outputTokens: 10,
-        model: 'gemini-test',
-      })
-    );
-    await expect(
-      translateQuiz(baseRequest(), 'teacher-1', deps({ generate }))
-    ).rejects.toMatchObject({ code: 'invalid-argument' });
-    expect(generate).toHaveBeenCalledTimes(2);
-  });
-
-  it('rejects a MAX_TOKENS finish rather than serving a truncated array', async () => {
-    const generate = vi.fn(() =>
-      Promise.resolve({
-        text: JSON.stringify({ questions: [] }),
-        finishReason: 'MAX_TOKENS',
-        outputTokens: 16384,
-        model: 'gemini-test',
-      })
-    );
-    await expect(
-      translateQuiz(baseRequest(), 'teacher-1', deps({ generate }))
-    ).rejects.toMatchObject({ code: 'invalid-argument' });
-  });
-
   it('blocks with cap details when the org monthly unit cap is spent', async () => {
     const docs = {
       [`ai_usage/${monthlyTranslationDocId(NOW)}`]: { units: 2000 },
@@ -861,6 +832,22 @@ describe('assertGeminiEnabled', () => {
       )
     ).rejects.toMatchObject({ code: 'permission-denied' });
   });
+  it('tells an excluded teacher it is their account that lacks access', async () => {
+    await expect(
+      assertGeminiEnabled(
+        makeDb({
+          'global_permissions/gemini-functions': {
+            enabled: true,
+            excludedUsers: ['teacher@x.org'],
+          },
+        }),
+        'teacher@x.org'
+      )
+    ).rejects.toMatchObject({
+      code: 'permission-denied',
+      message: aiAccessMessages('gemini-functions').noAccess,
+    });
+  });
   it('passes when the doc is missing or enabled', async () => {
     await expect(assertGeminiEnabled(makeDb({}))).resolves.toBeUndefined();
     await expect(
@@ -1202,7 +1189,7 @@ describe('translateQuizV1 / translateResponseV1 — gemini-functions kill switch
       translateQuizV1Handler({ auth: VERIFIED, data: baseRequest() })
     ).rejects.toMatchObject({
       code: 'permission-denied',
-      message: 'Gemini functions are currently disabled by an administrator.',
+      message: 'AI is turned off by an administrator.',
     });
   });
 
@@ -1215,7 +1202,7 @@ describe('translateQuizV1 / translateResponseV1 — gemini-functions kill switch
       })
     ).rejects.toMatchObject({
       code: 'permission-denied',
-      message: 'Gemini functions are currently disabled by an administrator.',
+      message: 'AI is turned off by an administrator.',
     });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { teacherPostTypes, wallTypeOn } from './activityWallTypes';
+import { isPhotoWall, teacherPostTypes, wallTypeOn } from './activityWallTypes';
 
 const videoOnly = {
   text: false,
@@ -33,5 +33,22 @@ describe('activityWallTypes', () => {
       video: false,
       link: true,
     });
+  });
+});
+
+describe('isPhotoWall', () => {
+  it('falls back to mode on a wall saved without a layout', () => {
+    expect(isPhotoWall({ mode: 'photo' })).toBe(true);
+    expect(isPhotoWall({ mode: 'text' })).toBe(false);
+  });
+
+  it('reads the layout on a wall saved without a mode', () => {
+    expect(isPhotoWall({ layout: 'columns' })).toBe(true);
+    expect(isPhotoWall({ layout: 'wordcloud' })).toBe(false);
+  });
+
+  it('prefers the mode when both are saved', () => {
+    expect(isPhotoWall({ layout: 'wordcloud', mode: 'photo' })).toBe(true);
+    expect(isPhotoWall({ layout: 'wall', mode: 'text' })).toBe(false);
   });
 });

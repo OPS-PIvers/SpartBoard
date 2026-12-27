@@ -352,6 +352,30 @@ describe('useQuizAssignments - reopenAssignment', () => {
     expect(findSessionPatch()).toHaveProperty('pausedAt');
   });
 
+  it.each([
+    ['stamps openedAt when Pause hits a running run with none', 'active', {}],
+    ['keeps the openedAt a paused run already has', 'active', { openedAt: 5 }],
+    ['leaves openedAt off a run that was never running', 'paused', {}],
+  ])('%s', async (_name, status, assignment) => {
+    mockGetDoc.mockImplementation((ref: string) =>
+      Promise.resolve({
+        data: () =>
+          ref.startsWith('quiz_sessions/')
+            ? { id: ASSIGNMENT_ID, sessionMode: 'student', status }
+            : assignment,
+      })
+    );
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.pauseAssignment(ASSIGNMENT_ID);
+    });
+    if (status === 'active' && !('openedAt' in assignment)) {
+      expect(findAssignmentPatch().openedAt).toEqual(expect.any(Number));
+    } else {
+      expect(findAssignmentPatch()).not.toHaveProperty('openedAt');
+    }
+  });
+
   it('keeps a pause left open at End when the run is reopened', async () => {
     mockGetDoc.mockResolvedValueOnce({
       data: () => ({
@@ -2403,6 +2427,55 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     );
   });
 
+  it('keeps how far a paused paced run got when the mode changes', async () => {
+    const { pullSyncedQuizContent } =
+      await import('@/hooks/useSyncedQuizGroups');
+    (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
+      title: 'T',
+      questions: [],
+      version: 5,
+      behavior: { sessionMode: 'auto', sessionOptions: {}, attemptLimit: 1 },
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        id: ASSIGNMENT_ID,
+        teacherUid: TEACHER_UID,
+        status: 'paused',
+        sessionMode: 'teacher',
+        sessionOptions: {},
+        attemptLimit: 1,
+        sync: { groupId: 'group-1', syncedVersion: 4 },
+      }),
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        status: 'paused',
+        sessionMode: 'teacher',
+        currentQuestionIndex: 3,
+        publicQuestions: [],
+      }),
+    });
+    mockGetDocs.mockResolvedValueOnce({ docs: [] });
+
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.syncAssignmentToLatest(ASSIGNMENT_ID);
+    });
+
+    const sessionCall = batchUpdate.mock.calls.find(
+      ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
+    );
+    expect(sessionCall?.[1]).toEqual(
+      expect.objectContaining({
+        sessionMode: 'auto',
+        currentQuestionIndex: -1,
+        reachedQuestionIndex: 3,
+      })
+    );
+  });
+
   it('does not mirror a time limit or score on submit to a teacher without those flags', async () => {
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
@@ -3800,14 +3873,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
       });
     });
     expect(findSessionSet().mediaResponseEnabled).toBeUndefined();
-  });
-
-  it('never writes a quiz assignment_index entry, even when settings.plc is set', async () => {
-    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
-    await act(async () => {
-      await result.current.createAssignment(QUIZ, plcSettings());
-    });
-    expect(writePlcAssignmentIndexEntryMock).not.toHaveBeenCalled();
   });
 
   it('does NOT write an index entry when settings.plc is absent (solo assignment)', async () => {

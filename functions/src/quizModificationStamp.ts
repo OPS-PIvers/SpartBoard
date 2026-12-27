@@ -1,10 +1,8 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { modificationLevelOf } from './quizModificationLevels.gen';
+import { isRecord } from './utils/guards';
 
 type Doc = Record<string, unknown>;
-
-const isRecord = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export async function stampModificationLevel(
   db: Firestore,

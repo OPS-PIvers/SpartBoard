@@ -99,6 +99,17 @@ describe('reviewRowsOf', () => {
       row(3),
     ]);
     expect(checks(met, sections)).toEqual([[3, 'blank']]);
+    const oneQuestion = [
+      { ...sections[0], partGroups: { q1: 'g', q2: 'g' }, chooseCount: 1 },
+      { id: 't', title: 'B', questionIds: ['q4'] },
+    ];
+    expect(checks(met, oneQuestion)).toEqual([[3, 'blank']]);
+    expect(
+      checks(met, [{ ...oneQuestion[0], questionIds: ids, chooseCount: 2 }])
+    ).toEqual([
+      [2, 'blank'],
+      [3, 'blank'],
+    ]);
     const short = sheet([row(0, { choice: 0 }), row(1), row(2), row(3)]);
     expect(checks(short, sections)).toEqual([
       [1, 'blank'],

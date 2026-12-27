@@ -433,3 +433,48 @@ describe('mirrorSessionFromEntry', () => {
     expect(session.mapCenter).toEqual({ lat: 1, lng: 2, zoom: 3 });
   });
 });
+
+describe.each([
+  ['library entry', normalizeActivityWallLibraryEntry],
+  ['session', normalizeActivityWallSession],
+])('%s identification', (_label, normalize) => {
+  it('derives names from the old field alone', () => {
+    const wall = normalize('w1', { identificationMode: 'name-pin' });
+
+    expect(wall.identificationMode).toBe('name-pin');
+    expect(wall.showNames).toBe(true);
+  });
+
+  it('asks for a name on a names-shown wall saved without the old field', () => {
+    expect(normalize('w1', { showNames: true }).identificationMode).toBe(
+      'name'
+    );
+    expect(normalize('w1', { showNames: false }).identificationMode).toBe(
+      'anonymous'
+    );
+  });
+
+  it('leaves both saved values alone when they are both present', () => {
+    const wall = normalize('w1', {
+      identificationMode: 'anonymous',
+      showNames: true,
+    });
+
+    expect(wall.identificationMode).toBe('anonymous');
+    expect(wall.showNames).toBe(true);
+  });
+});
+
+describe.each([
+  ['library entry', normalizeActivityWallLibraryEntry],
+  ['session', normalizeActivityWallSession],
+])('%s mode', (_label, normalize) => {
+  it('follows the layout on a wall saved without a mode', () => {
+    expect(normalize('w1', { layout: 'columns' }).mode).toBe('photo');
+    expect(normalize('w1', { layout: 'wordcloud' }).mode).toBe('text');
+  });
+
+  it('keeps a saved mode', () => {
+    expect(normalize('w1', { layout: 'wall', mode: 'text' }).mode).toBe('text');
+  });
+});

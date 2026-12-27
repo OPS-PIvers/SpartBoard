@@ -1,3 +1,4 @@
+import { CardCtl } from '@/components/gradebook/student/CardCtl';
 import React, { useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
@@ -35,6 +36,7 @@ import {
   median,
   missingColumns,
   proficiencyTable,
+  countTopOnEveryTarget,
   studentOverall,
   targetName,
   type AnalysisData,
@@ -165,12 +167,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const missingTotal = missingBy.reduce((n, x) => n + x.cols.length, 0);
   const allTop = useMemo(
     () =>
-      students.filter((s) =>
-        targets.every((t) => {
-          const p = proficiency.get(s.uid)?.get(t.id);
-          return p === undefined || p >= topCutoff(scale);
-        })
-      ).length,
+      countTopOnEveryTarget(students, targets, proficiency, topCutoff(scale)),
     [students, targets, proficiency, scale]
   );
 
@@ -374,9 +371,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               <Kpi
                 value={
                   <Private>
-                    {students.length
-                      ? `${Math.round((allTop / students.length) * 100)}%`
-                      : '0%'}
+                    {formatPct(
+                      allTop.scored ? (allTop.top / allTop.scored) * 100 : null
+                    )}
                   </Private>
                 }
                 label={`${top} on every target`}
@@ -861,25 +858,4 @@ const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   >
     {children}
   </SectionLabel>
-);
-
-const CardCtl: React.FC<{
-  label?: string;
-  disabled?: boolean;
-  anchor: ReturnType<typeof tourFieldAttr>;
-  onClick: () => void;
-  children: React.ReactNode;
-}> = ({ label, disabled, anchor, onClick, children }) => (
-  <Button
-    {...anchor}
-    type="button"
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-    variant="outline"
-    textCase="sentence"
-    size="xs"
-  >
-    {children}
-  </Button>
 );

@@ -27,14 +27,12 @@ import {
 } from '@/utils/plcWriteNotifications';
 import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import {
-  importNotebookFile,
-  formatImportSummary,
-  isNotebookImportFile,
-} from '@/utils/notebookImport';
+import { loadOptionalChunk } from '@/utils/chunkLoadError';
+import { isNotebookImportFile } from '@/utils/notebookFileName';
 import { uploadParsedNotebook } from '@/utils/notebookUpload';
 import { getAdminBuildingConfig } from '@/utils/adminBuildingConfig';
 import { AnnotationOverlay } from './AnnotationOverlay';
+import { useWarmScreenshots } from '@/hooks/useWarmScreenshots';
 import { BoardNavFab } from './BoardNavFab';
 import { AnnouncementOverlay } from '@/components/announcements/AnnouncementOverlay';
 import { GroupReminderHost } from '@/components/groupReminders/GroupReminderHost';
@@ -45,7 +43,7 @@ import { ScheduleWarningBanner } from '@/components/connections/ScheduleWarningB
 import { ConnectModeBar } from '@/components/connections/ConnectModeBar';
 import { tourAttr } from '@/config/tourAnchors';
 import { HelpCenterModal } from '@/components/help/HelpCenterModal';
-import { LiveTourRunner } from '@/components/tours/LiveTourRunner';
+import { LiveTourHost } from '@/components/tours/LiveTourHost';
 import { TourStageTransition } from '@/components/tours/TourStageTransition';
 import { isViewAsTab } from '@/utils/viewAsTab';
 import { TourRecordingHost } from '@/components/widgets/GuidedLearning/components/recorder/TourRecordingHost';
@@ -103,10 +101,12 @@ import {
   type ImportTarget,
 } from '@/utils/import/contract';
 import {
+  boardDropOffers,
   importSourceKind,
   importTypeOn,
   targetChoices,
 } from '@/components/import/importTargets';
+import { useQuizDocumentImportSettings } from '@/hooks/useQuizDocumentImportSettings';
 import { importSourceOffers } from '@/config/importConversion';
 import { useImportConversionSettings } from '@/hooks/useImportConversionSettings';
 import {
@@ -116,6 +116,7 @@ import {
 } from '@/components/import/importHandoff';
 import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hooks/useWallBoardAccessCleanup';
 import { PageLoader } from '@/components/common/PageLoader';
+import { isTypingFieldActive } from '@/utils/isTypingFieldActive';
 
 const DeepLinkShareImporter = React.lazy(() =>
   import('./DeepLinkShareImporter').then((m) => ({
@@ -149,18 +150,12 @@ const opensWebTour = () =>
 
 const EMPTY_STUDENTS: LiveStudent[] = [];
 
+const COURSE_EXPORT_FILE = /\.imscc$/i;
+
 const SWIPE_MIN_DISTANCE_PX = 60;
 
 const SWIPE_MINIMIZE_ENABLED = false;
 const SIDEBAR_EDGE_SWIPE_WIDTH_PX = 40;
-
-const isTypingFieldActive = (): boolean => {
-  const activeEl = document.activeElement as HTMLElement | null;
-  return (
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl?.tagName ?? '') ||
-    !!activeEl?.isContentEditable
-  );
-};
 
 const isHelpCenterFocused = (): boolean =>
   !!(document.activeElement as HTMLElement | null)?.closest?.(
@@ -203,9 +198,6 @@ export const DashboardView: React.FC = () => {
     dashboards,
     addWidget,
     updateWidget,
-    removeWidget,
-    duplicateWidget,
-    bringToFront,
     addToast,
     loadDashboard,
     minimizeAllWidgets,
@@ -235,6 +227,7 @@ export const DashboardView: React.FC = () => {
   } = useDashboard();
   useClaudeBoardActivity();
   usePreviewReach();
+  useWarmScreenshots();
 
   const lastPlcToastRef = React.useRef<Map<string, number>>(new Map());
   useEffect(() => {
@@ -429,6 +422,9 @@ export const DashboardView: React.FC = () => {
   const universalImport = canAccessFeature(UNIVERSAL_IMPORT_FEATURE);
   const importOnDrop = universalImport && canAccessFeature(IMPORT_DROP_FEATURE);
   const importSettings = useImportConversionSettings(universalImport);
+  const quizDocumentRollout = useQuizDocumentImportSettings(importOnDrop);
+  const canReadQuizDocuments =
+    quizDocumentRollout.enabled && canAccessFeature('quiz-document-import');
   const importTypeAllowed = (
     target: ImportTarget,
     source: PendingSource
@@ -1126,6 +1122,8 @@ export const DashboardView: React.FC = () => {
     addToast(t('toasts.notebookImporting'), 'info');
     void (async () => {
       try {
+        const { importNotebookFile, formatImportSummary } =
+          await loadOptionalChunk(() => import('@/utils/notebookImport'));
         const { parsed, summary } = await importNotebookFile(notebookFile);
         const notebook = await uploadParsedNotebook(user.uid, parsed, {
           uploadFile,
@@ -1162,6 +1160,10 @@ export const DashboardView: React.FC = () => {
     );
   };
 
+  const courseImportOn =
+    canAccessFeature('import-schoology-course') &&
+    importSettings.sources.course.enabled;
+
   const openImportFromDrop = (
     e: React.DragEvent,
     dropPoint: (x: number, y: number) => ImportDropPoint
@@ -1175,13 +1177,17 @@ export const DashboardView: React.FC = () => {
       return false;
     const files = Array.from(dt.files ?? []);
     const offered = (f: File) =>
-      targetChoices({ file: f }, importTypeAllowed).targets.length > 0 ||
-      (/\.imscc$/i.test(f.name) &&
-        canAccessFeature('import-schoology-course') &&
-        importSettings.sources.course.enabled);
+      boardDropOffers(f, importTypeAllowed, {
+        courseImport: courseImportOn,
+        quizDocuments: canReadQuizDocuments,
+      });
     if (
       !files.some(offered) &&
-      files.some((f) => targetChoices({ file: f }).targets.length > 0)
+      files.some(
+        (f) =>
+          (canReadQuizDocuments || !/\.zip$/i.test(f.name)) &&
+          targetChoices({ file: f }).targets.length > 0
+      )
     )
       return false;
     const file = files.find(offered) ?? files[0];
@@ -1263,6 +1269,20 @@ export const DashboardView: React.FC = () => {
       if (notebookFile && user) {
         e.preventDefault();
         placeNotebook(notebookFile, dropPoint(e.clientX, e.clientY));
+        return;
+      }
+
+      const courseFile = files.find((f) => COURSE_EXPORT_FILE.test(f.name));
+      if (
+        courseFile &&
+        canAccessFeature('import-schoology-course') &&
+        !courseImportOn
+      ) {
+        e.preventDefault();
+        addToast(
+          t('toasts.courseImportOff', { name: courseFile.name }),
+          'info'
+        );
         return;
       }
     }
@@ -1543,12 +1563,6 @@ export const DashboardView: React.FC = () => {
           removeStudent={removeStudent}
           toggleFreezeStudent={toggleFreezeStudent}
           toggleGlobalFreeze={toggleGlobalFreeze}
-          updateWidget={updateWidget}
-          removeWidget={removeWidget}
-          duplicateWidget={duplicateWidget}
-          bringToFront={bringToFront}
-          addToast={addToast}
-          updateDashboardSettings={updateDashboardSettings}
         />
       </div>
 
@@ -1768,10 +1782,9 @@ export const DashboardView: React.FC = () => {
         </button>
       )}
 
-      {/* Settings drawer surface (flag-gated inside the host). */}
       <SettingsDrawerHost />
 
-      <LiveTourRunner />
+      <LiveTourHost addToast={addToast} helpOpen={helpState.open} />
       <TourStageTransition />
       {isAdmin && (
         <TourRecordingHost

@@ -166,3 +166,60 @@ describe('ScreenCaptureModal — unmount cleanup', () => {
     expect(onAddMedia).not.toHaveBeenCalled();
   });
 });
+
+describe('ScreenCaptureModal — closing while recording', () => {
+  it.each(['Done', 'Close capture'])(
+    '%s keeps the recording as a slide',
+    async (name) => {
+      class Recorder {
+        state = 'inactive';
+        ondataavailable: ((e: { data: Blob }) => void) | null = null;
+        onstop: (() => void) | null = null;
+        start() {
+          this.state = 'recording';
+        }
+        stop() {
+          this.state = 'inactive';
+          this.ondataavailable?.({ data: new Blob(['clip']) });
+          this.onstop?.();
+        }
+        static isTypeSupported() {
+          return true;
+        }
+      }
+      const track = { stop: vi.fn(), onended: null };
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: {
+          getDisplayMedia: vi.fn().mockResolvedValue({
+            getVideoTracks: () => [track],
+            getTracks: () => [track],
+          }),
+        },
+        writable: true,
+        configurable: true,
+      });
+      global.MediaRecorder = Recorder as unknown as typeof MediaRecorder;
+      const onAddMedia = vi.fn().mockResolvedValue(undefined);
+      const onClose = vi.fn();
+      const { getByText, getByRole } = render(
+        <ScreenCaptureModal
+          mode="record"
+          onAddMedia={onAddMedia}
+          onClose={onClose}
+        />
+      );
+      await act(async () => {
+        fireEvent.click(getByText('Share your screen'));
+        await Promise.resolve();
+      });
+      fireEvent.click(getByText('Start recording'));
+      fireEvent.click(getByRole('button', { name }));
+      expect(onAddMedia).toHaveBeenCalledWith(
+        expect.any(Blob),
+        'video',
+        expect.any(String)
+      );
+      expect(onClose).toHaveBeenCalledTimes(1);
+    }
+  );
+});

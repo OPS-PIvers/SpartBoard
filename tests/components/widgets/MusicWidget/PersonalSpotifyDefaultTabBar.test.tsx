@@ -12,15 +12,6 @@ const baseProps = {
 };
 
 describe('PersonalSpotifyDefaultTabBar', () => {
-  it('renders three pills — Songs, Playlists, Search — with accessible names', () => {
-    render(<PersonalSpotifyDefaultTabBar {...baseProps} />);
-    expect(screen.getByRole('button', { name: 'Songs' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Playlists' })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
-  });
-
   it('renders the pills left-aligned in Songs, Playlists, Search order', () => {
     render(<PersonalSpotifyDefaultTabBar {...baseProps} />);
     const names = screen

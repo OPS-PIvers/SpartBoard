@@ -21,8 +21,9 @@ import {
   type ExtractedImage,
   type RemoteImageFetcher,
 } from '@/utils/quizDocumentImport';
+import { logLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
-import { displayFibAnswer } from '@/utils/quizFibBlanks';
+import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import {
   EMPTY_BANK_REASON,
   EMPTY_QUIZ_REASON,
@@ -38,17 +39,11 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { QUESTION_TYPE_LABEL } from '@/components/widgets/QuizWidget/components/importTypeLabels';
+import { countOf } from '@/utils/countOf';
+import type { DistrictLibraryKind } from '@/types/districtLibrary';
 
 const SAVE_CONCURRENCY = 3;
-
-const TYPE_LABEL: Record<string, string> = {
-  MC: 'Multiple choice',
-  MA: 'Choose all',
-  FIB: 'Fill in',
-  Matching: 'Matching',
-  Ordering: 'Ordering',
-  'free-response': 'Written',
-};
 
 export interface CartridgeImportSummary {
   saved: number;
@@ -57,7 +52,7 @@ export interface CartridgeImportSummary {
 
 interface CartridgeBankImportModalProps {
   file: File;
-  kind?: 'bank' | 'quiz';
+  kind?: DistrictLibraryKind;
   onClose: (summary: CartridgeImportSummary | null) => void;
   existing: readonly LibraryItemPlacement[];
   folders: readonly LibraryFolder[];
@@ -80,9 +75,6 @@ type SaveState =
   | { kind: 'idle' }
   | { kind: 'saving'; done: number; total: number }
   | { kind: 'finished'; saved: number; failed: string[] };
-
-const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n} ${n === 1 ? one : many}`;
 
 export const CartridgeBankImportModal: React.FC<
   CartridgeBankImportModalProps
@@ -109,7 +101,7 @@ export const CartridgeBankImportModal: React.FC<
   const built = useRef(new Map<string, QuizData>());
   const isQuiz = kind === 'quiz';
   const noun = (n: number): string =>
-    isQuiz ? plural(n, 'quiz', 'quizzes') : plural(n, 'bank');
+    isQuiz ? countOf(n, 'quiz', 'quizzes') : countOf(n, 'bank');
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +117,7 @@ export const CartridgeBankImportModal: React.FC<
       })
       .catch((err: unknown) => {
         if (cancelled) return;
+        logLmsExportFailure(err);
         setRead({
           kind: 'error',
           message:
@@ -191,6 +184,7 @@ export const CartridgeBankImportModal: React.FC<
         questions: bank.questions,
         images: [],
         warnings: [],
+        ...(bank.texts ? { texts: bank.texts } : {}),
       },
       { title: bank.title }
     );
@@ -355,8 +349,8 @@ export const CartridgeBankImportModal: React.FC<
     const { collection } = read;
     const skipped = isQuiz ? collection.skippedBanks : collection.skippedTests;
     const skippedLabel = isQuiz
-      ? plural(skipped, 'question bank')
-      : plural(skipped, 'quiz or test', 'quizzes and tests');
+      ? countOf(skipped, 'question bank')
+      : countOf(skipped, 'quiz or test', 'quizzes and tests');
     let lastPath = '';
     body = (
       <div className="space-y-4">
@@ -388,7 +382,7 @@ export const CartridgeBankImportModal: React.FC<
           <span>
             {selected.length} of {importable.length}{' '}
             {isQuiz ? 'quizzes' : 'banks'} selected ·{' '}
-            {plural(
+            {countOf(
               selected.reduce((n, r) => n + r.questionCount, 0),
               'question'
             )}
@@ -456,7 +450,7 @@ export const CartridgeBankImportModal: React.FC<
                       </span>
                       {!row.empty && (
                         <span className="text-xs text-slate-500">
-                          {plural(row.questionCount, 'question')}
+                          {countOf(row.questionCount, 'question')}
                         </span>
                       )}
                       {row.duplicate && (
@@ -528,8 +522,8 @@ export const CartridgeBankImportModal: React.FC<
             />
             <span>
               {canUploadPictures
-                ? `Copy ${plural(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, the ${isQuiz ? 'quizzes' : 'banks'} are saved without pictures.`
-                : `Connect Google Drive to bring in ${plural(pictureCount, 'picture')}. The ${isQuiz ? 'quizzes' : 'banks'} will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
+                ? `Copy ${countOf(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, the ${isQuiz ? 'quizzes' : 'banks'} are saved without pictures.`
+                : `Connect Google Drive to bring in ${countOf(pictureCount, 'picture')}. The ${isQuiz ? 'quizzes' : 'banks'} will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
             </span>
           </label>
         )}
@@ -596,17 +590,17 @@ export const CartridgeBankImportModal: React.FC<
 };
 
 const QuestionList: React.FC<{ bank: CartridgeBank }> = ({ bank }) => (
-  <ol className="mt-2 space-y-2 border-l-2 border-slate-100 pl-3">
+  <ol className="mt-2 space-y-2 pl-3">
     {bank.questions.map((q) => (
       <li key={q.number} className="text-xs text-slate-700">
         <p className="line-clamp-3 whitespace-pre-line">
           <span className="font-bold text-slate-500">{q.number}. </span>
           {q.text || 'No question text'}
         </p>
-        <p className="text-[11px] text-slate-400">
-          {TYPE_LABEL[q.type] ?? q.type}
+        <p className="text-[11px] text-slate-500">
+          {QUESTION_TYPE_LABEL[q.type] ?? q.type}
           {q.correctAnswer && q.type !== 'free-response'
-            ? ` · Answer: ${displayFibAnswer(q.correctAnswer)}`
+            ? ` · Answer: ${formatQuizAnswerText(q, { answer: q.correctAnswer })}`
             : ''}
         </p>
         {q.warnings.map((w) => (

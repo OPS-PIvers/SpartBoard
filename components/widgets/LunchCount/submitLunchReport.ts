@@ -27,6 +27,7 @@ const SHOWN_CODES = new Set([
   'functions/permission-denied',
   'functions/invalid-argument',
   'functions/unauthenticated',
+  'functions/resource-exhausted',
 ]);
 
 export function submitErrorMessage(err: unknown): string {
@@ -41,7 +42,7 @@ export function submitErrorMessage(err: unknown): string {
     typeof err.message === 'string' &&
     err.message
   )
-    return err.message.replace(/ \[\d{3}\]$/, '');
+    return err.message;
   return SUBMIT_FALLBACK_MESSAGE;
 }
 

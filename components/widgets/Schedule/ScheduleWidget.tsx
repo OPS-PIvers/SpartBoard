@@ -25,13 +25,13 @@ import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import {
   getTodayStr,
   resolveActiveSchedule,
-  getActiveScheduleId,
   parseScheduleTime,
   computeEffectiveTimes,
   computeFocusIndex,
   getItemDurationSeconds,
   scheduleSize,
 } from '@/components/widgets/Schedule/utils';
+import { useScheduleFaceEdit } from '@/components/widgets/Schedule/useScheduleFaceEdit';
 import { ScheduleRow } from '@/components/widgets/Schedule/components/ScheduleRow';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 
@@ -71,6 +71,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
   const activeSchedule = resolved?.schedule ?? null;
 
   const todayDateStr = getTodayStr();
+  const face = useScheduleFaceEdit(widget, resolved);
 
   const scheduleItems = useMemo(
     () => activeSchedule?.items ?? [],
@@ -334,6 +335,12 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         if (!key.endsWith(today)) launchedItemsRef.current.delete(key);
       }
 
+      const launchedToday = Object.fromEntries(
+        Object.entries((w.config as ScheduleConfig).autoLaunched ?? {}).filter(
+          ([, day]) => day === today
+        )
+      );
+
       currentItems.forEach((item, index) => {
         if (!item.linkedWidgets || item.linkedWidgets.length === 0) return;
 
@@ -341,6 +348,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
           item.id ?? `${item.task}-${item.startTime ?? item.time}`;
         const itemKey = `${baseKey}-${today}`;
         if (launchedItemsRef.current.has(itemKey)) return;
+        if (launchedToday[baseKey]) return;
 
         const eff = currentEffective[index];
         if (!eff || eff.isIdle) return;
@@ -348,6 +356,12 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         if (eff.endSec !== -1 && nowSec >= eff.endSec) return;
 
         launchedItemsRef.current.add(itemKey);
+        launchedToday[baseKey] = today;
+        updateWidget(
+          w.id,
+          { config: { autoLaunched: { ...launchedToday } } },
+          { skipHistory: true }
+        );
         item.linkedWidgets.forEach((widgetType, idx) => {
           addWidget(widgetType, {
             x: w.x + w.w + 20 + idx * 20,
@@ -360,7 +374,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
     const interval = setInterval(checkAutoLaunch, 10000);
     checkAutoLaunch();
     return () => clearInterval(interval);
-  }, [addWidget]);
+  }, [addWidget, updateWidget]);
 
   useEffect(() => {
     if (!autoProgress) return;
@@ -415,7 +429,11 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         : newDisplayItems;
 
       const { schedules = [], items: legacyItems = [] } = currentConfig;
-      const active = getActiveScheduleId(schedules, legacyItems, now.getDay());
+      const active = resolveActiveSchedule(
+        schedules,
+        legacyItems,
+        now.getDay()
+      );
 
       if (!active) return;
 
@@ -427,7 +445,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         );
       } else {
         const newSchedules = schedules.map((s) =>
-          s.id === active.id ? { ...s, items: newItems } : s
+          s.id === active.schedule.id ? { ...s, items: newItems } : s
         );
         updateWidget(
           widget.id,
@@ -502,6 +520,8 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                   textScale={textScale}
                   fontColor={fontColor}
                   lines={lines}
+                  editId={face.editIdFor(item)}
+                  onEdit={face.onEdit}
                 />
               );
             })}
@@ -509,7 +529,12 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
               <ScaledEmptyState
                 icon={Clock}
                 title="No schedule yet"
-                subtitle="Open settings to add schedule items."
+                subtitle={
+                  face.addButton
+                    ? undefined
+                    : 'Open settings to add schedule items.'
+                }
+                action={face.addButton}
                 iconClassName="text-slate-400"
                 titleClassName="text-slate-600"
                 subtitleClassName="text-slate-500"
@@ -519,6 +544,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
               />
             )}
           </div>
+          {face.layer}
         </div>
       }
     />

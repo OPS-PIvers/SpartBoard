@@ -7,6 +7,7 @@ import {
 import type * as admin from '../firebaseAdmin';
 import { GoogleAuth } from 'google-auth-library';
 import { FOCUS_PUSH_COLLECTION } from './shared.gen';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -127,20 +128,6 @@ export interface FocusWakeResult {
   failed: number;
 }
 
-async function eachLimited<T>(
-  items: readonly T[],
-  limit: number,
-  run: (item: T) => Promise<void>
-): Promise<void> {
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) await run(items[next++]);
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, worker)
-  );
-}
-
 export async function wakeFocusStudents(
   db: Firestore,
   studentUids: readonly string[],
@@ -197,7 +184,7 @@ async function sendWakes(
     }
     const jwts = new Map<string, string>();
     const now = deps.now();
-    await eachLimited(subs, SEND_CONCURRENCY, async (sub) => {
+    await mapWithConcurrency(subs, SEND_CONCURRENCY, async (sub) => {
       if (deadline.aborted) return;
       let jwt = jwts.get(sub.audience);
       if (!jwt) {

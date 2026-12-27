@@ -13,7 +13,6 @@ import {
   BuildingScheduleDefaults,
   ScheduleItem,
   DailySchedule,
-  TextSizePreset,
 } from '@/types';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
@@ -55,17 +54,12 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
+import { sortByTime } from '@/components/widgets/Schedule/sortByTime';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
 }
-
-const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-  { value: 'x-large', label: 'Extra Large' },
-];
 
 const DAYS = [
   { id: 0, label: 'Su', fullName: 'Sunday' },
@@ -76,20 +70,6 @@ const DAYS = [
   { id: 5, label: 'F', fullName: 'Friday' },
   { id: 6, label: 'Sa', fullName: 'Saturday' },
 ];
-
-const parseTimeForSort = (t: string | undefined): number => {
-  if (!t || !t.includes(':')) return Infinity;
-  const [h, m] = t.split(':').map(Number);
-  if (isNaN(h) || isNaN(m)) return Infinity;
-  return h * 60 + m;
-};
-
-const sortByTime = (items: ScheduleItem[]): ScheduleItem[] =>
-  [...items].sort(
-    (a, b) =>
-      parseTimeForSort(a.startTime ?? a.time) -
-      parseTimeForSort(b.startTime ?? b.time)
-  );
 
 interface SortableItemProps {
   item: ScheduleItem;
@@ -147,6 +127,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
           </div>
           <div className="col-span-2">
             <input
+              aria-label="Start time"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
@@ -162,6 +143,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
           </div>
           <div className="col-span-2">
             <input
+              aria-label="End time"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
@@ -201,6 +183,7 @@ const SortableItem: React.FC<SortableItemProps> = React.memo(
           </div>
           <div className="col-span-2 flex items-center justify-end">
             <button
+              aria-label={`Remove ${item.task || 'item'}`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
@@ -640,10 +623,11 @@ export const ScheduleConfigurationPanel: React.FC<
                                 : [...s.days, d.id];
                               handleUpdateSchedule(s.id, { days: newDays });
                             }}
+                            aria-pressed={isSelected}
                             className={`w-6 h-6 rounded-md text-xxs font-bold transition-colors ${
                               isSelected
                                 ? 'bg-blue-500 text-white'
-                                : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             }`}
                           >
                             {d.label}
@@ -670,7 +654,7 @@ export const ScheduleConfigurationPanel: React.FC<
                 </div>
               ))}
               {schedules.length === 0 && (
-                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xxs italic">
+                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 text-xxs italic">
                   No default schedules configured for this building.
                 </div>
               )}
@@ -682,7 +666,7 @@ export const ScheduleConfigurationPanel: React.FC<
               <button
                 {...tourTypeAttr('admin.widget-config.close', 'schedule')}
                 onClick={() => setActiveScheduleId(null)}
-                className="text-xxs text-slate-400 uppercase tracking-widest hover:text-blue-500 flex items-center gap-1"
+                className="text-xxs text-slate-500 uppercase tracking-widest hover:text-blue-500 flex items-center gap-1"
               >
                 <LayoutGrid className="w-3 h-3" /> Schedules
               </button>
@@ -759,7 +743,7 @@ export const ScheduleConfigurationPanel: React.FC<
                 </SortableContext>
               </DndContext>
               {items.length === 0 && (
-                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xxs italic">
+                <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 text-xxs italic">
                   No items configured for this schedule.
                 </div>
               )}

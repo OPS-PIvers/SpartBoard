@@ -221,15 +221,6 @@ describe('leaderCurve', () => {
     const { c1 } = leaderCurve({ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 10, y: 0 });
     expect(Math.hypot(c1.x, c1.y)).toBeLessThan(1);
   });
-
-  it('is deterministic', () => {
-    const args = [
-      { x: 3, y: 4 },
-      { x: 1, y: 0 },
-      { x: 90, y: -30 },
-    ] as const;
-    expect(leaderCurve(...args)).toEqual(leaderCurve(...args));
-  });
 });
 
 describe('placeCallout obstacles', () => {

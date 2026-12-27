@@ -107,4 +107,35 @@ describe('useGradeWriteQueue', () => {
     expect(write).toHaveBeenCalledTimes(2);
     expect(failures).toHaveLength(1);
   });
+
+  it('drops a pending retry once the mark is cancelled', async () => {
+    const write = vi.fn(() => Promise.reject(new Error('offline')));
+    const { result } = renderHook(() => useGradeWriteQueue(write, [10, 20]));
+    void act(() => result.current.enqueue('r1', 'q1', grade(3), 'Ada'));
+    await flush();
+    act(() => result.current.cancel('r1', 'q1'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not resend an edit queued behind a write that was cancelled', async () => {
+    let release: () => void = () => undefined;
+    const write = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        })
+    );
+    const { result } = renderHook(() => useGradeWriteQueue(write, []));
+    void act(() => result.current.enqueue('r1', 'q1', grade(2), 'Ada'));
+    void act(() => result.current.enqueue('r1', 'q1', grade(3), 'Ada'));
+    act(() => result.current.cancel('r1', 'q1'));
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+  });
 });

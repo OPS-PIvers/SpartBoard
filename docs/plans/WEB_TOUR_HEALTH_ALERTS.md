@@ -2,7 +2,7 @@
 
 Goal: when a site changes and a published web tour's step stops being found, the people responsible hear about it without opening the Web tours page, and that page reads one small summary per tour instead of every teacher's run.
 
-Drafted from plan 033 on 2026-11-28; waiting on Paul's answers (end of file). It builds on [WEB_TOUR_AUTHORS.md](WEB_TOUR_AUTHORS.md) (one shared library, authors are not admins) and on C16 in [WEB_TOURS_CLAUDE.md](shipped/WEB_TOURS_CLAUDE.md) (when a step is flagged).
+Drafted from plan 033 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOUR_AUTHORS.md](WEB_TOUR_AUTHORS.md) (one shared library, authors are not admins) and on C16 in [WEB_TOURS_CLAUDE.md](shipped/WEB_TOURS_CLAUDE.md) (when a step is flagged).
 
 **Code references** were taken at `dev-paul` `83c92a6bb`. Symbol names are authoritative; line numbers are hints.
 
@@ -20,7 +20,7 @@ Drafted from plan 033 on 2026-11-28; waiting on Paul's answers (end of file). It
 - **Where a link lands.** `/web-tours?edit-web-tour={setId}` opens the editor (`EDIT_WEB_TOUR_PARAM` in `tourLinks.ts`, read once in `WebToursPage`). There is no step parameter. The page can open at a step (`setOpen({ set, stepId })`, passed as `initialStepId`), but only from a row's Fix issues button. `WebTourEditorHost` forwards an old `/?edit-web-tour=` link and drops any other parameter.
 - **No web tour health or alert exists.** The only scheduled tour job, `tourAnchorSweep.ts`, covers live tours. `tourHealth` in `functions/src/mcp/glLiveTour.ts` is for live tours too.
 
-## Decisions (proposed)
+## Decisions
 
 ### The summary
 
@@ -69,7 +69,9 @@ Each is one PR into `dev-paul`.
 - AB-28 (save a fresh picture with a suggested fix): the email links to the existing fixes.
 - A side panel marker, alerts by chat, per-person email settings, and alerts for SpartBoard live tours.
 
-## Questions for Paul
+## Answers
+
+Paul approved the recommended answer to each question on 2026-12-24. The prod backfill (5) still needs his typed OK when slice 1 is on `main`.
 
 1. **Who is alerted?** Recommended: the creator and the last publisher, while they still have web tours (H7). Other choices: every author, or admins only.
 2. **Email or in-app?** Recommended: email, plus the Needs fixes count on the page (H8).

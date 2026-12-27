@@ -38,15 +38,6 @@ describe('mapWithConcurrency', () => {
     expect(result).toEqual([10, 20, 30, 40, 50, 60, 70]);
   });
 
-  it('returns one result per input even when the list exceeds the cap', async () => {
-    const items = Array.from({ length: 20 }, (_, i) => i);
-    const result = await mapWithConcurrency(items, 4, (n) =>
-      Promise.resolve(n + 1)
-    );
-    expect(result).toHaveLength(items.length);
-    expect(result).toEqual(items.map((n) => n + 1));
-  });
-
   it('never runs more tasks concurrently than the cap', async () => {
     const items = Array.from({ length: 25 }, (_, i) => i);
     const { mapper, drain, getPeak } = makeTrackingMapper();

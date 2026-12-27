@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { MathText } from '@/components/common/MathText';
+import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import type { EditorDictation } from '@/utils/speechToText/types';
 import { useDictation } from '@/hooks/useDictation';
@@ -7,13 +8,11 @@ import { DictateButton } from '@/components/common/dictate/DictateButton';
 import { dispatchDictation } from '@/utils/inputSignals';
 import { FIB_ROW_ATTR, blankPhrase } from '@/utils/speechToText/blankPhrase';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { badgeCls } from '@/components/quiz/fibBadge';
 
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
 );
-
-const badgeCls = (light: boolean) =>
-  light ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/20 text-amber-300';
 
 const BlankBadge: React.FC<{ n: number; light: boolean }> = ({ n, light }) => (
   <span
@@ -124,7 +123,13 @@ export const FibMultiBlankInput: React.FC<{
             <BlankBadge n={i + 1} light={light} />
           </span>
           {math ? (
-            <React.Suspense fallback={null}>
+            <React.Suspense
+              fallback={
+                <MathAnswerPlaceholder
+                  className={`flex-1 min-w-0 ${inputClassName}`}
+                />
+              }
+            >
               <MathAnswerField
                 value={parts[i] ?? ''}
                 onChange={(plain) => update(i, plain)}

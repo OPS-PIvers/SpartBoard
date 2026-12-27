@@ -77,6 +77,12 @@ describe.skipIf(!RUN)('meeting recording against the emulators', () => {
     return (await deps.bucket.read(path))?.data.toString() ?? null;
   }
 
+  async function purgeAudio(recId: string) {
+    for (const p of await deps.bucket.list(recordingPrefix(plcId, recId))) {
+      await deps.bucket.remove(p);
+    }
+  }
+
   async function seed(recId: string, data: Record<string, unknown>) {
     await recordingRef(deps.db, plcId, recId).set({
       noteId: 'n1',
@@ -177,6 +183,54 @@ describe.skipIf(!RUN)('meeting recording against the emulators', () => {
     await handleLateSegments(deps, plcId, 'r4');
     expect((await rec('r4'))?.recoveredInto).toBe(recoveredId);
     expect(await text(partPath(plcId, recoveredId, 0))).toBe('late-more');
+  });
+
+  it('gives recovered audio the header saved when the recording finished', async () => {
+    const header = Buffer.from(
+      '1a45dfa3854282827765' + '18538067' + '01ffffffffffffff',
+      'hex'
+    );
+    const cluster = (tc: number) =>
+      Buffer.from([
+        0x1f,
+        0x43,
+        0xb6,
+        0x75,
+        0x01,
+        0xff,
+        0xff,
+        0xff,
+        0xff,
+        0xff,
+        0xff,
+        0xff,
+        0xe7,
+        0x82,
+        tc >> 8,
+        tc & 0xff,
+      ]);
+    const bytes = (path: string, data: Buffer) =>
+      deps.bucket.write(path, data, {});
+    await seed('h1', { status: 'recording' });
+    await bytes(
+      segmentPath(plcId, 'h1', 0, 0),
+      Buffer.concat([header, cluster(0)])
+    );
+    await finalizeAsRecorder(deps, 'rec', {}, plcId, 'h1');
+    expect((await rec('h1'))?.audioHeaders).toEqual({
+      '0': header.toString('base64'),
+    });
+    await purgeAudio('h1');
+    await recordingRef(deps.db, plcId, 'h1').update({ status: 'transcribed' });
+    await bytes(segmentPath(plcId, 'h1', 0, 2), cluster(600));
+    await handleLateSegments(deps, plcId, 'h1');
+    const into = (await rec('h1'))?.recoveredInto as string;
+    await bytes(segmentPath(plcId, 'h1', 0, 3), cluster(900));
+    await handleLateSegments(deps, plcId, 'h1');
+    const stored = await deps.bucket.read(partPath(plcId, into, 0));
+    expect(
+      stored?.data.equals(Buffer.concat([header, cluster(0), cluster(300)]))
+    ).toBe(true);
   });
 
   it('drops late segments of audio an editor deleted', async () => {

@@ -20,6 +20,7 @@ interface ChecklistCardProps {
   first?: boolean;
   wrap?: boolean;
   onEdit?: (id: string) => void;
+  editHidden?: boolean;
   editing?: boolean;
   onCommit?: (id: string, text: string, viaKeyboard: boolean) => void;
   onCancel?: (id: string, viaKeyboard: boolean) => void;
@@ -214,7 +215,7 @@ const TaskLinkText: React.FC<{
       }
     }}
     onPointerDown={(e) => e.stopPropagation()}
-    className={`cursor-pointer ${muted ? 'text-slate-400' : 'text-blue-600'} underline decoration-[1.5px] underline-offset-[0.18em] decoration-blue-600/45 hover:decoration-blue-600 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm`}
+    className={`cursor-pointer ${muted ? 'text-inherit' : 'text-blue-600'} underline decoration-[1.5px] underline-offset-[0.18em] decoration-blue-600/45 hover:decoration-blue-600 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm`}
   >
     {text}
   </a>
@@ -237,6 +238,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
     first = false,
     wrap = false,
     onEdit,
+    editHidden = false,
     editing = false,
     onCommit,
     onCancel,
@@ -257,6 +259,10 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
       ? hexToRgba('#cbd5e1', cardOpacity)
       : hexToRgba(cardColor, cardOpacity);
 
+    const doneColor =
+      lines || cardOpacity < 0.5
+        ? `color-mix(in srgb, ${fontColor} 75%, transparent)`
+        : '#475569';
     const borderColor = hexToRgba('#e2e8f0', cardOpacity);
     const fontSize = `calc(${textSize} * var(--widget-text-scale, 1))`;
     const actionSize = `calc(${iconSize} * 0.6)`;
@@ -332,7 +338,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                 className="font-bold leading-snug min-w-0 flex-1 text-left transition-all"
                 style={{
                   fontSize,
-                  color: isCompleted ? '#94a3b8' : fontColor,
+                  color: isCompleted ? doneColor : fontColor,
                   textDecoration: isCompleted ? 'line-through' : 'none',
                   ...(wrap ? { wordBreak: 'break-word' } : lineClamp),
                 }}
@@ -363,7 +369,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                 onClick={() => onEdit(id)}
                 aria-label={`Edit ${label || 'task'}`}
                 title="Edit task"
-                className={actionClass}
+                className={`${actionClass} ${editHidden ? 'invisible' : ''}`}
                 style={{
                   ...actionStyle,
                   color: `color-mix(in srgb, ${fontColor} 45%, transparent)`,

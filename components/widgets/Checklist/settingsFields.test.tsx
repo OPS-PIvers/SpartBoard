@@ -3,8 +3,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { ChecklistImportActionsField } from './settingsFields';
 
+const dashboard = vi.hoisted((): { activeDashboard: unknown } => ({
+  activeDashboard: null,
+}));
 vi.mock('@/context/useDashboard', () => ({
-  useDashboard: () => ({ activeDashboard: null, addToast: vi.fn() }),
+  useDashboard: () => ({
+    activeDashboard: dashboard.activeDashboard,
+    addToast: vi.fn(),
+  }),
 }));
 
 const makeCtx = (
@@ -72,5 +78,35 @@ describe('ChecklistImportActionsField paste box', () => {
         name: 'widgetSettings.checklist.addPastedTasks',
       })
     ).toBeDisabled();
+  });
+});
+
+describe('ChecklistImportActionsField text import', () => {
+  it('makes one task per line of the Text widget', () => {
+    dashboard.activeDashboard = {
+      widgets: [
+        {
+          type: 'text',
+          config: {
+            content:
+              'Warm-up<div>Read <b>chapter 2</b></div><div><br></div><ul><li>Exit ticket</li><li>Clean up</li></ul>',
+          },
+        },
+      ],
+    };
+    const updateConfig = vi.fn();
+    render(<ChecklistImportActionsField ctx={makeCtx({}, updateConfig)} />);
+    fireEvent.click(
+      screen.getByRole('button', { name: /importText|textWidget/i })
+    );
+    const patch = updateConfig.mock.calls[0][0] as {
+      items: Array<{ text: string }>;
+    };
+    expect(patch.items.map((item) => item.text)).toEqual([
+      'Warm-up',
+      'Read chapter 2',
+      'Exit ticket',
+      'Clean up',
+    ]);
   });
 });

@@ -1,9 +1,10 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LIVE_TOUR_GUIDE } from '@/functions/src/mcp/liveTourGuide';
 import { dryRunTour } from '@/functions/src/mcp/tourDryRun';
 import { OPEN_TOOLS_LABEL } from '@/functions/src/mcp/glLiveTour';
+import { writeGenerated } from './helpers/writeGenerated';
 
 const GUIDE = resolve(process.cwd(), 'docs/live-tours/AUTHORING.md');
 const SERVED = resolve(process.cwd(), 'functions/src/mcp/liveTourGuide.ts');
@@ -26,9 +27,9 @@ const examples = [...text.matchAll(/```json tour-example\n([\s\S]*?)```/g)].map(
 );
 
 describe('live tour authoring guide', () => {
-  it('serves docs/live-tours/AUTHORING.md as written (UPDATE_TOUR_ANCHOR_LIST=1 rewrites it)', () => {
+  it('serves docs/live-tours/AUTHORING.md as written (UPDATE_TOUR_ANCHOR_LIST=1 rewrites it)', async () => {
     if (process.env.UPDATE_TOUR_ANCHOR_LIST) {
-      writeFileSync(
+      await writeGenerated(
         SERVED,
         `// Generated from docs/live-tours/AUTHORING.md by tests/liveTourGuideSync.test.ts; rerun it with UPDATE_TOUR_ANCHOR_LIST=1.\nexport const LIVE_TOUR_GUIDE: string = ${JSON.stringify(text)};\n`
       );

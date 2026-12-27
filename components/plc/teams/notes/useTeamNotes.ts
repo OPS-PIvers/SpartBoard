@@ -37,9 +37,7 @@ import { logError } from '@/utils/logError';
 export interface TeamMeetingTemplate {
   parsed: ParsedMeetingNoteTemplate;
   sections: MeetingNoteTemplateSection[];
-  markdown: string | null;
   source: MeetingTemplateSource;
-  loading: boolean;
 }
 
 export function useTeamMeetingTemplate(
@@ -52,9 +50,7 @@ export function useTeamMeetingTemplate(
     return {
       parsed,
       sections: parsed.sections,
-      markdown,
       source,
-      loading: defaults === null,
     };
   }, [plc, defaults]);
 }
@@ -158,14 +154,13 @@ export function decisionLinkModel(
 export interface TeamMyItems {
   items: TeamActionItemView[];
   count: number;
-  loading: boolean;
   setDone: (view: TeamActionItemView, done: boolean) => Promise<void>;
 }
 
 export function useTeamMyItems(plc: Pick<Plc, 'id'>): TeamMyItems {
   const { user } = useAuth();
-  const { notes, loading, updateNote } = usePlcNotes(plc.id);
-  const { docs, loading: docsLoading, updateDoc } = usePlcDocs(plc.id);
+  const { notes, updateNote } = usePlcNotes(plc.id);
+  const { docs, updateDoc } = usePlcDocs(plc.id);
   const uid = user?.uid ?? null;
   const items = useMemo(
     () => selectMemberActionItems(notes, docs, uid),
@@ -206,7 +201,6 @@ export function useTeamMyItems(plc: Pick<Plc, 'id'>): TeamMyItems {
   return {
     items,
     count: items.length,
-    loading: loading || docsLoading,
     setDone,
   };
 }

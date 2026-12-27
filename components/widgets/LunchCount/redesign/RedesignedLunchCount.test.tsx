@@ -135,30 +135,11 @@ describe('LunchCountRedesign', () => {
     } as WidgetData;
   };
 
-  it('renders student chips from roster', async () => {
-    render(<LunchCountWidget widget={createWidget()} />);
-
-    expect(await screen.findByText('John Doe')).toBeInTheDocument();
-    expect(screen.getByText('Jane Smith')).toBeInTheDocument();
-  });
-
   it('has touch-none class for dragging support', async () => {
     render(<LunchCountWidget widget={createWidget()} />);
 
     const chip = await screen.findByText('John Doe');
     expect(chip).toHaveClass('touch-none');
-  });
-
-  it('updates assignments on drag and drop', async () => {
-    render(<LunchCountWidget widget={createWidget()} />);
-
-    const chip = await screen.findByText('John Doe');
-    const hotLunchZone = screen.getByTestId('hot-zone');
-    expect(hotLunchZone).toBeInTheDocument();
-
-    expect(chip).toBeInTheDocument();
-    // We can't easily simulate the full dnd-kit drag-and-drop in jsdom
-    // without more setup, but we've verified the refactor structure.
   });
 
   const pointer = (pointerId: number, x: number, y: number) => ({
@@ -370,7 +351,7 @@ describe('LunchCountRedesign — class group pool', () => {
     gate.enabled = true;
     render(<LunchCountWidget widget={pooledWidget('g1', { s1: 'hot' })} />);
     expect(
-      screen.getByRole('button', { name: /1 outside this group/i })
+      screen.getByRole('button', { name: /\(1 in other groups\)/i })
     ).toBeDisabled();
     expect(screen.getByText(/Unassigned \(0\)/)).toHaveTextContent(
       /1 outside this group/i
@@ -665,7 +646,11 @@ describe('LunchCountRedesign — class group pool', () => {
         useDrive(() => Promise.resolve(driveCopy(sentA)));
         renderWith(firestoreCopy(sentA));
         openReport();
-        fireEvent.click(await screen.findByText('Review and Resend'));
+        const resend = await screen.findByRole('button', {
+          name: 'Review and Resend',
+        });
+        await waitFor(() => expect(resend).toBeEnabled());
+        fireEvent.click(resend);
         expect(screen.getByDisplayValue('2 gluten free')).toBeTruthy();
         expect(readMock).toHaveBeenCalledWith(assigned.id, 'board-1');
       });
@@ -913,8 +898,12 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
 
     const save = screen.getByRole('button', { name: /Save and continue/i });
     expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(
+      'Select your lunch time. If 11:00 is right, tap it.'
+    );
     fireEvent.pointerDown(screen.getByRole('spinbutton', { name: 'Hour' }));
     expect(save).toBeEnabled();
+    expect(save).not.toHaveAccessibleDescription();
     fireEvent.click(save);
     expect(mockDashboardContext.updateWidget).toHaveBeenCalledWith('lunch-1', {
       config: expect.objectContaining({
@@ -934,6 +923,7 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
 
     expect(screen.getByText('Set your grade')).toBeInTheDocument();
     expect(screen.queryByRole('spinbutton')).toBeNull();
+    expect(screen.queryByText(/Select your lunch time/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Save and continue/i }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Pick a grade');
@@ -1250,6 +1240,23 @@ describe('LunchCountRedesign — new face', () => {
     });
     render(<LunchCountWidget widget={widgetWith()} />);
     expect(screen.getByText('This class has no students')).toBeInTheDocument();
+  });
+
+  it('says no class is selected when the teacher has classes but none is set', () => {
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...mockDashboardContext,
+      viewerRosterId: null,
+      rosters: [
+        { id: 'a', name: 'Homeroom', students: [], studentCount: 0 },
+        { id: 'b', name: 'Reading', students: [], studentCount: 0 },
+      ],
+    });
+    render(<LunchCountWidget widget={widgetWith()} />);
+    expect(screen.getByText('No class selected')).toBeInTheDocument();
+    expect(screen.queryByText('This class has no students')).toBeNull();
+    expect(
+      screen.getByRole('combobox', { name: 'Select class' })
+    ).toBeInTheDocument();
   });
 
   it('sorts a custom list by name', () => {

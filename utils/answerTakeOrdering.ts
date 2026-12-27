@@ -50,6 +50,31 @@ export function nextTakeIndex<
   );
 }
 
+export function findStoredTake<
+  T extends {
+    questionId: string;
+    takeIndex?: number;
+    artifacts?: { id: string; uploadState?: string }[];
+  },
+>(
+  answers: T[] | undefined,
+  questionId: string,
+  artifactIds: readonly string[]
+): { takeIndex: number; needsUpload: boolean } | null {
+  const stored = answers?.find(
+    (a) =>
+      a.questionId === questionId &&
+      a.artifacts?.some((art) => artifactIds.includes(art.id))
+  );
+  if (!stored) return null;
+  return {
+    takeIndex: stored.takeIndex ?? 1,
+    needsUpload: (stored.artifacts ?? []).some(
+      (art) => art.uploadState !== 'uploaded'
+    ),
+  };
+}
+
 const SLOT_CLOSING_REASONS = new Set(['passed', 'expired']);
 
 export function isRecordingSlotClosed<

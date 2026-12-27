@@ -1,10 +1,17 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
-import * as CryptoJS from 'crypto-js';
+import {
+  needsKeyUpgrade,
+  RefreshTokenKeyUnavailableError,
+  refreshTokenKeyring,
+  sealRefreshToken,
+  storedKeyVersion,
+} from './refreshTokenKeys';
 import axios from 'axios';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { decryptStoredRefreshToken } from './decryptStoredRefreshToken';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -33,6 +40,11 @@ const SPOTIFY_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
   'SPOTIFY_OAUTH_REFRESH_TOKEN_KEY'
 );
 
+const SPOTIFY_REFRESH_TOKEN_KEYRING = refreshTokenKeyring(
+  { 1: SPOTIFY_OAUTH_REFRESH_TOKEN_KEY },
+  1
+);
+
 type Ciphertext = string & { readonly __ciphertext: unique symbol };
 
 interface SpotifyTokenResponse {
@@ -43,43 +55,22 @@ interface SpotifyTokenResponse {
   token_type: string;
 }
 
-interface StoredSpotifyAuth {
+interface SealedSpotifyToken {
   encryptedRefreshToken: Ciphertext;
+  keyVersion: number;
+}
+
+interface StoredSpotifyAuth extends SealedSpotifyToken {
   updatedAt: number;
   scope: string;
 }
 
-function encryptRefreshToken(plaintext: string, key: string): Ciphertext {
-  return CryptoJS.AES.encrypt(plaintext, key).toString() as Ciphertext;
-}
-
-function decryptRefreshToken(ciphertext: Ciphertext, key: string): string {
-  let decrypted: string;
-  try {
-    decrypted = CryptoJS.AES.decrypt(ciphertext, key).toString(
-      CryptoJS.enc.Utf8
-    );
-  } catch (err) {
-    console.error('[decryptRefreshToken] CryptoJS decrypt threw', safeErr(err));
-    throw new HttpsError(
-      'internal',
-      'Failed to decrypt stored Spotify refresh token. The encryption key may have rotated.'
-    );
-  }
-  // eslint-disable-next-line no-control-regex
-  const hasControlChars = /[\x00-\x08\x0e-\x1f\x7f]/.test(decrypted);
-  if (!decrypted || hasControlChars) {
-    console.error('[decryptRefreshToken] CryptoJS decrypt returned bad data', {
-      empty: !decrypted,
-      hasControlChars,
-      length: decrypted.length,
-    });
-    throw new HttpsError(
-      'internal',
-      'Failed to decrypt stored Spotify refresh token. The encryption key may have rotated.'
-    );
-  }
-  return decrypted;
+function encryptRefreshToken(plaintext: string): SealedSpotifyToken {
+  const sealed = sealRefreshToken(SPOTIFY_REFRESH_TOKEN_KEYRING, plaintext);
+  return {
+    encryptedRefreshToken: sealed.ciphertext as Ciphertext,
+    keyVersion: sealed.keyVersion,
+  };
 }
 
 function requireAuthUid(authUid: string | undefined): string {
@@ -98,8 +89,11 @@ function parseStoredSpotifyAuth(data: unknown): StoredSpotifyAuth | null {
   if (typeof d.encryptedRefreshToken !== 'string') return null;
   if (typeof d.updatedAt !== 'number') return null;
   if (typeof d.scope !== 'string') return null;
+  const keyVersion = storedKeyVersion(d.keyVersion);
+  if (keyVersion === null) return null;
   return {
     encryptedRefreshToken: d.encryptedRefreshToken as Ciphertext,
+    keyVersion,
     updatedAt: d.updatedAt,
     scope: d.scope,
   };
@@ -233,12 +227,8 @@ export const exchangeSpotifyAuthCode = onCall(
     }
 
     if (tokens.refresh_token) {
-      const encrypted = encryptRefreshToken(
-        tokens.refresh_token,
-        SPOTIFY_OAUTH_REFRESH_TOKEN_KEY.value()
-      );
       const stored: StoredSpotifyAuth = {
-        encryptedRefreshToken: encrypted,
+        ...encryptRefreshToken(tokens.refresh_token),
         updatedAt: Date.now(),
         scope: tokens.scope ?? '',
       };
@@ -286,11 +276,21 @@ export const refreshSpotifyAccessToken = onCall(
 
     let refreshToken: string;
     try {
-      refreshToken = decryptRefreshToken(
-        stored.encryptedRefreshToken,
-        SPOTIFY_OAUTH_REFRESH_TOKEN_KEY.value()
+      refreshToken = decryptStoredRefreshToken(
+        SPOTIFY_REFRESH_TOKEN_KEYRING,
+        stored,
+        'Spotify refresh token'
       );
     } catch (err) {
+      if (err instanceof RefreshTokenKeyUnavailableError) {
+        logWarn('refreshSpotifyAccessToken.keyUnavailable', err, {
+          uid,
+          keyVersion: stored.keyVersion,
+        });
+        throw transientError(
+          'The key for the stored Spotify grant is not available. Retry later.'
+        );
+      }
       logWarn('refreshSpotifyAccessToken.decrypt', err, { uid });
       await ref.delete().catch((delErr) => {
         logWarn('refreshSpotifyAccessToken.deletePoisonDoc', delErr, { uid });
@@ -325,12 +325,8 @@ export const refreshSpotifyAccessToken = onCall(
       }
 
       if (res.data.refresh_token) {
-        const reEncrypted = encryptRefreshToken(
-          res.data.refresh_token,
-          SPOTIFY_OAUTH_REFRESH_TOKEN_KEY.value()
-        );
         const rotated: StoredSpotifyAuth = {
-          encryptedRefreshToken: reEncrypted,
+          ...encryptRefreshToken(res.data.refresh_token),
           updatedAt: Date.now(),
           scope: res.data.scope ?? stored.scope,
         };
@@ -358,6 +354,19 @@ export const refreshSpotifyAccessToken = onCall(
             'Spotify token rotated but could not be persisted. Try again in a moment.'
           );
         }
+      } else if (
+        needsKeyUpgrade(SPOTIFY_REFRESH_TOKEN_KEYRING, stored.keyVersion)
+      ) {
+        await db
+          .runTransaction(async (tx) => {
+            const upgraded = encryptRefreshToken(refreshToken);
+            const fresh = parseStoredSpotifyAuth((await tx.get(ref)).data());
+            if (fresh?.encryptedRefreshToken === stored.encryptedRefreshToken)
+              tx.update(ref, upgraded);
+          })
+          .catch((err: unknown) =>
+            logWarn('refreshSpotifyAccessToken.upgradeKey', err, { uid })
+          );
       }
 
       return {

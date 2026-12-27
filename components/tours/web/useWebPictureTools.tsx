@@ -134,6 +134,7 @@ export function useWebPictureTools(ctx: Ctx) {
     await ctx.savePicture(step.id, {
       ...rest,
       path,
+      handBlurred: true,
       ...(original ? { original } : {}),
     });
     close();

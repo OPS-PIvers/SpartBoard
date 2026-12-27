@@ -11,7 +11,7 @@ const SOURCE_EXT = /\.(ts|tsx)$/;
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 
 export const ANCHOR_USE =
-  /(?:\btourAttr\(\s*|\btourTypeAttr\(\s*|\btourFieldAttr\(\s*|\bdata-tour=\{?\s*|\b\w*[tT]ourId\s*=\s*\{?\s*)(['"`])([^'"`]+)\1/g;
+  /(?:\btourAttr\(\s*|\btourTypeAttr\(\s*|\btourFieldAttr\(\s*|\btourAliasAttr\(\s*|\bdata-tour=\{?\s*|\b\w*[tT]ourId\s*=\s*\{?\s*)(['"`])([^'"`]+)\1/g;
 
 const eachSource = (visit: (path: string, text: string) => void) => {
   const walk = (abs: string) => {
@@ -92,6 +92,7 @@ export function anchorKeys(): Map<
       };
       out.set(id, entry);
       const call = match[0];
+      if (call.startsWith('tourAliasAttr')) continue;
       const args = restArgs(text, (match.index ?? 0) + call.length);
       if (call.startsWith('tourTypeAttr')) {
         const type = literal(args[0]);

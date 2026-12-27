@@ -4,11 +4,12 @@ import type { PlcAssignmentIndexEntry } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { PlcQuizSessionContent } from './PlcQuizSessionContent';
 import { PlcVideoSessionContent } from './PlcVideoSessionContent';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 interface PlcAssignmentSessionModalProps {
   assignmentId: string;
   kind: PlcAssignmentIndexEntry['kind'];
-  view: 'monitor' | 'results';
+  view: AssignmentRowView;
   onClose: () => void;
 }
 
@@ -22,7 +23,6 @@ export const PlcAssignmentSessionModal: React.FC<
       isOpen
       onClose={onClose}
       variant="bare"
-      zIndex="z-modal-nested"
       maxWidth="max-w-6xl"
       ariaLabel={
         view === 'monitor'

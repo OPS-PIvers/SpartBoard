@@ -71,14 +71,26 @@ export const wordColor = (word: string): string => {
   return `hsl(${Math.abs(hash) % 360}, 65%, 38%)`;
 };
 
+const WORD_PATTERN =
+  /(?<![\p{L}\p{M}\p{N}_])\p{L}(?:[\p{L}\p{M}']*[\p{L}\p{M}])?(?![\p{L}\p{M}\p{N}_])/gu;
+const STANDS_ALONE = /^\p{Script=Han}$/u;
+
+const wordsIn = (content: string): string[] =>
+  (
+    content
+      .normalize('NFC')
+      .toLowerCase()
+      .replace(/’/g, "'")
+      .match(WORD_PATTERN) ?? []
+  ).filter((word) => word.length > 1 || STANDS_ALONE.test(word));
+
 export const buildWordCloud = (
   submissions: Pick<ActivityWallSubmission, 'content'>[],
   maxWords: number = WORD_CLOUD_MAX_WORDS
 ): WordWeight[] => {
   const counts = new Map<string, number>();
   for (const sub of submissions) {
-    const words = sub.content.toLowerCase().match(/\b[a-z']{2,}\b/g) ?? [];
-    for (const word of words) {
+    for (const word of wordsIn(sub.content)) {
       if (!STOP_WORDS.has(word)) {
         counts.set(word, (counts.get(word) ?? 0) + 1);
       }

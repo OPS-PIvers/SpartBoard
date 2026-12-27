@@ -94,9 +94,6 @@ export function writingInserts(
   return out;
 }
 
-export const isKeptAfterPurge = (token: string): boolean =>
-  token[0] === 'P' || token[0] === 'S';
-
 export function purgedInserts(
   chunks: readonly WritingRecordChunk[]
 ): WritingRecordInserts {

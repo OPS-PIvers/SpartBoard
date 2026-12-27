@@ -32,6 +32,13 @@ export async function commitQuizLifecycle(
   extraSessionPatch?: (session: QuizSession) => Record<string, unknown>
 ): Promise<AssignmentLifecyclePatches | null> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId);
+  const assignmentRef = doc(
+    db,
+    'users',
+    userId,
+    QUIZ_ASSIGNMENTS_COLLECTION,
+    assignmentId
+  );
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(sessionRef);
     const session = snap.data() as QuizSession | undefined;
@@ -51,6 +58,12 @@ export async function commitQuizLifecycle(
       event.type === 'end' || event.type === 'reopen'
         ? { reopenedFor: deleteField() }
         : {};
+    const clearHold =
+      event.type === 'end' &&
+      session?.passHold &&
+      (session.reopenedFor?.length ?? 0) > 0
+        ? { passHold: deleteField() }
+        : {};
     const clearPasses: Record<string, unknown> =
       event.type === 'end'
         ? Object.fromEntries(
@@ -64,11 +77,19 @@ export async function commitQuizLifecycle(
       event.type === 'reopen' || event.type === 'resume'
         ? { closedAt: deleteField(), doneAt: deleteField() }
         : {};
-    const opened = event.type === 'resume' ? { openedAt: now } : {};
-    tx.update(
-      doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
-      { ...patches.assignment, ...clearPicks, ...clearMarks, ...opened }
-    );
+    const pausesRunning =
+      event.type === 'pause' && !!session && session.status !== 'paused';
+    const neverStamped =
+      pausesRunning && (await tx.get(assignmentRef)).data()?.openedAt == null;
+    const opened =
+      event.type === 'resume' || neverStamped ? { openedAt: now } : {};
+    tx.update(assignmentRef, {
+      ...patches.assignment,
+      ...clearPicks,
+      ...clearHold,
+      ...clearMarks,
+      ...opened,
+    });
     const sessionPatch = { ...patches.session };
     if (
       session &&
@@ -82,6 +103,7 @@ export async function commitQuizLifecycle(
       ...sessionPatch,
       ...(event.type === 'end' ? { revealedAnswers: deleteField() } : {}),
       ...clearPicks,
+      ...clearHold,
       ...clearPasses,
       ...(pauseSpans ? { pauseSpans } : {}),
       ...(session && extraSessionPatch ? extraSessionPatch(session) : {}),
@@ -136,10 +158,8 @@ interface WriteTarget {
 const opsOf = (p: ResponsePatch) => (p.patch ? 1 : 0) + (p.grade ? 1 : 0);
 
 export function applyGradeWrite(target: WriteTarget, grade: GradeWrite): void {
-  if ('clearPublishedAt' in grade)
-    target.set(grade.ref, clearPublishedGrade(grade.clearPublishedAt), {
-      merge: true,
-    });
+  if ('clearPublished' in grade)
+    target.set(grade.ref, clearPublishedGrade(), { merge: true });
   else if (grade.data) target.set(grade.ref, { ...grade.data });
   else target.delete(grade.ref);
 }

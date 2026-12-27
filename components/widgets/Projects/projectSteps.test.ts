@@ -5,16 +5,13 @@ import {
   classNamesForEntries,
   completedStepCount,
   PROJECT_GROUP_COLORS,
-  defaultGroupColor,
   groupsForClass,
   makeWorkLink,
-  nextGroupColor,
   normalizeWorkLinkUrl,
   parseStepLines,
   projectClassIdFor,
   rosterHasStudentSignIn,
   sortGroupsForBoard,
-  stepLinesFrom,
   studentStateOptions,
 } from './projectSteps';
 
@@ -51,11 +48,6 @@ describe('parseStepLines', () => {
     ];
     const reparsed = parseStepLines('Research\nDraft', authored);
     expect(reparsed[1]).toEqual(authored[1]);
-  });
-
-  it('round-trips through the textarea', () => {
-    const steps = parseStepLines('Research\nDraft');
-    expect(stepLinesFrom(steps)).toBe('Research\nDraft');
   });
 
   it('caps at the step ceiling', () => {
@@ -114,17 +106,6 @@ describe('sortGroupsForBoard', () => {
 });
 
 describe('defaultGroupColor', () => {
-  it('deals palette colors by order and wraps around', () => {
-    expect(defaultGroupColor(0)).toBe(PROJECT_GROUP_COLORS[0]);
-    expect(defaultGroupColor(PROJECT_GROUP_COLORS.length)).toBe(
-      PROJECT_GROUP_COLORS[0]
-    );
-    expect(nextGroupColor(PROJECT_GROUP_COLORS[0])).toBe(
-      PROJECT_GROUP_COLORS[1]
-    );
-    expect(nextGroupColor(undefined)).toBe(PROJECT_GROUP_COLORS[0]);
-  });
-
   it('has no purple, violet, indigo, fuchsia or pink', () => {
     for (const color of PROJECT_GROUP_COLORS) {
       expect(color).not.toMatch(/purple|violet|indigo|fuchsia|pink/);

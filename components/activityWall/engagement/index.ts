@@ -1,28 +1,15 @@
 import React from 'react';
-import type {
-  ActivityWallIdentificationMode,
-  ActivityWallSubmission,
-} from '@/types';
-import { EngagementFooter } from './EngagementFooter';
-import { ANONYMOUS_PARTICIPANT_LABEL } from './participantLabel';
+import type { ActivityWallSubmission } from '@/types';
 import {
-  EMPTY_LIKE_INFO,
-  type EngagementFlags,
-  type WallEngagement,
-} from './useWallEngagement';
+  EngagementFooter,
+  type EngagementFooterProps,
+} from './EngagementFooter';
+import { ANONYMOUS_PARTICIPANT_LABEL } from './participantLabel';
+import { EMPTY_LIKE_INFO, type WallEngagement } from './useWallEngagement';
 
 export { EngagementFooter } from './EngagementFooter';
 export type { EngagementFooterProps } from './EngagementFooter';
-export { CommentNode } from './CommentNode';
-export type { CommentNodeProps } from './CommentNode';
-export { CommentComposer } from './CommentComposer';
-export type { CommentComposerProps } from './CommentComposer';
-export {
-  ANONYMOUS_PARTICIPANT_LABEL,
-  buildParticipantLabel,
-  labelForWall,
-} from './participantLabel';
-export { useWallEngagement, EMPTY_LIKE_INFO } from './useWallEngagement';
+export { useWallEngagement } from './useWallEngagement';
 export type {
   EngagementFlags,
   LikeInfo,
@@ -30,13 +17,15 @@ export type {
   WallEngagement,
 } from './useWallEngagement';
 
-export interface MakeEngagementFooterOptions {
-  viewerUid: string | null;
-  canWrite: boolean;
-  flags: EngagementFlags;
-  identificationMode: ActivityWallIdentificationMode;
-  participantLabel?: string;
-  showNames: boolean;
+export interface MakeEngagementFooterOptions extends Pick<
+  EngagementFooterProps,
+  | 'viewerUid'
+  | 'canWrite'
+  | 'flags'
+  | 'identificationMode'
+  | 'participantLabel'
+  | 'showNames'
+> {
   engagement: WallEngagement;
 }
 

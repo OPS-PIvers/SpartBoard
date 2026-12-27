@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -14,8 +11,8 @@ import {
   deleteField,
   serverTimestamp,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-quiz-served-subset-test';
 const SESSION_ID = 'session-served-subset';
 const ASSIGNMENT_ID = 'assignment-served-subset';
 const TEACHER_UID = 'teacher-served-subset';
@@ -23,10 +20,6 @@ const STUDENT_UID = 'student-served-subset';
 const CLASS_ID = 'class-served-subset';
 
 const SERVED = ['q0', 'q1'];
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -41,16 +34,7 @@ const asStudent = () =>
     .firestore();
 
 beforeAll(async () => {
-  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
-  const [hostPart, portPart] = emulatorHost ? emulatorHost.split(':') : [];
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: hostPart || '127.0.0.1',
-      port: portPart ? Number(portPart) : 8080,
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

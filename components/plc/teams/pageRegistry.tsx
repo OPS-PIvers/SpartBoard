@@ -22,9 +22,6 @@ import {
 } from './pages/ExistingTeamPages';
 import type { TeamPageRegistry } from './types';
 
-export { TEAM_CARD_REGISTRY } from './cardRegistry';
-
-// eslint-disable-next-line react-refresh/only-export-components -- registry module; it defines no components
 export const TEAM_PAGE_REGISTRY: TeamPageRegistry = {
   dataOverview: { icon: BarChart3, Component: DataOverviewPage },
   hub: {

@@ -6,6 +6,10 @@ import {
   createOrgEmailChecker,
   resolveStaffEmailsForUids,
 } from './mailRecipients';
+import { toMillis } from './utils/guards';
+import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent, MailDoc } from './mailDoc';
+import type { InviteEmailConfig } from './inviteEmailConfig';
 
 export const DIGEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -19,22 +23,9 @@ export const MAX_DIGEST_LINES = 25;
 
 export const MAX_UPDATES_PER_PLC = 50;
 
-export interface DigestEmailConfig {
-  enabled: boolean;
-  from?: string;
-  replyTo?: string;
-}
-
-export interface MailDoc {
+export interface DigestMailDoc extends Omit<MailDoc, 'to'> {
   to?: string[];
   bcc?: string[];
-  from?: string;
-  replyTo?: string;
-  message: {
-    subject: string;
-    text: string;
-    html: string;
-  };
 }
 
 export interface DigestActivityEvent {
@@ -49,28 +40,6 @@ export interface DigestUpdate {
   authorName: string;
   createdAt: number;
   requiresAck?: boolean;
-}
-
-export function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-export function toMillis(value: unknown): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    typeof (value as { toMillis?: unknown }).toMillis === 'function'
-  ) {
-    const ms = (value as { toMillis: () => unknown }).toMillis();
-    return typeof ms === 'number' && Number.isFinite(ms) ? ms : 0;
-  }
-  return 0;
 }
 
 export function isDigestOptIn(plc: { digestOptIn?: unknown }): boolean {
@@ -128,7 +97,7 @@ export function buildPlcDigestEmail(opts: {
   plcName: string;
   events: DigestActivityEvent[];
   updates?: DigestUpdate[];
-}): { subject: string; text: string; html: string } {
+}): MailContent {
   const { plcName, events } = opts;
   const updates = [...(opts.updates ?? [])]
     .sort((a, b) => b.createdAt - a.createdAt)
@@ -229,7 +198,7 @@ type Firestore = admin.firestore.Firestore;
 
 export async function loadDigestConfig(
   db: Firestore
-): Promise<DigestEmailConfig> {
+): Promise<InviteEmailConfig> {
   const snap = await db
     .collection('global_permissions')
     .doc('plc-digest')
@@ -408,7 +377,7 @@ export async function runPlcWeeklyDigest(
 
       const weekStamp = Math.floor(now / DIGEST_WINDOW_MS);
       const mailId = `plc-digest_${plcDoc.id}_${weekStamp}`;
-      const mailDoc: MailDoc = { bcc: recipients, message: body };
+      const mailDoc: DigestMailDoc = { bcc: recipients, message: body };
       if (config.from) {
         mailDoc.from = config.from;
         mailDoc.to = [config.from];

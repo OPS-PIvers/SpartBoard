@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import type { QuizResponse, QuizSessionSection } from '@/types';
 import { NOT_CHOSEN } from '@/types';
 import {
-  chooseCountChanges,
+  sectionRuleChanges,
   countedChoiceSections,
   countedChoicesPatch,
   restorePassedAnswers,
-  sectionsWithCounts,
+  sectionsWithRules,
 } from '@/utils/quizCountedChoices';
 import {
   chosenQuestionIds,
@@ -43,6 +43,27 @@ const response = (
 });
 
 describe('choose-N teacher picks', () => {
+  it('brings back both passed parts of a picked question', () => {
+    const r = response();
+    const patch = countedChoicesPatch(
+      {
+        ...r,
+        answers: (r.answers ?? []).map((a) =>
+          a.questionId === 'a' ? a : { ...a, unresponded: 'passed' }
+        ),
+      },
+      [{ ...section, chooseCount: 1, partGroups: { b: 'g', c: 'g' } }],
+      's1',
+      ['b']
+    );
+    expect(patch?.countedChoices?.bySection).toEqual({ s1: ['b'] });
+    expect(patch?.answers.map((a) => a.unresponded)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('counts the first N answered by default', () => {
     expect(notChosenQuestionIds(response(), [section])).toEqual(['c']);
   });
@@ -240,15 +261,127 @@ describe('changing a section count', () => {
         { id: 's3', title: 'New', chooseCount: 1 },
       ],
     };
-    expect([...chooseCountChanges(before, after)]).toEqual([['s1', 2]]);
+    expect([...sectionRuleChanges(before, after)]).toEqual([
+      ['s1', { chooseCount: 2 }],
+    ]);
   });
 
   it('writes the count onto session sections, or null when nothing changes', () => {
-    const next = sectionsWithCounts([section], new Map([['s1', 1]]));
+    const next = sectionsWithRules(
+      [section],
+      new Map([['s1', { chooseCount: 1 }]]),
+      []
+    );
     expect(next?.[0].chooseCount).toBe(1);
-    expect(sectionsWithCounts([section], new Map([['s1', 2]]))).toBeNull();
-    const cleared = sectionsWithCounts([section], new Map([['s1', undefined]]));
+    expect(
+      sectionsWithRules([section], new Map([['s1', { chooseCount: 2 }]]), [])
+    ).toBeNull();
+    const cleared = sectionsWithRules(
+      [section],
+      new Map([['s1', { chooseCount: undefined }]]),
+      []
+    );
     expect(cleared?.[0]).not.toHaveProperty('chooseCount');
+  });
+
+  const threeOfTwoParts = ['1', '2', '3'].flatMap((n) =>
+    ['a', 'b'].map((part) => ({ id: `${n}${part}`, partGroup: `g${n}` }))
+  );
+  const givenEarlier: QuizSessionSection = {
+    id: 's1',
+    title: 'Short answer',
+    chooseCount: 4,
+    questionIds: threeOfTwoParts.map((q) => q.id),
+  };
+
+  it('a new count on work assigned earlier brings the parts with it', () => {
+    const next = sectionsWithRules(
+      [givenEarlier],
+      new Map([['s1', { chooseCount: 2 }]]),
+      threeOfTwoParts
+    );
+    expect(next?.[0].chooseCount).toBe(2);
+    expect(
+      notChosenQuestionIds(
+        response({
+          answers: ['1a', '1b', '2a', '2b'].map((questionId, i) => ({
+            questionId,
+            answer: 'x',
+            answeredAt: i,
+          })),
+        }),
+        next ?? []
+      )
+    ).toEqual(['3a', '3b']);
+  });
+
+  it('the same number in the new unit is still a change', () => {
+    const next = sectionsWithRules(
+      [{ ...givenEarlier, chooseCount: 2 }],
+      new Map([['s1', { chooseCount: 2 }]]),
+      threeOfTwoParts
+    );
+    expect(next?.[0].partGroups).toMatchObject({ '1a': 'g1', '1b': 'g1' });
+  });
+
+  it('a scoring change alone leaves the count and its unit as they were', () => {
+    const next = sectionsWithRules(
+      [givenEarlier],
+      new Map([['s1', { notScored: true, awardPoints: 1 }]]),
+      threeOfTwoParts
+    );
+    expect(next?.[0]).toEqual({
+      ...givenEarlier,
+      notScored: true,
+      awardPoints: 1,
+    });
+  });
+
+  it('keeps recorded parts of questions the quiz no longer lists', () => {
+    const given = {
+      ...givenEarlier,
+      partGroups: Object.fromEntries(
+        threeOfTwoParts.map((q) => [q.id, q.partGroup])
+      ),
+      chooseCount: 1,
+    };
+    const next = sectionsWithRules(
+      [given],
+      new Map([['s1', { chooseCount: 2 }]]),
+      []
+    );
+    expect(next?.[0]).toEqual({ ...given, chooseCount: 2 });
+  });
+
+  it('carries not scored and its award without touching the count', () => {
+    const plain = { id: 's1', title: 'A', chooseCount: 3 };
+    const unscored = { ...plain, notScored: true, awardPoints: 2 };
+    const on = sectionRuleChanges(
+      { sections: [plain] },
+      { sections: [unscored] }
+    );
+    expect([...on]).toEqual([['s1', { notScored: true, awardPoints: 2 }]]);
+    const next = sectionsWithRules([section], on, []);
+    expect(next?.[0]).toEqual({ ...section, notScored: true, awardPoints: 2 });
+    const off = sectionRuleChanges(
+      { sections: [unscored] },
+      { sections: [plain] }
+    );
+    expect(sectionsWithRules(next ?? [], off, [])?.[0]).toEqual(section);
+  });
+
+  it('carries a new award only onto a not-scored section', () => {
+    const base = { id: 's1', title: 'A', notScored: true };
+    const change = sectionRuleChanges(
+      { sections: [base] },
+      { sections: [{ ...base, awardPoints: 3 }] }
+    );
+    expect([...change]).toEqual([['s1', { awardPoints: 3 }]]);
+    expect(sectionsWithRules([section], change, [])).toBeNull();
+    expect(
+      sectionsWithRules([{ ...section, notScored: true }], change, [])?.[0]
+        .awardPoints
+    ).toBe(3);
   });
 });
 

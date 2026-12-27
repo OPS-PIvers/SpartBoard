@@ -78,3 +78,25 @@ describe('reviewRows (M23, M24, M25)', () => {
     expect(row.status).toBe('unanswered');
   });
 });
+
+describe('teacher-scored questions', () => {
+  it('never count as unanswered', () => {
+    const rows = reviewRows(
+      [
+        {
+          id: 'q1',
+          type: 'free-response' as const,
+          text: 'Read aloud',
+          teacherScored: true,
+        },
+        { id: 'q2', type: 'MC' as const, text: 'Two' },
+      ],
+      [],
+      {},
+      new Set(),
+      () => false
+    );
+    expect(rows.map((r) => r.status)).toEqual(['teacher', 'unanswered']);
+    expect(reviewCounts(rows).unanswered).toBe(1);
+  });
+});

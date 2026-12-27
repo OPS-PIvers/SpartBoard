@@ -57,6 +57,14 @@ import {
   CLASSLINK_SYNC_SETTINGS_DOC,
   normalizeClassLinkSyncSettings,
 } from '@/config/classlinkSync';
+import {
+  MINI_APP_SLIM_COPIES_SETTINGS_DOC,
+  normalizeMiniAppSlimCopiesSettings,
+} from '@/config/miniAppSlimCopies';
+import {
+  PREVIOUS_QUIZ_LIBRARY_SETTINGS_DOC,
+  normalizePreviousQuizLibrarySettings,
+} from '@/config/previousQuizLibrary';
 
 export interface RolloutSwitch {
   docId: string;
@@ -193,5 +201,20 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
       'Each night at 2:30 AM, students who changed ClassLink classes move to their new class. On by default.',
     superAdminOnly: true,
     normalize: normalizeClassLinkSyncSettings,
+  },
+  {
+    docId: MINI_APP_SLIM_COPIES_SETTINGS_DOC,
+    feature: 'mini-app-slim-copies',
+    title: 'Smaller Mini App boards',
+    description:
+      'Boards link to library Mini Apps. Each app loads when its board opens.',
+    normalize: normalizeMiniAppSlimCopiesSettings,
+  },
+  {
+    docId: PREVIOUS_QUIZ_LIBRARY_SETTINGS_DOC,
+    title: 'Previous Quiz library',
+    description:
+      'Opens the earlier version of the Quiz library. Turn on only if the Quiz library stops working.',
+    normalize: normalizePreviousQuizLibrarySettings,
   },
 ];

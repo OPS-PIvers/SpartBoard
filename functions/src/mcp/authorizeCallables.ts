@@ -4,7 +4,7 @@ import '../functionsInit';
 import { resourceUrl, publicOrigin, redirectUriMatches } from './config';
 import { verifyClientId } from './tokens';
 import { isCimdClientId } from './cimd';
-import { checkEligibility } from './eligibility';
+import { checkEligibility, type IneligibleReason } from './eligibility';
 import { mintAuthCode } from './codes';
 import { grantRef } from './grants';
 import { assertViewAsAllowed } from '../viewAsGuard';
@@ -25,7 +25,7 @@ export type AuthorizeResponse =
       clientName: string;
       email: string;
       eligible: boolean;
-      reason: 'not-member' | 'feature-off' | null;
+      reason: IneligibleReason | null;
     }
   | { decision: 'approve' | 'deny'; redirectTo: string };
 

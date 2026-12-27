@@ -28,12 +28,12 @@ import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
 import { useRosters } from '@/hooks/useRosters';
 import { useRubrics } from '@/hooks/useRubrics';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import type {
   PlcLinkage,
   QuizBehaviorSettings,
   QuizData,
   VideoActivitySessionOptions,
-  VideoActivitySessionSettings,
 } from '@/types';
 import {
   AssignTargetingSection,
@@ -83,6 +83,7 @@ import {
 } from '@/components/classroomAddon/AddonShell';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 import { Checkbox } from '@/components/common/Checkbox';
+import { DEFAULT_VIDEO_PLAYER_SETTINGS } from '@/components/widgets/VideoActivityWidget/defaultPlayerSettings';
 
 interface DeepLinkingSettings {
   deep_link_return_url?: string;
@@ -114,12 +115,6 @@ type ContentKind = 'quiz' | 'va';
 
 const NO_CODE_MESSAGE =
   'No launch code found. Add SpartBoard from inside a Schoology course.';
-
-const VA_SESSION_SETTINGS: VideoActivitySessionSettings = {
-  autoPlay: false,
-  requireCorrectAnswer: true,
-  allowSkipping: false,
-};
 
 function isFramed(): boolean {
   if (typeof window === 'undefined') return false;
@@ -159,6 +154,20 @@ function postDeepLinkResponse(returnUrl: string, jwt: string): void {
   form.submit();
 }
 
+interface CreatedQuizRun {
+  kind: 'quiz';
+  quizCode: string;
+  maxPoints: number;
+  dueAt: number | null;
+}
+
+interface CreatedVideoRun {
+  kind: 'va';
+  sessionId: string;
+  maxPoints: number;
+  dueAt: number | null;
+}
+
 const LtiDeepLinkFlow: React.FC = () => {
   const code =
     typeof window === 'undefined'
@@ -175,6 +184,9 @@ const LtiDeepLinkFlow: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(
     code ? null : NO_CODE_MESSAGE
   );
+  const { autoTranslateTargetedLocales } = useAssignAutoTranslate(
+    () => undefined
+  );
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [kind, setKind] = useState<ContentKind>('quiz');
@@ -184,23 +196,9 @@ const LtiDeepLinkFlow: React.FC = () => {
   const vaSelectId = useId();
   const teacherNameId = useId();
   const ranRef = useRef(false);
-  const createdRef = useRef<
-    Map<
-      string,
-      | {
-          kind: 'quiz';
-          quizCode: string;
-          maxPoints: number;
-          dueAt: number | null;
-        }
-      | {
-          kind: 'va';
-          sessionId: string;
-          maxPoints: number;
-          dueAt: number | null;
-        }
-    >
-  >(new Map());
+  const createdRef = useRef<Map<string, CreatedQuizRun | CreatedVideoRun>>(
+    new Map()
+  );
 
   const { user, signInWithGoogle, googleAccessToken } = useAuth();
   const lastVaRules = useLastVideoAssignSettings(user?.uid, true);
@@ -328,7 +326,7 @@ const LtiDeepLinkFlow: React.FC = () => {
       : videoRulesPrefill(
           getVideoActivityBehavior(selectedActivity),
           lastVaRules.lastUsed,
-          VA_SESSION_SETTINGS
+          DEFAULT_VIDEO_PLAYER_SETTINGS
         )
     : null;
 
@@ -432,19 +430,7 @@ const LtiDeepLinkFlow: React.FC = () => {
 
   const signAndReturn = useCallback(
     async (
-      created:
-        | {
-            kind: 'quiz';
-            quizCode: string;
-            maxPoints: number;
-            dueAt: number | null;
-          }
-        | {
-            kind: 'va';
-            sessionId: string;
-            maxPoints: number;
-            dueAt: number | null;
-          },
+      created: CreatedQuizRun | CreatedVideoRun,
       title: string,
       returnUrl: string
     ): Promise<void> => {
@@ -521,6 +507,7 @@ const LtiDeepLinkFlow: React.FC = () => {
             setAssignmentTargetSkippedCount,
             attachSyncLinkage,
             loadSyncedTranslations,
+            autoTranslateTargetedLocales,
           },
           notify: (message) => notices.push(message),
           logScope: 'LtiDeepLinkFlow',
@@ -557,6 +544,7 @@ const LtiDeepLinkFlow: React.FC = () => {
       plcLibrary,
       attachSyncLinkage,
       loadSyncedTranslations,
+      autoTranslateTargetedLocales,
     ]
   );
 
@@ -600,7 +588,8 @@ const LtiDeepLinkFlow: React.FC = () => {
           },
           {
             className: 'Schoology',
-            sessionSettings: fromRules?.sessionSettings ?? VA_SESSION_SETTINGS,
+            sessionSettings:
+              fromRules?.sessionSettings ?? DEFAULT_VIDEO_PLAYER_SETTINGS,
             sessionOptions,
             ...(effectiveTeacherName
               ? { teacherName: effectiveTeacherName }
@@ -798,7 +787,7 @@ const LtiDeepLinkFlow: React.FC = () => {
             <button
               type="button"
               onClick={continueTopLevel}
-              className="mt-3 block text-xs text-slate-400 underline transition-colors hover:text-slate-600"
+              className="mt-3 block text-xs text-slate-500 underline transition-colors hover:text-slate-600"
             >
               Trouble signing in? Continue in the full tab instead.
             </button>

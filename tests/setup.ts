@@ -1,25 +1,8 @@
-import '@testing-library/jest-dom/vitest';
 import { beforeEach, vi } from 'vitest';
 import '@/i18n';
-import { mockPointerEvent, mockCanvasGetContext } from './testHelpers/mocks';
 
 vi.stubEnv('VITE_FIREBASE_API_KEY', '');
 
-window.PointerEvent = mockPointerEvent();
-
-Element.prototype.setPointerCapture = vi.fn();
-Element.prototype.releasePointerCapture = vi.fn();
-Element.prototype.hasPointerCapture = vi.fn();
-
-global.ResizeObserver = class ResizeObserver {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
-};
-
-delete (window as { matchMedia?: unknown }).matchMedia;
-
-HTMLCanvasElement.prototype.getContext = mockCanvasGetContext();
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showAlert: vi.fn().mockResolvedValue(undefined),

@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 288 entries.
+Status: accepted. 287 entries.
 
 ## `tests/DashboardContext_duplicateDashboard.test.tsx`
 
@@ -290,10 +290,6 @@ Status: accepted. 288 entries.
 - **sub-share-strokes-per-page**: Nothing the sub draws is persisted anywhere, so a single slot would drop their work the moment they flipped a page and came back to it.
 - **sub-share-drawing-ownership**: The sub is a different signed-in user: their strokes would otherwise land in their own account, outlive the share and survive Reset.
 
-## `tests/components/widgets/GuidedLearningEditor.escape.portal.test.tsx`
-
-- **portal-escape-propagation**: Reproduces the real DraggableWindow nesting: the editor renders inside the widget settings panel, whose wrapper has an onKeyDown that closes the panel on Escape. createPortal preserves React-tree bubbling, so without e.stopPropagation() in the popover handler the Escape reaches this ancestor and closes the whole panel along with the popover.
-
 ## `tests/components/widgets/GuidedLearningManager.moveToFolder.test.tsx`
 
 - **gl-folder-id-prefix**: Regression test: the row kebab's "Move to folder" picker hands the folder picker an unprefixed set id, so routing it through the drop handler (which requires a "personal:" prefix) silently dropped every move.
@@ -544,7 +540,7 @@ Status: accepted. 288 entries.
 ## `tests/hooks/useRosters.test.ts`
 
 - **roster-cache-rollback-clobber**: A later save writes the whole file from the cache. Rolling back to the pre-call cache would drop g2 here — the clobber this path exists to stop.
-- **roster-cache-no-driveid-blanking**: addRoster and updateRoster both cache real students without a driveFileId when Drive is unavailable. Treating that as "empty" would blank the roster out.
+- **roster-cache-no-driveid-blanking**: updateRoster caches real students without a driveFileId when Drive is unavailable. Treating that as "empty" would blank the roster out.
 - **roster-pii-free-firestore**: The nightly ClassLink sync records what it added/removed in the roster's Drive file (names can't go on the PII-free Firestore doc). A teacher edit must carry that block through instead of silently erasing it.
 
 ## `tests/hooks/useScreenRecord.test.ts`

@@ -15,7 +15,10 @@ initializeApp(
 );
 const db = getFirestore();
 for (const id of ids) {
-  const snap = await db.doc('global_permissions/' + id).get();
+  const path = id.startsWith('widget:')
+    ? 'feature_permissions/' + id.slice('widget:'.length)
+    : 'global_permissions/' + id;
+  const snap = await db.doc(path).get();
   if (!snap.exists) {
     console.log(`${id}: NO DOC`);
     continue;

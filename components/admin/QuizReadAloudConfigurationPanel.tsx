@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -225,10 +226,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
       </div>
 
       {!seeded ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton layout="dialog" label="Loading…" />
       ) : (
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">

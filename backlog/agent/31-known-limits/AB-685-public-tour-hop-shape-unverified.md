@@ -1,0 +1,1 @@
+- **AB-685 Public tour hop shape unverified** The public tour rate limit assumes Hosting sends `X-Forwarded-For` as `<visitor>, <Google egress>` on our site, which nobody has logged yet. A one-off header log on `/api/tour-steps` on spartboard-dev would confirm it; a wrong guess only falls back to one shared limit per edge.

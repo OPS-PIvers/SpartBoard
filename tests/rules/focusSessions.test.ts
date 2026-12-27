@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -18,8 +15,8 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-focus-sessions-rules-test';
 const TEACHER_UID = 'teacher-uid';
 const CO_TEACHER_UID = 'co-teacher-uid';
 const OTHER_TEACHER_UID = 'other-teacher-uid';
@@ -32,10 +29,6 @@ const SUPER_EMAIL = 'boss@school.edu';
 const SESSION = 'focus_sessions/s1';
 const STUDENT = `${SESSION}/students/${STUDENT_UID}`;
 const SETTINGS = 'admin_settings/focus_sessions';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -120,16 +113,7 @@ const seed = async (extra: Record<string, unknown> = {}) =>
   });
 
 beforeAll(async () => {
-  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
-  const [hostPart, portPart] = emulatorHost ? emulatorHost.split(':') : [];
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: hostPart || '127.0.0.1',
-      port: portPart ? Number(portPart) : 8080,
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -198,20 +182,6 @@ describe('focus_sessions reads', () => {
     }
   });
 
-  it('lets a stamped sub read until the stamp runs out', async () => {
-    await seed({
-      subMonitorUids: [SUB_UID],
-      subMonitorUntil: Date.now() + 60 * 60_000,
-    });
-    await assertSucceeds(getDoc(doc(asSub(), SESSION)));
-    await assertSucceeds(getDoc(doc(asSub(), STUDENT)));
-    await assertSucceeds(getDocs(collection(asSub(), `${SESSION}/students`)));
-
-    await seed({ subMonitorUids: [SUB_UID], subMonitorUntil: Date.now() - 1 });
-    await assertFails(getDoc(doc(asSub(), SESSION)));
-    await assertFails(getDoc(doc(asSub(), STUDENT)));
-  });
-
   describe('a stamp that names its share (AB-97)', () => {
     const SHARE = 'shared_collections/share-1';
     const stamped = () =>
@@ -260,25 +230,38 @@ describe('focus_sessions reads', () => {
       await assertFails(getDocs(collection(asSub(), `${SESSION}/students`)));
     });
 
-    it('treats a stamp with no share map as a legacy stamp, whatever shares exist', async () => {
+    it('denies the sub once the stamp runs out, even while the share is live', async () => {
+      await seed({
+        subMonitorUids: [SUB_UID],
+        subMonitorUntil: Date.now() - 1,
+        subMonitorShares: { [SUB_UID]: 'share-1' },
+      });
+      await putShare();
+      await assertFails(getDoc(doc(asSub(), SESSION)));
+      await assertFails(getDoc(doc(asSub(), STUDENT)));
+    });
+
+    it('denies an old stamp with no share map, even while a share names the sub (AB-296)', async () => {
       await seed({
         subMonitorUids: [SUB_UID],
         subMonitorUntil: Date.now() + 60 * 60_000,
       });
-      await putShare({ expiresAt: Date.now() - 1, subEmails: [] });
-      await assertSucceeds(getDoc(doc(asSub(), SESSION)));
-      await assertSucceeds(getDoc(doc(asSub(), STUDENT)));
+      await putShare();
+      await assertFails(getDoc(doc(asSub(), SESSION)));
+      await assertFails(getDoc(doc(asSub(), STUDENT)));
+      await assertFails(getDocs(collection(asSub(), `${SESSION}/students`)));
     });
 
-    it('treats a map that names a share only for another uid as a legacy stamp', async () => {
+    it('denies an old-stamped sub with no map entry while another sub has one (AB-296)', async () => {
       await seed({
-        subMonitorUids: [SUB_UID],
+        subMonitorUids: [SUB_UID, 'other-sub-uid'],
         subMonitorUntil: Date.now() + 60 * 60_000,
         subMonitorShares: { 'other-sub-uid': 'share-1' },
       });
-      await putShare({ expiresAt: Date.now() - 1, subEmails: [] });
-      await assertSucceeds(getDoc(doc(asSub(), SESSION)));
-      await assertSucceeds(getDoc(doc(asSub(), STUDENT)));
+      await putShare({ subEmails: ['sub@school.edu', 'other@school.edu'] });
+      await assertFails(getDoc(doc(asSub(), SESSION)));
+      await assertFails(getDoc(doc(asSub(), STUDENT)));
+      await assertFails(getDocs(collection(asSub(), `${SESSION}/students`)));
     });
 
     it('lets the sub back in once the share is renewed', async () => {

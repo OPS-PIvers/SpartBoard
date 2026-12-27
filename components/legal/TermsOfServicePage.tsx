@@ -119,5 +119,3 @@ export const TermsOfServicePage: React.FC = () => (
     </LegalP>
   </LegalPageLayout>
 );
-
-export default TermsOfServicePage;

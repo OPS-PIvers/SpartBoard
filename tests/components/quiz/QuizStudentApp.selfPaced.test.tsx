@@ -693,8 +693,7 @@ describe('QuizStudentApp — one-list Ordering', () => {
     orderingItems: ['First', 'Second', 'Third'],
   };
 
-  it('shows one list with no word bank and submits the order shown', async () => {
-    const user = userEvent.setup();
+  const openList = async () => {
     hookState.session = {
       ...buildSession({
         publicQuestions: [ordering, QUESTIONS[1]],
@@ -702,51 +701,77 @@ describe('QuizStudentApp — one-list Ordering', () => {
       }),
       orderingList: true,
     };
-
     render(<QuizStudentApp />);
     expect(await screen.findByText(/Put these in order/i)).toBeInTheDocument();
-    expect(screen.queryByText('Word Bank')).not.toBeInTheDocument();
-    const shown = screen
-      .getAllByRole('listitem')
-      .map((li) =>
-        ['First', 'Second', 'Third'].find((w) => li.textContent?.includes(w))
-      );
+    return () =>
+      screen
+        .getAllByRole('listitem')
+        .map((li) =>
+          ['First', 'Second', 'Third'].find((w) => li.textContent?.includes(w))
+        )
+        .join('|');
+  };
 
+  it('leaves an untouched list unanswered, on screen and after Next', async () => {
+    const user = userEvent.setup();
+    await openList();
+    expect(screen.queryByText('Word Bank')).not.toBeInTheDocument();
+    await act(() => new Promise((r) => setTimeout(r, 900)));
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
+    expect(mockSubmitAnswer).not.toHaveBeenCalled();
+  });
+
+  it('answers with the order shown once the student keeps it', async () => {
+    const user = userEvent.setup();
+    const shown = await openList();
+    const start = shown();
+    const keep = () => screen.getByRole('button', { name: 'Keep this order' });
+    expect(keep()).toHaveAttribute('aria-pressed', 'false');
+    expect(keep()).toHaveClass('border-slate-300', 'bg-white');
+    await user.click(keep());
+    expect(keep()).toHaveAttribute('aria-pressed', 'true');
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(mockSubmitAnswer).toHaveBeenLastCalledWith(
       'qo',
-      shown.join('|'),
+      start,
       undefined,
       undefined
     );
   });
 
-  it('autosaves the shown order of an untouched list as a draft', async () => {
-    hookState.session = {
-      ...buildSession({
-        publicQuestions: [ordering, QUESTIONS[1]],
-        totalQuestions: 2,
-      }),
-      orderingList: true,
-    };
+  it('drops the kept state once an item is moved', async () => {
+    const user = userEvent.setup();
+    await openList();
+    await user.click(screen.getByRole('button', { name: 'Keep this order' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Move position 1 down' })
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Keep this order' })
+    ).toBeNull();
+  });
 
-    render(<QuizStudentApp />);
-    expect(await screen.findByText(/Put these in order/i)).toBeInTheDocument();
-    const shown = screen
-      .getAllByRole('listitem')
-      .map((li) =>
-        ['First', 'Second', 'Third'].find((w) => li.textContent?.includes(w))
-      );
-
+  it('saves and submits the order shown once an item was moved', async () => {
+    const user = userEvent.setup();
+    const shown = await openList();
+    await user.click(
+      screen.getByRole('button', { name: 'Move position 2 up' })
+    );
+    const moved = shown();
     await waitFor(
       () =>
-        expect(mockSubmitAnswer).toHaveBeenCalledWith(
-          'qo',
-          shown.join('|'),
-          undefined,
-          { isDraft: true }
-        ),
+        expect(mockSubmitAnswer).toHaveBeenCalledWith('qo', moved, undefined, {
+          isDraft: true,
+        }),
       { timeout: 3000 }
+    );
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    expect(mockSubmitAnswer).toHaveBeenLastCalledWith(
+      'qo',
+      moved,
+      undefined,
+      undefined
     );
   });
 
@@ -1000,6 +1025,40 @@ describe('QuizStudentApp — current-answer ref + submit gating', () => {
     } finally {
       Reflect.deleteProperty(document, 'visibilityState');
     }
+  });
+
+  it('never saves a choice the student changed back before leaving with the back arrow', async () => {
+    const user = userEvent.setup();
+    hookState.session = buildSession({
+      publicQuestions: [
+        QUESTIONS[0],
+        { ...QUESTIONS[0], id: 'q1b', text: 'Now what is 1 + 3?' },
+      ],
+      totalQuestions: 2,
+    });
+    hookState.myResponse = buildResponse({
+      answers: ['q1', 'q1b'].map((questionId) => ({
+        questionId,
+        answer: '4',
+        answeredAt: Date.now(),
+        status: 'draft' as const,
+      })),
+    });
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    expect(await screen.findByText(/Now what is 1 \+ 3/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '5' }));
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(
+      screen.getByRole('button', { name: /Previous question/i })
+    );
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+
+    expect(
+      mockSubmitAnswer.mock.calls.filter(([, answer]) => answer === '5')
+    ).toEqual([]);
   });
 
   it('skips an unanswered question on NEXT without saving anything', async () => {
@@ -1271,9 +1330,16 @@ describe('QuizStudentApp — review before submit', () => {
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
   });
 
-  it('starts a new attempt at question 1', async () => {
+  it('puts the question type beside Mark for review on phones', async () => {
+    hookState.session = { ...buildSession(), reviewStep: true };
     render(<QuizStudentApp />);
-    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    const mark = await screen.findByRole('button', {
+      name: /Mark for review/i,
+    });
+    const [inHeader, besideMark] = screen.getAllByText('Multiple Choice');
+    expect(inHeader.parentElement).toHaveClass('max-sm:hidden');
+    expect(besideMark.parentElement).toHaveClass('sm:hidden');
+    expect(besideMark.parentElement?.parentElement).toContainElement(mark);
   });
 
   it('opens the review screen on the last answer and submits only from it', async () => {
@@ -1470,17 +1536,6 @@ describe('QuizStudentApp — review before submit', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Marked for review/i })
-    ).not.toBeInTheDocument();
-  });
-
-  it('ignores the stamp on a teacher-paced session', () => {
-    hookState.session = {
-      ...buildSession({ sessionMode: 'teacher' }),
-      reviewStep: true,
-    };
-    render(<QuizStudentApp />);
-    expect(
-      screen.queryByRole('button', { name: /Mark for review/i })
     ).not.toBeInTheDocument();
   });
 });

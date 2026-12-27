@@ -154,7 +154,11 @@ describe('DeepLinkShareImporter: folder link', () => {
       )
     );
     expect(readFolderLink).toHaveBeenCalledWith('folder-abc');
-    expect(importSharedQuiz).toHaveBeenCalledWith('s1', expect.anything());
+    expect(importSharedQuiz).toHaveBeenCalledWith(
+      's1',
+      expect.anything(),
+      expect.any(Map)
+    );
   });
 
   it('imports mini apps through the mini app import and names the skipped ones', async () => {

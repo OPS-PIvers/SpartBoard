@@ -173,7 +173,7 @@ describe('transcribeVideoWithGemini gemini-functions access level', () => {
       })
     ).rejects.toMatchObject({
       code: 'permission-denied',
-      message: 'Gemini functions are currently restricted to administrators.',
+      message: 'Only administrators can use AI.',
     });
     expect(runTransaction).not.toHaveBeenCalled();
     expect(generateAi).not.toHaveBeenCalled();

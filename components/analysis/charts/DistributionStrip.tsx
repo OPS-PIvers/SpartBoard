@@ -16,11 +16,11 @@ const x = (v: number) =>
 
 export const DistributionStrip: React.FC<{
   rows: DistributionStripRow[];
-  wrapMark?: (node: React.ReactElement) => React.ReactNode;
-  empty?: string;
-}> = ({ rows, wrapMark, empty = 'No scored work yet.' }) => {
+}> = ({ rows }) => {
   if (rows.length === 0) {
-    return <div className="text-xs text-slate-500">{empty}</div>;
+    return (
+      <div className="text-xs text-slate-500">{'No scored work yet.'}</div>
+    );
   }
   return (
     <div className="flex flex-col gap-2">
@@ -55,7 +55,7 @@ export const DistributionStrip: React.FC<{
                   opacity={0.45}
                 />
               ))}
-              {dot && (wrapMark ? wrapMark(dot) : dot)}
+              {dot}
             </svg>
             <span className="text-right font-bold text-slate-800">
               {r.text}

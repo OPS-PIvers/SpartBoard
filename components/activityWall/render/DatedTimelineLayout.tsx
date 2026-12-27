@@ -892,5 +892,3 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
     </div>
   );
 };
-
-export default DatedTimelineLayout;

@@ -1,1 +1,0 @@
-export { WritingWidget } from './Widget';

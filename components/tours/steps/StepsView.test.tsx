@@ -115,16 +115,6 @@ describe('StepsView article', () => {
     expect(screen.getByText("The picture couldn't load")).toBeTruthy();
   });
 
-  it('draws picture markup over the picture when a host supplies it', () => {
-    render(
-      view({
-        steps: [step(1)],
-        renderMarkup: (s) => <span data-testid="markup">{s.id}</span>,
-      })
-    );
-    expect(screen.getByTestId('markup').textContent).toBe('s1');
-  });
-
   it('shows a loading state, then an empty one', () => {
     const { rerender } = render(view({ steps: [], loading: true }));
     expect(screen.getByRole('status', { name: 'Loading steps' })).toBeTruthy();

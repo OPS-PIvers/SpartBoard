@@ -7,12 +7,14 @@ import {
   getDocs,
   onSnapshot,
   runTransaction,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { acceptFibAnswer } from '@/hooks/quizAcceptFibAnswer';
 import {
   applySectionCounts,
+  sessionNeedsCounts,
   saveCountedChoices,
 } from '@/hooks/quizCountedChoicesWrite';
 import {
@@ -24,6 +26,7 @@ import type { QuizData, QuizResponse, WrittenAnswerGrade } from '@/types';
 
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 vi.mock('firebase/firestore', () => ({
+  FieldValue: class {},
   arrayUnion: vi.fn((...v: unknown[]) => ({ __arrayUnion: v })),
   collection: vi.fn(),
   deleteField: vi.fn(() => DELETE_FIELD_SENTINEL),
@@ -62,6 +65,8 @@ vi.mock('@/hooks/useSyncedQuizGroups', () => ({
   SyncedQuizVersionConflictError: class extends Error {},
 }));
 
+const rescoreQuizAttempts = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/rescoreQuizAttempts', () => ({ rescoreQuizAttempts }));
 vi.mock('@/config/firebase', () => ({
   db: {},
   auth: { currentUser: null },
@@ -132,6 +137,7 @@ const writes: {
   kind: 'update' | 'set' | 'delete';
   ref: string;
   data?: unknown;
+  options?: unknown;
 }[] = [];
 
 const writer = () => ({
@@ -141,7 +147,8 @@ const writer = () => ({
       ref,
       data: args.length === 1 ? args[0] : args,
     }),
-  set: (ref: string, data: unknown) => writes.push({ kind: 'set', ref, data }),
+  set: (ref: string, data: unknown, options?: unknown) =>
+    writes.push({ kind: 'set', ref, data, options }),
   delete: (ref: string) => writes.push({ kind: 'delete', ref }),
 });
 
@@ -223,6 +230,12 @@ describe('quizGradeDoc', () => {
       attempt: 2,
       updatedAt: 9,
     });
+  });
+
+  it('stamps the doc no earlier than the submission it grades', () => {
+    const late = completed({ submittedAt: 50 }) as QuizResponse;
+    expect(quizGradeDoc(late, graded, 'score-only', 9).updatedAt).toBe(50);
+    expect(quizGradeDoc(late, graded, 'score-only', 90).updatedAt).toBe(90);
   });
 
   it('follows a per-student override', () => {
@@ -343,7 +356,7 @@ describe('useQuizAssignments writes the grade doc beside the response', () => {
     });
   });
 
-  it('hiding a student clears the published fields of their grade doc', async () => {
+  it('hiding a student clears the published fields and keeps the grade stamp', async () => {
     docs[`${RESPONSES}/k1`] = completed({ score: 50 });
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {
@@ -352,7 +365,6 @@ describe('useQuizAssignments writes the grade doc beside the response', () => {
     expect(last('set', `${GRADES}/k1`)).toEqual({
       isCorrect: DELETE_FIELD_SENTINEL,
       grading: DELETE_FIELD_SENTINEL,
-      updatedAt: expect.any(Number),
     });
   });
 });
@@ -379,6 +391,23 @@ describe('rescoring writers write the grade doc beside the response', () => {
     };
   });
 
+  it('asks the server to rescore earlier attempts after accepting', async () => {
+    const accept = () =>
+      acceptFibAnswer({
+        sessionId: ASSIGNMENT_ID,
+        questionId: 'q1',
+        answer: 'a',
+        quiz: quizData,
+      });
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 0 });
+    await expect(accept()).resolves.toBe(true);
+    expect(rescoreQuizAttempts).toHaveBeenCalledWith(ASSIGNMENT_ID, 'q1');
+    rescoreQuizAttempts.mockResolvedValueOnce({ failures: 1 });
+    await expect(accept()).resolves.toBe(false);
+    rescoreQuizAttempts.mockRejectedValueOnce(new Error('offline'));
+    await expect(accept()).resolves.toBe(false);
+  });
+
   it('accepting a fill-in answer rescores both docs', async () => {
     docs[`${RESPONSES}/k1`] = completed({ score: 0 });
     await acceptFibAnswer({
@@ -396,6 +425,41 @@ describe('rescoring writers write the grade doc beside the response', () => {
     });
   });
 
+  it('accepting a fill-in answer scores a response a new scan cleared', async () => {
+    docs[`${RESPONSES}/k1`] = completed({
+      score: null,
+      scoreClearedBy: 'newScan',
+    });
+    await acceptFibAnswer({
+      sessionId: ASSIGNMENT_ID,
+      questionId: 'q1',
+      answer: 'a',
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(response).toMatchObject({
+      score: expect.any(Number),
+      scoreClearedBy: null,
+    });
+    expect(response?.answers).toContainEqual(
+      expect.objectContaining({ questionId: 'q0', isCorrect: true })
+    );
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: response?.score,
+    });
+  });
+
+  it('accepting a fill-in answer leaves an unmarked pending score alone', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: null });
+    await acceptFibAnswer({
+      sessionId: ASSIGNMENT_ID,
+      questionId: 'q1',
+      answer: 'a',
+      quiz: quizData,
+    });
+    expect(last('update', `${RESPONSES}/k1`)).toBeUndefined();
+  });
+
   it('a section count change rescores both docs', async () => {
     docs[`${RESPONSES}/k1`] = completed({ score: 0 });
     docs[SESSION] = {
@@ -404,7 +468,7 @@ describe('rescoring writers write the grade doc beside the response', () => {
     };
     await applySectionCounts({
       sessionId: ASSIGNMENT_ID,
-      changes: new Map([['sec', 1]]),
+      changes: new Map([['sec', { chooseCount: 1 }]]),
       quiz: quizData,
     });
     const response = last('update', `${RESPONSES}/k1`);
@@ -413,6 +477,103 @@ describe('rescoring writers write the grade doc beside the response', () => {
       score: response?.score,
       attempt: 2,
     });
+  });
+
+  it('a new count reaches earlier work together with its parts', async () => {
+    docs[SESSION] = {
+      ...docs[SESSION],
+      sections: [
+        {
+          id: 'sec',
+          title: 'Part A',
+          chooseCount: 2,
+          questionIds: ['q0', 'q1', 'q2'],
+        },
+      ],
+    };
+    const changes = new Map([['sec', { chooseCount: 1 }]]);
+    const quiz = {
+      ...quizData,
+      questions: ['q0', 'q1', 'q2'].map((id) => ({
+        ...quizData.questions[0],
+        id,
+        ...(id === 'q2' ? {} : { partGroup: 'g' }),
+      })),
+    };
+    expect(await sessionNeedsCounts(ASSIGNMENT_ID, changes, quiz)).toBe(true);
+    await applySectionCounts({ sessionId: ASSIGNMENT_ID, changes, quiz });
+    expect(updateDoc).toHaveBeenCalledWith(SESSION, {
+      sections: [
+        expect.objectContaining({
+          chooseCount: 1,
+          partGroups: { q0: 'g', q1: 'g' },
+        }),
+      ],
+    });
+  });
+
+  it('marking a section not scored drops its points and verdicts', async () => {
+    docs[`${RESPONSES}/k1`] = completed({
+      score: 50,
+      answers: [
+        { questionId: 'q0', answer: 'a', answeredAt: 1, isCorrect: true },
+        { questionId: 'q1', answer: 'a', answeredAt: 2, isCorrect: false },
+      ],
+    });
+    docs[SESSION] = {
+      ...docs[SESSION],
+      sections: [{ id: 'sec', title: 'Part B', questionIds: ['q1'] }],
+    };
+    await applySectionCounts({
+      sessionId: ASSIGNMENT_ID,
+      changes: new Map([['sec', { notScored: true, awardPoints: 2 }]]),
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(response).toMatchObject({
+      score: 100,
+      scorePoints: { earned: 3, possible: 3, attempt: 2 },
+    });
+    expect(
+      (response?.answers as QuizResponse['answers']).map((a) => a.isCorrect)
+    ).toEqual([true, undefined]);
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: 100,
+      isCorrect: { q0: true },
+    });
+    expect(updateDoc).toHaveBeenCalledWith(SESSION, {
+      sections: [
+        {
+          id: 'sec',
+          title: 'Part B',
+          questionIds: ['q1'],
+          notScored: true,
+          awardPoints: 2,
+        },
+      ],
+    });
+  });
+
+  it('scoring a section again restores a published score that had none', async () => {
+    const sections = [
+      { id: 'sec', title: 'All', questionIds: ['q0', 'q1'], notScored: true },
+    ];
+    docs[`${RESPONSES}/k1`] = completed();
+    docs[SESSION] = { ...docs[SESSION], sections };
+    docs[`users/${TEACHER_UID}/quiz_assignments/${ASSIGNMENT_ID}`] = {
+      scoreVisibility: 'score-and-responses',
+    };
+    (updateDoc as Mock).mockImplementation((ref: string, data: object) => {
+      docs[ref] = { ...docs[ref], ...data };
+      return Promise.resolve();
+    });
+    await applySectionCounts({
+      sessionId: ASSIGNMENT_ID,
+      changes: new Map([['sec', { notScored: false, awardPoints: 0 }]]),
+      quiz: quizData,
+    });
+    expect(last('update', `${RESPONSES}/k1`)?.score).toBe(50);
+    expect(last('set', `${GRADES}/k1`)?.score).toBe(50);
   });
 
   it('saving counted choices rescores both docs and keeps verdicts off both when the response had none', async () => {
@@ -465,6 +626,64 @@ describe('writeQuizGrading', () => {
     });
   });
 
+  it('merges into a grade doc that belongs to this submission', async () => {
+    docs[`${GRADES}/k1`] = { score: 50, attempt: 2, updatedAt: Date.now() };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-and-responses',
+    });
+    const write = writes.find((w) => w.ref === `${GRADES}/k1`);
+    expect(write?.options).toEqual({ merge: true });
+  });
+
+  it('judges the grade doc against the response as it is now', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ completedAttempts: 3 });
+    docs[`${GRADES}/k1`] = { score: 90, attempt: 2, updatedAt: Date.now() };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-and-responses',
+    });
+    const write = writes.find((w) => w.ref === `${GRADES}/k1`);
+    expect(write?.options).toBeUndefined();
+    expect(write?.data).toEqual({
+      grading: { q1: grade },
+      attempt: 3,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('replaces a grade doc left from an earlier attempt', async () => {
+    docs[`${GRADES}/k1`] = {
+      score: 90,
+      isCorrect: { q0: true },
+      attempt: 1,
+      updatedAt: 5,
+    };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-and-responses',
+    });
+    const write = writes.find((w) => w.ref === `${GRADES}/k1`);
+    expect(write?.options).toBeUndefined();
+    expect(write?.data).toEqual({
+      grading: { q1: grade },
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+
   it('writes only the response while responses are not shown', async () => {
     await writeQuizGrading({
       sessionId: ASSIGNMENT_ID,
@@ -476,6 +695,44 @@ describe('writeQuizGrading', () => {
     });
     expect(writes).toHaveLength(1);
     expect((writes[0].data as unknown[])[1]).toBe(DELETE_FIELD_SENTINEL);
+  });
+
+  it('clears a grade left on the grade doc after responses stop being shown', async () => {
+    docs[`${GRADES}/k1`] = {
+      attempt: 2,
+      updatedAt: 10,
+      grading: { q1: grade, q0: grade },
+    };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade: null,
+      response: completed() as QuizResponse,
+      classVisibility: 'none',
+    });
+    expect(writes.map((w) => w.ref)).toEqual([
+      `${RESPONSES}/k1`,
+      `${GRADES}/k1`,
+    ]);
+    const [path, value] = writes[1].data as [{ segments: string[] }, unknown];
+    expect(path.segments).toEqual(['grading', 'q1']);
+    expect(value).toBe(DELETE_FIELD_SENTINEL);
+  });
+
+  it('fails a clear whose grade doc read fails and writes neither doc', async () => {
+    (getDoc as Mock).mockRejectedValueOnce(new Error('unavailable'));
+    await expect(
+      writeQuizGrading({
+        sessionId: ASSIGNMENT_ID,
+        responseKey: 'k1',
+        gradingKey: 'q1',
+        grade: null,
+        response: completed() as QuizResponse,
+        classVisibility: 'none',
+      })
+    ).rejects.toThrow('unavailable');
+    expect(writes).toHaveLength(0);
   });
 });
 

@@ -15,6 +15,7 @@ export interface BuildingHubViewProps {
   hero: React.ReactNode;
   heroLabel: string;
   heroIsCalendar?: boolean;
+  pinnedHero?: React.ReactNode;
   quickLinks: QuickLink[];
   latest: PlcUpdate[];
   myAcks: Record<string, number>;
@@ -33,6 +34,7 @@ export const BuildingHubView: React.FC<BuildingHubViewProps> = ({
   hero,
   heroLabel,
   heroIsCalendar = false,
+  pinnedHero,
   quickLinks,
   latest,
   myAcks,
@@ -44,7 +46,7 @@ export const BuildingHubView: React.FC<BuildingHubViewProps> = ({
   onAllResources,
 }) => {
   const on = (id: TeamCardId) => cards.includes(id);
-  const showHero = on('hero') && !!hero;
+  const showHero = on('hero') && !!(pinnedHero ?? hero);
   const showQuick = on('quickLinks') && (quickLinks.length > 0 || isLead);
   const showGoals = on('goals') && !!goals;
   const showLatest = on('latestUpdates');
@@ -56,11 +58,12 @@ export const BuildingHubView: React.FC<BuildingHubViewProps> = ({
 
   return (
     <div className={PAGE}>
-      {showHero && (
-        <Section first label={heroLabel}>
-          {hero}
-        </Section>
-      )}
+      {showHero &&
+        (pinnedHero ?? (
+          <Section first label={heroLabel}>
+            {hero}
+          </Section>
+        ))}
 
       {showQuick && (
         <Section first={!showHero} label="Quick links" className="py-4!">

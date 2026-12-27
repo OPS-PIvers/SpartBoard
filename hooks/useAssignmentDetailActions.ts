@@ -5,6 +5,7 @@ import {
   arrayUnion,
   deleteField,
   FieldPath,
+  getDoc,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { StudentOverride, StudentTargetRef } from '@/types';
@@ -25,6 +26,10 @@ import {
   buildMixedTargetsPayload,
   type MixedTargeting,
 } from '@/utils/assignTargets';
+import {
+  movedTimes,
+  type PeriodAccessWindowEdits,
+} from '@/utils/assignAvailability';
 import type {
   AssignmentKind,
   UnifiedAssignmentRow,
@@ -34,6 +39,7 @@ import {
   updateWritingSession,
   type UpdateWritingSessionInput,
 } from './useWritingAssignmentSessions';
+import { SESSIONS_COLLECTION_BY_KIND } from '@/hooks/useAssignmentRosterStatus';
 
 const ASSIGNMENT_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   quiz: 'quiz_assignments',
@@ -45,29 +51,20 @@ const ASSIGNMENT_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'activity-wall': 'activity_wall_assignments',
 };
 
-const SESSION_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
-  quiz: 'quiz_sessions',
-  'video-activity': 'video_activity_sessions',
-  'guided-learning': 'guided_learning_sessions',
-  'mini-app': 'mini_app_sessions',
-  flashcards: 'flashcard_sessions',
-  writing: 'writing_assignment_sessions',
-  'activity-wall': 'activity_wall_sessions',
-};
-
 export interface SaveAssignmentEditResult {
   skipped: { ref: StudentTargetRef; reason: SkipReason }[];
   skippedExclusions: { ref: StudentTargetRef; reason: SkipReason }[];
 }
 
 export interface UseAssignmentDetailActionsResult {
-  toTargetingValue: (row: UnifiedAssignmentRow) => AssignTargetingValue;
   saveEdit: (
     row: UnifiedAssignmentRow,
     userId: string,
     next: AssignTargetingValue,
     classContext?: ClassTargetingContext,
-    mixed?: MixedTargetingEdit
+    mixed?: MixedTargetingEdit,
+    rowEdits?: PeriodAccessWindowEdits,
+    classDues?: Record<string, number> | null
   ) => Promise<SaveAssignmentEditResult>;
   closeNow: (
     row: UnifiedAssignmentRow,
@@ -112,6 +109,30 @@ export function dueLockRowCaps(
   return Object.keys(caps).length > 0 ? caps : null;
 }
 
+function rowsToWrite(
+  caps: PeriodAccessWindowEdits | null,
+  edits: PeriodAccessWindowEdits | undefined
+): PeriodAccessWindowEdits | null {
+  const out: PeriodAccessWindowEdits = { ...caps };
+  for (const [key, edit] of Object.entries(edits ?? {}))
+    out[key] = { ...out[key], ...edit };
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function movedDues(
+  stored: unknown,
+  was: number | null | undefined,
+  next: number | null
+): Record<string, unknown> | null {
+  if (typeof stored !== 'object' || stored === null) return null;
+  const moved = Object.entries(
+    movedTimes(stored as Record<string, number>, was, next)
+  );
+  return moved.length > 0
+    ? Object.fromEntries(moved.map(([key, at]) => [key, at ?? deleteField()]))
+    : null;
+}
+
 export interface MixedTargetingEdit {
   previousClassIds: string[];
   current: MixedTargeting;
@@ -126,7 +147,9 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       userId: string,
       next: AssignTargetingValue,
       classContext?: ClassTargetingContext,
-      mixed?: MixedTargetingEdit
+      mixed?: MixedTargetingEdit,
+      rowEdits?: PeriodAccessWindowEdits,
+      classDues?: Record<string, number> | null
     ): Promise<SaveAssignmentEditResult> => {
       if (row.kind === 'activity-wall')
         throw new Error('Activity Walls change classes through Assign.');
@@ -152,7 +175,14 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
         targetStudents: previous.targetStudents,
         excludedTargets: previous.excludedStudents,
       });
-      const callCf = payloadRequiresCall(payload, hasExistingPointers);
+      const pointerWindow =
+        classDues === undefined
+          ? payload.window
+          : { ...payload.window, dueAt: null };
+      const callCf = payloadRequiresCall(
+        { ...payload, window: pointerWindow },
+        hasExistingPointers
+      );
 
       let skipped: SaveAssignmentEditResult['skipped'] = [];
       let skippedExclusions: SaveAssignmentEditResult['skipped'] = [];
@@ -171,7 +201,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
           ...(payload.studentTargetClassIds
             ? { studentTargetClassIds: payload.studentTargetClassIds }
             : {}),
-          window: payload.window,
+          window: pointerWindow,
         });
         skipped = result.skipped;
         skippedExclusions = result.skippedExclusions ?? [];
@@ -183,7 +213,10 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       const deTargeted = payload.remove.filter(
         (ref) => !unskippedKeys.has(studentTargetRefKey(ref))
       );
-      const rowCaps = dueLockRowCaps(row, payload.window);
+      const rowCaps = rowsToWrite(
+        dueLockRowCaps(row, payload.window),
+        rowEdits
+      );
 
       if (row.kind === 'writing') {
         const window: UpdateWritingSessionInput['window'] = {};
@@ -192,6 +225,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
         if ('closeAt' in payload.window)
           window.closeAt = effective.closeAt ?? null;
         if ('dueAt' in payload.window) window.dueAt = effective.dueAt ?? null;
+        if (classDues !== undefined) window.dueAtByClassId = classDues;
         const overrides: Record<string, StudentOverride | null> = {};
         for (const key of new Set([
           ...Object.keys(previous.overridesByKey),
@@ -226,7 +260,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       );
       const sessionRef = doc(
         db,
-        SESSION_COLLECTION_BY_KIND[row.kind],
+        SESSIONS_COLLECTION_BY_KIND[row.kind],
         row.sessionId
       );
 
@@ -270,6 +304,31 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
         assignmentPatch.periodAccess = rowCaps;
       }
 
+      if ('dueAt' in payload.window) {
+        const next = effective.dueAt ?? null;
+        const [session, assignment] = await Promise.all([
+          getDoc(sessionRef),
+          getDoc(assignmentRef),
+        ]);
+        const byClass = movedDues(
+          session.data()?.dueAtByClassId,
+          row.dueAt,
+          next
+        );
+        const byRoster = movedDues(
+          assignment.data()?.dueAtByRosterId,
+          row.dueAt,
+          next
+        );
+        if (byClass) sessionPatch.dueAtByClassId = byClass;
+        if (byRoster) assignmentPatch.dueAtByRosterId = byRoster;
+        if (row.kind === 'video-activity') {
+          const options = { dueAt: next, dueAtHasTime: next != null };
+          sessionPatch.sessionOptions = options;
+          assignmentPatch.sessionOptions = options;
+        }
+      }
+
       const batch = writeBatch(db);
       batch.set(assignmentRef, assignmentPatch, { merge: true });
       if (overrideFields.length > 0) {
@@ -308,10 +367,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
   );
 
   return {
-    toTargetingValue: assignmentRowToTargetingValue,
     saveEdit,
     closeNow,
   };
 }
-
-export { studentTargetRefKey };

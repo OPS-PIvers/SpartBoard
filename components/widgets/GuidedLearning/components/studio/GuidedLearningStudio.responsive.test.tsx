@@ -11,7 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuidedLearningSet, LibraryFolder } from '@/types';
 import { mockStageLayout } from '@/tests/utils/mockStageLayout';
 import { GuidedLearningStudio } from './GuidedLearningStudio';
-import { COMPACT_HEADER_QUERY, SMALL_SCREEN_QUERY } from './useMediaQuery';
+import {
+  COMPACT_HEADER_QUERY,
+  SMALL_SCREEN_QUERY,
+} from '@/hooks/useMediaQuery';
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -98,7 +101,6 @@ function renderStudio() {
       meta={null}
       onClose={vi.fn()}
       onSave={vi.fn().mockResolvedValue(undefined)}
-      onOpenClassic={vi.fn()}
       folders={FOLDERS}
       folderId={null}
       onFolderChange={vi.fn()}
@@ -132,9 +134,6 @@ describe('Studio header overflow', () => {
     expect(
       header().getByRole('button', { name: /Draft with AI/ })
     ).toBeInTheDocument();
-    expect(
-      header().getByRole('button', { name: 'Open classic editor' })
-    ).toBeInTheDocument();
     expect(header().getByText('Preview size')).not.toHaveClass('sr-only');
   });
 
@@ -152,9 +151,6 @@ describe('Studio header overflow', () => {
     expect(
       header().queryByRole('button', { name: /Draft with AI/ })
     ).toBeNull();
-    expect(
-      header().queryByRole('button', { name: 'Open classic editor' })
-    ).toBeNull();
     expect(header().getByText('Preview size')).toHaveClass('sr-only');
 
     fireEvent.click(moreButton() as HTMLElement);
@@ -163,12 +159,7 @@ describe('Studio header overflow', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((el) => el.textContent)
-    ).toEqual([
-      'Draft with AI',
-      'Not in a folder',
-      'Keyboard shortcuts (?)',
-      'Open classic editor',
-    ]);
+    ).toEqual(['Draft with AI', 'Not in a folder', 'Keyboard shortcuts (?)']);
   });
 
   it('opens the shortcut sheet from the menu by keyboard and returns focus to the trigger on Escape', async () => {
@@ -286,5 +277,26 @@ describe('Whole-canvas drop after touch gestures', () => {
         screen.getAllByRole('button', { name: /^Slide \d+, / })
       ).toHaveLength(3)
     );
+  });
+});
+
+describe('Pasting with the slide strip hidden', () => {
+  it('adds the pasted screenshot as a slide', async () => {
+    screenMatches([COMPACT_HEADER_QUERY, SMALL_SCREEN_QUERY]);
+    uploadImage.mockResolvedValue({
+      url: 'https://example.com/third.png',
+      storagePath: 's',
+    });
+    renderStudio();
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', {
+      value: { files: [new File(['x'], 'shot.png', { type: 'image/png' })] },
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: 'Show slides' }).dispatchEvent(paste);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(uploadImage).toHaveBeenCalled());
+    expect(paste.defaultPrevented).toBe(true);
   });
 });

@@ -1,8 +1,16 @@
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
-import { type FC, useCallback, useId, useMemo, useState } from 'react';
+import {
+  type FC,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Check, Mail, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { useDashboard } from '@/context/useDashboard';
@@ -24,6 +32,11 @@ import {
 } from '@/utils/bundleSubShareContent';
 import type { Collection, Dashboard, SharedCollection } from '@/types';
 import { copyText } from '@/utils/copyText';
+import {
+  getCalendarNames,
+  subscribeCalendarNames,
+} from '@/utils/calendarNames';
+import { GoogleCalendarService } from '@/utils/googleCalendarService';
 import {
   latestEnd,
   lastPickableDay,
@@ -95,6 +108,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     canAccessFeature,
     offlineGrantMissing,
     captureOfflineGrant,
+    ensureGoogleScope,
   } = useAuth();
   const adminBuildings = useAdminBuildings();
   const headingId = useId();
@@ -171,6 +185,33 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
         : existing?.calendarIds,
     [calendarSafeguards, calendarTicked, calendarIds, existing?.calendarIds]
   );
+
+  const calendarNames = useSyncExternalStore(
+    subscribeCalendarNames,
+    getCalendarNames
+  );
+  const unnamedCalendarIds = isOpen
+    ? calendarIds.filter((id) => !calendarNames[id]).join('\n')
+    : '';
+  useEffect(() => {
+    if (!unnamedCalendarIds) return;
+    let cancelled = false;
+    void (async () => {
+      const token = await ensureGoogleScope('calendar.readonly');
+      if (cancelled || !token) return;
+      const service = new GoogleCalendarService(token);
+      const now = new Date().toISOString();
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+      await Promise.allSettled(
+        unnamedCalendarIds
+          .split('\n')
+          .map((id) => service.getEvents(id, now, tomorrow))
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [unnamedCalendarIds, ensureGoogleScope]);
 
   const [buildingIdPick, setBuildingIdPick] = useState<string | null>(null);
   const buildingId =
@@ -523,9 +564,9 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           {target.kind !== 'board' && (
             <p className="text-sm text-slate-600">
               {t('shareWithSub.collectionSummary', {
-                boards: tree.boards.length,
-                sections: sectionCount,
-                defaultValue: '{{boards}} boards in {{sections}} groups.',
+                boards: t('counts.boards', { count: tree.boards.length }),
+                sections: t('counts.groups', { count: sectionCount }),
+                defaultValue: '{{boards}} in {{sections}}.',
               })}
             </p>
           )}
@@ -718,13 +759,17 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                     'Tick only calendars you chose. Event titles and times for 14 days go to the listed subs.',
                 })}
               </p>
-              {calendarIds.map((id) => (
+              {calendarIds.map((id, i) => (
                 <label
                   key={id}
                   className="flex items-center gap-2 text-xs text-slate-700"
                 >
                   <Checkbox
-                    anchor={tourAttr('sub-share.calendar')}
+                    anchor={tourFieldAttr(
+                      'sub-share.calendar',
+                      'sub-share-calendar',
+                      `row-${i + 1}`
+                    )}
                     checked={calendarTicked.includes(id)}
                     onChange={(checked) =>
                       setCalendarTicked((prev) =>
@@ -732,7 +777,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                       )
                     }
                   />
-                  {id}
+                  {calendarNames[id] ?? id}
                 </label>
               ))}
             </fieldset>
@@ -846,6 +891,15 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
             {emailError && (
               <p className="text-[10px] text-red-600">{emailError}</p>
             )}
+            {calendarSafeguards &&
+              (approvedCalendarIds?.length ?? 0) > 0 &&
+              selectedEmails.length === 0 && (
+                <p className="text-[10px] font-medium text-amber-700">
+                  {t('shareWithSub.addSubForCalendars', {
+                    defaultValue: 'Add a sub to share these calendars.',
+                  })}
+                </p>
+              )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

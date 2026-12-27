@@ -592,6 +592,8 @@ export function AssignedList<T extends AssignedListItem>({
         ) : active.length === 0 ? (
           <ScaledEmptyState
             icon={Inbox}
+            titleClassName="text-slate-700"
+            subtitleClassName="text-slate-500"
             title={emptyTitle}
             subtitle={emptySub}
           />

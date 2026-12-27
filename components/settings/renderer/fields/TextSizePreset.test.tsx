@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { FieldRenderer } from '../FieldRenderer';
 import type { TextSizePresetField } from '@/components/settings/schema/types';
 import { makeCtx, widget } from './testUtils';
@@ -11,7 +11,7 @@ const field: TextSizePresetField<string> = {
 };
 
 describe('TextSizePreset field', () => {
-  it('renders a radiogroup with the current preset selected', () => {
+  it('shows the current preset on the slider', () => {
     const ctx = makeCtx({ textSizePreset: 'large' });
     render(
       <FieldRenderer
@@ -21,9 +21,9 @@ describe('TextSizePreset field', () => {
         updateConfig={vi.fn()}
       />
     );
-    expect(screen.getByRole('radio', { name: /^Large$/i })).toHaveAttribute(
-      'aria-checked',
-      'true'
+    expect(screen.getByRole('slider')).toHaveAttribute(
+      'aria-valuetext',
+      'Large'
     );
   });
 
@@ -37,9 +37,9 @@ describe('TextSizePreset field', () => {
         updateConfig={vi.fn()}
       />
     );
-    expect(screen.getByRole('radio', { name: /^X-Large$/i })).toHaveAttribute(
-      'aria-checked',
-      'true'
+    expect(screen.getByRole('slider')).toHaveAttribute(
+      'aria-valuetext',
+      'X-Large'
     );
   });
 
@@ -63,9 +63,7 @@ describe('TextSizePreset field', () => {
         updateConfig={vi.fn()}
       />
     );
-    expect(
-      screen.getByRole('radio', { name: new RegExp(`^${label}$`, 'i') })
-    ).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', label);
   });
 
   it('prefers an explicit textSizePreset over a stale legacy scaleMultiplier', () => {
@@ -78,9 +76,9 @@ describe('TextSizePreset field', () => {
         updateConfig={vi.fn()}
       />
     );
-    expect(screen.getByRole('radio', { name: /^Small$/i })).toHaveAttribute(
-      'aria-checked',
-      'true'
+    expect(screen.getByRole('slider')).toHaveAttribute(
+      'aria-valuetext',
+      'Small'
     );
   });
 
@@ -95,7 +93,7 @@ describe('TextSizePreset field', () => {
         updateConfig={updateConfig}
       />
     );
-    screen.getByRole('radio', { name: /X-Large/i }).click();
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '3' } });
     expect(updateConfig).toHaveBeenCalledWith({ textSizePreset: 'x-large' });
   });
 
@@ -113,6 +111,6 @@ describe('TextSizePreset field', () => {
         updateConfig={vi.fn()}
       />
     );
-    expect(screen.getByRole('radio', { name: /Medium/i })).toBeDisabled();
+    expect(screen.getByRole('slider')).toBeDisabled();
   });
 });

@@ -1,16 +1,11 @@
 import React from 'react';
+import { LEGAL_NAV } from '@/components/legal/legalNav';
 
 interface LegalPageLayoutProps {
   title: string;
   lastUpdated: string;
   children: React.ReactNode;
 }
-
-const NAV = [
-  { href: '/privacy', label: 'Privacy' },
-  { href: '/terms', label: 'Terms' },
-  { href: '/support', label: 'Support' },
-];
 
 export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
   title,
@@ -27,7 +22,7 @@ export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
           </span>
         </a>
         <nav className="flex gap-5 text-sm">
-          {NAV.map((item) => (
+          {LEGAL_NAV.map((item) => (
             <a
               key={item.href}
               href={item.href}
@@ -50,7 +45,7 @@ export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
       <div className="mx-auto flex max-w-3xl flex-col gap-2 px-6 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <span>© {new Date().getFullYear()} Orono Public Schools</span>
         <nav className="flex gap-5">
-          {NAV.map((item) => (
+          {LEGAL_NAV.map((item) => (
             <a
               key={item.href}
               href={item.href}

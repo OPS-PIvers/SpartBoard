@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { drawServedQuestionIds, isValidDraw } from '@/utils/questionBanks';
-import { planBalancedDeal } from '@/utils/quizBalancedDeal';
 import * as server from '@/functions/src/quizBankDraw';
 import type { QuizSessionBankSlot } from '@/types';
 
@@ -52,27 +51,6 @@ describe('bank draw parity (client vs drawQuizBankQuestionsV1)', () => {
       expect(server.isValidDraw(PUBLIC, SLOTS, l)).toBe(
         isValidDraw(PUBLIC, SLOTS, l)
       );
-    }
-  });
-
-  it('deals balanced slots the same way', () => {
-    const fixedRand = () => 0;
-    for (const dealt of [0, 1, 2, 5]) {
-      const counts = new Map([['b', dealt]]);
-      const response = { dealtQuestionIds: ['b2'] };
-      const client = planBalancedDeal(PUBLIC, SLOTS, response, counts);
-      const srv = server.planBalancedDeal(
-        PUBLIC,
-        SLOTS,
-        response,
-        counts,
-        fixedRand
-      );
-      expect(srv?.counters).toEqual(client?.counters);
-      expect(srv?.history).toEqual(client?.history);
-      const balancedIds = (ids: string[] | undefined) =>
-        (ids ?? []).filter((id) => id.startsWith('b'));
-      expect(balancedIds(srv?.ids)).toEqual(balancedIds(client?.ids));
     }
   });
 });

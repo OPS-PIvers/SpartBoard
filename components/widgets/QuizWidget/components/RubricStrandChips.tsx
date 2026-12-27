@@ -152,5 +152,3 @@ export const RubricStrandPills: React.FC<PillsProps> = ({
     </span>
   );
 };
-
-export default RubricStrandChips;

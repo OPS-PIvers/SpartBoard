@@ -206,15 +206,6 @@ describe('TextWidget', () => {
     expect(overlay).toHaveStyle({ backgroundColor: '#fef9c3' });
   });
 
-  it('applies font size', () => {
-    const { container } = render(<TextWidget widget={mockWidget} />);
-    const contentDiv = container.querySelector(
-      'div[contentEditable="true"]'
-    ) as HTMLElement;
-    const styleAttr = contentDiv.getAttribute('style') ?? '';
-    expect(styleAttr).toContain('line-height: 1.5');
-  });
-
   it('applies centered vertical alignment to the editor layout', () => {
     const centeredWidget: WidgetData = {
       ...mockWidget,

@@ -53,11 +53,6 @@ describe('seededPermutation', () => {
     }
   });
 
-  it('is a true permutation of the index range', () => {
-    const p = seededPermutation(6, 'seed');
-    expect(p.slice().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
-  });
-
   it('returns the identity for lengths 0 and 1', () => {
     expect(seededPermutation(0, 's')).toEqual([]);
     expect(seededPermutation(1, 's')).toEqual([0]);

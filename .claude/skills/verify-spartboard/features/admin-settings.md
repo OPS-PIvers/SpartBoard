@@ -28,5 +28,5 @@ Preconditions:
 
 - Isolated mode has no Firestore, so every list renders from defaults and nothing you save persists. Prove the UI here; prove a saved setting on Real on dev, and never change a setting on dev you did not create without asking.
 - Agents never flip a feature to Public on prod; on dev, set it back after the run.
-- An Admin Settings tab that owns its own scroll must keep bottom padding (see the scroll-panel rule in `CLAUDE.md`); scroll to the end and screenshot when a change touches a tab's layout.
+- An Admin Settings tab that owns its own scroll must keep bottom padding (see the scroll-panel rule in `components/CLAUDE.md`); scroll to the end and screenshot when a change touches a tab's layout.
 - Not yet proven end to end; `admin-open` and the tab names were confirmed live on 2026-10-12.

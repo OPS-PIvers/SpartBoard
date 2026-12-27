@@ -21,16 +21,7 @@ export const noteBody = (doc: Y.Doc): Y.Text => doc.getText(BODY_KEY);
 export const noteActionItems = (doc: Y.Doc): Y.Array<Y.Map<unknown>> =>
   doc.getArray<Y.Map<unknown>>(ACTION_ITEMS_KEY);
 
-export function isNoteDocEmpty(doc: Y.Doc): boolean {
-  return (
-    noteTitle(doc).length === 0 &&
-    noteBody(doc).length === 0 &&
-    noteActionItems(doc).length === 0
-  );
-}
-
 const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff;
-const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff;
 
 export function applyTextEdit(text: Y.Text, next: string): void {
   const current = text.toJSON();
@@ -51,8 +42,8 @@ export function applyTextEdit(text: Y.Text, next: string): void {
   ) {
     suffix += 1;
   }
-  if (suffix > 0 && suffix < maxSuffix) {
-    if (isHighSurrogate(next.charCodeAt(next.length - suffix))) suffix -= 1;
+  if (suffix > 0 && isLowSurrogate(next.charCodeAt(next.length - suffix))) {
+    suffix -= 1;
   }
 
   const removed = current.length - prefix - suffix;

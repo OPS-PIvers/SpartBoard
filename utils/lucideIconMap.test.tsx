@@ -10,14 +10,14 @@ import {
 
 describe('lucideIconMap', () => {
   it('shows the fallback first, then the named icon once the set loads', async () => {
-    const Icon = getNamedLucideIcon('Rocket', Circle);
+    const Icon = getNamedLucideIcon('Anchor', Circle);
     render(<Icon data-testid="icon" />);
     const before = screen.getByTestId('icon').getAttribute('class') ?? '';
     expect(before).toContain('lucide-circle');
 
     await waitFor(() =>
       expect(screen.getByTestId('icon').getAttribute('class')).toContain(
-        'lucide-rocket'
+        'lucide-anchor'
       )
     );
   });

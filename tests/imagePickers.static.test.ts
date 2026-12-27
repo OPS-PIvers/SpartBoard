@@ -15,7 +15,6 @@ const FIX = [
 const SHARED = 'components/common/imagePicker/';
 
 const NOT_YET_MIGRATED: Record<string, number> = {
-  'components/widgets/DrawingWidget/useImageInsertion.ts': 2,
   'components/widgets/Flashcards/CardImageControls.tsx': 1,
   'components/widgets/QuizWidget/components/useAnswerImagePicker.tsx': 1,
   'utils/guidedLearningMedia.ts': 1,

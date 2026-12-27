@@ -11,6 +11,7 @@ export interface CourseRowProps<R extends CourseRoster> {
   rowKey: string;
   renderSection: (roster: R) => React.ReactNode;
   actions?: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 export function CourseRow<R extends CourseRoster>({
@@ -18,6 +19,7 @@ export function CourseRow<R extends CourseRoster>({
   rowKey,
   renderSection,
   actions,
+  children,
 }: CourseRowProps<R>): React.ReactElement {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -54,6 +56,7 @@ export function CourseRow<R extends CourseRoster>({
         </button>
         {actions}
       </div>
+      {children}
       {open && (
         <ul
           id={listId}

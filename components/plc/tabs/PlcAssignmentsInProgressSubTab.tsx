@@ -7,8 +7,6 @@ import type {
   PlcAssignmentTemplate,
   QuizBehaviorSettings,
   QuizData,
-  QuizSessionMode,
-  QuizSessionOptions,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -38,25 +36,29 @@ import {
   type PlcQuizStepperPlan,
 } from '@/components/plc/plcQuizStepperAssign';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import { PlcAssignmentIndexRow } from './PlcAssignmentIndexRow';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 interface PlcAssignmentsInProgressSubTabProps {
   plc: Plc;
   kindFilter?: PlcAssignmentIndexEntry['kind'];
 }
 
-interface InProgressImportTarget {
+interface InProgressImportTarget extends Pick<
+  PlcAssignmentTemplate,
+  | 'quizTitle'
+  | 'syncGroupId'
+  | 'sessionMode'
+  | 'sessionOptions'
+  | 'attemptLimit'
+  | 'sharedByName'
+> {
   plcAssignmentId: string;
-  syncGroupId: string;
-  quizTitle: string;
-  sharedByName: string;
-  sessionMode: QuizSessionMode;
-  sessionOptions: QuizSessionOptions;
-  attemptLimit: number | null;
   sheetUrl: string;
 }
 
@@ -84,7 +86,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   const [sessionModal, setSessionModal] = useState<{
     assignmentId: string;
     kind: PlcAssignmentIndexEntry['kind'];
-    view: 'monitor' | 'results';
+    view: AssignmentRowView;
   } | null>(null);
 
   const [importTarget, setImportTarget] =
@@ -108,6 +110,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   const { createAssignment, setAssignmentTargetSkippedCount } =
     useQuizAssignments(importActive ? user?.uid : undefined);
   const { setAssignmentTargets } = useSetAssignmentTargets();
+  const { pickupTranslations } = useAssignAutoTranslate(addToast);
   const { loadBankContentsForQuiz } = useBankSources(
     importActive ? user?.uid : undefined
   );
@@ -241,6 +244,13 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
           ...plan,
           mixed: withPlanAnswerChoices(plan.mixed, content.questions),
         };
+        const translationIndex = await pickupTranslations({
+          meta: savedMeta,
+          data: { ...fresh, language: canonical.language },
+          groupTranslations: canonical.translations,
+          mode,
+          overridesByKey: quizPlan.mixed.targeting?.overridesByKey ?? {},
+        });
         const fields = plcStepperCreateFields(quizPlan, rosters, {
           behavior: assignBehavior,
           teacherName: (user.displayName ?? '').trim() || undefined,
@@ -253,6 +263,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
             memberEmails: getPlcMemberEmails(plc),
           },
           skipPlcTemplateWrite: true,
+          translationIndex,
           ...(mode === 'sync' && liveVersion !== undefined
             ? {
                 syncedFrom: {
@@ -364,6 +375,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
       setAssignmentTargetSkippedCount,
       t,
       user,
+      pickupTranslations,
     ]
   );
 
@@ -400,7 +412,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
             defaultValue: 'Live Across the Team',
           })}
         </SectionLabel>
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           {t('plcDashboard.assignmentsInProgress.count', {
             count: visible.length,
             defaultValue: '{{count}} running',

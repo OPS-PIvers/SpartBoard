@@ -1,25 +1,18 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-session-id-across-kinds';
 const VICTIM = 'r5-victim';
 const ATTACKER = 'r5-attacker';
 const VICTIM_EMAIL = 'r5-victim@orono.k12.mn.us';
 const ATTACKER_EMAIL = 'r5-attacker@orono.k12.mn.us';
 const ID = 'shared-id-1';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let env: RulesTestEnvironment;
 
@@ -46,15 +39,7 @@ const video = (uid: string) => ({
 });
 
 beforeAll(async () => {
-  const [h, p] = (process.env.FIRESTORE_EMULATOR_HOST ?? '').split(':');
-  env = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: h || '127.0.0.1',
-      port: p ? Number(p) : 8080,
-    },
-  });
+  env = await startFirestoreRulesEnv();
 });
 afterAll(async () => {
   await env?.cleanup();

@@ -6,6 +6,14 @@ import React, {
   useLayoutEffect,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FaceActionButton } from '@/components/widgets/faceEdit/FaceActionButton';
+import { FloatingControls } from '@/components/widgets/faceEdit/FloatingControls';
+import { useListFaceEdit } from '@/components/widgets/faceEdit/useListFaceEdit';
+import {
+  useFaceEditEnabled,
+  useWidgetFaceEdit,
+} from '@/components/widgets/faceEdit/useWidgetFaceEdit';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useDashboard } from '@/context/useDashboard';
 import { hexToRgba } from '@/utils/styles';
@@ -14,6 +22,7 @@ import { rosterGroupMemberIds } from '@/utils/rosterGroups';
 import {
   ChecklistConfig,
   ChecklistItem,
+  WidgetConfig,
   WidgetData,
   DEFAULT_GLOBAL_STYLE,
 } from '@/types';
@@ -23,6 +32,7 @@ import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { ActiveClassChip } from '@/components/common/ActiveClassChip';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { WidgetLayout } from '../WidgetLayout';
+import { checklistStudents } from './checklistStudents';
 import { ChecklistCard } from './components/ChecklistCard';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 import { tourAttr } from '@/config/tourAnchors';
@@ -36,6 +46,12 @@ import { useLinksEnabled } from '@/components/common/links/useLinksEnabled';
 import { linkTargetTitle } from '@/components/common/links/linkTargets';
 import { useOpenLinkTarget } from '@/components/common/links/useOpenLinkTarget';
 import type { LinkTarget, TaskLink } from '@/types';
+
+const readTasks = (config: WidgetConfig): ChecklistItem[] =>
+  (config as ChecklistConfig).items ?? [];
+const writeTasks = (items: ChecklistItem[]): Partial<WidgetConfig> => ({
+  items,
+});
 
 function withText(item: ChecklistItem, text: string): ChecklistItem {
   const links = item.links?.filter((l) => text.includes(l.text));
@@ -54,8 +70,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     items = [],
     mode = 'manual',
     rosterMode = 'class',
-    firstNames = '',
-    lastNames = '',
     completedNames = [],
     rosterPoolGroupId = null,
     scaleMultiplier = 1,
@@ -78,47 +92,21 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const activeRoster = widgetRoster.roster ?? undefined;
   const rosterGroupsEnabled = useRosterGroupsGate();
 
-  const students = useMemo((): { id: string; label: string }[] => {
-    if (mode !== 'roster') return [];
-
-    if (rosterMode === 'class' && activeRoster) {
-      const inPool = rosterGroupMemberIds(
-        activeRoster,
-        rosterPoolGroupId,
-        rosterGroupsEnabled
-      );
-      return activeRoster.students
-        .filter((s) => !inPool || inPool.has(s.id))
-        .map((s) => ({
-          id: s.id,
-          label: `${s.firstName} ${s.lastName}`.trim(),
-        }));
-    }
-
-    const firsts = firstNames
-      .split('\n')
-      .map((n) => n.trim())
-      .filter((n) => n);
-    const lasts = lastNames
-      .split('\n')
-      .map((n) => n.trim())
-      .filter((n) => n);
-    const count = Math.max(firsts.length, lasts.length);
-    const combined: { id: string; label: string }[] = [];
-    for (let i = 0; i < count; i++) {
-      const name = `${firsts[i] || ''} ${lasts[i] || ''}`.trim();
-      if (name) combined.push({ id: name, label: name });
-    }
-    return combined;
-  }, [
-    firstNames,
-    lastNames,
-    mode,
-    rosterMode,
-    activeRoster,
-    rosterPoolGroupId,
-    rosterGroupsEnabled,
-  ]);
+  const students = useMemo(
+    () =>
+      checklistStudents(
+        config,
+        activeRoster?.students ?? null,
+        activeRoster
+          ? rosterGroupMemberIds(
+              activeRoster,
+              rosterPoolGroupId,
+              rosterGroupsEnabled
+            )
+          : null
+      ),
+    [config, activeRoster, rosterPoolGroupId, rosterGroupsEnabled]
+  );
 
   const connectionsOn = useConnectionsEnabled();
   const inSequence =
@@ -203,8 +191,18 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [updateWidget]);
 
+  const { t } = useTranslation();
+  const selectToEdit = useFaceEditEnabled();
+  const { canEdit, editing } = useWidgetFaceEdit(widget);
+  const { remove: removeTask } = useListFaceEdit<ChecklistItem>({
+    widgetId: widget.id,
+    read: readTasks,
+    write: writeTasks,
+    deletedMessage: t('widgets.checklist.taskDeleted'),
+  });
   const faceEdit =
-    mode === 'manual' && !widget.isLocked && !isActiveBoardReadOnly;
+    mode === 'manual' &&
+    (selectToEdit ? canEdit : !widget.isLocked && !isActiveBoardReadOnly);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newRowId, setNewRowId] = useState<string | null>(null);
   const editingRef = useRef<string | null>(null);
@@ -240,12 +238,17 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     setEditingId(null);
     setNewRowId(null);
     if (returnFocusTo === null) return;
+    const { widgetId } = latestState.current;
     requestAnimationFrame(() => {
       const root = faceRootRef.current;
       const target =
         root?.querySelector<HTMLElement>(
           `[data-edit-task="${CSS.escape(returnFocusTo)}"]`
-        ) ?? root?.querySelector<HTMLElement>('[data-add-task]');
+        ) ??
+        root?.querySelector<HTMLElement>('[data-add-task]') ??
+        document.querySelector<HTMLElement>(
+          `[data-add-task-for="${CSS.escape(widgetId)}"] button`
+        );
       target?.focus();
     });
   }, []);
@@ -265,6 +268,14 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     setEditingId(id);
   };
 
+  const deleteSaved = useCallback(
+    (id: string) => {
+      if (selectToEdit) removeTask(id);
+      else writeItems(latestState.current.items.filter((i) => i.id !== id));
+    },
+    [selectToEdit, removeTask, writeItems]
+  );
+
   const commitTask = useCallback(
     (id: string, text: string, viaKeyboard: boolean) => {
       if (editingRef.current !== id) return;
@@ -275,7 +286,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
         if (trimmed)
           writeItems([...items, { id, text: trimmed, completed: false }]);
       } else if (exists && !trimmed) {
-        writeItems(items.filter((i) => i.id !== id));
+        deleteSaved(id);
       } else if (exists) {
         const current = items.find((i) => i.id === id);
         if (current?.text !== trimmed) {
@@ -286,7 +297,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
       }
       endEditing(viaKeyboard ? id : null);
     },
-    [writeItems, endEditing]
+    [writeItems, deleteSaved, endEditing]
   );
 
   const cancelTask = useCallback(
@@ -301,15 +312,14 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     (id: string, viaKeyboard: boolean) => {
       if (editingRef.current !== id) return;
       const { items } = latestState.current;
-      if (items.some((i) => i.id === id)) {
-        writeItems(items.filter((i) => i.id !== id));
-      }
+      if (items.some((i) => i.id === id)) deleteSaved(id);
       endEditing(viaKeyboard ? '' : null);
     },
-    [writeItems, endEditing]
+    [deleteSaved, endEditing]
   );
 
   const linksOn = useLinksEnabled();
+  const hideControls = selectToEdit && !editing && editingId === null;
   const openLink = useOpenLinkTarget();
   const toolLabel = useToolLabel();
   const linkTitle = useCallback(
@@ -542,7 +552,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
               style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin) 0' }}
             >
               <ActiveClassChip
-                compact
                 className="min-w-0"
                 rosterId={widgetRoster.rosterId}
                 onSelectRoster={(id) => widgetRoster.selectRoster(id)}
@@ -604,6 +613,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                       lines={lines}
                       first={idx === 0}
                       onEdit={faceEdit ? startEditing : undefined}
+                      editHidden={hideControls}
                       editing={faceEdit && editingId === item.id}
                       onCommit={commitTask}
                       onCancel={cancelTask}
@@ -655,7 +665,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
             onRemove={linkEdit?.existing ? removeLink : undefined}
             onClose={() => setLinkEdit(null)}
           />
-          {faceEdit && (
+          {faceEdit && (!selectToEdit || items.length === 0) && (
             <button
               type="button"
               {...tourAttr('checklist.add-task', widget.id, widget.type)}
@@ -686,6 +696,25 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
               </span>
             </button>
           )}
+          {faceEdit &&
+            selectToEdit &&
+            items.length > 0 &&
+            !hideControls &&
+            !widget.maximized && (
+              <FloatingControls widgetId={widget.id} side="below" hug>
+                <span data-add-task-for={widget.id}>
+                  <FaceActionButton
+                    label={t('widgetSettings.checklist.addTask')}
+                    anchor={tourAttr(
+                      'checklist.add-task',
+                      widget.id,
+                      widget.type
+                    )}
+                    onOpen={addTask}
+                  />
+                </span>
+              </FloatingControls>
+            )}
 
           {/* Action buttons: fixed footer outside the scroll area, hidden on small cards */}
           {(mode !== 'manual' || items.length > 0) && (
@@ -717,7 +746,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                   )}
                   onClick={removeCompleted}
                   title="Remove Completed"
-                  className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-rose-500 uppercase tracking-wider hover:bg-rose-50 transition-all active:scale-95"
+                  className="flex items-center justify-center bg-white border border-slate-200 shadow-xs rounded-xl font-black text-rose-700 uppercase tracking-wider hover:bg-rose-50 transition-all active:scale-95"
                   style={{
                     ...footerButtonSize,
                   }}

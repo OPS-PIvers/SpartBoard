@@ -30,6 +30,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { useDialog } from '@/context/useDialog';
+import { USER_ERRORS } from '@/components/classes/supportStaffUserErrors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NONE: ReadonlySet<string> = new Set();
@@ -42,12 +43,6 @@ interface PendingStaff {
   picked: Set<string>;
   error: string | null;
 }
-const USER_ERRORS = new Set([
-  'functions/invalid-argument',
-  'functions/permission-denied',
-  'functions/not-found',
-  'functions/failed-precondition',
-]);
 
 const NOTICE_OPTIONS: {
   value: SupportStaffTeacherNotice;
@@ -67,11 +62,13 @@ const NOTICE_OPTIONS: {
   { value: 'silent', label: 'Silent', hint: 'Teachers are not told.' },
 ];
 
+const CLASSLINK_SILENT = 'ClassLink did not answer. Try again in a minute.';
+
 const errorText = (err: unknown): string => {
   if (err instanceof FirebaseError && USER_ERRORS.has(err.code))
     return err.message;
   if (err instanceof FirebaseError && err.code === 'functions/unavailable')
-    return 'ClassLink did not answer. Try again in a minute.';
+    return CLASSLINK_SILENT;
   return 'Something went wrong. Try again.';
 };
 
@@ -105,7 +102,7 @@ const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
               className="text-sm leading-6 py-1 first:pt-0 last:pb-0"
             >
               <span
-                className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+                className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-500 line-through' : 'text-slate-800'}`}
               >
                 {c.className}
               </span>
@@ -146,7 +143,7 @@ const ClassGridRows: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
           className="col-span-3 grid grid-cols-subgrid items-baseline py-1 first:pt-0 last:pb-0 text-sm leading-6"
         >
           <span
-            className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+            className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-500 line-through' : 'text-slate-800'}`}
           >
             {c.className}
           </span>
@@ -181,6 +178,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
   );
   const [district, setDistrict] = useState(false);
   const [truncated, setTruncated] = useState(false);
+  const [partial, setPartial] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -218,6 +216,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
         setEntries(res.entries);
         setDistrict(res.district);
         setTruncated(res.truncated);
+        setPartial(res.partial);
         setLoadError(null);
       },
       (err: unknown) => {
@@ -427,7 +426,14 @@ export const SupportStaffAdminPanel: React.FC = () => {
           ? errorText(lastError)
           : `${failed} of ${jobs.length} students were not added. Select Save all to try again.`
       );
-    setPending((prev) => prev.filter((p) => failedStaff.has(p.email)));
+    const attempted = new Set(jobs.map((j) => j.email));
+    setPending((prev) =>
+      prev.filter(
+        (p) =>
+          failedStaff.has(p.email) ||
+          (p.error !== null && !attempted.has(p.email))
+      )
+    );
     setOpenEmail(null);
     setBusy(false);
     setReload((n) => n + 1);
@@ -875,13 +881,18 @@ export const SupportStaffAdminPanel: React.FC = () => {
             This list may be incomplete. Reload the page to try again.
           </p>
         )}
+        {partial && !loadError && (
+          <p role="status" className="text-sm text-amber-700 mb-2">
+            {CLASSLINK_SILENT}
+          </p>
+        )}
         {loadError ? (
           <p role="alert" className="text-sm text-brand-red-primary">
             {loadError}
           </p>
         ) : entries === null ? (
           <p className="text-sm text-slate-500">Loading…</p>
-        ) : groups.length === 0 ? (
+        ) : partial && entries.length === 0 ? null : groups.length === 0 ? (
           <p className="text-sm text-slate-500">
             {entries.length === 0
               ? 'No support staff added by an admin yet.'

@@ -261,3 +261,57 @@ describe('FreeResponseGrader — auto-save', () => {
     }
   });
 });
+
+describe('FreeResponseGrader — live changes under the form', () => {
+  const plainQuiz: QuizData = {
+    ...quiz,
+    questions: [
+      { ...quiz.questions[0], rubricId: undefined, rubricSnapshot: undefined },
+    ],
+  };
+  const grader = (responses: QuizResponse[], onSave: SaveFn) => (
+    <FreeResponseGrader
+      quiz={plainQuiz}
+      responses={responses}
+      displayNameByResponseKey={names}
+      teacherUid="teacher-1"
+      onSaveGrade={onSave}
+      onClose={vi.fn()}
+      autoAdvance={false}
+    />
+  );
+  const score = () =>
+    document.getElementById('grade-points') as HTMLInputElement;
+
+  it('blanks the form when the student starts another attempt', async () => {
+    const onSave = vi.fn<SaveFn>().mockResolvedValue(undefined);
+    const graded: QuizResponse = {
+      ...responseFor('uid-a'),
+      grading: {
+        q1: { pointsAwarded: 8, gradedBy: 'teacher-1', gradedAt: 1 },
+      },
+    };
+    const { rerender } = render(grader([graded], onSave));
+    expect(score().value).toBe('8');
+    rerender(
+      grader([{ ...responseFor('uid-a'), completedAttempts: 2 }], onSave)
+    );
+    expect(score().value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await flush();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps typed feedback when another student joins the list', () => {
+    const onSave = vi.fn<SaveFn>().mockResolvedValue(undefined);
+    const { rerender } = render(grader([responseFor('uid-b')], onSave));
+    const comment = () =>
+      document.getElementById('grade-comment') as HTMLTextAreaElement;
+    fireEvent.change(comment(), { target: { value: 'Half typed' } });
+    rerender(grader([responseFor('uid-a'), responseFor('uid-b')], onSave));
+    expect(
+      screen.getByRole('button', { name: /Grace/, current: true })
+    ).toBeInTheDocument();
+    expect(comment().value).toBe('Half typed');
+  });
+});

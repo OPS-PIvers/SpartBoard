@@ -11,6 +11,9 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: mockUser, canAccessFeature: () => false }),
 }));
 
+vi.mock('@/context/useDashboard', () => ({
+  useDashboard: () => ({ addToast: vi.fn() }),
+}));
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockBuildings,
 }));
@@ -85,5 +88,30 @@ describe('MusicManager — building id canonicalization', () => {
       { stations: { buildingIds?: string[] }[] },
     ];
     expect(writtenData.stations[0].buildingIds).toEqual([]);
+  });
+
+  it('does not save an unfinished new station when another station is edited instead', async () => {
+    render(<MusicManager />);
+    await screen.findByTitle('Edit station');
+    fireEvent.click(screen.getByRole('button', { name: /Add Station/i }));
+    fireEvent.click(screen.getByTitle('Edit station'));
+    fireEvent.click(screen.getByText('Save Station'));
+
+    await waitFor(() => expect(setDocMock).toHaveBeenCalled());
+    const [, saved] = setDocMock.mock.calls[0] as [
+      unknown,
+      { stations: { id: string }[] },
+    ];
+    expect(saved.stations.map((s) => s.id)).toEqual(['station1']);
+  });
+
+  it('keeps a saved station when editing it is cancelled after starting a new one', async () => {
+    render(<MusicManager />);
+    await screen.findByTitle('Edit station');
+    fireEvent.click(screen.getByRole('button', { name: /Add Station/i }));
+    fireEvent.click(screen.getByTitle('Edit station'));
+    fireEvent.click(screen.getByText('Cancel'));
+
+    expect(screen.getByText('Legacy Assigned Station')).toBeInTheDocument();
   });
 });

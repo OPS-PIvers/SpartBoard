@@ -1,10 +1,12 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./functionsInit', () => ({}));
 
 import {
-  OPEN_SOURCES,
   addRosterTeachers,
+  OPEN_SOURCES,
   keepTaughtOwners,
   buildActiveStudentRows,
   latestOpensByStudent,
@@ -96,18 +98,6 @@ describe('buildActiveStudentRows', () => {
   });
 });
 
-describe('OPEN_SOURCES', () => {
-  it('covers every assignment kind that stores the student uid', () => {
-    expect(OPEN_SOURCES.map((s) => s.sessions).sort()).toEqual([
-      'activity_wall_sessions',
-      'guided_learning_sessions',
-      'mini_app_sessions',
-      'quiz_sessions',
-      'video_activity_sessions',
-    ]);
-  });
-});
-
 describe('orderSectionsForNameLookup cover', () => {
   it('puts a greedy cover first so redundant sections come last', () => {
     const order = orderSectionsForNameLookup(
@@ -177,5 +167,40 @@ describe('keepTaughtOwners', () => {
       ])
     );
     expect([...owners]).toEqual([['s1', new Set(['real'])]]);
+  });
+});
+
+describe('OPEN_SOURCES', () => {
+  it('counts opening a writing assignment', () => {
+    expect(OPEN_SOURCES).toContainEqual({
+      group: 'responses',
+      sessions: 'writing_assignment_sessions',
+      studentField: 'studentUid',
+      timeField: 'startedAt',
+    });
+  });
+
+  it('has a collection group index for every source', () => {
+    const { indexes } = JSON.parse(
+      readFileSync(resolve(__dirname, '../../firestore.indexes.json'), 'utf8')
+    ) as {
+      indexes: {
+        collectionGroup: string;
+        queryScope: string;
+        fields: { fieldPath: string }[];
+      }[];
+    };
+    for (const src of OPEN_SOURCES) {
+      expect(
+        indexes.some(
+          (i) =>
+            i.collectionGroup === src.group &&
+            i.queryScope === 'COLLECTION_GROUP' &&
+            i.fields[0]?.fieldPath === src.studentField &&
+            i.fields[1]?.fieldPath === src.timeField
+        ),
+        src.sessions
+      ).toBe(true);
+    }
   });
 });

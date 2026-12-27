@@ -7,6 +7,7 @@ import * as firebaseAuth from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { StudentAuthProvider } from '@/context/StudentAuthContext';
 import { useStudentAuth } from '@/context/useStudentAuth';
+import { isStudentSessionStale } from '@/hooks/useStudentIdleTimeout';
 import {
   __resetQuizDraftStoreForTests,
   keepQuizDrafts,
@@ -19,6 +20,7 @@ vi.mock('@/hooks/useStudentIdleTimeout', async () => {
   >('@/hooks/useStudentIdleTimeout');
   return {
     ...actual,
+    isStudentSessionStale: vi.fn(actual.isStudentSessionStale),
     useStudentIdleTimeout: vi.fn(() => ({ warning: false })),
   };
 });
@@ -34,6 +36,8 @@ interface MockClaims {
   studentRole?: unknown;
   orgId?: unknown;
   classIds?: unknown;
+  email?: string;
+  email_verified?: boolean;
 }
 
 function buildMockUser(uid: string, claims: MockClaims) {
@@ -73,6 +77,8 @@ function renderProvider() {
   );
 }
 
+const assign = vi.fn();
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(firebaseAuth.onIdTokenChanged).mockImplementation(() => vi.fn());
@@ -84,7 +90,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'location', {
     configurable: true,
     writable: true,
-    value: { ...window.location, pathname: '/', assign: vi.fn() },
+    value: { ...window.location, pathname: '/', assign },
   });
 });
 
@@ -146,6 +152,31 @@ describe('StudentAuthContext — claim validation', () => {
     });
     expect(firebaseAuth.signOut).toHaveBeenCalledTimes(1);
     expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
+  });
+
+  it('sends a signed-in staff member to the student sign-in without signing them out', async () => {
+    window.location.pathname = '/my-assignments';
+    renderProvider();
+    const listener = captureListener();
+    const user = buildMockUser('teacher-1', {
+      email: 'pat@orono.k12.mn.us',
+      email_verified: true,
+    });
+    Object.defineProperty(auth, 'currentUser', {
+      configurable: true,
+      writable: true,
+      value: user,
+    });
+
+    await act(async () => {
+      listener(user);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status').textContent).toBe('unauthenticated');
+    });
+    expect(assign).toHaveBeenCalledWith('/student/login?reason=invalid-claims');
+    expect(firebaseAuth.signOut).not.toHaveBeenCalled();
   });
 
   it('rejects an empty classIds array and signs out', async () => {
@@ -318,7 +349,7 @@ const keptKeys = () =>
   Object.keys(localStorage).filter((k) => k.startsWith(KEY_PREFIX));
 const keepFor = (uid: string) =>
   keepQuizDrafts(
-    quizDraftKey('quiz-1', uid, 1, 0, uid),
+    quizDraftKey('quiz-1', uid, 1, 0, uid, true),
     { q1: `Unsent answer from ${uid}` },
     { q1: Date.now() },
     () => undefined
@@ -397,6 +428,18 @@ describe('StudentAuthContext — kept quiz answers on a shared device', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('status').textContent).toBe('unauthenticated');
+    });
+    expect(keptKeys()).toHaveLength(1);
+  });
+
+  it('keeps unsent answers when an idle session is signed out', async () => {
+    keepFor('pseudo-good');
+    vi.mocked(isStudentSessionStale).mockResolvedValueOnce(true);
+    renderProvider();
+    await signIn(validStudent('pseudo-good'));
+
+    await waitFor(() => {
+      expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
     });
     expect(keptKeys()).toHaveLength(1);
   });

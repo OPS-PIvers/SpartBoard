@@ -39,10 +39,17 @@ export interface StubDocRef {
   parent: StubCollectionRef;
   collection: (name: string) => StubCollectionRef;
   get: () => Promise<StubDocSnap>;
-  set: (data: StubData, opts?: { merge?: boolean }) => Promise<void>;
-  update: (data: StubData) => Promise<void>;
+  set: (
+    data: StubData,
+    opts?: { merge?: boolean; mergeFields?: readonly unknown[] }
+  ) => Promise<void>;
+  update: (data: StubData | FieldPathLike, value?: unknown) => Promise<void>;
   create: (data: StubData) => Promise<void>;
   delete: () => Promise<void>;
+}
+
+interface FieldPathLike {
+  segments: string[];
 }
 
 export interface StubTx {
@@ -117,6 +124,47 @@ function deepMerge(base: StubData, patch: StubData): StubData {
       isPlainObject(v) && isPlainObject(out[k]) ? deepMerge(out[k], v) : v;
   }
   return out;
+}
+
+function withMergeFields(
+  existing: StubData,
+  data: StubData,
+  fields: readonly unknown[]
+): StubData {
+  const out = structuredClone(existing);
+  for (const field of fields) {
+    const path =
+      typeof field === 'string'
+        ? field.split('.')
+        : (field as { segments: string[] }).segments;
+    if (path.slice(1).some((segment) => segment.includes('.')))
+      throw new Error(`Input data is missing for field "${path.join('.')}".`);
+    let from: unknown = data;
+    let to = out;
+    path.forEach((segment, i) => {
+      from = (from as StubData | undefined)?.[segment];
+      if (i < path.length - 1)
+        to = to[segment] = { ...(to[segment] as StubData) };
+      else to[segment] = from;
+    });
+  }
+  return out;
+}
+
+function withFieldPath(
+  existing: StubData,
+  field: FieldPathLike,
+  value: unknown
+): StubData {
+  const path = field.segments;
+  const out = structuredClone(existing);
+  let to = out;
+  for (const segment of path.slice(0, -1))
+    to = to[segment] = { ...(to[segment] as StubData) };
+  const last = path[path.length - 1];
+  if (value === STUB_FIELD_DELETE) delete to[last];
+  else to[last] = value;
+  return { [path[0]]: out[path[0]] };
 }
 
 export function makeStubFirestore(
@@ -261,15 +309,23 @@ export function makeStubFirestore(
         const existing = store.get(path);
         store.set(
           path,
-          opts?.merge && existing ? deepMerge(existing, data) : { ...data }
+          opts?.mergeFields
+            ? withMergeFields(existing ?? {}, data, opts.mergeFields)
+            : opts?.merge && existing
+              ? deepMerge(existing, data)
+              : { ...data }
         );
         writes.push({ op: 'set', path, data });
         return Promise.resolve();
       },
-      update: (data) => {
+      update: (patch, value) => {
         hooks.beforeWrite?.('update', path);
         const existing = store.get(path);
         if (!existing) return Promise.reject(new Error(`5 NOT_FOUND: ${path}`));
+        const data =
+          value !== undefined
+            ? withFieldPath(existing, patch as FieldPathLike, value)
+            : (patch as StubData);
         const next = { ...existing, ...data };
         for (const [k, v] of Object.entries(data))
           if (v === STUB_FIELD_DELETE) delete next[k];
@@ -311,7 +367,16 @@ export function makeStubFirestore(
         pending.push(() => ref.delete());
       },
     });
-    for (const p of pending) await p();
+    const before = new Map(store);
+    const written = writes.length;
+    try {
+      for (const p of pending) await p();
+    } catch (err) {
+      store.clear();
+      for (const [path, data] of before) store.set(path, data);
+      writes.length = written;
+      throw err;
+    }
     return result;
   };
 

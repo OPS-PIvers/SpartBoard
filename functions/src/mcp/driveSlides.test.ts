@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { slideImageFolder, uploadSlideImage } from './drive';
+import { assetFolder, uploadSlideImage } from './drive';
 
 interface Call {
   url: string;
@@ -38,7 +38,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('uploadSlideImage', () => {
   it("saves a marked slide in the teacher's HotspotImages folder, viewable by link", async () => {
     const calls = stubDrive();
-    const folder = await slideImageFolder('tok');
+    const folder = await assetFolder('tok', 'HotspotImages');
     const id = await uploadSlideImage(
       'tok',
       folder,

@@ -8,7 +8,8 @@ import type {
 export type RubricLevels = Pick<
   QuizQuestion,
   'rubricSnapshot' | 'modifiedRubricSnapshot' | 'modifiedLevel2'
->;
+> &
+  Partial<Pick<QuizQuestion, 'teacherScored'>>;
 
 export const levelRubrics = (q: RubricLevels): (Rubric | undefined)[] => [
   q.rubricSnapshot,

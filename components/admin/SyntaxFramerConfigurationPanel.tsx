@@ -1,18 +1,9 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import {
-  SyntaxFramerGlobalConfig,
-  BuildingSyntaxFramerDefaults,
-  SyntaxFramerConfig,
-} from '@/types';
+import { SyntaxFramerGlobalConfig, SyntaxFramerConfig } from '@/types';
 import { Calculator, Type, AlignLeft, AlignCenter } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -24,37 +15,21 @@ interface SyntaxFramerConfigurationPanelProps {
 export const SyntaxFramerConfigurationPanel: React.FC<
   SyntaxFramerConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-
   const defaultFramerConfig = WIDGET_DEFAULTS['syntax-framer']
     ?.config as SyntaxFramerConfig;
   const defaultMode = defaultFramerConfig?.mode ?? 'text';
   const defaultAlignment = defaultFramerConfig?.alignment ?? 'center';
 
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingSyntaxFramerDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdate,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     mode: defaultMode,
     alignment: defaultAlignment,
-  };
-
-  const handleUpdate = (updates: Partial<BuildingSyntaxFramerDefaults>) => {
-    const updatedBuildingConfig = { ...currentBuildingConfig, ...updates };
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: updatedBuildingConfig,
-      },
-    });
-  };
+  }));
 
   return (
     <div className="space-y-4">
@@ -85,6 +60,9 @@ export const SyntaxFramerConfigurationPanel: React.FC<
           <div className="flex gap-2">
             <button
               type="button"
+              aria-pressed={
+                (currentBuildingConfig.mode ?? defaultMode) === 'text'
+              }
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-sm font-bold transition-colors ${
                 (currentBuildingConfig.mode ?? defaultMode) === 'text'
                   ? 'bg-blue-50 border-blue-200 text-blue-700'
@@ -102,6 +80,9 @@ export const SyntaxFramerConfigurationPanel: React.FC<
             </button>
             <button
               type="button"
+              aria-pressed={
+                (currentBuildingConfig.mode ?? defaultMode) === 'math'
+              }
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-sm font-bold transition-colors ${
                 (currentBuildingConfig.mode ?? defaultMode) === 'math'
                   ? 'bg-blue-50 border-blue-200 text-blue-700'

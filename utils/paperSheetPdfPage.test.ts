@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  PDF_RENDER_DPI,
-  isPdf,
-  pdfPageFileName,
-  pdfPageLabel,
-} from './paperSheetPdfPage';
+import { isPdf, pdfPageFileName, pdfPageLabel } from './paperSheetPdfPage';
 
 describe('pdfPageLabel', () => {
   it('drops the extension, and the page number for a one-page file', () => {
@@ -40,11 +35,5 @@ describe('isPdf', () => {
     );
     expect(isPdf(new File([''], 'a.PDF', { type: '' }))).toBe(true);
     expect(isPdf(new File([''], 'a.png', { type: 'image/png' }))).toBe(false);
-  });
-});
-
-describe('PDF_RENDER_DPI', () => {
-  it('renders at the density the scan side already assumes', () => {
-    expect(PDF_RENDER_DPI).toBe(200);
   });
 });

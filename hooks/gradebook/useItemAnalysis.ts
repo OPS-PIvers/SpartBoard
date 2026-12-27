@@ -17,16 +17,27 @@ import {
   currentShortAnswerGrading,
   gradeVideoActivityAnswer,
 } from '@/utils/videoActivityGrading';
+import { withNotChosen } from '@/utils/quizSections';
+import { unshownQuestionIds } from '@/utils/quizShownQuestions';
+import {
+  QUIZ_CONTENT_COLLECTION,
+  QUIZ_CONTENT_DOC,
+} from '@/utils/quizSessionContent';
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
+import { readQuizGrade } from '@/utils/readQuizGrade';
+import { readVideoActivityGrade } from '@/utils/readVideoActivityGrade';
 import type {
   QuestionTargetTag,
   QuizAssignment,
   QuizQuestion,
   QuizResponse,
+  QuizSession,
   VideoActivityQuestion,
   VideoActivityResponse,
   VideoActivitySession,
 } from '@/types';
+import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
 import {
   assignmentFrozenFileId,
@@ -42,30 +53,65 @@ export interface ItemAnalysisRow {
   pct: number | null;
 }
 
-function rowLabel(n: number, targets?: QuestionTargetTag[]): string {
+function rowLabel(
+  n: number,
+  targets?: QuestionTargetTag[],
+  partLabel?: string
+): string {
   const code = targets?.[0]?.code;
-  return code ? `Q${n} · ${code}` : `Q${n}`;
+  const ref = questionRef(n, partLabel);
+  return code ? `${ref} · ${code}` : ref;
+}
+
+async function contentQuestions(
+  sessionId: string
+): Promise<QuizSession['publicQuestions']> {
+  try {
+    const snap = await getDoc(
+      doc(
+        db,
+        'quiz_sessions',
+        sessionId,
+        QUIZ_CONTENT_COLLECTION,
+        QUIZ_CONTENT_DOC
+      )
+    );
+    const questions: unknown = snap.data()?.publicQuestions;
+    return Array.isArray(questions)
+      ? (questions as QuizSession['publicQuestions'])
+      : [];
+  } catch (err) {
+    logError('useItemAnalysis.content', err, { sessionId });
+    return [];
+  }
 }
 
 export function quizItemRows(
   questions: QuizQuestion[],
   responses: QuizResponse[],
-  fibGrading?: FibGradingContext | null
+  fibGrading?: FibGradingContext | null,
+  unshown?: ReadonlySet<string>
 ): ItemAnalysisRow[] {
   const stats = computeQuestionStats(
     questions,
     responses,
-    makeQuestionGradeFn(fibGrading)
+    makeQuestionGradeFn(fibGrading),
+    'zero',
+    unshown
   );
-  return questions.map((q, i) => {
+  const partLabels = questionPartLabels(questions);
+  return questions.flatMap((q, i) => {
+    if (responses.some((r) => isNotScoredFor(r, q.id))) return [];
     const s = stats.get(q.id);
     const auto = s && s.autoTotal > 0 ? (s.correct / s.autoTotal) * 100 : null;
-    return {
-      id: q.id,
-      label: rowLabel(i + 1, q.targets),
-      title: q.text,
-      pct: s?.averagePct ?? auto,
-    };
+    return [
+      {
+        id: q.id,
+        label: rowLabel(i + 1, q.targets, partLabels.get(q.id)),
+        title: q.text,
+        pct: s?.averagePct ?? auto,
+      },
+    ];
   });
 }
 
@@ -153,7 +199,7 @@ export function useItemAnalysis(
           googleAccessToken,
           refreshGoogleToken
         );
-        const [quiz, snap] = await Promise.all([
+        const [quiz, snap, session, grades] = await Promise.all([
           loadAssignmentAnswerKeyQuiz(
             assignment?.quizDriveFileId ?? fileId,
             frozenId,
@@ -165,26 +211,64 @@ export function useItemAnalysis(
             keyFixOptionsFor(assignment)
           ),
           getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
+          getDoc(doc(db, 'quiz_sessions', sessionId)),
+          getDocs(collection(db, 'quiz_sessions', sessionId, 'grades')).catch(
+            (err: unknown) => {
+              logError('useItemAnalysis.grades', err, { sessionId });
+              return null;
+            }
+          ),
         ]);
-        const responses = snap.docs
-          .map((d) => wellFormedQuizResponse(d.data() as QuizResponse))
-          .filter((r) => inClass.has(r.studentUid));
+        const gradeByKey = new Map(
+          grades?.docs.map((d) => [d.id, d.data()]) ?? []
+        );
+        const sessionData = session.data() as Partial<QuizSession> | undefined;
+        const sections = sessionData?.sections;
+        const shownFrom =
+          sessionData?.questionsInContent === true &&
+          sessionData.status === 'ended' &&
+          sessionData.sessionMode !== 'student' &&
+          !sessionData.bankSlots?.length
+            ? {
+                ...sessionData,
+                publicQuestions: await contentQuestions(sessionId),
+              }
+            : sessionData;
+        const everyResponse = snap.docs.map((d) =>
+          wellFormedQuizResponse(
+            readQuizGrade(d.data() as QuizResponse, gradeByKey.get(d.id))
+          )
+        );
+        const responses = withNotChosen(
+          everyResponse.filter((r) => inClass.has(r.studentUid)),
+          sections
+        );
         done(
           quizItemRows(
             quiz.questions,
             responses,
-            fibGradingFromAssignment(assignment)
+            fibGradingFromAssignment(assignment, quiz.questions),
+            unshownQuestionIds(shownFrom, everyResponse)
           )
         );
       })().catch(fail);
     } else if (kind === 'video-activity') {
       void (async () => {
-        const [s, snap] = await Promise.all([
+        const [s, snap, grades] = await Promise.all([
           getDoc(doc(db, 'video_activity_sessions', sessionId)),
           getDocs(
             collection(db, 'video_activity_sessions', sessionId, 'responses')
           ),
+          getDocs(
+            collection(db, 'video_activity_sessions', sessionId, 'grades')
+          ).catch((err: unknown) => {
+            logError('useItemAnalysis.grades', err, { sessionId });
+            return null;
+          }),
         ]);
+        const gradeByKey = new Map(
+          grades?.docs.map((d) => [d.id, d.data()]) ?? []
+        );
         if (cancelled) return;
         if (!s.exists()) return done('none');
         setVa({
@@ -192,7 +276,10 @@ export function useItemAnalysis(
           session: { ...(s.data() as VideoActivitySession), id: s.id },
           responses: snap.docs
             .map((d) => {
-              const r = d.data() as VideoActivityResponse;
+              const r = readVideoActivityGrade(
+                d.data() as VideoActivityResponse,
+                gradeByKey.get(d.id)
+              );
               return { ...r, grading: currentShortAnswerGrading(r) };
             })
             .filter((r) => inClass.has(r.studentUid)),

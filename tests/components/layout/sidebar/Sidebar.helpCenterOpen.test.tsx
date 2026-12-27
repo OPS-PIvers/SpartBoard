@@ -87,7 +87,6 @@ vi.mock('@/hooks/usePlcInvitations', () => ({
     pendingInvites: [],
     sentInvites: [],
     loading: false,
-    inviteCount: 0,
     sendInvite: vi.fn(),
     acceptInvite: vi.fn(),
     declineInvite: vi.fn(),

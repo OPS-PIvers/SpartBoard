@@ -163,6 +163,23 @@ describe('parseExportRequest', () => {
     expect(parseExportRequest({ op: 'list', path: 'users' })).toBeNull();
     expect(parseExportRequest(null)).toBeNull();
   });
+
+  it('accepts a verified class list read for an email only', () => {
+    expect(
+      parseExportRequest({ op: 'verifiedClasses', email: ' Boss@X.org ' })
+    ).toEqual({ op: 'verifiedClasses', email: 'boss@x.org' });
+    expect(
+      parseExportRequest({ op: 'verifiedClasses', email: 'a/b' })
+    ).toBeNull();
+    expect(parseExportRequest({ op: 'verifiedClasses' })).toBeNull();
+    expect(
+      parseExportRequest({
+        op: 'verifiedClasses',
+        email: 'a@x.org',
+        pageToken: 'abc',
+      })
+    ).toBeNull();
+  });
 });
 
 describe('isDevCaller', () => {
@@ -313,6 +330,72 @@ describe('runExport', () => {
     expect(page.prodUid).toBe('p1');
     expect(page.entries).toHaveLength(1);
     expect(Object.keys(page.entries[0].fields ?? {})).toEqual(['name']);
+  });
+});
+
+describe('runExport verified class list', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubDoc(found: Record<string, unknown>): string[] {
+    const read: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const path = url.split('/documents/')[1];
+        read.push(path);
+        const fields = found[path];
+        return Promise.resolve(
+          fields
+            ? {
+                ok: true,
+                status: 200,
+                json: () => Promise.resolve(doc(path, fields as never)),
+              }
+            : { ok: false, status: 404, text: () => Promise.resolve('') }
+        );
+      })
+    );
+    return read;
+  }
+
+  it("returns only the list fields of a listed admin's own doc", async () => {
+    const read = stubDoc({
+      'verified_classes/p1': {
+        ids: { arrayValue: { values: [{ stringValue: 'c1' }] } },
+        classlink: { arrayValue: { values: [{ stringValue: 'c1' }] } },
+        classlinkAt: { integerValue: '5' },
+        note: { stringValue: 'not on the list' },
+      },
+    });
+    const out = await runExport(
+      { op: 'verifiedClasses', email: 'paul.ivers@orono.k12.mn.us' },
+      'tok'
+    );
+    expect(read).toEqual(['verified_classes/p1']);
+    expect(out.status).toBe(200);
+    const body = (out as { body: { fields: Record<string, unknown> } }).body;
+    expect(Object.keys(body.fields).sort()).toEqual([
+      'classlink',
+      'classlinkAt',
+      'ids',
+    ]);
+  });
+
+  it('answers with no fields when prod has no list', async () => {
+    stubDoc({});
+    const out = await runExport(
+      { op: 'verifiedClasses', email: 'paul.ivers@orono.k12.mn.us' },
+      'tok'
+    );
+    expect(out).toEqual({ status: 200, body: { fields: null } });
+  });
+
+  it('refuses anyone outside the sync list, even an admin', async () => {
+    const read = stubDoc({});
+    expect(
+      await runExport({ op: 'verifiedClasses', email: 'boss@x.org' }, 'tok')
+    ).toEqual({ status: 403 });
+    expect(read).toEqual([]);
   });
 });
 

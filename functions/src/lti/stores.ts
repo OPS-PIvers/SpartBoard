@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type * as admin from '../firebaseAdmin';
+import type { LtiRole } from './jwt';
 
 type Db = admin.firestore.Firestore;
 
@@ -86,15 +87,8 @@ export async function consumeOidcStateRecord(
   });
 }
 
-export async function consumeOidcState(
-  db: Db,
-  state: string
-): Promise<string | null> {
-  return (await consumeOidcStateRecord(db, state))?.nonce ?? null;
-}
-
 export interface StoredLaunch {
-  role: 'student' | 'teacher' | 'unknown';
+  role: LtiRole;
   messageType: string;
   sub: string;
   deploymentId: string;

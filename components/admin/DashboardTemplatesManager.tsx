@@ -1,6 +1,8 @@
+import { getAccessLevelColor } from './accessLevelColor';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   collection,
@@ -19,6 +21,7 @@ import {
   DashboardTemplate,
   CollectionTemplate,
   isCollectionTemplate,
+  AccessLevel,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -27,6 +30,7 @@ import { logError } from '@/utils/logError';
 import { Toggle } from '@/components/common/Toggle';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { canonicalizeBuildingIds } from '@/config/buildings';
+import { requestStarterBoardPreview } from '@/utils/starterBoard';
 import {
   Plus,
   Trash2,
@@ -35,25 +39,13 @@ import {
   Shield,
   Globe,
   Users,
+  Eye,
 } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-type AccessLevel = 'admin' | 'beta' | 'public';
-
 const TEMPLATES_COLLECTION = 'dashboard_templates';
-
-const getAccessLevelColor = (level: AccessLevel) => {
-  switch (level) {
-    case 'admin':
-      return 'bg-purple-100 text-purple-700 border-purple-300';
-    case 'beta':
-      return 'bg-blue-100 text-blue-700 border-blue-300';
-    case 'public':
-      return 'bg-green-100 text-green-700 border-green-300';
-  }
-};
 
 const getAccessLevelIcon = (level: AccessLevel) => {
   switch (level) {
@@ -73,8 +65,10 @@ interface NewTemplateFormState {
 
 const DEFAULT_FORM: NewTemplateFormState = { name: '', description: '' };
 
+type TemplateEdit = Partial<DashboardTemplate> & Partial<CollectionTemplate>;
+
 export const DashboardTemplatesManager: React.FC = () => {
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
@@ -86,10 +80,14 @@ export const DashboardTemplatesManager: React.FC = () => {
     'all'
   );
 
-  const [localTemplates, setLocalTemplates] = useState<
-    Map<string, AnyTemplate>
-  >(new Map());
-  const [unsavedIds, setUnsavedIds] = useState<Set<string>>(new Set());
+  const [edits, setEdits] = useState<Map<string, TemplateEdit>>(new Map());
+  const localTemplates = useMemo(
+    () =>
+      new Map<string, AnyTemplate>(
+        templates.map((t) => [t.id, { ...t, ...edits.get(t.id) }])
+      ),
+    [templates, edits]
+  );
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
 
   const [showForm, setShowForm] = useState(false);
@@ -120,20 +118,6 @@ export const DashboardTemplatesManager: React.FC = () => {
           };
         });
         setTemplates(loaded);
-        setLocalTemplates((prev) => {
-          const next = new Map(prev);
-          for (const t of loaded) {
-            if (!next.has(t.id)) {
-              next.set(t.id, t);
-            }
-          }
-          for (const key of next.keys()) {
-            if (!loaded.find((t) => t.id === key)) {
-              next.delete(key);
-            }
-          }
-          return next;
-        });
         setErrored(false);
         setLoading(false);
       },
@@ -146,20 +130,9 @@ export const DashboardTemplatesManager: React.FC = () => {
     return unsub;
   }, []);
 
-  const updateLocal = useCallback(
-    (
-      id: string,
-      updates: Partial<DashboardTemplate> & Partial<CollectionTemplate>
-    ) => {
-      setLocalTemplates((prev) => {
-        const current = prev.get(id);
-        if (!current) return prev;
-        return new Map(prev).set(id, { ...current, ...updates });
-      });
-      setUnsavedIds((prev) => new Set(prev).add(id));
-    },
-    []
-  );
+  const updateLocal = useCallback((id: string, updates: TemplateEdit) => {
+    setEdits((prev) => new Map(prev).set(id, { ...prev.get(id), ...updates }));
+  }, []);
 
   const handleSave = useCallback(
     async (id: string) => {
@@ -169,14 +142,16 @@ export const DashboardTemplatesManager: React.FC = () => {
       try {
         if (isAuthBypass) {
           mockTemplateStore.save({ ...local, updatedAt: Date.now() });
+          setTemplates((prev) => prev.map((t) => (t.id === id ? local : t)));
         } else {
           await setDoc(doc(db, TEMPLATES_COLLECTION, id), {
             ...local,
             updatedAt: Date.now(),
           });
         }
-        setUnsavedIds((prev) => {
-          const next = new Set(prev);
+        setEdits((prev) => {
+          if (prev.get(id) !== edits.get(id)) return prev;
+          const next = new Map(prev);
           next.delete(id);
           return next;
         });
@@ -193,7 +168,7 @@ export const DashboardTemplatesManager: React.FC = () => {
         });
       }
     },
-    [addToast, localTemplates]
+    [addToast, edits, localTemplates]
   );
 
   const handleDelete = useCallback(
@@ -276,17 +251,33 @@ export const DashboardTemplatesManager: React.FC = () => {
         <h2 className="text-lg font-bold text-slate-800">
           Dashboard Templates
         </h2>
-        <Button
-          {...tourAttr('admin.templates.new-template')}
-          onClick={() => setShowForm((v) => !v)}
-          type="button"
-          textCase="sentence"
-          shape="xl"
-          className="shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          New Template
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {canAccessFeature('starter-board') && (
+            <Button
+              {...tourAttr('admin.templates.starter-preview')}
+              onClick={requestStarterBoardPreview}
+              type="button"
+              variant="secondary"
+              textCase="sentence"
+              shape="xl"
+              className="shrink-0"
+            >
+              <Eye className="w-4 h-4" />
+              Preview starter board
+            </Button>
+          )}
+          <Button
+            {...tourAttr('admin.templates.new-template')}
+            onClick={() => setShowForm((v) => !v)}
+            type="button"
+            textCase="sentence"
+            shape="xl"
+            className="shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            New Template
+          </Button>
+        </div>
       </div>
 
       {/* Create Form (blank template shell) */}
@@ -346,16 +337,20 @@ export const DashboardTemplatesManager: React.FC = () => {
 
       {/* Template Rows */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-slate-400">
-          <Spinner size="md" className="mr-2" />
-          <span className="text-sm">Loading templates…</span>
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading templates…"
+        />
       ) : errored ? (
         <p className="text-sm text-rose-300/80 italic mb-3">
           Couldn&apos;t load templates. Refresh to try again.
         </p>
       ) : templates.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
+        <div className="flex flex-col items-center justify-center py-16 text-slate-500 gap-3">
           <LayoutTemplate className="w-10 h-10 opacity-40" />
           <p className="text-sm font-medium">No templates yet.</p>
           <p className="text-xs text-center max-w-xs">
@@ -373,6 +368,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                 key={k}
                 type="button"
                 onClick={() => setTypeFilter(k)}
+                aria-pressed={typeFilter === k}
                 className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
                   typeFilter === k
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
@@ -390,13 +386,13 @@ export const DashboardTemplatesManager: React.FC = () => {
               return !isCollectionTemplate(tpl);
             });
             return visibleTemplates.length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-8">
+              <p className="text-sm text-slate-500 text-center py-8">
                 No {typeFilter === 'board' ? 'board' : 'folder'} templates yet.
               </p>
             ) : (
               visibleTemplates.map((template) => {
                 const local = localTemplates.get(template.id) ?? template;
-                const hasUnsaved = unsavedIds.has(template.id);
+                const hasUnsaved = edits.has(template.id);
                 const isSaving = savingIds.has(template.id);
 
                 return (
@@ -463,7 +459,7 @@ export const DashboardTemplatesManager: React.FC = () => {
 
                       {/* Enabled toggle */}
                       <div className="flex flex-col items-center gap-1 shrink-0">
-                        <span className="text-xxs font-bold text-slate-400 uppercase">
+                        <span className="text-xxs font-bold text-slate-500 uppercase">
                           Enabled
                         </span>
                         <Toggle
@@ -531,6 +527,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                                     toggleBuilding(template.id, b.id)
                                   }
                                   title={b.name}
+                                  aria-pressed={selected}
                                   className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
                                     selected
                                       ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -552,6 +549,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                                   targetBuildings: [],
                                 })
                               }
+                              aria-pressed={local.targetBuildings.length === 0}
                               className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
                                 local.targetBuildings.length === 0
                                   ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -579,7 +577,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                           }
                           className={`p-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                             hasUnsaved
-                              ? 'bg-orange-500 hover:bg-orange-600 text-white'
+                              ? 'bg-orange-700 hover:bg-orange-800 text-white'
                               : 'text-slate-300 hover:bg-brand-blue-primary hover:text-white'
                           }`}
                         >
@@ -605,7 +603,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                     </div>
 
                     {/* Widget / board count footer */}
-                    <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-xxs text-slate-400">
+                    <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-xxs text-slate-500">
                       {isCollectionTemplate(template) ? (
                         <span>
                           {template.boardSnapshots.length} board

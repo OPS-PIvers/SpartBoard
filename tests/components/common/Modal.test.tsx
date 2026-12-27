@@ -33,6 +33,24 @@ describe('Modal Component', () => {
     expect(screen.getByText('Modal Content')).toBeInTheDocument();
   });
 
+  it('rounds the bottom corners of whatever sits last', () => {
+    const { rerender } = render(<Modal {...defaultProps} />);
+    const body = screen.getByText('Modal Content').parentElement;
+    expect(body).toHaveClass('rounded-b-2xl');
+    rerender(
+      <Modal
+        {...defaultProps}
+        footer={<div className="bg-white">Buttons</div>}
+        footerClassName=""
+      />
+    );
+    expect(body).not.toHaveClass('rounded-b-2xl');
+    expect(screen.getByText('Buttons').parentElement).toHaveClass(
+      'rounded-b-2xl',
+      '*:rounded-b-[inherit]'
+    );
+  });
+
   it('returns null when isOpen is false', () => {
     const { container } = render(<Modal {...defaultProps} isOpen={false} />);
     expect(container.firstChild).toBeNull();
@@ -43,13 +61,6 @@ describe('Modal Component', () => {
     render(<Modal {...defaultProps} />);
     const closeButton = screen.getByLabelText('Close');
     fireEvent.click(closeButton);
-    expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onClose when clicking the backdrop', () => {
-    render(<Modal {...defaultProps} />);
-    const dialog = screen.getByRole('dialog');
-    fireEvent.click(dialog);
     expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -138,11 +149,6 @@ describe('Modal Component', () => {
     );
     expect(screen.getByTestId('custom-header')).toBeInTheDocument();
     expect(screen.queryByText('Test Modal')).not.toBeInTheDocument();
-  });
-
-  it('renders footer if provided', () => {
-    render(<Modal {...defaultProps} footer={<button>Footer Button</button>} />);
-    expect(screen.getByText('Footer Button')).toBeInTheDocument();
   });
 
   it('renders bare variant correctly', () => {

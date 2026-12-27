@@ -115,7 +115,7 @@ export function createFlashcardImportAdapter(
             </div>
           ))}
           {data.cards.length > 20 && (
-            <p className="text-center text-xs font-medium text-slate-400">
+            <p className="text-center text-xs font-medium text-slate-500">
               + {data.cards.length - 20} more cards
             </p>
           )}

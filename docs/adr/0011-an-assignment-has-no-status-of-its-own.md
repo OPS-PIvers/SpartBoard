@@ -11,4 +11,4 @@ An assignment's state is worked out from two things it already stores: each clas
 - The stored overall status stays for now and is written to match (opening a class marks it active, closing the last one ends it), because the PLC list, the substitute portal and My Assignments still read it.
 - Old assignments need no migration: their overall status is read as one class.
 - A teacher can still move an assignment to Finished by hand, which closes every class.
-- Plan: `docs/plans/ASSIGNED_TAB.md`.
+- Plan: `docs/plans/shipped/ASSIGNED_TAB.md`.

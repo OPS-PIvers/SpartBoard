@@ -112,4 +112,32 @@ describe('Stations IconOrImageInput image tab', () => {
       'https://lh3.googleusercontent.com/d/one'
     );
   });
+
+  it('keeps a picture a saved station set still uses', async () => {
+    uploadSticker.mockResolvedValue('https://lh3.googleusercontent.com/d/new');
+    const old = 'https://lh3.googleusercontent.com/d/old';
+    const onChange = vi.fn();
+    const { container } = render(
+      <IconOrImageInput
+        {...props}
+        imageUrl={old}
+        protectedImageUrls={new Set([old])}
+        onChange={onChange}
+      />
+    );
+    fireEvent.change(
+      container.querySelector('input[type="file"]') as HTMLInputElement,
+      { target: { files: [png()] } }
+    );
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    fireEvent.click(
+      container.querySelector(
+        '[data-tour="widget-settings.stations.remove-image"]'
+      ) as HTMLElement
+    );
+    fireEvent.click(screen.getByText('Icon'));
+    fireEvent.click(screen.getAllByRole('button', { pressed: false })[2]);
+    await waitFor(() => expect(onChange.mock.calls.length).toBeGreaterThan(2));
+    expect(deleteFile).not.toHaveBeenCalled();
+  });
 });

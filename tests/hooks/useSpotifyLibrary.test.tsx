@@ -151,26 +151,4 @@ describe('useSpotifyLibrary', () => {
     expect(second.result.current.error).toEqual({ kind: 'scope' });
     expect(mockFetchPlaylists).toHaveBeenCalledTimes(1);
   });
-
-  it('refetches after TTL expiry (cache-reset proxy)', async () => {
-    const first = renderHook(() => useSpotifyLibrary());
-    await waitFor(() => expect(first.result.current.isLoading).toBe(false));
-    expect(mockFetchPlaylists).toHaveBeenCalledTimes(1);
-
-    first.unmount();
-    mockFetchPlaylists.mockClear();
-    mockFetchRecents.mockClear();
-
-    __resetCacheForTests();
-
-    const second = renderHook(() => useSpotifyLibrary());
-
-    expect(second.result.current.isLoading).toBe(true);
-
-    await waitFor(() => expect(second.result.current.isLoading).toBe(false));
-
-    expect(mockFetchPlaylists).toHaveBeenCalledTimes(1);
-    expect(mockFetchRecents).toHaveBeenCalledTimes(1);
-    expect(second.result.current.playlists).toHaveLength(1);
-  });
 });

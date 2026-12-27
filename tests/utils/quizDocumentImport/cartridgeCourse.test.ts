@@ -109,14 +109,6 @@ describe('readCourseMaterials', () => {
       folderPath: [],
     });
   });
-
-  it('refuses a zip with no manifest', async () => {
-    const zip = new JSZip();
-    zip.file('a.txt', 'x');
-    await expect(
-      readCourseMaterials(await zip.generateAsync({ type: 'blob' }), 'X')
-    ).rejects.toThrow(/LMS export/);
-  });
 });
 
 describe('courseFileReader', () => {

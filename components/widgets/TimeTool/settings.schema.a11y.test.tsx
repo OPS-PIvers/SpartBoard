@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { SettingsDrawer } from '@/components/settings/SettingsDrawer';
-import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type { GlobalStyle, TimeToolConfig, WidgetData } from '@/types';
 import schema from './settings.schema';
 
@@ -74,7 +73,6 @@ const renderDrawer = () =>
       globalStyle={{ windowTransparency: 0.5 } as GlobalStyle}
       schema={schema}
       canAccessFeature={() => true}
-      defaults={WIDGET_DEFAULTS['time-tool'].config as Record<string, unknown>}
     />
   );
 

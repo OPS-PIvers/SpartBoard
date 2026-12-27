@@ -103,7 +103,7 @@ vi.mock('@/utils/pronunciation/hearIt', () => ({
 
 vi.mock('./speak/useSpeechEnd', () => ({
   useSpeechEnd: (
-    stream: MediaStream | null,
+    _stream: MediaStream | null,
     onEnd: (event: 'ended' | 'no-speech') => void
   ) => {
     speechEnd.onEnd = onEnd;

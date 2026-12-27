@@ -320,7 +320,11 @@ export function buildAssignCreateOptions({
     initialStatus: startsActive
       ? 'active'
       : initialAssignStatus({
-          gated: !!sessionPeriodAccess,
+          gated:
+            !!sessionPeriodAccess ||
+            (stepper?.audience === 'staff' &&
+              !stepper.manualStart &&
+              mode === 'student'),
           opensLater:
             !!stepper &&
             !stepper.manualStart &&
@@ -361,6 +365,11 @@ export function buildAssignCreateOptions({
     resolvedTargeting.closeAt == null &&
     dueAt != null
       ? { manualLate: true }
+      : {}),
+    ...(stepper?.manualStart &&
+    dueAt != null &&
+    resolvedTargeting.closeAt === dueAt
+      ? { manualDue: true }
       : {}),
     ...(resolvedTargeting.workKind
       ? { workKind: resolvedTargeting.workKind }

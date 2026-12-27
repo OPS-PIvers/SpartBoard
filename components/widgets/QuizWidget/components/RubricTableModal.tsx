@@ -58,6 +58,8 @@ import {
 } from './RubricGuideFields';
 import { useRubricTemplateSwitch } from '@/hooks/useRubricTemplateSwitch';
 import { AuthContext } from '@/context/AuthContextValue';
+import { DialogContext } from '@/context/DialogContextValue';
+import { usePageHistoryEntry } from '@/hooks/usePageHistoryEntry';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { printRubric } from '@/utils/rubricPrint';
 import { IconButton } from '@/components/common/IconButton';
@@ -263,6 +265,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       );
   }
   const auth = useContext(AuthContext);
+  const dialog = useContext(DialogContext);
   const isMobile = useIsMobile();
   const canPrint = !forStudent;
   const actionRow =
@@ -361,7 +364,27 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
     setEditShared(sharedLabels(rows) !== null);
     setDraft(clone(rubric));
   };
-  const stopEditing = () => {
+  const unsaved =
+    draft !== null &&
+    (!!controlled || JSON.stringify(draft) !== JSON.stringify(rubric));
+  const mayDiscard = async () => {
+    if (!asPage || !unsaved || !dialog) return true;
+    if (saving) return false;
+    return dialog.showConfirm('You have unsaved changes. Discard them?', {
+      title: 'Discard changes?',
+      variant: 'warning',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+    });
+  };
+  const leavePage = async () => {
+    const ok = await mayDiscard();
+    if (ok) onClose();
+    return ok;
+  };
+  usePageHistoryEntry(!!asPage, leavePage);
+  const stopEditing = async () => {
+    if (!(await mayDiscard())) return;
     setError(null);
     if (initialEditing) onClose();
     else setDraft(null);
@@ -682,7 +705,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           size="sm"
           shape="square"
           className="-ml-1.5 mt-0.5 shrink-0"
-          onClick={onClose}
+          onClick={() => void leavePage()}
           {...tourTypeAttr('quiz-grading.rubric-table-back', 'quiz')}
         />
       )}
@@ -903,7 +926,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         <div className="flex justify-center gap-3">
           <Button
             type="button"
-            onClick={stopEditing}
+            onClick={() => void stopEditing()}
             disabled={saving}
             {...tourTypeAttr('quiz-grading.rubric-table-cancel', 'quiz')}
             variant="outline"

@@ -2,9 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BackendLoadError,
   createRecognizer,
-  getRecognizer,
   setRecognizerForTests,
-  type Recognizer,
   type RecognizerBackend,
   type RecognizerEnv,
   type RecognizerState,
@@ -301,13 +299,5 @@ describe('recognize', () => {
     await r.prepare({ allowMetered: false });
     await expect(r.recognize(blob())).rejects.toMatchObject({ code: 'failed' });
     expect(r.state().kind).toBe('ready');
-  });
-});
-
-describe('getRecognizer', () => {
-  it('returns the injected test recognizer', () => {
-    const fake = { state: () => ({ kind: 'ready' }) } as unknown as Recognizer;
-    setRecognizerForTests(fake);
-    expect(getRecognizer()).toBe(fake);
   });
 });

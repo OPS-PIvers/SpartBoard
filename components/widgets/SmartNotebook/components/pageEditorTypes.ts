@@ -32,3 +32,34 @@ export const PEN_COLORS = [
 export const DEFAULT_PEN_COLOR = '#e11d48';
 
 export const PEN_WIDTHS = [2, 5, 10];
+
+export interface ClipboardEntry {
+  svg: string;
+  targetPage: number | null;
+}
+
+interface CopiedObjects {
+  entries: ClipboardEntry[];
+  systemToken: string | null;
+}
+
+export interface ObjectClipboard {
+  read: () => CopiedObjects;
+  copy: (entries: ClipboardEntry[]) => void;
+  linkToSystemCopy: (token: string) => void;
+}
+
+export const OBJECT_CLIPBOARD_MIME = 'application/x-spartboard-notebook';
+
+export const createObjectClipboard = (): ObjectClipboard => {
+  let copied: CopiedObjects = { entries: [], systemToken: null };
+  return {
+    read: () => copied,
+    copy: (entries) => {
+      copied = { entries, systemToken: null };
+    },
+    linkToSystemCopy: (systemToken) => {
+      copied = { ...copied, systemToken };
+    },
+  };
+};

@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical } from 'lucide-react';
+import { Check, GripVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { QuizPublicQuestion } from '@/types';
 import {
@@ -37,6 +37,7 @@ interface OrderingListInputProps {
   disabled?: boolean;
   light?: boolean;
   readAloud?: ReadAloudItemControls;
+  keep?: { kept: boolean };
 }
 
 const Row: React.FC<{
@@ -157,6 +158,7 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
   disabled,
   light,
   readAloud,
+  keep,
 }) => {
   const { t } = useTranslation();
   const items = question.orderingItems ?? [];
@@ -185,7 +187,7 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
   };
 
   const handleDragEnd = (e: DragEndEvent) => {
-    if (disabled || !e.over || e.active.id === e.over.id) return;
+    if (disabled || !e.over) return;
     const from = order.indexOf(Number(e.active.id));
     const to = order.indexOf(Number(e.over.id));
     if (from < 0 || to < 0) return;
@@ -244,6 +246,27 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
           </ol>
         </SortableContext>
       </DndContext>
+      {keep && (
+        <button
+          {...tourAttr('student.quiz.ordering-keep')}
+          type="button"
+          onClick={() => commit(order)}
+          disabled={disabled}
+          aria-pressed={keep.kept}
+          className={`mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-bold disabled:opacity-50 ${
+            keep.kept
+              ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary'
+              : light
+                ? 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
+                : 'border-slate-600 bg-slate-800 text-slate-200 hover:border-slate-500'
+          }`}
+        >
+          {keep.kept && (
+            <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+          )}
+          {t('quizStudent.ordering.keepOrder', 'Keep this order')}
+        </button>
+      )}
     </AnswerImageReloadArea>
   );
 };

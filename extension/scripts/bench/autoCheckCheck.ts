@@ -2,12 +2,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { build } from 'vite';
 import { LAUNCHER, SITE, startServers } from './server.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EXT = path.join(HERE, '../../dist/bench');
 const OUT = process.env.SB_SHOTS ?? path.join(HERE, 'results');
 const PAGE = `${SITE}/basic.html`;
+const FRAMEWORK_PAGE = `${SITE}/framework.html`;
 
 const step = (id: string, role: string, name: string) => ({
   id,
@@ -27,7 +29,48 @@ const tour = (press: Record<string, string> | null) => ({
   ...(press ? { press } : {}),
 });
 
-const closeServers = await startServers();
+const formStep = (
+  id: string,
+  role: string,
+  name: string,
+  action = 'click'
+) => ({
+  id,
+  label: name,
+  text: '',
+  web: { urlPattern: FRAMEWORK_PAGE, action, locator: { role, name } },
+});
+const formTour = {
+  setId: 'set-auto',
+  version: 1,
+  title: 'New assignment',
+  steps: [
+    formStep('t', 'textbox', 'Title', 'type'),
+    formStep('d', 'button', 'Choose a category'),
+    formStep('o', 'option', 'Homework'),
+  ],
+  press: { t: 'Week 3 lab', d: '', o: '' },
+};
+
+const bundled = await build({
+  configFile: false,
+  logLevel: 'silent',
+  define: { 'process.env.NODE_ENV': '"production"' },
+  build: {
+    write: false,
+    lib: {
+      entry: path.join(HERE, 'framework.tsx'),
+      formats: ['iife'],
+      name: 'framework',
+    },
+  },
+});
+const [framework] = Array.isArray(bundled) ? bundled : [bundled];
+if (!('output' in framework)) throw new Error('framework page did not build');
+
+const closeServers = await startServers({
+  '/framework.js': framework.output[0].code,
+});
 const ctx = await chromium.launchPersistentContext(
   path.join(os.tmpdir(), `sb-autocheck-${Date.now()}`),
   {
@@ -64,14 +107,20 @@ await editor.goto(LAUNCHER);
 
 const run = async (
   type: 'web-tour/check' | 'web-tour/start',
-  press: Record<string, string> | null
+  sent: { steps: unknown[] },
+  page = PAGE
 ) => {
   const opened = ctx.waitForEvent('page', { timeout: 10000 });
   const reply: unknown = await editor.evaluate(
     ([id, msg]) => {
-      const w = window as unknown as { events: unknown[] };
+      const w = window as unknown as {
+        events: unknown[];
+        watching?: chrome.runtime.Port;
+      };
+      w.watching?.disconnect();
       w.events = [];
       const port = chrome.runtime.connect(id, { name: 'web-tour' });
+      w.watching = port;
       port.onMessage.addListener((m: unknown) => w.events.push(m));
       port.postMessage({
         type: 'web-tour/watch',
@@ -84,20 +133,21 @@ const run = async (
       extId,
       {
         type,
-        startUrl: PAGE,
+        startUrl: page,
         stepIndex: 0,
-        tour: tour(press),
+        tour: sent,
         ...(type === 'web-tour/check' ? { runId: 'run-1' } : {}),
       },
     ] as const
   );
   const site = await opened;
-  await site.waitForURL(PAGE, { timeout: 10000 });
+  await site.waitForURL(page, { timeout: 10000 });
   await site.waitForTimeout(6000);
   const state = await site.evaluate(() => ({
     heard: (window as unknown as { heard: string[] }).heard,
     formOpen: !document.querySelector<HTMLElement>('#form')?.hidden,
     assigned: !document.querySelector<HTMLElement>('#toast')?.hidden,
+    form: document.querySelector('#state')?.textContent,
   }));
   const events = await editor.evaluate(() =>
     (
@@ -114,7 +164,7 @@ const run = async (
   return { reply, state, events, site };
 };
 
-const auto = await run('web-tour/check', { a: '', b: '' });
+const auto = await run('web-tour/check', tour({ a: '', b: '' }));
 console.log(
   'check that runs itself:',
   JSON.stringify({ reply: auto.reply, ...auto.state, events: auto.events })
@@ -122,12 +172,26 @@ console.log(
 await auto.site.screenshot({ path: path.join(OUT, 'autocheck-stopped.png') });
 await auto.site.close();
 
-const learner = await run('web-tour/start', { a: '', b: '' });
+const learner = await run('web-tour/start', tour({ a: '', b: '' }));
 console.log(
   'learner tour sent the same press list:',
   JSON.stringify({ reply: learner.reply, ...learner.state })
 );
 await learner.site.close();
+
+const typed = await run('web-tour/check', formTour, FRAMEWORK_PAGE);
+console.log(
+  'check that types and chooses on a React form:',
+  JSON.stringify({
+    reply: typed.reply,
+    form: typed.state.form,
+    events: typed.events,
+  })
+);
+await typed.site.screenshot({
+  path: path.join(OUT, 'autocheck-framework.png'),
+});
+await typed.site.close();
 
 await ctx.close();
 await closeServers();

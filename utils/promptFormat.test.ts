@@ -3,6 +3,7 @@ import {
   parsePromptInline,
   promptFormatHtml,
   stripPromptFormat,
+  closedItalicText,
 } from './promptFormat';
 import { plainMathText, plainPromptText } from './promptMath';
 import { fillPromptEditor, readPromptEditor } from './promptEditorDom';
@@ -159,5 +160,29 @@ describe('prompt editor DOM', () => {
     expect(readPromptEditor(el)).toBe(
       'A **bold run** and *tilt*\nnext\nline\n1. x\n2. ++y++\n'
     );
+  });
+});
+
+describe('closedItalicText', () => {
+  it('finds the italic a typed closing asterisk just finished', () => {
+    expect(closedItalicText('*hi*', undefined)).toBe('hi');
+    expect(closedItalicText('say *two words*', ' ')).toBe('two words');
+    expect(closedItalicText('(*x*', ')')).toBe('x');
+  });
+
+  it('leaves arithmetic, bold, spaced asterisks, mid-word and equations alone', () => {
+    for (const before of [
+      '2*3*',
+      '**bold*',
+      '**bold**',
+      '***bi***',
+      'a * b *',
+      '*',
+      '**',
+      'x ⟦a *b*',
+    ]) {
+      expect(closedItalicText(before, undefined)).toBeNull();
+    }
+    expect(closedItalicText('*care*', 'f')).toBeNull();
   });
 });

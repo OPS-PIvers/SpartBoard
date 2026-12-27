@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SPEECH_CLIP_MAX_SECONDS } from '@/config/speechToText';
 import { createBrowserEngine } from './browserEngine';

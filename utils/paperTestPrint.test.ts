@@ -1,9 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   buildPaperTestHtml,
   PAPER_TEST_PACKET_STYLES,
   paperTestPacketCopies,
-  printPaperTest,
 } from './paperTestPrint';
 
 const job = {
@@ -29,15 +28,7 @@ describe('buildPaperTestHtml', () => {
 
   it('brands every page in the footer, like the bubble sheet', () => {
     expect(buildPaperTestHtml(job)).not.toContain('aria-label="SPARTRON"');
-    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
-    const win = {
-      document: doc,
-      focus: vi.fn(),
-      print: vi.fn(),
-      close: vi.fn(),
-    };
-    printPaperTest(job, () => win as unknown as Window);
-    const written = doc.write.mock.calls[0][0] as string;
+    const written = paperTestPacketCopies(job)[0];
     const footer = written.slice(
       written.indexOf('<tfoot>'),
       written.indexOf('</tfoot>')
@@ -72,40 +63,10 @@ describe('buildPaperTestHtml', () => {
   });
 });
 
-describe('printPaperTest', () => {
-  it('writes the document and prints it', () => {
-    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
-    const win = {
-      document: doc,
-      focus: vi.fn(),
-      print: vi.fn(),
-      close: vi.fn(),
-    };
-    printPaperTest(job, () => win as unknown as Window);
-    expect(doc.write.mock.calls[0][0]).toContain('Unit 3 Test — test');
-    expect(doc.write.mock.calls[0][0]).toContain('Capital of France?');
-    expect(win.print).toHaveBeenCalledOnce();
-  });
-
-  it('draws its own page margins so the browser prints no URL footer', () => {
-    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
-    const win = {
-      document: doc,
-      focus: vi.fn(),
-      print: vi.fn(),
-      close: vi.fn(),
-    };
-    printPaperTest(job, () => win as unknown as Window);
-    const written = doc.write.mock.calls[0][0] as string;
-    expect(written).toContain('@page { margin: 0; }');
+describe('paperTestPacketCopies margins', () => {
+  it('draws its own page margins', () => {
+    const written = paperTestPacketCopies(job)[0];
     expect(written).toContain('<table class="page-margins">');
-  });
-
-  it('reports a blocked pop-up and prints nothing for an empty test', () => {
-    expect(() => printPaperTest(job, () => null)).toThrow(/pop-ups/i);
-    const open = vi.fn();
-    printPaperTest({ quizTitle: 'x', questions: [] }, open);
-    expect(open).not.toHaveBeenCalled();
   });
 });
 

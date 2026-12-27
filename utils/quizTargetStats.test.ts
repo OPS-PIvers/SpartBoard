@@ -65,6 +65,26 @@ const response = (
 });
 
 describe('computeTargetStats', () => {
+  it('counts a question as served when a student answered it, even if listed as never shown', () => {
+    const questions = [
+      question('q1', [target]),
+      question('q2', [secondTarget]),
+    ];
+    const responses = [
+      response('a', [], [{ questionId: 'q1', answer: 'Correct' }]),
+      response('b', [], [{ questionId: 'q2', answer: 'Correct' }]),
+    ];
+    const stats = computeTargetStats(
+      questions,
+      responses,
+      CUTOFFS,
+      undefined,
+      new Set(['q2'])
+    );
+    const row = stats.targets.find((r) => r.target.id === secondTarget.id);
+    expect(row).toMatchObject({ servedCount: 1, attempted: 1 });
+  });
+
   it('uses served subsets, weighted question scores and union standard rollups', () => {
     const questions = [
       question('q1', [target, secondTarget, standard]),
@@ -186,6 +206,34 @@ describe('computeTargetStats', () => {
       servedCount: 0,
       attempted: 0,
       correctPercent: null,
+    });
+  });
+});
+
+describe('computeTargetStats — blank answers', () => {
+  it('counts a submitted blank as wrong in the target percent', () => {
+    const questions = [question('q1', [target]), question('q2', [target])];
+    const result = computeTargetStats(
+      questions,
+      [
+        response(
+          'a',
+          ['q1', 'q2'],
+          [
+            { questionId: 'q1', answer: 'Correct' },
+            { questionId: 'q2', answer: 'Correct' },
+          ]
+        ),
+        response('b', ['q1', 'q2'], [{ questionId: 'q1', answer: 'Correct' }]),
+      ],
+      CUTOFFS
+    );
+    expect(
+      result.targets.find((row) => row.target.id === target.id)
+    ).toMatchObject({ servedCount: 4, attempted: 4, correctPercent: 75 });
+    expect(result.byStudent.get('response-b')?.get(target.id)).toMatchObject({
+      attempted: 2,
+      correctPercent: 50,
     });
   });
 });

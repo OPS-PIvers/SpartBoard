@@ -1,12 +1,16 @@
+import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 import { isPausedAlone } from '@/hooks/useStudentPause';
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, Mic, Settings, Square } from 'lucide-react';
 import type {
   FlashcardAssignment,
   FlashcardSession,
   SpeakLanguage,
 } from '@/types';
-import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
+import {
+  StudentNamesList,
+  type StudentNameRow,
+} from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -23,6 +27,7 @@ import {
   type FlashcardFlagRow,
   type FlashcardResultRecord,
   type FlashcardStudyRow,
+  type FlashcardTestScore,
 } from '@/utils/flashcardResults';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { FlashcardSpeakResults } from './FlashcardSpeakResults';
@@ -54,17 +59,25 @@ import {
   FlashcardCardList,
 } from './FlashcardCardResults';
 import { Spinner } from '@/components/common/Spinner';
+import {
+  monitorFooterButtonStyle,
+  monitorFooterButton,
+} from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
+import { rosterRowStyle } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
 
 const STUDY_BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Mastered',
 };
 
+const NOBODY_WAITING = { rows: [], present: 0 };
+
 interface FlashcardMonitorProps {
   assignment: FlashcardAssignment;
   onEditSettings?: () => void;
+  notStarted?: { rows: StudentNameRow[]; present: number };
   session: FlashcardSession;
   results: FlashcardResultRecord[];
-  tests: Record<string, { at: number; count: number; score: number }[]>;
+  tests: Record<string, FlashcardTestScore[]>;
   nameFor: (studentUid: string) => string;
   sortNameFor?: (studentUid: string) => string | undefined;
   now: number;
@@ -84,7 +97,6 @@ interface FlashcardMonitorProps {
   onEnd?: (onConfirmed: () => void) => Promise<void>;
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
-  pageViews?: React.ReactNode;
   prefs?: MonitorRosterPrefs;
   onUpdatePrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
 }
@@ -103,19 +115,8 @@ const text = {
   sub: { fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))' },
 };
 const icon = { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' };
-const footerButton =
-  'inline-flex items-center whitespace-nowrap font-sans font-semibold rounded-md transition-colors disabled:opacity-60';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
 const rowClass =
   'flex items-center justify-between rounded-lg border border-brand-gray-lightest bg-white';
-const rowStyle = {
-  padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
-  gap: 'min(8px, 2cqmin)',
-};
 
 const studyBucket = (row: FlashcardStudyRow): BucketKey =>
   !row.started
@@ -171,12 +172,13 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   onPause,
   onEnd,
   classControls,
-  pageViews,
   launchedBy,
   prefs = NO_PREFS,
   onUpdatePrefs = noop,
   onEditSettings,
+  notStarted = NOBODY_WAITING,
 }) => {
+  const closing = useContext(MonitorCloseContext);
   const [screen, setScreen] = useState<Screen>('home');
   const [cardIndex, setCardIndex] = useState<number | null>(null);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
@@ -245,7 +247,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
     ).length;
   }, [checkByBucket, isCheck, now, results]);
   const counts = {
-    notStarted: byBucket.notStarted.length,
+    notStarted: byBucket.notStarted.length + notStarted.present,
     inProgress: byBucket.inProgress.length,
     done: byBucket.done.length,
   };
@@ -307,7 +309,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         key={row.studentUid}
         className="flex flex-col rounded-lg border border-brand-gray-lightest bg-white"
       >
-        <div className="flex items-center" style={rowStyle}>
+        <div className="flex items-center" style={rosterRowStyle}>
           <button
             type="button"
             onClick={() => setOpenStudent(open ? null : row.studentUid)}
@@ -433,7 +435,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
       <div
         key={key}
         className="flex items-center justify-between border-t border-brand-gray-lightest"
-        style={rowStyle}
+        style={rosterRowStyle}
       >
         <div className="min-w-0">
           <p
@@ -499,6 +501,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   };
 
   const openList = openBucket ? byBucket[openBucket] : [];
+  const showBucketList =
+    openBucket !== 'notStarted' ||
+    openList.length > 0 ||
+    notStarted.rows.length === 0;
 
   const checkRoster = useMemo(() => {
     const byUid = new Map(results.map((r) => [r.studentUid, r]));
@@ -561,7 +567,6 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('flashcards.results-back', 'flashcards')}
       />
-      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -602,7 +607,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 tourFieldAttr('flashcards.status-bucket', 'flashcards', key)
               }
             />
-            {openBucket && isCheck && (
+            {openBucket === 'notStarted' && (
+              <StudentNamesList rows={notStarted.rows} />
+            )}
+            {showBucketList && openBucket && isCheck && (
               <FlashcardCheckRoster
                 bucket={openBucket}
                 students={checkRoster[openBucket]}
@@ -621,7 +629,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 renderBelow={renderFlagsFor}
               />
             )}
-            {openBucket && !isCheck && (
+            {showBucketList && openBucket && !isCheck && (
               <div
                 className="flex flex-col animate-in fade-in slide-in-from-top-1 duration-200"
                 style={{ gap: 'min(8px, 2cqmin)' }}
@@ -652,15 +660,18 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
             )}
             {!openBucket && (
               <StudentNamesList
-                rows={(['notStarted', 'inProgress', 'done'] as const).flatMap(
-                  (bucket) =>
-                    byBucket[bucket].map((row) => ({
-                      key: row.studentUid,
-                      name: nameFor(row.studentUid),
-                      sortName: sortNameFor?.(row.studentUid),
-                      bucket,
-                    }))
-                )}
+                rows={[
+                  ...(['notStarted', 'inProgress', 'done'] as const).flatMap(
+                    (bucket) =>
+                      byBucket[bucket].map((row) => ({
+                        key: row.studentUid,
+                        name: nameFor(row.studentUid),
+                        sortName: sortNameFor?.(row.studentUid),
+                        bucket,
+                      }))
+                  ),
+                  ...notStarted.rows,
+                ]}
                 labels={isCheck ? undefined : STUDY_BUCKET_LABELS}
               />
             )}
@@ -692,7 +703,11 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               <EmptyLine message="No misses recorded yet." />
             ) : (
               hardest.map((hard) => (
-                <div key={hard.card.id} className={rowClass} style={rowStyle}>
+                <div
+                  key={hard.card.id}
+                  className={rowClass}
+                  style={rosterRowStyle}
+                >
                   <div className="min-w-0">
                     <p
                       className="truncate font-sans font-medium text-brand-gray-dark"
@@ -738,14 +753,14 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
             padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
           }}
         >
-          {onEnd && !ended && (
+          {onEnd && !ended && !(closing?.onlyClass && classControls) && (
             <button
               type="button"
               onClick={() => void handleEnd()}
               disabled={ending}
               {...tourTypeAttr('flashcards.close-all', 'flashcards')}
-              className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-red-primary hover:border-brand-red-light`}
-              style={footerButtonStyle}
+              className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-red-primary hover:border-brand-red-light`}
+              style={monitorFooterButtonStyle}
             >
               {ending ? (
                 <Spinner size="ml" style={icon} />
@@ -768,8 +783,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                   'flashcards',
                   'speaking'
                 )}
-                className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
-                style={footerButtonStyle}
+                className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
+                style={monitorFooterButtonStyle}
               >
                 <Mic
                   className="text-brand-blue-primary"
@@ -783,8 +798,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               type="button"
               onClick={() => setScreen('cards')}
               {...tourTypeAttr('flashcards.card-results', 'flashcards')}
-              className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
-              style={footerButtonStyle}
+              className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
+              style={monitorFooterButtonStyle}
             >
               <BarChart3
                 className="text-brand-blue-primary"
@@ -798,8 +813,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 type="button"
                 onClick={onEditSettings}
                 {...tourTypeAttr('flashcards.monitor-settings', 'flashcards')}
-                className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
-                style={footerButtonStyle}
+                className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
+                style={monitorFooterButtonStyle}
               >
                 <Settings
                   className="text-brand-blue-primary"

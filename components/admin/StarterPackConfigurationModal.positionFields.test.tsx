@@ -36,4 +36,21 @@ describe('StarterPackConfigurationModal position fields', () => {
     fireEvent.change(x, { target: { value: '250' } });
     expect(x.value).toBe('250');
   });
+
+  it('closes from the pack list with Escape', async () => {
+    const onClose = vi.fn();
+    render(<StarterPackConfigurationModal isOpen onClose={onClose} />);
+    await screen.findByText('New Pack');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back to the pack list with Escape from the editor', async () => {
+    const onClose = vi.fn();
+    render(<StarterPackConfigurationModal isOpen onClose={onClose} />);
+    fireEvent.click(await screen.findByText('New Pack'));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(await screen.findByText('New Pack')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

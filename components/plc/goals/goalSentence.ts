@@ -1,12 +1,11 @@
+import type { PlcGoal } from '@/types';
+
 export const GOAL_SENTENCE_MAX = 600;
 
-export interface GoalSentenceParts {
-  dueDate?: string;
-  students?: string;
-  outcome?: string;
-  baseline?: number;
-  target?: number;
-  measure?: string;
+export interface GoalSentenceParts extends Pick<
+  PlcGoal,
+  'dueDate' | 'students' | 'outcome' | 'baseline' | 'target' | 'measure'
+> {
   practices?: string[];
 }
 

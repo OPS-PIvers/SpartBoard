@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion } from '@/types';
+import { toQuizQuestion } from '@/utils/quizDocumentImport/toQuizData';
 import {
   behaviorFromSettings,
   claimSchoologyReview,
@@ -81,6 +82,37 @@ describe('parseInboxItem', () => {
     ]);
     expect(item?.quiz.questions[0].points).toBe(2);
     expect(item?.images[0].path).toContain('schoology_import/');
+  });
+
+  it("keeps each blank's other answers through to the saved question", () => {
+    const item = parseInboxItem('testQuiz_8629405092', doc());
+    const fib = item?.quiz.questions[1];
+    expect(fib && toQuizQuestion(fib).blankAlternates).toEqual([
+      { answers: ['sky'] },
+      { answers: [] },
+    ]);
+  });
+
+  it('leaves points unset when the entry has none or null', () => {
+    const base = doc();
+    const [first] = base.quiz.questions;
+    const item = parseInboxItem(
+      'testQuiz_8629405092',
+      doc({
+        quiz: {
+          ...base.quiz,
+          questions: [
+            { ...first, points: null },
+            { ...first, points: undefined },
+          ],
+        },
+      })
+    );
+    for (const q of item?.quiz.questions ?? []) {
+      expect(q.points).toBeUndefined();
+      expect(toQuizQuestion(q).points).toBeUndefined();
+    }
+    expect(item?.quiz.questions).toHaveLength(2);
   });
 
   it('refuses an entry without a usable source', () => {

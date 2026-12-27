@@ -16,6 +16,8 @@ const SIDE =
 const BTN =
   'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
+const PICK_MENU_PX = 52;
+
 type Draft = {
   kind: 'comment' | 'edit';
   start: number;
@@ -73,7 +75,10 @@ export const PartnerReviewPanel: React.FC<{
       start,
       end,
       quote,
-      top: Math.max(8, rect.top - host.top - 52),
+      top:
+        rect.top - host.top >= PICK_MENU_PX
+          ? rect.top - host.top - PICK_MENU_PX
+          : rect.bottom - host.top + 8,
       left: Math.min(
         Math.max(8, rect.left - host.left),
         Math.max(8, host.width - 280)
@@ -301,6 +306,10 @@ export const PartnerFeedbackPanel: React.FC<{
       </section>
       <aside className={SIDE}>
         <h2 className="text-sm font-bold text-slate-800">{S.fromPartner}</h2>
+        {!canAccept &&
+          notes.some((n) => n.kind === 'edit' && n.status === 'open') && (
+            <p className="mt-1 text-sm text-slate-700">{S.acceptLater}</p>
+          )}
         {gone && (
           <p role="status" className="mt-1 text-sm text-slate-700">
             {S.textChanged}

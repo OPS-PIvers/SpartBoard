@@ -372,7 +372,6 @@ export function useMiniAppAssignFlow({
   return {
     openAssign: handleOpenAssign,
     openAssignments: handleOpenAssignments,
-    busy: !!assigningApp || !!assignmentsForApp,
     dialog: (
       <>
         {assignDialog}

@@ -1,5 +1,7 @@
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
 import { promptLabelOf } from '@/utils/quizPromptText';
+import { printedSelectCount } from '@/utils/quizSelectCount';
 import type {
   PaperBatch,
   PaperPageMap,
@@ -31,7 +33,7 @@ import {
   paperGroupShape,
 } from './paperSheetPlan';
 
-const partChoicesOf = (
+export const partChoicesOf = (
   q: QuizQuestion
 ): { partChoices?: readonly number[] } => {
   const partChoices = paperGroupShape(q)?.partChoices;
@@ -45,6 +47,7 @@ import type {
   SheetFill,
   SheetWrittenFill,
 } from './paperSheetPrint';
+import type { ResultsKeyMode } from '@/utils/quizStudentReportPrint';
 
 export interface SheetReprint {
   batchId: string;
@@ -65,6 +68,7 @@ export interface SheetReprint {
   groupTexts?: Record<string, PaperGroupText>;
   rubrics?: Record<string, Rubric>;
   rubricLevels?: Record<string, Record<string, string>>;
+  hybrid?: true;
 }
 
 function bubbleFor(
@@ -126,9 +130,34 @@ export function planSheetReprint(
   quiz: QuizData
 ): SheetReprint | null {
   if (!response.paperBatchId || response.paperSeat === undefined) return null;
+  return planSeatReprint(response, batch, quiz, response.paperSeat);
+}
+
+export function planHybridReprint(
+  response: QuizResponse,
+  batch: PaperBatch,
+  quiz: QuizData
+): SheetReprint | null {
+  if (!response.paperWrittenBatchId || response.paperWrittenSeat === undefined)
+    return null;
+  const reprint = planSeatReprint(
+    response,
+    batch,
+    quiz,
+    response.paperWrittenSeat
+  );
+  return reprint?.pageMaps?.length ? { ...reprint, hybrid: true } : null;
+}
+
+function planSeatReprint(
+  response: QuizResponse,
+  batch: PaperBatch,
+  quiz: QuizData,
+  seat: number
+): SheetReprint | null {
   const seatMaps =
     batch.layoutVersion === 2 && batch.pageMaps?.length
-      ? pageMapsForSeat(batch, response.paperSeat)?.filter((m) => !m.prompt)
+      ? pageMapsForSeat(batch, seat)?.filter((m) => !m.prompt)
       : undefined;
   const pageMaps = seatMaps?.map((m, i) => ({ ...m, page: i + 1 }));
   const printedPages = seatMaps?.some((m, i) => m.page !== i + 1)
@@ -188,6 +217,7 @@ export function planSheetReprint(
             ? letteredBlanks(promptLabelOf(question))
             : promptLabelOf(question),
         options,
+        ...printedSelectCount(question),
         ...(row.group === 'match'
           ? {
               terms: matchingPairs(question.correctAnswer).map(([l]) => l),
@@ -216,9 +246,14 @@ export function planSheetReprint(
       key.trim() ? bubbleFor(choiceOrder, row.questionId, key) : null
     );
   });
+  rows.forEach((row, i) => {
+    if (!isNotScoredFor(response, row.questionId)) return;
+    correct[i] = null;
+    delete correctSets[i];
+  });
   return {
     batchId: batch.id,
-    seat: response.paperSeat,
+    seat,
     questionCount: rows.length,
     choiceCount: batch.choiceCount,
     columnsPerPage,
@@ -269,7 +304,7 @@ export function printedPageOf(
 
 export interface SheetReprintMarks {
   markAnswers: boolean;
-  keyMode: 'off' | 'missed' | 'all';
+  keyMode: ResultsKeyMode;
   score?: string;
   written?: Readonly<Record<string, SheetWrittenFill>>;
 }

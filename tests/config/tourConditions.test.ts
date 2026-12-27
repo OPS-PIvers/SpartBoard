@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkTourCondition,
-  isTourConditionRef,
   isTourDoneFact,
   tourConditionsHold,
   TOUR_DONE_FACTS,
@@ -19,14 +18,6 @@ const facts: Record<TourFact, boolean | undefined> = {
 };
 
 describe('tour conditions', () => {
-  it('accepts facts and known features, and nothing else', () => {
-    expect(isTourConditionRef('building-saved')).toBe(true);
-    expect(isTourConditionRef('feature:live-session')).toBe(true);
-    expect(isTourConditionRef('feature:no-such-feature')).toBe(false);
-    expect(isTourConditionRef('building')).toBe(false);
-    expect(isTourConditionRef(3)).toBe(false);
-  });
-
   it('only lets a step wait on facts the teacher can make true', () => {
     expect(TOUR_DONE_FACTS.every((f) => TOUR_FACT_IDS.includes(f))).toBe(true);
     expect(isTourDoneFact('drive-connected')).toBe(true);

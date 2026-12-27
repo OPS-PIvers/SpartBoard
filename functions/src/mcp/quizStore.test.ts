@@ -6,6 +6,7 @@ import {
   clearSatisfiedNeedsKey,
   normalizeContent,
   reconcileQuestionOrder,
+  tidyStructuredFields,
   toFriendlyQuestion,
   toStoredQuestion,
   type FriendlyQuestion,
@@ -660,5 +661,126 @@ describe('modified wording levels', () => {
         existing
       )
     ).toThrow(/random-number/);
+  });
+});
+
+describe('structured question fields', () => {
+  const partB: StoredQuestion = {
+    id: 'b',
+    timeLimit: 0,
+    text: 'Which details support it?',
+    type: 'MA',
+    correctAnswer: 'x|y',
+    incorrectAnswers: ['z'],
+    partGroup: 'g',
+    needsPartA: true,
+    selectCount: 2,
+  };
+  const partA: StoredQuestion = {
+    ...partB,
+    id: 'a',
+    type: 'MC',
+    correctAnswer: 'x',
+    incorrectAnswers: ['y'],
+    needsPartA: undefined,
+    selectCount: undefined,
+  };
+
+  it('keeps part, gate and selection fields through an edit', () => {
+    const friendly = toFriendlyQuestion(partB);
+    expect(store({ ...friendly, text: 'New words' }, partB)).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+  });
+
+  it('keeps the ordering credit choice and drops it on a type change', () => {
+    const ordering: StoredQuestion = {
+      id: 'o',
+      timeLimit: 0,
+      text: 'Order these',
+      type: 'Ordering',
+      correctAnswer: 'a|b|c',
+      incorrectAnswers: [],
+      allowPartialCredit: true,
+      orderingCredit: 'position',
+    };
+    const friendly = toFriendlyQuestion(ordering);
+    expect(store(friendly, ordering).orderingCredit).toBe('position');
+    const changed = store(
+      {
+        type: 'multiple_choice',
+        text: 'Order these',
+        correct_answer: 'a',
+        incorrect_answers: ['b'],
+      },
+      ordering
+    );
+    expect(changed).not.toHaveProperty('orderingCredit');
+  });
+
+  it('drops a select count below the number of correct answers', () => {
+    const [, low] = tidyStructuredFields([partA, { ...partB, selectCount: 1 }]);
+    expect(low).not.toHaveProperty('selectCount');
+  });
+
+  it('tidies fields that no longer fit', () => {
+    expect(tidyStructuredFields([partA, partB])[1]).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+    const [lone] = tidyStructuredFields([partB]);
+    expect(lone).not.toHaveProperty('partGroup');
+    expect(lone).not.toHaveProperty('needsPartA');
+    const [, free] = tidyStructuredFields([
+      partA,
+      { ...partB, type: 'free-response' },
+    ]);
+    expect(free).not.toHaveProperty('needsPartA');
+    expect(free).not.toHaveProperty('selectCount');
+    const [, few] = tidyStructuredFields([partA, { ...partB, selectCount: 5 }]);
+    expect(few).not.toHaveProperty('selectCount');
+  });
+});
+
+describe('categorize questions', () => {
+  const input: FriendlyQuestion = {
+    type: 'categorize',
+    text: 'Sort each sentence.',
+    categories: [
+      { name: 'Literal', cards: ['The dog ran.'] },
+      { name: 'Figurative', cards: ['A zoo.'] },
+    ],
+    extra_cards: ['under the tree'],
+  };
+
+  it('round trips through the stored key', () => {
+    const stored = store(input);
+    expect(stored.categories).toEqual(['Literal', 'Figurative']);
+    expect(stored.correctAnswer).toBe(
+      'The dog ran.:Literal|A zoo.:Figurative|under the tree:'
+    );
+    expect(toFriendlyQuestion(stored)).toMatchObject({
+      type: 'categorize',
+      categories: input.categories,
+      extra_cards: input.extra_cards,
+    });
+  });
+
+  it('rejects one category and repeated names', () => {
+    expect(() =>
+      store({ ...input, categories: [{ name: 'Literal', cards: ['a'] }] })
+    ).toThrow(/2 to 4/);
+    expect(() =>
+      store({
+        ...input,
+        categories: [
+          { name: 'Literal', cards: ['a'] },
+          { name: 'Literal', cards: ['b'] },
+        ],
+      })
+    ).toThrow(/different/);
   });
 });

@@ -37,7 +37,7 @@ export interface OverlayState {
   observe: boolean;
   picture: WebTourPictureBytes | null;
   check?: OverlayCheck;
-  checkWait?: 'press' | 'value';
+  checkWait?: 'press' | 'value' | 'stuck';
   canPick?: true;
   goStart?: boolean;
   ahead?: OverlayAhead;
@@ -178,7 +178,10 @@ export function parseOverlayState(raw: unknown): OverlayState | null {
   if (checking && !check) return null;
   if (
     waiting &&
-    (!check || (r.checkWait !== 'press' && r.checkWait !== 'value'))
+    (!check ||
+      (r.checkWait !== 'press' &&
+        r.checkWait !== 'value' &&
+        r.checkWait !== 'stuck'))
   )
     return null;
   if (picking && (!check || r.canPick !== true)) return null;
@@ -230,7 +233,7 @@ export function parseOverlayState(raw: unknown): OverlayState | null {
     observe: r.observe,
     picture,
     ...(check ? { check } : {}),
-    ...(waiting ? { checkWait: r.checkWait as 'press' | 'value' } : {}),
+    ...(waiting ? { checkWait: r.checkWait as OverlayState['checkWait'] } : {}),
     ...(picking ? { canPick: true as const } : {}),
     ...(offering ? { goStart: r.goStart as boolean } : {}),
     ...(ahead ? { ahead } : {}),

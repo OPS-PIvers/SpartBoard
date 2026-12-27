@@ -190,6 +190,18 @@ export async function completePart(
   return res.data.state;
 }
 
+export async function freshStartPart(
+  moduleId: string,
+  partId: string
+): Promise<boolean> {
+  const call = httpsCallable<
+    { moduleId: string; partId: string; fresh: true },
+    { reset: boolean }
+  >(functions, 'plProgressV1');
+  const res = await call({ moduleId, partId, fresh: true });
+  return res.data.reset;
+}
+
 export interface EventCodes {
   checkIn: string;
   checkOut: string;

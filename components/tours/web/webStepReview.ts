@@ -211,18 +211,6 @@ export const isConfirmedWeak = (
   run?.results[step.id] === 'weak' &&
   run.accepted?.[step.id] === fixKey(step.web?.locator);
 
-export const weakAccepted = (
-  set: Pick<GuidedLearningSet, 'steps' | 'webTourChecked'>,
-  stepId: string
-): boolean => {
-  const step = (set.steps as WebStep[]).find((s) => s.id === stepId);
-  return (
-    !!step &&
-    !!currentCheckResults(set) &&
-    isConfirmedWeak(set.webTourChecked, step)
-  );
-};
-
 export const checkPasses = (
   set: Pick<GuidedLearningSet, 'steps' | 'webTourChecked'>
 ): boolean => {

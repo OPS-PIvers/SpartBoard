@@ -164,15 +164,9 @@ export const SubBoardCanvas: React.FC<SubBoardCanvasProps> = ({ resetKey }) => {
                 removeStudent={NO_LIVE_SESSION.removeStudent}
                 toggleFreezeStudent={NO_LIVE_SESSION.toggleFreezeStudent}
                 toggleGlobalFreeze={NO_LIVE_SESSION.toggleGlobalFreeze}
-                updateWidget={dashboard.updateWidget}
-                removeWidget={dashboard.removeWidget}
-                duplicateWidget={dashboard.duplicateWidget}
-                bringToFront={dashboard.bringToFront}
-                addToast={dashboard.addToast}
                 globalStyle={globalStyle}
                 dashboardBackground={background}
                 dashboardSettings={active.settings}
-                updateDashboardSettings={dashboard.updateDashboardSettings}
               />
             )
           )}

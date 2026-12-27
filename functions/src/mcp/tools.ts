@@ -758,15 +758,18 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     ({ item_id }) =>
       run('list_revisions', ctx, async () => {
-        const snap = await db
-          .collection(`users/${uid}/claude_revisions`)
-          .orderBy('createdAt', 'desc')
-          // A board revision holds the whole board; the list needs only these.
+        const all = db.collection(`users/${uid}/claude_revisions`);
+        const query = item_id
+          ? all.where('itemId', '==', item_id)
+          : all.orderBy('createdAt', 'desc').limit(PAGE_SIZE);
+        // A board revision holds the whole board; the list needs only these.
+        const snap = await query
           .select('itemType', 'itemId', 'title', 'createdAt')
-          .limit(100)
           .get();
         const revisions = snap.docs
-          .filter((d) => !item_id || d.get('itemId') === item_id)
+          .sort(
+            (a, b) => Number(b.get('createdAt')) - Number(a.get('createdAt'))
+          )
           .slice(0, PAGE_SIZE)
           .map((d) => ({
             revision_id: d.id,

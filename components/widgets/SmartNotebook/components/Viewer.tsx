@@ -144,7 +144,7 @@ export const Viewer: React.FC<ViewerProps> = ({
               {activeNotebook.title}
             </SectionLabel>
             <p
-              className="font-bold text-slate-400 uppercase tracking-tighter"
+              className="font-bold text-slate-500 uppercase tracking-tighter"
               style={{
                 fontSize:
                   'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -275,6 +275,7 @@ export const Viewer: React.FC<ViewerProps> = ({
                   'smart-notebook.toggle-assets',
                   'smartNotebook'
                 )}
+                aria-pressed={showAssets}
                 className={`rounded-xl transition-all shadow-xs border ${
                   showAssets
                     ? 'bg-indigo-600 text-white border-indigo-700'
@@ -441,6 +442,7 @@ export const Viewer: React.FC<ViewerProps> = ({
           }}
         >
           <button
+            aria-label="Previous page"
             disabled={prevVisible === null}
             onClick={() => prevVisible !== null && setCurrentPage(prevVisible)}
             {...tourTypeAttr('smart-notebook.page-prev', 'smartNotebook')}
@@ -520,6 +522,7 @@ export const Viewer: React.FC<ViewerProps> = ({
           </div>
           <NotebookZoomControls zoom={zoom} />
           <button
+            aria-label="Next page"
             disabled={nextVisible === null}
             onClick={() => nextVisible !== null && setCurrentPage(nextVisible)}
             {...tourTypeAttr('smart-notebook.page-next', 'smartNotebook')}

@@ -124,17 +124,6 @@ export const liveWidgetNotes = (
     })
     .sort((a, b) => b.date.localeCompare(a.date));
 
-export const pickWidgetNote = (
-  notes: readonly ChangelogWidgetNote[],
-  widgetType: WidgetType,
-  options: PickOptions
-): WidgetWhatsNewNote | null => {
-  const note = liveWidgetNotes(notes, widgetType, options)[0];
-  return note
-    ? { id: note.id, text: note.text, tourSetId: note.tourSetId }
-    : null;
-};
-
 const isKnownFeature = (feature: string): feature is GlobalFeature =>
   Object.prototype.hasOwnProperty.call(FEATURE_DEFAULTS, feature);
 

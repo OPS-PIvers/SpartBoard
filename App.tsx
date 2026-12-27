@@ -1,23 +1,12 @@
 import React, { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
-import { SPA_NAVIGATE_EVENT, parsePlcPath } from './utils/plcPath';
-import { parseGradebookPath } from './utils/gradebookPath';
-import { isGettingStartedRoute } from './config/gettingStarted';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
-import { useReconcileExpiredSubShares } from './hooks/useReconcileExpiredSubShares';
-import { usePendingTeammateQuizCopies } from './hooks/usePendingTeammateQuizCopies';
-import { CustomWidgetsProvider } from './context/CustomWidgetsContext';
-import { SavedWidgetsProvider } from './context/SavedWidgetsContext';
-import { DashboardProvider } from './context/DashboardContext';
-import { useDashboard } from './context/useDashboard';
+import { hasStoredTeacherSession } from './utils/teacherSession';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
 import { PageLoader } from './components/common/PageLoader';
-import { UpdateNotification } from './components/layout/UpdateNotification';
+import { pageOnceLoaded } from './utils/pageOnceLoaded';
 import { ForceReloadWatcher } from './components/layout/ForceReloadWatcher';
-import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
-import { DriveOfflineGrantCard } from './components/common/DriveOfflineGrantCard';
-import { SchoologyLinkNudge } from './components/classes/SchoologyLinkNudge';
 import { isConfigured, isAuthBypass } from './config/firebase';
 import { StudentProvider } from './components/student/StudentContexts';
 import {
@@ -44,24 +33,20 @@ import {
 } from './config/professionalLearning';
 import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
 import { watchFrameReady } from '@/utils/learningFrameReady';
+import { preloadableLazy } from '@/utils/preloadableLazy';
 
 watchFrameReady();
 
-const GettingStartedWelcome = lazy(() =>
-  import('./components/gettingStarted/GettingStartedWelcome').then(
-    (module) => ({ default: module.GettingStartedWelcome })
-  )
+const { Component: TeacherApp, preload: loadTeacherApp } = preloadableLazy(() =>
+  import('./components/layout/TeacherApp').then((module) => module.TeacherApp)
 );
-const FirstRunSetup = lazy(() =>
-  import('./components/gettingStarted/FirstRunSetup').then((module) => ({
-    default: module.FirstRunSetup,
-  }))
-);
-const MobileRemoteApp = lazy(() =>
-  import('./components/remote/MobileRemoteView').then((module) => ({
-    default: module.MobileRemoteView,
-  }))
-);
+const preloadTeacherApp = (isRemote: boolean): void => {
+  loadTeacherApp().catch(() => undefined);
+  (isRemote
+    ? import('./components/remote/MobileRemoteView')
+    : import('./components/layout/DashboardView')
+  ).catch(() => undefined);
+};
 const ShortLinkRedirect = lazy(() =>
   import('./components/common/ShortLinkRedirect').then((module) => ({
     default: module.ShortLinkRedirect,
@@ -77,11 +62,14 @@ const StudentApp = lazy(() =>
     default: module.StudentApp,
   }))
 );
-const QuizStudentApp = lazy(() =>
-  import('./components/quiz/QuizStudentApp').then((module) => ({
-    default: module.QuizStudentApp,
-  }))
-);
+const { Component: QuizStudentApp, preload: preloadQuizStudentApp } =
+  pageOnceLoaded(
+    () =>
+      import('./components/quiz/QuizStudentApp').then(
+        (module) => module.QuizStudentApp
+      ),
+    <PageLoader />
+  );
 const NextUpStudentApp = lazy(() =>
   import('./components/student/NextUpStudentApp').then((module) => ({
     default: module.NextUpStudentApp,
@@ -105,9 +93,18 @@ const ClassroomAddonTeacherSpike = lazy(() =>
   )
 );
 const ClassroomAddonTeacherReview = lazy(() =>
-  import('./components/classroomAddon/TeacherReviewRoute').then((module) => ({
-    default: module.ClassroomAddonTeacherReview,
-  }))
+  Promise.all([
+    import('./components/classroomAddon/TeacherReviewRoute'),
+    import('./context/DashboardContext'),
+  ]).then(
+    ([{ ClassroomAddonTeacherReview: Review }, { DashboardProvider }]) => ({
+      default: () => (
+        <DashboardProvider>
+          <Review />
+        </DashboardProvider>
+      ),
+    })
+  )
 );
 const LtiLaunchPage = lazy(() =>
   import('@/components/lti/LtiLaunchPage').then((module) => ({
@@ -161,16 +158,22 @@ const PublicFlashcardsPage = lazy(() =>
     default: module.PublicFlashcardsPage,
   }))
 );
-const StudentLoginPage = lazy(() =>
-  import('./components/student/StudentLoginPage').then((module) => ({
-    default: module.StudentLoginPage,
-  }))
-);
-const MyAssignmentsPage = lazy(() =>
-  import('./components/student/MyAssignmentsPage').then((module) => ({
-    default: module.MyAssignmentsPage,
-  }))
-);
+const { Component: StudentLoginPage, preload: preloadStudentLoginPage } =
+  pageOnceLoaded(
+    () =>
+      import('./components/student/StudentLoginPage').then(
+        (module) => module.StudentLoginPage
+      ),
+    <PageLoader />
+  );
+const { Component: MyAssignmentsPage, preload: preloadMyAssignmentsPage } =
+  pageOnceLoaded(
+    () =>
+      import('./components/student/MyAssignmentsPage').then(
+        (module) => module.MyAssignmentsPage
+      ),
+    <PageLoader />
+  );
 const ProjectStudentPage = lazy(() =>
   import('./components/student/ProjectStudentPage').then((module) => ({
     default: module.ProjectStudentPage,
@@ -271,46 +274,6 @@ const PlcInviteAcceptance = lazy(() =>
     default: module.PlcInviteAcceptance,
   }))
 );
-const DashboardView = lazy(() =>
-  import('./components/layout/DashboardView').then((module) => ({
-    default: module.DashboardView,
-  }))
-);
-const PlcRouteHost = lazy(() =>
-  import('./components/plc/PlcRouteHost').then((module) => ({
-    default: module.PlcRouteHost,
-  }))
-);
-const GradebookRouteHost = lazy(() =>
-  import('./components/gradebook/GradebookRouteHost').then((module) => ({
-    default: module.GradebookRouteHost,
-  }))
-);
-const LibraryRouteHost = lazy(() =>
-  import('./components/libraryPage/LibraryRouteHost').then((module) => ({
-    default: module.LibraryRouteHost,
-  }))
-);
-const CaseloadRouteHost = lazy(() =>
-  import('./components/supportStaff/caseload/CaseloadRouteHost').then(
-    (module) => ({ default: module.CaseloadRouteHost })
-  )
-);
-const GettingStartedPage = lazy(() =>
-  import('./components/gettingStarted/GettingStartedPage').then((module) => ({
-    default: module.GettingStartedPage,
-  }))
-);
-const AdminWeatherFetcher = lazy(() =>
-  import('./components/admin/AdminWeatherFetcher').then((module) => ({
-    default: module.AdminWeatherFetcher,
-  }))
-);
-const AdminCalendarFetcher = lazy(() =>
-  import('./components/admin/AdminCalendarFetcher').then((module) => ({
-    default: module.AdminCalendarFetcher,
-  }))
-);
 const SubsApp = lazy(() =>
   import('./components/subs/SubsApp').then((module) => ({
     default: module.SubsApp,
@@ -390,16 +353,6 @@ const GradebookDevHarness = import.meta.env.DEV
       }))
     )
   : null;
-const AnalysisRouteHost = lazy(() =>
-  import('./components/analysis/AnalysisRouteHost').then((module) => ({
-    default: module.AnalysisRouteHost,
-  }))
-);
-const StudentSupportsRouteHost = lazy(() =>
-  import('./components/supportStaff/studentSupports/StudentSupportsRouteHost').then(
-    (module) => ({ default: module.StudentSupportsRouteHost })
-  )
-);
 const AnalysisDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/AnalysisDevHarness').then((module) => ({
@@ -556,10 +509,15 @@ const WidgetGraderHarness =
         )
       )
     : null;
-const WritingAssignmentPage = lazy(() =>
-  import('./components/student/writing/WritingAssignmentPage').then(
-    (module) => ({ default: module.WritingAssignmentPage })
-  )
+const {
+  Component: WritingAssignmentPage,
+  preload: preloadWritingAssignmentPage,
+} = pageOnceLoaded(
+  () =>
+    import('./components/student/writing/WritingAssignmentPage').then(
+      (module) => module.WritingAssignmentPage
+    ),
+  <PageLoader />
 );
 const WritingDevHarness = import.meta.env.DEV
   ? lazy(() =>
@@ -888,20 +846,53 @@ const GlViewsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const isQuizPath = (pathname: string) =>
+  pathname === '/quiz' || pathname.startsWith('/quiz/');
+const isWritingAssignmentPath = (pathname: string) =>
+  pathname.startsWith('/writing/');
+const isStudentLoginPath = (pathname: string) =>
+  pathname === '/student/login' || pathname.startsWith('/student/login/');
+const isMyAssignmentsPath = (pathname: string) =>
+  pathname === '/my-assignments' || pathname.startsWith('/my-assignments/');
+
+const preloadStudentPage = (pathname: string): void => {
+  if (isQuizPath(pathname)) void preloadQuizStudentApp();
+  else if (isMyAssignmentsPath(pathname)) void preloadMyAssignmentsPage();
+  else if (isStudentLoginPath(pathname)) void preloadStudentLoginPage();
+  else if (isWritingAssignmentPath(pathname))
+    void preloadWritingAssignmentPage();
+};
+preloadStudentPage(window.location.pathname);
+
 const FullPageLoader = () => <PageLoader />;
 
-function subscribePathname(onChange: () => void): () => void {
-  window.addEventListener('popstate', onChange);
-  window.addEventListener(SPA_NAVIGATE_EVENT, onChange);
-  return () => {
-    window.removeEventListener('popstate', onChange);
-    window.removeEventListener(SPA_NAVIGATE_EVENT, onChange);
-  };
-}
-const getPathnameSnapshot = (): string => window.location.pathname;
-function usePathname(): string {
-  return useSyncExternalStore(subscribePathname, getPathnameSnapshot);
-}
+const whenLoaded = (page: React.ReactElement) => (
+  <Suspense fallback={<FullPageLoader />}>{page}</Suspense>
+);
+
+const withAuth = (page: React.ReactElement) => (
+  <AuthProvider>{page}</AuthProvider>
+);
+
+const withDialogs = (page: React.ReactElement) => (
+  <DialogProvider>
+    {page}
+    <DialogContainer />
+  </DialogProvider>
+);
+
+const studentPage = (
+  page: React.ReactElement,
+  { offlineBanner = false, tours = false } = {}
+) => (
+  <DialogProvider>
+    <StudentIdleTimeoutGuard />
+    {offlineBanner && <StudentOfflineBanner />}
+    {whenLoaded(page)}
+    {tours && <StudentTours />}
+    <DialogContainer />
+  </DialogProvider>
+);
 
 const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
   isRemote = false,
@@ -916,6 +907,13 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
     signOut,
   } = useAuth();
 
+  const teacherExpected = user
+    ? true
+    : loading && !accessDeactivated && hasStoredTeacherSession();
+  useEffect(() => {
+    if (teacherExpected) preloadTeacherApp(isRemote);
+  }, [teacherExpected, isRemote]);
+
   useEffect(() => {
     if (accessDeactivated && user) {
       void signOut().catch((err) => {
@@ -928,11 +926,7 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
   }, [accessDeactivated, user, signOut]);
 
   if (accessDeactivated) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <DeactivatedScreen />
-      </Suspense>
-    );
+    return whenLoaded(<DeactivatedScreen />);
   }
 
   if (!user) {
@@ -947,194 +941,17 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
   }
 
   if (signInUnlicensed) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <UnlicensedScreen />
-      </Suspense>
-    );
+    return whenLoaded(<UnlicensedScreen />);
   }
 
   if (roleUnconfirmed && isAdmin !== true) {
     if (isAdmin === null) return <FullPageLoader />;
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <RoleUnconfirmedScreen />
-      </Suspense>
-    );
-  }
-
-  if (isRemote) {
-    return (
-      <CustomWidgetsProvider>
-        <SavedWidgetsProvider>
-          <DashboardProvider>
-            <Suspense fallback={<FullPageLoader />}>
-              <MobileRemoteApp />
-            </Suspense>
-          </DashboardProvider>
-        </SavedWidgetsProvider>
-      </CustomWidgetsProvider>
-    );
+    return whenLoaded(<RoleUnconfirmedScreen />);
   }
 
   return (
-    <CustomWidgetsProvider>
-      <SavedWidgetsProvider>
-        <DashboardProvider>
-          <AppContent />
-        </DashboardProvider>
-      </SavedWidgetsProvider>
-    </CustomWidgetsProvider>
-  );
-};
-
-const AppContent: React.FC = () => {
-  const pathname = usePathname();
-  const {
-    user,
-    isAdmin,
-    profileLoaded,
-    setupCompleted,
-    roleId,
-    isStudentRole,
-    roleResolved,
-    googleAccessToken,
-    refreshGoogleToken,
-    signOut,
-    canAccessFeature,
-    globalPermissionsLoaded,
-  } = useAuth();
-  const {
-    loading: dashLoading,
-    activeDashboard,
-    driveService,
-    addToast,
-  } = useDashboard();
-
-  useReconcileExpiredSubShares({
-    uid: user?.uid ?? null,
-    driveService,
-    onPartialFailure: () => {
-      addToast(
-        'A substitute can still open some class lists. Reconnect Google Drive to remove their access.',
-        'error'
-      );
-    },
-  });
-
-  usePendingTeammateQuizCopies({
-    uid: user?.uid ?? null,
-    googleAccessToken,
-    refreshGoogleToken,
-    onCopyAdded: ({ title, requestedByName }) => {
-      addToast(
-        `${requestedByName} printed response sheets for "${title}", so it has been added to your quiz library.`,
-        'info'
-      );
-    },
-  });
-
-  const isStudent = isStudentRole || roleId === 'student';
-  useEffect(() => {
-    if (!profileLoaded || !roleResolved || !isStudent) return;
-
-    if (isStudentRole) {
-      window.location.replace('/my-assignments');
-      return;
-    }
-
-    void Promise.race([
-      signOut().catch((err) => {
-        console.error(
-          '[AppContent] Failed to sign legacy student out before redirect:',
-          err
-        );
-      }),
-      new Promise<void>((resolve) => window.setTimeout(resolve, 2000)),
-    ]).then(() => {
-      window.location.replace('/my-assignments');
-    });
-  }, [profileLoaded, roleResolved, isStudent, isStudentRole, signOut]);
-
-  if (!roleResolved || isStudent) {
-    return <FullPageLoader />;
-  }
-
-  if (!profileLoaded || dashLoading || !activeDashboard) {
-    return <FullPageLoader />;
-  }
-
-  if (!setupCompleted) {
-    if (!globalPermissionsLoaded || isAdmin === null) return <FullPageLoader />;
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <FirstRunSetup fallback={<FullPageLoader />} />
-      </Suspense>
-    );
-  }
-
-  const plcParsed = pathname.startsWith('/plc') ? parsePlcPath(pathname) : null;
-  const isPlcRoute =
-    plcParsed !== null && (pathname === '/plc' || plcParsed.plcId !== null);
-  const gradebookParsed = canAccessFeature('gradebook')
-    ? parseGradebookPath(pathname)
-    : null;
-
-  return (
-    <Suspense fallback={<FullPageLoader />}>
-      {isAdmin && (
-        <>
-          <AdminWeatherFetcher />
-          <AdminCalendarFetcher />
-        </>
-      )}
-      <DashboardView />
-      <UpdateNotification />
-      <ForceReloadWatcher />
-      <DriveDisconnectBanner />
-      <DriveOfflineGrantCard />
-      <SchoologyLinkNudge />
-      {pathname === '/' && (
-        <Suspense fallback={null}>
-          <GettingStartedWelcome />
-        </Suspense>
-      )}
-      {isPlcRoute && plcParsed && (
-        <Suspense fallback={<FullPageLoader />}>
-          <PlcRouteHost parsed={plcParsed} />
-        </Suspense>
-      )}
-      {gradebookParsed && (
-        <Suspense fallback={<FullPageLoader />}>
-          <GradebookRouteHost parsed={gradebookParsed} />
-        </Suspense>
-      )}
-      {pathname === '/library' && canAccessFeature('library-page') && (
-        <Suspense fallback={<FullPageLoader />}>
-          <LibraryRouteHost />
-        </Suspense>
-      )}
-      {pathname === '/analysis' && canAccessFeature('analysis') && (
-        <Suspense fallback={<FullPageLoader />}>
-          <AnalysisRouteHost />
-        </Suspense>
-      )}
-      {pathname === '/caseload' && canAccessFeature('support-staff') && (
-        <Suspense fallback={<FullPageLoader />}>
-          <CaseloadRouteHost />
-        </Suspense>
-      )}
-      {pathname === '/student-supports' &&
-        canAccessFeature('support-staff') && (
-          <Suspense fallback={<FullPageLoader />}>
-            <StudentSupportsRouteHost />
-          </Suspense>
-        )}
-      {isGettingStartedRoute(pathname) && (
-        <Suspense fallback={<FullPageLoader />}>
-          <GettingStartedPage />
-        </Suspense>
-      )}
+    <Suspense key="teacher" fallback={<FullPageLoader />}>
+      <TeacherApp isRemote={isRemote} />
     </Suspense>
   );
 };
@@ -1216,7 +1033,7 @@ const App: React.FC = () => {
   const isMiniAppRoute = pathname.startsWith('/miniapp/');
   const isShortLinkRoute = pathname === '/r' || pathname.startsWith('/r/');
   const isStudentRoute = pathname === '/join' || pathname.startsWith('/join/');
-  const isQuizRoute = pathname === '/quiz' || pathname.startsWith('/quiz/');
+  const isQuizRoute = isQuizPath(pathname);
   const isNextUpRoute =
     pathname === '/nextup' || pathname.startsWith('/nextup/');
   const isRemoteRoute =
@@ -1231,15 +1048,13 @@ const App: React.FC = () => {
     (pathname === '/activity-wall' || pathname.startsWith('/activity-wall/'));
   const isPollVoteRoute = pathname === '/poll' || pathname.startsWith('/poll/');
   const isFlashcardAssignmentRoute = pathname.startsWith('/flashcards/a/');
-  const isWritingAssignmentRoute = pathname.startsWith('/writing/');
+  const isWritingAssignmentRoute = isWritingAssignmentPath(pathname);
   const isFlashcardsRoute =
     !isFlashcardAssignmentRoute && pathname.startsWith('/flashcards/');
   const isInviteRoute = pathname.startsWith('/invite/');
   const isPlcInviteRoute = pathname.startsWith('/plc-invite/');
-  const isStudentLoginRoute =
-    pathname === '/student/login' || pathname.startsWith('/student/login/');
-  const isMyAssignmentsRoute =
-    pathname === '/my-assignments' || pathname.startsWith('/my-assignments/');
+  const isStudentLoginRoute = isStudentLoginPath(pathname);
+  const isMyAssignmentsRoute = isMyAssignmentsPath(pathname);
   const isProjectRoute = pathname.startsWith('/project/');
   const isSubsRoute = pathname === '/subs' || pathname.startsWith('/subs/');
   const isClassroomAddonRoute = pathname.startsWith('/classroom-addon/');
@@ -1247,33 +1062,18 @@ const App: React.FC = () => {
   const isLtiRoute = pathname.startsWith('/lti/');
 
   if (isShortLinkRoute) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <ShortLinkRedirect />
-      </Suspense>
-    );
+    return whenLoaded(<ShortLinkRedirect />);
   }
 
   if (isActivityWallGalleryRoute) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <ActivityWallGalleryView />
-      </Suspense>
-    );
+    return whenLoaded(<ActivityWallGalleryView />);
   }
 
   if (
     isFlashcardAssignmentRoute &&
     new URLSearchParams(window.location.search).get('staff') === '1'
   ) {
-    return (
-      <DialogProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <FlashcardStaffRoute />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(whenLoaded(<FlashcardStaffRoute />));
   }
 
   if (isFlashcardAssignmentRoute) {
@@ -1307,61 +1107,33 @@ const App: React.FC = () => {
   }
 
   if (WritingDevHarness && pathname === '/writing-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WritingDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WritingDevHarness />);
   }
 
   if (WritingPeerDevHarness && pathname === '/writing-peer-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WritingPeerDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WritingPeerDevHarness />);
   }
 
   if (WritingGraderDevHarness && pathname === '/writing-grader-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WritingGraderDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WritingGraderDevHarness />);
   }
 
   if (isFlashcardsRoute) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PublicFlashcardsPage />
-      </Suspense>
-    );
+    return whenLoaded(<PublicFlashcardsPage />);
   }
 
   if (pathname === '/spotify-callback') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SpotifyCallback />
-      </Suspense>
-    );
+    return whenLoaded(<SpotifyCallback />);
   }
 
   if (pathname === '/convert' || pathname.startsWith('/convert/')) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <ConverterPage />
-      </Suspense>
-    );
+    return whenLoaded(<ConverterPage />);
   }
 
   const legalPath = pathname.replace(/\/+$/, '');
 
   if (legalPath === '/about') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <AboutPage />
-      </Suspense>
-    );
+    return whenLoaded(<AboutPage />);
   }
 
   if (
@@ -1375,21 +1147,11 @@ const App: React.FC = () => {
         : legalPath === '/terms'
           ? TermsOfServicePage
           : SupportPage;
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <LegalPage />
-      </Suspense>
-    );
+    return whenLoaded(<LegalPage />);
   }
 
   if (pathname === '/web-tour-intake') {
-    return (
-      <AuthProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <WebTourIntakePage />
-        </Suspense>
-      </AuthProvider>
-    );
+    return withAuth(whenLoaded(<WebTourIntakePage />));
   }
 
   if (pathname === '/playground-widget') {
@@ -1401,101 +1163,43 @@ const App: React.FC = () => {
   }
 
   if (pathname === '/web-tours') {
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <WebToursGate />
-          </Suspense>
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(withAuth(whenLoaded(<WebToursGate />)));
   }
 
   if (
     pathname === CERTIFICATE_CHECK_PATH ||
     pathname.startsWith(`${CERTIFICATE_CHECK_PATH}/`)
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <CertificateCheckPage />
-      </Suspense>
-    );
+    return whenLoaded(<CertificateCheckPage />);
   }
 
   if (pathname === PROFESSIONAL_LEARNING_PATH) {
     if (inLearningFrame()) return <EmbeddedContinue />;
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <ProfessionalLearningGate />
-          </Suspense>
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(withAuth(whenLoaded(<ProfessionalLearningGate />)));
   }
 
   if (pathname.startsWith('/playground/')) {
-    return (
-      <AuthProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <PlaygroundGate />
-        </Suspense>
-      </AuthProvider>
-    );
+    return withAuth(whenLoaded(<PlaygroundGate />));
   }
 
   if (pathname.startsWith('/family/')) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <FamilyPage />
-      </Suspense>
-    );
+    return whenLoaded(<FamilyPage />);
   }
 
   if (pathname === '/claude-pictures') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <ClaudePictureUploadPage />
-      </Suspense>
-    );
+    return whenLoaded(<ClaudePictureUploadPage />);
   }
 
   if (pathname.startsWith('/tour-steps/')) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PublicTourPage />
-      </Suspense>
-    );
+    return whenLoaded(<PublicTourPage />);
   }
 
   if (pathname.startsWith('/tour/')) {
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <WebTourHubPage />
-          </Suspense>
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(withAuth(whenLoaded(<WebTourHubPage />)));
   }
 
   if (legalPath === '/request') {
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <RequestRolloutPage />
-          </Suspense>
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(withAuth(whenLoaded(<RequestRolloutPage />)));
   }
 
   if (
@@ -1503,11 +1207,7 @@ const App: React.FC = () => {
     NotebookEditorDevHarness &&
     pathname === '/notebook-editor-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <NotebookEditorDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<NotebookEditorDevHarness />);
   }
 
   if (
@@ -1515,11 +1215,7 @@ const App: React.FC = () => {
     ClassEditorPageDevHarness &&
     pathname === '/class-editor-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <ClassEditorPageDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<ClassEditorPageDevHarness />);
   }
 
   if (
@@ -1527,11 +1223,7 @@ const App: React.FC = () => {
     SupportAccommodationsDevHarness &&
     pathname === '/support-accommodations-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SupportAccommodationsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<SupportAccommodationsDevHarness />);
   }
 
   if (
@@ -1539,19 +1231,11 @@ const App: React.FC = () => {
     LibraryPageDevHarness &&
     pathname === '/library-page-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <LibraryPageDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<LibraryPageDevHarness />);
   }
 
   if (import.meta.env.DEV && LibraryDevHarness && pathname === '/library-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <LibraryDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<LibraryDevHarness />);
   }
 
   if (
@@ -1560,11 +1244,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/playground-unpack-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PlaygroundUnpackDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PlaygroundUnpackDevHarness />);
   }
 
   if (
@@ -1573,11 +1253,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/analysis-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <AnalysisDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<AnalysisDevHarness />);
   }
 
   if (
@@ -1586,11 +1262,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/district-admin-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <DistrictAdminDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<DistrictAdminDevHarness />);
   }
 
   if (
@@ -1599,11 +1271,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/caseload-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <CaseloadDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<CaseloadDevHarness />);
   }
 
   if (
@@ -1612,13 +1280,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/gradebook-dev'
   ) {
-    return (
-      <AuthProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <GradebookDevHarness />
-        </Suspense>
-      </AuthProvider>
-    );
+    return withAuth(whenLoaded(<GradebookDevHarness />));
   }
 
   if (
@@ -1627,11 +1289,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/teams-redesign-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TeamsRedesignDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TeamsRedesignDevHarness />);
   }
 
   if (
@@ -1640,11 +1298,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/teams-shell-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TeamsShellDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TeamsShellDevHarness />);
   }
 
   if (
@@ -1653,11 +1307,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/teams-notes-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TeamsNotesDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TeamsNotesDevHarness />);
   }
 
   if (
@@ -1666,11 +1316,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/teams-mentoring-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TeamsMentoringDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TeamsMentoringDevHarness />);
   }
 
   if (
@@ -1679,11 +1325,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/teams-plc-data-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TeamsPlcDataDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TeamsPlcDataDevHarness />);
   }
 
   if (
@@ -1692,11 +1334,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/teams-b4-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TeamsB4DevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TeamsB4DevHarness />);
   }
 
   if (
@@ -1705,11 +1343,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/team-email-suggest-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <MemberSuggestDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<MemberSuggestDevHarness />);
   }
 
   if (
@@ -1718,11 +1352,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/widget-analytics-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WidgetAnalyticsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WidgetAnalyticsDevHarness />);
   }
 
   if (
@@ -1731,19 +1361,11 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/teams-admin-defaults-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TeamsAdminDefaultsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TeamsAdminDefaultsDevHarness />);
   }
 
   if (WebTourPlaybackDevHarness && pathname === '/web-tour-playback-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WebTourPlaybackDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WebTourPlaybackDevHarness />);
   }
 
   if (
@@ -1751,27 +1373,15 @@ const App: React.FC = () => {
     (pathname === '/web-tour-fixture-dev' ||
       pathname.startsWith('/web-tour-fixture-dev/'))
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WebTourFixtureSite />
-      </Suspense>
-    );
+    return whenLoaded(<WebTourFixtureSite />);
   }
 
   if (PronunciationDevHarness && pathname === '/pronunciation-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PronunciationDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PronunciationDevHarness />);
   }
 
   if (SpartyDevGallery && pathname === '/sparty-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SpartyDevGallery />
-      </Suspense>
-    );
+    return whenLoaded(<SpartyDevGallery />);
   }
 
   if (
@@ -1779,11 +1389,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/library-managers-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <LibraryManagersDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<LibraryManagersDevHarness />);
   }
 
   if (
@@ -1806,11 +1412,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/sidebar-lists-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SidebarListsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<SidebarListsDevHarness />);
   }
 
   if (
@@ -1818,11 +1420,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/boards-folders-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <BoardsFoldersDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<BoardsFoldersDevHarness />);
   }
 
   if (
@@ -1830,19 +1428,11 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/widget-grader-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WidgetGraderHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WidgetGraderHarness />);
   }
 
   if (FamilyLinkDevHarness && isAuthBypass && pathname === '/family-link-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <FamilyLinkDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<FamilyLinkDevHarness />);
   }
 
   if (
@@ -1850,14 +1440,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/support-staff-admin-dev'
   ) {
-    return (
-      <DialogProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <SupportStaffAdminDevHarness />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(whenLoaded(<SupportStaffAdminDevHarness />));
   }
 
   if (
@@ -1865,14 +1448,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/support-staff-dev'
   ) {
-    return (
-      <DialogProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <SupportStaffDevHarness />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(whenLoaded(<SupportStaffDevHarness />));
   }
 
   if (
@@ -1880,22 +1456,11 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/class-student-page-dev'
   ) {
-    return (
-      <DialogProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <ClassStudentPageDevHarness />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(whenLoaded(<ClassStudentPageDevHarness />));
   }
 
   if (StudentScreensDevHarness && pathname === '/student-screens-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <StudentScreensDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<StudentScreensDevHarness />);
   }
 
   if (
@@ -1903,14 +1468,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/student-landing-dev'
   ) {
-    return (
-      <DialogProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <StudentLandingDevHarness />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(whenLoaded(<StudentLandingDevHarness />));
   }
 
   if (
@@ -1918,11 +1476,7 @@ const App: React.FC = () => {
     SessionViewsDevHarness &&
     pathname === '/session-views-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SessionViewsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<SessionViewsDevHarness />);
   }
 
   if (
@@ -1945,11 +1499,7 @@ const App: React.FC = () => {
     SharedBoardItemDevHarness &&
     pathname === '/shared-board-item-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SharedBoardItemDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<SharedBoardItemDevHarness />);
   }
 
   if (
@@ -1957,11 +1507,7 @@ const App: React.FC = () => {
     ActivityWallTimelineDevHarness &&
     pathname === '/activity-wall-timeline-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <ActivityWallTimelineDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<ActivityWallTimelineDevHarness />);
   }
 
   if (
@@ -1969,11 +1515,7 @@ const App: React.FC = () => {
     WhiteboardReplayDevHarness &&
     pathname === '/whiteboard-replay-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WhiteboardReplayDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WhiteboardReplayDevHarness />);
   }
 
   if (
@@ -1981,11 +1523,7 @@ const App: React.FC = () => {
     PromptFormattingDevHarness &&
     pathname === '/prompt-formatting-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PromptFormattingDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PromptFormattingDevHarness />);
   }
 
   if (
@@ -1993,11 +1531,7 @@ const App: React.FC = () => {
     StudentWindowsDevHarness &&
     pathname === '/student-windows-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <StudentWindowsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<StudentWindowsDevHarness />);
   }
 
   if (
@@ -2005,11 +1539,7 @@ const App: React.FC = () => {
     StudentKeyboardsDevHarness &&
     pathname === '/student-keyboards-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <StudentKeyboardsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<StudentKeyboardsDevHarness />);
   }
 
   if (
@@ -2017,11 +1547,7 @@ const App: React.FC = () => {
     WhiteboardDevHarness &&
     pathname === '/whiteboard-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WhiteboardDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WhiteboardDevHarness />);
   }
 
   if (
@@ -2029,11 +1555,7 @@ const App: React.FC = () => {
     WhiteboardCaptureDevView &&
     pathname === '/whiteboard-capture-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WhiteboardCaptureDevView />
-      </Suspense>
-    );
+    return whenLoaded(<WhiteboardCaptureDevView />);
   }
 
   if (
@@ -2041,11 +1563,7 @@ const App: React.FC = () => {
     MediaReviewDevHarness &&
     pathname === '/media-review-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <MediaReviewDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<MediaReviewDevHarness />);
   }
 
   if (
@@ -2053,11 +1571,7 @@ const App: React.FC = () => {
     NotebookViewsDevHarness &&
     pathname === '/notebook-views-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <NotebookViewsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<NotebookViewsDevHarness />);
   }
 
   if (
@@ -2065,11 +1579,7 @@ const App: React.FC = () => {
     LiveTourViewsDevHarness &&
     pathname === '/live-tour-views-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <LiveTourViewsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<LiveTourViewsDevHarness />);
   }
 
   if (
@@ -2077,11 +1587,7 @@ const App: React.FC = () => {
     LiveTourFreshserviceDevHarness &&
     pathname === '/live-tour-freshservice-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <LiveTourFreshserviceDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<LiveTourFreshserviceDevHarness />);
   }
 
   if (
@@ -2089,11 +1595,7 @@ const App: React.FC = () => {
     TourStepsDevHarness &&
     pathname === '/tour-steps-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <TourStepsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<TourStepsDevHarness />);
   }
 
   if (
@@ -2102,11 +1604,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/shared-pieces-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SharedPiecesDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<SharedPiecesDevHarness />);
   }
 
   if (
@@ -2115,11 +1613,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/section-labels-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SectionLabelDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<SectionLabelDevHarness />);
   }
 
   if (
@@ -2127,11 +1621,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/playground-editor-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PlaygroundEditorDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PlaygroundEditorDevHarness />);
   }
 
   if (
@@ -2140,11 +1630,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/playground-widgets-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PlaygroundWidgetsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PlaygroundWidgetsDevHarness />);
   }
 
   if (
@@ -2153,11 +1639,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/web-tours-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WebToursDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WebToursDevHarness />);
   }
 
   if (
@@ -2166,11 +1648,7 @@ const App: React.FC = () => {
     isAuthBypass &&
     pathname === '/web-tour-editor-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <WebTourEditorDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<WebTourEditorDevHarness />);
   }
 
   if (
@@ -2194,11 +1672,7 @@ const App: React.FC = () => {
     CheckboxSwitchSitesDevHarness &&
     pathname === '/checkbox-switch-sites-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <CheckboxSwitchSitesDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<CheckboxSwitchSitesDevHarness />);
   }
 
   if (
@@ -2206,11 +1680,7 @@ const App: React.FC = () => {
     AssignStepperDevHarness &&
     pathname === '/assign-stepper-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <AssignStepperDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<AssignStepperDevHarness />);
   }
 
   if (
@@ -2218,11 +1688,7 @@ const App: React.FC = () => {
     PaperTestDevHarness &&
     pathname === '/paper-test-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PaperTestDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PaperTestDevHarness />);
   }
 
   if (
@@ -2230,49 +1696,29 @@ const App: React.FC = () => {
     PaperMarkupDevHarness &&
     pathname === '/paper-markup-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PaperMarkupDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PaperMarkupDevHarness />);
   }
   if (
     import.meta.env.DEV &&
     PaperScanGraderDevHarness &&
     pathname === '/paper-scan-grader-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <PaperScanGraderDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<PaperScanGraderDevHarness />);
   }
   if (
     import.meta.env.DEV &&
     ScanSheetPrintDevHarness &&
     pathname === '/scan-sheet-print-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <ScanSheetPrintDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<ScanSheetPrintDevHarness />);
   }
 
   if (LearningModuleDevHarness && pathname === '/learning-module-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <LearningModuleDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<LearningModuleDevHarness />);
   }
 
   if (SpeakPlayerDevHarness && pathname === '/speak-player-dev') {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <SpeakPlayerDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<SpeakPlayerDevHarness />);
   }
 
   if (
@@ -2280,11 +1726,7 @@ const App: React.FC = () => {
     (import.meta.env.DEV || isAuthBypass) &&
     pathname === '/flashcards-speak-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <FlashcardsSpeakFlowDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<FlashcardsSpeakFlowDevHarness />);
   }
 
   if (
@@ -2292,11 +1734,7 @@ const App: React.FC = () => {
     FlashcardsTestNavDevHarness &&
     pathname === '/flashcards-test-nav-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <FlashcardsTestNavDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<FlashcardsTestNavDevHarness />);
   }
 
   if (
@@ -2304,24 +1742,11 @@ const App: React.FC = () => {
     GlViewsDevHarness &&
     pathname === '/gl-views-dev'
   ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <GlViewsDevHarness />
-      </Suspense>
-    );
+    return whenLoaded(<GlViewsDevHarness />);
   }
 
   if (isMiniAppRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard />
-        <StudentOfflineBanner />
-        <Suspense fallback={<FullPageLoader />}>
-          <MiniAppStudentApp />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return studentPage(<MiniAppStudentApp />, { offlineBanner: true });
   }
 
   if (isClassroomAddonRoute) {
@@ -2337,9 +1762,7 @@ const App: React.FC = () => {
               {isAttachFlow ? (
                 <ClassroomAddonTeacherSpike />
               ) : (
-                <DashboardProvider>
-                  <ClassroomAddonTeacherReview />
-                </DashboardProvider>
+                <ClassroomAddonTeacherReview />
               )}
             </Suspense>
           </AuthProvider>
@@ -2347,14 +1770,7 @@ const App: React.FC = () => {
         </DialogProvider>
       );
     }
-    return (
-      <DialogProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <ClassroomAddonStudentSpike />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(whenLoaded(<ClassroomAddonStudentSpike />));
   }
 
   if (isLtiRoute) {
@@ -2382,70 +1798,31 @@ const App: React.FC = () => {
   }
 
   if (isVideoActivityRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard />
-        <Suspense fallback={<FullPageLoader />}>
-          <VideoActivityStudentApp />
-        </Suspense>
-        <StudentTours />
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return studentPage(<VideoActivityStudentApp />, { tours: true });
   }
 
   if (isActivityWallRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard />
-        <StudentOfflineBanner />
-        <Suspense fallback={<FullPageLoader />}>
-          <ActivityWallStudentApp />
-        </Suspense>
-        <StudentTours />
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return studentPage(<ActivityWallStudentApp />, {
+      offlineBanner: true,
+      tours: true,
+    });
   }
 
   if (isPollVoteRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard />
-        <StudentOfflineBanner />
-        <Suspense fallback={<FullPageLoader />}>
-          <PollVoteApp />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return studentPage(<PollVoteApp />, { offlineBanner: true });
   }
 
   const isGuidedLearningRoute = pathname.startsWith('/guided-learning/');
 
   if (isGuidedLearningRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard />
-        <StudentOfflineBanner />
-        <Suspense fallback={<FullPageLoader />}>
-          <GuidedLearningStudentApp />
-        </Suspense>
-        <StudentTours />
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return studentPage(<GuidedLearningStudentApp />, {
+      offlineBanner: true,
+      tours: true,
+    });
   }
 
   if (isStudentLoginRoute) {
-    return (
-      <DialogProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <StudentLoginPage />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(whenLoaded(<StudentLoginPage />));
   }
 
   if (isMyAssignmentsRoute) {
@@ -2496,29 +1873,11 @@ const App: React.FC = () => {
   }
 
   if (isSubsRoute) {
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <SubsApp />
-          </Suspense>
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(withAuth(whenLoaded(<SubsApp />)));
   }
 
   if (isQuizRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard />
-        <Suspense fallback={<FullPageLoader />}>
-          <QuizStudentApp />
-        </Suspense>
-        <StudentTours />
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return studentPage(<QuizStudentApp />, { tours: true });
   }
 
   if (isNextUpRoute) {
@@ -2559,39 +1918,15 @@ const App: React.FC = () => {
   }
 
   if (pathname === '/connect') {
-    return (
-      <AuthProvider>
-        <Suspense fallback={<FullPageLoader />}>
-          <ClaudeConnectPage />
-        </Suspense>
-      </AuthProvider>
-    );
+    return withAuth(whenLoaded(<ClaudeConnectPage />));
   }
 
   if (isInviteRoute) {
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <InviteAcceptance />
-          </Suspense>
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(withAuth(whenLoaded(<InviteAcceptance />)));
   }
 
   if (isPlcInviteRoute) {
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <PlcInviteAcceptance />
-          </Suspense>
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
+    return withDialogs(withAuth(whenLoaded(<PlcInviteAcceptance />)));
   }
 
   if (isRemoteRoute) {

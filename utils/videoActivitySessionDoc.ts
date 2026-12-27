@@ -24,6 +24,10 @@ import {
   type VideoActivitySessionKeyDoc,
 } from '@/utils/videoActivityPublicQuestions';
 import {
+  videoActivityPlcSessionFields,
+  type VideoActivityPlcLink,
+} from '@/utils/plcVideoResults';
+import {
   QUIZ_CONTENT_COLLECTION,
   QUIZ_CONTENT_DOC,
 } from '@/utils/quizSessionContent';
@@ -68,6 +72,7 @@ export interface BuildVideoActivitySessionDocInput {
   periodGate?: Pick<VideoActivitySession, 'accessMode' | 'periodAccess'>;
   audience?: AssignmentAudience;
   window?: VideoActivitySessionWindow;
+  plcLink?: VideoActivityPlcLink;
 }
 
 export interface VideoActivitySessionDocs {
@@ -118,6 +123,7 @@ export function buildVideoActivitySessionDoc(
     activityTitle: activity.title,
     assignmentName: input.assignmentName,
     teacherUid: input.teacherUid,
+    ...videoActivityPlcSessionFields(input.plcLink),
     youtubeUrl: activity.youtubeUrl,
     ...videoActivityPlayback(activity),
     ...split.sessionFields,

@@ -8,7 +8,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { isExcludedFrom } from './permissionExclusion';
-import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloud';
+import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import {
@@ -20,6 +20,8 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
+import { aiAccessMessages, aiLimitMessage } from './aiMessages';
+import { withDeadline } from './utils/withDeadline';
 
 export const MAX_STORED_CHARS = 50_000;
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
@@ -141,24 +143,6 @@ export function sniffImageMime(bytes: Buffer): string {
 
 export function isPdf(bytes: Buffer): boolean {
   return bytes.length >= 5 && bytes.toString('ascii', 0, 5) === '%PDF-';
-}
-
-async function withDeadline<T>(
-  work: Promise<T>,
-  ms: number
-): Promise<{ timedOut: false; value: T } | { timedOut: true }> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<{ timedOut: true }>((resolve) => {
-    timer = setTimeout(() => resolve({ timedOut: true }), ms);
-  });
-  try {
-    return await Promise.race([
-      work.then((value) => ({ timedOut: false as const, value })),
-      timeout,
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
 }
 
 export async function extractStimulusReadAloudText(
@@ -372,12 +356,12 @@ export async function chargeOcrQuota(
     if (gemini.data()?.enabled === false)
       throw new HttpsError(
         'permission-denied',
-        'Gemini functions are currently disabled by an administrator.'
+        aiAccessMessages('gemini-functions').disabled
       );
     if (isExcludedFrom(gemini.data(), email))
       throw new HttpsError(
         'permission-denied',
-        'You do not have access to Gemini functions.'
+        aiAccessMessages('gemini-functions').noAccess
       );
     const used = specific.exists ? Number(specific.data()?.count ?? 0) : 0;
     const config = (perm.data()?.config ?? {}) as {
@@ -391,7 +375,7 @@ export async function chargeOcrQuota(
     if (!isAdmin && config.dailyLimitEnabled !== false && used >= limit)
       throw new HttpsError(
         'resource-exhausted',
-        `Daily limit for ${OCR_FEATURE_ID} reached (${limit} per day). Please try again tomorrow.`
+        aiLimitMessage(OCR_FEATURE_ID, limit)
       );
     const inc = (n: number) => admin.firestore.FieldValue.increment(n);
     const stamp = admin.firestore.FieldValue.serverTimestamp();

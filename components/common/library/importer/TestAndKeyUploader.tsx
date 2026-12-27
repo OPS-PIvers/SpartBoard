@@ -2,7 +2,6 @@ import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloudDownload, FilePlus, FileText, X } from 'lucide-react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { useFilesDrop } from '@/hooks/useFileDrop';
 import { documentKind } from '@/utils/quizDocumentImport/fileKind';
 import {
@@ -18,8 +17,6 @@ import {
 } from '@/utils/quizDocumentImport/uploadIntake';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Spinner } from '@/components/common/Spinner';
-
-export type { UploadedDocument };
 
 export interface TestAndKeySelection {
   test: UploadedDocument | null;
@@ -44,14 +41,11 @@ interface TestAndKeyUploaderProps {
   allowCartridge?: boolean;
   pickFromDrive?: () => Promise<{ file: Blob; fileName: string } | null>;
   submitLabel: string;
-  keyAloneLabel?: string;
   busy?: boolean;
   busyLabel?: string;
   onSubmit: (selection: TestAndKeySelection) => void;
-  children?: React.ReactNode;
   keyBehindLink?: boolean;
   submitContainer?: Element | null;
-  anchor?: TourAnchorAttrs;
   looksLikeKey?: (file: Blob, name: string) => Promise<boolean>;
   decode?: (file: File) => Promise<File>;
 }
@@ -82,14 +76,11 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
   allowCartridge = false,
   pickFromDrive,
   submitLabel,
-  keyAloneLabel,
   busy = false,
   busyLabel,
   onSubmit,
-  children,
   keyBehindLink = false,
   submitContainer,
-  anchor,
   looksLikeKey = looksLikeAnswerKey,
   decode = decodeIfHeic,
 }) => {
@@ -157,7 +148,7 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
   const unreadable = (zone: Zone): string =>
     zone === 'key'
       ? 'That answer key can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc or photos of the pages.'
-      : `That file can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc, an ExamView test (.tst)${allowCartridge ? ', an LMS export (.imscc)' : ''} or photos of the pages.`;
+      : `That file can’t be read. Use a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc, an ExamView test (.tst)${allowCartridge ? ', an LMS export (.imscc or .zip)' : ''} or photos of the pages.`;
 
   const sniffKey = (file: Blob, name: string): Promise<boolean> =>
     file.size > MAX_DOCUMENT_BYTES
@@ -340,16 +331,12 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       fullWidth
     >
       {busy && <Spinner size="sm" />}
-      {busy && busyLabel
-        ? busyLabel
-        : keyAloneLabel && showTest && !content.test && content.key
-          ? keyAloneLabel
-          : submitLabel}
+      {busy && busyLabel ? busyLabel : submitLabel}
     </Button>
   );
 
   return (
-    <div className="space-y-3" {...anchor}>
+    <div className="space-y-3">
       <div
         className={`grid gap-3 ${showTest && showKey && !keyCollapsed ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
       >
@@ -363,7 +350,7 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
                 : 'Test questions'
             }
             hint={`PDF, Word, .odt, .rtf, ExamView .tst${allowCartridge ? ', LMS export' : ''} or photos`}
-            accept={`${DOCUMENT_ACCEPT},.tst${allowCartridge ? ',.imscc' : ''},${PHOTO_ACCEPT}`}
+            accept={`${DOCUMENT_ACCEPT},.tst${allowCartridge ? ',.imscc,.zip' : ''},${PHOTO_ACCEPT}`}
             content={content.test}
             error={errors.test}
             working={working.test}
@@ -435,8 +422,6 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
           Swap test and answer key
         </button>
       )}
-
-      {children}
 
       {submitContainer === undefined
         ? submitButton

@@ -7,11 +7,7 @@ import { LibraryShell } from '@/components/common/library/LibraryShell';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
 import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
-import type {
-  LibraryBadge,
-  LibrarySortDir,
-} from '@/components/common/library/types';
-import type { ActivityWallLibraryEntry } from '@/types';
+import type { LibrarySortDir } from '@/components/common/library/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { WallThumbnail } from './WallThumbnail';
@@ -22,23 +18,26 @@ import {
   wallOpenAction,
   wallSubtitle,
 } from './wallLibraryShared';
+import type { ActivityWallManagerProps } from '@/components/widgets/ActivityWall/ActivityWallManager';
 
-interface WallLibraryModalProps {
+interface WallLibraryModalProps extends Pick<
+  ActivityWallManagerProps,
+  | 'uid'
+  | 'entries'
+  | 'activeEntryId'
+  | 'readOnly'
+  | 'onOpenOnBoard'
+  | 'onEdit'
+  | 'badgesFor'
+  | 'onDuplicate'
+  | 'onDelete'
+  | 'onClearPosts'
+  | 'addToast'
+  | 'confirm'
+> {
   open: boolean;
   onClose: () => void;
-  uid: string | undefined;
-  entries: ActivityWallLibraryEntry[];
-  activeEntryId: string | null;
-  readOnly: boolean;
-  onOpenOnBoard: (entryId: string) => void;
   onCreate: () => void;
-  onEdit: (entry: ActivityWallLibraryEntry) => void;
-  badgesFor?: (entry: ActivityWallLibraryEntry) => LibraryBadge[];
-  onDuplicate: (entry: ActivityWallLibraryEntry) => Promise<void>;
-  onDelete: (entryId: string) => Promise<void>;
-  onClearPosts: (entryId: string) => Promise<void>;
-  addToast: (message: string, tone: 'success' | 'error' | 'info') => void;
-  confirm: (message: string) => Promise<boolean>;
 }
 
 export const WallLibraryModal: React.FC<WallLibraryModalProps> = ({
@@ -137,7 +136,7 @@ export const WallLibraryModal: React.FC<WallLibraryModalProps> = ({
                 title="No Walls Yet"
                 subtitle="Create your first Activity Wall to get started."
                 titleClassName="text-slate-500"
-                subtitleClassName="text-slate-400"
+                subtitleClassName="text-slate-500"
                 action={
                   !readOnly && (
                     <Button

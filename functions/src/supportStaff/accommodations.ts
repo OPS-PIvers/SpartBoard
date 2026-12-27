@@ -4,11 +4,16 @@ import {
   type CallableRequest,
 } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
-import { STUDENT_PSEUDONYM_HMAC_SECRET } from '../secrets';
+import {
+  GOOGLE_OAUTH_CLIENT_ID,
+  GOOGLE_OAUTH_CLIENT_SECRET,
+  GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+  STUDENT_PSEUDONYM_HMAC_SECRET,
+} from '../secrets';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import {
   ASSIGNMENT_COLLECTION_BY_KIND,
@@ -56,11 +61,16 @@ import {
   type CaseloadKind,
 } from './caseload';
 import { teacherIssuerOrgs } from '../issuerClassId';
+import {
+  withAnswerChoicesApplied,
+  type QuizChoiceSource,
+} from './answerChoices';
 
 const KEY_SET = new Set<string>(SUPPORT_ACCOMMODATION_KEYS);
 const MAX_ID = 200;
 const REFAN_POINTER_LIMIT = 300;
 const REFAN_CONCURRENCY = 5;
+const OVERRIDES_FIELD = 'overridesBySourcedId';
 
 const isKey = (k: unknown): k is SupportAccommodationKey =>
   typeof k === 'string' && KEY_SET.has(k);
@@ -252,7 +262,7 @@ export async function liveGrantsForStudent(
   );
 }
 
-async function liveOnly(
+export async function liveOnly(
   grants: SupportStaffGrant[],
   isLive: ClassLive
 ): Promise<SupportStaffGrant[]> {
@@ -301,10 +311,88 @@ const NO_NEW_TARGETS: TargetAuthorizationContext = {
   testClassAuthorized: false,
 };
 
+const addInClassContext = (
+  ref: StudentTargetRef,
+  classId: string
+): TargetAuthorizationContext =>
+  ref.kind === 'classlink'
+    ? {
+        ...NO_NEW_TARGETS,
+        classIdBySourcedId: new Map([[ref.sourcedId, classId]]),
+      }
+    : {
+        ...NO_NEW_TARGETS,
+        classIdByTestEmail: new Map([[ref.email, classId]]),
+        testClassAuthorized: true,
+      };
+
+export interface StandingOverrideDeps {
+  hmacSecret: string;
+  setTargets: typeof handleSetAssignmentTargets;
+  onReadAloudGained?: (sessionId: string, locales: string[]) => Promise<void>;
+}
+
+export interface StandingOverrideTarget {
+  teacherUid: string;
+  kind: AssignmentKind;
+  assignmentId: string;
+  sessionId: string;
+  assignment: DocumentSnapshot;
+  ref: StudentTargetRef;
+  addInClassId: string | null;
+  targetMode: 'class' | 'students';
+  override: Record<string, unknown>;
+}
+
+export async function fanStandingOverride(
+  db: Firestore,
+  deps: StandingOverrideDeps,
+  target: StandingOverrideTarget
+): Promise<boolean> {
+  const key = refKey(target.ref);
+  const sanitized = sanitizeOverride(target.override);
+  const addInClassId = target.addInClassId;
+  const res = await deps.setTargets(
+    db,
+    target.teacherUid,
+    deps.hmacSecret,
+    {
+      assignmentId: target.assignmentId,
+      kind: target.kind,
+      sessionId: target.sessionId,
+      add: addInClassId === null ? [] : [target.ref],
+      remove: [],
+      overridesBySourcedId: { [key]: sanitized },
+      window: {},
+      targetMode: target.targetMode,
+    },
+    () =>
+      Promise.resolve(
+        addInClassId === null
+          ? NO_NEW_TARGETS
+          : addInClassContext(target.ref, addInClassId)
+      ),
+    [],
+    deps.onReadAloudGained
+  );
+  if (addInClassId !== null && res.skipped.length > 0) return false;
+  if (target.assignment.exists) {
+    await target.assignment.ref.update(
+      new admin.firestore.FieldPath(OVERRIDES_FIELD, key),
+      sanitized ?? admin.firestore.FieldValue.delete()
+    );
+  }
+  return true;
+}
+
 export interface RefanDeps {
   hmacSecret: string;
   setTargets?: typeof handleSetAssignmentTargets;
   isLive: ClassLive;
+  quizChoices?: (
+    teacherUid: string,
+    sessionId: string
+  ) => Promise<QuizChoiceSource | null>;
 }
 
 export async function refanSupportAccommodations(
@@ -328,7 +416,6 @@ export async function refanSupportAccommodations(
   );
   if (scope.size === 0) return result;
   const ref = refForStudentKey(studentSourcedId);
-  const key = refKey(ref);
   const uid = uidForRef(ref, deps.hmacSecret);
   const pointers = await db
     .collection(STUDENT_ASSIGNMENTS_ROOT)
@@ -349,6 +436,27 @@ export async function refanSupportAccommodations(
     const { prepareReadAloudAfterTargets } = await import('../quizReadAloud');
     await prepareReadAloudAfterTargets(sessionId, teacherUid, locales);
   };
+  const withChoices = async (
+    kind: AssignmentKind,
+    teacherUid: string,
+    sessionId: string,
+    current: Record<string, unknown>,
+    next: Record<string, unknown>
+  ) =>
+    kind === 'quiz' && deps.quizChoices
+      ? withAnswerChoicesApplied(
+          current,
+          next,
+          () =>
+            deps.quizChoices?.(teacherUid, sessionId) ?? Promise.resolve(null)
+        )
+      : next;
+  const fanDeps = (teacherUid: string): StandingOverrideDeps => ({
+    hmacSecret: deps.hmacSecret,
+    setTargets,
+    onReadAloudGained: (sessionId, locales) =>
+      readAloudAfter(teacherUid, sessionId, locales),
+  });
 
   const work = pointers.docs.filter((d) => {
     const p = d.data();
@@ -376,40 +484,38 @@ export async function refanSupportAccommodations(
     }
     const effective = mergeSupportAccommodations(wide, classSets.get(classId));
     const current = (p.override ?? {}) as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...current };
+    const patched: Record<string, unknown> = { ...current };
     for (const k of changed) {
-      if (effective[k] !== undefined) next[k] = effective[k];
-      else delete next[k];
+      if (effective[k] !== undefined) patched[k] = effective[k];
+      else delete patched[k];
     }
+    const next = await withChoices(
+      kind,
+      p.teacherUid as string,
+      p.sessionId as string,
+      current,
+      patched
+    );
     if (JSON.stringify(next) === JSON.stringify(current)) return;
-    const assignment = await db
+    const assignmentRef = db
       .collection('users')
       .doc(p.teacherUid as string)
       .collection(ASSIGNMENT_COLLECTION_BY_KIND[kind])
-      .doc(d.id)
-      .get();
+      .doc(d.id);
+    const assignment = await assignmentRef.get();
     const targetMode: unknown = assignment.get('targetMode');
     if (targetMode !== 'class' && targetMode !== 'students') return;
-    const sanitized = sanitizeOverride(next);
-    await setTargets(
-      db,
-      p.teacherUid as string,
-      deps.hmacSecret,
-      {
-        assignmentId: d.id,
-        kind,
-        sessionId: p.sessionId as string,
-        add: [],
-        remove: [],
-        overridesBySourcedId: { [key]: sanitized },
-        window: {},
-        targetMode,
-      },
-      () => Promise.resolve(NO_NEW_TARGETS),
-      [],
-      (sessionId, locales) =>
-        readAloudAfter(p.teacherUid as string, sessionId, locales)
-    );
+    await fanStandingOverride(db, fanDeps(p.teacherUid as string), {
+      teacherUid: p.teacherUid as string,
+      kind,
+      assignmentId: d.id,
+      sessionId: p.sessionId as string,
+      assignment,
+      ref,
+      addInClassId: null,
+      targetMode,
+      override: next,
+    });
     result.updated += 1;
   };
 
@@ -466,55 +572,46 @@ export async function refanSupportAccommodations(
       classSets.get(g.classlinkClassId)
     );
     const current = (pointer?.override ?? {}) as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...current };
+    const patched: Record<string, unknown> = { ...current };
     for (const k of new Set([...changed, ...Object.keys(effective)])) {
       const v = effective[k as SupportAccommodationKey];
-      if (v !== undefined) next[k] = v;
-      else if (changed.includes(k as SupportAccommodationKey)) delete next[k];
+      if (v !== undefined) patched[k] = v;
+      else if (changed.includes(k as SupportAccommodationKey))
+        delete patched[k];
     }
+    const next = await withChoices(
+      s.kind,
+      g.teacherUid,
+      s.id,
+      current,
+      patched
+    );
     if (JSON.stringify(next) === JSON.stringify(current)) return;
-    const assignment = await db
+    const assignmentRef = db
       .collection('users')
       .doc(g.teacherUid)
       .collection(ASSIGNMENT_COLLECTION_BY_KIND[s.kind])
-      .doc(assignmentId)
-      .get();
+      .doc(assignmentId);
+    const assignment = await assignmentRef.get();
     const mode: unknown = assignment.get('targetMode');
     const stored: unknown = assignment.get('targetStudents');
     if (mode === 'students') return;
     if (mode === undefined && Array.isArray(stored) && stored.length > 0)
       return;
     if (mode !== undefined && mode !== 'class') return;
-    const ctx: TargetAuthorizationContext =
-      ref.kind === 'classlink'
-        ? {
-            ...NO_NEW_TARGETS,
-            classIdBySourcedId: new Map([[ref.sourcedId, g.classlinkClassId]]),
-          }
-        : {
-            ...NO_NEW_TARGETS,
-            classIdByTestEmail: new Map([[ref.email, g.classlinkClassId]]),
-            testClassAuthorized: true,
-          };
-    const res = await setTargets(
-      db,
-      g.teacherUid,
-      deps.hmacSecret,
-      {
-        assignmentId,
-        kind: s.kind,
-        sessionId: s.id,
-        add: [ref],
-        remove: [],
-        overridesBySourcedId: { [key]: sanitizeOverride(next) },
-        window: {},
-        targetMode: 'class',
-      },
-      () => Promise.resolve(ctx),
-      [],
-      (sessionId, locales) => readAloudAfter(g.teacherUid, sessionId, locales)
-    );
-    if (res.skipped.length === 0) result.updated += 1;
+    const fanned = await fanStandingOverride(db, fanDeps(g.teacherUid), {
+      teacherUid: g.teacherUid,
+      kind: s.kind,
+      assignmentId,
+      sessionId: s.id,
+      assignment,
+      ref,
+      addInClassId: g.classlinkClassId,
+      targetMode: 'class',
+      override: next,
+    });
+    if (!fanned) return;
+    result.updated += 1;
   };
 
   const classGrants = [
@@ -960,12 +1057,50 @@ export const getSupportAccommodationsV1 = onCall(
   }
 );
 
+function quizChoiceSource(
+  db: Firestore
+): NonNullable<RefanDeps['quizChoices']> {
+  const cache = new Map<string, Promise<QuizChoiceSource | null>>();
+  const read = async (teacherUid: string, sessionId: string) => {
+    const ref = db.collection(SESSION_COLLECTION_BY_KIND.quiz).doc(sessionId);
+    const session = (await ref.get()).data();
+    if (session?.teacherUid !== teacherUid) return null;
+    const { frozenQuizQuestions } = await import('./caseloadCallables');
+    const { withQuizSessionContent } = await import('../quizSessionContent');
+    const [keyed, full] = await Promise.all([
+      frozenQuizQuestions(db, teacherUid, sessionId, session),
+      withQuizSessionContent(ref, session),
+    ]);
+    const served: unknown = full.publicQuestions;
+    return { keyed, served: Array.isArray(served) ? served : [] };
+  };
+  return (teacherUid, sessionId) => {
+    const hit =
+      cache.get(sessionId) ??
+      read(teacherUid, sessionId).catch((err: unknown) => {
+        logger.warn('[supportAccommodations] answer choices not applied', {
+          sessionId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return null;
+      });
+    cache.set(sessionId, hit);
+    return hit;
+  };
+}
+
 export const saveSupportAccommodationsV1 = onCall(
   {
-    memory: '256MiB',
+    memory: '512MiB',
     timeoutSeconds: 120,
     cors: ALLOWED_ORIGINS,
-    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET, ...CLASS_LIVE_SECRETS],
+    secrets: [
+      STUDENT_PSEUDONYM_HMAC_SECRET,
+      GOOGLE_OAUTH_CLIENT_ID,
+      GOOGLE_OAUTH_CLIENT_SECRET,
+      GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+      ...CLASS_LIVE_SECRETS,
+    ],
     invoker: 'public',
   },
   async (request) => {
@@ -987,7 +1122,7 @@ export const saveSupportAccommodationsV1 = onCall(
       (changed) =>
         refanSupportAccommodations(
           db,
-          { hmacSecret, isLive },
+          { hmacSecret, isLive, quizChoices: quizChoiceSource(db) },
           input.studentSourcedId,
           changed,
           now,

@@ -2,11 +2,6 @@ import { GradeLevel, MathToolType } from '@/types';
 
 export const CSS_PPI = 96;
 
-export function estimatePPI(): number {
-  if (typeof window === 'undefined') return CSS_PPI;
-  return CSS_PPI;
-}
-
 export function inchesToPx(inches: number, ppi: number = CSS_PPI): number {
   return inches * ppi;
 }
@@ -139,20 +134,6 @@ export function getMathToolMeta(type: MathToolType): MathToolMeta {
       defaultH: 200,
     }
   );
-}
-
-export const STICKER_TOOL_TYPES: MathToolType[] = [
-  'ruler-in',
-  'ruler-cm',
-  'protractor',
-  'base-10',
-  'fraction-tiles',
-  'pattern-blocks',
-  'algebra-tiles',
-];
-
-export function isStickerTool(type: MathToolType): boolean {
-  return STICKER_TOOL_TYPES.includes(type);
 }
 
 export interface ToolSubItem {

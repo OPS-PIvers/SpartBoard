@@ -137,7 +137,7 @@ export const InstructionalRoutinesManager: React.FC<
                       routine.id
                     )}
                     onClick={() => setEditingRoutine(routine)}
-                    className="p-2 hover:bg-blue-50 rounded-xl text-slate-400 hover:text-brand-blue-primary transition-colors flex items-center gap-1.5 text-xxs font-black uppercase tracking-wider"
+                    className="p-2 hover:bg-blue-50 rounded-xl text-slate-500 hover:text-brand-blue-primary transition-colors flex items-center gap-1.5 text-xxs font-black uppercase tracking-wider"
                     title="Edit Routine"
                   >
                     <Edit size={16} />
@@ -150,7 +150,7 @@ export const InstructionalRoutinesManager: React.FC<
                       routine.id
                     )}
                     onClick={() => void confirmDeleteRoutine(routine)}
-                    className="p-2 hover:bg-red-50 rounded-xl text-slate-400 hover:text-red-600 transition-colors flex items-center gap-1.5 text-xxs font-black uppercase tracking-wider"
+                    className="p-2 hover:bg-red-50 rounded-xl text-slate-500 hover:text-red-600 transition-colors flex items-center gap-1.5 text-xxs font-black uppercase tracking-wider"
                     title="Delete Routine"
                   >
                     <Trash2 size={16} />
@@ -162,7 +162,7 @@ export const InstructionalRoutinesManager: React.FC<
           })}
 
           {routines.length === 0 && (
-            <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
+            <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-500">
               <Sparkles className="w-12 h-12 mb-4 opacity-50" />
               <SectionLabel
                 as="p"

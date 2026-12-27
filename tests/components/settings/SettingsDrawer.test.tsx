@@ -120,29 +120,13 @@ describe('SettingsDrawer chrome', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders a skeleton while the schema is loading and the empty text for legacy widgets', () => {
+  it('renders a skeleton while the schema is loading and no fields when it fails to load', () => {
     renderDrawer({ schema: undefined });
     expect(screen.getByTestId('settings-drawer-skeleton')).toBeInTheDocument();
     cleanup();
     renderDrawer({ schema: null });
-    expect(screen.getByText('Standard settings available.')).toBeVisible();
-  });
-
-  it('renders the legacy settings slot in place of the schema', () => {
-    renderDrawer({
-      schema: null,
-      legacySettingsContent: <p>legacy settings body</p>,
-    });
-    expect(screen.getByText('legacy settings body')).toBeVisible();
-  });
-
-  it('renders the legacy style slot plus the Window tier on the Style tab', () => {
-    renderDrawer({
-      schema: null,
-      legacyStyleContent: <p>legacy style body</p>,
-    });
+    expect(screen.queryByTestId('settings-drawer-skeleton')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Style' }));
-    expect(screen.getByText('legacy style body')).toBeVisible();
     expect(screen.getByText('Window transparency')).toBeVisible();
   });
 
@@ -214,14 +198,6 @@ describe('SettingsDrawer find-a-setting filter', () => {
     renderDrawer();
     fireEvent.change(filter(), { target: { value: 'zzzz' } });
     expect(screen.getByText(/No settings match "zzzz"\./)).toBeVisible();
-  });
-
-  it('appends the legacy note when the widget is still on the legacy slot', () => {
-    renderDrawer({ schema: null });
-    fireEvent.change(filter(), { target: { value: 'zzzz' } });
-    expect(
-      screen.getByText(/settings are not searchable yet/)
-    ).toBeInTheDocument();
   });
 });
 

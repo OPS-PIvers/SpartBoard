@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { usePlcs } from '@/hooks/usePlcs';
 import { callPlcMembership } from '@/utils/plcMembershipClient';
-import { writePlcActivityEvent } from '@/utils/plcActivity';
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => 'plcs'),
@@ -38,19 +37,6 @@ beforeEach(() => {
 });
 
 describe('usePlcs - adminReassignLead (admin recovery)', () => {
-  it('sends the new lead and logs no activity (a non-member admin cannot write it)', async () => {
-    const { result } = render();
-    await act(async () => {
-      await result.current.adminReassignLead('plc-1', 'member-2');
-    });
-    expect(mockCall).toHaveBeenCalledWith({
-      action: 'adminReassignLead',
-      plcId: 'plc-1',
-      uid: 'member-2',
-    });
-    expect(writePlcActivityEvent).not.toHaveBeenCalled();
-  });
-
   it('passes the server refusals through', async () => {
     const { result } = render();
     for (const key of [

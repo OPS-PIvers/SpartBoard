@@ -27,7 +27,16 @@ export interface CourseRow {
   bank?: CartridgeBank;
   material?: CourseMaterial;
   duplicate?: boolean;
+  sourceKey?: string;
 }
+
+export const courseSourceKey = (exportTitle: string, rowId: string): string =>
+  `schoology-course:${exportTitle.trim()}:${rowId}`;
+
+export const hasSourceKey = (
+  sourceKey: string | undefined,
+  existing: readonly { sourceKey?: string }[]
+): boolean => !!sourceKey && existing.some((e) => e.sourceKey === sourceKey);
 
 export interface CourseRowAccess {
   target: (target: Exclude<CourseRowTarget, 'skip'>) => boolean;

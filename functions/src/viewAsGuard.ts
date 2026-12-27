@@ -70,7 +70,7 @@ export function assertPinLoginSession(
   }
 }
 
-function sessionEnded(): HttpsError {
+export function sessionEnded(): HttpsError {
   return new HttpsError('permission-denied', 'This View as session has ended.');
 }
 

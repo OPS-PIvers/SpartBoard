@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extensionImports } from '../.github/scripts/needs-job.mjs';
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const PRETTIER = /\.(ts|tsx|js|jsx|mjs|cjs|json|css|md|ya?ml)$/;
@@ -11,20 +13,45 @@ const guardTests = () => [
     .filter((f) => f.endsWith('.static.test.ts'))
     .map((f) => `tests/${f}`),
   'tests/copyGuard.test.ts',
+  'tests/fieldGuard.test.ts',
+  'tests/quizFileSize.test.ts',
+  'tests/sectionLabelGuard.test.ts',
+  'tests/tourAnchors.test.ts',
 ];
+const FUNCTIONS_GUARD_TESTS = [
+  'src/districtCallerGuard.test.ts',
+  'src/safeLog.test.ts',
+  'src/viewAsCallableCoverage.test.ts',
+];
+const WIDGET_SCHEMA = /^components\/widgets\/[^/]+\/settings\.schema\.ts$/;
 const PIN_TESTS = [
   'tests/components/landing/landingIcons.test.tsx',
   'tests/hostingFramingHeaders.test.ts',
   'tests/ci.functionCodebases.test.ts',
 ];
 
-// Generated lists that fail CI when a widget setting or anchor changes without a regenerate.
-const MCP_LIST_TESTS = [
-  'tests/mcpTourAnchorList.test.ts',
-  'tests/mcpWidgetConfigSchemas.test.ts',
-  'tests/mcpWidgetCatalogue.test.ts',
+export const GENERATORS = [
+  ['tests/courseSharedCopy.test.ts', 'UPDATE_COURSE_SHARED_COPY'],
+  ['tests/focusSharedCopy.test.ts', 'UPDATE_FOCUS_SHARED_COPY'],
+  ['tests/importSharedCopy.test.ts', 'UPDATE_IMPORT_SHARED_COPY'],
+  ['tests/liveTourGuideSync.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/mcpBoardBackgroundsCopy.test.ts', 'UPDATE_BOARD_BACKGROUNDS_COPY'],
+  ['tests/mcpBoardEngineCopy.test.ts', 'UPDATE_BOARD_ENGINE_COPY'],
+  ['tests/mcpSeatingLayoutsCopy.test.ts', 'UPDATE_SEATING_LAYOUTS_COPY'],
+  ['tests/mcpSketchChangesCopy.test.ts', 'UPDATE_SKETCH_CHANGES_COPY'],
+  ['tests/mcpTourAnchorList.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/mcpTourConditionList.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/mcpWidgetCatalogue.test.ts', 'UPDATE_WIDGET_CATALOGUE'],
+  ['tests/mcpWidgetConfigSchemas.test.ts', 'UPDATE_WIDGET_CONFIG_SCHEMAS'],
+  ['tests/mcpWidgetFrameList.test.ts', 'UPDATE_WIDGET_FRAME_LIST'],
+  ['tests/serverMirrorParity.test.ts', 'UPDATE_STUDENT_NAME_COPY'],
+  ['tests/serverMirrorParity.test.ts', 'UPDATE_MODIFICATION_LEVELS_COPY'],
+  ['tests/supportStaffSharedCopy.test.ts', 'UPDATE_SUPPORT_STAFF_SHARED_COPY'],
+  ['tests/tourAnchorRoutes.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
 ];
-const WIDGET_SCHEMA = /^components\/widgets\/[^/]+\/settings\.schema\.ts$/;
+const GENERATOR_SOURCES =
+  /^(locales\/|docs\/live-tours\/AUTHORING\.md$|pnpm-lock\.yaml$)|tsconfig\.json$/;
+const REGENERATE_PASSES = 3;
 
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf8' })
@@ -47,10 +74,40 @@ export function changedFiles(base) {
   };
 }
 
+const MANIFEST = 'extension/manifest.json';
+const NAMED_FILES = 3;
+
+export function extensionVersionNotice(files, baseVersions, root = '.') {
+  try {
+    const repo = resolve(root);
+    const { version } = JSON.parse(readFileSync(`${repo}/${MANIFEST}`, 'utf8'));
+    if (!baseVersions.includes(version)) return null;
+    const imports = extensionImports(repo);
+    const bundled = files.filter((f) => imports.has(f));
+    if (!bundled.length) return null;
+    const rest = bundled.length - NAMED_FILES;
+    return `Notice: the Chrome extension imports ${bundled.slice(0, NAMED_FILES).join(', ')}${rest > 0 ? ` and ${rest} more` : ''}, so CI may ask you to raise "version" in ${MANIFEST} (still ${version}).`;
+  } catch (error) {
+    return `Notice: could not check whether the extension version must rise: ${error.message}`;
+  }
+}
+
+function versionsAt(base) {
+  const [mergeBase] = git('merge-base', 'HEAD', base);
+  return [mergeBase, base].flatMap((rev) => {
+    try {
+      const manifest = git('show', `${rev}:${MANIFEST}`).join('\n');
+      return [JSON.parse(manifest).version];
+    } catch {
+      return [];
+    }
+  });
+}
+
 /** The commands this set of files needs, in run order. */
 export function planChecks(
   files,
-  { lint = true, deleted = /** @type {string[]} */ ([]) } = {}
+  { lint = true, cloud = false, deleted = /** @type {string[]} */ ([]) } = {}
 ) {
   const pnpm = (...args) => ['pnpm', ...args];
   const steps = [];
@@ -70,6 +127,22 @@ export function planChecks(
     (f) => !f.startsWith('functions/') && !f.startsWith('extension/')
   );
 
+  if (
+    any(CODE) ||
+    any(GENERATOR_SOURCES) ||
+    gone.length ||
+    deleted.some((f) => GENERATOR_SOURCES.test(f))
+  )
+    steps.push({
+      name: 'generated files',
+      cmd: pnpm(
+        'exec',
+        'vitest',
+        'run',
+        ...new Set(GENERATORS.map(([test]) => test))
+      ),
+      update: Object.fromEntries(GENERATORS.map(([, flag]) => [flag, '1'])),
+    });
   if (pretty.length)
     steps.push({
       name: 'prettier',
@@ -145,6 +218,18 @@ export function planChecks(
         ...fns.map((f) => f.slice('functions/'.length))
       ),
     });
+  if (fns.length)
+    steps.push({
+      name: 'functions guard tests',
+      cmd: pnpm(
+        '-C',
+        'functions',
+        'exec',
+        'vitest',
+        'run',
+        ...FUNCTIONS_GUARD_TESTS
+      ),
+    });
   if (any(/(^|\/)package\.json$|^pnpm-lock\.yaml$/))
     steps.push({
       name: 'pin tests',
@@ -163,15 +248,11 @@ export function planChecks(
   )
     steps.push({ name: 'backlog', cmd: pnpm('run', 'backlog', 'check') });
   if (
-    any(
-      /^(components\/widgets\/[^/]+\/(settings\.schema)\.tsx?|locales\/|types\.ts|config\/tourAnchors)/
-    )
+    any(SHARED_TYPES) ||
+    any(WIDGET_SCHEMA) ||
+    goneApp ||
+    (cloud && app.length)
   )
-    steps.push({
-      name: 'generated MCP lists',
-      cmd: pnpm('exec', 'vitest', 'run', ...MCP_LIST_TESTS),
-    });
-  if (any(SHARED_TYPES) || any(WIDGET_SCHEMA) || goneApp)
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });
   if (fns.length || goneIn('functions/'))
     steps.push({
@@ -186,37 +267,85 @@ export function planChecks(
   return steps;
 }
 
+function run(cmd, env) {
+  const r = spawnSync(cmd[0], cmd.slice(1), {
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+  });
+  return r.status === 0;
+}
+
+export function installIsStale(root = '.') {
+  const read = (file) => {
+    const path = `${root}/${file}`;
+    return existsSync(path)
+      ? readFileSync(path, 'utf8').replace(/\r\n/g, '\n')
+      : null;
+  };
+  const installed = read('node_modules/.pnpm/lock.yaml');
+  return installed === null || installed !== read('pnpm-lock.yaml');
+}
+
+export function regenerate(step, exec = run, isStale = installIsStale) {
+  for (let pass = 0; pass < REGENERATE_PASSES; pass++) {
+    if (exec(step.cmd, step.env)) return true;
+    if (isStale()) {
+      console.log(
+        '\nNot rewriting: installed packages differ from pnpm-lock.yaml. Run pnpm run install:all first.'
+      );
+      return false;
+    }
+    exec(step.cmd, { ...step.env, ...step.update });
+  }
+  return exec(step.cmd, step.env);
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const base =
     argv.find((a) => a.startsWith('--base='))?.slice(7) ?? 'origin/dev-paul';
-  const { files, deleted } = changedFiles(base);
-  const steps = planChecks(files, {
-    lint: !argv.includes('--no-lint'),
-    deleted,
-  });
+  const plan = () => {
+    const { files, deleted } = changedFiles(base);
+    const steps = planChecks(files, {
+      lint: !argv.includes('--no-lint'),
+      cloud: process.env.CLAUDE_CODE_REMOTE === 'true',
+      deleted,
+    });
+    return { files, steps };
+  };
+  let { files, steps } = plan();
   console.log(
     `${files.length} changed files since ${base}; ${steps.length} checks.`
   );
+  const notice = () => {
+    const line = extensionVersionNotice(plan().files, versionsAt(base));
+    if (line) console.log(`\n${line}`);
+  };
   if (argv.includes('--plan')) {
     for (const s of steps)
       console.log(
         `- ${s.name}: ${s.cmd.slice(0, 8).join(' ')}${s.cmd.length > 8 ? ' ...' : ''}`
       );
+    notice();
     return;
   }
   const failed = [];
+  const generated = steps.find((s) => s.update);
+  if (argv.includes('--fix') && generated) {
+    console.log(`\n== ${generated.name} (--fix)`);
+    if (!regenerate(generated)) failed.push(generated.name);
+    steps = plan().steps.filter((s) => !s.update);
+  }
   for (const s of steps) {
     console.log(`\n== ${s.name}`);
-    const r = spawnSync(s.cmd[0], s.cmd.slice(1), {
-      stdio: 'inherit',
-      env: { ...process.env, ...s.env },
-    });
-    if (r.status !== 0) failed.push(s.name);
+    if (!run(s.cmd, s.env)) failed.push(s.name);
   }
   console.log(
     failed.length ? `\nFailed: ${failed.join(', ')}` : '\nAll checks passed.'
   );
+  if (failed.includes('generated files') && !argv.includes('--fix'))
+    console.log('Run pnpm check:changed --fix to rewrite generated files.');
+  notice();
   if (failed.length) process.exitCode = 1;
 }
 

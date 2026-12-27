@@ -14,17 +14,14 @@ import type {
   QuizAssignmentSyncLinkage,
   QuizData,
   QuizMetadataSyncLinkage,
-  QuizOrderEntry,
-  QuizQuestion,
   QuizScoreVisibility,
-  QuizSection,
   QuizSessionBankSlot,
-  QuizStimulus,
   QuizTranslationIndexEntry,
   QuizWidgetKind,
   ResultsProtection,
-  StudentOverride,
   WrittenReturnMode,
+  AssignmentTargetingFields,
+  QuizContent,
 } from '@/types';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 import type { PeriodAccessWindowEdits } from '@/utils/assignAvailability';
@@ -34,7 +31,13 @@ import type { ResponseDocKey } from '../useQuizSession';
 
 export type SharedAssignmentImportMode = 'sync' | 'copy';
 
-export interface CreateAssignmentOptions extends AudienceSessionFields {
+export interface CreateAssignmentOptions
+  extends
+    AudienceSessionFields,
+    Pick<
+      AssignmentTargetingFields,
+      'targetMode' | 'targetGroupIds' | 'overridesBySourcedId'
+    > {
   initialStatus?: QuizAssignmentStatus;
   paperBatchId?: string;
   paperWritten?: { batchId: string; questionIds: string[]; seats: number };
@@ -49,9 +52,6 @@ export interface CreateAssignmentOptions extends AudienceSessionFields {
   skipPlcTemplateWrite?: boolean;
   plcTemplateSyncGroupId?: string;
   plcPoolSyncGroupId?: string;
-  targetMode?: 'class' | 'students';
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
   openAt?: number | null;
   closeAt?: number | null;
   workKind?: WorkKind;
@@ -61,19 +61,17 @@ export interface CreateAssignmentOptions extends AudienceSessionFields {
   accessMode?: AccessMode;
   periodAccess?: Record<string, PeriodAccess>;
   manualLate?: boolean;
+  manualDue?: boolean;
   studentTimes?: boolean;
   passwordAll?: boolean;
 }
 
-export interface AssignmentQuizRef {
+export interface AssignmentQuizRef extends Pick<
+  QuizContent,
+  'title' | 'questions' | 'stimuli' | 'language' | 'order' | 'sections'
+> {
   id: string;
-  title: string;
   driveFileId: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  language?: string;
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
 }
 
 export type QuizAssignmentSettingsPatch = Partial<
@@ -84,6 +82,13 @@ export type QuizAssignmentSettingsPatch = Partial<
     periodAccessRows?: Record<string, PeriodAccess | null>;
     sessionOptionEdits?: Partial<Record<keyof QuizSessionOptions, unknown>>;
   };
+
+export interface AssignmentSharePreview {
+  title: string;
+  originalAuthor: string;
+  syncGroupId?: string;
+  plc?: PlcLinkage;
+}
 
 export interface UseQuizAssignmentsResult {
   assignments: QuizAssignment[];
@@ -103,6 +108,7 @@ export interface UseQuizAssignmentsResult {
     picks: {
       uids: string[];
       letInUids: string[];
+      until: number;
       rosters?: readonly PeriodRoster[];
     }
   ) => Promise<void>;
@@ -136,12 +142,7 @@ export interface UseQuizAssignmentsResult {
     loadBankContents?: LoadBankContentsForQuiz,
     districtOrigin?: readonly string[]
   ) => Promise<string>;
-  peekSharedAssignment: (shareId: string) => Promise<{
-    title: string;
-    originalAuthor: string;
-    syncGroupId?: string;
-    plc?: PlcLinkage;
-  }>;
+  peekSharedAssignment: (shareId: string) => Promise<AssignmentSharePreview>;
   importSharedAssignment: (
     shareId: string,
     saveQuiz: (quiz: QuizData) => Promise<{ id: string; driveFileId: string }>,

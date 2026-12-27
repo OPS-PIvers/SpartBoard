@@ -1,0 +1,1 @@
+| PT-487 | Share content safeguards (`share-content-safeguards`, starts at Admin; all /admins pass it) | On prod, make a substitute share of a board with a calendar. Check only the calendars you tick show up for the sub, and that sharing a board item publishes only what you picked. | "Share content safeguards is Public: do AB-241 once it has been Public for 14 days." |

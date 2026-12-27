@@ -120,6 +120,7 @@ function toPeriodSession(
 interface Props {
   set: GuidedLearningSet;
   sessionId: string;
+  initialClass?: string | null;
   onClose: () => void;
   viewOnly?: boolean;
   viewOnlyFallback?: ReactNode;
@@ -183,6 +184,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   onClose,
   viewOnly = false,
   viewOnlyFallback = null,
+  initialClass = null,
   ended = false,
 }) => {
   const {
@@ -511,7 +513,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
           })
       )
     : [];
-  const [pickedClass, setPickedClass] = useState<string | null>(null);
+  const [pickedClass, setPickedClass] = useState<string | null>(initialClass);
   const selectedClass =
     classKeys.length > (periodAccess ? 0 : 1)
       ? pickedClass === null

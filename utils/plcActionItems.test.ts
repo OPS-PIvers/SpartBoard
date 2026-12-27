@@ -5,7 +5,6 @@ import {
   actionItemFromMeetingItem,
   buildImportedTodosNote,
   countOpenActionItems,
-  liveTodos,
   mergeActionItems,
   newActionItem,
   openActionItemsByNote,
@@ -163,23 +162,6 @@ describe('countOpenActionItems', () => {
       note({ id: 'n2', deletedAt: 5, actionItems: [actionItem()] }),
     ];
     expect(countOpenActionItems(notes)).toBe(1);
-  });
-});
-
-describe('liveTodos', () => {
-  it('filters out soft-deleted todos', () => {
-    const todos: PlcTodo[] = [
-      { id: 't1', text: 'a', done: false, createdBy: 'u', createdAt: 1 },
-      {
-        id: 't2',
-        text: 'b',
-        done: false,
-        createdBy: 'u',
-        createdAt: 1,
-        deletedAt: 5,
-      },
-    ];
-    expect(liveTodos(todos).map((t) => t.id)).toEqual(['t1']);
   });
 });
 

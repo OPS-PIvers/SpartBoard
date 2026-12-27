@@ -94,7 +94,6 @@ const Harness: React.FC<{
 }> = ({ strip, set }) => {
   const state = useGuidedLearningEditorState({
     existingSet: set ?? buildSet(),
-    existingMeta: null,
     setWideTimeline: true,
   });
   useEffect(() => {

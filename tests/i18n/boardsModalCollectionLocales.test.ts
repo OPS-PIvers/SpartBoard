@@ -104,30 +104,6 @@ function get(obj: Record<string, unknown>, path: string[]): unknown {
   );
 }
 
-describe('EN locale — boards/collections i18n baseline', () => {
-  it('has boardsModal.title', () => {
-    expect(en.boardsModal).toHaveProperty('title');
-  });
-  it('has shareCollection.title', () => {
-    expect(en.shareCollection).toHaveProperty('title');
-  });
-  it('has importSharedCollection.title', () => {
-    expect(en.importSharedCollection).toHaveProperty('title');
-  });
-  it('has quickAccess.title', () => {
-    expect(en.quickAccess).toHaveProperty('title');
-  });
-  it('has collectionMenu.share', () => {
-    expect(en.collectionMenu).toHaveProperty('share');
-  });
-  it('has subCollections.loading', () => {
-    expect(en.subCollections).toHaveProperty('loading');
-  });
-  it('has templatePicker.title', () => {
-    expect(en.templatePicker).toHaveProperty('title');
-  });
-});
-
 describe.each(NON_EN)(
   '$code locale — boardsModal translated (not EN placeholder)',
   ({ code, locale }) => {

@@ -8,13 +8,26 @@ interface Link {
 }
 let links: Link[] = [];
 
+interface Filter {
+  field: string;
+  op: string;
+  value: unknown;
+}
+let queries: Filter[][] = [];
+
 vi.mock('firebase/firestore', () => ({
   collection: (_db: unknown, name: string) => ({ name }),
   where: (field: string, op: string, value: unknown) => ({ field, op, value }),
-  query: (_coll: unknown, constraint: { value: string[] }) => ({ constraint }),
-  getDocs: (q: { constraint: { value: string[] } }) => {
-    const wanted = new Set(q.constraint.value);
-    const matched = links.filter((l) => wanted.has(l.classlinkClassId));
+  query: (_coll: unknown, ...filters: Filter[]) => ({ filters }),
+  getDocs: (q: { filters: Filter[] }) => {
+    queries.push(q.filters);
+    const matched = links.filter((l) =>
+      q.filters.every((f) =>
+        f.op === 'in'
+          ? (f.value as string[]).includes(l[f.field as keyof Link])
+          : l[f.field as keyof Link] === f.value
+      )
+    );
     return Promise.resolve({
       docs: matched.map((l) => ({ id: l.courseId, data: () => l })),
     });
@@ -27,12 +40,24 @@ const db = {} as unknown as Firestore;
 
 beforeEach(() => {
   links = [];
+  queries = [];
 });
 
 describe('findLinkedClassroomCourseId', () => {
   it('returns the single linked course for the teacher', async () => {
     links = [{ courseId: 'C-ALG', classlinkClassId: 'CL-1', teacherUid: 'T1' }];
     expect(await findLinkedClassroomCourseId(db, ['CL-1'], 'T1')).toBe('C-ALG');
+  });
+
+  it("lists only the caller's own links, as the list rule requires", async () => {
+    links = [{ courseId: 'C-ALG', classlinkClassId: 'CL-1', teacherUid: 'T1' }];
+    await findLinkedClassroomCourseId(db, ['CL-1'], 'T1');
+    expect(queries).toHaveLength(1);
+    expect(queries[0]).toContainEqual({
+      field: 'teacherUid',
+      op: '==',
+      value: 'T1',
+    });
   });
 
   it('returns null when nothing is linked', async () => {

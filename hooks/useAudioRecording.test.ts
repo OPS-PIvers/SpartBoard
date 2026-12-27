@@ -473,7 +473,7 @@ describe('useAudioRecording crash recovery', () => {
     }
   );
 
-  it('wipes the local copy when review is off and the take commits on stop', async () => {
+  it('keeps a held take in review with its local copy until it is committed', async () => {
     const store = memoryTakeRecoveryStore();
     const onTakeReady = vi.fn();
     const { result } = renderHook(() =>
@@ -483,6 +483,7 @@ describe('useAudioRecording crash recovery', () => {
         deps: makeDeps(),
         recovery: { store, key: recoveryKey },
         onTakeReady,
+        holdTake: true,
       })
     );
     await act(async () => {
@@ -493,6 +494,15 @@ describe('useAudioRecording crash recovery', () => {
       await vi.runAllTimersAsync();
     });
     expect(onTakeReady).toHaveBeenCalledTimes(1);
+    expect(result.current.phase).toBe('reviewing');
+    expect(await store.load(recoveryKey, clock)).not.toBeNull();
+    act(() => {
+      result.current.commit();
+    });
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+    expect(result.current.phase).toBe('armed');
     expect(await store.load(recoveryKey, clock)).toBeNull();
   });
 

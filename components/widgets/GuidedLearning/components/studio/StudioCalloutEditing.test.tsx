@@ -125,7 +125,6 @@ const latest: { current: GuidedLearningEditorController | null } = {
 const Harness: React.FC = () => {
   const state = useGuidedLearningEditorState({
     existingSet: buildSet(),
-    existingMeta: null,
   });
   const tools = useCanvasTools(state, BOARD);
   useStudioShortcuts([...tools.typeRows, ...tools.rows], {

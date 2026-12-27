@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { StudentTargetRef } from '@/types';
+import type { StudentTargetRef, WritingAssignmentSession } from '@/types';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import type {
   AssignmentClassCollections,
@@ -39,6 +39,10 @@ import {
   videoActivityAssignedInput,
   writingAssignedInput,
 } from '@/utils/assignedAdapters';
+import {
+  videoAssignmentTitles,
+  videoClassLine,
+} from '@/utils/gradebook/gradebookModel';
 import type {
   AssignmentKind,
   UnifiedAssignmentSources,
@@ -71,7 +75,10 @@ export interface OtherRunEntry {
   kind: OtherKind;
   title: string;
   run: OtherRun;
-  adapt: (extras: AssignedExtras) => AssignedInput;
+  adapt: (
+    extras: AssignedExtras,
+    writing?: Pick<WritingAssignmentSession, 'grading'> | null
+  ) => AssignedInput;
 }
 
 export interface KindActions {
@@ -84,12 +91,19 @@ export function useOtherRuns(
 ): OtherRunEntry[] {
   return useMemo(() => {
     const out: OtherRunEntry[] = [];
+    const videoTitles = videoAssignmentTitles(
+      sources.videoActivity.assignments
+    );
     for (const a of sources.videoActivity.assignments)
       out.push({
         kind: 'video-activity',
         title: a.activityTitle,
         run: a,
-        adapt: (x) => videoActivityAssignedInput(a, x),
+        adapt: (x) =>
+          videoActivityAssignedInput(
+            { ...a, className: videoClassLine(a, videoTitles) },
+            x
+          ),
       });
     for (const a of sources.guidedLearning.assignments)
       out.push({
@@ -117,7 +131,10 @@ export function useOtherRuns(
         kind: 'writing',
         title: a.title,
         run: a,
-        adapt: (x) => writingAssignedInput(a, null, x),
+        adapt: (x, writing) => ({
+          ...writingAssignedInput(a, writing ?? null, x),
+          publishesScores: false,
+        }),
       });
     for (const a of sources.activityWall.assignments)
       out.push({

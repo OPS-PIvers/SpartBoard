@@ -3,6 +3,8 @@ import type {
   QuizResponseAnswer,
   QuizSession,
 } from '@/types';
+import { partLetters } from './quizPartGroups';
+import { isTeacherScored } from './quizTeacherScored';
 import { cleanBlankAnswer } from './quizFibBlanks';
 
 export function reviewStepActive(
@@ -25,7 +27,7 @@ export function hasAnswerContent(
   return raw.trim() !== '';
 }
 
-export type ReviewStatus = 'answered' | 'unanswered' | 'locked';
+export type ReviewStatus = 'answered' | 'unanswered' | 'locked' | 'teacher';
 
 export interface ReviewRow {
   id: string;
@@ -33,10 +35,14 @@ export interface ReviewRow {
   text: string;
   status: ReviewStatus;
   marked: boolean;
+  part?: string;
 }
 
 export function reviewRows(
-  questions: readonly Pick<QuizPublicQuestion, 'id' | 'type' | 'text'>[],
+  questions: readonly Pick<
+    QuizPublicQuestion,
+    'id' | 'type' | 'text' | 'partGroup' | 'teacherScored'
+  >[],
   answers: readonly Pick<
     QuizResponseAnswer,
     'questionId' | 'answer' | 'artifacts'
@@ -45,6 +51,7 @@ export function reviewRows(
   marked: ReadonlySet<string>,
   isLocked: (questionId: string) => boolean
 ): ReviewRow[] {
+  const letters = partLetters(questions);
   return questions.map((q, index) => {
     const saved = answers.filter((a) => a.questionId === q.id);
     const answered =
@@ -59,8 +66,15 @@ export function reviewRows(
       id: q.id,
       index,
       text: q.text,
-      status: isLocked(q.id) ? 'locked' : answered ? 'answered' : 'unanswered',
+      status: isLocked(q.id)
+        ? 'locked'
+        : isTeacherScored(q)
+          ? 'teacher'
+          : answered
+            ? 'answered'
+            : 'unanswered',
       marked: marked.has(q.id),
+      ...(letters.has(q.id) ? { part: letters.get(q.id) } : {}),
     };
   });
 }

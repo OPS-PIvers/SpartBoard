@@ -4,7 +4,6 @@
   "failures": {
     "concept-web": ["G1"],
     "mathTool": ["G2"],
-    "need-do-put-then": ["G4"],
-    "seating-chart": ["G2"]
+    "need-do-put-then": ["G4"]
   }
 }

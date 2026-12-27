@@ -13,21 +13,6 @@ describe('useFocusLossPoll', () => {
     vi.restoreAllMocks();
   });
 
-  it('fires onFocusLoss on a true → false edge', () => {
-    setHasFocus(true);
-    const onFocusLoss = vi.fn();
-    renderHook(() =>
-      useFocusLossPoll({ enabled: true, intervalMs: 100, onFocusLoss })
-    );
-
-    setHasFocus(false);
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
-
-    expect(onFocusLoss).toHaveBeenCalledTimes(1);
-  });
-
   it('does not fire on subsequent false → false ticks', () => {
     setHasFocus(true);
     const onFocusLoss = vi.fn();

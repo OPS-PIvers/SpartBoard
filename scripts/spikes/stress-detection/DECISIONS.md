@@ -8,12 +8,9 @@ a decision ticket on the [Wayfinder Map: Multilingual Pronunciation Engine](http
 narrows the shape of `StressInput` there — see [What changed in the alignment
 contract](#what-changed-in-the-alignment-contract).
 
-**Contents.** `stress.ts` is a reference implementation, `stress.test.ts` the
-executable form of every decision below, `deriveNuclei.mjs` regenerates
-`nuclei.json` from the committed model vocabulary. Neither is wired into the
-app nor imported by feature code — a spike directory, like
-`alignment-engine/` and `english-g2p-probe/`. It runs under `pnpm test`, so a
-later change that violates one of these decisions fails CI.
+**Contents.** `deriveNuclei.mjs` regenerates `nuclei.json` from the committed
+model vocabulary. The reference implementation (`stress.ts`, `stress.test.ts`)
+was removed 2026-12-25. The shipped version is `utils/pronunciation/stress.ts`.
 
 **Scope guard.** This detects **lexical stress only** — which syllable of a
 known word carries prominence. Fluency, rhythm and intonation remain out of

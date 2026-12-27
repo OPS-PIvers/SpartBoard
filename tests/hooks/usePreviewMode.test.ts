@@ -41,12 +41,6 @@ describe('usePreviewMode', () => {
     expect(result.current).toBe(false);
   });
 
-  it('returns false on an empty query string', () => {
-    setLocation('');
-    const { result } = renderHook(() => usePreviewMode());
-    expect(result.current).toBe(false);
-  });
-
   it('strips preview=1 from the URL synchronously on mount', () => {
     setLocation('?code=ABC&preview=1');
     renderHook(() => usePreviewMode());

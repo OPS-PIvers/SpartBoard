@@ -4,6 +4,7 @@ import {
   type KeySource,
 } from './answerKey';
 import { applyExamViewAfterKey, objectiveTarget } from './examView';
+import { matchItemOrder } from './itemOrder';
 import type {
   ExtractedQuestion,
   ExtractedQuiz,
@@ -104,12 +105,6 @@ export function keyedQuestionIndexes(
   );
 }
 
-const comparable = (text: string): string =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-
 function applyOrdering(
   q: ExtractedQuestion,
   ordering: readonly string[]
@@ -120,19 +115,11 @@ function applyOrdering(
   );
   const promotable = q.type === 'MC' && !q.correctAnswer.trim();
   if (q.type !== 'Ordering' && !promotable) return notOrdering;
-  const left = [...q.options];
-  const ordered: string[] = [];
-  for (const text of ordering) {
-    const want = comparable(text);
-    const at = left.findIndex((o) => {
-      const have = comparable(o.text);
-      return have === want || have.startsWith(want) || want.startsWith(have);
-    });
-    if (at === -1 || !want) break;
-    ordered.push(left[at].text);
-    left.splice(at, 1);
-  }
-  if (left.length > 0 || ordered.length !== ordering.length) {
+  const ordered = matchItemOrder(
+    q.options.map((o) => o.text),
+    ordering
+  );
+  if (!ordered) {
     if (promotable) return notOrdering;
     return note(
       q,

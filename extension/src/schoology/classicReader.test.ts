@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { splitBlanks } from '@/utils/quizFibBlanks';
 import { toQuizQuestion } from '@/utils/quizDocumentImport/toQuizData';

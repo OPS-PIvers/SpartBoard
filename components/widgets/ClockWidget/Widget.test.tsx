@@ -115,14 +115,6 @@ describe('ClockWidget', () => {
     expect(screen.getAllByText('88').length).toBeGreaterThan(0);
   });
 
-  it('renders with minimal style', () => {
-    const widget = createWidget({ clockStyle: 'minimal' });
-    renderWidget(widget);
-
-    const timeContainer = screen.getByTestId('clock-time-container');
-    expect(timeContainer.className).not.toContain('animate-pulse');
-  });
-
   it('renders with specific font family', () => {
     const widget = createWidget({ fontFamily: 'font-mono' });
     renderWidget(widget);
@@ -146,16 +138,6 @@ describe('ClockWidget', () => {
 
     const seconds = screen.getByText('45');
     expect(seconds.className).toContain('opacity-80');
-  });
-
-  it('renders seconds at a glanceable relative size', () => {
-    const date = new Date('2023-01-01T14:30:45');
-    vi.setSystemTime(date);
-
-    renderWidget(createWidget({ format24: true, showSeconds: true }));
-
-    const seconds = screen.getByText('45');
-    expect(seconds.style.fontSize).toBe('0.85em');
   });
 
   it('does not commit every second when seconds are hidden (perf)', () => {

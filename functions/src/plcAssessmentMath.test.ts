@@ -573,7 +573,11 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.alignment).toBe('positional');
     expect(agg.alignmentWarning).toBe(ALIGNMENT_WARNING);
     expect(agg.perQuestion[0]).toMatchObject({ answered: 2, correct: 1 });
-    expect(agg.perQuestion[1]).toMatchObject({ answered: 1, correct: 1 });
+    expect(agg.perQuestion[1]).toMatchObject({
+      answered: 2,
+      graded: 2,
+      correct: 1,
+    });
     expect(agg.perQuestion[0].choiceDistribution[1]).toEqual({
       label: 'Duluth',
       count: 1,
@@ -610,6 +614,34 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.perTeacher.map((t) => t.teacherUid)).toEqual(['teacherA']);
   });
 
+  it('counts a submitted blank as a zero unless it is excused or unscored', () => {
+    const blankQ2 = (extra: Partial<CompletedResponse> = {}) =>
+      response([answer('q1', 'St. Paul')], extra);
+    const run = (r: CompletedResponse, sections?: SessionInput['sections']) =>
+      compute([{ ...session('s-a', 'teacherA', [r]), sections }])
+        .perQuestion[1];
+    expect(run(blankQ2())).toMatchObject({ graded: 1, correct: 0 });
+    expect(run(blankQ2({ excusedQuestionIds: ['q2'] }))).toMatchObject({
+      graded: 0,
+    });
+    expect(
+      run(blankQ2(), [{ notScored: true, questionIds: ['q2'] }])
+    ).toMatchObject({ graded: 0 });
+  });
+
+  it('keeps blanks out of video activity question results', () => {
+    const agg = computeAssessmentAggregate({
+      assessmentId: 'a1',
+      title: 'Video',
+      kind: 'video-activity',
+      groupQuestions,
+      sessions: [
+        session('s-a', 'teacherA', [response([answer('q1', 'St. Paul')])]),
+      ],
+    });
+    expect(agg.perQuestion[1].graded).toBe(0);
+  });
+
   it('uses the representative answer per question inside a response', () => {
     const agg = compute([
       session('s-a', 'teacherA', [
@@ -625,7 +657,7 @@ describe('computeAssessmentAggregate', () => {
       ]),
     ]);
     expect(agg.perQuestion[0]).toMatchObject({ answered: 1, correct: 1 });
-    expect(agg.perQuestion[1].answered).toBe(0);
+    expect(agg.perQuestion[1]).toMatchObject({ graded: 1, correct: 0 });
   });
 
   it('counts linked, published and scored totals separately', () => {
@@ -646,6 +678,64 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.studentCount).toBe(3);
     expect(agg.scoredStudentCount).toBe(3);
     expect(agg.teamAveragePercent).toBe(40);
+  });
+
+  describe('parts', () => {
+    const mc = (id: string, extra: object = {}) => ({
+      id,
+      type: 'MC',
+      text: id,
+      choices: ['Yes', 'No'],
+      partGroup: 'g',
+      ...extra,
+    });
+    const publicParts = [mc('a'), mc('b'), mc('c', { needsPartA: true })];
+    const parts = resolveGroupQuestions(
+      {
+        questions: publicParts.map((q) => ({
+          ...q,
+          correctAnswer: 'Yes',
+          incorrectAnswers: ['No'],
+        })),
+      },
+      publicParts
+    );
+    const average = (r: CompletedResponse, questions = publicParts) =>
+      compute([session('s-a', 'teacherA', [r], questions)], parts)
+        .teamAveragePercent;
+
+    it('gates on the real part A, never on the first part served', () => {
+      const answers = [answer('b', 'No'), answer('c', 'Yes')];
+      expect(
+        average(response(answers, { servedQuestionIds: ['b', 'c'] }))
+      ).toBe(50);
+      expect(average(response([answer('a', 'No'), ...answers]))).toBe(0);
+    });
+
+    it('opens a later part when the session has no part A', () => {
+      expect(
+        average(
+          response([answer('b', 'No'), answer('c', 'Yes')]),
+          publicParts.slice(1)
+        )
+      ).toBe(50);
+    });
+  });
+
+  it('leaves students with nothing scored out of the average', () => {
+    const scored = session('s-a', 'teacherA', [
+      response([answer('q1', 'St. Paul')], { servedQuestionIds: ['q1'] }),
+    ]);
+    const unscored = {
+      ...session('s-b', 'teacherB', [
+        response([answer('q1', 'Duluth')], { score: 0 }),
+      ]),
+      sections: [{ id: 's', questionIds: ['q1', 'q2', 'q3'], notScored: true }],
+    };
+    const agg = compute([scored, unscored]);
+    expect(agg.studentCount).toBe(2);
+    expect(agg.scoredStudentCount).toBe(1);
+    expect(agg.teamAveragePercent).toBe(100);
   });
 
   it('counts only the questions served by each randomized attempt', () => {

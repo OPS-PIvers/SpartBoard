@@ -26,10 +26,6 @@ export const PANEL_EVENTS = [
   'contextmenu',
 ] as const;
 
-export const isMac = () =>
-  typeof navigator !== 'undefined' &&
-  /Mac|iP(hone|od|ad)/.test(navigator.platform);
-
 export const isChromium = () =>
   typeof navigator !== 'undefined' &&
   /Chrome\/|Chromium\/|CriOS\//.test(navigator.userAgent) &&

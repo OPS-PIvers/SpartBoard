@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type Ajv from 'ajv';
 import type { ErrorObject, ValidateFunction } from 'ajv';
 import type { WidgetConfigSchemaFile } from './widgetConfigSchemas.gen';
+import { isRecord } from '../utils/guards';
 
 type Schema = Record<string, unknown>;
 
@@ -43,9 +44,6 @@ export const widgetDefinitions = (): Readonly<Record<string, unknown>> =>
 
 const compiled = new Map<string, ValidateFunction>();
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 export const hasWidgetSchema = (type: string): boolean =>
   Object.hasOwn(ready().schemas.widgets, type);
 
@@ -70,7 +68,7 @@ function validatorFor(type: string): ValidateFunction | null {
 }
 
 function resolveRef(schema: unknown): Schema | null {
-  if (!isObject(schema)) return null;
+  if (!isRecord(schema)) return null;
   const ref = schema.$ref;
   if (typeof ref !== 'string') return schema;
   const name = decodeURIComponent(ref.replace(/^#\/definitions\//, ''));
@@ -85,7 +83,7 @@ function matchesConsts(
   branch: Schema,
   value: Record<string, unknown>
 ): boolean {
-  const props = isObject(branch.properties) ? branch.properties : {};
+  const props = isRecord(branch.properties) ? branch.properties : {};
   return Object.entries(props).every(([key, prop]) => {
     const p = resolveRef(prop);
     return !p || !('const' in p) || value[key] === p.const;
@@ -99,14 +97,14 @@ function fillIds(value: unknown, schemaIn: unknown): unknown {
   if (Array.isArray(branches)) {
     const kind = Array.isArray(value)
       ? 'array'
-      : isObject(value)
+      : isRecord(value)
         ? 'object'
         : null;
     const fits = kind
       ? branches
           .map(resolveRef)
           .filter((b): b is Schema => !!b && allowsType(b, kind))
-          .filter((b) => !isObject(value) || matchesConsts(b, value))
+          .filter((b) => !isRecord(value) || matchesConsts(b, value))
       : [];
     return fits.length === 1 ? fillIds(value, fits[0]) : value;
   }
@@ -114,8 +112,8 @@ function fillIds(value: unknown, schemaIn: unknown): unknown {
     const items = schema.items;
     return value.map((item) => fillIds(item, items));
   }
-  if (!isObject(value) || !allowsType(schema, 'object')) return value;
-  const props = isObject(schema.properties) ? schema.properties : {};
+  if (!isRecord(value) || !allowsType(schema, 'object')) return value;
+  const props = isRecord(schema.properties) ? schema.properties : {};
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value))
     out[key] = Object.hasOwn(props, key) ? fillIds(child, props[key]) : child;
@@ -159,7 +157,7 @@ function shapeOf(branch: unknown): string {
   if (Array.isArray(schema.enum)) return list(schema.enum);
   if (Array.isArray(schema.type)) return schema.type.join(' or ');
   if (typeof schema.type === 'string') {
-    if (schema.type !== 'object' || !isObject(schema.properties))
+    if (schema.type !== 'object' || !isRecord(schema.properties))
       return schema.type;
     return `an object with ${list(Object.keys(schema.properties))}`;
   }
@@ -168,7 +166,7 @@ function shapeOf(branch: unknown): string {
 
 function describe(type: string, error: ErrorObject): string {
   const where = `\`${pathOf(type, error.instancePath)}\``;
-  const parent = isObject(error.parentSchema) ? error.parentSchema : {};
+  const parent = isRecord(error.parentSchema) ? error.parentSchema : {};
   const params = error.params as Record<string, unknown>;
   switch (error.keyword) {
     case 'type': {
@@ -186,7 +184,7 @@ function describe(type: string, error: ErrorObject): string {
     case 'const':
       return `${where} must be ${JSON.stringify(params.allowedValue)}`;
     case 'additionalProperties': {
-      const known = isObject(parent.properties)
+      const known = isRecord(parent.properties)
         ? Object.keys(parent.properties)
         : [];
       const name = String(params.additionalProperty);
@@ -228,7 +226,7 @@ function unsafeKey(value: unknown): string | null {
     }
     return null;
   }
-  if (!isObject(value)) return null;
+  if (!isRecord(value)) return null;
   for (const [key, child] of Object.entries(value)) {
     if (UNSAFE_KEYS.has(key)) return key;
     const hit = unsafeKey(child);
@@ -248,7 +246,7 @@ export function checkWidgetSettings(
   const validate = validatorFor(type);
   if (!validate) return { ok: false, errors: [`"${type}" is not a widget`] };
   if (settings === undefined) return { ok: true, settings: {} };
-  if (!isObject(settings))
+  if (!isRecord(settings))
     return {
       ok: false,
       errors: [`\`${type}\` settings must be an object of setting names`],

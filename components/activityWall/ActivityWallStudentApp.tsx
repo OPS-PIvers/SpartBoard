@@ -22,7 +22,6 @@ import {
   type WallPlacement,
 } from '@/components/activityWall/render';
 import {
-  buildParticipantLabel,
   getSessionIdFromPath,
   useActivityWallStudentSession,
 } from './useActivityWallStudentSession';
@@ -31,7 +30,10 @@ import {
   useWallEngagement,
   type RenderEngagementFooter,
 } from './engagement';
-import { labelForWall } from './engagement/participantLabel';
+import {
+  labelForWall,
+  buildParticipantLabel,
+} from './engagement/participantLabel';
 import { WallCard, WallShell } from './submission/WallShell';
 import { ComposerSheet } from './submission/ComposerSheet';
 import { StudentWallTourContext } from './submission/studentWallTour';
@@ -470,7 +472,7 @@ export const StudentWallView: React.FC<{
           {notice && (
             <div
               role="status"
-              className="shrink-0 bg-emerald-600 px-4 py-2 text-center text-sm font-semibold text-white"
+              className="shrink-0 bg-emerald-700 px-4 py-2 text-center text-sm font-semibold text-white"
             >
               {notice}
             </div>
@@ -501,7 +503,7 @@ export const StudentWallView: React.FC<{
             textCase="sentence"
             size="lg"
             shape="pill"
-            className="absolute bottom-5 right-5 [html[data-student-help]_&]:bottom-20"
+            className="absolute bottom-5 right-5 bg-emerald-700! enabled:hover:bg-emerald-800! [html[data-student-help]_&]:bottom-20"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
             {isWordCloud ? 'Add word' : 'Add post'}

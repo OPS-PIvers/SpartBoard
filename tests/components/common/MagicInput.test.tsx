@@ -3,18 +3,6 @@ import { MagicInput } from '@/components/common/MagicInput';
 import { describe, it, expect, vi } from 'vitest';
 
 describe('MagicInput', () => {
-  it('renders correctly', () => {
-    render(
-      <MagicInput
-        onGenerate={() => Promise.resolve('success')}
-        onSuccess={vi.fn()}
-        placeholder="Type here"
-      />
-    );
-    expect(screen.getByPlaceholderText('Type here')).toBeInTheDocument();
-    expect(screen.getByText('Generate')).toBeInTheDocument();
-  });
-
   it('calls onGenerate and onSuccess when button is clicked', async () => {
     const onGenerate = vi.fn().mockResolvedValue('result');
     const onSuccess = vi.fn();

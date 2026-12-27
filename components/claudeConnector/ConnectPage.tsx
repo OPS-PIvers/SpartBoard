@@ -366,5 +366,3 @@ export const ConnectPage: React.FC = () => {
     </Shell>
   );
 };
-
-export default ConnectPage;

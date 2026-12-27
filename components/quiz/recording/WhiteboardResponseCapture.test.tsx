@@ -343,6 +343,38 @@ describe('WhiteboardResponseCapture', () => {
     await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));
   });
 
+  it.each([{ review: true }, { review: false }])(
+    'keeps the drawing and sends it on Try again when it could not be saved ($review)',
+    async ({ review }) => {
+      const { store, removed } = memoryStore();
+      const onCommit = vi
+        .fn<(take: WhiteboardTake, onSaved: () => void) => Promise<void>>()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue(undefined);
+      renderCapture({
+        config: config({ review }),
+        recovery: { store, key: 'k' },
+        onCommit,
+      });
+      await record();
+      await stop();
+      if (review)
+        fireEvent.click(await screen.findByRole('button', { name: 'Submit' }));
+
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      expect(removed).toEqual([]);
+      expect(screen.queryByRole('button', { name: 'Record' })).toBeNull();
+
+      fireEvent.click(retry);
+      await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(2));
+      expect(onCommit.mock.calls[1][0].audio).toBe(
+        onCommit.mock.calls[0][0].audio
+      );
+      await waitFor(() => expect(removed).toEqual(['k']));
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    }
+  );
+
   it('opens a recovered take in review', async () => {
     const log = serializeWhiteboardLog({
       v: 1,

@@ -5,11 +5,13 @@ import React, {
   useRef,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { openSelectMenu } from '@/utils/selectMenu';
 import { useTranslation } from 'react-i18next';
 import {
   X,
@@ -48,13 +50,7 @@ import {
   snapMove,
   type GuideRect,
 } from '@/utils/alignmentGuides';
-import {
-  WidgetData,
-  WidgetType,
-  GlobalStyle,
-  Path,
-  DashboardSettings,
-} from '@/types';
+import { WidgetData, WidgetType, GlobalStyle, Path } from '@/types';
 import { SNAP_LAYOUTS, SnapZone } from '@/config/snapLayouts';
 import {
   resolveBaseTextScale,
@@ -125,6 +121,30 @@ const DRAG_BLOCKING_SELECTOR = `${INTERACTIVE_ELEMENTS_SELECTOR}, .resize-handle
 
 const TOUCH_GESTURE_BLOCKING_SELECTOR = `${DRAG_BLOCKING_SELECTOR}, ${SCROLLABLE_ELEMENTS_SELECTOR}`;
 
+const topOwnElementAt = (
+  windowEl: HTMLElement | null,
+  x: number,
+  y: number
+): Element | null => {
+  const top = document
+    .elementsFromPoint(x, y)
+    .find((el) => !el.matches('[data-inner-edge-strip], .resize-handle'));
+  return top && top !== windowEl && windowEl?.contains(top) ? top : null;
+};
+
+const ownControlOf = (
+  windowEl: HTMLElement | null,
+  el: Element | null | undefined
+): HTMLElement | null => {
+  const found = el?.closest<HTMLElement>(INTERACTIVE_ELEMENTS_SELECTOR) ?? null;
+  return found && found !== windowEl && windowEl?.contains(found)
+    ? found
+    : null;
+};
+
+const focusOnMount = (el: HTMLElement | null) =>
+  el?.focus({ preventScroll: true });
+
 const GROUP_BRAND_RGB = '67, 86, 160';
 
 const DRAG_CLICK_THRESHOLD_PX = 25;
@@ -141,7 +161,6 @@ interface DraggableWindowProps {
   title: string;
   style?: React.CSSProperties;
   isSpotlighted?: boolean;
-  updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
   skipCloseConfirmation?: boolean;
   headerActions?: React.ReactNode;
   globalStyle: GlobalStyle;
@@ -192,7 +211,7 @@ const ResizeHandleArc = ({
   </svg>
 );
 
-interface KeyboardActionDetail {
+export interface KeyboardActionDetail {
   widgetId: string;
   key: string;
   shiftKey: boolean;
@@ -468,6 +487,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
 
   const windowRef = useRef<HTMLDivElement>(null);
+  const stripPressRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const el = windowRef.current;
@@ -502,6 +522,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const toolbarFocusPendingRef = useRef(false);
   const snapMenuRef = useRef<HTMLDivElement>(null);
   const snapButtonRef = useRef<HTMLButtonElement>(null);
   const dragDistanceRef = useRef(0);
@@ -703,13 +724,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           innerEdgeStripsCacheRef.current = strips;
         }
         if (!strips || strips.length === 0) return;
-        const beneath = document.elementsFromPoint(pos.x, pos.y);
-        const hasInteractiveBeneath = beneath.some(
-          (el) =>
-            !el.hasAttribute('data-inner-edge-strip') &&
-            (el.matches?.(INTERACTIVE_ELEMENTS_SELECTOR) ||
-              el.closest?.(INTERACTIVE_ELEMENTS_SELECTOR))
-        );
+        const windowEl = windowRef.current;
+        const hasInteractiveBeneath =
+          ownControlOf(windowEl, topOwnElementAt(windowEl, pos.x, pos.y)) !==
+          null;
         strips.forEach((s) => {
           s.style.pointerEvents = hasInteractiveBeneath ? 'none' : 'auto';
         });
@@ -744,6 +762,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    toolbarFocusPendingRef.current = false;
     if (isFromPortaledOverlay(e)) return;
     if (groupBuildMode) {
       e.stopPropagation();
@@ -759,7 +778,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const targetEl =
       e.target instanceof Element ? e.target : (e.target as Node).parentElement;
     if (!targetEl?.closest('[contenteditable="true"]')) {
-      (e.currentTarget as HTMLElement).focus();
+      const card = e.currentTarget as HTMLElement;
+      card.dataset.pointerFocus = '';
+      card.focus();
     }
   };
 
@@ -850,6 +871,17 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     );
   };
 
+  const focusToolbar = () => {
+    toolbarFocusPendingRef.current = false;
+    menuRef.current
+      ?.querySelector<HTMLElement>('button')
+      ?.focus({ preventScroll: true });
+  };
+  const cancelClose = () => {
+    setShowConfirm(false);
+    windowRef.current?.focus({ preventScroll: true });
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     stampUse();
     const target = e.target as HTMLElement;
@@ -873,7 +905,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         if (showConfirm) {
           e.preventDefault();
           e.stopPropagation();
-          setShowConfirm(false);
+          cancelClose();
         } else if (widget.flipped && !isActiveBoardReadOnly) {
           e.preventDefault();
           e.stopPropagation();
@@ -888,13 +920,36 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       e.preventDefault();
       e.stopPropagation();
       if (showConfirm) {
-        setShowConfirm(false);
+        cancelClose();
       } else if (widget.flipped) {
         updateWidget(widget.id, { flipped: false });
       } else if (isAnnotating) {
         setIsAnnotating(false);
       } else {
         updateWidget(widget.id, { minimized: true, flipped: false });
+      }
+      return;
+    }
+
+    if (
+      e.key === 'Enter' &&
+      target === e.currentTarget &&
+      target.matches(':focus-visible') &&
+      !e.shiftKey &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !isActiveBoardReadOnly &&
+      !groupBuildMode &&
+      !hasOpenModal &&
+      !isMaximized
+    ) {
+      e.preventDefault();
+      if (showTools) {
+        focusToolbar();
+      } else {
+        toolbarFocusPendingRef.current = true;
+        setSelectedWidgetId(widget.id);
       }
       return;
     }
@@ -1309,25 +1364,33 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     targetElement.addEventListener('lostpointercapture', onLostPointerCapture);
   };
 
-  const handleInnerDragStart = (e: React.PointerEvent) => {
-    const overlayEl = e.currentTarget as HTMLElement;
-    const elementsAtPoint = document.elementsFromPoint(e.clientX, e.clientY);
-    for (const el of elementsAtPoint) {
-      if (el === overlayEl) continue;
-      if (el instanceof HTMLIFrameElement || el instanceof HTMLCanvasElement)
-        continue;
-      if (
-        el.matches?.(INTERACTIVE_ELEMENTS_SELECTOR) ||
-        el.closest?.(INTERACTIVE_ELEMENTS_SELECTOR)
-      ) {
-        overlayEl.style.pointerEvents = 'none';
-        requestAnimationFrame(() => {
-          overlayEl.style.pointerEvents = '';
-        });
-        return;
-      }
-    }
+  const controlUnderStrip = (x: number, y: number): HTMLElement | null => {
+    const windowEl = windowRef.current;
+    const top = topOwnElementAt(windowEl, x, y);
+    const start = top?.matches('iframe, canvas') ? top.parentElement : top;
+    const control = ownControlOf(windowEl, start);
+    return control?.isContentEditable ? null : control;
+  };
+
+  const handleInnerDragStart = (e: React.PointerEvent<HTMLElement>) => {
+    const control = controlUnderStrip(e.clientX, e.clientY);
+    stripPressRef.current = control;
+    if (control) return;
     handleDragStart(e);
+  };
+
+  const handleSurfaceDragStart = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('[data-inner-edge-strip]')) return;
+    handleDragStart(e);
+  };
+
+  const handleInnerStripClick = (e: React.MouseEvent<HTMLElement>) => {
+    const control = controlUnderStrip(e.clientX, e.clientY);
+    if (!control || control !== stripPressRef.current) return;
+    e.stopPropagation();
+    control.focus({ preventScroll: true });
+    if (control instanceof HTMLSelectElement && openSelectMenu(control)) return;
+    control.click();
   };
 
   const handleResizeStart = (
@@ -1657,6 +1720,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     position: 'fixed',
     visibility: 'hidden',
   });
+
+  const onToolbarShown = useEffectEvent(() => {
+    if (toolbarFocusPendingRef.current) focusToolbar();
+  });
+  const toolbarShown = showTools && menuStyle.visibility === 'visible';
+  useEffect(() => {
+    if (toolbarShown) onToolbarShown();
+  }, [toolbarShown]);
 
   const updatePositionRef = useRef<(() => void) | null>(null);
 
@@ -2045,12 +2116,18 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       globalStyle={globalStyle}
       ref={windowRef}
       tabIndex={0}
+      role="group"
+      aria-label={widget.customTitle ?? title}
       data-widget-id={widget.id}
       data-draggable-window=""
       {...tourAttr('widget.window', widget.id, widget.type)}
       onPointerDown={handlePointerDown}
       onClick={handleWidgetClick}
       onKeyDown={handleKeyDown}
+      onBlur={(e) => {
+        if (e.target === e.currentTarget)
+          delete e.currentTarget.dataset.pointerFocus;
+      }}
       onPointerDownCapture={handleWidgetPointerDown}
       onPointerMoveCapture={handleWidgetPointerMove}
       onPointerUpCapture={handleWidgetPointerUp}
@@ -2058,11 +2135,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       onContextMenu={(e) => e.preventDefault()}
       transparency={transparency}
       disableBlur={isDragging || isResizing}
-      allowInvisible={true}
       selected={isSelected}
       cornerRadius={isMaximized ? 'none' : undefined}
-      className={`absolute select-none widget group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-        isMaximized ? 'border-none shadow-none!' : ''
+      className={`absolute select-none widget group focus-visible:outline-2 focus-visible:outline-blue-500 data-pointer-focus:outline-none! ${
+        isMaximized
+          ? 'border-none shadow-none! outline-none!'
+          : 'focus-visible:outline-offset-2'
       } ${isGroupActive || isGroupBuildSelected ? 'ring-2 ring-brand-blue-light/60' : ''}`}
       bgHex={resolveWindowBackgroundHex(widget.backgroundColor)}
       style={{
@@ -2089,6 +2167,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         ...style, // Merge custom styles
       }}
     >
+      {isMaximized && (
+        <div
+          data-testid="maximized-focus-outline"
+          className="absolute inset-0 hidden border-2 border-blue-500 pointer-events-none group-[&:focus-visible:not([data-pointer-focus])]:block"
+          style={{ zIndex: Z_INDEX.widgetControl }}
+        />
+      )}
+
       {isBoxSelected && !isMaximized && (
         <div
           data-testid="box-selected-outline"
@@ -2194,7 +2280,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       <div
         data-testid="drag-surface"
         className={`h-full w-full flex flex-col rounded-[inherit] overflow-hidden ${universalStyleClasses}`}
-        onPointerDown={handleDragStart}
+        onPointerDown={handleSurfaceDragStart}
         style={{ touchAction: 'none' }}
       >
         {showConfirm && (
@@ -2220,8 +2306,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 )}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setShowConfirm(false);
+                  cancelClose();
                 }}
+                ref={focusOnMount}
                 className="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold hover:bg-slate-600 transition-colors"
               >
                 {t('common.cancel')}
@@ -2296,6 +2383,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
               {/* Bottom */}
               <div
@@ -2313,6 +2401,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
               {/* Left */}
               <div
@@ -2330,6 +2419,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
               {/* Right */}
               <div
@@ -2347,6 +2437,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   pointerEvents: 'auto',
                 }}
                 onPointerDown={handleInnerDragStart}
+                onClick={handleInnerStripClick}
               />
             </>
           )}
@@ -2891,6 +2982,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 <input
                   autoFocus
                   data-widget-portal=""
+                  aria-label={title}
                   {...tourAttr('widget.title-input', widget.id, widget.type)}
                   type="text"
                   value={tempTitle}
@@ -3289,7 +3381,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                             }
                           )}
                         </div>
-                        <p className="text-xxs text-slate-400 text-center mt-1">
+                        <p className="text-xxs text-slate-500 text-center mt-1">
                           Drag to set custom size
                         </p>
                       </div>,

@@ -118,6 +118,50 @@ describe('kind and close time', () => {
   });
 });
 
+describe('district-qualified period keys', () => {
+  const closedRow = { state: 'closed', closedAt: NOW - 10 } as PeriodAccess;
+  const synced = { ...roster('r1', 'Period 1'), classlinkClassId: 'cl-1' };
+  const openIds = (key: string, orgId: string | null) => [
+    ...findOpenAssignmentClasses(
+      [input({ rosterIds: ['r1'], periodAccess: { [key]: closedRow } })],
+      [synced],
+      NOW,
+      undefined,
+      orgId
+    ).ids,
+  ];
+
+  it('finds the class row under a qualified key as under its raw key', () => {
+    expect(openIds('cl-1', 'lakeview')).toEqual([]);
+    expect(openIds('lakeview:cl-1', 'lakeview')).toEqual([]);
+    expect(openIds('other:cl-1', 'lakeview')).toEqual(['r1']);
+  });
+
+  it('trusts the class own row, else any matching row that is open', () => {
+    const openRow = { state: 'open' } as PeriodAccess;
+    const idsFor = (periodAccess: Record<string, PeriodAccess>) => [
+      ...findOpenAssignmentClasses(
+        [input({ rosterIds: ['r1'], periodAccess })],
+        [synced],
+        NOW,
+        undefined,
+        'lakeview'
+      ).ids,
+    ];
+    expect(
+      idsFor({ 'cl-1': openRow, k2: { ...closedRow, rosterId: 'r1' } })
+    ).toEqual([]);
+    expect(idsFor({ 'cl-1': closedRow, 'lakeview:cl-1': openRow })).toEqual([
+      'r1',
+    ]);
+  });
+
+  it('keeps Orono keys exact', () => {
+    expect(openIds('cl-1', 'orono')).toEqual([]);
+    expect(openIds('lakeview:cl-1', 'orono')).toEqual(['r1']);
+  });
+});
+
 describe('openInputsFor', () => {
   it('skips staff and view-only copies and individually targeted ones cannot take classes', () => {
     const rows = openInputsFor(

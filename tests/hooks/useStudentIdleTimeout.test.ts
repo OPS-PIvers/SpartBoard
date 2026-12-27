@@ -425,10 +425,12 @@ describe('useStudentIdleTimeout', () => {
     mockAuth.currentUser = student({});
     expect(await signOutStaleStudentSession()).toBe(false);
     expect(signOutMock).not.toHaveBeenCalled();
+    expect(clearStudentFirstNameMock).not.toHaveBeenCalled();
     mockAuth.currentUser = student();
     window.location.search = '?code=ABC';
     expect(await signOutStaleStudentSession()).toBe(true);
     expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(clearStudentFirstNameMock).toHaveBeenCalledTimes(1);
     expect(assignMock).toHaveBeenCalledWith(
       `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz?code=ABC')}`
     );
@@ -439,6 +441,7 @@ describe('useStudentIdleTimeout', () => {
     mockAuth.currentUser = student({ studentRole: true, pinLogin: true });
     expect(await signOutStaleStudentSession()).toBe(false);
     expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(clearStudentFirstNameMock).toHaveBeenCalledTimes(1);
     expect(assignMock).not.toHaveBeenCalled();
   });
 });

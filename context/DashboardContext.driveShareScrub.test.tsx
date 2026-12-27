@@ -62,6 +62,7 @@ const firestoreMock = {
     };
   }),
   shareDashboard: vi.fn(),
+  subscribeToSharedBoard: vi.fn(() => () => undefined),
   loadSharedDashboard: vi.fn().mockResolvedValue(null),
   rosters: [],
   addRoster: vi.fn(),
@@ -204,4 +205,39 @@ describe('Drive board share', () => {
     expect(text).not.toContain('Ada');
     expect(JSON.parse(text)).not.toHaveProperty('driveFileId');
   });
+
+  it.each(['synced', 'view-only'] as const)(
+    'keeps a %s link live instead of saving a Drive copy',
+    async (mode) => {
+      firestoreMock.shareDashboard.mockResolvedValue('live-1');
+      uploadFileMock.mockClear();
+      type Share = ReturnType<typeof useDashboard>['shareDashboard'];
+      let share: Share | null = null;
+      const Probe: React.FC = () => {
+        const { shareDashboard } = useDashboard();
+        useEffect(() => {
+          share = shareDashboard;
+        }, [shareDashboard]);
+        return null;
+      };
+      render(
+        <DashboardProvider>
+          <Probe />
+        </DashboardProvider>
+      );
+      await act(async () => {
+        capturedSnapshotCb?.([board], false);
+        await Promise.resolve();
+      });
+      await waitFor(() => expect(share).not.toBeNull());
+      let shareId = '';
+      await act(async () => {
+        if (share) shareId = await share(board, mode);
+      });
+      expect(shareId).toBe('live-1');
+      expect(
+        uploadFileMock.mock.calls.some((c) => c[2] === 'Shared Boards')
+      ).toBe(false);
+    }
+  );
 });

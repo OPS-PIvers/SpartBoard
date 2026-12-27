@@ -1,0 +1,231 @@
+import type { Dispatch, SetStateAction } from 'react';
+import type {
+  QuizAssignment,
+  QuizConfig,
+  QuizData,
+  QuizMetadata,
+  QuizQuestion,
+  Rubric,
+} from '@/types';
+import type { AuthContextType } from '@/context/AuthContextValue';
+import type { DashboardContextValue } from '@/context/DashboardContextValue';
+import type { UseBankSourcesResult } from '@/hooks/useBankSources';
+import type { UseQuizResult } from '@/hooks/useQuiz';
+import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
+import {
+  attachRubricToSession,
+  refreshRubricPeers,
+  writeRubricToFrozenCopy,
+} from '@/hooks/quizRubricRefresh';
+import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
+import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
+import {
+  assignmentFrozenFileId,
+  keyFixOptionsFor,
+  loadAssignmentAnswerKeyQuiz,
+} from '@/utils/quizAssignBankDraw';
+import {
+  applyRubricEdit,
+  attachRubricToQuestion,
+  fitRubricToPoints,
+  RUBRIC_SCORES_FAILED,
+  RubricSavedError,
+  updateLibraryRubrics,
+} from '@/utils/rubricPoints';
+
+interface UseQuizResultsActionsArgs {
+  user: AuthContextType['user'];
+  widgetId: string;
+  config: QuizConfig;
+  quizzes: QuizMetadata[];
+  assignments: QuizAssignment[];
+  addToast: DashboardContextValue['addToast'];
+  updateWidget: DashboardContextValue['updateWidget'];
+  loadQuizData: UseQuizResult['loadQuizData'];
+  saveQuiz: UseQuizResult['saveQuiz'];
+  saveDriveSnapshot: UseQuizResult['saveDriveSnapshot'];
+  loadBankContentsForQuiz: UseBankSourcesResult['loadBankContentsForQuiz'];
+  updateAssignmentSettings: UseQuizAssignmentsResult['updateAssignmentSettings'];
+  setLoadedQuizData: Dispatch<SetStateAction<QuizData | null>>;
+}
+
+export const useQuizResultsActions = ({
+  user,
+  widgetId,
+  config,
+  quizzes,
+  assignments,
+  addToast,
+  updateWidget,
+  loadQuizData,
+  saveQuiz,
+  saveDriveSnapshot,
+  loadBankContentsForQuiz,
+  updateAssignmentSettings,
+  setLoadedQuizData,
+}: UseQuizResultsActionsArgs) => {
+  const activeAssignment = config.activeAssignmentId
+    ? assignments.find((a) => a.id === config.activeAssignmentId)
+    : undefined;
+
+  const saveRubric = async (loadedQuizData: QuizData, rubric: Rubric) => {
+    const meta =
+      quizzes.find((m) => m.id === config.selectedQuizId) ??
+      quizzes.find((m) => m.id === loadedQuizData.id);
+    if (!meta || !user) throw new Error('This quiz is not in your library.');
+    const stored = await loadQuizData(meta.driveFileId);
+    const inQuiz = applyRubricEdit(stored.questions, rubric);
+    const shownNow = applyRubricEdit(loadedQuizData.questions, rubric);
+    const requiredTotal = inQuiz.requiredTotal ?? shownNow.requiredTotal;
+    if (requiredTotal !== undefined)
+      throw new Error(
+        `Both versions of this rubric must total ${requiredTotal} points.`
+      );
+    const before = inQuiz.before ?? shownNow.before;
+    const frozenCopies = {
+      load: loadQuizData,
+      save: saveDriveSnapshot,
+    };
+    const activeFrozenId = assignmentFrozenFileId(activeAssignment);
+    if (before && activeFrozenId && activeFrozenId !== meta.driveFileId)
+      await writeRubricToFrozenCopy(activeFrozenId, rubric, frozenCopies);
+    if (inQuiz.changed) {
+      await saveQuiz(
+        {
+          ...stored,
+          questions: inQuiz.questions,
+          updatedAt: Date.now(),
+        },
+        meta.driveFileId
+      );
+    }
+    const libraryIds = new Set([...inQuiz.libraryIds, ...shownNow.libraryIds]);
+    setLoadedQuizData((prev) =>
+      prev
+        ? {
+            ...prev,
+            questions: applyRubricEdit(prev.questions, rubric).questions,
+          }
+        : prev
+    );
+    const peersOk = before
+      ? await refreshRubricPeers(assignments, {
+          quizId: meta.id,
+          libraryDriveFileId: meta.driveFileId,
+          activeAssignmentId: config.activeAssignmentId,
+          teacherUid: user.uid,
+          rubric,
+          before,
+          frozenCopies,
+          loadGradingQuiz: (a) =>
+            loadAssignmentAnswerKeyQuiz(
+              meta.driveFileId,
+              assignmentFrozenFileId(a),
+              { loadQuizData, loadBankContentsForQuiz },
+              keyFixOptionsFor(a)
+            ),
+        })
+      : true;
+    const { kept: libraryKept } = await updateLibraryRubrics(
+      [...libraryIds],
+      rubric,
+      before,
+      {
+        get: (id) => getRubricDoc(user.uid, id),
+        save: (next) => saveRubricDoc(user.uid, next),
+      }
+    );
+    if (!peersOk) throw new RubricSavedError(RUBRIC_SCORES_FAILED);
+    addToast(
+      libraryKept
+        ? 'Rubric saved to this quiz. Your library copy has newer edits, so it was left as is.'
+        : 'Rubric saved.',
+      'success'
+    );
+  };
+
+  const attachRubric = async (
+    sessionId: string,
+    loadedQuizData: QuizData,
+    questionId: string,
+    picked: Rubric
+  ) => {
+    const meta =
+      quizzes.find((m) => m.id === config.selectedQuizId) ??
+      quizzes.find((m) => m.id === loadedQuizData.id);
+    if (!meta) throw new Error('This quiz is not in your library.');
+    const question = loadedQuizData.questions.find((q) => q.id === questionId);
+    if (!question) throw new Error("Couldn't attach this rubric. Try again.");
+    const rubric = fitRubricToPoints(picked, question.points ?? 1);
+    if (!rubric) throw new Error('A rubric needs a whole number of points.');
+    const attach = <Q extends QuizQuestion>(qs: Q[]) =>
+      attachRubricToQuestion(
+        qs,
+        questionId,
+        (q) => ({
+          ...q,
+          rubricId: rubric.id,
+          rubricSnapshot: rubric,
+        }),
+        rubric.id
+      );
+    if (config.activeAssignmentId && !activeAssignment)
+      throw new Error("Couldn't attach this rubric. Try again.");
+    const frozenId = assignmentFrozenFileId(activeAssignment);
+    const gradingFileId =
+      frozenId && frozenId !== meta.driveFileId ? frozenId : undefined;
+    if (!gradingFileId && (isDistrictLinkedCopy(meta) || meta.sync))
+      throw new Error('A rubric cannot be attached to this assignment.');
+    await attachRubricToSession({
+      sessionId,
+      questionId,
+      rubric,
+    });
+    const fileId = gradingFileId ?? meta.driveFileId;
+    const stored = await loadQuizData(fileId);
+    const edit = attach(stored.questions);
+    if (edit.changed) {
+      if (gradingFileId) {
+        const saved = await saveDriveSnapshot(
+          { ...stored, questions: edit.questions },
+          gradingFileId
+        );
+        if (saved !== gradingFileId)
+          throw new Error('Failed to upload quiz content to Drive');
+      } else {
+        await saveQuiz(
+          {
+            ...stored,
+            questions: edit.questions,
+            updatedAt: Date.now(),
+          },
+          meta.driveFileId
+        );
+      }
+    }
+    setLoadedQuizData((prev) =>
+      prev ? { ...prev, questions: attach(prev.questions).questions } : prev
+    );
+    addToast('Rubric attached.', 'success');
+  };
+
+  const onPlcSheetUrlReplaced = async (newUrl: string) => {
+    updateWidget(widgetId, {
+      config: { ...config, plcSheetUrl: newUrl },
+    });
+    if (config.activeAssignmentId && activeAssignment?.plc) {
+      try {
+        await updateAssignmentSettings(config.activeAssignmentId, {
+          plc: { ...activeAssignment.plc, sheetUrl: newUrl },
+        });
+      } catch (err) {
+        console.error(
+          '[QuizWidget] Failed to persist regenerated PLC URL on assignment:',
+          err
+        );
+      }
+    }
+  };
+
+  return { saveRubric, attachRubric, onPlcSheetUrlReplaced };
+};

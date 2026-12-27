@@ -38,6 +38,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { USER_ERRORS } from '@/components/classes/supportStaffUserErrors';
 interface SupportStaffModalProps {
   roster: ClassRoster;
   onClose: () => void;
@@ -55,14 +56,24 @@ interface Row {
   name: string;
 }
 
+function withSaved(
+  drafts: Record<string, Set<string>>,
+  list: SupportStaffListEntry[]
+): Record<string, Set<string>> {
+  const next = { ...drafts };
+  for (const e of list) {
+    const draft = next[e.staffEmail];
+    if (!draft) continue;
+    const saved = e.students
+      .filter((s) => s.approval === 'approved')
+      .map((s) => s.studentSourcedId);
+    next[e.staffEmail] = new Set([...saved, ...draft]);
+  }
+  return next;
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SEARCH_AFTER = 12;
-const USER_ERRORS = new Set([
-  'functions/invalid-argument',
-  'functions/permission-denied',
-  'functions/not-found',
-  'functions/failed-precondition',
-]);
 const NONE: ReadonlySet<string> = new Set();
 const btnRow =
   'flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-colors disabled:opacity-50';
@@ -117,6 +128,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       (list) => {
         if (!live) return;
         setEntries(list);
+        if (entries === null) setDrafts((prev) => withSaved(prev, list));
         setLoadError(null);
       },
       (err: unknown) => {
@@ -513,7 +525,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
             );
           })}
           {shownRows.length === 0 && (
-            <p className="px-3 py-2 text-sm text-slate-400">
+            <p className="px-3 py-2 text-sm text-slate-500">
               {t('supportStaff.noStudents', {
                 defaultValue: 'No students match.',
               })}
@@ -637,14 +649,14 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       {loadError}
     </p>
   ) : entries === null ? (
-    <p className="text-sm text-slate-400">
+    <p className="text-sm text-slate-500">
       {t('common.loading', { defaultValue: 'Loading…' })}
     </p>
   ) : null;
 
   const emptyLine =
     entries !== null && staffColumns.length === 0 ? (
-      <p className="text-sm text-slate-400 py-2">
+      <p className="text-sm text-slate-500 py-2">
         {t('supportStaff.none', { defaultValue: 'No support staff yet.' })}
       </p>
     ) : null;
@@ -893,11 +905,11 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
         {showLog && (
           <div className="mt-2">
             {log === null ? (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 {t('common.loading', { defaultValue: 'Loading…' })}
               </p>
             ) : log.length === 0 ? (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 {t('supportStaff.noHistory', {
                   defaultValue: 'No changes yet this school year.',
                 })}

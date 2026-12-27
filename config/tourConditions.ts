@@ -26,6 +26,7 @@ export type TourDoneFact = (typeof TOUR_DONE_FACTS)[number];
 const FEATURE_PREFIX = 'feature:';
 
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
+  'paper-copies-choice',
   'mini-app-paste-save',
   'lunch-count-redesign',
   'assign-live-choice',
@@ -164,25 +165,14 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'quiz-export',
   'mini-app-student-results',
   'comment-bank',
+  'seating-chart-v2',
+  'seating-chart-plans',
 ];
 
 export type TourConditionRef = TourFact | `feature:${GlobalFeature}`;
 
 export const isTourDoneFact = (value: unknown): value is TourDoneFact =>
   (TOUR_DONE_FACTS as readonly unknown[]).includes(value);
-
-export const isTourConditionRef = (
-  value: unknown
-): value is TourConditionRef => {
-  if (typeof value !== 'string') return false;
-  if (value in TOUR_FACTS) return true;
-  return (
-    value.startsWith(FEATURE_PREFIX) &&
-    (ALL_GLOBAL_FEATURES as readonly string[]).includes(
-      value.slice(FEATURE_PREFIX.length)
-    )
-  );
-};
 
 const isFeatureRef = (
   ref: TourConditionRef

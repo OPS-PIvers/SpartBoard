@@ -1,0 +1,1 @@
+- **AB-286 Name-hidden Activity Walls keep names off peers' devices** Name-hidden walls keep a pseudonymous author id on peer-readable posts. New posts already carry only the placeholder name. (Paul, 2026-12-22.)

@@ -1,6 +1,6 @@
 import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useEffect, useRef, useState } from 'react';
-import { useTranslation, Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { ExternalLink, Keyboard, LibraryBig, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { HelpShortcutsTab } from './HelpShortcutsTab';
@@ -186,9 +186,6 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
               itemId={itemId}
             />
           )}
-          <p className="mt-8 text-center text-xs text-slate-500">
-            <Trans i18nKey="helpCenter.footer" components={{ kbd: <kbd /> }} />
-          </p>
         </div>
       </div>
     </Modal>

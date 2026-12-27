@@ -193,7 +193,7 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
                     {roster.name}
                   </span>
                   {otherCourse && (
-                    <span className="block text-xxs text-slate-400">
+                    <span className="block text-xxs text-slate-500">
                       {t('course.linking.inCourse', {
                         defaultValue: 'In {{name}}',
                         name: otherCourse,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { UsersView } from '@/components/admin/Organization/views/UsersView';
 import type {
   BuildingRecord,
@@ -85,5 +85,33 @@ describe('UsersView — legacy buildingId canonicalization', () => {
       name: /select legacy teacher/i,
     });
     expect(checkbox).not.toBeDisabled();
+  });
+});
+
+describe('UsersView: editing the same person twice', () => {
+  const nameBox = () =>
+    document.querySelector<HTMLInputElement>(
+      '[data-tour="admin.org.edit-user-name"]'
+    );
+  const openEdit = () => {
+    fireEvent.click(screen.getByRole('button', { name: /actions|more/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^edit/i }));
+  };
+
+  it('drops cancelled changes when the window opens again', () => {
+    render(
+      <UsersView
+        {...baseProps}
+        actorRole="domain_admin"
+        actorBuildingIds={['high']}
+      />
+    );
+    openEdit();
+    fireEvent.change(nameBox() as HTMLInputElement, {
+      target: { value: 'Wrong Name' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    openEdit();
+    expect(nameBox()?.value).toBe('Legacy Teacher');
   });
 });

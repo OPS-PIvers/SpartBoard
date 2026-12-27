@@ -14,7 +14,10 @@ import {
 import { clearWallSubmissions } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
 import { endTourSandbox, startTourSandbox } from '@/utils/tourSandbox';
 import { useActivityWallLibrary } from '@/hooks/useActivityWallLibrary';
-import { WallStillClosedError } from '@/utils/activityWallErrors';
+import {
+  ClassWallsNotClearedError,
+  WallStillClosedError,
+} from '@/utils/activityWallErrors';
 import type { ActivityWallLibraryEntry } from '@/types';
 
 vi.mock('firebase/firestore', () => ({
@@ -354,6 +357,40 @@ describe('useActivityWallLibrary — saveActivity', () => {
     expect(payload.rosterIds).toEqual(['roster-1']);
   });
 
+  it("keeps colleagues' classes while the owner targets classes", async () => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+
+    await act(async () => {
+      await result.current.saveActivity(
+        baseEntry({
+          classIds: ['class-a'],
+          memberClassIds: { 'colleague-1': ['class-c'] },
+        })
+      );
+    });
+
+    const payload = mockSetDoc.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload.memberClassIds).toEqual({ 'colleague-1': ['class-c'] });
+  });
+
+  it("drops colleagues' classes when the owner turns class targeting off", async () => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+
+    await act(async () => {
+      await result.current.saveActivity(
+        baseEntry({
+          classIds: [],
+          memberClassIds: { 'colleague-1': ['class-c'] },
+        })
+      );
+    });
+
+    const payload = mockSetDoc.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('memberClassIds');
+  });
+
   it('throws and does not write when there is no signed-in user', async () => {
     const { result } = renderHook(() => useActivityWallLibrary(undefined));
 
@@ -621,7 +658,7 @@ describe('useActivityWallLibrary — assignment reads', () => {
     expect(mockGetDocs).toHaveBeenCalled();
   });
 
-  it('still clears posts when the assignment lookup fails', async () => {
+  it('reports class walls it could not look up after clearing posts', async () => {
     mockGetDocs.mockRejectedValue(new Error('permission-denied'));
     const errSpy = vi
       .spyOn(console, 'error')
@@ -629,7 +666,9 @@ describe('useActivityWallLibrary — assignment reads', () => {
     try {
       const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
       await act(async () => {
-        await result.current.clearActivityPosts('act-1');
+        await expect(
+          result.current.clearActivityPosts('act-1')
+        ).rejects.toBeInstanceOf(ClassWallsNotClearedError);
       });
       expect(mockClear).toHaveBeenCalledTimes(1);
     } finally {

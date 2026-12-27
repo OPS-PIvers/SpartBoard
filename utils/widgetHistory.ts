@@ -132,6 +132,23 @@ export function redoWidgetHistory(
   return entry;
 }
 
+export function forgetWidgetInHistory(
+  stack: WidgetHistoryStack,
+  id: string
+): void {
+  const forget = (entries: WidgetHistoryEntry[]): WidgetHistoryEntry[] =>
+    entries.filter((entry) => {
+      const known = [...entry.before, ...entry.after].some((w) => w.id === id);
+      if (!known) return true;
+      entry.before = entry.before.filter((w) => w.id !== id);
+      entry.after = entry.after.filter((w) => w.id !== id);
+      entry.parked?.delete(id);
+      return !sameValue(entry.before, entry.after);
+    });
+  stack.undo = forget(stack.undo);
+  stack.redo = forget(stack.redo);
+}
+
 export const revertWidgetHistoryEntry = (
   entry: WidgetHistoryEntry,
   current: WidgetData[]

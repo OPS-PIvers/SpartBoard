@@ -1,18 +1,9 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useState } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  MaterialDefinition,
-  MaterialsGlobalConfig,
-  BuildingMaterialsDefaults,
-} from '@/types';
+import { MaterialDefinition, MaterialsGlobalConfig } from '@/types';
 import {
   MATERIAL_COLOR_OPTIONS,
   MATERIAL_ICON_OPTIONS,
@@ -44,25 +35,23 @@ const EMPTY_DRAFT: Omit<MaterialDefinition, 'id'> = {
 export const MaterialsConfigurationPanel: React.FC<
   MaterialsConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
   const [draft, setDraft] =
     useState<Omit<MaterialDefinition, 'id'>>(EMPTY_DRAFT);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [iconQuery, setIconQuery] = useState('');
 
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
   const customMaterials = config.customMaterials ?? [];
-  const currentBuildingConfig: BuildingMaterialsDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    buildings: BUILDINGS,
+    selectedBuildingId,
+    setSelectedBuildingId,
+    buildingDefaults,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     selectedItems: [],
-  };
+  }));
 
   const selectedItems = new Set(currentBuildingConfig.selectedItems ?? []);
   const materialsCatalog = useMemo(() => getMaterialsCatalog(config), [config]);
@@ -79,21 +68,6 @@ export const MaterialsConfigurationPanel: React.FC<
       iconName.toLowerCase().includes(query)
     );
   }, [iconQuery, iconMap]);
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingMaterialsDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
 
   const updateAllBuildingAssignments = (
     nextCustomMaterials: MaterialDefinition[]
@@ -310,6 +284,7 @@ export const MaterialsConfigurationPanel: React.FC<
                       onClick={() =>
                         setDraft((current) => ({ ...current, icon: iconName }))
                       }
+                      aria-pressed={isActive}
                       className={`rounded-xl border p-2 transition-colors ${
                         isActive
                           ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
@@ -355,6 +330,7 @@ export const MaterialsConfigurationPanel: React.FC<
                             icon: iconName,
                           }))
                         }
+                        aria-pressed={draft.icon === iconName}
                         className={`rounded-xl border p-2 transition-colors ${
                           draft.icon === iconName
                             ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
@@ -431,13 +407,13 @@ export const MaterialsConfigurationPanel: React.FC<
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <SectionLabel space="none">Admin-Created Materials</SectionLabel>
-              <span className="text-xxs text-slate-400">
+              <span className="text-xxs text-slate-500">
                 {customMaterials.length} custom
               </span>
             </div>
 
             {customMaterials.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
                 No custom materials yet.
               </div>
             ) : (
@@ -468,7 +444,7 @@ export const MaterialsConfigurationPanel: React.FC<
                         <div className="truncate text-sm font-bold text-slate-700">
                           {material.label}
                         </div>
-                        <div className="truncate text-xxs text-slate-400">
+                        <div className="truncate text-xxs text-slate-500">
                           {material.icon}
                         </div>
                       </div>
@@ -556,6 +532,7 @@ export const MaterialsConfigurationPanel: React.FC<
                   'materials',
                   `item-${item.id}`
                 )}
+                aria-pressed={isSelected}
                 className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-colors ${
                   isSelected
                     ? 'border-brand-blue-primary shadow-xs ring-1 ring-brand-blue-primary/20'
@@ -579,7 +556,7 @@ export const MaterialsConfigurationPanel: React.FC<
                     {item.label}
                   </span>
                   {customMaterialIds.has(item.id) && (
-                    <span className="block text-xxs uppercase tracking-wide text-slate-400">
+                    <span className="block text-xxs uppercase tracking-wide text-slate-500">
                       Custom
                     </span>
                   )}
@@ -590,7 +567,7 @@ export const MaterialsConfigurationPanel: React.FC<
         </div>
 
         {selectedItems.size === 0 && (
-          <p className="text-xxs text-slate-400 italic text-center">
+          <p className="text-xxs text-slate-500 italic text-center">
             No materials selected. Teachers will see no assigned materials until
             this building is configured.
           </p>

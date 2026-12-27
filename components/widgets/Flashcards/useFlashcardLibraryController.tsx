@@ -65,7 +65,11 @@ import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDelete
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import { flashcardSetIncompleteReason } from './useFlashcardEditorState';
 import { flashcardLifecycle } from './utils/flashcardClassLifecycle';
-import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import {
+  useSetAssignmentTargets,
+  type SetAssignmentTargetsCallInput,
+  type SetAssignmentTargetsCallResult,
+} from '@/hooks/useSetAssignmentTargets';
 import {
   createFlashcardImportAdapter,
   type FlashcardImportData,
@@ -74,11 +78,7 @@ import { flashcardAssignmentUrl } from '@/utils/staffAudience';
 import { DriveSession } from '@/utils/driveRequest';
 import { FlashcardShareModal } from '@/components/flashcards';
 import type { FlashcardLibrary } from './FlashcardLibrary';
-import {
-  submitFlashcardAssignment,
-  type SetAssignmentTargetsCallableInput,
-  type SetAssignmentTargetsCallableResult,
-} from './utils/flashcardAssignSubmit';
+import { submitFlashcardAssignment } from './utils/flashcardAssignSubmit';
 
 const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 
@@ -110,7 +110,8 @@ interface Options {
   onEdit: (set: FlashcardSet) => void;
   onOpenResults: (
     assignment: FlashcardAssignment,
-    screen: 'monitor' | 'results'
+    screen: 'monitor' | 'results',
+    classKey?: string | null
   ) => void;
   lastRosterIds?: (setId: string) => string[];
   onAssigned?: (
@@ -361,14 +362,32 @@ export const useFlashcardLibraryController = ({
     errorMessage: 'That set could not be duplicated.',
   });
 
+  const notReadyMessage = (set: FlashcardSet): string | null => {
+    const incomplete = flashcardSetIncompleteReason(set, { termOnly: true });
+    return incomplete ? `Not ready to use yet: ${incomplete}` : null;
+  };
+
+  const whenComplete = (set: FlashcardSet, go: () => void): void => {
+    const notReady = notReadyMessage(set);
+    if (notReady) addToast(notReady, 'error');
+    else go();
+  };
+
+  const publishCompleteSet = (set: FlashcardSet): Promise<string> => {
+    const notReady = notReadyMessage(set);
+    return notReady
+      ? Promise.reject(new Error(notReady))
+      : flashcardSets.publishSet(set);
+  };
+
   const handleAssign = (set: FlashcardSet): void => {
     if (set.cards.length === 0) {
       addToast('Add cards to this set before assigning it.', 'error');
       return;
     }
-    const incomplete = flashcardSetIncompleteReason(set, { termOnly: true });
-    if (incomplete) {
-      addToast(`Not ready to use yet: ${incomplete}`, 'error');
+    const notReady = notReadyMessage(set);
+    if (notReady) {
+      addToast(notReady, 'error');
       return;
     }
     if (!rosters.some(rosterHasSsoClass)) {
@@ -540,14 +559,14 @@ export const useFlashcardLibraryController = ({
     if (!target) return;
     try {
       await updateAssignmentSettings(target.id, patch);
-      const window: SetAssignmentTargetsCallableInput['window'] = {};
+      const window: SetAssignmentTargetsCallInput['window'] = {};
       if ('openAt' in patch) window.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) window.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) window.dueAt = patch.dueAt ?? null;
       if (Object.keys(window).length > 0 && hasStudentPointers(target)) {
         await httpsCallable<
-          SetAssignmentTargetsCallableInput,
-          SetAssignmentTargetsCallableResult
+          SetAssignmentTargetsCallInput,
+          SetAssignmentTargetsCallResult
         >(
           functions,
           'setAssignmentTargetsV1'
@@ -613,10 +632,10 @@ export const useFlashcardLibraryController = ({
     folderDeleteActions: setDelete.folderActions(flashcardSets.sets),
     assignments,
     assignmentsLoading,
-    onAssignmentResults: (a: FlashcardAssignment) =>
-      onOpenResults(a, 'results'),
-    onAssignmentMonitor: (a: FlashcardAssignment) =>
-      onOpenResults(a, 'monitor'),
+    onAssignmentResults: (a: FlashcardAssignment, classKey?: string | null) =>
+      onOpenResults(a, 'results', classKey),
+    onAssignmentMonitor: (a: FlashcardAssignment, classKey?: string | null) =>
+      onOpenResults(a, 'monitor', classKey),
     onAssignmentSettings: setSettingsTarget,
     onBulkDelete: setDelete.deleteMany,
     classLifecycle: assignedOn ? classLifecycle : undefined,
@@ -670,7 +689,7 @@ export const useFlashcardLibraryController = ({
         isOpen={sharingSet !== null}
         set={sharingSet}
         onClose={() => setSharingSet(null)}
-        onPublish={flashcardSets.publishSet}
+        onPublish={publishCompleteSet}
         onRevoke={flashcardSets.revokeShare}
         onNotice={addToast}
       />
@@ -821,6 +840,7 @@ export const useFlashcardLibraryController = ({
   return {
     flashcardSets,
     assignmentsApi,
+    whenComplete,
     plcSharing,
     editorAiEnabled,
     isNewSet,

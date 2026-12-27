@@ -64,9 +64,11 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { BoundedLruMap } from './utils/boundedLruMap';
 import { studentFirstName } from './studentFirstName';
 import { safeErr } from './safeLog';
+import { staffNameForUser } from './staffName';
 import {
   ORG_CLASSLINK_COLLECTION,
   ORG_CLASSLINK_DOC_ID,
+  type ClassLinkCreds,
 } from './classlinkCredentials';
 import {
   fetchFormerStudents,
@@ -97,7 +99,7 @@ const ROSTER_OWNER_TTL_MS = 5 * 60 * 1000;
 const ROSTER_UNAVAILABLE_TTL_MS = 15 * 1000;
 
 type RosterOwnerKind =
-  | { kind: 'candidate'; email: string; orgId: string | null }
+  | { kind: 'candidate'; email: string; orgId: string | null; staff: boolean }
   | { kind: 'rejected' };
 const rosterOwnerCache = new BoundedLruMap<
   string,
@@ -168,8 +170,15 @@ async function rosterOwnerKinds(
           const member = orgId
             ? await db.doc(`organizations/${orgId}/members/${email}`).get()
             : null;
-          if (member?.data()?.roleId === 'student') return;
-          kinds.set(user.uid, { kind: 'candidate', email, orgId });
+          const memberData = member?.data();
+          if (memberData?.roleId === 'student') return;
+          const roleId: unknown = memberData?.roleId;
+          const role = typeof roleId === 'string' ? roleId.trim() : '';
+          const staff =
+            role.length > 0 &&
+            role.toLowerCase() !== 'student' &&
+            memberData?.status === 'active';
+          kinds.set(user.uid, { kind: 'candidate', email, orgId, staff });
         })
       );
       for (const [uid, owner] of kinds) {
@@ -240,10 +249,21 @@ async function lookupRostersBySection(
   matches: Map<string, RosterSnap[]>;
   uncertain: boolean;
   uncertainIds: Set<string>;
+  unconfirmedStaff: Map<string, RosterSnap[]>;
 }> {
   const out = new Map<string, RosterSnap[]>();
   let uncertain = false;
   const uncertainIds = new Set<string>();
+  const unconfirmedStaff = new Map<string, RosterSnap[]>();
+  const addTo = (
+    into: Map<string, RosterSnap[]>,
+    classId: string,
+    doc: RosterSnap
+  ) => {
+    const list = into.get(classId);
+    if (list) list.push(doc);
+    else into.set(classId, [doc]);
+  };
   const scope = await rosterScopeDistrict(db, studentOrgId);
   const ownerOf = (doc: RosterSnap): string => doc.ref.parent.parent?.id ?? '';
   const prepareOwners = async (docs: readonly RosterSnap[]) => {
@@ -272,21 +292,24 @@ async function lookupRostersBySection(
     for (const doc of docs) {
       const ids = taught.get(ownerOf(doc));
       const owner = kinds.get(ownerOf(doc));
-      const ok =
+      const inDistrict =
         owner?.kind === 'candidate' &&
-        ownerInStudentDistrict(owner.orgId, scope) &&
-        ids instanceof Set &&
-        ids.has(classId);
-      if (!ok) {
+        ownerInStudentDistrict(owner.orgId, scope);
+      const namesClass = doc.get('classlinkClassId') === classId;
+      const inOwnOrg =
+        owner?.kind === 'candidate' &&
+        owner.orgId === (studentOrgId || DEFAULT_CLASSLINK_ORG_ID);
+      if (!inDistrict || !(ids instanceof Set) || !ids.has(classId)) {
         unverified.add(ownerOf(doc));
-        if (ids === 'unavailable') uncertainIds.add(classId);
+        if (ids === 'unavailable') {
+          uncertainIds.add(classId);
+          if (inDistrict && inOwnOrg && owner.staff && namesClass) {
+            addTo(unconfirmedStaff, classId, doc);
+          }
+        }
         continue;
       }
-      const value: unknown = doc.get('classlinkClassId');
-      if (typeof value !== 'string' || value !== classId) continue;
-      const list = out.get(value);
-      if (list) list.push(doc);
-      else out.set(value, [doc]);
+      if (namesClass) addTo(out, classId, doc);
     }
     return unverified;
   };
@@ -303,7 +326,8 @@ async function lookupRostersBySection(
     return after ? q.startAfter(after) : q;
   };
   const classIds = [...new Set(ids)];
-  if (classIds.length === 0) return { matches: out, uncertain, uncertainIds };
+  if (classIds.length === 0)
+    return { matches: out, uncertain, uncertainIds, unconfirmedStaff };
   const firstPages = await Promise.all(
     classIds.map((classId) => pageQuery(classId).get())
   );
@@ -328,7 +352,7 @@ async function lookupRostersBySection(
       unverified = await keepVerified(classId, page.docs);
     }
   }
-  return { matches: out, uncertain, uncertainIds };
+  return { matches: out, uncertain, uncertainIds, unconfirmedStaff };
 }
 
 async function readPreviousClaim(
@@ -705,7 +729,7 @@ export const getStudentClassDirectoryV1 = onCall(
       try {
         const user = await admin.auth().getUser(teacherUid);
         const displayName =
-          (typeof user.displayName === 'string' && user.displayName) ||
+          (await staffNameForUser(admin.firestore(), user)) ||
           (typeof user.email === 'string' ? user.email.split('@')[0] : '') ||
           '';
         teacherNameCache.set(teacherUid, displayName);
@@ -728,7 +752,8 @@ export const getStudentClassDirectoryV1 = onCall(
 
     const buildEntryFromRosters = async (
       classId: string,
-      rosterDocs: readonly RosterSnap[]
+      rosterDocs: readonly RosterSnap[],
+      unconfirmed = false
     ): Promise<DirectoryEntry> => {
       const ordered = [...rosterDocs].sort(
         (a, b) => rosterUpdatedAt(b) - rosterUpdatedAt(a)
@@ -747,10 +772,17 @@ export const getStudentClassDirectoryV1 = onCall(
       const bellPeriod = ordered
         .map((d) => readBellPeriod(d.data()))
         .find(Boolean);
+      const rosterNames = new Set<unknown>(
+        ordered.map((d): unknown => d.get('name'))
+      );
+      const ownersDisagree =
+        unconfirmed && teacherUids.length > 1 && rosterNames.size > 1;
       return {
         classId,
         name:
-          typeof newest.name === 'string' && newest.name.length > 0
+          !ownersDisagree &&
+          typeof newest.name === 'string' &&
+          newest.name.length > 0
             ? newest.name
             : classId,
         teacherDisplayName: teacherDisplayNames.join(' & '),
@@ -767,11 +799,11 @@ export const getStudentClassDirectoryV1 = onCall(
       };
     };
 
-    const { matches: rosterMatches, uncertain } = await lookupRostersBySection(
-      db,
-      candidateIds,
-      orgId
-    );
+    const {
+      matches: rosterMatches,
+      uncertain,
+      unconfirmedStaff,
+    } = await lookupRostersBySection(db, candidateIds, orgId);
 
     const unresolvedTokenIds = tokenClassIds.filter(
       (id) => !rosterMatches.has(id)
@@ -794,7 +826,9 @@ export const getStudentClassDirectoryV1 = onCall(
     const resolves = (id: string) =>
       rosterMatches.has(id) || testClassDocs.has(id);
 
-    let listedIds = tokenClassIds.filter(resolves);
+    let listedIds = tokenClassIds.filter(
+      (id) => resolves(id) || unconfirmedStaff.has(id)
+    );
     let customToken: string | undefined;
     let refreshedTokenClassIds: string[] = [];
     if (storedSectionIds && !uncertain && !viewAs) {
@@ -862,7 +896,11 @@ export const getStudentClassDirectoryV1 = onCall(
       listedIds.map(async (classId): Promise<DirectoryEntry> => {
         const fromRosters = rosterMatches.get(classId);
         if (fromRosters) return buildEntryFromRosters(classId, fromRosters);
-        const data = testClassDocs.get(classId)?.data() ?? {};
+        const testClass = testClassDocs.get(classId);
+        const fromStaff = unconfirmedStaff.get(classId);
+        if (!testClass && fromStaff)
+          return buildEntryFromRosters(classId, fromStaff, true);
+        const data = testClass?.data() ?? {};
         return {
           classId,
           name:
@@ -888,6 +926,14 @@ export const getStudentClassDirectoryV1 = onCall(
       : { classes };
   }
 );
+
+interface AssignmentPseudonymRecord {
+  studentUid: string;
+  assignmentPseudonym: string;
+  givenName: string;
+  familyName: string;
+  targetRefKey: string;
+}
 
 export const getPseudonymsForAssignmentV1 = onCall(
   {
@@ -995,16 +1041,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
         ctx,
         hmacSecret
       );
-      const pseudonyms: Record<
-        string,
-        {
-          studentUid: string;
-          assignmentPseudonym: string;
-          givenName: string;
-          familyName: string;
-          targetRefKey: string;
-        }
-      > = {};
+      const pseudonyms: Record<string, AssignmentPseudonymRecord> = {};
       for (const target of resolved) {
         const name = namesByRefKey.get(target.key);
         pseudonyms[
@@ -1062,16 +1099,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
             )
           : [];
 
-        const pseudonyms: Record<
-          string,
-          {
-            studentUid: string;
-            assignmentPseudonym: string;
-            givenName: string;
-            familyName: string;
-            targetRefKey: string;
-          }
-        > = {};
+        const pseudonyms: Record<string, AssignmentPseudonymRecord> = {};
         for (const rawEmail of memberEmails) {
           const emailLower = rawEmail.toLowerCase();
           const studentUid = computeTestStudentUid(emailLower, hmacSecret);
@@ -1185,16 +1213,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
         }
       }
 
-      const pseudonyms: Record<
-        string,
-        {
-          studentUid: string;
-          assignmentPseudonym: string;
-          givenName: string;
-          familyName: string;
-          targetRefKey: string;
-        }
-      > = {};
+      const pseudonyms: Record<string, AssignmentPseudonymRecord> = {};
       for (const s of students) {
         if (!s.sourcedId) continue;
         const studentUid = computeStudentUid(
@@ -1261,12 +1280,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
 
 const PIN_INDEX_SUBCOLLECTION = 'pin_index';
 export const PIN_INDEX_MAX_ENTRIES = 200;
-
-type ClassLinkCreds = {
-  classlinkClientId: string;
-  classlinkClientSecret: string;
-  tenantUrl: string;
-};
 
 function assertClassLinkCreds(creds: ClassLinkCreds): void {
   if (

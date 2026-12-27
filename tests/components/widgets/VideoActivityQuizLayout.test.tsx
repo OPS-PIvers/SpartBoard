@@ -205,6 +205,15 @@ describe('Video Activity editor on the Quiz layout', () => {
     expect(screen.getByText(/Question 2 of 3/)).toBeTruthy();
   });
 
+  it('shows formatted question text plainly in the question list', () => {
+    renderEditor([mc({ text: 'In *Hamlet* pick' })]);
+    expect(
+      [
+        ...screen.getByLabelText('Jump to question').querySelectorAll('option'),
+      ].map((o) => o.textContent)
+    ).toEqual(['1. 00:10  In Hamlet pick']);
+  });
+
   it('deleting the open question opens the next one', async () => {
     const onSave = renderEditor([
       mc(),

@@ -253,6 +253,7 @@ export { scoreQuizOnSubmitV1 } from './quizScoreOnSubmit';
 export { getMyQuizAttemptsV1 } from './getMyQuizAttempts';
 export { getMyPreviousAnswersV1 } from './getMyPreviousAnswers';
 export { deleteQuizAttemptV1 } from './deleteQuizAttempt';
+export { rescoreQuizAttemptsV1 } from './rescoreQuizAttempts';
 export { mergeQuizAssignmentsV1 } from './mergeQuizAssignments';
 
 export { checkQuizGameAnswerV1 } from './checkQuizGameAnswer';
@@ -309,7 +310,8 @@ export { groupReminderEmails } from './groupReminderEmails';
 
 export {
   markPlcAssessmentDirtyOnSession,
-  markPlcAssessmentDirtyOnResponse,
+  markPlcAssessmentDirtyOnQuizGrade,
+  markPlcAssessmentDirtyOnVideoGrade,
   markPlcAssessmentDirtyOnVideoSession,
   markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnFlashcardSession,
@@ -329,7 +331,10 @@ export { guidedLearningLateRevealKey } from './guidedLearningRevealKey';
 
 export {
   gradeIndexQuizResponse,
+  gradeIndexQuizGrade,
+  gradeIndexGuidedLearningGrade,
   gradeIndexVideoResponse,
+  gradeIndexVideoGrade,
   gradeIndexGuidedLearningResponse,
   gradeIndexFlashcardProgress,
   gradeIndexProjectGrade,
@@ -426,7 +431,11 @@ export {
   schoologyImportInboxCleanup,
 } from './schoologyQuizImport';
 
-export { importStatusV1, importInboxV1 } from './importInbox';
+export {
+  importStatusV1,
+  importInboxV1,
+  logLmsExportFailureV1,
+} from './importInbox';
 
 export { focusStatusV1, focusReportV1 } from './focus/studentEndpoints';
 
@@ -439,7 +448,8 @@ export {
 export { devSyncExportV1 } from './devSyncExport';
 export { gradebookDemoV1 } from './devGradebookDemo';
 export { recomputeAdminAnalytics } from './adminAnalyticsSnapshot';
-export { expireSubShares } from './expireSubShares';
+export { expireSubShares, logStuckSubShareCleanups } from './expireSubShares';
+export { subShareCleanupsV1 } from './subShareCleanups';
 export { launchSubAssignmentV1 } from './subLaunchAssignment';
 export { controlSubAssignmentV1 } from './subControlAssignment';
 export { loadSubShareFilesV1 } from './subShareFiles';
@@ -455,10 +465,8 @@ export {
 } from './focus/sessionCallables';
 export { saveCourseV1 } from './course/callable';
 export { courseRosterDeleted } from './course/rosterDeleted';
-export { expireActivityWallShares } from './expireActivityWallShares';
 export { saveSharedActivityWallV1 } from './sharedActivityWallEdit';
 export { activityWallMediaUrlV1 } from './activityWallMediaUrl';
-export { finalizeIdleQuizAttempts } from './finalizeIdleQuizAttempts';
 export { finalizeExpiredQuizAttempts } from './finalizeExpiredQuizAttempts';
 export {
   queueVideoClassTurnIns,

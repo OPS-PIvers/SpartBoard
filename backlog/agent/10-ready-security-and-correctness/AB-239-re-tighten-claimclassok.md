@@ -1,0 +1,1 @@
+- **AB-239 Re-tighten `claimClassOk`** (S, security). Re-tighten `claimClassOk` in `firestore.rules` once no previous-client page can be live, with a rules test.

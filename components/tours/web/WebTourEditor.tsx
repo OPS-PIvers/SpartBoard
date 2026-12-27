@@ -70,7 +70,7 @@ import type {
 } from '@/components/tours/editor/shell/types';
 import { isHardHit, toUrlPattern } from './studentData';
 import { scrubLocator, toWebStep } from './recordedSteps';
-import { uploadRecordedPicture } from './intakeSave';
+import { uploadCapturedPicture, uploadRecordedPicture } from './intakeSave';
 import type { RecordedWebStep } from './recorderProtocol';
 import { useWebTourRecorder, type RecorderLink } from './useWebTourRecorder';
 import { buildTourUrl } from './tourLinks';
@@ -82,6 +82,7 @@ import {
   PLAY_TO_PROTOCOL,
   RECORD_BAR_PROTOCOL,
   RESUME_PROTOCOL,
+  type SuggestPicture,
 } from './extensionProtocol';
 import { PageField } from './WebConditionFields';
 import {
@@ -94,10 +95,14 @@ import {
   applyFix,
   clearFoundSuggestion,
   dismissFix,
+  fixKey,
   localCheckSuggestion,
   recordCheckSuggestion,
   runSuggestions,
+  sharedCheckSuggestion,
   suggestionFor,
+  withCheckPicture,
+  withStoredPicture,
 } from './webTourFixes';
 import {
   acceptWeakMatch,
@@ -275,6 +280,8 @@ const WebTourEditorBody: React.FC<{
   const headedFor = useRef<string | null>(null);
   const askAgain = useRef<(() => void) | null>(null);
   const recordBatch = useRef<string | null>(null);
+  const recordedIds = useRef<string[]>([]);
+  const [newSteps, setNewSteps] = useState<ReadonlySet<string>>();
   const fixedOnSite = useRef(0);
   const [onSite, setOnSite] = useState(false);
   const [viaPanel, setViaPanel] = useState(false);
@@ -316,6 +323,34 @@ const WebTourEditorBody: React.FC<{
     };
   }, [initial.id]);
 
+  const attachFixPicture = async (
+    stepId: string,
+    captured: SuggestPicture,
+    own: WebTourSuggestion | null,
+    shared: WebTourSuggestion | null
+  ) => {
+    const uploaded = await uploadCapturedPicture(
+      captured,
+      latest.current.id
+    ).catch((err: unknown) => {
+      logError('web tour fix picture', err, { setId: latest.current.id });
+      return undefined;
+    });
+    if (!uploaded || draft.deleted.current) return;
+    const picture: WebTourPicture = { ...uploaded, handBlurred: false };
+    if (shared) {
+      const key = fixKey(shared.locator);
+      saveFixes((s) => withCheckPicture(s, stepId, key, picture));
+    }
+    if (!own) return;
+    const ownKey = fixKey(own.locator);
+    setOwnFixes((cur) => {
+      const fix = cur[stepId];
+      if (!fix || fixKey(fix.locator) !== ownKey) return cur;
+      return { ...cur, [stepId]: { ...fix, picture } };
+    });
+  };
+
   const checker = useWebTourCheck({
     onStart: (sig) => saveCheck((s) => startCheckRun(s, uid, sig)),
     onResult: (sig, stepId, result) => {
@@ -325,7 +360,7 @@ const WebTourEditorBody: React.FC<{
         saveFixes((s) => clearFoundSuggestion(s, stepId));
       }
     },
-    onSuggest: (sig, stepId, locator) => {
+    onSuggest: (sig, stepId, locator, captured) => {
       const at = Date.now();
       const own = localCheckSuggestion(
         latest.current,
@@ -335,10 +370,24 @@ const WebTourEditorBody: React.FC<{
         at,
         matcher
       );
-      if (own) setOwnFixes((cur) => ({ ...cur, [stepId]: own }));
+      if (own)
+        setOwnFixes((cur) => ({
+          ...cur,
+          [stepId]: withStoredPicture(cur[stepId], own),
+        }));
+      const shared = sharedCheckSuggestion(
+        latest.current,
+        sig,
+        stepId,
+        locator,
+        at,
+        matcher
+      );
       saveFixes((s) =>
         recordCheckSuggestion(s, sig, stepId, locator, at, matcher)
       );
+      if (captured && (own || shared))
+        void attachFixPicture(stepId, captured, own, shared);
     },
     onStatus: setStatus,
     summary: () => {
@@ -365,6 +414,7 @@ const WebTourEditorBody: React.FC<{
   });
 
   const select = (id: string | null) => {
+    setNewSteps(undefined);
     setSelectedId(id);
     setPictureSelected(false);
   };
@@ -392,6 +442,7 @@ const WebTourEditorBody: React.FC<{
       true,
       recordBatch.current ?? undefined
     );
+    if (recordBatch.current) recordedIds.current.push(recorded.id);
     if (after) {
       recordAfter.current = recorded.id;
       setRecordAt(recorded.id);
@@ -433,7 +484,8 @@ const WebTourEditorBody: React.FC<{
         s.id === recorded.id ? { ...s, web } : s
       ),
     });
-    siteAt.current = afterStep(recorded.id);
+    siteAt.current =
+      recorded.id === headedFor.current ? afterStep(recorded.id) : null;
     setStatus(
       retake
         ? `Step ${index + 1} has a new picture.`
@@ -458,6 +510,7 @@ const WebTourEditorBody: React.FC<{
     onRecordEnded: (added, failed) => {
       setOnSite(false);
       recordBatch.current = null;
+      if (added > 0) setNewSteps(new Set(recordedIds.current));
       siteAt.current = failed
         ? null
         : added === 0
@@ -629,6 +682,7 @@ const WebTourEditorBody: React.FC<{
     if (!url) return false;
     setOnSite(true);
     recordBatch.current = crypto.randomUUID();
+    recordedIds.current = [];
     const nextWeb = steps.slice(index + 1).find((s) => s.web);
     const target = nextWeb?.id ?? 'end';
     if (playProtocol >= PLAY_TO_PROTOCOL && near && index >= 0) {
@@ -815,7 +869,9 @@ const WebTourEditorBody: React.FC<{
     )
       return;
     const url = pageUrlOf([step as HubStep], 0);
-    if (url) recorder.repick(step.id, { url, n: index + 1, retake: false });
+    if (!url) return;
+    headedFor.current = step.id;
+    recorder.repick(step.id, { url, n: index + 1, retake: false });
   });
   useEffect(() => {
     if (startFix && playProtocol >= PAGE_BAR_PROTOCOL) beginFix();
@@ -1113,6 +1169,7 @@ const WebTourEditorBody: React.FC<{
       )
     ),
     selected: selectedIndex,
+    highlighted: newSteps,
     onSelect: (i) => select(steps[i]?.id ?? null),
     onMove: moveStep,
     stepMenu: (stepId, index): TourShellStepMenuItem[] => [

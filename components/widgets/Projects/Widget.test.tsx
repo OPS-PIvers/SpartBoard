@@ -254,15 +254,6 @@ describe('ProjectsWidget', () => {
     }
   });
 
-  it('has no help flag on the board (D38)', () => {
-    render(<ProjectsWidget widget={widget()} />);
-    expect(screen.getByRole('rowheader', { name: /Group 1/ })).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: /help flag/i })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText('Help')).not.toBeInTheDocument();
-  });
-
   it('offers no way to show students other groups', async () => {
     render(<ProjectsWidget widget={widget()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Project actions' }));

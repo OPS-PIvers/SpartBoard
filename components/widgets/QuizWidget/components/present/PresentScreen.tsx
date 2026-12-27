@@ -1,3 +1,4 @@
+import { withoutNotScoredReveals } from '@/utils/quizSectionScoring';
 import React, { useState } from 'react';
 import {
   QuizLeaderboardEntry,
@@ -11,6 +12,7 @@ import { PresentPacedReview } from './PresentPacedReview';
 import { PresentSelfPaced } from './PresentSelfPaced';
 import { PresentPaused } from './PresentPaused';
 import { PresentEnded } from './PresentEnded';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { boardRankRows } from '@/utils/reviewLaunch';
 import {
   DARK_PRESENT_THEME,
@@ -21,13 +23,14 @@ import {
   GameBoard,
   GameBoardProps,
 } from '@/components/widgets/QuizWidget/components/game/GameBoard';
+import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/bucketLabels';
 
 export interface PresentData {
   session: QuizSession;
   currentQ: QuizQuestion | undefined;
   responses: QuizResponse[];
   answered: number;
-  counts: { notStarted: number; inProgress: number; done: number };
+  counts: Record<BucketKey, number>;
   total: number;
   standings: QuizLeaderboardEntry[];
   isGamified: boolean;
@@ -80,7 +83,11 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
   const revealed =
     (session.showCorrectOnBoard ?? false) &&
     !!currentQ &&
-    !!session.revealedAnswers?.[currentQ.id];
+    !!withoutNotScoredReveals(session).revealedAnswers?.[currentQ.id];
+
+  const partLabel =
+    currentQ &&
+    questionPartLabels(session.publicQuestions ?? []).get(currentQ.id);
 
   const onBoard = !!gameBoard && session.status === 'active';
   let body: React.ReactNode;
@@ -122,6 +129,7 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
     body = (
       <PresentPacedReview
         question={currentQ}
+        stimuli={session.stimuli}
         responses={responses}
         revealed={revealed}
         standings={standings}
@@ -171,6 +179,7 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
                 style={{ fontSize: 'clamp(0.7rem, 1.3vw, 1.2rem)' }}
               >
                 Q{session.currentQuestionIndex + 1} of {session.totalQuestions}
+                {partLabel && ` · ${partLabel}`}
               </p>
             )}
           </header>

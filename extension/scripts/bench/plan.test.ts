@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { redrawnSteps, waitPlan } from './plan.ts';
+import { redrawnSteps, shardOf, waitPlan } from './plan.ts';
 import { SCENARIOS } from './scenarios.ts';
 
 describe('bench play plan', () => {
@@ -37,5 +39,42 @@ describe('tips drawn twice', () => {
   it('does not count repeated renders of the same step', () => {
     const renders = [1, 1, 1, 2, 3, 3].map((current) => ({ current }));
     expect(redrawnSteps(renders).size).toBe(0);
+  });
+});
+
+describe('shardOf', () => {
+  const names = SCENARIOS.map((s) => s.name);
+
+  it('puts every scenario in exactly one shard', () => {
+    for (const count of [1, 3, 4, 5]) {
+      const shards = Array.from({ length: count }, (_, i) =>
+        shardOf(names, `${i + 1}/${count}`)
+      );
+      expect(shards.flat().sort()).toEqual([...names].sort());
+      expect(shards.every((s) => s.length > 0)).toBe(true);
+    }
+  });
+
+  it('plays everything without a shard and rejects a bad one', () => {
+    expect(shardOf(names, '')).toEqual(names);
+    for (const bad of ['0/3', '4/3', 'a/b', '2'])
+      expect(() => shardOf(names, bad)).toThrow(/Invalid shard/);
+  });
+
+  it('matches the matrix in pr-validation.yml', () => {
+    const yaml = readFileSync(
+      resolve(
+        import.meta.dirname,
+        '../../../.github/workflows/pr-validation.yml'
+      ),
+      'utf-8'
+    );
+    const job = yaml.slice(yaml.indexOf('\n  extension-bench:'));
+    const count = Number(
+      /--shard=\$\{\{ matrix\.shard \}\}\/(\d+)/.exec(job)?.[1]
+    );
+    expect(
+      /shard: \[([\d, ]+)\]/.exec(job)?.[1].split(',').map(Number)
+    ).toEqual(Array.from({ length: count }, (_, i) => i + 1));
   });
 });

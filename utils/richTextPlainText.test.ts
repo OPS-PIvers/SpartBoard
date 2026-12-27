@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  decodeHtmlEntities,
-  looksLikeRichText,
-  richTextToPlainText,
-} from './richTextPlainText';
+import { decodeHtmlEntities, richTextToPlainText } from './richTextPlainText';
 
 describe('richTextToPlainText', () => {
   it('turns &nbsp; into a plain space, with or without tags', () => {
@@ -102,13 +98,5 @@ describe('decodeHtmlEntities', () => {
     expect(decodeHtmlEntities('&NBSP;&#65;&#x42;&#0;&#xD800;')).toBe(
       ' AB&#0;&#xD800;'
     );
-  });
-});
-
-describe('looksLikeRichText', () => {
-  it('spots tags and entities only', () => {
-    expect(looksLikeRichText('a&nbsp;b')).toBe(true);
-    expect(looksLikeRichText('<p>a</p>')).toBe(true);
-    expect(looksLikeRichText('AT&T, 3 < 5')).toBe(false);
   });
 });

@@ -24,7 +24,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
   widgetType,
 }) => {
   const { savedWidgetPresets, saveWidgetPreset } = useAuth();
-  const { addToast } = useDashboard();
+  const { addToast, dashboards } = useDashboard();
   const { showConfirm, showPrompt } = useDialog();
   const { deleteFile } = useStorage();
 
@@ -85,20 +85,25 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
       }
     );
     if (!ok) return;
-    const otherPresetUrls = new Set<string>();
-    for (const p of savedLibrary) {
-      if (p.id === preset.id) continue;
-      for (const s of p.stations) {
-        if (s.imageUrl) otherPresetUrls.add(s.imageUrl);
-      }
-    }
+    const stationSets: { stations?: Station[] }[] = [
+      { stations },
+      ...savedLibrary.filter((p) => p.id !== preset.id),
+      ...dashboards.flatMap((board) =>
+        board.widgets
+          .filter((widget) => widget.type === 'stations')
+          .map((widget) => widget.config as StationsConfig)
+      ),
+    ];
+    const urlsInUse = new Set(
+      stationSets.flatMap((set) => set.stations ?? []).map((s) => s.imageUrl)
+    );
     saveWidgetPreset('stations', {
       savedLibrary: savedLibrary.filter((p) => p.id !== preset.id),
     });
     let failedCount = 0;
     for (const station of preset.stations) {
       if (!station.imageUrl) continue;
-      if (otherPresetUrls.has(station.imageUrl)) continue;
+      if (urlsInUse.has(station.imageUrl)) continue;
       try {
         await deleteFile(station.imageUrl);
       } catch (err) {
@@ -129,7 +134,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
           >
             Saved Presets
           </SectionLabel>
-          <p className="text-xxs text-slate-400">
+          <p className="text-xxs text-slate-500">
             Student placements aren&apos;t saved.
           </p>
         </div>
@@ -152,7 +157,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
 
       {savedLibrary.length === 0 ? (
         <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-2xl bg-white">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             No saved presets yet. Build a station set and click &ldquo;Save
             Current.&rdquo;
           </p>
@@ -168,7 +173,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                 <div className="text-sm font-black text-slate-700 truncate">
                   {preset.name}
                 </div>
-                <div className="text-xxs text-slate-400">
+                <div className="text-xxs text-slate-500">
                   {preset.stations.length} station
                   {preset.stations.length === 1 ? '' : 's'} ·{' '}
                   {new Date(preset.createdAt).toLocaleDateString()}

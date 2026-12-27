@@ -798,13 +798,6 @@ describe('pushSection: an existing column', () => {
     expect(posted()).toHaveLength(1);
   });
 
-  it('still skips unchanged cells when the total was already right', async () => {
-    await pushSection(deps, input());
-    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
-    await pushSection(deps, input());
-    expect(posted()).toEqual([]);
-  });
-
   it('recreates a column the teacher deleted in Schoology', async () => {
     deps.updateLineItemMaximum = vi.fn(async () => 'not-found' as const);
     const out = await pushSection(deps, input());
@@ -971,6 +964,54 @@ describe('pushSection: matching', () => {
     expect(graded()).toEqual([
       { columnId: '8604205395', enrollmentId: 'e1', grade: 5 },
     ]);
+  });
+
+  it('skips a uid two learners claim and an email two members share', async () => {
+    members = [
+      learner('1', 'twin@school.edu'),
+      learner('2', 'twin@school.edu'),
+      learner('3', 'c@school.edu'),
+    ];
+    deps.bridgeUids = vi.fn(
+      async () =>
+        new Map([
+          ['su-1', 'cl-shared'],
+          ['su-2', 'cl-shared'],
+        ])
+    );
+    deps.oneRosterUids = vi.fn(
+      async () =>
+        new Map([
+          ['twin@school.edu', 'cl-twin'],
+          ['c@school.edu', 'cl-carol'],
+        ])
+    );
+    const out = await pushSection(
+      deps,
+      input({
+        grades: [
+          { pseudonymUid: 'cl-shared', pointsEarned: 5 },
+          { pseudonymUid: 'cl-twin', pointsEarned: 5 },
+          { pseudonymUid: 'cl-carol', pointsEarned: 5 },
+          { pseudonymUid: 'su-1', pointsEarned: 5 },
+        ],
+      })
+    );
+    expect(out.results.map((r) => r.reason ?? 'ok')).toEqual([
+      SKIP.NOT_IN_SECTION,
+      SKIP.NOT_IN_SECTION,
+      'ok',
+      'ok',
+    ]);
+  });
+
+  it('keeps an email match when one learner is listed twice', async () => {
+    members = [learner('3', 'c@school.edu'), learner('3', 'c@school.edu')];
+    const out = await pushSection(
+      deps,
+      input({ grades: [{ pseudonymUid: 'cl-carol', pointsEarned: 5 }] })
+    );
+    expect(out.results[0].ok).toBe(true);
   });
 
   it('matches a test-class section by member email', async () => {

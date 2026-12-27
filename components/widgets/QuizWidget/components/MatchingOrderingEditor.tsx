@@ -25,30 +25,28 @@ import {
 import { useResetOnChange } from '@/hooks/useResetOnChange';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import type { QuizAnswerImage, QuizImageOnlyAnswer } from '@/types';
+import { answerImagesFromRows, imageOnlyFor } from '@/utils/quizAnswerImages';
+import { AnswerImageControl } from './AnswerImageControl';
+import { CellDescription } from './AnswerCellDescription';
 import {
-  answerImagesFromRows,
-  imageForLabel,
-  imageOnlyAnswersFromRows,
-  imageOnlyFor,
-  newImageOnlyLabel,
-} from '@/utils/quizAnswerImages';
-import { PICTURE_ONLY_PLACEHOLDER } from './ChoiceOptionsEditor';
-import {
-  AnswerImageControl,
-  PictureDescriptionInput,
-} from './AnswerImageControl';
+  blankCell,
+  cellPlaceholder,
+  cellTaken,
+  imageOnlyFromCells,
+  labelCells,
+  newId,
+  readCell,
+  sanitizeDefinition,
+  sanitizeOrderingItem,
+  sanitizeTerm,
+  savedText,
+  type Cell,
+} from './answerCells';
 import {
   useAnswerImagePicker,
   type UploadAnswerImage,
 } from './useAnswerImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-interface Cell {
-  text: string;
-  image?: string;
-  label?: string;
-  alt?: string;
-}
 
 interface PairRow {
   id: string;
@@ -63,75 +61,6 @@ interface DistractorRow extends Cell {
 interface OrderRow extends Cell {
   id: string;
 }
-
-const cellImageOnly = (c: Cell): boolean =>
-  !c.text.trim() && !!c.image && !!c.label;
-
-const savedText = (c: Cell): string =>
-  cellImageOnly(c) ? (c.label ?? '') : c.text;
-
-const blankCell = (): Cell => ({ text: '' });
-
-function readCell(
-  text: string,
-  images: readonly QuizAnswerImage[] | undefined,
-  imageOnly: readonly QuizImageOnlyAnswer[] | undefined
-): Cell {
-  const image = imageForLabel(images, text);
-  const only = image ? imageOnlyFor(imageOnly, text) : undefined;
-  return only
-    ? { text: '', image, label: text, alt: only.alt ?? '' }
-    : { text, image };
-}
-
-function labelCells<T extends Cell>(cells: T[], taken: string[]): T[] {
-  if (cells.every((c) => !c.image || c.label)) return cells;
-  return cells.map((c) => {
-    if (!c.image || c.label) return c;
-    const label = newImageOnlyLabel(taken);
-    taken.push(label);
-    return { ...c, label };
-  });
-}
-
-const cellTaken = (cells: readonly Cell[]): string[] =>
-  cells.flatMap((c) => [c.text, c.label ?? '']);
-
-const CellDescription: React.FC<{
-  cell: Cell;
-  name: string;
-  field: string;
-  onChange: (alt: string) => void;
-  className?: string;
-}> = ({ cell, name, field, onChange, className }) =>
-  cellImageOnly(cell) ? (
-    <PictureDescriptionInput
-      value={cell.alt ?? ''}
-      onChange={onChange}
-      name={name}
-      attrs={tourFieldAttr(
-        'quiz-editor.answer-image-description',
-        'quiz',
-        field
-      )}
-      className={className}
-    />
-  ) : null;
-
-const cellPlaceholder = (cell: Cell, fallback: string): string =>
-  cellImageOnly(cell) ? PICTURE_ONLY_PLACEHOLDER : fallback;
-
-const newId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `row-${Math.random().toString(36).slice(2)}`;
-
-const sanitizeTerm = (value: string): string =>
-  value.replace(/\|/g, '｜').replace(/:/g, '：');
-const sanitizeDefinition = (value: string): string =>
-  value.replace(/\|/g, '｜');
-const sanitizeOrderingItem = (value: string): string =>
-  value.replace(/\|/g, '｜');
 
 const blankPair = (): PairRow => ({
   id: newId(),
@@ -260,15 +189,6 @@ function serializeOrderImages(rows: OrderRow[]): string[] | undefined {
   const images = keptOrderRows(rows).map((r) => r.image ?? '');
   return images.some(Boolean) ? images : undefined;
 }
-
-const imageOnlyFromCells = (cells: readonly Cell[]) =>
-  imageOnlyAnswersFromRows(
-    cells.map((c) => ({
-      text: savedText(c),
-      imageOnly: cellImageOnly(c),
-      alt: c.alt,
-    }))
-  );
 
 const sameImages = (
   a: readonly string[] | undefined,

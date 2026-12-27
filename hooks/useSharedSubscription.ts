@@ -53,17 +53,6 @@ export function readShared<T>(
     T | undefined;
 }
 
-export function updateShared<T>(
-  source: SharedSource<T>,
-  param: string,
-  update: (prev: T) => T
-): void {
-  const entry = entries.get(keyOf(source as SharedSource<unknown>, param));
-  if (!entry) return;
-  entry.value = update(entry.value as T);
-  entry.listeners.forEach((l) => l());
-}
-
 export function useSharedSubscription<T>(
   source: SharedSource<T>,
   param: string | null

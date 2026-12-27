@@ -1,0 +1,6 @@
+- **Ideas dropped by Paul on 2026-12-24** (was PT-93, PT-97, PT-98, PT-557):
+  - Student-side Sparty; a Drive link to a student's IEP (`CASELOAD_REDESIGN.md` C22); comment bank chips on paper pins; short link click history and bulk CSV.
+  - Mini App code editor and versioned bridge; data binding and webhooks; Google Fonts picker and `@font-face` upload; extra video answer features (peer mode, framing check, transcode, district gate); admin lock of live widgets.
+  - An evaluator view with the Danielson rubric in My Groups: evaluation records are sensitive personnel data.
+  - Making the group reminders scan cheaper: it costs pennies a month.
+  - More import platforms (`IMPORT.md` Wave 3): none for now; revisit when teachers ask.

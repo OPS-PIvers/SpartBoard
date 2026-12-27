@@ -394,7 +394,7 @@ export const PlcResourcesManager: React.FC = () => {
       {/* Existing resources list */}
       <div>
         {loading ? (
-          <p className="text-sm text-slate-400 italic py-4">
+          <p className="text-sm text-slate-500 italic py-4">
             {t('plcDashboard.resources.loading', {
               defaultValue: 'Loading resources…',
             })}
@@ -406,7 +406,7 @@ export const PlcResourcesManager: React.FC = () => {
             })}
           </p>
         ) : resources.length === 0 ? (
-          <p className="text-sm text-slate-400 italic py-4">
+          <p className="text-sm text-slate-500 italic py-4">
             {t('plcDashboard.resources.empty', {
               defaultValue: 'No resources yet. Add one above.',
             })}
@@ -428,7 +428,7 @@ export const PlcResourcesManager: React.FC = () => {
                     <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue-primary bg-brand-blue-primary/10 px-2 py-0.5 rounded-full">
                       {getKindLabel(t, res.kind)}
                     </span>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-500">
                       {res.scope === 'all'
                         ? t('plcDashboard.resources.targetAllBadge', {
                             defaultValue: 'All PLCs',

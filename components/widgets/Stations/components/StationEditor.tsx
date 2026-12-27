@@ -25,6 +25,7 @@ interface StationEditorProps {
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  protectedImageUrls?: ReadonlySet<string>;
 }
 
 export const StationEditor: React.FC<StationEditorProps> = ({
@@ -37,6 +38,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
   onDelete,
   onMoveUp,
   onMoveDown,
+  protectedImageUrls,
 }) => {
   const fieldKey = `station-${index + 1}`;
   const [expanded, setExpanded] = useState(true);
@@ -232,6 +234,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
               widgetId={widgetId}
               widgetType={widgetType ?? 'stations'}
               fieldKey={fieldKey}
+              protectedImageUrls={protectedImageUrls}
             />
           </div>
         </div>

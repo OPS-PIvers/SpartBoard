@@ -667,9 +667,10 @@ describe('handleSubmitFlashcardCheck card subset', () => {
     expect(result).toEqual({ score: 2, total: 2, submittedAt: NOW });
   });
 
-  it('ignores the subset on a Check without rules, or when no card matches', async () => {
+  it('ignores the subset on a Check without rules or session options, or when no card matches', async () => {
     for (const [over, ids] of [
       [{}, ['c1']],
+      [{ rules: { attemptLimit: 1 } }, ['c1']],
       [{ rules }, ['gone']],
     ] as const) {
       const docs: Record<string, Doc> = {
@@ -939,7 +940,10 @@ describe('handleSubmitFlashcardCheck staff audience', () => {
     uid: UID,
     studentRole: false,
     classIds: [],
-    staff: { staffEmail: 'pat@orono.k12.mn.us', staffName: 'Pat T' },
+    staff: {
+      staffEmail: 'pat@orono.k12.mn.us',
+      staffName: () => Promise.resolve('Pat T'),
+    },
   };
   const input = { assignmentId: 'a1', answerLog: writeLog({}) };
 

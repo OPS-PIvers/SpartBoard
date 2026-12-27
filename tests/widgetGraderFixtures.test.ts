@@ -25,15 +25,6 @@ describe('widget grader fixtures', () => {
     expect(missing).toEqual([]);
   });
 
-  it('lists each type in exactly one place', () => {
-    const done = ALL_TYPES.filter(
-      (t) => WIDGET_FIXTURES[t] ?? UNSUPPORTED_FIXTURES[t]
-    );
-    expect(done.filter((t) => PENDING_FIXTURES.includes(t))).toEqual([]);
-    expect(PENDING_FIXTURES.filter((t) => !ALL_TYPES.includes(t))).toEqual([]);
-    expect(new Set(PENDING_FIXTURES).size).toBe(PENDING_FIXTURES.length);
-  });
-
   it.each(Object.entries(WIDGET_FIXTURES))(
     '%s has all three fixtures',
     (_type, set) => {

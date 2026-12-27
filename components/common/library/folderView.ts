@@ -1,6 +1,7 @@
 import type { LibraryFolder } from '@/types';
 import type { LibrarySortDir } from './types';
 import { isSourceFolderId } from './sourceFolders';
+import { NAME_COLLATOR } from '@/utils/collators';
 
 export type LibraryLocation =
   | { kind: 'folder'; folderId: string | null }
@@ -178,11 +179,6 @@ const DATE_SORT_KEYS = new Set([
   'recent',
 ]);
 
-const nameCollator = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: 'base',
-});
-
 export function sortFolders(
   folders: LibraryFolder[],
   sort: { key: string; dir: LibrarySortDir }
@@ -193,7 +189,7 @@ export function sortFolders(
     .sort((a, b) => a.order - b.order);
   const copy = folders.filter((f) => !isSourceFolderId(f.id));
   if (NAME_SORT_KEYS.has(sort.key)) {
-    copy.sort((a, b) => sign * nameCollator.compare(a.name, b.name));
+    copy.sort((a, b) => sign * NAME_COLLATOR.compare(a.name, b.name));
   } else if (DATE_SORT_KEYS.has(sort.key)) {
     copy.sort(
       (a, b) =>

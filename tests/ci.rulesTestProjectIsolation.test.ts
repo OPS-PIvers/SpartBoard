@@ -9,6 +9,7 @@ const rulesDir = resolve(__dirname, 'rules');
 const PROJECT_ID_DECL = /^const PROJECT_ID = '([^']+)';$/gm;
 
 const STORAGE_EMULATOR_PROJECT = 'demo-spartboard-rules';
+const WORKER_PROJECT_PREFIX = 'rules-worker-';
 const isStorageSuite = (source: string) => /storage:\s*\{/.test(source);
 
 function initEnvCall(source: string): string[] {
@@ -36,6 +37,9 @@ const suites = readdirSync(rulesDir)
         (match) => match[1]
       ),
       storage: isStorageSuite(source),
+      sharesWorkerProject:
+        source.includes('startFirestoreRulesEnv()') &&
+        !source.includes('initializeTestEnvironment('),
       hasLiteralProjectId: initEnvCall(source).some(
         (line) =>
           line.includes('projectId:') && !line.includes('projectId: PROJECT_ID')
@@ -48,9 +52,12 @@ describe('Firestore rules suites: emulator project isolation', () => {
     expect(suites.length).toBeGreaterThan(0);
   });
 
-  it('declares exactly one PROJECT_ID per suite', () => {
+  it('declares exactly one PROJECT_ID per suite, or none when it shares the worker project', () => {
     const offenders = suites
-      .filter((suite) => suite.projectIds.length !== 1)
+      .filter(
+        (suite) =>
+          suite.projectIds.length !== (suite.sharesWorkerProject ? 0 : 1)
+      )
       .map((suite) => suite.name);
     expect(offenders).toEqual([]);
   });
@@ -62,7 +69,23 @@ describe('Firestore rules suites: emulator project isolation', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('gives every suite a project id no other suite uses', () => {
+  it('keys the shared project by worker, so files running side by side never clear each other', () => {
+    const helper = readFileSync(
+      resolve(rulesDir, 'firestoreRulesEnv.ts'),
+      'utf-8'
+    );
+    expect(helper).toContain(
+      `\`${WORKER_PROJECT_PREFIX}\${process.env.VITEST_POOL_ID`
+    );
+    const offenders = suites
+      .filter((suite) =>
+        suite.projectIds.some((id) => id.startsWith(WORKER_PROJECT_PREFIX))
+      )
+      .map((suite) => suite.name);
+    expect(offenders).toEqual([]);
+  });
+
+  it('gives every other suite a project id no other suite uses', () => {
     const owners = new Map<string, string[]>();
     for (const suite of suites) {
       for (const id of suite.projectIds) {

@@ -22,6 +22,7 @@ export interface MakeUpDialogProps {
   classLabel: string;
   heading?: string;
   students: MakeUpStudent[] | null;
+  groups?: { label: string; students: MakeUpStudent[]; note: string | null }[];
   defaultTime: MakeUpTime;
   step?: string;
   accent?: string;
@@ -54,6 +55,7 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
   classLabel,
   heading,
   students,
+  groups,
   defaultTime,
   step,
   accent,
@@ -134,13 +136,39 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
     </div>
   );
 
+  const studentRow = (s: MakeUpStudent) => {
+    const on = picked.has(s.uid);
+    return (
+      <li key={s.uid} className="py-1.5">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+          <Checkbox checked={on} onChange={() => toggle(s.uid)} />
+          <span className="font-medium text-slate-800">{s.name}</span>
+          {s.started && <span className="text-slate-500">Started</span>}
+        </label>
+        {each && on && (
+          <div className="mt-2 pl-6">
+            {timeRows(
+              fieldsFor(s.uid),
+              (next) => setOwn({ ...own, [s.uid]: next }),
+              s.uid
+            )}
+          </div>
+        )}
+      </li>
+    );
+  };
+
   return (
     <Modal
       accent={accent}
       isOpen
       onClose={busy ? () => undefined : onCancel}
       title={heading ?? `Close ${classLabel}`}
-      ariaLabel={`Close ${classLabel} for ${title}`}
+      ariaLabel={
+        groups
+          ? `Close all classes for ${title}`
+          : `Close ${classLabel} for ${title}`
+      }
       zIndex="z-modal-deep"
       maxWidth="max-w-lg"
       contentClassName="px-6 pb-4"
@@ -198,29 +226,26 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
           </div>
         ) : (
           <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto scroll-inset pb-1">
-            {students.map((s) => {
-              const on = picked.has(s.uid);
-              return (
-                <li key={s.uid} className="py-1.5">
-                  <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                    <Checkbox checked={on} onChange={() => toggle(s.uid)} />
-                    <span className="font-medium text-slate-800">{s.name}</span>
-                    {s.started && (
-                      <span className="text-slate-500">Started</span>
+            {groups
+              ? groups.map((g, i) => (
+                  <li key={`${g.label}-${i}`} className="py-2">
+                    <h3 className="text-sm font-semibold text-slate-500 [overflow-wrap:anywhere]">
+                      {g.label}
+                    </h3>
+                    {g.students.length > 0 ? (
+                      <ul className="divide-y divide-slate-100">
+                        {g.students.map(studentRow)}
+                      </ul>
+                    ) : (
+                      g.note && (
+                        <p className="py-1.5 text-sm text-slate-500">
+                          {g.note}
+                        </p>
+                      )
                     )}
-                  </label>
-                  {each && on && (
-                    <div className="mt-2 pl-6">
-                      {timeRows(
-                        fieldsFor(s.uid),
-                        (next) => setOwn({ ...own, [s.uid]: next }),
-                        s.uid
-                      )}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+                  </li>
+                ))
+              : students.map(studentRow)}
           </ul>
         )}
         {!each && timeRows(shared, setShared, 'all')}

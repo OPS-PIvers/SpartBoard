@@ -47,10 +47,7 @@ import { useActivityWallLibrary } from '@/hooks/useActivityWallLibrary';
 import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
 import { assignWall } from '@/utils/activityWallAssign';
 import { writeSessionMirror } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
-import {
-  assignVideoActivity,
-  DEFAULT_VIDEO_PLAYER_SETTINGS,
-} from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
+import { assignVideoActivity } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import {
   DEFAULT_QUIZ_BEHAVIOR,
   toAssessmentBehavior,
@@ -84,6 +81,7 @@ import {
   type SampleItem,
   type SampleKind,
 } from './sampleDataPlan';
+import { DEFAULT_VIDEO_PLAYER_SETTINGS } from '@/components/widgets/VideoActivityWidget/defaultPlayerSettings';
 
 export type SampleJob = 'seed' | 'fill' | 'remove';
 

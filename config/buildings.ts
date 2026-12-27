@@ -108,10 +108,6 @@ export function canonicalizeBuildingIds(ids: readonly string[]): string[] {
 
 export const BUILDINGS_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
-export const LUNCH_COUNT_BUILDING_IDS: ReadonlySet<string> = new Set(
-  BUILDINGS.filter((b) => b.supportsLunchCount).map((b) => b.id)
-);
-
 const LUNCH_COUNT_SCHOOL_SITE_BY_CANONICAL: Readonly<
   Record<string, LunchCountConfig['schoolSite']>
 > = {
@@ -120,10 +116,6 @@ const LUNCH_COUNT_SCHOOL_SITE_BY_CANONICAL: Readonly<
   middle: 'orono-middle-school',
   high: 'orono-high-school',
 };
-
-export function isLunchCountBuilding(id: string): boolean {
-  return LUNCH_COUNT_BUILDING_IDS.has(canonicalBuildingId(id));
-}
 
 export function toLunchCountSchoolSite(
   id: string

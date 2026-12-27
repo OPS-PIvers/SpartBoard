@@ -115,7 +115,9 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
             title: t('widgets.lunchCount.noClassTitle'),
             subtitle: t('widgets.lunchCount.noClassesBody'),
           }
-        : { title: t('widgets.lunchCount.emptyClassTitle') };
+        : widgetRoster.roster === null
+          ? { title: t('widgets.lunchCount.noClassSelected') }
+          : { title: t('widgets.lunchCount.emptyClassTitle') };
 
   const zoneCommon = {
     loadingText: t('common.loading'),
@@ -172,7 +174,6 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
               {rosterMode === 'class' && (
                 <div className="min-w-0 max-w-full">
                   <ActiveClassChip
-                    compact
                     className="max-w-full"
                     anchor={tourAttr(
                       'lunch-count.class-chip',

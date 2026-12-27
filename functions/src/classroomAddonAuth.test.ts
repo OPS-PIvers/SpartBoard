@@ -2,7 +2,7 @@
    Promise-shaped values without awaiting, matching the async production APIs. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import * as CryptoJS from 'crypto-js';
+import { createHmac } from 'node:crypto';
 import axios from 'axios';
 
 let authUser: { email?: string; emailVerified?: boolean } | null = null;
@@ -292,10 +292,9 @@ describe('classroomAddonLoginV1 (spike)', () => {
       'test-hmac-secret',
       'CL-SECTION-1'
     );
-    const expectedUid = CryptoJS.HmacSHA256(
-      'sid:SID-XYZ',
-      'test-hmac-secret'
-    ).toString(CryptoJS.enc.Hex);
+    const expectedUid = createHmac('sha256', 'test-hmac-secret')
+      .update('sid:SID-XYZ')
+      .digest('hex');
     expect(lastCustomTokenArgs?.uid).toBe(expectedUid);
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
@@ -349,10 +348,9 @@ describe('classroomAddonLoginV1 (spike)', () => {
     const res = await callLogin({ data: baseData });
 
     expect(res.studentRole).toBe(true);
-    const fallbackUid = CryptoJS.HmacSHA256(
-      'classroom-sub:google-sub-1',
-      'test-hmac-secret'
-    ).toString(CryptoJS.enc.Hex);
+    const fallbackUid = createHmac('sha256', 'test-hmac-secret')
+      .update('classroom-sub:google-sub-1')
+      .digest('hex');
     expect(lastCustomTokenArgs?.uid).toBe(fallbackUid);
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
@@ -494,10 +492,9 @@ describe('classroomAddonLoginV1 (spike)', () => {
 
     await callLogin({ data: { ...baseData, attachmentId: 'ATT1' } });
 
-    const expectedUid = CryptoJS.HmacSHA256(
-      'sid:SID-XYZ',
-      'test-hmac-secret'
-    ).toString(CryptoJS.enc.Hex);
+    const expectedUid = createHmac('sha256', 'test-hmac-secret')
+      .update('sid:SID-XYZ')
+      .digest('hex');
 
     const gradeWrite = firestoreWrites.find((w) =>
       w.path.startsWith('classroom_grade_links/')
@@ -633,6 +630,17 @@ describe('createClassroomAttachment (spike)', () => {
     expect(body.studentViewUri.uri).not.toContain('code=');
     expect(body.studentWorkReviewUri?.uri).toBe(body.teacherViewUri.uri);
     expect(body.maxPoints).toBe(50);
+  });
+
+  it('leaves the points off when the quiz has nothing scored', async () => {
+    vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
+      TEACHER_CTX
+    );
+    const createSpy = vi
+      .spyOn(classroomAddonNet, 'createAttachment')
+      .mockResolvedValue({ ok: true, status: 200, id: 'ATT0' });
+    await callAttach({ data: { ...attachData, maxPoints: 0 } });
+    expect(createSpy.mock.calls[0][5]).not.toHaveProperty('maxPoints');
   });
 
   it('throws when the required identifier for the chosen kind is missing', async () => {
@@ -1876,6 +1884,35 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
     expect(linkWrite?.data).toMatchObject({ teacherUid: 'teacher-1' });
   });
 
+  it('leaves the points off when every section is not scored', async () => {
+    const { createCourseWork, createAttachment } = stubAssignHappyPath();
+    const assign = async (session: object) => {
+      gradeSyncDocs.set('quiz_sessions/S1', {
+        teacherUid: 'teacher-1',
+        publicQuestions: [{ id: 'q1' }],
+        ...session,
+      });
+      const data = { ...assignQuizData, maxPoints: undefined };
+      await callAssign({ data, auth: { uid: 'teacher-1' } });
+      return [
+        createCourseWork.mock.lastCall?.[2].maxPoints,
+        createAttachment.mock.lastCall?.[5].maxPoints,
+      ];
+    };
+    const section = { id: 's', questionIds: ['q1'], notScored: true };
+    expect(await assign({ sections: [section] })).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(
+      await assign({ sections: [{ ...section, awardPoints: 2 }] })
+    ).toEqual([100, 100]);
+    expect(
+      await assign({ sections: [{ ...section, notScored: false }] })
+    ).toEqual([100, 100]);
+    expect(await assign({})).toEqual([100, 100]);
+  });
+
   it('passes the chosen due TIME through to courseWork when dueHasTime is set', async () => {
     seedSession('quiz_sessions', 'S1', 'teacher-1');
     const { createCourseWork } = stubAssignHappyPath();
@@ -2061,7 +2098,7 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
     ).toBeUndefined();
   });
 
-  it('SAFETY NET: optimistic-eligible but attachment fails → patches a Link Material, mode:link', async () => {
+  it('SAFETY NET: optimistic-eligible but attachment fails → replaces it with a link assignment, mode:link', async () => {
     seedSession('quiz_sessions', 'S1', 'teacher-1');
     vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
       ok: true,
@@ -2073,18 +2110,17 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       status: 0,
       allowed: null,
     });
-    vi.spyOn(classroomAddonNet, 'createCourseWork').mockResolvedValue({
-      ok: true,
-      status: 200,
-      id: 'CW123',
-    });
+    const cwSpy = vi
+      .spyOn(classroomAddonNet, 'createCourseWork')
+      .mockResolvedValueOnce({ ok: true, status: 200, id: 'CW123' })
+      .mockResolvedValueOnce({ ok: true, status: 200, id: 'CW124' });
     vi.spyOn(classroomAddonNet, 'createAttachment').mockResolvedValue({
       ok: false,
       status: 403,
       id: null,
     });
-    const patchSpy = vi
-      .spyOn(classroomAddonNet, 'patchCourseWorkMaterials')
+    const deleteSpy = vi
+      .spyOn(classroomAddonNet, 'deleteCourseWork')
       .mockResolvedValue({ ok: true, status: 200 });
 
     const res = await callAssign({
@@ -2092,8 +2128,13 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       auth: { uid: 'teacher-1' },
     });
 
-    expect(res).toMatchObject({ mode: 'link', attachmentId: null });
-    expect(patchSpy).toHaveBeenCalledWith('teacher-at', 'C1', 'CW123', [
+    expect(res).toMatchObject({
+      mode: 'link',
+      attachmentId: null,
+      courseWorkId: 'CW124',
+    });
+    expect(cwSpy.mock.calls[0][2].materials).toBeUndefined();
+    expect(cwSpy.mock.calls[1][2].materials).toEqual([
       {
         link: {
           url: 'https://spartboard.web.app/quiz?code=ABC123',
@@ -2101,6 +2142,36 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
         },
       },
     ]);
+    expect(deleteSpy).toHaveBeenCalledWith('teacher-at', 'C1', 'CW123');
+  });
+
+  it('fails and removes the empty assignment when the link assignment is refused too', async () => {
+    seedSession('quiz_sessions', 'S1', 'teacher-1');
+    vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
+      ok: true,
+      status: 200,
+      isTeacher: true,
+    });
+    vi.spyOn(classroomAddonNet, 'checkUserCapability').mockResolvedValue({
+      ok: true,
+      status: 200,
+      allowed: true,
+    });
+    vi.spyOn(classroomAddonNet, 'createCourseWork')
+      .mockResolvedValueOnce({ ok: true, status: 200, id: 'CW123' })
+      .mockResolvedValueOnce({ ok: false, status: 503, id: null });
+    vi.spyOn(classroomAddonNet, 'createAttachment').mockResolvedValue({
+      ok: false,
+      status: 403,
+      id: null,
+    });
+    const deleteSpy = vi
+      .spyOn(classroomAddonNet, 'deleteCourseWork')
+      .mockResolvedValue({ ok: true, status: 200 });
+    await expect(
+      callAssign({ data: assignQuizData, auth: { uid: 'teacher-1' } })
+    ).rejects.toMatchObject({ code: 'internal' });
+    expect(deleteSpy).toHaveBeenCalledWith('teacher-at', 'C1', 'CW123');
   });
 
   it('rejects an unauthenticated caller before any Classroom call', async () => {

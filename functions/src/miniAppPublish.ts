@@ -2,16 +2,17 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { isRecord, readAnswerKey, readManifest } from './miniAppGrading';
+import { readAnswerKey, readManifest } from './miniAppGrading';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isRecord, isFiniteNumber } from './utils/guards';
+import type { ServerScoreVisibility } from './quizResultsVisibilityServer';
 
 const SESSIONS = 'mini_app_sessions';
 const MAX_ID_LENGTH = 128;
 const BATCH_SIZE = 400;
 const MAX_BATCH_BYTES = 4_000_000;
 
-export type MiniAppScoreVisibility =
-  'none' | 'score-only' | 'score-and-responses' | 'score-responses-and-answers';
+export type MiniAppScoreVisibility = ServerScoreVisibility;
 
 const LEVELS: readonly MiniAppScoreVisibility[] = [
   'none',
@@ -45,9 +46,6 @@ export interface PublishedMiniAppResult {
   items?: PublishedMiniAppItem[];
   details?: Record<string, unknown>;
 }
-
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
 
 export function parsePublishInput(raw: unknown): {
   sessionId: string;

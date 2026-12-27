@@ -36,6 +36,34 @@ vi.mock('@/hooks/useWritingAssignmentSessions', () => ({
   updateWritingSession: vi.fn(),
 }));
 vi.mock('@/hooks/useServerNow', () => ({ useServerNow: () => 0 }));
+vi.mock('./WritingLiveViewPanel', async () => {
+  const { useWatchedStudent } =
+    await import('@/components/widgets/QuizWidget/components/monitor/useWatchedStudent');
+  return {
+    WritingLiveViewPanel: ({
+      students,
+      studentKey,
+      onSelect,
+    }: {
+      students: { key: string; name: string }[];
+      studentKey: string;
+      onSelect: (key: string) => void;
+    }) => {
+      const { name, prev, next } = useWatchedStudent(students, studentKey);
+      return (
+        <div>
+          <p>{`Watching ${name}`}</p>
+          <button disabled={!prev} onClick={() => prev && onSelect(prev.key)}>
+            Previous student
+          </button>
+          <button disabled={!next} onClick={() => next && onSelect(next.key)}>
+            Next student
+          </button>
+        </div>
+      );
+    },
+  };
+});
 vi.mock('firebase/functions', () => ({ httpsCallable: () => vi.fn() }));
 vi.mock('@/config/firebase', () => ({ functions: {} }));
 
@@ -77,6 +105,25 @@ describe('WritingMonitor peer review control', () => {
   it('shows the control with the flag', () => {
     renderMonitor(true, session());
     expect(screen.getByText('Peer review')).toBeInTheDocument();
+  });
+});
+
+describe('WritingMonitor class', () => {
+  it('opens on the class it was given', () => {
+    state.session = {
+      ...session(),
+      classIds: ['c1', 'c2'],
+      periodNames: ['P1', 'P2'],
+    };
+    render(
+      <WritingMonitor
+        sessionId="s1"
+        record={undefined}
+        onBack={vi.fn()}
+        initialClass="c2"
+      />
+    );
+    expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('c2');
   });
 });
 
@@ -212,7 +259,6 @@ describe('WritingMonitorView support note', () => {
               saveCount: 1,
               supportAction: {
                 action: 'reopen',
-                byName: 'Kim Lee',
                 at: 1_700_000_000_000,
               },
             },
@@ -232,6 +278,7 @@ describe('WritingMonitorView support note', () => {
           ])
         }
         rosterUids={['u1', 'u2']}
+        supportActors={{ u1: { at: 1_700_000_000_000, name: 'Kim Lee' } }}
         loading={false}
         missing={false}
         classId=""
@@ -262,5 +309,59 @@ describe('WritingMonitorView support note', () => {
       screen.getByRole('menuitem', { name: /No actions right now/ })
     );
     expect(onRowAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('WritingMonitorView Live view order', () => {
+  it('keeps Previous and Next inside the watched student bucket', async () => {
+    const writer = (studentUid: string, saveCount: number) => ({
+      studentUid,
+      classId: 'c1',
+      status: 'draft',
+      draftCount: 1,
+      saveCount,
+    });
+    const auth = {
+      user: { uid: 't1' },
+      canAccessFeature: (id: string) => id === 'quiz-live-view',
+    } as unknown as AuthContextType;
+    render(
+      <AuthContext.Provider value={auth}>
+        <WritingMonitorView
+          session={session()}
+          fallbackClasses={{ classIds: ['c1'], periodNames: ['P1'] }}
+          responses={
+            [
+              writer('a', 1),
+              writer('b', 0),
+              writer('c', 1),
+            ] as unknown as WritingResponse[]
+          }
+          names={
+            new Map([
+              ['a', { givenName: 'Ann', familyName: 'Abbot' }],
+              ['b', { givenName: 'Ben', familyName: 'Brown' }],
+              ['c', { givenName: 'Cal', familyName: 'Cole' }],
+            ])
+          }
+          rosterUids={['a', 'b', 'c']}
+          loading={false}
+          missing={false}
+          classId=""
+          onClassChange={vi.fn()}
+          onBack={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Live view of Ann Abbot' })
+    );
+    const next = await screen.findByRole('button', { name: 'Next student' });
+    fireEvent.click(next);
+    expect(screen.getByText('Watching Cal Cole')).toBeInTheDocument();
+    expect(next).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous student' }));
+    expect(screen.getByText('Watching Ann Abbot')).toBeInTheDocument();
   });
 });

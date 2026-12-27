@@ -16,6 +16,14 @@ const saveClassButton = () =>
   screen.queryByRole('button', { name: /^save$/i }) ??
   screen.getByRole('button', { name: /^back to my classes$/i });
 
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ driveService: null }),
+}));
+vi.mock('@/components/studentPhotos/StudentPhotoPicker', () => ({
+  StudentPhotoButton: () => null,
+  StudentPhotoPickerProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
+}));
 vi.mock('@/components/common/library/assignStepper/SupportsEditor', () => ({
   SupportsEditor: () => null,
 }));

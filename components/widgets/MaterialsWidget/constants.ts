@@ -3,12 +3,7 @@ import { Package } from 'lucide-react';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { MaterialDefinition, MaterialsGlobalConfig } from '@/types';
 
-export {
-  MATERIAL_ICON_FALLBACK,
-  BUILT_IN_MATERIALS,
-  getMaterialDefinitions,
-  type MaterialsCatalogOptions,
-} from './materialsCatalog';
+export { BUILT_IN_MATERIALS } from './materialsCatalog';
 import {
   BUILT_IN_MATERIALS,
   getMaterialDefinitions,
@@ -157,9 +152,6 @@ export const MAX_MATERIAL_LABEL_LENGTH = 24;
 
 export const createTeacherMaterialId = (): string =>
   `${TEACHER_MATERIAL_ID_PREFIX}${crypto.randomUUID()}`;
-
-export const isTeacherMaterialId = (id: string): boolean =>
-  id.startsWith(TEACHER_MATERIAL_ID_PREFIX);
 
 const BUILT_IN_MATERIAL_IDS = new Set(
   BUILT_IN_MATERIALS.map((material) => material.id)

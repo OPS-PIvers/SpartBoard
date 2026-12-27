@@ -1,16 +1,13 @@
+import { parseLocalDateInput } from '@/components/widgets/Countdown/utils';
 import React from 'react';
 import { TextField } from '@/components/common/TextField';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import { CountdownGlobalConfig, BuildingCountdownDefaults } from '@/types';
+import { CountdownGlobalConfig } from '@/types';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import type { CountdownDateKey } from '@/components/widgets/Countdown/settingsFields';
 
 interface CountdownConfigurationPanelProps {
   config: CountdownGlobalConfig;
@@ -20,53 +17,14 @@ interface CountdownConfigurationPanelProps {
 export const CountdownConfigurationPanel: React.FC<
   CountdownConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingCountdownDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingCountdownDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
-
-  const parseLocalDateInput = (value: string) => {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (!match) return null;
-    const [, yearString, monthString, dayString] = match;
-    const year = Number(yearString);
-    const month = Number(monthString);
-    const day = Number(dayString);
-    const date = new Date(year, month - 1, day, 12);
-    if (
-      Number.isNaN(date.getTime()) ||
-      date.getFullYear() !== year ||
-      date.getMonth() !== month - 1 ||
-      date.getDate() !== day
-    ) {
-      return null;
-    }
-    return date;
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const formatDateForInput = (storedValue?: string) => {
     if (!storedValue) return '';
@@ -76,10 +34,7 @@ export const CountdownConfigurationPanel: React.FC<
     return storedValue.split('T')[0];
   };
 
-  const handleDateChange = (
-    field: 'startDate' | 'eventDate',
-    value: string
-  ) => {
+  const handleDateChange = (field: CountdownDateKey, value: string) => {
     if (!value) {
       handleUpdateBuilding(
         field === 'startDate'
@@ -146,6 +101,7 @@ export const CountdownConfigurationPanel: React.FC<
               Start Date
             </SectionLabel>
             <input
+              aria-label="Start Date"
               type="date"
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -167,6 +123,7 @@ export const CountdownConfigurationPanel: React.FC<
               Event Date
             </SectionLabel>
             <input
+              aria-label="Event Date"
               type="date"
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -192,6 +149,10 @@ export const CountdownConfigurationPanel: React.FC<
                 'viewMode-number'
               )}
               onClick={() => handleUpdateBuilding({ viewMode: 'number' })}
+              aria-pressed={
+                currentBuildingConfig.viewMode === 'number' ||
+                !currentBuildingConfig.viewMode
+              }
               className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
                 currentBuildingConfig.viewMode === 'number' ||
                 !currentBuildingConfig.viewMode
@@ -208,6 +169,7 @@ export const CountdownConfigurationPanel: React.FC<
                 'viewMode-grid'
               )}
               onClick={() => handleUpdateBuilding({ viewMode: 'grid' })}
+              aria-pressed={currentBuildingConfig.viewMode === 'grid'}
               className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
                 currentBuildingConfig.viewMode === 'grid'
                   ? 'bg-brand-blue-primary text-white shadow-sm'

@@ -97,7 +97,7 @@ export const SubProfileToolbar: React.FC<SubProfileToolbarProps> = ({
       {open && (
         <MenuPanel look="help" className="mt-2 w-72 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-slate-400 font-medium">
+            <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-slate-500 font-medium">
               <Info className="w-3 h-3" />
               About this share
             </div>

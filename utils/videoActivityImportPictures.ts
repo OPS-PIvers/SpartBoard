@@ -1,3 +1,4 @@
+import type { VideoActivityData } from '@/types';
 import type { ImportVideoLesson } from '@/utils/import/contract';
 import type { RemoteImageFetcher } from '@/utils/quizDocumentImport/types';
 import type { StimulusUploader } from '@/utils/quizDocumentImport/attachImages';
@@ -38,4 +39,14 @@ export async function copyLessonPictures(
     }
   }
   return { byUrl, failed };
+}
+
+export function removedPictureIds(
+  imported: readonly string[],
+  saved: Pick<VideoActivityData, 'questions' | 'notes'>
+): string[] {
+  const used = new Set(
+    [...saved.questions, ...(saved.notes ?? [])].map((x) => x.imageDriveFileId)
+  );
+  return imported.filter((id) => !used.has(id));
 }

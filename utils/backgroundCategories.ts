@@ -8,8 +8,6 @@ export const BACKGROUND_CATEGORY_ORDER = [
   'General',
 ] as const;
 
-export type BackgroundCategory = (typeof BACKGROUND_CATEGORY_ORDER)[number];
-
 export function resolveCategory(label: string, adminCategory?: string): string {
   if (adminCategory?.trim()) {
     const trimmed = adminCategory.trim();

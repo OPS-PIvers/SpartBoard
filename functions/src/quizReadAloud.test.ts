@@ -1282,3 +1282,27 @@ describe('blank types read aloud (QUIZ_MCA_PRACTICE M10)', () => {
     expect(keys).toContain(partKey('fib1', { kind: 'whole' }));
   });
 });
+
+describe('Categorize parts', () => {
+  const question = {
+    id: 'c1',
+    type: 'Categorize',
+    text: 'Sort each sentence.',
+    categories: ['Literal', 'Figurative'],
+    categoryCards: ['The dog ran.', 'A zoo.'],
+  };
+
+  it('reads each category and card', () => {
+    expect(
+      resolvePartText(question, { kind: 'categoryName', index: 1 })
+    ).toEqual([expect.objectContaining({ text: 'Figurative' })]);
+    expect(
+      resolvePartText(question, { kind: 'categoryCard', index: 0 })
+    ).toEqual([expect.objectContaining({ text: 'The dog ran.' })]);
+    const kinds = enumerateParts({ publicQuestions: [question] }).parts.map(
+      (p) => p.key.split(':')[2]
+    );
+    expect(kinds.filter((k) => k === 'cat')).toHaveLength(2);
+    expect(kinds.filter((k) => k === 'card')).toHaveLength(2);
+  });
+});

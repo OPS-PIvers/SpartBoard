@@ -58,12 +58,22 @@ vi.mock('@/context/useDialog', () => ({
 vi.mock('./WritingEditorModal', () => ({
   WritingEditorModal: ({
     assignment,
+    onSave,
     asPage,
   }: {
     assignment: WritingAssignmentDefinition;
+    onSave: (next: WritingAssignmentDefinition) => Promise<void>;
     asPage?: { backLabel: string };
   }) => (
-    <div role="dialog">{`Editing ${assignment.id}${asPage ? ` as a page (${asPage.backLabel})` : ''}`}</div>
+    <div role="dialog">
+      {`Editing ${assignment.id}${asPage ? ` as a page (${asPage.backLabel})` : ''}`}
+      <button
+        type="button"
+        onClick={() => void onSave({ ...assignment, title: 'Renamed' })}
+      >
+        Save edit
+      </button>
+    </div>
   ),
 }));
 
@@ -234,12 +244,15 @@ describe('WritingManager', () => {
     expect(screen.queryByText('Old essay')).not.toBeInTheDocument();
   });
 
-  it('creates an ungraded assignment and opens it in the editor', async () => {
+  it('opens a new ungraded assignment and saves it only once it is edited', async () => {
     mockLibrary([]);
     render(<WritingManager widget={widget()} />);
     fireEvent.click(
       screen.getAllByRole('button', { name: 'New writing assignment' })[0]
     );
+    expect(screen.getByRole('dialog')).toHaveTextContent('Editing');
+    expect(saveAssignment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save edit' }));
     await waitFor(() => expect(saveAssignment).toHaveBeenCalledOnce());
     const created = saveAssignment.mock
       .calls[0][0] as WritingAssignmentDefinition;

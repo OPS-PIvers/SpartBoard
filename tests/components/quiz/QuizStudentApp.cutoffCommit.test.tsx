@@ -46,9 +46,28 @@ const {
       current: null as null | {
         onLeave: () => Promise<boolean>;
         onAwayTooLong: () => void;
+        enabled: boolean;
       },
     },
     mockReportTabSwitch: vi.fn(),
+  };
+});
+
+vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
+  useQuizRecordingNoticeSettings: () => ({ settings: { enabled: false } }),
+}));
+
+const cutoffState = vi.hoisted(() => ({ unsaved: false }));
+const removeForResponse = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock('@/utils/takeRecoveryStore', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/utils/takeRecoveryStore')>();
+  return {
+    ...actual,
+    defaultTakeRecoveryStore: () => ({
+      ...actual.memoryTakeRecoveryStore(),
+      removeForResponse,
+    }),
   };
 });
 
@@ -57,12 +76,14 @@ vi.mock('@/components/quiz/recording/activeTake', () => ({
     callOrder.push('commit');
     return Promise.resolve();
   }),
+  lastCutoffLeftTakeUnsaved: () => cutoffState.unsaved,
 }));
 
 vi.mock('@/hooks/useTabAwayTracker', () => ({
   useTabAwayTracker: (args: {
     onLeave: () => Promise<boolean>;
     onAwayTooLong: () => void;
+    enabled: boolean;
   }) => {
     trackerArgs.current = args;
     return { away: null, release: () => undefined };
@@ -193,6 +214,7 @@ beforeEach(() => {
     return Promise.resolve();
   });
   callOrder.length = 0;
+  cutoffState.unsaved = false;
   trackerArgs.current = null;
   setSearch('?code=ABC123');
 });
@@ -217,6 +239,28 @@ describe('QuizStudentApp — cutoffs commit the active take first (D16)', () => 
     expect(callOrder).toEqual(['commit', 'complete']);
   });
 
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    'keeps the only copy of a recording that never saved (unsaved %s)',
+    async (unsaved, wipes) => {
+      cutoffState.unsaved = unsaved;
+      hookState.session = buildSession({
+        timeLimitMinutes: 30,
+        mediaResponseEnabled: true,
+      });
+      hookState.myResponse = buildResponse({
+        attemptStartedAt: startedAt(31 * 60_000),
+        _responseKey: 'r1',
+      });
+      render(<QuizStudentApp />);
+      await waitFor(() => expect(mockCompleteQuiz).toHaveBeenCalled());
+      await act(() => Promise.resolve());
+      expect(removeForResponse).toHaveBeenCalledTimes(wipes);
+    }
+  );
+
   it('commits before the away-too-long submit', async () => {
     render(<QuizStudentApp />);
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
@@ -240,6 +284,23 @@ describe('QuizStudentApp — cutoffs commit the active take first (D16)', () => 
     await waitFor(() => expect(mockCompleteQuiz).toHaveBeenCalled());
     expect(callOrder).toEqual(['commit', 'complete']);
   });
+
+  it.each([
+    [
+      'a Professional Learning module',
+      { plModuleId: 'm1', plPartId: 'p1' },
+      false,
+    ],
+    ['a quiz assigned to students', {}, true],
+  ])(
+    'watches for leaving the page only where it is on: %s',
+    async (_where, extra, on) => {
+      hookState.session = buildSession(extra);
+      render(<QuizStudentApp />);
+      expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+      expect(trackerArgs.current?.enabled).toBe(on);
+    }
+  );
 
   it('commits before the class-window close submit', async () => {
     hookState.session = buildSession({ closeAt: Date.now() - 1000 });

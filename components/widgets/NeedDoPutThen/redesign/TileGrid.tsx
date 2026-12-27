@@ -1,22 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Package, Plus, X } from 'lucide-react';
-import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
+import type { NeedDoPutThenTile } from '@/types';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
-import { TILE_COLORS, addAnchor, newId, useFocusQueue } from './columnHelpers';
+import {
+  TILE_COLORS,
+  addAnchor,
+  newTileId,
+  useFocusQueue,
+} from './columnHelpers';
 import { InlineIconMenu } from './InlineIconMenu';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import type { TileListProps } from '@/components/widgets/NeedDoPutThen/redesign/SectionColumn';
 
-interface TileGridProps {
-  widgetId: string;
-  widgetType: string;
-  sectionId: NeedDoPutThenSectionId;
-  items: NeedDoPutThenTile[];
-  editing: boolean;
+interface TileGridProps extends Pick<
+  TileListProps,
+  | 'widgetId'
+  | 'widgetType'
+  | 'sectionId'
+  | 'items'
+  | 'editing'
+  | 'maxItems'
+  | 'onChange'
+> {
   readOnlyItems: boolean;
-  maxItems: number;
   multiplier: number;
-  onChange: (items: NeedDoPutThenTile[]) => void;
 }
 
 const bestColumns = (count: number, w: number, h: number): number => {
@@ -72,7 +80,7 @@ export const TileGrid: React.FC<TileGridProps> = ({
   const insertAfter = (index: number) => {
     if (items.length >= maxItems) return;
     const tile: NeedDoPutThenTile = {
-      id: newId(),
+      id: newTileId(),
       label: '',
       icon: 'Circle',
       color: TILE_COLORS[items.length % TILE_COLORS.length].hex,

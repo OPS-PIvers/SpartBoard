@@ -61,12 +61,13 @@ demonstrate the live tour.
   pause or take over. Any other mode waits for the teacher to click.
 - `welcomeEnabled` + `welcomeMessage` open the tour with a one-sentence
   goal.
-- Tour sets have no slides. A step's optional picture is
-  `tour.thumbnail` (`{ url, anchor, w, h }`); if the anchor can't be found
-  and the picture was taken of the same anchor, the runner shows it and
-  says the control is missing. Leave `imageUrls` empty and steps without
-  `imageIndex`, `xPct`, `yPct`, `region` or callout fields; pictures are
-  taken in the app, not authored here.
+- A `.gl.json` tour still needs slides: the validator and the importer
+  reject an empty `imageUrls`, and every step needs `imageIndex`, `xPct`
+  and `yPct`. If the anchor can't be found, the runner says the control is
+  missing and shows the step's slide. A step that has a `tour.thumbnail`
+  (`{ url, anchor, w, h }`) uses that picture instead, and only if it was
+  taken of the same anchor. Thumbnails are taken in the app, not authored
+  here.
 
 ## The binding
 

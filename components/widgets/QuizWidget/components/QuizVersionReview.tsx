@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type {
@@ -23,10 +23,12 @@ import {
   setGroupKind,
   setVersionRubric,
   unlinkImage,
+  versionQuestions,
   type PlanGroup,
   type PlanGroupKind,
   type VersionPlan,
 } from '@/utils/quizDocumentImport/versionPlan';
+import { countQuestionsNeedingKey } from '@/utils/quizNeedsKey';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -57,7 +59,15 @@ const fieldClass =
   'rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
 export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
+  const built = useMemo(
+    () => set.versions.map((v) => versionQuestions(v, {})),
+    [set]
+  );
   const labelOf = (v: number): string => set.versions[v]?.label ?? '';
+  const makesQuizPerVersion = (g: PlanGroup): boolean =>
+    (g.kind === 'parallel' || g.kind === 'retake') &&
+    g.versions.length > 1 &&
+    g.versions.some((v) => (built[v]?.length ?? 0) > 1);
   const groupOf = (v: number): PlanGroup | undefined =>
     plan.groups.find((g) => g.versions.includes(v));
   const imageById = new Map(set.images.map((img) => [img.id, img]));
@@ -170,6 +180,11 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
                   <p className="pl-6 text-xs text-slate-600">
                     {g.versions.map(labelOf).join(', ')}
                   </p>
+                  {g.create && makesQuizPerVersion(g) && (
+                    <p className="pl-6 text-xs font-medium text-slate-700">
+                      Each version becomes its own quiz.
+                    </p>
+                  )}
                   {reordered &&
                     g.versions.slice(1).map((v) => (
                       <p
@@ -191,40 +206,53 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
           Versions
         </SectionLabel>
         <ul className="divide-y divide-slate-200">
-          {set.versions.map((version, v) => (
-            <li
-              key={v}
-              className="flex flex-wrap items-center justify-between gap-2 py-2"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-800">
-                  {version.label}
-                </p>
-                <p className="text-xs text-slate-500">{summary(v)}</p>
-              </div>
-              <Select
-                anchor={tourFieldAttr(
-                  'quiz-import.versions-version-quiz',
-                  'quiz',
-                  `version-${v + 1}`
-                )}
-                value={groupOf(v)?.id ?? NO_GROUP}
-                onChange={(value) =>
-                  onChange(assignVersion(set, plan, v, value))
-                }
-                aria-label={`Quiz for ${version.label}`}
-                className="w-auto"
+          {set.versions.map((version, v) => {
+            const needing = countQuestionsNeedingKey(built[v] ?? []);
+            return (
+              <li
+                key={v}
+                className="flex flex-wrap items-center justify-between gap-2 py-2"
               >
-                {plan.groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name || KIND_LABEL[g.kind]}
-                  </option>
-                ))}
-                <option value={NEW_GROUP}>New quiz</option>
-                <option value={NO_GROUP}>Question bank only</option>
-              </Select>
-            </li>
-          ))}
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-800">
+                    {version.label}
+                  </p>
+                  <p className="text-xs text-slate-500">{summary(v)}</p>
+                  {needing > 0 && (
+                    <p className="flex items-center gap-1 text-xs font-bold text-amber-700">
+                      <AlertCircle
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden
+                      />
+                      {needing} still {needing === 1 ? 'needs' : 'need'} an
+                      answer
+                    </p>
+                  )}
+                </div>
+                <Select
+                  anchor={tourFieldAttr(
+                    'quiz-import.versions-version-quiz',
+                    'quiz',
+                    `version-${v + 1}`
+                  )}
+                  value={groupOf(v)?.id ?? NO_GROUP}
+                  onChange={(value) =>
+                    onChange(assignVersion(set, plan, v, value))
+                  }
+                  aria-label={`Quiz for ${version.label}`}
+                  className="w-auto"
+                >
+                  {plan.groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name || KIND_LABEL[g.kind]}
+                    </option>
+                  ))}
+                  <option value={NEW_GROUP}>New quiz</option>
+                  <option value={NO_GROUP}>Question bank only</option>
+                </Select>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

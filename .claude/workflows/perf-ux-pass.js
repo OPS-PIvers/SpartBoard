@@ -27,7 +27,7 @@ TOOLCHAIN: pnpm (NEVER npm), Node 24+.
 HOUSE RULES (hard constraints — a change that breaks any of these is invalid):
   - NO suppressions: no 'any', no @ts-ignore/@ts-expect-error, no eslint-disable. Lint fails on warnings.
   - Preserve user-visible behavior exactly — this is a performance pass, not a redesign. UX changes limited to responsiveness/feedback (perceived speed), never layout/feature changes.
-  - useEffect is an escape hatch, NOT a default — only to sync with an external system. Derived state computes during render / useMemo; refs assign in render body; reset-on-prop uses key or adjusting-state-while-rendering.
+  - useEffect is an escape hatch, NOT a default — only to sync with an external system. Derived state computes during render / useMemo; never read or write ref.current during render (useLayoutEffect for latest-value refs, useEffectEvent for effect callbacks); reset-on-prop uses key or adjusting-state-while-rendering.
   - Firestore is a school-district cost line: the diff must NOT add reads, writes, listeners, Storage ops, or AI calls. Debounced-write patterns must keep or lower their write frequency.
   - Match surrounding code style, naming, and comment density. Reference code as file:line.`;
 

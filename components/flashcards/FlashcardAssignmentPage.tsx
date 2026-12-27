@@ -1,6 +1,7 @@
 import React, {
   useEffect,
   useEffectEvent,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -20,6 +21,7 @@ import {
 import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useTranslation } from 'react-i18next';
+import { useHomeLink } from '@/hooks/useStaffLearningAccess';
 import { db, functions } from '@/config/firebase';
 import { useStudentAuth } from '@/context/useStudentAuth';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
@@ -48,7 +50,10 @@ import {
   sanitizeFlashcardStudyState,
 } from './adapters';
 import { FlashcardCheckResults } from './FlashcardCheckResults';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  studentWorkHomeHref,
+} from '@/config/professionalLearning';
 import { TabStrikeWarning } from '@/components/common/TabWarningModal';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import {
@@ -60,6 +65,7 @@ import {
   withCardSubset,
 } from './checkAttempt';
 import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
+import { PageCover } from '@/components/common/PageCover';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
 import {
   effectivePageProtections,
@@ -169,19 +175,30 @@ export const FlashcardAssignmentFrame: React.FC<{
   isCheck: boolean;
   banner: string | null;
   moduleHref?: string | null;
+  homeHref?: string;
   children: React.ReactNode;
-}> = ({ title, isCheck, banner, moduleHref, children }) => {
+}> = ({
+  title,
+  isCheck,
+  banner,
+  moduleHref,
+  homeHref = '/my-assignments',
+  children,
+}) => {
   const { t } = useTranslation();
+  const home = useHomeLink(homeHref);
   return (
     <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
       <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <a
-            href={moduleHref ?? '/my-assignments'}
+            href={home.href}
             aria-label={
               moduleHref
                 ? t('quizStudent.common.backToModule')
-                : t('flashcards.assignment.back')
+                : home.toBoard
+                  ? t('boardsModal.backToBoard')
+                  : t('flashcards.assignment.back')
             }
             className="rounded-full bg-slate-100 p-3 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300"
           >
@@ -517,8 +534,8 @@ export const TrackedPlayer: React.FC<{
       )}
       {forced === null && <TabStrikeWarning policy={tabPolicy} />}
       {forced !== null && (
-        <div
-          role="status"
+        <PageCover
+          within="parent"
           className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-white/95 p-6 text-center"
         >
           <h2 className="mb-2 text-2xl font-black text-slate-900">
@@ -533,11 +550,11 @@ export const TrackedPlayer: React.FC<{
               ? t('flashcards.assignment.submitError')
               : t('flashcards.assignment.submittingAnswers')}
           </p>
-        </div>
+        </PageCover>
       )}
       {paused && (
-        <div
-          role="status"
+        <PageCover
+          within="parent"
           className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/85 p-6 text-center backdrop-blur-xs"
         >
           <PauseCircle
@@ -552,7 +569,7 @@ export const TrackedPlayer: React.FC<{
           <p className="max-w-sm text-sm text-slate-200">
             {t('flashcards.assignment.periodPausedBody')}
           </p>
-        </div>
+        </PageCover>
       )}
     </div>
   );
@@ -602,6 +619,16 @@ const resolveClassId = (
   session.classIds.find((classId) => classIds.includes(classId)) ??
   session.classId ??
   '';
+
+const useCardSubset = (
+  cards: FlashcardSession['cards'] | undefined,
+  checkMode: FlashcardSession['checkMode'],
+  questionIds: StudentOverride['questionIds']
+): FlashcardSession['cards'] | undefined =>
+  useMemo(
+    () => cards && withCardSubset({ cards, checkMode }, { questionIds }).cards,
+    [cards, checkMode, questionIds]
+  );
 
 export const FlashcardAssignmentPage: React.FC<{
   staff?: StaffIdentity;
@@ -759,6 +786,15 @@ export const FlashcardAssignmentPage: React.FC<{
     return () => window.clearTimeout(timer);
   }, [boundary, boundaryTick]);
 
+  const viewSession = 'session' in view ? view.session : null;
+  const override = viewSession
+    ? checkOverrideOf(viewSession, pointer?.override)
+    : undefined;
+  const sourceCards = viewSession?.cards;
+  const checkMode = viewSession?.checkMode;
+  const questionIds = override?.questionIds;
+  const subsetCards = useCardSubset(sourceCards, checkMode, questionIds);
+
   if (view.kind === 'unavailable' || !pseudonymUid) {
     return (
       <div className="h-screen h-dvh">
@@ -798,8 +834,10 @@ export const FlashcardAssignmentPage: React.FC<{
 
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
 
-  const override = checkOverrideOf(view.session, pointer?.override);
-  const session = withCardSubset(view.session, override);
+  const session =
+    subsetCards && subsetCards !== view.session.cards
+      ? { ...view.session, cards: subsetCards }
+      : view.session;
   const { progress } = view;
   const isCheck = session.kind === 'check';
 
@@ -935,6 +973,7 @@ export const FlashcardAssignmentPage: React.FC<{
       isCheck={isCheck}
       banner={banner}
       moduleHref={learningReturnHref(session)}
+      homeHref={studentWorkHomeHref(session)}
     >
       {body}
     </FlashcardAssignmentFrame>

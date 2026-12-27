@@ -51,5 +51,3 @@ export const WordCloudLayout: React.FC<WallRenderProps> = ({
     </div>
   );
 };
-
-export default WordCloudLayout;

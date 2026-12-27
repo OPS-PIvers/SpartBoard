@@ -50,6 +50,11 @@ export const conversionFeatureId = (target: ConversionRequest['target']) =>
   target === 'rubric'
     ? RUBRIC_AI_IMPORT_FEATURE_ID
     : UNIVERSAL_IMPORT_FEATURE_ID;
+const TYPE_FEATURE_IDS: Partial<Record<ConversionRequest['target'], string>> = {
+  flashcards: 'import-flashcards',
+  activityWall: 'import-activity-wall',
+  board: 'import-new-board',
+};
 export const IMPORT_CONVERSION_SETTINGS_DOC = 'import_conversion';
 
 export interface ConversionDeps {
@@ -102,7 +107,11 @@ export async function runConversion(
   }
   const featureId = conversionFeatureId(req.target);
   const isAdmin = await deps.isAdmin(token, featureId);
-  if (isAdmin && !(await deps.flagsOn(featureId))) {
+  const typeFeatureId = TYPE_FEATURE_IDS[req.target];
+  const featureIds = typeFeatureId ? [featureId, typeFeatureId] : [featureId];
+  const allOn = async (check: (id: string) => Promise<boolean>) =>
+    (await Promise.all(featureIds.map(check))).every(Boolean);
+  if (isAdmin && !(await allOn(deps.flagsOn))) {
     throw new HttpsError(
       'permission-denied',
       'Import with AI is turned off by an administrator.'
@@ -114,7 +123,7 @@ export async function runConversion(
       'Only district staff can import with AI.'
     );
   }
-  if (!isAdmin && !(await deps.granted(token, uid, featureId))) {
+  if (!isAdmin && !(await allOn((id) => deps.granted(token, uid, id)))) {
     throw new HttpsError(
       'permission-denied',
       'Import is not turned on for your account.'

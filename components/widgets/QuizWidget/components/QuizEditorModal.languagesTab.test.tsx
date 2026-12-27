@@ -26,8 +26,9 @@ const { translationsApi } = vi.hoisted(() => ({
     editQuestion: vi.fn(),
     setReviewed: vi.fn(),
     save: vi.fn(),
-    saveAll: vi.fn((): Promise<void> => Promise.resolve()),
+    saveAll: vi.fn((): Promise<string | null> => Promise.resolve(null)),
     hasUnsavedChanges: false,
+    editCount: 0,
     staleIds: () => [] as string[],
     cap: null,
     error: null as string | null,
@@ -73,7 +74,10 @@ vi.mock('@/hooks/useRubrics', () => ({
   }),
 }));
 
-const saveOutcome = vi.hoisted(() => ({ error: null as Error | null }));
+const saveOutcome = vi.hoisted(() => ({
+  error: null as Error | null,
+  draftToken: undefined as unknown[] | undefined,
+}));
 
 vi.mock('@/components/common/EditorWorkspace', () => ({
   EditorWorkspace: vi.fn(
@@ -81,16 +85,19 @@ vi.mock('@/components/common/EditorWorkspace', () => ({
       isOpen,
       isDirty,
       onSave,
+      autosave,
       contextPane,
       detailPane,
     }: {
+      autosave?: { draftToken: unknown[] };
       isOpen: boolean;
       isDirty: boolean;
       onSave: () => void | Promise<void>;
       contextPane: React.ReactNode;
       detailPane: React.ReactNode;
-    }) =>
-      isOpen ? (
+    }) => {
+      saveOutcome.draftToken = autosave?.draftToken;
+      return isOpen ? (
         <div data-testid="editor-workspace" data-dirty={String(isDirty)}>
           <button
             type="button"
@@ -105,7 +112,8 @@ vi.mock('@/components/common/EditorWorkspace', () => ({
           <div data-testid="context-pane">{contextPane}</div>
           <div data-testid="detail-pane">{detailPane}</div>
         </div>
-      ) : null
+      ) : null;
+    }
   ),
 }));
 
@@ -158,7 +166,9 @@ beforeEach(() => {
   translationsApi.error = null;
   translationsApi.needsLoad.mockReturnValue(false);
   translationsApi.hasUnsavedChanges = false;
-  translationsApi.saveAll.mockImplementation(() => Promise.resolve());
+  translationsApi.editCount = 0;
+  translationsApi.byLocale = {};
+  translationsApi.saveAll.mockImplementation(() => Promise.resolve(null));
   canAccessFeature.mockImplementation(
     (feature: string) => feature === 'quiz-translation'
   );
@@ -205,11 +215,50 @@ describe('QuizEditorModal Languages tab', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('renders the tab when the feature is granted', () => {
+  it('saves the quiz but stays open when a translation was held back', async () => {
+    translationsApi.saveAll.mockResolvedValue(
+      'quizTranslation.editor.fib.blankCount'
+    );
+    const onSave = vi.fn(() => Promise.resolve());
+    const onClose = vi.fn();
     render(
+      <QuizEditorModal
+        isOpen
+        quiz={quiz}
+        autosave={false}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'workspace-save' }));
+    await waitFor(() =>
+      expect(saveOutcome.error?.message).toMatch(/same number of blanks/)
+    );
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('starts another autosave for each translation edit', () => {
+    translationsApi.hasUnsavedChanges = true;
+    const editor = () => (
       <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
     );
-    expect(screen.getByRole('tab', { name: 'Languages' })).toBeTruthy();
+    const { rerender } = render(editor());
+    const first = saveOutcome.draftToken;
+    translationsApi.editCount = 1;
+    rerender(editor());
+    expect(saveOutcome.draftToken).not.toEqual(first);
+  });
+
+  it('starts no autosave when a translation is only opened', () => {
+    const editor = () => (
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    const { rerender } = render(editor());
+    const first = saveOutcome.draftToken;
+    translationsApi.byLocale = { es: {} };
+    rerender(editor());
+    expect(saveOutcome.draftToken).toEqual(first);
   });
 
   it('hides the tab when the feature is not granted', () => {

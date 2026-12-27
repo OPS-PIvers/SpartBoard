@@ -1,13 +1,8 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
-import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import React, { useId } from 'react';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import { StationsGlobalConfig, BuildingStationsDefaults } from '@/types';
+import { StationsGlobalConfig } from '@/types';
 import { Card } from '@/components/common/Card';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
@@ -21,32 +16,16 @@ interface StationsConfigurationPanelProps {
 export const StationsConfigurationPanel: React.FC<
   StationsConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const fieldId = useId();
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingStationsDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingStationsDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const cardOpacity = currentBuildingConfig.cardOpacity ?? 1;
 
@@ -66,10 +45,14 @@ export const StationsConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Font Family */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <label
+            htmlFor={`${fieldId}-default-font-family`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Font Family
           </label>
           <Select
+            id={`${fieldId}-default-font-family`}
             anchor={tourFieldAttr(
               'admin.widget-config.field',
               'stations',
@@ -96,10 +79,15 @@ export const StationsConfigurationPanel: React.FC<
 
         {/* Default Text Colour */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <span
+            id={`${fieldId}-default-text-colour`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Text Colour
-          </label>
+          </span>
           <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-text-colour`}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'stations',
@@ -117,10 +105,15 @@ export const StationsConfigurationPanel: React.FC<
 
         {/* Default Surface Colour */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <span
+            id={`${fieldId}-default-surface-colour`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Surface Colour
-          </label>
+          </span>
           <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-surface-colour`}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'stations',

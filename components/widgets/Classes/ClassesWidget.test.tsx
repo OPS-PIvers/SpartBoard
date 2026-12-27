@@ -16,13 +16,6 @@ describe('ClassesWidget (retired)', () => {
     config: {},
   };
 
-  it('says the classes moved to the sidebar', () => {
-    render(<ClassesWidget widget={mockWidget} />);
-    expect(
-      screen.getByText('Classes moved to the sidebar')
-    ).toBeInTheDocument();
-  });
-
   it("opens the sidebar's Classes section", async () => {
     const user = userEvent.setup();
     const dispatchSpy = vi.spyOn(window, 'dispatchEvent');

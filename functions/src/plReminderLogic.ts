@@ -1,11 +1,14 @@
 import {
   currentCycle,
+  renewsAt,
   type PlAssignment,
   type PlProgress,
+  type PlRepeat,
 } from './plProgressLogic';
 import { assignedPeople } from './plReportLogic';
 import type { PlMember } from './plProgressLogic';
 import { boundedName, MAX_STAFF_NAME } from './staffNameText';
+import type { MailContent } from './mailDoc';
 
 export const DAY_MS = 86_400_000;
 export const DUE_SOON_MS = 3 * DAY_MS;
@@ -22,14 +25,79 @@ export interface PlOpenItem {
   id: string;
   title: string;
   dueAt: number | null;
+  openedAt: number;
   assignmentId: string;
 }
 
-export interface PlMail {
-  subject: string;
-  text: string;
-  html: string;
+const roundFrom = (progress: PlProgress | null) =>
+  progress?.state === 'completed' ? progress.completedAt : progress?.cycleFrom;
+
+export function cycleDue(
+  row: PlAssignmentRow,
+  progress: PlProgress | null,
+  now: number,
+  repeats: readonly PlRepeat[] = row.a.repeat ? [row.a.repeat] : []
+): { dueAt: number | null; openedAt: number } | null {
+  const first = { dueAt: row.dueAt, openedAt: row.createdAt };
+  const from = roundFrom(progress);
+  if (!from) return first;
+  const reopens = row.a.repeat ? renewsAt(row.a.repeat, from) : null;
+  if (reopens !== null && reopens <= now) {
+    const openedAt = Math.max(reopens, row.createdAt);
+    return {
+      dueAt:
+        row.dueAt === null
+          ? null
+          : openedAt + Math.max(0, row.dueAt - row.createdAt),
+      openedAt,
+    };
+  }
+  const reopened = repeats
+    .map((r) => renewsAt(r, from))
+    .filter((at) => at <= now);
+  const started =
+    progress?.state === 'in-progress'
+      ? [Math.max(from, progress.startedAt)]
+      : [];
+  const opened = [...reopened, ...started];
+  return opened.length > 0 && row.createdAt > Math.min(...opened)
+    ? first
+    : null;
 }
+
+function openItem(
+  id: string,
+  title: string,
+  rows: readonly PlAssignmentRow[],
+  progress: PlProgress | null,
+  now: number
+): PlOpenItem | null {
+  const repeats = rows.flatMap((r) => (r.a.repeat ? [r.a.repeat] : []));
+  if (currentCycle(progress, repeats, now)?.state === 'completed') return null;
+  let best: PlOpenItem | null = null;
+  for (const row of rows) {
+    const cycle = cycleDue(row, progress, now, repeats);
+    if (!cycle) continue;
+    if (
+      !best ||
+      (cycle.dueAt !== null &&
+        (best.dueAt === null || cycle.dueAt < best.dueAt))
+    ) {
+      best = { id, title, ...cycle, assignmentId: row.id };
+    }
+  }
+  return (
+    best ?? {
+      id,
+      title,
+      dueAt: null,
+      openedAt: rows[0].createdAt,
+      assignmentId: rows[0].id,
+    }
+  );
+}
+
+export type PlMail = MailContent;
 
 export function openWork(input: {
   assignments: readonly PlAssignmentRow[];
@@ -39,34 +107,21 @@ export function openWork(input: {
   now: number;
 }): Map<string, PlOpenItem[]> {
   const { assignments, titles, staff, progress, now } = input;
-  const byPerson = new Map<string, Map<string, PlOpenItem>>();
-  const repeats = new Map<string, PlAssignment['repeat'][]>();
+  const byPerson = new Map<string, Map<string, PlAssignmentRow[]>>();
   for (const row of assignments) {
     const id = row.a.moduleId;
-    const title = titles.get(id);
-    if (title === undefined) continue;
+    if (!titles.has(id)) continue;
     for (const email of assignedPeople([row.a], staff)) {
-      const items = byPerson.get(email) ?? new Map<string, PlOpenItem>();
+      const items = byPerson.get(email) ?? new Map<string, PlAssignmentRow[]>();
       byPerson.set(email, items);
-      const key = `${email}|${id}`;
-      repeats.set(key, [...(repeats.get(key) ?? []), row.a.repeat]);
-      const prev = items.get(id);
-      if (
-        !prev ||
-        (row.dueAt !== null && (prev.dueAt === null || row.dueAt < prev.dueAt))
-      ) {
-        items.set(id, { id, title, dueAt: row.dueAt, assignmentId: row.id });
-      }
+      items.set(id, [...(items.get(id) ?? []), row]);
     }
   }
   const out = new Map<string, PlOpenItem[]>();
   for (const [email, items] of byPerson) {
-    const open = [...items.values()].filter((item) => {
-      const rules = (repeats.get(`${email}|${item.id}`) ?? []).flatMap((r) =>
-        r ? [r] : []
-      );
-      const p = progress.get(item.id)?.get(email) ?? null;
-      return currentCycle(p, rules, now)?.state !== 'completed';
+    const open = [...items].flatMap(([id, rows]) => {
+      const learner = progress.get(id)?.get(email) ?? null;
+      return openItem(id, titles.get(id) ?? '', rows, learner, now) ?? [];
     });
     if (open.length) {
       out.set(

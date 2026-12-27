@@ -141,7 +141,7 @@ export const TaskTrackerView: React.FC<TaskTrackerViewProps> = ({
             const name = (
               <span key="p">
                 <span className="font-semibold">{p.mentor}</span>{' '}
-                <span className="text-slate-400">and</span>{' '}
+                <span className="text-slate-500">and</span>{' '}
                 <span className="font-semibold">{p.mentee}</span>
               </span>
             );

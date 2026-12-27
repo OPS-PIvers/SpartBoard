@@ -1,9 +1,10 @@
 import { personName } from '@/utils/personName';
 import type { TFunction } from 'i18next';
-import type { PlcMeeting, PlcMember, PlcNote, PlcRole } from '@/types';
+import type { PlcMember, PlcRole } from '@/types';
 import type { PlcPresenceEntry } from '@/context/usePlcContext';
 import type { HomeAvatarPerson } from '@/components/plc/home/HomeAvatarCluster';
 import type { TeamMemberRow } from './TeamHeaderPanels';
+import { MONTH_DAY_FORMAT_EN } from '@/utils/formatDates';
 
 const ROLE_ORDER: Record<PlcRole, number> = {
   lead: 0,
@@ -72,51 +73,6 @@ export function selectAvatarPeople(
   }));
 }
 
-const dateFmt = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-});
-const timeFmt = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
-export function meetingBannerMeta(
-  t: TFunction,
-  meeting: PlcMeeting,
-  notes: readonly PlcNote[],
-  here: readonly PlcPresenceEntry[]
-): string {
-  const note = notes.find(
-    (n) => n.meetingId === meeting.id && n.deletedAt == null
-  );
-  const noteTitle = note?.title.trim() ?? '';
-  const title =
-    noteTitle.length > 0
-      ? noteTitle
-      : t('teams.meeting.recordTitle', {
-          date: dateFmt.format(meeting.heldAt),
-          defaultValue: 'Meeting record {{date}}',
-        });
-  const inMeeting = here.filter((p) => p.section === 'meeting').length;
-  const parts = [
-    title,
-    t('teams.meeting.started', {
-      time: timeFmt.format(meeting.heldAt),
-      defaultValue: 'started {{time}}',
-    }),
-  ];
-  if (inMeeting > 0) {
-    parts.push(
-      t('teams.meeting.here', {
-        count: inMeeting,
-        defaultValue: '{{count}} here',
-      })
-    );
-  }
-  return parts.join(' · ');
-}
-
 export function formatShortDate(ms: number): string {
-  return dateFmt.format(ms);
+  return MONTH_DAY_FORMAT_EN.format(ms);
 }

@@ -11,10 +11,6 @@ describe('normalizeQuizCode (functions)', () => {
     expect(normalizeQuizCode('ab_cd')).toBe('ABCD');
   });
 
-  it('is stable on an already-canonical code', () => {
-    expect(normalizeQuizCode('ABC123')).toBe('ABC123');
-  });
-
   it('returns empty when nothing alphanumeric survives', () => {
     expect(normalizeQuizCode('   ')).toBe('');
     expect(normalizeQuizCode('!!!')).toBe('');

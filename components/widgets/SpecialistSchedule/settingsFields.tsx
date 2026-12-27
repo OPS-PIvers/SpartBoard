@@ -16,15 +16,7 @@ import { SpecialistWarningFields } from './WarningFields';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Select } from '@/components/common/Select';
-const DAYS_OF_WEEK = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const;
+import { WEEKDAY_KEYS } from '@/utils/weekdays';
 
 const RECURRING_DEFAULTS = [
   { task: '🍴 Lunch', startTime: '11:00', endTime: '11:30' },
@@ -96,7 +88,7 @@ const SpecialistScheduleItemEditor: React.FC<{
               onClick={() => onChange({ task: option })}
               className={`rounded-lg border px-2 py-1 text-xxs font-semibold ${
                 draft.task === option
-                  ? 'border-teal-600 bg-teal-600 text-white'
+                  ? 'border-teal-700 bg-teal-700 text-white'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
               {...tourFieldAttr(
@@ -188,7 +180,7 @@ const SpecialistScheduleItemEditor: React.FC<{
         type="button"
         onClick={onSave}
         disabled={!draft.task.trim() || !draft.startTime}
-        className="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
         {...tourAttr(
           'widget-settings.specialist-schedule.save-item',
           ctx.widget.id,
@@ -227,7 +219,8 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
         ? { ...(existing ?? { dayNumber, items: [] }), items: nextItems }
         : (existing ?? { dayNumber, items: [] });
     });
-    ctx.updateConfig({ cycleDays: nextCycleDays });
+    const laterDays = cycleDays.filter((day) => day.dayNumber > cycleLength);
+    ctx.updateConfig({ cycleDays: [...nextCycleDays, ...laterDays] });
   };
 
   const startAdd = () => {
@@ -377,7 +370,7 @@ export const SpecialistScheduleCycleDaysField: React.FC<{
               </div>
             ))}
             {items.length === 0 && (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs italic text-slate-400">
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs italic text-slate-500">
                 {t('noItems')}
               </p>
             )}
@@ -457,7 +450,58 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
   };
 
   const dayName = (dayOfWeek: number | undefined) =>
-    t(DAYS_OF_WEEK[dayOfWeek ?? 0]);
+    t(WEEKDAY_KEYS[dayOfWeek ?? 0]);
+
+  const renderRecurringRow = (
+    item: SpecialistScheduleRecurringItem,
+    index: number,
+    timeClassName: string,
+    prefix?: React.ReactNode
+  ) => (
+    <div
+      key={item.id}
+      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2"
+    >
+      <div className="min-w-0 flex-1">
+        <div className={timeClassName}>
+          {prefix}
+          {item.startTime}
+          {item.endTime ? ` - ${item.endTime}` : ''}
+        </div>
+        <div className="truncate text-xs font-semibold text-slate-700">
+          {item.task}
+        </div>
+      </div>
+      <Button
+        type="button"
+        onClick={() => startEdit(index)}
+        variant="outline"
+        textCase="sentence"
+        size="xs"
+        {...tourFieldAttr(
+          'widget-settings.specialist-schedule.edit-item',
+          ctx.widget.type,
+          `${item.type}-${index + 1}`
+        )}
+        data-tour-widget={ctx.widget.id}
+      >
+        {t('editItem')}
+      </Button>
+      <button
+        type="button"
+        onClick={() => remove(index)}
+        className="rounded-lg px-2 py-1 text-xxs font-semibold text-red-600 hover:bg-red-50"
+        {...tourFieldAttr(
+          'widget-settings.specialist-schedule.delete-item',
+          ctx.widget.type,
+          `${item.type}-${index + 1}`
+        )}
+        data-tour-widget={ctx.widget.id}
+      >
+        {t('deleteItem')}
+      </button>
+    </div>
+  );
 
   return (
     <div
@@ -518,50 +562,13 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
           </div>
           <div className="flex flex-col gap-2">
             {recurringItems.map((item, index) =>
-              item.type === 'daily' ? (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xxs font-bold tabular-nums text-teal-700">
-                      {item.startTime}
-                      {item.endTime ? ` - ${item.endTime}` : ''}
-                    </div>
-                    <div className="truncate text-xs font-semibold text-slate-700">
-                      {item.task}
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() => startEdit(index)}
-                    variant="outline"
-                    textCase="sentence"
-                    size="xs"
-                    {...tourFieldAttr(
-                      'widget-settings.specialist-schedule.edit-item',
-                      ctx.widget.type,
-                      `daily-${index + 1}`
-                    )}
-                    data-tour-widget={ctx.widget.id}
-                  >
-                    {t('editItem')}
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    className="rounded-lg px-2 py-1 text-xxs font-semibold text-red-600 hover:bg-red-50"
-                    {...tourFieldAttr(
-                      'widget-settings.specialist-schedule.delete-item',
-                      ctx.widget.type,
-                      `daily-${index + 1}`
-                    )}
-                    data-tour-widget={ctx.widget.id}
-                  >
-                    {t('deleteItem')}
-                  </button>
-                </div>
-              ) : null
+              item.type === 'daily'
+                ? renderRecurringRow(
+                    item,
+                    index,
+                    'text-xxs font-bold tabular-nums text-teal-700'
+                  )
+                : null
             )}
           </div>
 
@@ -586,52 +593,17 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
           </div>
           <div className="flex flex-col gap-2">
             {recurringItems.map((item, index) =>
-              item.type === 'weekly' ? (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xxs font-bold text-teal-700">
+              item.type === 'weekly'
+                ? renderRecurringRow(
+                    item,
+                    index,
+                    'text-xxs font-bold text-teal-700',
+                    <>
                       {t('weeklyOn')} {dayName(item.dayOfWeek)}
                       {' · '}
-                      {item.startTime}
-                      {item.endTime ? ` - ${item.endTime}` : ''}
-                    </div>
-                    <div className="truncate text-xs font-semibold text-slate-700">
-                      {item.task}
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() => startEdit(index)}
-                    variant="outline"
-                    textCase="sentence"
-                    size="xs"
-                    {...tourFieldAttr(
-                      'widget-settings.specialist-schedule.edit-item',
-                      ctx.widget.type,
-                      `weekly-${index + 1}`
-                    )}
-                    data-tour-widget={ctx.widget.id}
-                  >
-                    {t('editItem')}
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    className="rounded-lg px-2 py-1 text-xxs font-semibold text-red-600 hover:bg-red-50"
-                    {...tourFieldAttr(
-                      'widget-settings.specialist-schedule.delete-item',
-                      ctx.widget.type,
-                      `weekly-${index + 1}`
-                    )}
-                    data-tour-widget={ctx.widget.id}
-                  >
-                    {t('deleteItem')}
-                  </button>
-                </div>
-              ) : null
+                    </>
+                  )
+                : null
             )}
           </div>
         </>
@@ -673,7 +645,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
                     current ? { ...current, dayOfWeek: Number(value) } : current
                   )
                 }
-                options={DAYS_OF_WEEK.map((day, index) => ({
+                options={WEEKDAY_KEYS.map((day, index) => ({
                   value: String(index),
                   label: t(day),
                 }))}
@@ -773,7 +745,7 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
             type="button"
             onClick={save}
             disabled={!draft?.task.trim() || !draft.startTime}
-            className="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
             {...tourAttr(
               'widget-settings.specialist-schedule.save-item',
               ctx.widget.id,

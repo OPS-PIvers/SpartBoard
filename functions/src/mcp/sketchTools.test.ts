@@ -23,7 +23,11 @@ const h = vi.hoisted(() => ({
 vi.mock('../firebaseAdmin', () => ({
   apps: [{}],
   auth: () => ({
-    getUser: () => Promise.resolve({ displayName: 'Pat Admin' }),
+    getUser: () =>
+      Promise.resolve({
+        displayName: 'Principal Smith',
+        providerData: [{ providerId: 'google.com', displayName: 'Pat Admin' }],
+      }),
   }),
   storage: () => ({
     bucket: () => ({

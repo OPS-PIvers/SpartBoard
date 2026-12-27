@@ -118,11 +118,12 @@ describe('peer groups', () => {
     ).toThrow();
   });
 
-  it('shows names as Last, First', () => {
-    expect(displayName({ givenName: 'Bo', familyName: 'Lee' })).toBe('Lee, Bo');
+  it('shows names to students as First Last', () => {
+    expect(displayName({ givenName: 'Bo', familyName: 'Lee' })).toBe('Bo Lee');
     expect(displayName({ givenName: 'tester1', familyName: '' })).toBe(
       'tester1'
     );
+    expect(displayName(undefined)).toBe('');
   });
 });
 
@@ -224,8 +225,8 @@ describe('writingPeerReviewV1', () => {
     expect(await peer('a', { action: 'info' })).toEqual({
       running: true,
       access: 'comment',
-      reviews: { uid: 'b', name: 'Lee, Bo' },
-      reviewedBy: [{ uid: 'b', name: 'Lee, Bo' }],
+      reviews: { uid: 'b', name: 'Bo Lee' },
+      reviewedBy: [{ uid: 'b', name: 'Bo Lee' }],
     });
   });
 

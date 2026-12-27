@@ -58,12 +58,6 @@ describe('DiceWidget', () => {
   const faceValues = (): number[] =>
     screen.getAllByTestId('dice-face').map((face) => dotCount(face));
 
-  it('renders initial dice correctly', () => {
-    render(<DiceWidget widget={createWidgetData(2)} />);
-    const diceFaces = screen.getAllByTestId('dice-face');
-    expect(diceFaces).toHaveLength(2);
-  });
-
   it('updates dice when count prop changes', () => {
     const { rerender } = render(<DiceWidget widget={createWidgetData(2)} />);
     expect(screen.getAllByTestId('dice-face')).toHaveLength(2);

@@ -8,7 +8,9 @@ export function hasSideBank(question: QuizPublicQuestion): boolean {
       ? (question.matchingLeft?.length ?? 0)
       : question.type === 'Ordering'
         ? (question.orderingItems?.length ?? 0)
-        : 0;
+        : question.type === 'Categorize'
+          ? (question.categoryCards?.length ?? 0)
+          : 0;
   return count >= SIDE_BANK_MIN_ITEMS;
 }
 

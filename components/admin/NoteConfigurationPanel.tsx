@@ -1,12 +1,7 @@
-import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import React, { useId } from 'react';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import { NoteGlobalConfig, BuildingNoteDefaults } from '@/types';
+import { NoteGlobalConfig } from '@/types';
 import { STICKY_NOTE_COLORS } from '@/config/colors';
 import { FONTS } from '@/config/fonts';
 import { Card } from '@/components/common/Card';
@@ -40,32 +35,16 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
   config,
   onChange,
 }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const fieldId = useId();
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingNoteDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingNoteDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const activeColor =
     currentBuildingConfig.bgColor ?? STICKY_NOTE_COLORS.yellow;
@@ -88,10 +67,17 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Background Color */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-background-color`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Background Color
-          </label>
-          <div className="flex gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-background-color`}
+            className="flex gap-2"
+          >
             {STICKY_COLOR_OPTIONS.map(({ name, hex }) => (
               <button
                 key={name}
@@ -103,6 +89,7 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
                 onClick={() => handleUpdateBuilding({ bgColor: hex })}
                 title={name.charAt(0).toUpperCase() + name.slice(1)}
                 style={{ backgroundColor: hex }}
+                aria-pressed={activeColor === hex}
                 className={`w-9 h-9 rounded-lg border-2 transition-all ${
                   activeColor === hex
                     ? 'border-brand-blue-primary scale-110 shadow-xs'
@@ -111,17 +98,24 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
               />
             ))}
           </div>
-          <p className="text-xxs text-slate-400 mt-1">
+          <p className="text-xxs text-slate-500 mt-1">
             Current: <span className="font-mono">{activeColor}</span>
           </p>
         </div>
 
         {/* Default Font Size */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <span
+            id={`${fieldId}-default-font-size`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Font Size
-          </label>
-          <div className="flex gap-1.5">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-font-size`}
+            className="flex gap-1.5"
+          >
             {FONT_SIZE_OPTIONS.map(({ value, label }) => (
               <button
                 key={value}
@@ -131,6 +125,7 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
                   `fontSize-${value}`
                 )}
                 onClick={() => handleUpdateBuilding({ fontSize: value })}
+                aria-pressed={activeFontSize === value}
                 className={`flex-1 py-1.5 text-xxs font-bold rounded-lg border transition-colors ${
                   activeFontSize === value
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -146,10 +141,14 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
 
         {/* Default Font Family */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <label
+            htmlFor={`${fieldId}-default-font-family`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Font Family
           </label>
           <Select
+            id={`${fieldId}-default-font-family`}
             anchor={tourFieldAttr(
               'admin.widget-config.field',
               'text',
@@ -206,10 +205,17 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
 
         {/* Default Vertical Alignment */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
+          <span
+            id={`${fieldId}-default-vertical-alignment`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-1 block"
+          >
             Default Vertical Alignment
-          </label>
-          <div className="flex gap-1.5">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-vertical-alignment`}
+            className="flex gap-1.5"
+          >
             {VERTICAL_ALIGN_OPTIONS.map(({ value, label }) => (
               <button
                 key={value}
@@ -219,6 +225,7 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
                   `verticalAlign-${value}`
                 )}
                 onClick={() => handleUpdateBuilding({ verticalAlign: value })}
+                aria-pressed={activeVerticalAlign === value}
                 className={`flex-1 py-1.5 text-xxs font-bold rounded-lg border transition-colors ${
                   activeVerticalAlign === value
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'

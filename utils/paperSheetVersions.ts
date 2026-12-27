@@ -1,4 +1,5 @@
 import { promptLabelOf } from '@/utils/quizPromptText';
+import { printedSelectCount } from '@/utils/quizSelectCount';
 import {
   choicePictureFields,
   groupPictureFields,
@@ -63,10 +64,18 @@ export interface PaperVersionPlan {
 }
 
 export function needsPromptPage(
-  question: Pick<QuizQuestion, 'type' | 'text' | 'stimulusIds' | 'recording'>,
+  question: Pick<
+    QuizQuestion,
+    'type' | 'text' | 'stimulusIds' | 'recording' | 'teacherScored'
+  >,
   stimuli: readonly Pick<QuizStimulus, 'id' | 'type'>[]
 ): boolean {
-  if (question.type !== 'free-response' || question.recording) return false;
+  if (
+    question.type !== 'free-response' ||
+    question.recording ||
+    question.teacherScored
+  )
+    return false;
   const text = question.text ?? '';
   if (text.includes('\n') || text.length > LONG_PROMPT_CHARS) return true;
   const ids = new Set(question.stimulusIds ?? []);
@@ -427,9 +436,6 @@ export function pageMapsForSeat(
   }));
 }
 
-export const versionForTurn = (turn: number, versionCount: number): number =>
-  versionCount > 0 ? turn % versionCount : 0;
-
 export function promptRowsFor(
   promptSets: readonly Readonly<Record<string, PaperPromptPage>>[],
   labelled: boolean
@@ -519,6 +525,7 @@ export function groupTextsFor(
       options,
       ...(terms ? { terms } : {}),
       ...(g.partChoices ? { partChoices: g.partChoices } : {}),
+      ...printedSelectCount(q),
       ...(choicePictures ? { pictures: choicePictures } : {}),
       ...(termPictures ? { termPictures } : {}),
     };

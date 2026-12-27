@@ -3,7 +3,6 @@ import {
   evidenceForCell,
   topCutoff,
   type FinalScore,
-  type GradebookColumnConfig,
   type GradebookKind,
   type GradebookTargetTag,
   type GradeIndexRow,
@@ -11,18 +10,23 @@ import {
   type ProficiencyScale,
   type GradingPeriod,
 } from '@/utils/gradebook/gradebookCore';
-import { columnInPeriod, localDateKey } from '@/utils/gradebook/gradebookModel';
+import {
+  columnInPeriod,
+  localDateKey,
+  type GradebookColumn,
+} from '@/utils/gradebook/gradebookModel';
 
-export interface AnalysisColumn {
-  sessionId: string;
-  kind: GradebookKind;
-  title: string;
-  sortAt: number;
-  categoryId: string;
-  completionOnly: boolean;
-  ungradedCount: number;
-  config: GradebookColumnConfig | null;
-}
+export type AnalysisColumn = Pick<
+  GradebookColumn,
+  | 'sessionId'
+  | 'kind'
+  | 'title'
+  | 'sortAt'
+  | 'categoryId'
+  | 'completionOnly'
+  | 'ungradedCount'
+  | 'config'
+>;
 
 export interface AnalysisStudent {
   uid: string;
@@ -126,12 +130,19 @@ export function collectTargets(
     for (const t of c.config?.targets ?? []) tags.set(t.id, t);
   }
   const ids = new Set<string>();
+  const saved = new Map<string, { code?: string; label?: string }>();
   for (const c of data.columns) {
     for (const id of columnTargetIds(c, data)) ids.add(id);
+    for (const s of data.students) {
+      const row = data.cell(c.sessionId, s.uid).row;
+      for (const e of row?.targetEvidence ?? [])
+        if ((e.code || e.label) && !saved.has(e.targetId))
+          saved.set(e.targetId, { code: e.code ?? e.label, label: e.label });
+    }
   }
   return [...ids]
     .map((id) => {
-      const tag = tags.get(id) ?? lookup(id);
+      const tag = tags.get(id) ?? lookup(id) ?? saved.get(id);
       const code = tag?.code ?? fallbackCode(id);
       return { id, code, label: tag?.label ?? code };
     })
@@ -464,4 +475,24 @@ export function summarizeColumn(
         ),
       })),
   };
+}
+
+export function countTopOnEveryTarget(
+  students: readonly { uid: string }[],
+  targets: readonly { id: string }[],
+  proficiency: ProficiencyTable,
+  cutoff: number
+): { top: number; scored: number } {
+  let top = 0;
+  let scored = 0;
+  for (const s of students) {
+    const scores = targets.flatMap((t) => {
+      const p = proficiency.get(s.uid)?.get(t.id);
+      return p === undefined ? [] : [p];
+    });
+    if (scores.length === 0) continue;
+    scored += 1;
+    if (scores.every((p) => p >= cutoff)) top += 1;
+  }
+  return { top, scored };
 }

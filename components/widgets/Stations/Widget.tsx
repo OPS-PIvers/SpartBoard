@@ -35,6 +35,7 @@ import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { getFontClass, hexToRgba } from '@/utils/styles';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { StationCard } from './components/StationCard';
+import { useStationsFaceEdit } from './useStationsFaceEdit';
 import { studentChipClass, studentChipStyle } from './components/studentChip';
 import {
   rotateAssignments,
@@ -67,6 +68,7 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
       widget.id
     );
   const config = widget.config as StationsConfig;
+  const face = useStationsFaceEdit(widget);
   const stations = useMemo(() => config.stations ?? [], [config.stations]);
   const assignments = useMemo(
     () => config.assignments ?? {},
@@ -353,11 +355,17 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
 
   if (orderedStations.length === 0) {
     return (
-      <ScaledEmptyState
-        icon={LayoutGrid}
-        title="No stations yet"
-        subtitle="Flip to add your first station."
-      />
+      <>
+        <ScaledEmptyState
+          icon={LayoutGrid}
+          title="No stations yet"
+          subtitle={
+            face.addButton ? undefined : 'Flip to add your first station.'
+          }
+          action={face.addButton}
+        />
+        {face.layer}
+      </>
     );
   }
 
@@ -428,7 +436,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                     anchor={tourAttr('stations.absent', widget.id, widget.type)}
                   />
                   <ActiveClassChip
-                    compact
                     className="min-w-0"
                     rosterId={widgetRoster.rosterId}
                     onSelectRoster={(id: string) =>
@@ -579,6 +586,7 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   <StationCard
                     key={station.id}
                     station={station}
+                    pencil={face.pencil(station)}
                     members={members}
                     onUnassign={(studentId) => {
                       const next = { ...assignments, [studentId]: null };
@@ -635,11 +643,12 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                       as="span"
                       size="inherit"
                       weight="black"
-                      tone="faint"
+                      tone="inherit"
                       block={false}
                       style={{
                         fontSize:
                           'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                        color: fontColor ?? '#64748b',
                       }}
                     >
                       Unassigned ({grouped.unassigned.length})
@@ -669,6 +678,8 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
           </div>
         }
       />
+
+      {face.layer}
 
       <DragOverlay
         dropAnimation={dropAnimation}

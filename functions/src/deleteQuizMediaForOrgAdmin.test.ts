@@ -73,6 +73,7 @@ import {
   truncateQuestionText,
   MAX_QUESTION_TEXT_CHARS,
   MAX_RESPONSES_SCANNED,
+  MAX_SESSIONS_SCANNED,
   MAX_KEPT_PAGE_SCANS_CHECKED,
   MAX_SCAN_READS_PER_CALL,
   MAX_UNPROVEN_SCANS_PER_RESPONSE,
@@ -170,15 +171,20 @@ function createFakeDb() {
         })
         .filter(([, data]) => (filter ? filter(data) : true))
         .map(([key]) => snapshot(key));
-    const build = (filter?: (d: Doc) => boolean): CollectionApi => ({
+    const build = (
+      filter?: (d: Doc) => boolean,
+      max = Infinity
+    ): CollectionApi => ({
       where: (field: string, _op: string, values: unknown) =>
-        build((d) =>
-          Array.isArray(values)
-            ? values.includes(d[field])
-            : d[field] === values
+        build(
+          (d) =>
+            Array.isArray(values)
+              ? values.includes(d[field])
+              : d[field] === values,
+          max
         ),
-      limit: () => build(filter),
-      get: () => Promise.resolve({ docs: childrenOf(filter) }),
+      limit: (n?: number) => build(filter, n),
+      get: () => Promise.resolve({ docs: childrenOf(filter).slice(0, max) }),
       doc: (id: string) => doc(`${path}/${id}`),
     });
     return build();
@@ -2068,5 +2074,31 @@ describe('provenKeptPageIds read bounds', () => {
       await provenKeptPageIds(db, input, forged(50, r * 50), cache);
     }
     expect(reads.count).toBe(MAX_SCAN_READS_PER_CALL);
+  });
+});
+
+describe('listOrgQuizMedia scan limits', () => {
+  it('says the list is cut off when one teacher has more sessions than it reads', async () => {
+    const db = createFakeDb();
+    seedOrg(db);
+    for (let i = 0; i <= MAX_SESSIONS_SCANNED; i += 1)
+      db.set(`quiz_sessions/many${i}`, { teacherUid: 'teacher-uid' });
+    const { truncated } = await listOrgQuizMedia(
+      { orgId: ORG, teacherUid: 'teacher-uid' },
+      { db: asFirestore(db) }
+    );
+    expect(truncated).toBe(true);
+  });
+
+  it('does not call an exactly full scan cut off', async () => {
+    const db = createFakeDb();
+    seedOrg(db);
+    for (let i = 0; i < MAX_SESSIONS_SCANNED; i += 1)
+      db.set(`quiz_sessions/many${i}`, { teacherUid: 'teacher-uid' });
+    const { truncated } = await listOrgQuizMedia(
+      { orgId: ORG, teacherUid: 'teacher-uid' },
+      { db: asFirestore(db) }
+    );
+    expect(truncated).toBe(false);
   });
 });

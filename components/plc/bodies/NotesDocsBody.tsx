@@ -38,6 +38,8 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
   const [rollupOpen, setRollupOpen] = useState(false);
   const [selectNoteId, setSelectNoteId] = useState<string | null>(noteId);
   const [selectDocId, setSelectDocId] = useState<string | null>(null);
+  const [selectNoteRequest, setSelectNoteRequest] = useState(0);
+  const [selectDocRequest, setSelectDocRequest] = useState(0);
   const [importing, setImporting] = useState(false);
 
   const { notes, createNote, updateNote } = usePlcNotes(plc.id);
@@ -57,11 +59,13 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
 
   const handleSelectDoc = (id: string) => {
     setSelectDocId(id);
+    setSelectDocRequest((n) => n + 1);
     setRollupOpen(false);
   };
 
   const handleSelectNote = (noteId: string) => {
     setSelectNoteId(noteId);
+    setSelectNoteRequest((n) => n + 1);
     setRollupOpen(false);
   };
 
@@ -150,13 +154,13 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
                   {d.title}
                 </div>
               </div>
-              <div className="text-xxs text-slate-400 mt-0.5">
+              <div className="text-xxs text-slate-500 mt-0.5">
                 {items.length}
               </div>
             </button>
           ))}
           {groups.length === 0 && docGroups.length === 0 ? (
-            <p className="px-3 py-3 text-xs text-slate-400">
+            <p className="px-3 py-3 text-xs text-slate-500">
               {t('plcDashboard.notes.actionItems.noneOpen', {
                 defaultValue: 'No open action items',
               })}
@@ -176,7 +180,7 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
                       defaultValue: 'Untitled',
                     })}
                 </div>
-                <div className="text-xxs text-slate-400 mt-0.5">
+                <div className="text-xxs text-slate-500 mt-0.5">
                   {items.length}
                 </div>
               </button>
@@ -220,6 +224,8 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
           plc={plc}
           selectNoteId={selectNoteId}
           selectDocId={selectDocId ?? docId}
+          selectNoteRequest={selectNoteRequest}
+          selectDocRequest={selectDocRequest}
           actionItemsHeading={rollupMenu || null}
         />
       </div>

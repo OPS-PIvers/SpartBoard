@@ -31,11 +31,6 @@ describe('serveQuestionSubset', () => {
       'c',
     ]);
   });
-
-  it('drops ids not present in the subset', () => {
-    const all = [q('a'), q('b')];
-    expect(serveQuestionSubset(all, ['a']).map((x) => x.id)).toEqual(['a']);
-  });
 });
 
 describe('applyHiddenOptions', () => {

@@ -25,18 +25,21 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
+import { PLC_VIDEO_RESULTS_FEATURE } from '@/utils/plcVideoResults';
+import { usePlcVideoActivities } from '@/hooks/usePlcVideoActivities';
 import { PlcNormingSection } from '@/components/plc/norming/PlcNormingSection';
 import { PlcCommentsThread } from '@/components/plc/comments/PlcCommentsThread';
 import { TargetChips } from '@/components/quiz/targets/TargetChips';
 import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { DEFAULT_MASTERY_CUTOFFS } from '@/utils/learningTargets';
-import { masteryBandFor, type MasteryBand } from '@/utils/quizTargetStats';
+import { masteryBandFor } from '@/utils/quizTargetStats';
 import {
   SCORE_DISTRIBUTION_BANDS,
   scoreColorClasses,
 } from '@/utils/scoreColor';
 import {
   aggregateStatus,
+  earliestBySyncGroup,
   firstNonEmpty,
   formatShortDate,
   hasTeamAverage,
@@ -50,6 +53,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 interface PlcAssessmentDetailProps {
   plc: Plc;
@@ -57,12 +61,6 @@ interface PlcAssessmentDetailProps {
 }
 
 type PerQuestion = PlcAssessmentAggregate['perQuestion'][number];
-
-const MASTERY_BAR_CLASS: Record<MasteryBand, string> = {
-  proficient: 'bg-emerald-500',
-  approaching: 'bg-amber-400',
-  beginning: 'bg-brand-red-light',
-};
 
 function scoreToneClass(percent: number): string {
   return scoreColorClasses(percent).text;
@@ -96,7 +94,7 @@ const QuestionRow: React.FC<{
       >
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm text-slate-800 truncate">
-            <span className="text-slate-400 mr-2">{index + 1}.</span>
+            <span className="text-slate-500 mr-2">{index + 1}.</span>
             {plainPromptText(question.text) ||
               (card
                 ? t('plcDashboard.assessmentDetail.untitledCard', {
@@ -343,7 +341,10 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
   assessmentId,
 }) => {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
+  const { videoActivities } = usePlcVideoActivities(
+    canAccessFeature(PLC_VIDEO_RESULTS_FEATURE) ? plc.id : null
+  );
   const { addToast } = useDashboard();
   const { data: assessments, loading: assessmentsLoading } =
     usePlcAssessmentsData({ flashcards: true });
@@ -438,8 +439,12 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
     );
   }
 
+  const videoTitle =
+    assessment?.kind === 'video-activity'
+      ? earliestBySyncGroup(videoActivities).get(assessment.syncGroupId)?.title
+      : undefined;
   const title =
-    firstNonEmpty([assessment?.title, aggregate?.title]) ??
+    firstNonEmpty([assessment?.title, aggregate?.title, videoTitle]) ??
     t('plcDashboard.assessmentDetail.untitled', {
       defaultValue: 'Untitled assessment',
     });
@@ -774,9 +779,14 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
         </div>
         {questions.length === 0 ? (
           <p className="text-sm text-slate-500 bg-white border border-slate-200 rounded-2xl px-4 py-6 text-center">
-            {t('plcDashboard.assessmentDetail.noQuestions', {
-              defaultValue: 'No results yet.',
-            })}
+            {questionsById.size > 0
+              ? t('plcDashboard.assessmentDetail.tooFewStudents', {
+                  defaultValue:
+                    'Results for each question show after 5 students submit.',
+                })
+              : t('plcDashboard.assessmentDetail.noQuestions', {
+                  defaultValue: 'No results yet.',
+                })}
           </p>
         ) : (
           <ul className="space-y-2">

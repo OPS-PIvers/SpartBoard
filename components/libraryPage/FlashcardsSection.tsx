@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import type { FlashcardAssignment, FlashcardSet } from '@/types';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
-import { useAuth } from '@/context/useAuth';
 import { FlashcardLibrary } from '@/components/widgets/Flashcards/FlashcardLibrary';
 import { FlashcardSetEditorModal } from '@/components/widgets/Flashcards/FlashcardSetEditorModal';
 import { FlashcardResultsView } from '@/components/widgets/Flashcards/results';
@@ -15,6 +14,8 @@ import {
   MemoryFlashcardAdapter,
 } from '@/components/flashcards';
 import { useLibraryPageItem } from './useLibraryPageItem';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 export interface FlashcardsSectionSource {
   sets: FlashcardSet[];
@@ -28,7 +29,7 @@ type OpenItem =
   | {
       kind: 'results';
       assignmentId: string;
-      screen: 'monitor' | 'results';
+      screen: AssignmentRowView;
     };
 
 const BACK_LABEL = 'Back to Flashcards';
@@ -37,20 +38,17 @@ const Page: React.FC<{ label: string; children: React.ReactNode }> = ({
   label,
   children,
 }) => (
-  <div
+  <FullPageDialog
     className="fixed inset-0 z-modal flex flex-col bg-white"
-    role="dialog"
-    aria-modal="true"
     aria-label={label}
   >
     {children}
-  </div>
+  </FullPageDialog>
 );
 
 export const FlashcardsSection: React.FC<{
   source?: FlashcardsSectionSource;
 }> = ({ source }) => {
-  const { canAccessFeature } = useAuth();
   const [open, setOpen] = useLibraryPageItem<OpenItem>();
   const [monitorPrefs, setMonitorPrefs] = useState<MonitorRosterPrefs>({});
   const presentAdapter = useMemo(() => new MemoryFlashcardAdapter(), []);
@@ -124,11 +122,6 @@ export const FlashcardsSection: React.FC<{
               setMonitorPrefs((prev) => ({ ...prev, ...updates }))
             }
             onEditSettings={() => controller.setSettingsTarget(results)}
-            onScreen={
-              canAccessFeature('assignment-page')
-                ? (screen) => setOpen({ ...open, screen })
-                : undefined
-            }
           />
         </div>
       </Page>
@@ -146,7 +139,11 @@ export const FlashcardsSection: React.FC<{
           tab="library"
           onTabChange={() => undefined}
           onNew={() => setOpen({ kind: 'edit', set: makeFlashcardSet() })}
-          onPresent={(set) => setOpen({ kind: 'present', set })}
+          onPresent={(set) =>
+            controller.whenComplete(set, () =>
+              setOpen({ kind: 'present', set })
+            )
+          }
         />
       </div>
       {page}

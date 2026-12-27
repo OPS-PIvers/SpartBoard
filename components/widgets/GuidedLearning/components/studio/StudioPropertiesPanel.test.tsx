@@ -140,14 +140,6 @@ describe('Studio properties panel', () => {
     expect(screen.queryByTestId('gl-studio-set-settings')).toBeNull();
   });
 
-  it('names steps "Step N", never "Hotspot N"', () => {
-    renderStudio({ initialStepId: 'step-1' });
-    expect(
-      within(stepSection()).getByRole('heading', { name: 'Step 1' })
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Hotspot \d/)).toBeNull();
-  });
-
   it('shows the activity settings and the current slide with nothing selected', () => {
     renderStudio();
     expect(
@@ -184,7 +176,7 @@ describe('Studio properties panel', () => {
     expect(saved.steps[0].calloutPin).toBeUndefined();
   });
 
-  it('clears the classic editor side and offset when reset to automatic', async () => {
+  it('clears the older placement fields side and offset when reset to automatic', async () => {
     const handles = renderStudio({
       set: buildSet({
         steps: [step({ tooltipPosition: 'above', tooltipOffset: 24 })],

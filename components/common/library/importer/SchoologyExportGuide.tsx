@@ -13,14 +13,14 @@ const COURSE_STEPS = [
   'Open the course in Schoology and go to Materials.',
   'Select Options, then Export.',
   'Check the tests and quizzes you want and export them as Common Cartridge.',
-  'Download the .imscc file when Schoology says it is ready, then choose it here.',
+  'Download the .imscc file when Schoology says it is ready, then select it here.',
 ];
 
 const RESOURCES_STEPS = [
   'Open Resources in Schoology and find the collection that holds your question banks.',
   'Select the gear beside the collection, then Export.',
-  'Choose Common Cartridge and export.',
-  'Download the .imscc file when Schoology says it is ready, then choose it here.',
+  'Select Common Cartridge and export.',
+  'Download the .imscc file when Schoology says it is ready, then select it here.',
 ];
 
 const Steps: React.FC<{ heading: string; steps: string[] }> = ({

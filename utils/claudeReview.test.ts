@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isClaudeReviewPending, withoutClaudeReview } from './claudeReview';
 import { normalizeClaudeReviewRemindersSettings } from '@/config/claudeReviewReminders';
-import { ROLLOUT_SWITCHES } from '@/config/rolloutSwitches';
 
 describe('Claude review mark', () => {
   it('is pending only while the timestamp is set', () => {
@@ -28,12 +27,5 @@ describe('review reminders switch', () => {
     expect(
       normalizeClaudeReviewRemindersSettings({ enabled: false }).enabled
     ).toBe(false);
-  });
-
-  it('shows on the Previews tab next to the connector flag', () => {
-    expect(
-      ROLLOUT_SWITCHES.find((s) => s.docId === 'claude_review_reminders')
-        ?.feature
-    ).toBe('claude-connector');
   });
 });

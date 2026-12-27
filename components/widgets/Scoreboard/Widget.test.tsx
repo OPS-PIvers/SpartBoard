@@ -359,24 +359,6 @@ describe('ScoreboardSettings', () => {
     mockAddToast.mockClear();
   });
 
-  it('names the layout radiogroup from its visible heading', () => {
-    const widget: WidgetData = {
-      id: 'scoreboard-id',
-      type: 'scoreboard',
-      config: { teams: [] },
-      x: 0,
-      y: 0,
-      w: 100,
-      h: 100,
-      z: 1,
-      flipped: true,
-    };
-
-    render(<ScoreboardSettings widget={widget} />);
-
-    expect(screen.getByRole('radiogroup')).toHaveAccessibleName('Layout');
-  });
-
   it('imports groups from random widget', () => {
     const widget: WidgetData = {
       id: 'scoreboard-id',

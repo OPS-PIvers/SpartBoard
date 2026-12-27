@@ -14,6 +14,7 @@ import { ProjectGroupWork } from '@/components/student/project/ProjectGroupWork'
 import { ProjectRubricSheet } from '@/components/student/project/ProjectRubricSheet';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -50,9 +51,7 @@ const Frame: React.FC<{
   children: React.ReactNode;
 }> = ({ title, onExit, children }) =>
   createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-label="Student view"
       className="fixed inset-0 flex flex-col bg-white"
       style={{ zIndex: Z_INDEX.modalDeep }}
@@ -82,7 +81,7 @@ const Frame: React.FC<{
           {children}
         </Suspense>
       </div>
-    </div>,
+    </FullPageDialog>,
     document.body
   );
 

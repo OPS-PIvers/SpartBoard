@@ -56,6 +56,10 @@ export function readAloudPartKey(
       return `q:${questionId}:right:${part.index}`;
     case 'orderingItem':
       return `q:${questionId}:item:${part.index}`;
+    case 'categoryName':
+      return `q:${questionId}:cat:${part.index}`;
+    case 'categoryCard':
+      return `q:${questionId}:card:${part.index}`;
     case 'whole':
       return `q:${questionId}:whole`;
     case 'stimulus':

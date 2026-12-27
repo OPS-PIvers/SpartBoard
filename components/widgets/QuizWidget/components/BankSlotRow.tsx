@@ -74,14 +74,24 @@ export const BankSlotRow = React.memo(function BankSlotRow({
         <GripVertical className="w-4 h-4" />
       </button>
       <span className="w-[13px] shrink-0" aria-hidden />
-      <span className="text-slate-400 font-mono font-bold text-xs w-5 shrink-0 text-center">
+      <span className="text-slate-500 font-mono font-bold text-xs w-5 shrink-0 text-center">
         ×{slot.count ?? 0}
       </span>
       <StatusBadge tone="info" shape="tag" className="shrink-0">
         <Shuffle className="w-2.5 h-2.5" aria-hidden />
         Bank
       </StatusBadge>
-      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+      <span
+        role="button"
+        tabIndex={0}
+        aria-current={isSelected ? 'true' : undefined}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          onSelect(slot.id);
+        }}
+        className="flex-1 min-w-0 flex flex-col gap-0.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+      >
         <span className="text-sm text-slate-700 truncate">
           {slot.bankTitle}
         </span>
@@ -95,7 +105,7 @@ export const BankSlotRow = React.memo(function BankSlotRow({
         variant="danger-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         {...tourFieldAttr('quiz-banks.slot-remove-icon', 'quiz', slot.id)}
         onClick={(e) => {
           e.stopPropagation();
@@ -128,13 +138,18 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
 }) => {
   const source = findSlotSource(bankApi?.sources, slot);
   const sourceKey = source?.key ?? null;
-  const [load, setLoad] = useState<LoadState>({ status: 'idle' });
+  const [load, setLoad] = useState<LoadState>(() =>
+    bankApi && source ? { status: 'loading' } : { status: 'idle' }
+  );
+  const [loadSourceKey, setLoadSourceKey] = useState(sourceKey);
+  if (sourceKey !== loadSourceKey) {
+    setLoadSourceKey(sourceKey);
+    if (bankApi && source) setLoad({ status: 'loading' });
+  }
 
   useEffect(() => {
     if (!bankApi || !source) return;
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for the bank fetch
-    setLoad({ status: 'loading' });
     bankApi
       .loadBankContent(source)
       .then((content) => {

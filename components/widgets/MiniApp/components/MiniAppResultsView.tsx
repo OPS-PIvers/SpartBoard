@@ -37,9 +37,18 @@ import type {
 } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
-import { answerSummary } from '@/utils/miniAppSubmissionText';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { formatSubmittedAt } from '@/components/widgets/MiniApp/components/formatSubmittedAt';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { readStored } from '@/utils/safeStorage';
+import { answerText } from '@/components/widgets/MiniApp/components/answerText';
+import { percent } from '@/components/widgets/MiniApp/percent';
+import type {
+  ScoreDisplay,
+  StudentSort,
+} from '@/components/widgets/QuizWidget/components/results/studentViewPrefs';
 
 export interface MiniAppResultRow {
   id: string;
@@ -89,19 +98,10 @@ export interface MiniAppAttemptView {
 }
 
 type Screen = 'home' | 'questions' | 'students';
-type StudentSort = 'score' | 'lastName';
-type ScoreDisplay = 'percent' | 'points';
 
 const HIDE_NAMES_KEY = 'spartboard.quizResults.hideNames';
 const STUDENT_VIEW_KEY = 'spartboard.quizResults.studentView';
 
-const readStored = (key: string): string | null => {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
 const writeStored = (key: string, value: string): void => {
   try {
     localStorage.setItem(key, value);
@@ -110,13 +110,6 @@ const writeStored = (key: string, value: string): void => {
   }
 };
 
-const SMALL_TEXT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const SMALL_ICON = {
-  width: 'min(12px, 3.8cqmin)',
-  height: 'min(12px, 3.8cqmin)',
-} as const;
 const HEADER_ICON = {
   width: 'min(16px, 5cqmin)',
   height: 'min(16px, 5cqmin)',
@@ -125,25 +118,7 @@ const SECTION_LABEL =
   'font-sans font-semibold text-brand-blue-primary uppercase tracking-wider';
 const CARD = 'bg-white border border-brand-gray-lighter rounded-lg';
 
-const pct = (score: number, max: number): number =>
-  max > 0 ? Math.round((score / max) * 100) : 0;
-
 const num = (n: number): string => String(Number(n.toFixed(2)));
-
-const formatTime = (ms: number): string =>
-  ms > 0
-    ? new Date(ms).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      })
-    : '';
-
-const answerText = (answer: unknown): string => {
-  if (answer === null || answer === undefined) return '';
-  return typeof answer === 'string' ? answer : answerSummary(answer);
-};
 
 const lastNameOf = (name: string): string => {
   const parts = name.trim().split(/\s+/);
@@ -176,7 +151,7 @@ export const MiniAppResultsView: React.FC<{
   onBack: () => void;
   onExport?: () => Promise<string>;
   periodControls?: React.ReactNode;
-  pageViews?: React.ReactNode;
+  classControls?: React.ReactNode;
   uid?: string;
   studentResults?: MiniAppStudentResults;
 }> = ({
@@ -188,7 +163,7 @@ export const MiniAppResultsView: React.FC<{
   onBack,
   onExport,
   periodControls,
-  pageViews,
+  classControls,
   uid,
   studentResults,
 }) => {
@@ -225,7 +200,7 @@ export const MiniAppResultsView: React.FC<{
 
   const scored = rows.filter((r) => r.best);
   const scores = scored.map((r) =>
-    pct(r.best?.score ?? 0, r.best?.maxScore ?? 0)
+    percent(r.best?.score ?? 0, r.best?.maxScore ?? 0)
   );
   const avgScore =
     scores.length === 0
@@ -324,8 +299,8 @@ export const MiniAppResultsView: React.FC<{
   };
 
   const sortedRows = rows.slice().sort((a, b) => {
-    const sa = a.best ? pct(a.best.score, a.best.maxScore) : -1;
-    const sb = b.best ? pct(b.best.score, b.best.maxScore) : -1;
+    const sa = a.best ? percent(a.best.score, a.best.maxScore) : -1;
+    const sb = b.best ? percent(b.best.score, b.best.maxScore) : -1;
     const byName = hideNames
       ? collator.compare(shownName(a), shownName(b))
       : collator.compare(lastNameOf(a.name), lastNameOf(b.name)) ||
@@ -376,20 +351,16 @@ export const MiniAppResultsView: React.FC<{
             <Eye aria-hidden style={HEADER_ICON} />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {screen === 'home' && pageViews}
 
       {periodControls && (
         <div
@@ -397,6 +368,15 @@ export const MiniAppResultsView: React.FC<{
           style={{ padding: 'min(6px, 1.6cqmin) min(12px, 3cqmin)' }}
         >
           {periodControls}
+        </div>
+      )}
+
+      {screen === 'home' && classControls && (
+        <div
+          className="shrink-0"
+          style={{ padding: 'min(12px, 3cqmin) min(12px, 3cqmin) 0' }}
+        >
+          {classControls}
         </div>
       )}
 
@@ -613,7 +593,7 @@ export const MiniAppResultsView: React.FC<{
                 const open = openId === row.id;
                 const list = attempts[row.id];
                 const best = row.best;
-                const score = best ? pct(best.score, best.maxScore) : 0;
+                const score = best ? percent(best.score, best.maxScore) : 0;
                 const attemptsText =
                   attemptLimit === null
                     ? `${row.attemptCount} ${row.attemptCount === 1 ? 'attempt' : 'attempts'}`
@@ -839,7 +819,7 @@ export const MiniAppResultsView: React.FC<{
                                           <span className="tabular-nums">
                                             {view.display === 'points'
                                               ? `${num(a.score)}/${num(a.maxScore)}`
-                                              : `${pct(a.score, a.maxScore)}%`}
+                                              : `${percent(a.score, a.maxScore)}%`}
                                           </span>
                                         )}
                                       {a.attemptNo === best?.attemptNo && (
@@ -848,7 +828,7 @@ export const MiniAppResultsView: React.FC<{
                                         </span>
                                       )}
                                       <span className="text-brand-gray-primary">
-                                        {formatTime(a.submittedAt)}
+                                        {formatSubmittedAt(a.submittedAt)}
                                       </span>
                                       {a.rawPayload !== undefined && (
                                         <div

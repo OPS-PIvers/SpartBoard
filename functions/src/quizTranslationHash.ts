@@ -6,6 +6,7 @@ export interface HashableQuestion {
   correctAnswer?: string;
   incorrectAnswers?: string[];
   matchingDistractors?: string[];
+  categories?: string[];
   placeholder?: string;
   rubricSnapshot?: unknown;
 }
@@ -36,6 +37,7 @@ export function serializeQuestionForHash(q: HashableQuestion): string {
     (q.matchingDistractors ?? []).filter(Boolean),
     q.placeholder ?? EMPTY,
     q.rubricSnapshot ? stableStringify(q.rubricSnapshot) : EMPTY,
+    ...(q.categories?.length ? [q.categories] : []),
   ]);
 }
 

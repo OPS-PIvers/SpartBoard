@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Crown } from 'lucide-react';
 import { QuizLeaderboardEntry } from '@/types';
 import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { leaderboardKey } from '@/components/widgets/QuizWidget/components/leaderboardKey';
 
 interface PresentPodiumProps {
   entries: QuizLeaderboardEntry[];
@@ -13,9 +14,6 @@ interface PresentPodiumProps {
 }
 
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
-
-const keyOf = (e: QuizLeaderboardEntry): string =>
-  e.studentUid ?? e.pin ?? e.name ?? `rank-${e.rank}`;
 
 const MEDALS = [
   {
@@ -120,10 +118,13 @@ export const PresentPodium: React.FC<PresentPodiumProps> = ({
   const rows = entries.slice(0, limit);
   if (rows.length === 0) return null;
   const prevByKey = new Map(
-    (previous ?? []).map((e, i) => [keyOf(e), { score: e.score, rank: i + 1 }])
+    (previous ?? []).map((e, i) => [
+      leaderboardKey(e),
+      { score: e.score, rank: i + 1 },
+    ])
   );
   const changeFor = (entry: QuizLeaderboardEntry, rank: number) => {
-    const prev = previous ? prevByKey.get(keyOf(entry)) : undefined;
+    const prev = previous ? prevByKey.get(leaderboardKey(entry)) : undefined;
     return {
       from: prev?.score ?? (previous ? 0 : entry.score),
       gain: previous ? entry.score - (prev?.score ?? 0) : 0,
@@ -176,7 +177,7 @@ export const PresentPodium: React.FC<PresentPodiumProps> = ({
           const name = showNames && entry.name ? firstName(entry.name) : null;
           return (
             <div
-              key={keyOf(entry)}
+              key={leaderboardKey(entry)}
               className="flex flex-col items-center"
               style={{ width: s.width[i] }}
             >
@@ -277,7 +278,7 @@ export const PresentPodium: React.FC<PresentPodiumProps> = ({
             const name = showNames && entry.name ? firstName(entry.name) : null;
             return (
               <div
-                key={keyOf(entry)}
+                key={leaderboardKey(entry)}
                 className="grid items-baseline whitespace-nowrap tabular-nums animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300"
                 style={{
                   fontSize: listFont,

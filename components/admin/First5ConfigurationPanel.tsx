@@ -3,7 +3,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { First5GlobalConfig } from '@/types';
 import { DraftNumberField } from './DraftNumberField';
-import { computeCurrentDayNumber } from '@/utils/first5';
+import { computeCurrentDayNumber, ROLLOVER_HOUR } from '@/utils/first5';
 
 interface First5ConfigurationPanelProps {
   config: First5GlobalConfig;
@@ -16,12 +16,15 @@ export const First5ConfigurationPanel: React.FC<
   const activeDayNumber = config.activeDayNumber ?? 0;
   const referenceDate = config.referenceDate ?? '';
 
+  const now = new Date();
+  const afterRollover = new Date(now);
+  afterRollover.setHours(Math.max(now.getHours(), ROLLOVER_HOUR));
+
   const todaysDayNumber =
     activeDayNumber && referenceDate
-      ? computeCurrentDayNumber(activeDayNumber, referenceDate)
+      ? computeCurrentDayNumber(activeDayNumber, referenceDate, afterRollover)
       : null;
 
-  const now = new Date();
   const localTodayISO = new Date(
     now.getTime() - now.getTimezoneOffset() * 60000
   )
@@ -89,13 +92,13 @@ export const First5ConfigurationPanel: React.FC<
             </Button>
           )}
         </div>
-        <p className="text-xxs text-slate-400 mt-1">
+        <p className="text-xxs text-slate-500 mt-1">
           Counts up each weekday. Fix it here if the site skips a day.
         </p>
       </div>
 
       {referenceDate && (
-        <div className="text-xxs text-slate-400">
+        <div className="text-xxs text-slate-500">
           Last set: {new Date(referenceDate + 'T00:00:00').toLocaleDateString()}{' '}
           (base #{activeDayNumber})
           {todaysDayNumber !== null &&

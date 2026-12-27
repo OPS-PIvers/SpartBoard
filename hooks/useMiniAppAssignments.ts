@@ -18,32 +18,37 @@ import {
 } from '@/utils/assignmentClassEdit';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
+import { audienceSessionFields } from '@/utils/staffAudience';
 import { invalidateSessionViewCount } from './useSessionViewCount';
 import type {
+  AssignmentAudience,
   AssignmentMode,
   MiniAppAssignment,
   MiniAppItem,
-  StudentOverride,
+  MiniAppSession,
+  AssignmentWindowFields,
+  AssignmentTargetingFields,
 } from '@/types';
 import { useSandboxedMiniAppAssignments } from './useTourSandboxed';
 
 const ASSIGNMENTS_COLLECTION = 'miniapp_assignments';
 const SESSIONS_COLLECTION = 'mini_app_sessions';
 
-export interface CreateMiniAppAssignmentInput {
+export interface CreateMiniAppAssignmentInput
+  extends
+    AssignmentWindowFields,
+    Pick<
+      AssignmentTargetingFields,
+      'targetMode' | 'targetGroupIds' | 'overridesBySourcedId'
+    > {
   id?: string;
   sessionId: string;
   app: Pick<MiniAppItem, 'id' | 'title'>;
   assignmentName: string;
   rosterIds?: string[];
   mode?: AssignmentMode;
-  targetMode?: 'class' | 'students';
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  dueAt?: number | null;
+  audience?: AssignmentAudience;
   resultsVersion?: 2;
-  openAt?: number | null;
-  closeAt?: number | null;
   periodGate?: Pick<MiniAppAssignment, 'accessMode' | 'periodAccess'>;
 }
 
@@ -108,10 +113,18 @@ export const useMiniAppAssignments = (
               const session = await getDoc(
                 doc(db, SESSIONS_COLLECTION, row.sessionId)
               );
-              if (session.data()?.resultsVersion === 2) {
+              const data = session.data() as
+                Partial<MiniAppSession> | undefined;
+              const missing = {
+                ...(data?.resultsVersion === 2
+                  ? { resultsVersion: 2 as const }
+                  : {}),
+                ...(row.audience ? {} : audienceSessionFields(data?.audience)),
+              };
+              if (Object.keys(missing).length > 0) {
                 await updateDoc(
                   doc(db, 'users', userId, ASSIGNMENTS_COLLECTION, row.id),
-                  { resultsVersion: 2 }
+                  missing
                 );
               }
             } catch (err) {
@@ -160,6 +173,7 @@ export const useMiniAppAssignments = (
         ...(cleanedRosterIds.length > 0 ? { rosterIds: cleanedRosterIds } : {}),
         submissionsEnabled: mode === 'submissions',
         mode,
+        ...audienceSessionFields(input.audience),
         ...(input.targetMode === 'students'
           ? { targetMode: 'students' as const }
           : {}),

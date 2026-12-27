@@ -38,9 +38,8 @@ export const StudentPeriodLockedScreen: React.FC<
             minute: '2-digit',
           }),
         })
-      : lock.paused
-        ? t('glStudent.locked.paused')
-        : t('glStudent.locked.closed');
+      : null;
+  const paused = !started && lock.paused;
   if (lock.closed) {
     return (
       <StudentScreenShell>
@@ -58,16 +57,20 @@ export const StudentPeriodLockedScreen: React.FC<
       : t('glStudent.locked.body');
   return (
     <StudentScreenShell>
-      <StudentScreenMark icon={started ? PauseCircle : Lock} />
+      <StudentScreenMark icon={started || paused ? PauseCircle : Lock} />
       <StudentScreenEyebrow>{title}</StudentScreenEyebrow>
       <StudentScreenTitle>
         {started
           ? t('glStudent.pausedOverlay.title')
-          : t('glStudent.locked.title')}
+          : paused
+            ? t('glStudent.locked.paused')
+            : t('glStudent.locked.title')}
       </StudentScreenTitle>
-      <p className="mt-2 text-base font-semibold text-brand-blue-primary">
-        {opens}
-      </p>
+      {opens && (
+        <p className="mt-2 text-base font-semibold text-brand-blue-primary">
+          {opens}
+        </p>
+      )}
       <p className="mt-3 text-sm text-slate-600">{body}</p>
       {pin && (
         <p className="mt-5 text-sm text-slate-500">
@@ -127,9 +130,6 @@ export const StudentPeriodPicker: React.FC<StudentPeriodPickerProps> = ({
       <StudentScreenTitle>
         {t('glStudent.start.selectClass')}
       </StudentScreenTitle>
-      <p className="mt-2 text-sm text-slate-600">
-        {t('glStudent.start.whichPeriod')}
-      </p>
       <StudentScreenError message={error} />
       <div className="mt-6 space-y-2 text-left">
         {periods.map((period) => {
@@ -142,6 +142,7 @@ export const StudentPeriodPicker: React.FC<StudentPeriodPickerProps> = ({
               disabled={busy}
               aria-busy={picked}
               onClick={() => onPick(period)}
+              aria-pressed={picked}
               className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-base font-semibold transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary disabled:cursor-default ${
                 picked
                   ? 'border-brand-blue-dark bg-brand-blue-dark text-white'

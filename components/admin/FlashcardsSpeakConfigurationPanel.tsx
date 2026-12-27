@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,10 +8,9 @@ import { db } from '@/config/firebase';
 import type { FlashcardsSpeakAdminConfig, SpeakLanguage } from '@/types';
 import {
   FLASHCARDS_SPEAK_SETTINGS_DOC,
-  SPEAK_ATTEMPTS_MAX,
-  SPEAK_ATTEMPTS_MIN,
   clampSpeakAttempts,
   defaultFlashcardsSpeakAdminConfig,
+  SPEAK_ATTEMPT_OPTIONS,
 } from '@/config/flashcardsSpeakAdmin';
 import {
   SPEAK_LANGUAGES,
@@ -22,11 +22,6 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
-
-const ATTEMPT_OPTIONS = Array.from(
-  { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
-  (_, i) => SPEAK_ATTEMPTS_MIN + i
-);
 
 type EditedField = SpeakLanguage | 'attempts' | 'unclearConfidence';
 
@@ -144,10 +139,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
       </div>
 
       {!seeded ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          {t('common.loading')}
-        </div>
+        <PageSkeleton layout="dialog" label={t('common.loading')} />
       ) : (
         <>
           <div className="divide-y divide-slate-200 border-y border-slate-200">
@@ -203,7 +195,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                   setDraft((d) => ({ ...d, attempts }));
                 }}
               >
-                {ATTEMPT_OPTIONS.map((n) => (
+                {SPEAK_ATTEMPT_OPTIONS.map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>

@@ -15,11 +15,7 @@ import {
 } from './heroStaleness';
 import { useNewerHeroData } from './useHeroStaleness';
 import { tourAttr } from '@/config/tourAnchors';
-
-const fmt = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-});
+import { MONTH_DAY_FORMAT_EN } from '@/utils/formatDates';
 
 export const HeroStaleNudgeView: React.FC<{
   newer: NewerHeroData;
@@ -37,7 +33,7 @@ export const HeroStaleNudgeView: React.FC<{
         <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
         {t('teams.hero.newerResults', {
           title: newer.title,
-          date: fmt.format(newer.date),
+          date: MONTH_DAY_FORMAT_EN.format(newer.date),
           defaultValue: 'Newer results: {{title}}, {{date}}.',
         })}
       </span>

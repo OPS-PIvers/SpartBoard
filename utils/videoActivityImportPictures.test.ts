@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   copyLessonPictures,
   MAX_IMPORT_PICTURES,
+  removedPictureIds,
 } from './videoActivityImportPictures';
 import type { ImportVideoLesson } from '@/utils/import/contract';
 
@@ -57,5 +58,26 @@ describe('copyLessonPictures', () => {
     const out = await copyLessonPictures(lesson(urls), d);
     expect(out.byUrl.size).toBe(MAX_IMPORT_PICTURES);
     expect(out.failed).toBe(2);
+  });
+});
+
+describe('removedPictureIds', () => {
+  it('names only the imported pictures the saved activity no longer uses', () => {
+    const stop = { id: 's', timestamp: 1, text: 't' };
+    expect(
+      removedPictureIds(['a', 'b', 'c'], {
+        questions: [
+          {
+            ...stop,
+            timeLimit: 0,
+            type: 'SA',
+            correctAnswer: '',
+            incorrectAnswers: [],
+            imageDriveFileId: 'a',
+          },
+        ],
+        notes: [{ ...stop, imageDriveFileId: 'c' }],
+      })
+    ).toEqual(['b']);
   });
 });

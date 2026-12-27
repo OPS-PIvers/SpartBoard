@@ -145,6 +145,123 @@ describe('CourseImportScreen', () => {
     );
   });
 
+  it('says where each kind of saved item went', async () => {
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 3/ }));
+    expect(
+      await screen.findByText(
+        '2 items saved. Quizzes are in the “Biology” folder. Activity Walls are in the Activity Wall widget.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('names no folder when nothing went into it', async () => {
+    readCourse.mockResolvedValueOnce({ ...course, tests: [] });
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 2/ }));
+    expect(
+      await screen.findByText(
+        '1 item saved. Activity Walls are in the Activity Wall widget.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('names the PDF library for a saved PDF', async () => {
+    readCourse.mockResolvedValueOnce({
+      ...course,
+      tests: [],
+      materials: [
+        {
+          id: 'f1',
+          kind: 'file',
+          title: 'Lab sheet',
+          folderPath: [],
+          fileName: 'lab.pdf',
+          zipPath: 'lab.pdf',
+        },
+      ],
+    });
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 1/ }));
+    expect(
+      await screen.findByText('1 item saved. PDFs are in the PDF library.')
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the places once the saved items show up in the library', async () => {
+    const savedIds = new Set<string>();
+    const save = vi.fn((row: { id: string }) => {
+      savedIds.add(row.id);
+      return Promise.resolve();
+    });
+    const { rerender } = render(
+      <CourseImportScreen
+        file={file}
+        api={makeApi({ save })}
+        onClose={vi.fn()}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Import 3/ }));
+    await screen.findByText(/2 items saved/);
+    rerender(
+      <CourseImportScreen
+        file={file}
+        api={makeApi({ save, isDuplicate: (row) => savedIds.has(row.id) })}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      await screen.findByText(
+        '2 items saved. Quizzes are in the “Biology” folder. Activity Walls are in the Activity Wall widget.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('gives each row a source key from the course and the item', async () => {
+    const api = makeApi();
+    render(<CourseImportScreen file={file} api={api} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Import 3/ }));
+    await screen.findByText(/2 items saved/);
+    expect(api.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'discussion:d1',
+        sourceKey: 'schoology-course:Biology:discussion:d1',
+      }),
+      'activityWall',
+      'Biology',
+      true
+    );
+  });
+
+  it('adds flashcards to the folder line once an AI page is saved', async () => {
+    render(
+      <CourseImportScreen file={file} api={makeApi()} onClose={vi.fn()} />
+    );
+    fireEvent.change(await screen.findByLabelText('Import Reading as'), {
+      target: { value: 'flashcards' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Import 4 items/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Review pages' })
+    );
+    await screen.findByText('AI preview');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Save to library/ })
+    );
+    expect(
+      await screen.findByText(
+        '3 items saved. Quizzes and flashcards are in the “Biology” folder. Activity Walls are in the Activity Wall widget.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('starts a duplicate on Skip', async () => {
     render(
       <CourseImportScreen
@@ -155,6 +272,23 @@ describe('CourseImportScreen', () => {
     );
     expect(
       await screen.findByLabelText('Import Cells quiz as')
+    ).toHaveDisplayValue('Skip');
+    expect(screen.getByText(/Already in your library/)).toBeInTheDocument();
+  });
+
+  it('labels a page on Skip already saved as flashcards', async () => {
+    render(
+      <CourseImportScreen
+        file={file}
+        api={makeApi({
+          isDuplicate: (row, target) =>
+            row.kind === 'page' && target === 'flashcards',
+        })}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      await screen.findByLabelText('Import Reading as')
     ).toHaveDisplayValue('Skip');
     expect(screen.getByText(/Already in your library/)).toBeInTheDocument();
   });

@@ -7,6 +7,7 @@ import {
   usePromptAudioRecorder,
   type PromptAudioTake,
 } from './usePromptAudioRecorder';
+import { usePromptAudioTakes } from './promptAudioTakes';
 
 export const QUIZ_AUDIO_FOLDER = 'Assets/QuizAudio';
 
@@ -22,6 +23,7 @@ export function usePromptAudio(
 ) {
   const { driveService } = useGoogleDrive();
   const { showAlert } = useDialog();
+  const takes = usePromptAudioTakes();
   const [saving, setSaving] = useState(false);
 
   const save = async (take: PromptAudioTake) => {
@@ -40,6 +42,7 @@ export function usePromptAudio(
         folder: QUIZ_AUDIO_FOLDER,
         audience: 'anyone',
       });
+      takes?.recorded(file.id);
       onChange({
         driveFileId: file.id,
         durationSec: Math.round(take.durationSec * 10) / 10,

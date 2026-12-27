@@ -77,7 +77,8 @@ export function attemptClockRanOut(
   startedAtMs: number | null,
   limitMinutes: number | null | undefined,
   now: number,
-  pauseSpans?: readonly PauseSpan[]
+  pauseSpans?: readonly PauseSpan[],
+  multiplier?: StudentOverride['timeMultiplier']
 ): boolean {
   if (timeUp === true) return true;
   const minutes = clampQuizTimeLimitMinutes(limitMinutes);
@@ -85,7 +86,7 @@ export function attemptClockRanOut(
     minutes != null &&
     startedAtMs != null &&
     now - startedAtMs - pausedMsSince(startedAtMs, pauseSpans) >=
-      minutes * 60_000
+      applyTimeMultiplier(minutes * 60_000, multiplier)
   );
 }
 

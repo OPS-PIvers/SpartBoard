@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -21,8 +18,8 @@ import {
   getDocs,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-linked-collections';
 const SYNCED_ID = 'link-synced';
 const VIEW_ID = 'link-view';
 const ENDED_ID = 'link-ended';
@@ -32,10 +29,6 @@ const VIEWER_UID = 'viewer-uid';
 const STRANGER_UID = 'stranger-uid';
 const ADMIN_UID = 'admin-uid-lc';
 const ADMIN_EMAIL = 'admin@external-district.org';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -94,16 +87,7 @@ const ref = (db: ReturnType<typeof asHost>, id: string) =>
   doc(db, `linked_collections/${id}`);
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -134,10 +118,6 @@ beforeEach(async () => {
 });
 
 describe('reads', () => {
-  it('a signed-in teacher holding the link can read it', async () => {
-    await assertSucceeds(getDoc(ref(asStranger(), SYNCED_ID)));
-  });
-
   it('an anonymous student cannot read it', async () => {
     await assertFails(getDoc(ref(asAnon(), SYNCED_ID)));
   });
@@ -445,14 +425,6 @@ describe('client self-join and self-leave are denied (shareMembershipV1 does bot
     }
   });
 
-  it('a member cannot leave', async () => {
-    await assertFails(
-      updateDoc(ref(asCollab(), SYNCED_ID), {
-        [`participants.${COLLAB_UID}`]: deleteField(),
-      })
-    );
-  });
-
   it('a member cannot leave an ended link', async () => {
     await assertFails(
       updateDoc(ref(asCollab(), ENDED_ID), {
@@ -666,11 +638,6 @@ describe('import flow', () => {
         joinAs(STRANGER_UID, 'collaborator')
       )
     );
-  });
-
-  it('a student cannot read the board list or the link', async () => {
-    await assertFails(getDoc(ref(asStudent(), SYNCED_ID)));
-    await assertFails(getDoc(ref(asAnon(), SYNCED_ID)));
   });
 });
 

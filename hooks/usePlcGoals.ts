@@ -78,16 +78,18 @@ export function sortPlcGoals(goals: PlcGoal[]): PlcGoal[] {
   );
 }
 
-export interface PlcGoalDraft {
+export interface PlcGoalDraft extends Pick<
+  PlcGoal,
+  | 'title'
+  | 'measure'
+  | 'dueDate'
+  | 'students'
+  | 'outcome'
+  | 'practices'
+  | 'order'
+> {
   id?: string;
-  title: string;
-  measure?: string;
-  dueDate?: string;
-  students?: string;
-  outcome?: string;
   progress?: PlcGoalProgress;
-  practices: PlcGoalPractice[];
-  order: number;
 }
 
 export function usePlcGoals(plcId: string | null) {

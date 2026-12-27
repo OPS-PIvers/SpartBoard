@@ -10,12 +10,18 @@ import {
 
 import { getPlcGroupType, type Plc } from '@/types';
 import { groupTypeLabel } from './groupTypes';
-import { usePlcBuildingDirectory } from '@/hooks/usePlcBuildingDirectory';
+import {
+  usePlcBuildingDirectory,
+  type UsePlcBuildingDirectoryResult,
+} from '@/hooks/usePlcBuildingDirectory';
+import { useAuth } from '@/context/useAuth';
+import { PlcIndexFramed } from './PlcIndexFramed';
 import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcIndexHubProps {
@@ -34,9 +40,27 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const { canAccessFeature } = useAuth();
+  const directory = usePlcBuildingDirectory();
+
+  if (canAccessFeature('page-frame')) {
+    return (
+      <PlcIndexFramed
+        plcs={plcs}
+        loading={loading}
+        userUid={userUid}
+        userEmail={userEmail}
+        directory={directory}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-modal bg-slate-50 overflow-y-auto overscroll-none">
+    <FullPageDialog
+      className="fixed inset-0 z-modal bg-slate-50 overflow-y-auto overscroll-none"
+      aria-labelledby="plc-index-title"
+    >
       <div className="max-w-2xl mx-auto px-4 py-8 md:py-12">
         <button
           {...tourAttr('plc-index.close')}
@@ -52,7 +76,7 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
           <div className="w-10 h-10 rounded-xl bg-brand-blue-lighter flex items-center justify-center">
             <Users2 className="w-5 h-5 text-brand-blue-primary" />
           </div>
-          <h1 className="text-xl font-bold text-slate-800">
+          <h1 id="plc-index-title" className="text-xl font-bold text-slate-800">
             {t('plcRoute.groupsHubTitle', { defaultValue: 'My Teams' })}
           </h1>
         </div>
@@ -130,17 +154,21 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
         )}
 
         {/* --- Section 2: PLCs in my building --- */}
-        <PlcBuildingDirectorySection userEmail={userEmail} />
+        <PlcBuildingDirectorySection
+          userEmail={userEmail}
+          directory={directory}
+        />
       </div>
-    </div>
+    </FullPageDialog>
   );
 };
 
 const PlcBuildingDirectorySection: React.FC<{
   userEmail: string | null;
-}> = ({ userEmail }) => {
+  directory: UsePlcBuildingDirectoryResult;
+}> = ({ userEmail, directory }) => {
   const { t } = useTranslation();
-  const { entries, loading, orgId } = usePlcBuildingDirectory();
+  const { entries, loading, orgId } = directory;
 
   return (
     <section className="mt-12">

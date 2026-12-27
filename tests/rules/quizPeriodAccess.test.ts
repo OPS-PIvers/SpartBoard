@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -18,8 +15,8 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-period-access-test';
 const TEACHER_UID = 'teacher-uid';
 const STUDENT_UID = 'student-uid';
 const OTHER_UID = 'other-student-uid';
@@ -31,10 +28,6 @@ const ANON_KEY = 'pin-p5-1234';
 
 const PAST = 1_000_000_000_000;
 const FUTURE = 4_000_000_000_000;
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -153,16 +146,7 @@ const answer = {
 };
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -211,14 +195,30 @@ describe('global pause (every session)', () => {
     await assertSucceeds(updateDoc(resp(), { classPeriod: 'P1' }));
   });
 
-  it('still takes a rejoin reset while paused', async () => {
+  it('keeps a submitted attempt while paused, and lets it start again after', async () => {
     await seedResponse(S, STUDENT_UID, {
       studentUid: STUDENT_UID,
       status: 'completed',
       completedAttempts: 1,
+      answers: [answer],
+    });
+    const retake = { answers: [], status: 'joined', submittedAt: null };
+    await assertFails(updateDoc(resp(), retake));
+    await assertFails(updateDoc(resp(), { status: 'joined' }));
+    await seedSession(S, { status: 'active' });
+    await assertSucceeds(updateDoc(resp(), retake));
+  });
+
+  it('still resumes an unlocked attempt while paused', async () => {
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      status: 'completed',
+      completedAttempts: 1,
+      unlocked: true,
+      answers: [answer],
     });
     await assertSucceeds(
-      updateDoc(resp(), { answers: [], status: 'joined', submittedAt: null })
+      updateDoc(resp(), { status: 'in-progress', submittedAt: null })
     );
   });
 
@@ -260,6 +260,73 @@ describe('global pause (every session)', () => {
         doc(asStudent(OTHER_UID), `quiz_sessions/${S}/responses/${OTHER_UID}`),
         joinDoc(OTHER_UID)
       )
+    );
+  });
+});
+
+describe('a submitted attempt and its class', () => {
+  const S = 'retake-class';
+  const resp = () =>
+    doc(asStudent(), `quiz_sessions/${S}/responses/${STUDENT_UID}`);
+  const seed = (over: Partial<Period>, extra: Record<string, unknown> = {}) =>
+    seedSession(S, { periodAccess: { [CLASS_A]: period(over) }, ...extra });
+  const retake = {
+    answers: [],
+    status: 'joined',
+    submittedAt: null,
+    score: null,
+  };
+
+  beforeEach(() =>
+    seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'completed',
+      completedAttempts: 1,
+      answers: [answer],
+    })
+  );
+
+  it.each([
+    ['closed', { state: 'closed' as const }],
+    ['past its close time', { closeAt: PAST }],
+    ['paused', { state: 'paused' as const }],
+    ['paused a moment ago', { state: 'paused' as const, pausedAt: 0 }],
+    ['not open yet', { openAt: FUTURE }],
+  ])('is not cleared while the class is %s', async (label, over) => {
+    await seed(
+      label === 'paused a moment ago'
+        ? { ...over, pausedAt: Date.now() - 2_000 }
+        : over
+    );
+    await assertFails(updateDoc(resp(), retake));
+  });
+
+  it('starts a new attempt while the class is open', async () => {
+    await seed({});
+    await assertSucceeds(updateDoc(resp(), retake));
+  });
+
+  it('starts a new attempt on a Let in pass while the class is closed', async () => {
+    await seed(
+      { state: 'closed' },
+      { studentAccess: { [STUDENT_UID]: Date.now() + 600_000 } }
+    );
+    await assertSucceeds(updateDoc(resp(), retake));
+  });
+
+  it('resumes an unlocked attempt while the class is closed', async () => {
+    await seed({ state: 'closed' });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'completed',
+      completedAttempts: 1,
+      unlocked: true,
+      answers: [answer],
+    });
+    await assertSucceeds(
+      updateDoc(resp(), { status: 'in-progress', submittedAt: null })
     );
   });
 });
@@ -852,6 +919,157 @@ describe('content/questions', () => {
     await seedSeat(S, OTHER_UID, STUDENT_UID);
     await assertFails(
       getDoc(doc(asStudent(), `quiz_sessions/${S}/seats/${OTHER_UID}`))
+    );
+  });
+});
+
+describe('questions for a published result review', () => {
+  const S = 'pa-review';
+  const contentPath = `quiz_sessions/${S}/content/questions`;
+  const read = (uid = STUDENT_UID) => getDoc(doc(asStudent(uid), contentPath));
+  const FULL = 'score-responses-and-answers';
+  const SHOWS = 'score-and-responses';
+
+  const seed = async (
+    session: Record<string, unknown>,
+    response: Record<string, unknown> = {},
+    row: Partial<Period> = { closeAt: PAST }
+  ) => {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      questionsInContent: true,
+      periodAccess: {
+        [CLASS_A]: period(row),
+        [CLASS_B]: period({ label: 'P2' }),
+      },
+      ...session,
+    });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), contentPath), { publicQuestions: [] });
+    });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'completed',
+      completedAttempts: 1,
+      answers: [answer],
+      ...response,
+    });
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+  };
+
+  it.each([
+    ['closed by its time', SHOWS, { closeAt: PAST }],
+    ['closed by its time', FULL, { closeAt: PAST }],
+    ['closed by hand', FULL, { state: 'closed' as const }],
+    ['paused', SHOWS, { state: 'paused' as const }],
+  ])(
+    'shows them once the class is %s and %s is published',
+    async (_name, scoreVisibility, row) => {
+      await seed({ scoreVisibility }, {}, row);
+      await assertSucceeds(read());
+    }
+  );
+
+  it('shows them with attempts left, and behind a password already used', async () => {
+    await seed({
+      scoreVisibility: SHOWS,
+      attemptLimit: 3,
+      passwordAll: true,
+    });
+    await assertSucceeds(read());
+  });
+
+  it.each([
+    ['nothing is published', {}],
+    ['none is stored', { scoreVisibility: 'none' }],
+    ['only the score is published', { scoreVisibility: 'score-only' }],
+    [
+      'only the score shows on submit',
+      { scoreVisibility: 'none', showScoreOnSubmit: true },
+    ],
+  ])('hides them while %s', async (_name, session) => {
+    await seed(session, { score: 80 });
+    await assertFails(read());
+  });
+
+  it.each(['joined', 'in-progress'])(
+    'hides them from a student whose attempt is %s',
+    async (status) => {
+      await seed({ scoreVisibility: FULL }, { status });
+      await assertFails(read());
+    }
+  );
+
+  it('hides them from a student with no response, no seat or no submission of their own', async () => {
+    await seed({ scoreVisibility: FULL });
+    await assertFails(read(OTHER_UID));
+    await assertFails(
+      setDoc(
+        doc(asStudent(OTHER_UID), `quiz_sessions/${S}/seats/${OTHER_UID}`),
+        { responseKey: STUDENT_UID }
+      )
+    );
+    await seedResponse(S, OTHER_UID, {
+      studentUid: OTHER_UID,
+      classId: CLASS_A,
+    });
+    await seedSeat(S, OTHER_UID, OTHER_UID);
+    await assertFails(read(OTHER_UID));
+  });
+
+  it('follows the one student override before the class level', async () => {
+    const shown = (visibility: string, expiresAt?: number) => ({
+      resultsOverride: {
+        mode: 'shown',
+        visibility,
+        publishedAt: 1,
+        ...(expiresAt ? { expiresAt } : {}),
+      },
+    });
+    const hidden = { resultsOverride: { mode: 'hidden', publishedAt: 1 } };
+    await seed({}, shown(SHOWS));
+    await assertSucceeds(read());
+    await seed({}, shown(FULL, FUTURE));
+    await assertSucceeds(read());
+    await seed({}, shown(FULL, PAST));
+    await assertFails(read());
+    await seed({ scoreVisibility: FULL }, shown('score-only'));
+    await assertFails(read());
+    await seed({ scoreVisibility: FULL }, hidden);
+    await assertFails(read());
+    await seed(
+      { showScoreOnSubmit: true, showRightWrongOnSubmit: true },
+      { ...hidden, score: 80 }
+    );
+    await assertFails(read());
+    await seed({ scoreVisibility: FULL }, shown('score-only', PAST));
+    await assertSucceeds(read());
+  });
+
+  it('shows them when right and wrong show on submit and the score is in', async () => {
+    const onSubmit = { showScoreOnSubmit: true, showRightWrongOnSubmit: true };
+    await seed(onSubmit, { score: 80 });
+    await assertSucceeds(read());
+    await seed(onSubmit, { score: null });
+    await assertFails(read());
+  });
+
+  it('never opens the questions for writing, or the response for another try', async () => {
+    await seed({ scoreVisibility: FULL });
+    await assertFails(
+      setDoc(doc(asStudent(), contentPath), { publicQuestions: [] })
+    );
+    await assertFails(
+      updateDoc(
+        doc(asStudent(), `quiz_sessions/${S}/responses/${STUDENT_UID}`),
+        {
+          answers: [],
+          status: 'joined',
+          submittedAt: null,
+          score: null,
+        }
+      )
     );
   });
 });

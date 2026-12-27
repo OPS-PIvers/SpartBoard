@@ -116,9 +116,11 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 const loadQuizMock = vi.fn();
+const saveQuizMock = vi.fn();
 vi.mock('@/utils/quizDriveService', () => ({
   QuizDriveService: class {
     loadQuiz = loadQuizMock;
+    saveQuiz = saveQuizMock;
   },
 }));
 const loadSetMock = vi.fn();
@@ -240,6 +242,96 @@ describe('useSharedCollection', () => {
     expect(parent.intendedMode).toBe('substitute');
     expect(parent.expiresAt).toBe(9999999999999);
     expect(parent.buildingId).toBe('middle-school');
+  });
+
+  it('splits a folder share so no batch passes the request limit', async () => {
+    const helpers = await getHelpers();
+    helpers.docs.set('users/host-uid/miniapps/large', {
+      html: 'x'.repeat(850_000),
+    });
+    const fsMod = (await vi.importMock('firebase/firestore')) as {
+      writeBatch: ReturnType<typeof vi.fn>;
+    };
+    const real = fsMod.writeBatch.getMockImplementation() as () => {
+      set: (ref: unknown, data: unknown) => void;
+      commit: () => Promise<void>;
+    };
+    const requestBytes: number[] = [];
+    fsMod.writeBatch.mockImplementation(() => {
+      const batch = real();
+      let bytes = 0;
+      return {
+        ...batch,
+        set: (ref: unknown, data: unknown) => {
+          bytes += JSON.stringify(data).length;
+          batch.set(ref, data);
+        },
+        commit: () => {
+          requestBytes.push(bytes);
+          return bytes > 10 * 1024 * 1024
+            ? Promise.reject(new Error('request too large'))
+            : batch.commit();
+        },
+      };
+    });
+    const boards = Array.from({ length: 14 }, (_, index) => ({
+      ...dashboard(`big${index.toString()}`),
+      widgets: [
+        {
+          id: `w${index.toString()}`,
+          type: 'miniApp',
+          config: { activeApp: { id: 'large', title: 'A', html: '' } },
+        },
+      ] as unknown as Dashboard['widgets'],
+    }));
+
+    const onMiniAppsTooLarge = vi.fn();
+    try {
+      const { result } = renderHook(() => useSharedCollection());
+      const shareId = await result.current.shareCollection({
+        collection: sourceCollection(),
+        boards,
+        hostUid: 'host-uid',
+        hostDisplayName: 'Mr. Teacher',
+        onMiniAppsTooLarge,
+      });
+      for (const { id } of boards) {
+        expect(
+          helpers.docs.has(`shared_collections/${shareId}/boards/${id}`)
+        ).toBe(true);
+      }
+    } finally {
+      fsMod.writeBatch.mockImplementation(real);
+    }
+    expect(requestBytes.length).toBeGreaterThan(2);
+    expect(onMiniAppsTooLarge).not.toHaveBeenCalled();
+  });
+
+  it('reports Mini Apps too large for a shared folder once', async () => {
+    const helpers = await getHelpers();
+    helpers.docs.set('users/host-uid/miniapps/huge', {
+      html: 'x'.repeat(1_000_000),
+    });
+    const big = (id: string) => ({
+      ...dashboard(id),
+      widgets: [
+        {
+          id: `${id}-w`,
+          type: 'miniApp',
+          config: { activeApp: { id: 'huge', title: 'A', html: '' } },
+        },
+      ] as unknown as Dashboard['widgets'],
+    });
+    const onMiniAppsTooLarge = vi.fn();
+    const { result } = renderHook(() => useSharedCollection());
+    await result.current.shareCollection({
+      collection: sourceCollection(),
+      boards: [big('b1'), big('b2')],
+      hostUid: 'host-uid',
+      hostDisplayName: 'Mr. Teacher',
+      onMiniAppsTooLarge,
+    });
+    expect(onMiniAppsTooLarge).toHaveBeenCalledTimes(1);
   });
 
   it('writes the full Mini App html into shared boards', async () => {
@@ -579,6 +671,48 @@ describe('useSharedCollection', () => {
       expect(existingFileId).toBe('names-file');
     });
 
+    it('stores the class list copies and their grants, not the raw files', async () => {
+      const { result } = renderHook(() => useSharedCollection());
+      const raw = { id: 'r1', name: 'P1', driveFileId: 'raw-1' };
+      const copy = { id: 'r1', name: 'P1', driveFileId: 'copy-1' };
+      const copyGrant = {
+        email: 'sub@orono.k12.mn.us',
+        fileId: 'copy-1',
+        permissionId: 'p1',
+      };
+      const rosterCopies = vi.fn().mockResolvedValue({
+        sharedRosters: [copy],
+        driveGrants: [copyGrant],
+      });
+
+      const shareId = await result.current.shareSubstituteCollection({
+        ...subShareInput([dashboard('b1')]),
+        subEmails: ['sub@orono.k12.mn.us'],
+        sharedRosters: [raw],
+        rosterCopies,
+      });
+
+      const helpers = await getHelpers();
+      const parent = helpers.docs.get(`shared_collections/${shareId}`) as {
+        sharedRosters: unknown[];
+        driveGrants: unknown[];
+      };
+      expect(rosterCopies).toHaveBeenCalledWith(shareId, undefined);
+      expect(parent.sharedRosters).toEqual([copy]);
+      expect(parent.driveGrants).toEqual([copyGrant]);
+
+      await result.current.updateSubstituteShare({
+        shareId,
+        collection: sourceCollection(),
+        boards: [dashboard('b1')],
+        ...tree(),
+        sharedRosters: [raw],
+        rosterCopies,
+      });
+
+      expect(rosterCopies).toHaveBeenLastCalledWith(shareId, [copy]);
+    });
+
     it('leaves the share without a file when the write fails', async () => {
       const { result } = renderHook(() => useSharedCollection());
 
@@ -703,6 +837,41 @@ describe('useSharedCollection', () => {
       ).toBeUndefined();
     });
 
+    it.each([
+      [
+        'only the ticked calendars',
+        ['teacher@school.org'],
+        ['teacher@school.org'],
+      ],
+      ['no calendar when none is ticked', [], []],
+      [
+        'every calendar while safeguards are off',
+        undefined,
+        ['teacher@school.org', 'family@school.org'],
+      ],
+    ])(
+      'names %s on the board copy building staff can read',
+      async (_what, ticked, kept) => {
+        if (kept.length > 0) ensureGoogleScopeMock.mockResolvedValueOnce(null);
+        const board = calendarBoard('b1');
+        board.widgets[0].config = {
+          events: [],
+          personalCalendarIds: ['teacher@school.org', 'family@school.org'],
+        };
+
+        const { shareId } = await shareWithDrawing([board], undefined, ticked);
+
+        const helpers = await getHelpers();
+        const copy = helpers.docs.get(
+          `shared_collections/${shareId}/boards/b1`
+        ) as { dashboard: Dashboard };
+        expect(copy.dashboard.widgets[0].config).toEqual({
+          events: [],
+          personalCalendarIds: kept,
+        });
+      }
+    );
+
     it('bundles every calendar a widget names when the teacher has no ticked list (safeguards off)', async () => {
       ensureGoogleScopeMock.mockClear();
       getEventsMock.mockClear();
@@ -751,12 +920,73 @@ describe('useSharedCollection', () => {
       ]);
     });
 
+    it('splits large content items across more than one batch', async () => {
+      const helpers = await getHelpers();
+      const boards = Array.from({ length: 6 }, (_, index) => {
+        const id = `d${index.toString()}`;
+        helpers.docs.set(
+          `users/host-uid/dashboards/${id}/drawings/${id}-w/pages/p1/objects/o1`,
+          { id: 'o1', z: 1, kind: 'pen', data: 'x'.repeat(900_000) }
+        );
+        const drawing = drawingBoard(id);
+        return {
+          ...drawing,
+          widgets: drawing.widgets.map((w) => ({ ...w, id: `${id}-w` })),
+        };
+      });
+      const fsMod = (await vi.importMock('firebase/firestore')) as {
+        writeBatch: ReturnType<typeof vi.fn>;
+      };
+      const real = fsMod.writeBatch.getMockImplementation() as () => {
+        set: (ref: { path: string }, data: unknown) => void;
+      };
+      const contentBatches: string[][] = [];
+      fsMod.writeBatch.mockImplementation(() => {
+        const batch = real();
+        const paths: string[] = [];
+        return {
+          ...batch,
+          set: (ref: { path: string }, data: unknown) => {
+            if (ref.path.includes('/content/')) {
+              if (paths.length === 0) contentBatches.push(paths);
+              paths.push(ref.path);
+            }
+            batch.set(ref, data);
+          },
+        };
+      });
+
+      try {
+        const { shareId } = await shareWithDrawing(boards);
+        for (const { id } of boards) {
+          expect(
+            helpers.docs.has(
+              `shared_collections/${shareId}/content/drawing_${id}-w`
+            )
+          ).toBe(true);
+        }
+      } finally {
+        fsMod.writeBatch.mockImplementation(real);
+      }
+      expect(contentBatches.length).toBeGreaterThan(1);
+      expect(contentBatches.flat()).toHaveLength(boards.length);
+    });
+
     it('writes a quiz into the share’s keys, not its content', async () => {
       const helpers = await getHelpers();
       helpers.docs.set('users/host-uid/quizzes/q-1', {
         id: 'q-1',
         title: 'Cells',
-        questions: [{ id: 'q1', text: 'Nucleus?', correctAnswer: 'yes' }],
+        driveFileId: 'quiz-file-1',
+        questionCount: 1,
+        order: 0,
+      });
+      loadQuizMock.mockResolvedValueOnce({
+        id: 'q-1',
+        title: 'Cells',
+        questions: [
+          { id: 'q1', type: 'MC', text: 'Nucleus?', correctAnswer: 'yes' },
+        ],
         createdAt: 1,
         updatedAt: 2,
       });
@@ -777,11 +1007,93 @@ describe('useSharedCollection', () => {
       const key = helpers.docs.get(
         `shared_collections/${shareId}/keys/quiz_q-1`
       ) as { kind: string; payload: { quiz: { title: string } } };
+      expect(loadQuizMock).toHaveBeenCalledWith('quiz-file-1');
       expect(key.kind).toBe('quiz');
       expect(key.payload.quiz.title).toBe('Cells');
       expect(
         helpers.docs.has(`shared_collections/${shareId}/content/quiz_q-1`)
       ).toBe(false);
+    });
+
+    it('writes a quiz’s question bank pulls into the share’s keys', async () => {
+      const helpers = await getHelpers();
+      helpers.docs.set('users/host-uid/quizzes/q-1', {
+        id: 'q-1',
+        title: 'Cells',
+        driveFileId: 'quiz-file-1',
+      });
+      helpers.docs.set('users/host-uid/question_banks/bank-1', {
+        id: 'bank-1',
+        title: 'Organelles',
+        driveFileId: 'bank-file-1',
+      });
+      const mc = (id: string) => ({
+        id,
+        type: 'MC',
+        text: id,
+        correctAnswer: 'yes',
+        incorrectAnswers: ['no'],
+      });
+      loadQuizMock.mockImplementation((fileId: string) =>
+        Promise.resolve(
+          fileId === 'bank-file-1'
+            ? {
+                id: 'bank-1',
+                title: 'Organelles',
+                questions: [mc('b1'), mc('b2')],
+              }
+            : {
+                id: 'q-1',
+                title: 'Cells',
+                questions: [mc('q1')],
+                bankSlots: [
+                  {
+                    id: 'slot-1',
+                    bankId: 'bank-1',
+                    bankTitle: 'Organelles',
+                    mode: 'random',
+                    count: 1,
+                  },
+                ],
+              }
+        )
+      );
+      saveQuizMock.mockResolvedValueOnce('resolved-file-1');
+      const quizBoard = {
+        ...dashboard('b1'),
+        widgets: [
+          {
+            id: 'w1',
+            type: 'quiz',
+            position: { x: 0, y: 0 },
+            config: { selectedQuizId: 'q-1' },
+          },
+        ] as unknown as Dashboard['widgets'],
+      };
+
+      const { shareId } = await shareWithDrawing([quizBoard]);
+      loadQuizMock.mockReset();
+
+      const key = helpers.docs.get(
+        `shared_collections/${shareId}/keys/quiz_q-1`
+      ) as {
+        payload: {
+          quiz: {
+            questions: { id: string }[];
+            sessionBankSlots: { count: number; poolQuestionIds: string[] }[];
+            resolvedDriveFileId: string;
+          };
+        };
+      };
+      expect(key.payload.quiz.questions.map((q) => q.id)).toEqual([
+        'q1',
+        'b1',
+        'b2',
+      ]);
+      expect(key.payload.quiz.sessionBankSlots).toMatchObject([
+        { count: 1, poolQuestionIds: ['b1', 'b2'] },
+      ]);
+      expect(key.payload.quiz.resolvedDriveFileId).toBe('resolved-file-1');
     });
 
     it('writes a video activity into the share’s keys, not its content', async () => {

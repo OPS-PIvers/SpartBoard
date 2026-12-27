@@ -679,33 +679,118 @@ export function changedWindow(
   return out;
 }
 
-export function applyWindowEdit(
-  value: AssignTargetingValue,
-  stored: Parameters<typeof availabilityFromStored>[0],
-  withDue: boolean,
-  workKind?: WorkKind
-): AssignTargetingValue {
-  const { availability, ...rest } = value;
-  if (!availability) return rest;
+type StoredWindow = Parameters<typeof availabilityFromStored>[0];
+
+const minuteOf = (ms: number): number => Math.floor(ms / 60_000);
+
+export function movedTimes(
+  times: Readonly<Record<string, number>>,
+  was: number | null | undefined,
+  next: number | null,
+  shown: 'first' | 'last' = 'last'
+): Record<string, number | null> {
+  const entries = Object.entries(times);
+  const shared = entries.filter(
+    ([, at]) =>
+      was != null &&
+      (minuteOf(at) === minuteOf(was) || at - was === BELL_CLOSE_CUSHION_MS)
+  );
+  const [only] = shared;
+  const eachHasItsOwn =
+    shared.length === 0 ||
+    (shared.length === 1 &&
+      entries.every(([, at]) =>
+        shown === 'last' ? at <= only[1] : at >= only[1]
+      ));
+  return Object.fromEntries(
+    (eachHasItsOwn ? entries : shared).map(([key, at]) => [
+      key,
+      next == null ? null : keepCushion(next, at, was),
+    ])
+  );
+}
+
+function editedWindow(
+  availability: AssignAvailability,
+  stored: StoredWindow,
+  workKind: WorkKind | undefined
+): { before: ResolvedAvailability; edit: WindowEdit } {
   const before = resolveAvailability(
     storedWhenAvailability(stored, [], workKind),
     [],
     undefined,
     workKind
   );
-  const edit = changedWindow(
+  return {
     before,
-    resolveAvailability(availability, [], undefined, workKind)
+    edit: changedWindow(
+      before,
+      resolveAvailability(availability, [], undefined, workKind)
+    ),
+  };
+}
+
+const rowTimes = (
+  stored: StoredWindow,
+  field: 'openAt' | 'closeAt'
+): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(stored.periodAccess ?? {}).flatMap(([key, row]) => {
+      const at = row[field];
+      return at == null ? [] : [[key, at]];
+    })
   );
-  const rowGated =
-    stored.closeAt == null &&
-    Object.values(stored.periodAccess ?? {}).some((r) => r.closeAt != null);
+
+export function windowRowEdits(
+  value: AssignTargetingValue,
+  stored: StoredWindow,
+  workKind?: WorkKind
+): PeriodAccessWindowEdits {
+  if (!value.availability) return {};
+  const { before, edit } = editedWindow(value.availability, stored, workKind);
+  const out: PeriodAccessWindowEdits = {};
+  for (const field of ['openAt', 'closeAt'] as const) {
+    if (!(field in edit)) continue;
+    const moved = movedTimes(
+      rowTimes(stored, field),
+      before[field],
+      edit[field] ?? null,
+      field === 'openAt' ? 'first' : 'last'
+    );
+    for (const [key, at] of Object.entries(moved))
+      out[key] = { ...out[key], [field]: at };
+  }
+  return out;
+}
+
+export function applyWindowEdit(
+  value: AssignTargetingValue,
+  stored: StoredWindow,
+  withDue: boolean,
+  workKind?: WorkKind
+): AssignTargetingValue {
+  const { availability, ...rest } = value;
+  if (!availability) return rest;
+  const { edit } = editedWindow(availability, stored, workKind);
+  const rows = windowRowEdits(value, stored, workKind);
+  const runTime = (field: 'openAt' | 'closeAt'): Partial<typeof rest> => {
+    if (!(field in edit)) return {};
+    const times = rowTimes(stored, field);
+    if (stored[field] == null && Object.keys(times).length > 0) return {};
+    const next = edit[field];
+    if (next == null) return { [field]: undefined };
+    const kept = Object.entries(times).map(
+      ([key, at]) => rows[key]?.[field] ?? at
+    );
+    return {
+      [field]:
+        field === 'openAt' ? Math.min(next, ...kept) : Math.max(next, ...kept),
+    };
+  };
   return {
     ...rest,
-    ...('openAt' in edit ? { openAt: edit.openAt ?? undefined } : {}),
-    ...('closeAt' in edit && !rowGated
-      ? { closeAt: edit.closeAt ?? undefined }
-      : {}),
+    ...runTime('openAt'),
+    ...runTime('closeAt'),
     ...(withDue && 'dueAt' in edit ? { dueAt: edit.dueAt ?? undefined } : {}),
   };
 }

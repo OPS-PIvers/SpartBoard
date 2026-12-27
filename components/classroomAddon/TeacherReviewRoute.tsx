@@ -39,12 +39,14 @@ import {
   QUIZ_SESSIONS_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/useQuizSession';
+import { useQuizGradedResponses } from '@/hooks/useQuizGradedResponses';
 import { normalizeQuizCode } from '@/utils/quizCode';
 import { findQuizSessionsByCode } from '@/utils/quizJoinCodes';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { resolveResponseDisplayName } from '@/components/widgets/QuizWidget/utils/resolveDisplayName';
 import {
   canScoreResponse,
+  hasNothingScored,
   getDisplayScore,
   hasNoGradedScore,
   isResponseAwaitingGrade,
@@ -182,10 +184,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
         : undefined,
     [assignments, sessionId]
   );
-  const fibGrading = useMemo<FibGradingContext>(
-    () => fibGradingFromAssignment(assignment),
-    [assignment]
-  );
 
   const teacherReady = isGoogleSession(user);
   useEffect(() => {
@@ -219,9 +217,10 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
 
   const {
     session,
-    responses,
+    responses: ownResponses,
     loading: sessionLoading,
   } = useQuizSessionTeacher(sessionId);
+  const responses = useQuizGradedResponses(session?.id, ownResponses);
 
   const [loadedQuiz, setLoadedQuiz] = useState<{
     key: string;
@@ -231,6 +230,10 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   const frozenDriveFileId = assignmentFrozenFileId(assignment);
   const quizLoadKey = `${session?.quizId ?? ''}|${frozenDriveFileId ?? ''}`;
   const quizData = loadedQuiz?.key === quizLoadKey ? loadedQuiz.data : null;
+  const fibGrading = useMemo<FibGradingContext>(
+    () => fibGradingFromAssignment(assignment, quizData?.questions),
+    [assignment, quizData]
+  );
   const keyFixSameText = !!keyFixOptionsFor(assignment).sameTextOnly;
   const { plcs, loading: plcsLoading } = usePlcs({ enabled: !!user?.uid });
   const waitForBanks =
@@ -514,6 +517,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
           r.status === 'completed' &&
           !!r.studentUid &&
           canScoreResponse(r, questions) &&
+          !hasNothingScored(r, questions) &&
           !isResponseAwaitingGrade(
             r,
             questions,
@@ -936,5 +940,3 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     </AddonShell>
   );
 };
-
-export default ClassroomAddonTeacherReview;

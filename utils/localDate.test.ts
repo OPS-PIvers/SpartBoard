@@ -143,13 +143,6 @@ describe('AssignBehaviorSummary due-date UTC regression', () => {
     const { date: displayed } = splitDueAtToInputs(stored, true);
     expect(displayed).toBe('2026-07-04');
   });
-
-  it('new Date(dateString).getTime() produces UTC midnight, not local end-of-day', () => {
-    const buggyEpoch = new Date('2026-07-04').getTime();
-    expect(buggyEpoch).not.toBe(
-      dueInputsToEpoch('2026-07-04', DEFAULT_DUE_TIME)
-    );
-  });
 });
 
 describe('dueInputsToEpoch', () => {

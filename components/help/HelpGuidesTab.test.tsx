@@ -198,13 +198,6 @@ describe('HelpGuidesTab', () => {
     expect(screen.queryByRole('button', { name: 'Admin' })).toBeNull();
   });
 
-  it('offers no embed kind filters', () => {
-    render(<HelpGuidesTab query="" />);
-    for (const name of ['Docs', 'Slides', 'Videos', 'Activities', 'Other']) {
-      expect(screen.queryByRole('button', { name })).toBeNull();
-    }
-  });
-
   it('badges live tours and filters to them with the tours chip', async () => {
     const user = userEvent.setup();
     glMocks.tourSetIds = new Set(['tour-set']);
@@ -243,22 +236,6 @@ describe('HelpGuidesTab', () => {
     render(<HelpGuidesTab query="" />);
     expect(screen.queryByText('Apps Script in Docs')).toBeNull();
     expect(screen.queryByText('docs.google.com')).toBeNull();
-  });
-
-  it('hides a web tour from staff without web tours', () => {
-    glMocks.webTours = new Map([['web-set', 'docs.google.com']]);
-    helpState.items.push(
-      makeItem({
-        id: 'w1',
-        kind: 'guided-learning',
-        title: 'Apps Script in Docs',
-        url: null,
-        embedType: null,
-        setId: 'web-set',
-      })
-    );
-    render(<HelpGuidesTab query="" />);
-    expect(screen.queryByText('Apps Script in Docs')).toBeNull();
   });
 
   const tourItem = () =>

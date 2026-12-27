@@ -1,6 +1,10 @@
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { GL_CLASS_COLLECTIONS } from './utils/glClassLifecycle';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
+import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import React, {
   useState,
@@ -25,7 +29,6 @@ import {
 import { db } from '@/config/firebase';
 import { copyText } from '@/utils/copyText';
 import { useDashboard } from '@/context/useDashboard';
-import {} from '@/utils/assignTargets';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { SubShareGuidedLearningWidget } from './SubShareWidget';
 import { SharedBoardGuidedLearningView } from './SharedBoardGuidedLearningView';
@@ -63,7 +66,6 @@ import { useBusyIdSet } from '@/hooks/useBusyIdSet';
 import { useGuidedLearningLibrary } from './useGuidedLearningLibrary';
 import { useGuidedLearningAssignFlow } from './useGuidedLearningAssignFlow';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
-import {} from '@/components/common/library';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
   assignmentCount,
@@ -71,11 +73,8 @@ import {
   sharedVisibility,
 } from '@/components/common/library/assigned/bulkPublish';
 import { AssignmentClassesModal } from '@/components/common/library/AssignmentClassesModal';
-import {} from '@/utils/openAssignmentClasses';
 import { logError } from '@/utils/logError';
-import {} from '@/components/common/AssignClassPicker.helpers';
 import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
-import {} from '@/utils/studentTargetRef';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -86,8 +85,8 @@ import { glSetToLiveTour } from './utils/glToLiveTour';
 import { useStorage, type GuidedLearningMediaHome } from '@/hooks/useStorage';
 import { ImportWizard } from '@/components/common/library/importer/ImportWizard';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
   useImportHandoff,
 } from '@/components/import/importHandoff';
 import { createGuidedLearningImportAdapter } from './adapters/guidedLearningImportAdapter';
@@ -111,18 +110,13 @@ import {
 } from '@/utils/guidedLearningMedia';
 import { withFrozenAnswerKeys } from './utils/resultsScoring';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
-import {} from './components/GuidedLearningAssignStepper';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { LazySpinner } from '@/components/widgets/GuidedLearning/LazySpinner';
 
 const GuidedLearningManager = lazy(() =>
   import('./components/GuidedLearningManager').then((m) => ({
     default: m.GuidedLearningManager,
-  }))
-);
-const GuidedLearningEditorModal = lazy(() =>
-  import('./components/GuidedLearningEditorModal').then((m) => ({
-    default: m.GuidedLearningEditorModal,
   }))
 );
 const GuidedLearningStudio = lazy(() =>
@@ -153,16 +147,6 @@ const HELP_MOVE_TOAST: Record<MoveOutcome, string> = {
     'Copied to Help Center. Your set leaves the library once students close it.',
   kept: 'Help Center has the earlier copy. Your edited set stays in the library.',
 };
-
-const LazySpinner: React.FC = () => (
-  <div className="h-full flex items-center justify-center">
-    <Spinner
-      size="ml"
-      style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-      className="text-indigo-400"
-    />
-  </div>
-);
 
 const LazyOverlaySpinner: React.FC = () => (
   <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/30">
@@ -295,7 +279,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     openEditor,
     createNew,
     handleSave,
-    closeEditor: closeLibraryEditor,
+    closeEditor,
     handleEditorFolderChange,
     handleReorderPersonal,
     personalDuplicate,
@@ -321,7 +305,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     [activeSet, resultsAnswerKeys]
   );
   const [resultsLoadError, setResultsLoadError] = useState<string | null>(null);
-  const [classicEditor, setClassicEditor] = useState(false);
 
   const { folders: glFolders } = useFolders(user?.uid, 'guided_learning');
   const [aiLibrary, setAiLibrary] = useState<'personal' | 'building' | null>(
@@ -492,16 +475,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     }
   );
 
-  const closeEditor = () => {
-    closeLibraryEditor();
-    setClassicEditor(false);
-  };
-
-  const handleEditorAiGenerated = (generated: GuidedLearningSet) => {
-    setEditingSet({ ...generated, isBuilding: true });
-    setEditingMeta(null);
-  };
-
   const helpAuthor = () =>
     user
       ? {
@@ -582,7 +555,9 @@ const TeacherGuidedLearningWidget: React.FC<{
     openArrivedCopy(arrivedCopy.id, arrivedCopy.driveFileId);
   }, [arrivedCopy]);
 
+  const { classOf, setClass } = useResultsClass();
   const handleViewResultsForRecent = async (sessionId: string) => {
+    setClass(sessionId, null);
     const matchingEntry = Object.entries(recentSessionIds).find(
       ([, storedSessionId]) => storedSessionId === sessionId
     );
@@ -605,8 +580,10 @@ const TeacherGuidedLearningWidget: React.FC<{
   };
 
   const handleViewAssignmentResults = async (
-    assignment: GuidedLearningAssignment
+    assignment: GuidedLearningAssignment,
+    classKey: string | null = null
   ) => {
+    setClass(assignment.sessionId, classKey);
     const meta = sets.find((s) => s.id === assignment.setId);
     const buildingEntry = buildingSets.find((s) => s.id === assignment.setId);
     const loaded = await loadSet(
@@ -898,7 +875,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-xs text-slate-400">No image</span>
+                <span className="text-xs text-slate-500">No image</span>
               )}
             </div>
             <div className="min-w-0">
@@ -1108,8 +1085,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                   onAssignmentCopyLink={(a) => {
                     void handleAssignmentCopyLink(a);
                   }}
-                  onAssignmentOpenResults={(a) => {
-                    void handleViewAssignmentResults(a);
+                  onAssignmentOpenResults={(a, classKey) => {
+                    void handleViewAssignmentResults(a, classKey);
                   }}
                   onAssignmentArchive={(a) => {
                     void handleAssignmentArchive(a);
@@ -1280,14 +1257,25 @@ const TeacherGuidedLearningWidget: React.FC<{
                 ) : null;
                 return (
                   <Suspense fallback={<LazySpinner />}>
-                    <GuidedLearningResults
-                      set={resultsSet ?? activeSet}
-                      sessionId={config.resultsSessionId}
-                      onClose={closeResults}
-                      viewOnly={isViewOnlyResults}
-                      viewOnlyFallback={viewOnlyNotice}
-                      ended={resultsAssignment?.status === 'archived'}
-                    />
+                    <MonitorClose
+                      kind="guided-learning"
+                      run={isViewOnlyResults ? null : resultsAssignment}
+                      title={(resultsSet ?? activeSet).title}
+                      accent={LIBRARY_HEADER_ACCENTS['guided-learning']}
+                      collections={GL_CLASS_COLLECTIONS}
+                      lifecycle={classLifecycle}
+                      onClosed={closeResults}
+                    >
+                      <GuidedLearningResults
+                        set={resultsSet ?? activeSet}
+                        sessionId={config.resultsSessionId}
+                        initialClass={classOf(config.resultsSessionId)}
+                        onClose={closeResults}
+                        viewOnly={isViewOnlyResults}
+                        viewOnlyFallback={viewOnlyNotice}
+                        ended={resultsAssignment?.status === 'archived'}
+                      />
+                    </MonitorClose>
                   </Suspense>
                 );
               })()}
@@ -1310,36 +1298,18 @@ const TeacherGuidedLearningWidget: React.FC<{
       />
       {editingSet && (
         <Suspense fallback={<ModalChunkFallback />}>
-          {!classicEditor ? (
-            <GuidedLearningStudio
-              key={editingSet.id}
-              set={editingSet}
-              meta={editingMeta}
-              folders={editingMeta ? glFolders : undefined}
-              folderId={editingMeta?.folderId ?? null}
-              onFolderChange={handleEditorFolderChange}
-              onClose={closeEditor}
-              onSave={handleSave}
-              onImport={isDriveConnected ? openImportWizard : undefined}
-              watchRevision={editingRevisionWatch}
-              onOpenClassic={(latest) => {
-                setEditingSet(latest);
-                setClassicEditor(true);
-              }}
-            />
-          ) : (
-            <GuidedLearningEditorModal
-              isOpen
-              set={editingSet}
-              meta={editingMeta}
-              folders={editingMeta ? glFolders : undefined}
-              folderId={editingMeta?.folderId ?? null}
-              onFolderChange={handleEditorFolderChange}
-              onClose={closeEditor}
-              onSave={handleSave}
-              onAiGenerated={handleEditorAiGenerated}
-            />
-          )}
+          <GuidedLearningStudio
+            key={editingSet.id}
+            set={editingSet}
+            meta={editingMeta}
+            folders={editingMeta ? glFolders : undefined}
+            folderId={editingMeta?.folderId ?? null}
+            onFolderChange={handleEditorFolderChange}
+            onClose={closeEditor}
+            onSave={handleSave}
+            onImport={isDriveConnected ? openImportWizard : undefined}
+            watchRevision={editingRevisionWatch}
+          />
         </Suspense>
       )}
 
@@ -1350,7 +1320,7 @@ const TeacherGuidedLearningWidget: React.FC<{
         isOpen={showImportWizard}
         initialSource={glHandoff?.source}
         onClose={() => {
-          if (glHandoff) takeImportHandoff(widget.id);
+          if (glHandoff) cancelImportHandoff(widget.id);
           setShowImportWizard(false);
           importWizardClosedRef.current = true;
           if (!importSaveInFlightRef.current) cleanupImportRehostCache();

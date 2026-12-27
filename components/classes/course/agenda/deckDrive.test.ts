@@ -94,7 +94,7 @@ describe('DeckDrive', () => {
   });
 
   it('a 403 on removing public access is a deck error, not a sign-in error', async () => {
-    fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
       Promise.resolve(
         init?.method === 'DELETE'
           ? forbidden('insufficientFilePermissions')

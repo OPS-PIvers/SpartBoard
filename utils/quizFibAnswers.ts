@@ -87,6 +87,7 @@ export interface ServedLocaleSource {
       language?: string;
       modifiedQuestions?: boolean;
       modificationLevel?: 1 | 2;
+      questionIds?: string[];
     }
   > | null;
   overridesBySourcedId?: Record<
@@ -123,6 +124,7 @@ export interface FibGradingContext extends ServedLocaleSource {
   answers?: LocalizedFibAnswers | null;
   lenientLocales?: readonly string[] | null;
   extraPickScoring?: boolean;
+  questions: readonly QuizQuestion[] | undefined;
 }
 
 export function fibGradingFromAssignment(
@@ -133,7 +135,8 @@ export function fibGradingFromAssignment(
         extraPickScoring?: boolean;
       })
     | null
-    | undefined
+    | undefined,
+  questions?: readonly QuizQuestion[]
 ): FibGradingContext {
   return {
     answers: assignment?.localizedFibAnswers ?? null,
@@ -143,6 +146,7 @@ export function fibGradingFromAssignment(
     servedLanguageByStudentUid: assignment?.servedLanguageByStudentUid ?? null,
     sessionMode: assignment?.sessionMode,
     extraPickScoring: assignment?.extraPickScoring === true,
+    questions,
   };
 }
 

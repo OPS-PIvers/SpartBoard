@@ -42,7 +42,10 @@ import {
   tourTypeAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
-import { ensureTopLevelBlocks } from '@/utils/contentEditableBlocks';
+import {
+  ensureTopLevelBlocks,
+  BLOCK_LEVEL_TAGS,
+} from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
 
 interface FormattingToolbarProps {
@@ -201,7 +204,7 @@ const SwatchSection: React.FC<{
   fieldPrefix,
 }) => (
   <div>
-    <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+    <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
       {label}
     </div>
     <div className="flex flex-wrap gap-1.5 p-1">
@@ -222,6 +225,7 @@ const SwatchSection: React.FC<{
           key={s.hex}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onPick(s.hex)}
+          aria-pressed={selected === s.hex}
           className={`${SWATCH_CLASS} ${selected === s.hex ? 'border-blue-500 scale-110' : 'border-slate-200'}`}
           style={{ backgroundColor: s.hex }}
           title={s.name}
@@ -320,22 +324,6 @@ function collectTextNodesInRange(originalRange: Range): Text[] {
   }
   return nodes;
 }
-
-const BLOCK_LEVEL_TAGS = new Set([
-  'DIV',
-  'P',
-  'UL',
-  'OL',
-  'LI',
-  'BLOCKQUOTE',
-  'H1',
-  'H2',
-  'H3',
-  'H4',
-  'H5',
-  'H6',
-  'PRE',
-]);
 
 function rangeSpansMultipleBlocks(range: Range, editor: HTMLElement): boolean {
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT, {
@@ -1050,7 +1038,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
           <div className="w-40 p-1.5 space-y-1.5">
             {/* Justify */}
             <div>
-              <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+              <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                 Justify
               </div>
               <div className="flex gap-0.5">
@@ -1099,7 +1087,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
 
                 {/* Vertical */}
                 <div>
-                  <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                  <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                     Vertical
                   </div>
                   <div className="flex gap-0.5">
@@ -1109,6 +1097,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                         onVerticalAlignChange('top');
                         setShowAlignMenu(false);
                       }}
+                      aria-pressed={verticalAlign === 'top'}
                       className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'top' ? 'bg-blue-100 text-blue-600' : ''}`}
                       title="Align Top"
                       {...tourFieldAttr('text-toolbar.align', 'text', 'top')}
@@ -1121,6 +1110,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                         onVerticalAlignChange('center');
                         setShowAlignMenu(false);
                       }}
+                      aria-pressed={verticalAlign === 'center'}
                       className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'center' ? 'bg-blue-100 text-blue-600' : ''}`}
                       title="Align Middle"
                       {...tourFieldAttr('text-toolbar.align', 'text', 'middle')}
@@ -1133,6 +1123,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                         onVerticalAlignChange('bottom');
                         setShowAlignMenu(false);
                       }}
+                      aria-pressed={verticalAlign === 'bottom'}
                       className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'bottom' ? 'bg-blue-100 text-blue-600' : ''}`}
                       title="Align Bottom"
                       {...tourFieldAttr('text-toolbar.align', 'text', 'bottom')}
@@ -1148,7 +1139,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
 
             {/* Indent */}
             <div>
-              <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+              <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                 Indent
               </div>
               <div className="flex gap-0.5">
@@ -1253,7 +1244,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Text Style section — shown when B/I/U group is hidden */}
             {visibleCount <= 2 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Text Style
                 </div>
                 <div className="flex gap-0.5">
@@ -1311,7 +1302,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Lists section — shown when lists group is hidden */}
             {visibleCount <= 3 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Lists
                 </div>
                 <div className="flex gap-0.5">
@@ -1354,7 +1345,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Alignment section — shown when alignment group is hidden */}
             {visibleCount <= 4 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Alignment
                 </div>
                 <div className="flex gap-0.5 flex-wrap">
@@ -1414,6 +1405,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                           onVerticalAlignChange('top');
                           setShowOverflowMenu(false);
                         }}
+                        aria-pressed={verticalAlign === 'top'}
                         className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'top' ? 'bg-blue-100 text-blue-600' : ''}`}
                         title="Align Top"
                         {...tourFieldAttr(
@@ -1430,6 +1422,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                           onVerticalAlignChange('center');
                           setShowOverflowMenu(false);
                         }}
+                        aria-pressed={verticalAlign === 'center'}
                         className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'center' ? 'bg-blue-100 text-blue-600' : ''}`}
                         title="Align Middle"
                         {...tourFieldAttr(
@@ -1446,6 +1439,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                           onVerticalAlignChange('bottom');
                           setShowOverflowMenu(false);
                         }}
+                        aria-pressed={verticalAlign === 'bottom'}
                         className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'bottom' ? 'bg-blue-100 text-blue-600' : ''}`}
                         title="Align Bottom"
                         {...tourFieldAttr(
@@ -1504,7 +1498,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
             {/* Link section — shown when link group is hidden */}
             {visibleCount <= 6 && (
               <div>
-                <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider px-1 mb-0.5">
+                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
                   Link
                 </div>
                 <Button

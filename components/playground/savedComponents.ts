@@ -12,6 +12,7 @@ import {
   removePieces,
   subtreeIds,
   topmostIds,
+  nextOrder,
 } from './sketchOps';
 
 export type ComponentDraft = Pick<
@@ -104,12 +105,6 @@ export function componentFromSelection(
 
 export const componentRoots = (c: Pick<SavedComponent, 'pieces'>) =>
   childPieces(c.pieces, COMPONENT_FRAME_ID, null);
-
-const nextOrder = (s: Sketch, frameId: string, parentId: string | null) =>
-  childPieces(s.pieces, frameId, parentId).reduce(
-    (m, p) => Math.max(m, p.order + 1),
-    0
-  );
 
 export function placeComponent(
   s: Sketch,

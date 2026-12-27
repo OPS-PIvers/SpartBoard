@@ -188,7 +188,7 @@ export const AssignmentSettingsToggleGroup: React.FC<
         >
           <Lock className="w-3 h-3" />
           Session mode locked
-          <span className="font-normal text-slate-400 normal-case tracking-normal">
+          <span className="font-normal text-slate-500 normal-case tracking-normal">
             — make this assignment inactive to change it.
           </span>
         </SectionLabel>

@@ -4,19 +4,20 @@ import type { TourAnchorDef } from '@/config/tourAnchors';
 import {
   COPY_INSTRUCTION,
   anchorFingerprint,
-  canRebind,
-  needsTypeToRebind,
   fingerprintSource,
   formatUnmappedAnchors,
-  isFingerprint,
   parseQueueItem,
-  queueDisplayState,
-  reboundAnchorRef,
   rebindSteps,
   removedOccurrences,
   type TourAnchorQueueItem,
   type UnmappedAnchorContext,
 } from './anchorQueue';
+import {
+  canRebind,
+  needsTypeToRebind,
+  queueDisplayState,
+  reboundAnchorRef,
+} from './anchorQueueRegistry';
 
 const context = (
   extra: Partial<UnmappedAnchorContext> = {}
@@ -58,7 +59,6 @@ describe('anchorFingerprint', () => {
     );
     const a = await anchorFingerprint(context());
     expect(a).toBe('8eb433b44b80199ca07f5cd9fc0d494e97ceee26');
-    expect(isFingerprint(a)).toBe(true);
     expect(
       await anchorFingerprint(
         context({ htmlExcerpt: 'changed', suggestedId: null })

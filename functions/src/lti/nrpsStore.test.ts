@@ -2,6 +2,7 @@
    mock methods are async to match the real surface but don't await anything. */
 
 import { describe, it, expect, beforeEach } from 'vitest';
+import { FieldValue } from 'firebase-admin/firestore';
 import type * as admin from '../firebaseAdmin';
 import {
   persistLtiLaunchContext,
@@ -32,6 +33,7 @@ let responseRows: Map<
   { id: string; classId?: string; classPeriod?: string }[]
 >;
 let writes: Write[];
+let archiveDocs: Map<string, Record<string, unknown>>;
 let codeOwners: Map<string, string>;
 let updates: Write[];
 
@@ -108,6 +110,40 @@ function docRef(path: string) {
   };
 }
 
+function storedDoc(path: string): Record<string, unknown> | undefined {
+  const [collection, a, b, id] = path.split('/');
+  if (collection === QUIZ_SESSIONS_COLLECTION)
+    return quizSessions.find((s) => s.id === a)?.data;
+  if (collection === VIDEO_ACTIVITY_SESSIONS_COLLECTION)
+    return vaSessions.get(a);
+  if (b === 'quiz_assignments') return archiveDocs.get(id);
+  return undefined;
+}
+
+function applySentinels({ path, data }: Write) {
+  const stored = storedDoc(path);
+  for (const [key, value] of Object.entries(data)) {
+    if (!(value instanceof FieldValue)) {
+      if (key === 'classPeriodByClassId') {
+        data[key] = {
+          ...(stored?.[key] as object | undefined),
+          ...(value as object),
+        };
+      }
+      if (stored) stored[key] = data[key];
+      continue;
+    }
+    const { elements = [] } = value as unknown as { elements?: unknown[] };
+    const current = Array.isArray(stored?.[key]) ? (stored[key] as []) : [];
+    const next: unknown[] =
+      elements.length > 0 && value.isEqual(FieldValue.arrayRemove(...elements))
+        ? current.filter((v) => !elements.includes(v))
+        : [...new Set<unknown>([...current, ...elements])];
+    data[key] = next;
+    if (stored) stored[key] = next;
+  }
+}
+
 function makeDb() {
   return {
     collection: (name: string) => ({
@@ -125,12 +161,13 @@ function makeDb() {
       const ups: Write[] = [];
       return {
         set: (ref: { path: string }, data: Record<string, unknown>) => {
-          ops.push({ path: ref.path, data });
+          ops.push({ path: ref.path, data: { ...data } });
         },
         update: (ref: { path: string }, data: Record<string, unknown>) => {
           ups.push({ path: ref.path, data });
         },
         commit: async () => {
+          for (const op of ops) applySentinels(op);
           writes.push(...ops);
           updates.push(...ups);
           for (const u of ups) {
@@ -173,6 +210,7 @@ beforeEach(() => {
   responseRows = new Map();
   writes = [];
   updates = [];
+  archiveDocs = new Map();
 });
 
 describe('persistLtiLaunchContext — quiz', () => {
@@ -752,6 +790,9 @@ describe('linked-section period dedupe', () => {
         },
       },
     ];
+    archiveDocs.set('sess-1', {
+      periodNames: quizSessions[0].data.periodNames,
+    });
   };
   const linkCtx1 = () =>
     courseLinkDocs.set('ctx-1', { classlinkClassId: 'CL-1', rosterId: 'r-1' });
@@ -959,5 +1000,48 @@ describe('linked-section period dedupe', () => {
       ]);
       expect(writes.some((w) => w.data.periodNames !== undefined)).toBe(false);
     });
+  });
+});
+
+describe('persistLtiLaunchContext — two sections at the same moment', () => {
+  it('keeps both sections on the class and period lists', async () => {
+    quizSessions = [
+      {
+        id: 'sess-1',
+        data: {
+          code: 'ABC123',
+          status: 'active',
+          startedAt: 100,
+          teacherUid: 'teacher-1',
+        },
+      },
+    ];
+    const snapshotAtRead = makeDb();
+    const stale = structuredClone(quizSessions[0].data);
+    const frozen = {
+      ...snapshotAtRead,
+      collection: (name: string) =>
+        name === QUIZ_SESSIONS_COLLECTION
+          ? {
+              ...snapshotAtRead.collection(name),
+              where: () => ({
+                get: async () => ({
+                  docs: [{ id: 'sess-1', data: () => structuredClone(stale) }],
+                }),
+              }),
+            }
+          : snapshotAtRead.collection(name),
+    } as unknown as admin.firestore.Firestore;
+    await persistLtiLaunchContext(frozen, QUIZ_ARGS);
+    await persistLtiLaunchContext(frozen, {
+      ...QUIZ_ARGS,
+      contextId: 'ctx-2',
+      contextTitle: 'Math 8',
+    });
+    expect(quizSessions[0].data.classIds).toEqual([
+      'schoology:ctx-1',
+      'schoology:ctx-2',
+    ]);
+    expect(quizSessions[0].data.periodNames).toEqual(['Math 7', 'Math 8']);
   });
 });

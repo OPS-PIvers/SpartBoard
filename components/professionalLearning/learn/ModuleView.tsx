@@ -23,7 +23,7 @@ import {
 import {
   MAX_REFLECTION,
   attemptStatus,
-  dateText,
+  FRESH_PART_KINDS,
   hoursText,
   learnerState,
   partNeedsWork,
@@ -42,8 +42,14 @@ import {
   PL_FRAME_READY_MESSAGE,
   RETURN_PART_PARAM,
 } from '@/config/professionalLearning';
-import { completePart, watchPartSessions } from '../data/learningDelivery';
+import {
+  completePart,
+  freshStartPart,
+  watchPartSessions,
+} from '../data/learningDelivery';
 import { StateBadge } from './ModuleRow';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
+import { formatClockTime } from '@/utils/formatDates';
 
 const railRequirement = (
   part: ModulePart,
@@ -70,17 +76,20 @@ const failText = (err: unknown): string => {
     : "That part couldn't be saved. Try again.";
 };
 
+const canTakeAgain = (err: unknown): boolean =>
+  !!err &&
+  typeof err === 'object' &&
+  'details' in err &&
+  !!err.details &&
+  typeof err.details === 'object' &&
+  'takeAgain' in err.details &&
+  err.details.takeAgain === true;
+
 const returnedPartFromUrl = (): string =>
   new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
 const codeFromUrl = (): string =>
   new URLSearchParams(window.location.search).get('code') ?? '';
-
-const timeText = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 
 const whenText = (ms: number) =>
   new Date(ms).toLocaleString(undefined, {
@@ -102,6 +111,7 @@ interface PartProps {
   attempts: AttemptStatus | null;
   author: string;
   activityUrl: string | null;
+  repeatCycle: boolean;
   returned: boolean;
   onNext: (() => void) | null;
   loading: boolean;
@@ -120,6 +130,7 @@ const PartPanel: React.FC<PartProps> = ({
   attempts,
   author,
   activityUrl,
+  repeatCycle,
   returned,
   onNext,
   loading,
@@ -139,19 +150,50 @@ const PartPanel: React.FC<PartProps> = ({
     !!activityUrl;
   const playable =
     activity && !!activityUrl && !(state === 'open' && attempts?.stuck);
+  const needsFresh =
+    repeatCycle &&
+    state === 'open' &&
+    FRESH_PART_KINDS.includes(part.kind) &&
+    partNeedsWork(part) &&
+    !!activityUrl;
+  const [freshUrl, setFreshUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!needsFresh || !activityUrl) return;
+    let live = true;
+    freshStartPart(moduleId, part.id)
+      .catch(() => freshStartPart(moduleId, part.id))
+      .catch((err: unknown) => {
+        logError('ProfessionalLearning fresh start part', err, {
+          moduleId,
+          partId: part.id,
+        });
+      })
+      .finally(() => {
+        if (live) setFreshUrl(activityUrl);
+      });
+    return () => {
+      live = false;
+    };
+  }, [needsFresh, moduleId, part.id, activityUrl]);
+  const frameUrl = needsFresh && freshUrl !== activityUrl ? null : activityUrl;
 
-  const finish = async (reply?: { text?: string; code?: string }) => {
+  const finish = async (reply?: {
+    text?: string;
+    code?: string;
+  }): Promise<{ takeAgain: boolean }> => {
     setBusy(true);
     setError(null);
     try {
       await completePart(moduleId, part.id, reply);
       if (reply?.code) setCode('');
+      return { takeAgain: false };
     } catch (err) {
       logError('ProfessionalLearning complete part', err, {
         moduleId,
         partId: part.id,
       });
       setError(failText(err));
+      return { takeAgain: canTakeAgain(err) };
     } finally {
       setBusy(false);
     }
@@ -172,8 +214,10 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable, part.id]);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const [readyUrl, setReadyUrl] = useState<string | null>(null);
-  const frameReady = !!activityUrl && readyUrl === activityUrl;
+  const [readyFrame, setReadyFrame] = useState<string | null>(null);
+  const [replays, setReplays] = useState(0);
+  const frameKey = `${replays}:${activityUrl ?? ''}`;
+  const frameReady = !!activityUrl && readyFrame === frameKey;
   const onContinue = useEffectEvent((e: MessageEvent) => {
     if (
       e.origin !== window.location.origin ||
@@ -184,13 +228,15 @@ const PartPanel: React.FC<PartProps> = ({
     const data: unknown = e.data;
     if (!data || typeof data !== 'object' || !('type' in data)) return;
     if (data.type === PL_FRAME_READY_MESSAGE) {
-      setReadyUrl(activityUrl ?? null);
+      setReadyFrame(frameKey);
       return;
     }
     if (data.type !== PL_CONTINUE_MESSAGE) return;
-    setReadyUrl(activityUrl ?? null);
+    setReadyFrame(frameKey);
     if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
-      void finish();
+      void finish().then(({ takeAgain }) => {
+        if (takeAgain) setReplays((n) => n + 1);
+      });
     } else if (state === 'done') {
       onNext?.();
     }
@@ -203,10 +249,10 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable]);
 
   useEffect(() => {
-    if (!activityUrl) return;
-    const timer = window.setTimeout(() => setReadyUrl(activityUrl), 8000);
+    if (!frameUrl) return;
+    const timer = window.setTimeout(() => setReadyFrame(frameKey), 8000);
     return () => window.clearTimeout(timer);
-  }, [activityUrl]);
+  }, [frameUrl, frameKey]);
 
   const returnChecked = useRef(false);
   const checkReturned = useEffectEvent(() => {
@@ -297,16 +343,18 @@ const PartPanel: React.FC<PartProps> = ({
       </header>
       {playable && activityUrl && (
         <div className="relative flex min-h-[28rem] flex-1 flex-col">
-          <iframe
-            ref={frameRef}
-            key={activityUrl}
-            title={part.title || PART_KIND_LABELS[part.kind]}
-            src={activityUrl}
-            className={`w-full flex-1 border-0 bg-white ${frameReady ? '' : 'invisible'}`}
-            allow="autoplay; fullscreen; microphone; clipboard-write"
-            {...tourFieldAttr('learning.part-activity', 'learning', key)}
-          />
-          {!frameReady && (
+          {frameUrl && (
+            <iframe
+              ref={frameRef}
+              key={frameKey}
+              title={part.title || PART_KIND_LABELS[part.kind]}
+              src={frameUrl}
+              className={`w-full flex-1 border-0 bg-white ${frameReady ? '' : 'invisible'}`}
+              allow="autoplay; fullscreen; microphone; clipboard-write"
+              {...tourFieldAttr('learning.part-activity', 'learning', key)}
+            />
+          )}
+          {(!frameReady || !frameUrl) && (
             <div
               role="status"
               aria-label="Loading"
@@ -395,7 +443,7 @@ const PartPanel: React.FC<PartProps> = ({
           >
             <p className="text-sm text-slate-600">
               {checkedInAt
-                ? `Checked in at ${timeText(checkedInAt)}. Enter the check-out code at the end.`
+                ? `Checked in at ${formatClockTime(checkedInAt)}. Enter the check-out code at the end.`
                 : 'Enter the check-in code the presenter shows.'}
             </p>
             <div className="flex items-end gap-2">
@@ -455,6 +503,7 @@ const PartPanel: React.FC<PartProps> = ({
 interface Props {
   module: LearningModule;
   progress: LearningProgress | undefined;
+  repeatCycle?: boolean;
   dueAt: number | null;
   now: number;
   onClose: () => void;
@@ -494,6 +543,7 @@ export const ModuleParts: React.FC<
 > = ({
   module,
   progress,
+  repeatCycle = false,
   dueAt,
   now,
   sessions,
@@ -707,6 +757,7 @@ export const ModuleParts: React.FC<
         sessions.get(part.id),
         window.location.origin
       )}
+      repeatCycle={repeatCycle}
       returned={part.id === returnedPart}
       loading={!sessionsReady}
       onNext={nextOf(index)}
@@ -720,6 +771,7 @@ export const ModuleParts: React.FC<
   return (
     <div
       data-module-player="rail"
+      data-page-bleed="rail"
       className="flex min-h-full flex-1 flex-col md:flex-row"
     >
       <PageNavRail

@@ -46,7 +46,7 @@ const isAnswerBox = (target: EventTarget | null): target is HTMLElement => {
 const isLongAnswer = (el: HTMLElement): boolean =>
   el instanceof HTMLTextAreaElement || el.isContentEditable;
 
-const BLOCK_TAGS = new Set([
+export const BLOCK_TAGS = new Set([
   'P',
   'DIV',
   'LI',

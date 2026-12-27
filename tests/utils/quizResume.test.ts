@@ -30,4 +30,9 @@ describe('resumeQuestionIndex', () => {
       resumeQuestionIndex(ids, null, [ans('q1'), ans('q2'), ans('q3')])
     ).toBe(2);
   });
+
+  it('opens on a teacher-scored question until the student is past it', () => {
+    expect(resumeQuestionIndex(ids, null, [], ['q1'])).toBe(0);
+    expect(resumeQuestionIndex(ids, null, [ans('q2')], ['q1'])).toBe(2);
+  });
 });

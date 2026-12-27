@@ -12,8 +12,6 @@ import {
 } from '../../utils/regionGeometry';
 import {
   clampCalloutBox,
-  clampCalloutScale,
-  clampCalloutWidthPct,
   CALLOUT_ALIGNS,
   calloutAlignOf,
   isCalloutTone,
@@ -296,22 +294,6 @@ export function resetCalloutPlacement(
   return next;
 }
 
-export function setCalloutWidthPct(
-  step: GuidedLearningStep,
-  pct: number
-): GuidedLearningStep {
-  if (!Number.isFinite(pct)) return step;
-  return { ...step, calloutWidthPct: clampCalloutWidthPct(pct) };
-}
-
-export function setCalloutScale(
-  step: GuidedLearningStep,
-  scale: number
-): GuidedLearningStep {
-  if (!Number.isFinite(scale)) return step;
-  return { ...step, calloutScale: clampCalloutScale(scale) };
-}
-
 export function setCalloutTone(
   step: GuidedLearningStep,
   tone: GuidedLearningCalloutTone
@@ -339,16 +321,6 @@ export function clearCalloutSize(step: GuidedLearningStep): GuidedLearningStep {
   delete next.calloutScale;
   delete next.calloutBox;
   return next;
-}
-
-export function setCalloutPin(
-  step: GuidedLearningStep,
-  p: PctPoint
-): GuidedLearningStep {
-  return {
-    ...step,
-    calloutPin: { xPct: clamp(p.xPct, 0, 100), yPct: clamp(p.yPct, 0, 100) },
-  };
 }
 
 export function nearestEdge(

@@ -26,12 +26,18 @@ export const TOUR_SURFACE_NEEDS = [
 
 export type TourSurfaceNeed = (typeof TOUR_SURFACE_NEEDS)[number];
 
+export interface TourSurfaceMount {
+  opensWith: string;
+  parent?: string;
+}
+
 export interface TourSurfaceDef {
   label: string;
   kind: TourSurfaceKind;
   files: readonly string[];
   opensWith?: string;
   alsoOpensWith?: readonly string[];
+  mounts?: readonly TourSurfaceMount[];
   openerMissing?: string;
   parent?: string;
   needs?: readonly TourSurfaceNeed[];

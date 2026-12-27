@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { questionRef } from '@/utils/quizPartGroups';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import {
@@ -18,6 +19,7 @@ import {
   type TargetStat,
 } from '@/utils/quizTargetStats';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 interface QuizTargetResultsProps {
   quizTitle: string;
@@ -30,12 +32,6 @@ interface QuizTargetResultsProps {
 }
 
 type SortState = { key: string; descending: boolean };
-
-const BAND_BAR: Record<MasteryBand, string> = {
-  proficient: 'bg-emerald-500',
-  approaching: 'bg-amber-400',
-  beginning: 'bg-brand-red-light',
-};
 
 const BAND_CELL: Record<MasteryBand, string> = {
   proficient: 'bg-emerald-50 text-emerald-800',
@@ -136,7 +132,7 @@ const MasteryRow: React.FC<{ row: TargetStat }> = ({ row }) => {
           }
         >
           <span
-            className={`block h-full rounded-full ${row.band ? BAND_BAR[row.band] : 'bg-slate-300'}`}
+            className={`block h-full rounded-full ${row.band ? MASTERY_BAR_CLASS[row.band] : 'bg-slate-300'}`}
             style={{ width: `${percent ?? 0}%` }}
           />
         </span>
@@ -156,7 +152,7 @@ const MasteryRow: React.FC<{ row: TargetStat }> = ({ row }) => {
               }}
             >
               <span className="shrink-0 font-mono font-bold text-brand-blue-primary">
-                Q{question.index + 1}
+                {questionRef(question.index + 1, question.partLabel)}
               </span>
               <span className="min-w-0 flex-1 truncate">
                 <MathText text={question.text} format />
@@ -482,7 +478,7 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
                         className={`text-center font-bold tabular-nums ${
                           value?.band
                             ? BAND_CELL[value.band]
-                            : 'bg-slate-50 text-slate-400'
+                            : 'bg-slate-50 text-slate-500'
                         }`}
                         style={{ padding: cellPadding }}
                         aria-label={`${row.name}, ${displayTarget(column)}: ${value?.correctPercent ?? 'not scored'}`}

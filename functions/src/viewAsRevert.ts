@@ -5,6 +5,7 @@ import './functionsInit';
 import { isStrictSuperAdmin } from './authz';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { piiKeys } from './widgetPii';
+import { verifiedCallerEmail } from './viewAsCaller';
 
 type Firestore = admin.firestore.Firestore;
 type FieldMap = Record<string, unknown>;
@@ -141,20 +142,6 @@ function readDocFields(
     if (v !== undefined) out[key] = v;
   }
   return out;
-}
-
-function verifiedCallerEmail(request: {
-  auth?: { token?: Record<string, unknown> } | null;
-}): string {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Sign in required.');
-  }
-  const token = request.auth.token ?? {};
-  const email = typeof token.email === 'string' ? token.email : '';
-  if (!email || token.email_verified !== true) {
-    throw new HttpsError('permission-denied', 'A verified email is required.');
-  }
-  return email.toLowerCase();
 }
 
 export function parseRevertRequest(data: unknown): {

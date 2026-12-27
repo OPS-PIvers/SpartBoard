@@ -2,14 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { languageNativeLabel } from './languageNativeLabel';
 
 describe('languageNativeLabel', () => {
-  it('uses the hard-coded native label for Spanish', () => {
-    expect(languageNativeLabel('es')).toBe('Español');
-  });
-
-  it('names Somali natively', () => {
-    expect(languageNativeLabel('so')).toBe('Soomaali');
-  });
-
   it('names Hmong natively where Intl has no ICU data', () => {
     expect(languageNativeLabel('hmn')).toBe('Hmoob');
   });

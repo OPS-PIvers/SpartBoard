@@ -216,6 +216,7 @@ export const LayersTree: React.FC<Props> = ({
                     // no-tour-anchor: one row per Instruction for Claude
                     type="button"
                     onClick={() => onSelect({ kind: 'instruction', id: i.id })}
+                    aria-pressed={sel}
                     className={`w-full truncate rounded-md px-2 py-1 text-left text-sm ${
                       sel
                         ? 'bg-brand-blue-primary text-white'

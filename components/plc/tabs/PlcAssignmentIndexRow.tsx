@@ -10,6 +10,7 @@ import {
 import { PlcAssignmentIndexEntry, QuizAssignmentStatus } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcAssignmentIndexRowProps {
   entry: PlcAssignmentIndexEntry;
@@ -26,18 +27,6 @@ function isSafeHttpUrl(value: string): boolean {
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;
-  }
-}
-
-function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '';
   }
 }
 
@@ -75,7 +64,7 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
             })}
           </span>
           <span className="text-slate-300">•</span>
-          <span>{formatDate(entry.createdAt)}</span>
+          <span>{formatMonthDayYear(entry.createdAt)}</span>
         </div>
       </div>
 
@@ -171,7 +160,7 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
         )}
         {!hasActions && !safeSheetUrl && (
           <span
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-400 rounded-lg text-xxs font-bold uppercase tracking-wider"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xxs font-bold uppercase tracking-wider"
             title={t('plcDashboard.completedAssignments.unsafeSheet', {
               defaultValue: 'Sheet link unavailable',
             })}

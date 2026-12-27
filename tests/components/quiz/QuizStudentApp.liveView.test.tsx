@@ -127,6 +127,60 @@ describe('ActiveQuiz as the teacher’s Live view mirror', () => {
   });
 });
 
+describe('ActiveQuiz mirror of an Ordering list', () => {
+  const items = ['A', 'B', 'C', 'D', 'E'];
+  const session = {
+    ...SESSION,
+    publicQuestions: [
+      {
+        id: 'o1',
+        type: 'Ordering' as const,
+        text: 'Put these in order',
+        timeLimit: 0,
+        orderingItems: items,
+      },
+    ],
+    totalQuestions: 1,
+    orderingList: true,
+  };
+  const shown = () =>
+    screen
+      .getAllByRole('listitem')
+      .map((li) => items.find((w) => li.textContent?.includes(w)))
+      .join('|');
+
+  it('shows the same untouched order as the student and writes nothing', async () => {
+    const onAnswer = vi.fn(noop);
+    const student = render(renderQuiz(response(), { session, onAnswer }));
+    await screen.findByText('Put these in order');
+    const theirs = shown();
+    student.unmount();
+    render(
+      renderQuiz(response(), { session, onAnswer, watchQuestionId: 'o1' })
+    );
+    await screen.findByText('Put these in order');
+    expect(shown()).toBe(theirs);
+    await new Promise((r) => setTimeout(r, 700));
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('shows the saved order and follows it as it changes', async () => {
+    const onAnswer = vi.fn(noop);
+    const saved = (answer: string, answeredAt: number) =>
+      renderQuiz(
+        response({
+          answers: [{ questionId: 'o1', answer, answeredAt, status: 'draft' }],
+        }),
+        { session, onAnswer, watchQuestionId: 'o1' }
+      );
+    const { rerender } = render(saved('E|D|C|B|A', 5));
+    await waitFor(() => expect(shown()).toBe('E|D|C|B|A'));
+    rerender(saved('D|E|C|B|A', 6));
+    await waitFor(() => expect(shown()).toBe('D|E|C|B|A'));
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+});
+
 describe('ActiveQuiz mirror and the tab warning', () => {
   it('shows the student’s red tab warning while they have it up', async () => {
     const { rerender } = render(

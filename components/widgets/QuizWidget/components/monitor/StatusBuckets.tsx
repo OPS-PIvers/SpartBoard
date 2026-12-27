@@ -95,7 +95,7 @@ export const StatusBuckets: React.FC<StatusBucketsProps> = ({
                   </span>
                 )}
                 {idleCount > 0 && (
-                  <span className="text-amber-700">{idleCount} idle</span>
+                  <span className="text-amber-800">{idleCount} idle</span>
                 )}
               </span>
             )}

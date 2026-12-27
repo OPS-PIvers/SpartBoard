@@ -35,6 +35,14 @@ describe('parseOverlayState', () => {
     }
   });
 
+  it('accepts each reason a check waits, only in check mode', () => {
+    for (const checkWait of ['press', 'value', 'stuck']) {
+      const state = { ...valid, check: 'found', checkWait };
+      expect(parseOverlayState(state)).toEqual(state);
+      expect(parseOverlayState({ ...valid, checkWait })).toBeNull();
+    }
+  });
+
   it('accepts the next step that plays ahead of the worker', () => {
     const ahead = {
       token: '1:2',

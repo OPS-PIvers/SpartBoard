@@ -587,7 +587,7 @@ Status: accepted. 543 entries.
 
 ## `utils/paperRubricPage.ts`
 
-- **rubric-page-single-source**: Rubric pages on paper tests (docs/plans/QUIZ_PAPER_RUBRIC_PAGES.md D2-D6). The planner, printer and reader all take positions from here, so they cannot drift.
+- **rubric-page-single-source**: Rubric pages on paper tests (docs/plans/shipped/QUIZ_PAPER_RUBRIC_PAGES.md D2-D6). The planner, printer and reader all take positions from here, so they cannot drift.
 
 ## `utils/paperRubricPagePrint.ts`
 
@@ -603,7 +603,7 @@ Status: accepted. 543 entries.
 
 ## `utils/paperScoreRow.ts`
 
-- **score-row-single-source**: Score bubbles under a written box (docs/plans/QUIZ_PAPER_SCORE_BUBBLES.md D2-D5). The planner, printer and reader all take positions from here, so they cannot drift.
+- **score-row-single-source**: Score bubbles under a written box (docs/plans/shipped/QUIZ_PAPER_SCORE_BUBBLES.md D2-D5). The planner, printer and reader all take positions from here, so they cannot drift.
 
 ## `utils/paperSheetLayout.ts`
 

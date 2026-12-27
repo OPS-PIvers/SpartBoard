@@ -9,7 +9,6 @@ import { speakCardsFor } from '@/components/widgets/Flashcards/utils/flashcardAs
 import { FlashcardMonitor } from '@/components/widgets/Flashcards/results/FlashcardMonitor';
 import { FlashcardResultsScreen } from '@/components/widgets/Flashcards/results/FlashcardResultsScreen';
 import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
-import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { LaunchedBySubTag } from '@/components/common/sessionViews/LaunchedBySubTag';
 import {
   LocalFlashcardAdapter,
@@ -166,8 +165,7 @@ const classIdsOf = (results: FlashcardResultRecord[]): string[] =>
 const AssignmentPage: React.FC<{
   session: FlashcardSession;
   initial: 'monitor' | 'results';
-}> = ({ session, initial }) => {
-  const [screen, setScreen] = useState(initial);
+}> = ({ session, initial: screen }) => {
   const [classId, setClassId] = useState<string | null>(null);
   const [prefs, setPrefs] = useState({});
   const all = useMemo(
@@ -189,16 +187,6 @@ const AssignmentPage: React.FC<{
       status="active"
     />
   );
-  const pageViews = isCheck ? (
-    <AssignmentPageViews
-      view={screen === 'monitor' ? 'students' : 'results'}
-      onView={(next) => {
-        setClassId(null);
-        setScreen(next === 'students' ? 'monitor' : 'results');
-      }}
-      tourWidgetType="flashcards"
-    />
-  ) : undefined;
   const launchedBy = assignment.launchedBy ? (
     <LaunchedBySubTag
       launchedBy={assignment.launchedBy}
@@ -220,7 +208,6 @@ const AssignmentPage: React.FC<{
         onBack={noop}
         classControls={classControls}
         launchedBy={launchedBy}
-        pageViews={pageViews}
         addToast={noop}
         studentResultsActions={{
           publish: (keys) =>
@@ -250,7 +237,6 @@ const AssignmentPage: React.FC<{
       onEnd={resolved}
       onEditSettings={noop}
       classControls={classControls}
-      pageViews={pageViews}
       launchedBy={launchedBy}
       prefs={prefs}
       onUpdatePrefs={(updates) => setPrefs((cur) => ({ ...cur, ...updates }))}

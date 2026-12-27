@@ -21,6 +21,7 @@ export const PEER_STUDENT_STRINGS = {
   accept: 'Accept',
   reject: 'Reject',
   done: 'Done',
+  acceptLater: 'You can accept edits only while you are writing.',
   fromPartner: 'From your partner',
   noNotes: 'No comments yet.',
   you: 'You',

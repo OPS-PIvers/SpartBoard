@@ -1,1 +1,0 @@
-- **AB-456 Lunch Count "outside group" wording** (XS). Blocked on PT-362. `widgets.lunchCount.assignMoreOutsideGroup` is a compound sentence the ui-copy rules discourage. Apply Paul's wording in en, es, fr and de.

@@ -257,14 +257,3 @@ describe('MembersBody — mutator wiring', () => {
     expect(screen.queryByText('Leave this team')).not.toBeInTheDocument();
   });
 });
-
-describe('MembersBody — compact mode', () => {
-  it('renders the avatar grid with role-aware aria labels and no controls', () => {
-    render(<MembersBody plc={mapPlc()} compact />);
-    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
-    expect(
-      screen.getByLabelText('lead@school.edu, Lead, You')
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('co@school.edu, Co-lead')).toBeInTheDocument();
-  });
-});

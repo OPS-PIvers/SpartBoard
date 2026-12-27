@@ -12,16 +12,6 @@ const NON_EN = [
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ];
 
-describe('EN locale — boardBreadcrumb and collectionSwitcher baseline', () => {
-  it('has boardBreadcrumb.openManager', () => {
-    expect(en.boardBreadcrumb).toHaveProperty('openManager');
-  });
-
-  it('has collectionSwitcher.title', () => {
-    expect(en.collectionSwitcher).toHaveProperty('title');
-  });
-});
-
 describe.each(NON_EN)(
   '$code locale — boardBreadcrumb and collectionSwitcher are translated',
   ({ code, locale }) => {

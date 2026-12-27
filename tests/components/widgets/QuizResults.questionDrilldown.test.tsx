@@ -1,6 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
-import type { QuizConfig, QuizData, QuizResponse } from '@/types';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  render,
+  screen,
+  fireEvent,
+  within,
+  cleanup,
+} from '@testing-library/react';
+import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
@@ -39,6 +45,7 @@ vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
 }));
 vi.mock('@/hooks/useClickOutside', () => ({ useClickOutside: vi.fn() }));
 
+import { withNotChosen } from '@/utils/quizSections';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
 
 const quiz: QuizData = {
@@ -88,14 +95,13 @@ const responses = [
   response('3333', 'Rome', 'Rome'),
 ];
 
-const openQuestions = (plcView = false) => {
+const openQuestions = () => {
   render(
     <QuizResults
       quiz={quiz}
       responses={responses}
       config={{ view: 'results' } as unknown as QuizConfig}
       onBack={vi.fn()}
-      plcView={plcView}
     />
   );
   fireEvent.click(screen.getByText('Question results'));
@@ -105,6 +111,8 @@ const questionToggle = (text: string) =>
   screen.getByRole('button', { name: new RegExp(text) });
 
 describe('QuizResults — question drill-down', () => {
+  beforeEach(() => localStorage.clear());
+
   it('expands and collapses a question row with its distribution and columns', () => {
     openQuestions();
     const toggle = questionToggle('Capital of France');
@@ -161,12 +169,96 @@ describe('QuizResults — question drill-down', () => {
     expect(order()[1]).toContain('Italy');
   });
 
-  it('PLC view shows counts only, with no student names', () => {
-    openQuestions(true);
-    fireEvent.click(questionToggle('Capital of France'));
-    expect(screen.getByText('Correct · 1 (33%)')).toBeTruthy();
-    expect(screen.queryByText(/PIN \d{4}/)).toBeNull();
-    expect(screen.queryByRole('button', { name: /Rome/ })).toBeNull();
-    expect(screen.getByText('Common wrong answer: Rome')).toBeTruthy();
+  it('remembers the question sort on the next visit', () => {
+    openQuestions();
+    fireEvent.click(screen.getByRole('button', { name: 'Most missed' }));
+    cleanup();
+    openQuestions();
+    expect(
+      screen
+        .getByRole('button', { name: 'Most missed' })
+        .getAttribute('aria-pressed')
+    ).toBe('true');
+  });
+
+  it('opens on the class whose Results was selected, else on All', () => {
+    const inClasses = responses.map((r, i) => ({
+      ...r,
+      classPeriod: i === 0 ? 'Period 1' : 'Period 2',
+    }));
+    const show = (initialPeriod: string) => {
+      render(
+        <QuizResults
+          quiz={quiz}
+          responses={inClasses}
+          config={{ view: 'results' } as unknown as QuizConfig}
+          onBack={vi.fn()}
+          initialPeriod={initialPeriod}
+        />
+      );
+      const on = screen
+        .getAllByRole('button', { pressed: true })
+        .map((b) => b.textContent);
+      cleanup();
+      return on.join(' ');
+    };
+    expect(show('Period 2')).toContain('Period 2');
+    expect(show('Period 9')).toContain('All');
+  });
+});
+
+describe('QuizResults — a written question that is not scored', () => {
+  beforeEach(() => localStorage.clear());
+
+  const sections = [
+    { id: 'a', title: 'Quiz', questionIds: ['q2'] },
+    { id: 'b', title: 'Reflection', questionIds: ['hard'], notScored: true },
+  ];
+
+  const open = (answers: Record<string, string>) => {
+    render(
+      <QuizResults
+        quiz={{
+          ...quiz,
+          questions: [
+            quiz.questions[0],
+            {
+              id: 'hard',
+              type: 'free-response',
+              text: 'What was hard?',
+              correctAnswer: '',
+              incorrectAnswers: [],
+              timeLimit: 0,
+            },
+          ],
+        }}
+        responses={withNotChosen(
+          Object.entries(answers).map(([pin, text]) => ({
+            ...response(pin, 'Paris', 'Rome'),
+            answers: text
+              ? [{ questionId: 'hard', answer: text, answeredAt: 100 }]
+              : [],
+          })),
+          sections
+        )}
+        session={{ id: 's1', sections } as unknown as QuizSession}
+        config={{ view: 'results' } as unknown as QuizConfig}
+        onBack={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByText('Question results'));
+    fireEvent.click(questionToggle('What was hard'));
+  };
+
+  it('lists who answered and who did not', () => {
+    open({ '1111': 'The maps', '2222': '' });
+    const answered = screen.getByTestId('drilldown-strip-answered');
+    expect(within(answered).getByText('Answered · 1')).toBeTruthy();
+    expect(within(answered).getByText('PIN 1111')).toBeTruthy();
+    expect(
+      within(screen.getByTestId('drilldown-strip-noAnswer')).getByText(
+        'PIN 2222'
+      )
+    ).toBeTruthy();
   });
 });

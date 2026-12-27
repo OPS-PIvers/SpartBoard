@@ -1,29 +1,12 @@
 import React, { useState } from 'react';
-import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Private } from '@/components/gradebook/Private';
 import { LevelLegend } from './LevelLegend';
-import {
-  leveledScores,
-  shownScore,
-  levelColors,
-  textOnFill,
-  type StandardsStudent,
-  type StandardsTarget,
-} from './levels';
+import { leveledScores, shownScore, levelColors, textOnFill } from './levels';
+import type { StandardsChartProps } from './levels';
 
-interface LevelBarsProps {
-  scale: ProficiencyScale;
-  targets: StandardsTarget[];
-  students: StandardsStudent[];
-  value: (uid: string, targetId: string) => number | null;
-  onSelectTarget?: (id: string) => void;
-  onSelectStudent?: (uid: string) => void;
-  empty?: string;
-}
-
-export const LevelBars: React.FC<LevelBarsProps> = ({
+export const LevelBars: React.FC<StandardsChartProps> = ({
   scale,
   targets,
   students,

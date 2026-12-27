@@ -47,20 +47,6 @@ describe('QuizBehaviorSettingsPanel', () => {
     expect(screen.getByText('Gamification')).toBeInTheDocument();
   });
 
-  it('renders the toggle group (Focus mode is visible)', () => {
-    render(
-      <QuizBehaviorSettingsPanel value={defaultValue} onChange={vi.fn()} />
-    );
-    expect(screen.getByText('Focus mode')).toBeInTheDocument();
-  });
-
-  it('renders the Block Copy & Paste toggle under Focus mode', () => {
-    render(
-      <QuizBehaviorSettingsPanel value={defaultValue} onChange={vi.fn()} />
-    );
-    expect(screen.getByText('Block Copy & Paste')).toBeInTheDocument();
-  });
-
   it('gives each toggle-row switch an accessible name (a11y)', () => {
     render(
       <QuizBehaviorSettingsPanel value={defaultValue} onChange={vi.fn()} />
@@ -121,13 +107,6 @@ describe('QuizBehaviorSettingsPanel', () => {
     expect(onChange.mock.calls[0][0]).toMatchObject({
       sessionOptions: expect.objectContaining({ blockCopyPaste: true }),
     });
-  });
-
-  it('renders the gamification section', () => {
-    render(
-      <QuizBehaviorSettingsPanel value={defaultValue} onChange={vi.fn()} />
-    );
-    expect(screen.getByText('Gamification')).toBeInTheDocument();
   });
 
   it('toggling a sessionOption calls onChange with the updated sessionOptions', () => {

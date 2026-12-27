@@ -47,14 +47,6 @@ export async function classAudience(
 const admits = (audience: ClassAudience, sid: string): boolean =>
   audience === 'mock' || audience?.has(sid) === true;
 
-export async function classStillTaught(
-  db: Firestore,
-  grant: GrantClass,
-  deps: ClassStillTaughtDeps
-): Promise<boolean> {
-  return admits(await classAudience(db, grant, deps), grant.studentSourcedId);
-}
-
 export function classChecker(
   db: Firestore,
   deps: ClassStillTaughtDeps

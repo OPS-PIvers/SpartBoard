@@ -2,7 +2,7 @@ import { studentFirstName } from './studentFirstName';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
-import * as CryptoJS from 'crypto-js';
+import { hmacSha256Hex } from './cryptoHelpers';
 import axios from 'axios';
 import {
   ALLOWED_ORIGINS,
@@ -14,6 +14,7 @@ import {
   type ClassLinkStudent,
   DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
+import { hasNothingScored } from './quizSectionsChosen';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { GOOGLE_OAUTH_CLIENT_ID } from './secrets';
 import {
@@ -527,32 +528,27 @@ export const classroomAddonNet = {
     }
   },
 
-  async patchCourseWorkMaterials(
+  async deleteCourseWork(
     accessToken: string,
     courseId: string,
-    courseWorkId: string,
-    materials: CourseWorkLinkMaterial[]
+    courseWorkId: string
   ): Promise<{ ok: boolean; status: number }> {
     const url =
       `${CLASSROOM_API}/courses/${encodeURIComponent(courseId)}` +
-      `/courseWork/${encodeURIComponent(courseWorkId)}?updateMask=materials`;
+      `/courseWork/${encodeURIComponent(courseWorkId)}`;
     try {
       const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { ...bearer(accessToken), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ materials }),
+        method: 'DELETE',
+        headers: bearer(accessToken),
         signal: AbortSignal.timeout(API_TIMEOUT_MS),
       });
       if (!res.ok) {
-        console.warn(
-          `[assignToClassroom] courseWork.patch materials ${res.status}`
-        );
-        return { ok: false, status: res.status };
+        console.warn(`[assignToClassroom] courseWork.delete ${res.status}`);
       }
-      return { ok: true, status: res.status };
+      return { ok: res.ok, status: res.status };
     } catch (err) {
       console.warn(
-        '[assignToClassroom] courseWork.patch materials failed:',
+        '[assignToClassroom] courseWork.delete failed:',
         safeErr(err)
       );
       return { ok: false, status: 0 };
@@ -931,10 +927,7 @@ export const classroomAddonLoginV1 = onCall(
     }
 
     if (!uid) {
-      uid = CryptoJS.HmacSHA256(
-        `classroom-sub:${info.sub}`,
-        hmacSecret
-      ).toString(CryptoJS.enc.Hex);
+      uid = hmacSha256Hex(`classroom-sub:${info.sub}`, hmacSecret);
     }
     if (!displayName && typeof info.name === 'string') {
       displayName = info.name.trim() || null;
@@ -1055,7 +1048,9 @@ export const createClassroomAttachment = onCall(
       Number.isFinite(coercedMaxPoints) &&
       coercedMaxPoints > 0
         ? Math.floor(coercedMaxPoints)
-        : DEFAULT_MAX_POINTS;
+        : data.maxPoints === 0
+          ? null
+          : DEFAULT_MAX_POINTS;
 
     const ctxResult = await classroomAddonNet.fetchAddOnContext(
       accessToken,
@@ -1086,7 +1081,7 @@ export const createClassroomAttachment = onCall(
     };
     if (itemType === 'courseWork') {
       body.studentWorkReviewUri = { uri: teacherViewUri };
-      body.maxPoints = suppliedMaxPoints;
+      if (suppliedMaxPoints !== null) body.maxPoints = suppliedMaxPoints;
     }
     const createResult = await classroomAddonNet.createAttachment(
       accessToken,
@@ -1257,7 +1252,7 @@ export const assignToClassroomV1 = onCall(
     ).slice(0, 1000);
 
     const coercedMaxPoints = Number(data.maxPoints);
-    const maxPoints =
+    const suppliedMaxPoints =
       data.maxPoints !== undefined &&
       data.maxPoints !== null &&
       Number.isFinite(coercedMaxPoints) &&
@@ -1277,7 +1272,12 @@ export const assignToClassroomV1 = onCall(
       kind === 'va' ? 'video_activity_sessions' : 'quiz_sessions';
     const sessionSnap = await db.doc(`${sessionCollection}/${sessionId}`).get();
     const sessionData = sessionSnap.exists
-      ? (sessionSnap.data() as { teacherUid?: string; classIds?: string[] })
+      ? (sessionSnap.data() as {
+          teacherUid?: string;
+          classIds?: string[];
+          sections?: unknown;
+          publicQuestions?: unknown;
+        })
       : null;
     if (!sessionData || sessionData.teacherUid !== callerUid) {
       throw new HttpsError(
@@ -1285,6 +1285,7 @@ export const assignToClassroomV1 = onCall(
         'You can only assign a SpartBoard session that you own.'
       );
     }
+    const maxPoints = hasNothingScored(sessionData) ? 0 : suppliedMaxPoints;
 
     const realClasslinkClassIds = (sessionData.classIds ?? []).filter(
       (id) =>
@@ -1324,16 +1325,17 @@ export const assignToClassroomV1 = onCall(
       description,
       workType: 'ASSIGNMENT',
       state: 'PUBLISHED',
-      maxPoints,
+      ...(maxPoints > 0 ? { maxPoints } : {}),
       assigneeMode: 'ALL_STUDENTS',
     };
     if (due) {
       courseWorkBody.dueDate = due.dueDate;
       courseWorkBody.dueTime = due.dueTime;
     }
-    if (!eligible) {
-      courseWorkBody.materials = [{ link: { url: studentLinkUrl, title } }];
-    }
+    const linkMaterials: CourseWorkLinkMaterial[] = [
+      { link: { url: studentLinkUrl, title } },
+    ];
+    if (!eligible) courseWorkBody.materials = linkMaterials;
 
     const cwResult = await classroomAddonNet.createCourseWork(
       accessToken,
@@ -1350,7 +1352,7 @@ export const assignToClassroomV1 = onCall(
         'Failed to create the Google Classroom assignment.'
       );
     }
-    const courseWorkId = cwResult.id;
+    let courseWorkId = cwResult.id;
 
     let attachmentId: string | null = null;
     let mode: 'addon' | 'link' = eligible ? 'addon' : 'link';
@@ -1361,7 +1363,7 @@ export const assignToClassroomV1 = onCall(
         teacherViewUri: { uri: teacherViewUri },
         studentViewUri: { uri: studentViewUri },
         studentWorkReviewUri: { uri: teacherViewUri },
-        maxPoints,
+        ...(maxPoints > 0 ? { maxPoints } : {}),
       };
       const attach = await classroomAddonNet.createAttachment(
         accessToken,
@@ -1378,12 +1380,27 @@ export const assignToClassroomV1 = onCall(
           '[assignToClassroom] add-on attachment failed; falling back to Link Material. status:',
           attach.status
         );
-        await classroomAddonNet.patchCourseWorkMaterials(
+        const linked = await classroomAddonNet.createCourseWork(
           accessToken,
           courseId,
-          courseWorkId,
-          [{ link: { url: studentLinkUrl, title } }]
+          { ...courseWorkBody, materials: linkMaterials }
         );
+        await classroomAddonNet.deleteCourseWork(
+          accessToken,
+          courseId,
+          courseWorkId
+        );
+        if (!linked.ok || !linked.id) {
+          console.error(
+            '[assignToClassroom] link assignment create failed, status:',
+            linked.status
+          );
+          throw new HttpsError(
+            'internal',
+            'Failed to create the Google Classroom assignment.'
+          );
+        }
+        courseWorkId = linked.id;
         mode = 'link';
       }
     }

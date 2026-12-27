@@ -240,6 +240,8 @@ export function usePlcNoteCrdt({
     }
 
     let cancelled = false;
+    let loaded = false;
+    let editedBeforeLoad = false;
     const yDoc = new Y.Doc();
     docRef.current = yDoc;
     appliedUpdateIdsRef.current = new Set();
@@ -252,7 +254,8 @@ export function usePlcNoteCrdt({
       pendingUpdatesRef.current.push(update);
       if (publishTimerRef.current) clearTimeout(publishTimerRef.current);
       publishTimerRef.current = setTimeout(publishPending, PUBLISH_DEBOUNCE_MS);
-      scheduleMirror();
+      if (loaded) scheduleMirror();
+      else editedBeforeLoad = true;
     };
     yDoc.on('update', onDocUpdate);
 
@@ -292,6 +295,9 @@ export function usePlcNoteCrdt({
         const state: unknown = snap.data()?.yState;
         if (!cancelled && typeof state === 'string' && state.length > 0) {
           Y.applyUpdate(yDoc, decodeUpdate(state), REMOTE_ORIGIN);
+          loaded = true;
+        } else if (!mirrored.title && !mirrored.body) {
+          loaded = true;
         }
       } catch (err) {
         logError('usePlcNoteCrdt.loadSnapshot', err, { plcId, noteId });
@@ -331,10 +337,12 @@ export function usePlcNoteCrdt({
           setStatus('ready');
 
           if (mirrored) {
-            const loaded = readNoteContent(yDoc);
+            const current = readNoteContent(yDoc);
             if (
-              loaded.title !== mirrored.title ||
-              loaded.body !== mirrored.body
+              loaded &&
+              (editedBeforeLoad ||
+                current.title !== mirrored.title ||
+                current.body !== mirrored.body)
             ) {
               scheduleMirror();
             }
@@ -370,7 +378,7 @@ export function usePlcNoteCrdt({
       cancelled = true;
       window.removeEventListener('pagehide', onPageHide);
       publishPending();
-      mirrorPending();
+      if (mirrorTimerRef.current) mirrorPending();
       unsubscribe?.();
       yDoc.off('update', onDocUpdate);
       yDoc.destroy();

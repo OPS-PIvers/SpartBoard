@@ -28,12 +28,6 @@ export function isGuidedLearningSetV2(
   return (set.schemaVersion ?? 1) >= 2;
 }
 
-export function isGuidedLearningSetV3(
-  set: Pick<GuidedLearningSet, 'schemaVersion'>
-): boolean {
-  return (set.schemaVersion ?? 1) >= 3;
-}
-
 export function stepUsesSpotlight(step: GuidedLearningStep): boolean {
   return (
     step.interactionType === 'spotlight' ||

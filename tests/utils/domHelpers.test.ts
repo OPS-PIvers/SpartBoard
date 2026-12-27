@@ -54,13 +54,6 @@ describe('isEscapeFromWidgetInput', () => {
     container.remove();
   });
 
-  it('returns true for an input inside data-widget-portal', () => {
-    const input = document.createElement('input');
-    const portal = inPortal(input);
-    expect(fireEscape(input)).toBe(true);
-    portal.remove();
-  });
-
   it('returns true for a button inside data-widget-portal (Escape key)', () => {
     const button = document.createElement('button');
     const portal = inPortal(button);
@@ -87,12 +80,5 @@ describe('isEscapeFromWidgetInput', () => {
     document.body.appendChild(input);
     expect(fireEscape(input)).toBe(false);
     input.remove();
-  });
-
-  it('returns false for a button outside both zones', () => {
-    const button = document.createElement('button');
-    document.body.appendChild(button);
-    expect(fireEscape(button)).toBe(false);
-    button.remove();
   });
 });

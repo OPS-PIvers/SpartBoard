@@ -17,6 +17,7 @@ import {
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import { QUIZ_READ_ALOUD_FEATURE } from '@/config/quizReadAloud';
+import { SCHOOL_PROFILE_FEATURE } from '@/utils/pageProtections';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
@@ -163,6 +164,8 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
     auth?.canAccessFeature?.(QUIZ_READ_ALOUD_FEATURE) === true;
   const speechToTextOn =
     auth?.canAccessFeature?.(SPEECH_TO_TEXT_FEATURE) === true;
+  const schoolProfileOn =
+    auth?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   const translationOn = auth?.canAccessFeature?.('quiz-translation') === true;
   const fewerQuestionsOn =
     quizContext.fewerQuestions === true && quizContext.questions.length > 1;
@@ -445,6 +448,16 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
                   anchor={tourAttr('assign-mods.language')}
                 />
               </ModificationRow>
+            )}
+            {schoolProfileOn && (
+              <ModificationRow
+                label="Allow any browser"
+                toggle={{
+                  checked: group.anyBrowser === true,
+                  onChange: (anyBrowser) => set(group.id, { anyBrowser }),
+                  anchor: tourAttr('assign-mods.any-browser'),
+                }}
+              />
             )}
             {printedAvailable && (
               <ModificationRow

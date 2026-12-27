@@ -9,7 +9,12 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 export const NoteOverlay: React.FC<{
   note: VideoActivityNote;
   onContinue: () => void;
-}> = ({ note, onContinue }) => (
+  continueAnchor?: ReturnType<typeof tourAttr>;
+}> = ({
+  note,
+  onContinue,
+  continueAnchor = tourAttr('student.video-activity.note-continue'),
+}) => (
   <div
     role="dialog"
     aria-label="Note"
@@ -31,7 +36,7 @@ export const NoteOverlay: React.FC<{
     </p>
     <StopPicture fileId={note.imageDriveFileId} className="max-h-72" />
     <Button
-      {...tourAttr('student.video-activity.note-continue')}
+      {...continueAnchor}
       type="button"
       autoFocus
       onClick={onContinue}

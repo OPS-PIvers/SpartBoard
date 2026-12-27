@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import type { PlcMeeting, PlcPresence, PlcTodo } from '@/types';
+import type { PlcMeeting, PlcPresence } from '@/types';
 import { logError } from '@/utils/logError';
 import { tsToMillis } from '@/utils/plc';
 import { usePlcSubcollection } from '@/context/usePlcContext';
@@ -242,5 +242,3 @@ export function usePlcMeetings(plcId: string | null): UsePlcMeetingsResult {
     return { meetings, meetingsById, loading, error };
   }, [fromProvider, meetings, meetingsById, loading, error]);
 }
-
-export type { PlcTodo };

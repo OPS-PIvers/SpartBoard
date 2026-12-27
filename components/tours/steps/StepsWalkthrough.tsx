@@ -41,7 +41,6 @@ export const StepsWalkthrough: React.FC<WalkthroughProps> = ({
   labels,
   onExit,
   renderText,
-  renderMarkup,
 }) => {
   const [asked, setAsked] = useState(0);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -167,14 +166,6 @@ export const StepsWalkthrough: React.FC<WalkthroughProps> = ({
                   height={pic.h}
                   overDim
                 />
-              )}
-              {renderMarkup && (
-                <div
-                  data-testid="step-picture-markup"
-                  className="pointer-events-none absolute inset-0"
-                >
-                  {renderMarkup(step)}
-                </div>
               )}
             </>
           ) : (

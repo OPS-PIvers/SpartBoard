@@ -1,44 +1,43 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { ChevronDown, Pause, Play, RotateCcw, Square } from 'lucide-react';
 import type { PeriodAccess, QuizSessionStatus } from '@/types';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { useServerNow } from '@/hooks/useServerNow';
-import { tourTypeAttr } from '@/config/tourAnchors';
+import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   effectivePeriodState,
   type EffectivePeriodState,
 } from '@/utils/periodAccess';
 import { Spinner } from '@/components/common/Spinner';
+import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
+import { formatClockTime } from '@/utils/formatDates';
+import type { PeriodAccessStripProps } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 
 const STATE_LABEL: Record<EffectivePeriodState, string> = {
   open: 'Live',
   paused: 'Paused',
   closed: 'Closed',
   scheduled: 'Scheduled',
-  ended: 'Ended',
+  ended: 'Closed',
 };
 
-const formatClock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+const START_LABEL: Record<EffectivePeriodState, string> = {
+  open: 'Open',
+  paused: 'Resume',
+  closed: 'Reopen',
+  scheduled: 'Open',
+  ended: 'Reopen',
+};
 
 const iconStyle = {
   width: 'min(14px, 4.5cqmin)',
   height: 'min(14px, 4.5cqmin)',
 };
 
-export interface PeriodBarProps {
-  periodAccess: Record<string, PeriodAccess>;
+export interface PeriodBarProps extends PeriodAccessStripProps {
   selected: string;
   onSelect: (key: string) => void;
-  onStart: (key: string) => Promise<void>;
-  onPause: (key: string) => Promise<void>;
-  onExtend: (key: string, by: number | null) => Promise<void>;
-  extendMs: number;
-  dueAt?: number | null;
   anchors?: {
     select?: TourAnchorAttrs;
     start?: TourAnchorAttrs;
@@ -75,10 +74,10 @@ const statusText = (
   const pin = access.verified ? '' : ' · PIN';
   const live = late ? 'Late' : 'Live';
   if (state === 'open' && access.closeAt != null)
-    return `${live} until ${formatClock(access.closeAt)}${pin}`;
+    return `${live} until ${formatClockTime(access.closeAt)}${pin}`;
   if (state === 'open' && late) return `Late${pin}`;
   if (state === 'scheduled' && access.openAt != null)
-    return `Opens ${formatClock(access.openAt)}${pin}`;
+    return `Opens ${formatClockTime(access.openAt)}${pin}`;
   return `${STATE_LABEL[state]}${pin}`;
 };
 
@@ -135,6 +134,7 @@ export const ClassPicker: React.FC<{
   toggleAnchor?: TourAnchorAttrs;
   selectAnchor?: TourAnchorAttrs;
   labelFor?: (name: string) => string;
+  periodAccess?: Record<string, PeriodAccess>;
 }> = ({
   names,
   selected,
@@ -144,6 +144,7 @@ export const ClassPicker: React.FC<{
   toggleAnchor,
   selectAnchor = tourTypeAttr('quiz-monitor.period-class-picker', 'quiz'),
   labelFor = (name) => name,
+  periodAccess,
 }) => {
   const [busy, setBusy] = useState(false);
   const paused = status === 'paused';
@@ -152,8 +153,22 @@ export const ClassPicker: React.FC<{
     : status === 'waiting'
       ? 'Not started'
       : status === 'ended'
-        ? 'Ended'
+        ? 'Closed'
         : 'Live';
+  const rows = useEntries(periodAccess ?? {}, null);
+  const stateOf = (name: string): string => {
+    const row =
+      status === 'ended'
+        ? undefined
+        : (rows.find((r) => r.key === name) ??
+          rows.find((r) => r.access.label === name));
+    return row ? STATE_LABEL[row.state] : state;
+  };
+  const states = names.map(stateOf);
+  const liveCount = states.filter((s) => s === 'Live').length;
+  const allState = states.every((s) => s === states[0])
+    ? (states[0] ?? state)
+    : `${liveCount} of ${names.length} live`;
   const text = {
     fontSize: 'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
   };
@@ -186,7 +201,7 @@ export const ClassPicker: React.FC<{
           <option value="">All classes</option>
           {names.map((name) => (
             <option key={name} value={name}>
-              {labelFor(name)} · {state}
+              {labelFor(name)} · {stateOf(name)}
             </option>
           ))}
         </select>
@@ -195,7 +210,7 @@ export const ClassPicker: React.FC<{
             className="whitespace-nowrap font-sans font-bold text-brand-blue-dark"
             style={text}
           >
-            {state}
+            {allState}
           </span>
         )}
       </div>
@@ -288,6 +303,7 @@ const PeriodAction: React.FC<
   Omit<PeriodBarProps, 'onSelect' | 'periodAccess'> & { rows: Row[] }
 > = ({ rows, selected, onStart, onPause, onExtend, extendMs, anchors }) => {
   const [busy, setBusy] = useState(false);
+  const closing = useContext(MonitorCloseContext);
   const current = rows.find((r) => r.key === selected);
 
   const run = async (fn: () => Promise<void>) => {
@@ -345,12 +361,21 @@ const PeriodAction: React.FC<
             anchors?.pause
           )
         : button(
-            'Start',
+            closing ? START_LABEL[current.state] : 'Start',
             <Play style={iconStyle} />,
             () => void run(() => onStart(current.key)),
             true,
             anchors?.start
           )}
+      {closing &&
+        (live || current.state === 'paused') &&
+        button(
+          'Close',
+          <Square style={iconStyle} />,
+          () => closing.close(current.key),
+          false,
+          tourAttr('library-shell.monitor-class-close')
+        )}
     </div>
   );
 };
@@ -470,13 +495,15 @@ export const PeriodBar: React.FC<PeriodBarProps> = ({
   ...props
 }) => {
   const rows = useEntries(periodAccess, props.dueAt);
+  const closing = useContext(MonitorCloseContext);
+  const selected = closing && rows.length === 1 ? rows[0].key : props.selected;
   return (
     <div
       className="flex flex-wrap items-center justify-between"
       style={{ gap: 'min(8px, 2cqmin)' }}
     >
-      <PeriodPicker rows={rows} {...props} />
-      <PeriodAction rows={rows} {...props} />
+      <PeriodPicker rows={rows} {...props} selected={selected} />
+      <PeriodAction rows={rows} {...props} selected={selected} />
     </div>
   );
 };

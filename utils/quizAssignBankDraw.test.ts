@@ -119,6 +119,29 @@ describe('applyCurrentAnswerKeys', () => {
     expect(out.questions[0].text).toBe(frozen.questions[0].text);
   });
 
+  it('keeps the assigned Part A link when the library quiz lost Part A', () => {
+    const partB = { ...q('m1'), partGroup: 'g', needsPartA: true };
+    const out = applyCurrentAnswerKeys(
+      baseQuiz({ questions: [{ ...q('a1'), partGroup: 'g' }, partB] }),
+      { questions: [q('m1')] },
+      new Map()
+    );
+    expect(out.questions[1]).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+    });
+  });
+
+  it('adds no Part A rule to work assigned without one', () => {
+    const out = applyCurrentAnswerKeys(
+      baseQuiz({ questions: [q('m1')] }),
+      { questions: [{ ...q('m1'), partGroup: 'g', needsPartA: true }] },
+      new Map()
+    );
+    expect(out.questions[0]).not.toHaveProperty('partGroup');
+    expect(out.questions[0]).not.toHaveProperty('needsPartA');
+  });
+
   it('drops a key field the bank question no longer has', () => {
     const out = applyCurrentAnswerKeys(
       baseQuiz({ questions: [fib()] }),
@@ -450,12 +473,6 @@ describe('paper import and reprint source', () => {
     expect(id).toBe('frozen');
     const data = await loadAssignmentAnswerKeyQuiz('live', id, deps);
     expect(data.questions[0].text).toBe('as printed');
-  });
-
-  it('reads the frozen copy for a frozen Written on paper assignment', () => {
-    expect(paperFrozenFileId({ frozenDriveFileId: 'frozenWritten' })).toBe(
-      'frozenWritten'
-    );
   });
 
   it('keeps the library quiz for bank-draw hybrids and unfrozen cards', () => {

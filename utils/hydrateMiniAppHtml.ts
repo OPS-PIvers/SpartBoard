@@ -2,6 +2,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { Dashboard, WidgetData } from '@/types';
 import { logError } from '@/utils/logError';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 const MAX_LIBRARY_READS = 60;
 export const MAX_HYDRATED_BOARD_BYTES = 900_000;
@@ -42,6 +43,27 @@ const slimAppId = (widget: WidgetData): string | null => {
     : null;
 };
 
+const LIBRARY_FIELDS = ['collectsResults', 'manifest', 'submitCheck'] as const;
+const SLIM_ONLY_FIELDS: readonly string[] = [
+  ...LIBRARY_FIELDS,
+  'libraryOwnerUid',
+];
+
+const libraryFields = (lib: LibraryDoc): Record<string, unknown> =>
+  Object.fromEntries(
+    LIBRARY_FIELDS.filter((key) => lib[key] !== undefined).map((key) => [
+      key,
+      lib[key],
+    ])
+  );
+
+const withoutLibraryFields = (
+  app: Record<string, unknown>
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(app).filter(([key]) => !SLIM_ONLY_FIELDS.includes(key))
+  );
+
 const fillWidgets = (
   widgets: WidgetData[],
   lookup: (id: string) => LibraryDoc | undefined
@@ -53,9 +75,10 @@ const fillWidgets = (
     if (!lib || typeof lib.html !== 'string') return widget;
     const config = widget.config as unknown as Record<string, unknown>;
     const activeApp = {
-      ...(config.activeApp as Record<string, unknown>),
+      ...withoutLibraryFields(config.activeApp as Record<string, unknown>),
       html: lib.html,
       ...(lib.htmlFile ? { htmlFile: lib.htmlFile } : {}),
+      ...libraryFields(lib),
     };
     changed = true;
     return { ...widget, config: { ...config, activeApp } };
@@ -90,24 +113,74 @@ export async function hydrateMiniAppHtml(
   return fillWidgets(widgets, (id) => cached(ownerUid, id));
 }
 
+export async function hydrateMiniAppConfig<T>(
+  config: T,
+  ownerUid: string | undefined
+): Promise<T> {
+  const holder = config as { activeApp?: unknown } | null | undefined;
+  if (!holder || typeof holder !== 'object' || !holder.activeApp) return config;
+  try {
+    const widget = {
+      id: 'live-config',
+      type: 'miniApp',
+      config,
+    } as unknown as WidgetData;
+    const [filled] = await hydrateMiniAppHtml([widget], ownerUid);
+    return (filled?.config as unknown as T) ?? config;
+  } catch (err) {
+    logError('hydrateMiniAppConfig', err, { ownerUid });
+    return config;
+  }
+}
+
 const withinBudget = <T extends Dashboard>(
   board: T,
   next: T,
-  budgetBytes: number
-): T =>
-  new TextEncoder().encode(JSON.stringify(next)).length > budgetBytes
-    ? board
-    : next;
+  budgetBytes: number,
+  onTooLarge?: () => void
+): T => {
+  if (jsonByteSize(next) <= budgetBytes) {
+    return next;
+  }
+  onTooLarge?.();
+  return board;
+};
 
 export async function hydrateBoardMiniApps<T extends Dashboard>(
   board: T,
   ownerUid: string | undefined,
-  budgetBytes = MAX_HYDRATED_BOARD_BYTES
+  budgetBytes = MAX_HYDRATED_BOARD_BYTES,
+  onTooLarge?: () => void
 ): Promise<T> {
   if (!Array.isArray(board.widgets)) return board;
   const widgets = await hydrateMiniAppHtml(board.widgets, ownerUid);
   if (widgets === board.widgets) return board;
-  return withinBudget(board, { ...board, widgets }, budgetBytes);
+  return withinBudget(board, { ...board, widgets }, budgetBytes, onTooLarge);
+}
+
+export async function hydrateBoardListMiniApps<T extends Dashboard>(
+  boards: T[],
+  ownerUid: string | undefined,
+  totalBudgetBytes = MAX_HYDRATED_BOARD_BYTES,
+  onTooLarge?: () => void
+): Promise<T[]> {
+  const filled = await Promise.all(
+    boards.map((board) =>
+      hydrateBoardMiniApps(board, ownerUid, totalBudgetBytes, onTooLarge)
+    )
+  );
+  let spareBytes = totalBudgetBytes - jsonByteSize(boards);
+  return boards.map((board, index) => {
+    const next = filled[index];
+    if (next === board) return board;
+    const addedBytes = jsonByteSize(next) - jsonByteSize(board);
+    if (addedBytes > spareBytes) {
+      onTooLarge?.();
+      return board;
+    }
+    spareBytes -= addedBytes;
+    return next;
+  });
 }
 
 export function fillBoardMiniAppsFromCache<T extends Dashboard>(
@@ -141,7 +214,12 @@ export function fillBoardMiniAppsFromWidgets<T extends Dashboard>(
       return;
     }
     if (!app.html) return;
-    const entry = { id: app.id, html: app.html, htmlFile: app.htmlFile };
+    const entry = {
+      id: app.id,
+      html: app.html,
+      htmlFile: app.htmlFile,
+      ...libraryFields(app),
+    };
     byWidgetId.set(widget.id, entry);
     if (!byAppId.has(app.id)) byAppId.set(app.id, entry);
   });

@@ -14,6 +14,7 @@ import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { tourAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { errorMessage } from '@/components/classes/errorMessage';
 
 interface SchoologyPasteLinkProps {
   rosters: ClassRoster[];
@@ -22,9 +23,6 @@ interface SchoologyPasteLinkProps {
   allRosters?: ClassRoster[];
   onReplaced?: (contextIds: string[]) => void;
 }
-
-const errorMessage = (err: unknown, fallback: string): string =>
-  err instanceof Error && err.message ? err.message : fallback;
 
 export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
   rosters,
@@ -153,7 +151,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
         <div className="space-y-2">
           <p className="text-sm font-semibold text-slate-800">
             {preview.contextTitle ?? 'Schoology course'}
-            <span className="font-normal text-slate-400">
+            <span className="font-normal text-slate-500">
               {' '}
               · {preview.learnerCount} student
               {preview.learnerCount === 1 ? '' : 's'}

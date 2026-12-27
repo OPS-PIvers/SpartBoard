@@ -10,6 +10,7 @@ vi.mock('@dnd-kit/core', () => ({
     attributes: {},
     listeners: {},
     setNodeRef: vi.fn(),
+    setActivatorNodeRef: vi.fn(),
     transform: null,
     isDragging: false,
   }),
@@ -41,11 +42,6 @@ describe('GroupDropZone — rename input', () => {
       />
     );
   }
-
-  it('renders the group name and pencil icon', () => {
-    renderEditable();
-    expect(screen.getByText('Team Alpha')).toBeInTheDocument();
-  });
 
   it('opens the rename input when the pencil button is clicked', () => {
     renderEditable();

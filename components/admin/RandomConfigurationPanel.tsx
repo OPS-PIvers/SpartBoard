@@ -1,10 +1,5 @@
-import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import React, { useId } from 'react';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import { RandomGlobalConfig, BuildingRandomDefaults } from '@/types';
 import { SettingsRow } from '@/components/common/SettingsRow';
@@ -29,32 +24,16 @@ const VISUAL_STYLE_OPTIONS: {
 export const RandomConfigurationPanel: React.FC<
   RandomConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const fieldId = useId();
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingRandomDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingRandomDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   return (
     <div className="space-y-6">
@@ -72,10 +51,17 @@ export const RandomConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
         {/* Default Visual Style */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block">
+          <span
+            id={`${fieldId}-default-visual-style`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block"
+          >
             Default Visual Style
-          </label>
-          <div className="flex gap-1.5">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-default-visual-style`}
+            className="flex gap-1.5"
+          >
             {VISUAL_STYLE_OPTIONS.map((opt) => {
               const isSelected =
                 (currentBuildingConfig.visualStyle ?? 'flash') === opt.value;
@@ -90,6 +76,7 @@ export const RandomConfigurationPanel: React.FC<
                   onClick={() =>
                     handleUpdateBuilding({ visualStyle: opt.value })
                   }
+                  aria-pressed={isSelected}
                   className={`flex-1 p-2 rounded-lg border text-left transition-colors ${
                     isSelected
                       ? 'bg-brand-blue-primary text-white border-brand-blue-primary shadow-xs'
@@ -98,7 +85,7 @@ export const RandomConfigurationPanel: React.FC<
                 >
                   <div className="text-xs font-bold">{opt.label}</div>
                   <div
-                    className={`text-xxs mt-0.5 ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}
+                    className={`text-xxs mt-0.5 ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}
                   >
                     {opt.description}
                   </div>

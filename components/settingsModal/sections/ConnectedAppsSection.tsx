@@ -17,6 +17,7 @@ import { logError } from '@/utils/logError';
 import { GoogleTasksSettings } from './GoogleTasksSettings';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayTime } from '@/utils/formatDates';
 
 interface GrantRow {
   id: string;
@@ -54,20 +55,13 @@ const ITEM_LABELS: Record<string, string> = {
   learning_path: 'learning path',
 };
 
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 export const ConnectedAppsSection: React.FC = () => {
   const { t } = useTranslation();
   const { user, canAccessFeature } = useAuth();
   const showClaude = canAccessFeature('claude-connector');
   const uid = showClaude ? user?.uid : undefined;
   const [grants, setGrants] = React.useState<GrantRow[] | null>(null);
+  const [grantsFailed, setGrantsFailed] = React.useState(false);
   const [activity, setActivity] = React.useState<ActivityRow[]>([]);
   const [revoking, setRevoking] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -80,7 +74,8 @@ export const ConnectedAppsSection: React.FC = () => {
     );
     return onSnapshot(
       grantsQuery,
-      (snap) =>
+      (snap) => {
+        setGrantsFailed(false);
         setGrants(
           snap.docs
             .map((d) => ({
@@ -90,10 +85,11 @@ export const ConnectedAppsSection: React.FC = () => {
               lastRefreshedAt: Number(d.get('lastRefreshedAt') ?? 0),
             }))
             .sort((a, b) => b.createdAt - a.createdAt)
-        ),
+        );
+      },
       (err) => {
         logError('ConnectedAppsSection.grants', err, { uid });
-        setGrants([]);
+        setGrantsFailed(true);
       }
     );
   }, [uid]);
@@ -152,7 +148,14 @@ export const ConnectedAppsSection: React.FC = () => {
 
       {showClaude && (
         <>
-          {grants === null ? (
+          {grantsFailed ? (
+            <p className="text-sm text-brand-red-primary" role="alert">
+              {t('settings.connectedApps.checkFailed', {
+                defaultValue:
+                  "Couldn't check whether Claude is connected. Refresh to try again.",
+              })}
+            </p>
+          ) : grants === null ? (
             <Spinner size="md" tone="muted" />
           ) : grants.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
@@ -185,12 +188,12 @@ export const ConnectedAppsSection: React.FC = () => {
                     <p className="text-xs text-slate-500">
                       {t('settings.connectedApps.connectedOn', {
                         defaultValue: 'Connected {{date}}',
-                        date: formatDate(grant.createdAt),
+                        date: formatMonthDayTime(grant.createdAt),
                       })}
                       {' · '}
                       {t('settings.connectedApps.lastActive', {
                         defaultValue: 'Active {{date}}',
-                        date: formatDate(grant.lastRefreshedAt),
+                        date: formatMonthDayTime(grant.lastRefreshedAt),
                       })}
                     </p>
                   </div>
@@ -235,8 +238,8 @@ export const ConnectedAppsSection: React.FC = () => {
               <ul className="grid gap-1.5 text-sm">
                 {activity.map((row) => (
                   <li key={row.id} className="flex gap-2 text-slate-600">
-                    <span className="text-slate-400 shrink-0 w-28">
-                      {formatDate(row.at)}
+                    <span className="text-slate-500 shrink-0 w-28">
+                      {formatMonthDayTime(row.at)}
                     </span>
                     <span className="min-w-0 truncate">
                       {ACTION_LABELS[row.action] ?? row.action}{' '}

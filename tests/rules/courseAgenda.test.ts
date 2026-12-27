@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -16,8 +13,8 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-course-agenda';
 const TEACHER = 'teacher-uid';
 const CO_TEACHER = 'co-teacher-uid';
 const CLASS_A = 'cl-class-a';
@@ -28,10 +25,6 @@ const PAGE_A_CO = `class_pages/${CLASS_A}/teachers/${CO_TEACHER}`;
 const PAGE_B = `class_pages/${CLASS_B}/teachers/${TEACHER}`;
 const LINK = 'course_page_links/link-1';
 const FAMILY = 'family_pages/share-1';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -62,16 +55,7 @@ const asSignedOut = () => testEnv.unauthenticatedContext().firestore();
 const copy = { courseName: 'English 9', teacherName: 'T', agenda: null };
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

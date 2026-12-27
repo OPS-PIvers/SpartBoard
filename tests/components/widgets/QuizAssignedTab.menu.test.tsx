@@ -4,6 +4,15 @@ import type { PeriodAccess, QuizAssignment, QuizResponse } from '@/types';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { QuizAssignedTab } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
 import { AssignedResponsesFixture } from '@/components/widgets/QuizWidget/components/assignedResponsesFixture';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
+import {
+  DashboardContext,
+  type DashboardContextValue,
+} from '@/context/DashboardContextValue';
+import {
+  skippedRefs,
+  skippedRosters,
+} from '@/components/common/library/__fixtures__/excludedStudentCount';
 
 const classActions = {
   openClass: vi.fn(() => Promise.resolve([])),
@@ -40,6 +49,9 @@ vi.mock('firebase/firestore', () => ({
   writeBatch: vi.fn(),
   FieldPath: vi.fn(),
   onSnapshot: vi.fn(() => () => undefined),
+  getCountFromServer: vi.fn(() =>
+    Promise.resolve({ data: () => ({ count: 0 }) })
+  ),
 }));
 vi.mock('@/hooks/useQuizClassActions', () => ({
   useQuizClassActions: () => classActions,
@@ -391,5 +403,132 @@ describe('QuizAssignedTab join code', () => {
     expect(
       within(dialog).queryByRole('radio', { name: 'Selected students only' })
     ).toBeNull();
+  });
+});
+
+describe('Quiz Assigned class row', () => {
+  it('opens the monitor on the class of the row it was selected on', () => {
+    const onMonitor = vi.fn();
+    render(
+      <AssignedResponsesFixture.Provider value={{ a1: [] }}>
+        <QuizAssignedTab
+          assignments={[
+            quiz({
+              periodAccess: {
+                p1: pa('P1', { state: 'open' }),
+                p2: pa('P2', { state: 'open' }),
+              },
+            }),
+          ]}
+          loading={false}
+          quizzes={[]}
+          rosters={[]}
+          lifecycle={{
+            pauseAssignment: vi.fn(),
+            resumeAssignment: vi.fn(),
+            deactivateAssignment: vi.fn(),
+            reopenAssignment: vi.fn(),
+          }}
+          emptyTitle="Nothing active"
+          emptySub="Assign a quiz from the Library."
+          onMonitor={onMonitor}
+          onResults={vi.fn()}
+          legacyPrimary={() => null}
+          menu={() => []}
+          page
+        />
+      </AssignedResponsesFixture.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Fractions/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor, P2' }));
+    expect(onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
+  });
+});
+
+describe('Quiz Assigned row skipped students', () => {
+  it('shows the count of skipped students still on the class lists', () => {
+    render(
+      <AuthContext.Provider
+        value={{ canAccessFeature: () => true } as unknown as AuthContextType}
+      >
+        <DashboardContext.Provider
+          value={
+            { rosters: skippedRosters } as unknown as DashboardContextValue
+          }
+        >
+          <AssignedResponsesFixture.Provider value={{ a1: [] }}>
+            <QuizAssignedTab
+              assignments={[
+                quiz({
+                  rosterIds: ['p3'],
+                  excludedTargets: [skippedRefs.ada, skippedRefs.cy],
+                }),
+              ]}
+              loading={false}
+              quizzes={[]}
+              rosters={skippedRosters}
+              lifecycle={{
+                pauseAssignment: vi.fn(),
+                resumeAssignment: vi.fn(),
+                deactivateAssignment: vi.fn(),
+                reopenAssignment: vi.fn(),
+              }}
+              emptyTitle="Nothing active"
+              emptySub="Assign a quiz from the Library."
+              onMonitor={vi.fn()}
+              onResults={vi.fn()}
+              legacyPrimary={() => null}
+              menu={() => []}
+            />
+          </AssignedResponsesFixture.Provider>
+        </DashboardContext.Provider>
+      </AuthContext.Provider>
+    );
+    expect(screen.getByTestId('excluded-student-count')).toHaveTextContent(
+      '1 student skipped'
+    );
+  });
+});
+
+describe('Quiz Assigned old list row', () => {
+  it('opens the monitor on the current class from a row for several classes', () => {
+    const onMonitor = vi.fn();
+    render(
+      <AssignedResponsesFixture.Provider value={{ a1: [] }}>
+        <QuizAssignedTab
+          assignments={[
+            quiz({
+              periodAccess: {
+                p1: pa('Period 1', { closedAt: NOW - 1000 }),
+                p2: pa('Period 2', { state: 'open' }),
+              },
+            }),
+          ]}
+          loading={false}
+          quizzes={[]}
+          rosters={[]}
+          lifecycle={{
+            pauseAssignment: vi.fn(),
+            resumeAssignment: vi.fn(),
+            deactivateAssignment: vi.fn(),
+            reopenAssignment: vi.fn(),
+          }}
+          emptyTitle="Nothing active"
+          emptySub="Assign a quiz from the Library."
+          onMonitor={onMonitor}
+          onResults={vi.fn()}
+          legacyPrimary={() => null}
+          menu={() => []}
+        />
+      </AssignedResponsesFixture.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Monitor' }));
+    expect(onMonitor).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1' }),
+      'p2'
+    );
   });
 });

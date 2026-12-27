@@ -30,7 +30,7 @@ describe('EventCodes', () => {
           : { checkIn: 'ABC234', checkOut: 'XYZ789' }
       )
     );
-    render(<EventCodes module={module} onClose={vi.fn()} load={load} />);
+    render(<EventCodes module={module} load={load} />);
     expect(await screen.findByText('ABC234')).toBeTruthy();
     expect(load).toHaveBeenCalledWith('m1', 'pd');
     const qr = screen.getByRole<HTMLImageElement>('presentation');

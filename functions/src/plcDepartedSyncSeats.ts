@@ -6,8 +6,10 @@ import {
   type LinkSnap,
   type PlcHeaderGroupKind,
 } from './plcSyncJoinGuards';
+import { isRecord } from './utils/guards';
+import { isDocId } from './utils/ids';
 
-const GROUP_COLLECTION: Record<PlcHeaderGroupKind, string> = {
+export const GROUP_COLLECTION: Record<PlcHeaderGroupKind, string> = {
   quiz: 'synced_quizzes',
   'video-activity': 'synced_video_activities',
 };
@@ -16,17 +18,6 @@ const KINDS = Object.keys(PLC_HEADER_COLLECTIONS) as PlcHeaderGroupKind[];
 
 type Data = Record<string, unknown>;
 type PlcSnap = admin.firestore.QueryDocumentSnapshot;
-
-const isRecord = (v: unknown): v is Data =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
-const isDocId = (id: string): boolean =>
-  id.length > 0 &&
-  id.length <= 256 &&
-  !id.includes('/') &&
-  id !== '.' &&
-  id !== '..' &&
-  !/^__.*__$/.test(id);
 
 const strUids = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((u): u is string => typeof u === 'string') : [];

@@ -9,6 +9,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { studentTokenReachesSession } from './studentSessionGate';
 import { parseRef, refKey, uidForRef } from './studentTargetDirectory';
 import { isGlobalFeatureGranted } from './featureGrant';
+import { objectOrEmpty } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -37,19 +38,16 @@ const isId = (v: unknown): v is string =>
   v.length <= MAX_ID_LENGTH &&
   !v.includes('/');
 
-const asRecord = (v: unknown): Record<string, unknown> =>
-  typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
-
 const stringMap = (v: unknown): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const [k, val] of Object.entries(asRecord(v))) {
+  for (const [k, val] of Object.entries(objectOrEmpty(v))) {
     if (typeof val === 'string' && val) out[k] = val;
   }
   return out;
 };
 
 export function readStoredPasswords(raw: unknown): StoredQuizPasswords {
-  const r = asRecord(raw);
+  const r = objectOrEmpty(raw);
   return {
     everyone: typeof r.everyone === 'string' && r.everyone ? r.everyone : null,
     byUid: stringMap(r.byUid),
@@ -97,7 +95,7 @@ export interface SetQuizPasswordsInput {
 export function parseSetQuizPasswordsInput(
   raw: unknown
 ): SetQuizPasswordsInput {
-  const r = asRecord(raw);
+  const r = objectOrEmpty(raw);
   if (!isId(r.sessionId))
     throw new HttpsError('invalid-argument', 'sessionId is required.');
   const out: SetQuizPasswordsInput = {
@@ -107,8 +105,8 @@ export function parseSetQuizPasswordsInput(
     byUid: {},
   };
   if ('everyone' in r) out.everyone = cleanPassword(r.everyone);
-  const refs = Object.entries(asRecord(r.byRef));
-  const uids = Object.entries(asRecord(r.byUid));
+  const refs = Object.entries(objectOrEmpty(r.byRef));
+  const uids = Object.entries(objectOrEmpty(r.byUid));
   if (refs.length + uids.length > MAX_STUDENT_PASSWORDS)
     throw new HttpsError('invalid-argument', 'Too many students.');
   for (const [key, pw] of refs) {
@@ -267,7 +265,9 @@ export async function handleSetQuizPasswords(
       tx.get(sessionRef),
     ]);
     const prior = readStoredPasswords(keySnap.data());
-    const passed = Object.keys(asRecord(liveSession.get('passwordPassed')));
+    const passed = Object.keys(
+      objectOrEmpty(liveSession.get('passwordPassed'))
+    );
     const plan = planPasswordChange(prior, input, uidOfRef, passed);
     const anonymous = anonymousJoinChange(
       Object.keys(plan.passwordStudents).length > 0,
@@ -323,7 +323,7 @@ export async function handleUnlockQuiz(
   now: number
 ): Promise<{ ok: boolean; waitMinutes?: number }> {
   if (!callerUid) throw new HttpsError('unauthenticated', 'Sign in required.');
-  const r = asRecord(rawInput);
+  const r = objectOrEmpty(rawInput);
   if (!isId(r.sessionId) || typeof r.password !== 'string')
     throw new HttpsError('invalid-argument', 'sessionId and password needed.');
   const typed = r.password.slice(0, PASSWORD_MAX_LENGTH * 2);

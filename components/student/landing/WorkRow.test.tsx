@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
-import type { LandingRow } from '@/utils/studentLanding';
+import { partitionLanding, type LandingRow } from '@/utils/studentLanding';
 import { WorkRow } from './LandingRows';
 import { formatOpensLabel } from '@/utils/assignmentWindow';
 import { SchoolProfileBlockedContext } from './schoolProfileContext';
@@ -75,6 +75,15 @@ describe('WorkRow', () => {
     expect(screen.queryByRole('button')).toBeNull();
     const row = container.querySelector('[aria-disabled="true"]');
     expect(row?.className).toContain('opacity-60');
+  });
+
+  it('says Closed for a class the teacher closed', () => {
+    const assignment = manual('closed');
+    const row = assignment.periodGate?.periodAccess?.c1;
+    if (row) row.closedAt = NOW - 1;
+    renderRow({ assignment, state: 'open' });
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming')).toBeNull();
   });
 
   it('says Paused for a paused class and keeps the row listed (D22)', () => {
@@ -196,6 +205,13 @@ describe('WorkRow', () => {
     expect(screen.getByText('Open')).toBeInTheDocument();
   });
 
+  it('says Reopened by your teacher on a row reopened for this student', () => {
+    renderRow({ assignment: base, state: 'in-progress', reopened: true });
+    expect(screen.getByText('Reopened by your teacher')).toBeInTheDocument();
+    expect(screen.queryByText('In progress')).toBeNull();
+    expect(screen.getByText('Open')).toBeInTheDocument();
+  });
+
   it('does not call a Let in now pass on a closed class Live', () => {
     renderRow({
       assignment: manual('closed', { studentAccess: { s1: NOW + 60_000 } }),
@@ -276,6 +292,24 @@ describe('WorkRow', () => {
     expect(screen.getByText('Missing · still open')).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
   });
+
+  it.each(['closed', 'paused'] as const)(
+    'drops still open and the closing date on a %s missing row',
+    (state) => {
+      renderRow({
+        assignment: {
+          ...manual(state),
+          dueAt: NOW - 86_400_000,
+          closeAt: NOW + 86_400_000,
+        },
+        state: 'missing-open',
+      });
+      expect(screen.getByText('Missing')).toBeInTheDocument();
+      expect(screen.queryByText(/still open/)).toBeNull();
+      expect(screen.getByText(/^was due/)).toBeInTheDocument();
+      expect(screen.queryByText(/closes/)).toBeNull();
+    }
+  );
 });
 
 describe('WorkRow school Chrome profile', () => {
@@ -306,6 +340,27 @@ describe('WorkRow school Chrome profile', () => {
 
   it('opens it for a student allowed any browser', () => {
     show({ ...needs, override: { skipSchoolProfile: true } }, true);
+    expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
+  });
+
+  it('opens it once the teacher allows any browser in the monitor', () => {
+    const [row] = partitionLanding(
+      [needs],
+      {
+        [needs.compositeId]: {
+          turnIn: 'in-progress',
+          lockedOut: false,
+          resultsOverride: null,
+          anyBrowser: true,
+        },
+      },
+      NOW
+    ).work;
+    render(
+      <SchoolProfileBlockedContext.Provider value>
+        <WorkRow row={row} nowMs={NOW} pseudonymUid="u1" />
+      </SchoolProfileBlockedContext.Provider>
+    );
     expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
   });
 });

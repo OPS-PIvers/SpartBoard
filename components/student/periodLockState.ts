@@ -1,5 +1,9 @@
 import type { PeriodAccessSessionFields } from '@/types';
-import { effectivePeriodState, nextScheduledOpen } from '@/utils/periodAccess';
+import {
+  effectivePeriodState,
+  nextScheduledOpen,
+  studentClassesClosed,
+} from '@/utils/periodAccess';
 import {
   laterOpen,
   type AssignmentWindowState,
@@ -35,6 +39,10 @@ export function periodLockState(
     opensAt,
     paused,
     ownOpen: ownWindow?.state === 'upcoming',
-    closed: ownWindow?.state === 'closed',
+    closed:
+      ownWindow?.state === 'closed' ||
+      (opensAt == null &&
+        !paused &&
+        studentClassesClosed(session, periodKeys, uid, now)),
   };
 }

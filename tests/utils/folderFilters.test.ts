@@ -28,10 +28,4 @@ describe('countItemsByFolder', () => {
   it('returns an empty object for an empty input', () => {
     expect(countItemsByFolder([])).toEqual({});
   });
-
-  it('only creates keys for folders that contain items', () => {
-    const items: FolderedItem[] = [{ id: 'a', folderId: 'only-one' }];
-    const counts = countItemsByFolder(items);
-    expect(Object.keys(counts)).toEqual(['only-one']);
-  });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   dropRepeatedEdgePictures,
-  imageBoxesFromOperatorList,
+  pageDrawings,
   mergeBoxes,
   picturesOnPage,
   placePictureLines,
@@ -47,14 +47,10 @@ const list = (...entries: Array<[number, unknown[] | null]>) => ({
   argsArray: entries.map(([, args]) => args),
 });
 
-describe('imageBoxesFromOperatorList', () => {
+describe('pageDrawings images', () => {
   it('finds every image draw in a recorded operator list', () => {
     const page = recorded.pages[0];
-    const boxes = imageBoxesFromOperatorList(
-      page.operatorList,
-      ops,
-      page.viewport
-    );
+    const boxes = pageDrawings(page.operatorList, ops, page.viewport).images;
     expect(boxes).toHaveLength(3);
     close(boxes[0], pdfBox(36, 740, 40, 40));
     close(boxes[1], pdfBox(108, 520, 200, 150));
@@ -62,7 +58,7 @@ describe('imageBoxesFromOperatorList', () => {
   });
 
   it('restores the transform after a save/restore pair', () => {
-    const boxes = imageBoxesFromOperatorList(
+    const boxes = pageDrawings(
       list(
         [ops.save, null],
         [ops.transform, [100, 0, 0, 100, 50, 50]],
@@ -72,13 +68,13 @@ describe('imageBoxesFromOperatorList', () => {
       ),
       ops,
       viewport
-    );
+    ).images;
     expect(boxes).toHaveLength(1);
     close(boxes[0], pdfBox(200, 300, 60, 30));
   });
 
   it('applies a form XObject matrix until the form ends', () => {
-    const boxes = imageBoxesFromOperatorList(
+    const boxes = pageDrawings(
       list(
         [
           ops.paintFormXObjectBegin,
@@ -95,13 +91,13 @@ describe('imageBoxesFromOperatorList', () => {
       ),
       ops,
       viewport
-    );
+    ).images;
     close(boxes[0], pdfBox(100, 100, 100, 50));
     close(boxes[1], pdfBox(0, 0, 10, 10));
   });
 
   it('reads repeated and grouped draws one box per tile', () => {
-    const boxes = imageBoxesFromOperatorList(
+    const boxes = pageDrawings(
       list(
         [ops.paintImageXObjectRepeat, ['img', 20, 10, [0, 0, 100, 200]]],
         [
@@ -115,7 +111,7 @@ describe('imageBoxesFromOperatorList', () => {
       ),
       ops,
       viewport
-    );
+    ).images;
     expect(boxes).toHaveLength(4);
     close(boxes[0], pdfBox(0, 0, 20, 10));
     close(boxes[1], pdfBox(100, 200, 20, 10));
@@ -125,14 +121,14 @@ describe('imageBoxesFromOperatorList', () => {
 
   it('follows a rotated page through the viewport transform', () => {
     const rotated = { width: H, height: W, transform: [0, 1, 1, 0, 0, 0] };
-    const [box] = imageBoxesFromOperatorList(
+    const [box] = pageDrawings(
       list(
         [ops.transform, [100, 0, 0, 50, 10, 20]],
         [ops.paintImageXObject, ['img', 1, 1]]
       ),
       ops,
       rotated
-    );
+    ).images;
     close(box, { x: 20 / H, y: 10 / W, width: 50 / H, height: 100 / W });
   });
 });

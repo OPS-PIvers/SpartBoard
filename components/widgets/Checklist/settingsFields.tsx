@@ -14,6 +14,17 @@ import type {
 } from '@/types';
 import { groupMakerGroups } from '@/utils/rosterGroups';
 
+const blockLines = (html: string): string => {
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  for (const block of body.querySelectorAll(
+    'br, p, div, li, ul, ol, blockquote, tr, h1, h2, h3, h4, h5, h6'
+  )) {
+    block.before('\n');
+    block.after('\n');
+  }
+  return body.textContent ?? '';
+};
+
 export const ChecklistImportActionsField: React.FC<{
   ctx: CustomRenderCtx;
 }> = ({ ctx }) => {
@@ -75,9 +86,7 @@ export const ChecklistImportActionsField: React.FC<{
       activeDashboard?.widgets.filter((widget) => widget.type === 'text') ?? [];
     for (const textWidget of textWidgets) {
       const raw = (textWidget.config as TextConfig).content ?? '';
-      const parsed = new DOMParser().parseFromString(raw, 'text/html');
-      const plain = (parsed.body.innerText ?? parsed.body.textContent ?? '')
-        .replace(/\r\n/g, '\n')
+      const plain = blockLines(raw)
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean);

@@ -21,10 +21,13 @@ import {
 } from '@/utils/assignedAdapters';
 import {
   deriveAssignedStatus,
+  heldOf,
   runStatus,
   type AssignedExtras,
   type AssignedResponse,
 } from '@/utils/assignedStatus';
+
+import { miniAppRowResponses } from '@/components/widgets/MiniApp/utils/miniAppAssignedResponses';
 
 const NOW = 1_000_000;
 
@@ -296,6 +299,36 @@ describe('Flashcards adapter', () => {
   });
 });
 
+describe('Flashcards let in', () => {
+  it('drops a let in student once they submit', () => {
+    const run = fc({
+      periodAccess: { c1: row({ closedAt: 50 }) },
+      passHold: {
+        until: NOW + 60_000,
+        students: {
+          u1: { from: null, until: NOW + 60_000 },
+          u2: { from: null, until: NOW + 60_000 },
+        },
+      },
+    });
+    const held = (submittedAt?: number) =>
+      heldOf(
+        deriveAssignedStatus(
+          flashcardAssignedInput(
+            run,
+            loaded([
+              flashcardAssignedResponse({ classId: 'c1', submittedAt }, 'u1'),
+              flashcardAssignedResponse({ classId: 'c1' }, 'u2'),
+            ])
+          ),
+          NOW
+        )
+      ).map((s) => s.uid);
+    expect(held()).toEqual(['u1', 'u2']);
+    expect(held(90)).toEqual(['u2']);
+  });
+});
+
 describe('Writing adapter', () => {
   it('counts turned-in and returned pieces, not drafts or revising ones', () => {
     const input = writingAssignedInput(
@@ -308,6 +341,19 @@ describe('Writing adapter', () => {
       )
     );
     expect(input.classes[0]).toMatchObject({ started: 4, submitted: 2 });
+  });
+
+  it('names only a turned-in student as finished', () => {
+    const uidOf = (status: 'turned-in' | 'returned' | 'revising') =>
+      writingAssignedResponse({
+        classId: 'c1',
+        status,
+        studentUid: 'u1',
+        turnedInAt: 9,
+      }).uid;
+    expect(uidOf('turned-in')).toBe('u1');
+    expect(uidOf('returned')).toBeUndefined();
+    expect(uidOf('revising')).toBeUndefined();
   });
 
   it('an ungraded assignment publishes no scores', () => {
@@ -386,5 +432,26 @@ describe('class averages', () => {
     );
     expect(input.classes[0].avgPct).toBe(75);
     expect(input.classes[0].toGrade).toBeNull();
+  });
+});
+
+describe('an older staff assignment whose record has no audience', () => {
+  const staffRow = { staffEmail: 'pat@orono.k12.mn.us', staffName: 'Pat' };
+
+  it('reads Staff from the video responses the row already loads', () => {
+    const input = videoActivityAssignedInput(
+      va({ className: 'Volcanoes - Dec 1' }),
+      loaded([videoActivityAssignedResponse({ completedAt: 5, ...staffRow })])
+    );
+    expect(input.classes[0].label).toBe('Staff');
+  });
+
+  it('reads Staff from the mini app submissions the row already loads', () => {
+    const app = { ...base, appTitle: 'App', status: 'active' } as never;
+    const label = (docs: object[]) =>
+      miniAppAssignedInput(app, loaded(miniAppRowResponses({}, docs)))
+        .classes[0].label;
+    expect(label([staffRow])).toBe('Staff');
+    expect(label([{ best: null }])).toBe('');
   });
 });

@@ -56,7 +56,7 @@ export const useFlashcardAiDraft = ({
       setError(
         err instanceof Error
           ? err.message
-          : 'Failed to draft flashcards. Please try again.'
+          : "Couldn't draft these cards. Try again."
       );
     } finally {
       setGenerating(false);

@@ -10,15 +10,9 @@ import {
 import { MATH_TOOL_META } from '@/components/widgets/math-tools/mathToolUtils';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { DraftNumberField } from './DraftNumberField';
+import { GRADE_LABELS } from '@/components/widgets/MathTools/constants';
 
 const ALL_GRADE_LEVELS: GradeLevel[] = ['k-2', '3-5', '6-8', '9-12'];
-
-const GRADE_LABELS: Record<GradeLevel, string> = {
-  'k-2': 'K–2',
-  '3-5': '3–5',
-  '6-8': '6–8',
-  '9-12': '9–12',
-};
 
 interface MathToolsConfigurationPanelProps {
   config: Record<string, unknown>;
@@ -90,7 +84,7 @@ export const MathToolsConfigurationPanel: React.FC<
         <SettingsLabel htmlFor={dpiCalibrationId}>
           Building-Wide DPI Calibration (px / inch)
         </SettingsLabel>
-        <p className="text-xxs text-slate-400">Default 96.</p>
+        <p className="text-xxs text-slate-500">Default 96.</p>
         <div className="flex items-center gap-2">
           <DraftNumberField
             id={dpiCalibrationId}
@@ -111,7 +105,7 @@ export const MathToolsConfigurationPanel: React.FC<
             }}
             className="w-24 px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
           />
-          <span className="text-xxs text-slate-400">px / inch</span>
+          <span className="text-xxs text-slate-500">px / inch</span>
           {dpiCalibration !== 96 && (
             <button
               onClick={() => {
@@ -222,7 +216,7 @@ export const MathToolsConfigurationPanel: React.FC<
                         'mathTools',
                         `reset-${meta.type}`
                       )}
-                      className="text-xxs text-slate-400 hover:text-purple-600 underline transition-colors"
+                      className="text-xxs text-slate-500 hover:text-purple-600 underline transition-colors"
                       title="Reset to default grade levels"
                     >
                       Reset

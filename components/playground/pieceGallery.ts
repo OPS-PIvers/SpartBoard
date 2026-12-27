@@ -1383,14 +1383,6 @@ export const GALLERY: GalleryCategory[] = [
   },
 ];
 
-export const galleryTile = (id: string): GalleryTile | undefined => {
-  for (const c of GALLERY) {
-    const t = c.tiles.find((x) => x.id === id);
-    if (t) return t;
-  }
-  return undefined;
-};
-
 export const galleryCategoryFor = (p: SketchPiece): GalleryCategoryId => {
   const match = GALLERY.find((c) =>
     c.tiles.some((t) =>

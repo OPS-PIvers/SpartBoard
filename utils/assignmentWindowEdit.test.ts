@@ -144,3 +144,48 @@ describe('editing a per-class Scheduled close', () => {
     expect(windowBaselineFor(late, rosters).value.allowLate).toBe(true);
   });
 });
+
+describe('district-qualified period keys', () => {
+  const synced = {
+    ...roster('r1'),
+    classlinkClassId: 'cl-1',
+  } as ClassRoster;
+  const keyedRow = { ...row('r1', at('2026-12-03', '08:00'), due1) };
+  delete keyedRow.rosterId;
+  const editFor = (key: string, orgId: string | null) => {
+    const periodAccess = { [key]: keyedRow };
+    const baseline = windowBaselineFor(
+      { createdAt: stored.createdAt, dueAt: due1 },
+      [synced]
+    );
+    return assignmentWindowEdit({
+      periodAccess,
+      perPeriod: true,
+      baseline,
+      availability: {
+        ...baseline.value,
+        allowLate: false,
+        all: {
+          ...baseline.value.all,
+          closes: { ...baseline.value.all.closes, day: '2026-12-04' },
+        },
+      },
+      rosters: [synced],
+      orgId,
+    }).periodAccessEdits;
+  };
+
+  it('edits a qualified key row as it edits its raw key row', () => {
+    const raw = editFor('cl-1', 'lakeview');
+    expect(raw?.['cl-1']).toBeDefined();
+    expect(editFor('lakeview:cl-1', 'lakeview')?.['lakeview:cl-1']).toEqual(
+      raw?.['cl-1']
+    );
+    expect(editFor('other:cl-1', 'lakeview')).toBeUndefined();
+  });
+
+  it('keeps Orono keys exact', () => {
+    expect(editFor('cl-1', 'orono')).toEqual(editFor('cl-1', null));
+    expect(editFor('lakeview:cl-1', 'orono')).toBeUndefined();
+  });
+});

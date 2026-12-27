@@ -73,7 +73,7 @@ const Preview: React.FC = () => {
     title: getAssignStepTitle(id, activity, ctx),
     value: id === 'when' && live ? 'You start it from the board' : VALUES[id],
     body: (
-      <div className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-xs text-slate-400">
+      <div className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-xs text-slate-500">
         {getAssignStepTitle(id, activity, ctx)} body
       </div>
     ),

@@ -119,6 +119,15 @@ describe('memoryTakeRecoveryStore', () => {
     expect(await store.load(other, TAKE_RECOVERY_TTL_MS + 1)).not.toBeNull();
   });
 
+  it('a late wipe of one take leaves the next take alone', async () => {
+    const store = memoryTakeRecoveryStore();
+    await store.begin(key, 'audio/webm', 1000, { takeId: 'second' });
+    await store.remove(key, 'first');
+    expect(await store.load(key, 2000)).toMatchObject({ takeId: 'second' });
+    await store.remove(key, 'second');
+    expect(await store.load(key, 2000)).toBeNull();
+  });
+
   it('wipes every question of one response on submit and nothing else', async () => {
     const store = memoryTakeRecoveryStore();
     const q2 = takeRecoveryKey({

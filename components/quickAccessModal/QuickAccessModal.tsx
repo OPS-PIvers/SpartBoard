@@ -119,7 +119,7 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
 
       <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
         {visibleTools.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-400">
+          <div className="p-8 text-center text-sm text-slate-500">
             {t('quickAccess.emptyResults', {
               defaultValue: 'No widgets match.',
             })}

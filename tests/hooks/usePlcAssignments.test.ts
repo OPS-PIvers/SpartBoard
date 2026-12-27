@@ -347,11 +347,8 @@ describe('usePlcAssignments - state reset on plcId change', () => {
 });
 
 describe('usePlcAssignments - mutators', () => {
-  it('shareAssignmentTemplate writes the canonical payload to plcs/{plcId}/assignments/{plcAssignmentId}', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcAssignments(PLC_ID));
-
-    await result.current.shareAssignmentTemplate({
+  it('writePlcAssignmentTemplate writes the canonical payload to plcs/{plcId}/assignments/{plcAssignmentId}', async () => {
+    await writePlcAssignmentTemplate(PLC_ID, TEACHER_UID, {
       plcAssignmentId: 'tmpl-1',
       quizId: 'quiz-1',
       quizTitle: 'My Quiz',
@@ -381,18 +378,6 @@ describe('usePlcAssignments - mutators', () => {
       sharedByName: 'Alice',
     });
     expect(payload.sharedAt).toBe(payload.updatedAt);
-  });
-
-  it('deleteAssignmentTemplate deletes the canonical doc id', async () => {
-    mockOnSnapshot.mockReturnValue(() => undefined);
-    const { result } = renderHook(() => usePlcAssignments(PLC_ID));
-
-    await result.current.deleteAssignmentTemplate('tmpl-1');
-
-    expect(mockDeleteDoc).toHaveBeenCalledTimes(1);
-    expect(mockDeleteDoc).toHaveBeenCalledWith(
-      `plcs/${PLC_ID}/assignments/tmpl-1`
-    );
   });
 });
 

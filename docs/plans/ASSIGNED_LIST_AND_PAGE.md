@@ -1,6 +1,17 @@
 # Assigned work: one list, one page, the bell does the reminding
 
-Approved by Paul 2026-12-03 (grill-with-docs session, cloud). Replaces the layout and status decisions of `docs/plans/ASSIGNED_TAB.md` (listed under "What changes from ASSIGNED_TAB" below); its model, compatibility and data decisions still hold. Decision record: `docs/adr/0018-assigned-work-is-one-list-in-date-order.md`. Mockups: https://claude.ai/artifact/U4z4YETjpbyhdhUogJi14j (boards R3 to R6 are the approved ones).
+**Redesigned 2026-12-25.** Paul found the first build of this plan not intuitive enough for non-technical staff and picked a plain list (mockup: https://claude.ai/artifact/6rqYk7u4ydmLj115ToywCG). It replaces the first build behind the same `assignment-page` flag, and the first build's code is deleted. Decision record: `docs/adr/0045-the-assigned-tab-lists-each-assignment-once.md`. The decisions marked "Replaced" below no longer hold. The bell reminder (B), make-up (M) and shared shells (P4) still do.
+
+## The design (2026-12-25)
+
+- **H1. The tab is one plain list, newest first.** Each line is the title and one status: "Open in Period 2", "3 students to grade", "Scores not published". No buttons, sections or class switcher. Search finds a title or a student.
+- **H2. An assignment opens to one line per class**, with at most one button: Open when it isn't open, Monitor when it is, nothing once closed.
+- **H3. A box at the top appears only when something is due for the whole assignment**: Grade, Publish, Import for a paper quiz, or Copy link for a shared link.
+- **H4. Pause and Close are in Monitor**, for the class on screen. Close asks about students who need more time, then returns to the assignment. The bell reminder still closes a class from the board.
+- **H5. Everything else is in the ⋯ menu**: Results, Schedule, Settings, sharing, Reopen, Delete.
+- **H6. Buttons are one width, one word, and one color per meaning.** Green opens, blue grades or publishes, everything else is outlined.
+
+Approved by Paul 2026-12-03 (grill-with-docs session, cloud). Replaces the layout and status decisions of `docs/plans/shipped/ASSIGNED_TAB.md` (listed under "What changes from ASSIGNED_TAB" below); its model, compatibility and data decisions still hold. Decision record: `docs/adr/0018-assigned-work-is-one-list-in-date-order.md`. Mockups: https://claude.ai/artifact/U4z4YETjpbyhdhUogJi14j (boards R3 to R6 are the approved ones).
 
 ## Problem
 
@@ -18,30 +29,30 @@ It also lost capabilities the old tabs had: Stop sharing results with PLC (filte
 
 ### List
 
-- **L1. One list, newest assignment first. Rows never move.** No groups, no Active or Finished sections. Old closed assignments sink by date.
-- **L2. Filters: Search, Class, and Show** (Everything, Open now, To grade, To publish). The list keeps its date order inside any filter.
-- **L3. Select stays**, as a toolbar button. With rows picked: Close, Publish scores and Delete, each with Undo; Delete also confirms.
+- **L1. (Order kept by H1; filters gone)** **One list, newest assignment first. Rows never move.** No groups, no Active or Finished sections. Old closed assignments sink by date.
+- **L2. (Replaced by H1)** **Filters: Search, Class, and Show** (Everything, Open now, To grade, To publish). The list keeps its date order inside any filter.
+- **L3. (Replaced: not in the new design)** **Select stays**, as a toolbar button. With rows picked: Close, Publish scores and Delete, each with Undo; Delete also confirms.
 - **L4. The Library shows no status badges.** An assigned item shows one plain link in the Assigned tab's words ("Open for Period 2") that opens that assignment's page.
 
 ### Row
 
-- **W1. A row is the title and one sentence.** Clicking anywhere on it opens the assignment page.
-- **W2. A button shows only when something is due now**: "Open for Period 3" when that class is in session and not opened, "Close Period 1" when its bell has rung and it is still open. Otherwise no button.
-- **W3. The row keeps a ⋯ menu**, the same whole-assignment menu as the page header, so common actions don't need the page.
+- **W1. (Holds again, H1)** **A row is the title and one sentence.** Clicking anywhere on it opens the assignment page.
+- **W2. (Replaced by H1 and H2)** **A button shows only when something is due now**: "Open for Period 3" when that class is in session and not opened, "Close Period 1" when its bell has rung and it is still open. Otherwise no button.
+- **W3. (Replaced by H5: the menu is on the assignment only)** **The row keeps a ⋯ menu**, the same whole-assignment menu as the page header, so common actions don't need the page.
 
 ### Words
 
 - **V1. Teachers see three status words: Open, Paused, Closed.** Ready, Scheduled, Not open yet and Finished are gone from the UI (the code may keep Ready and Scheduled internally; D24's `closedAt` test still tells them apart).
 - **V2. A class not opened yet has no status word.** The row says what happens next: "Opens Fri 8:05 AM", "Opens at different times", "Period 3 is in class now".
-- **V3. Closed rows say what is left**: "12 answers to grade", "scores not published", "scores published".
+- **V3. Closed rows say what is left**: "12 students to grade", "scores not published", "scores published".
 - **V4. Students' My Assignments** shows "Opens Fri 8:05 AM" when there is an opening time and "Upcoming" when there isn't. Replaces D22's "Not open yet".
-- **V5. "Monitor" retires as a button word.** The place is the assignment page; its views are Students and Results.
+- **V5. (Replaced by H2)** **"Monitor" retires as a button word.** The place is the assignment page; its views are Students and Results.
 
 ### Assignment page
 
-- **P1. One page per assignment, in every state**, opened from its row. Class picker, then a Students / Results switch. On screen it shows only the assignment's title.
-- **P2. It opens on Students** while any class is open or not opened yet, and on **Results** once every class is closed.
-- **P3. The header shows the picked class's next action** (Open for Period 3, Pause and Close Period 2, Grade and Publish scores) and the same ⋯ menu as the row.
+- **P1. (Replaced by H5)** **One page per assignment, in every state**, opened from its row. Class picker, then a Students / Results switch. On screen it shows only the assignment's title.
+- **P2. (Replaced by H5)** **It opens on Students** while any class is open or not opened yet, and on **Results** once every class is closed.
+- **P3. (Replaced by H5)** **The header shows the picked class's next action** (Open for Period 3, Pause and Close Period 2, Grade and Publish scores) and the same ⋯ menu as the row.
 - **P4. It reuses today's monitor and results shells** (`components/widgets/QuizWidget/components/monitor/`, `results/`); see `.claude/rules/assignment-shells.md`.
 
 ### Assigning

@@ -12,14 +12,7 @@ import {
 } from '@/context/dashboardCanvasStore';
 import { useAuth } from '@/context/useAuth';
 import { getMaterialMap } from '@/components/widgets/MaterialsWidget/constants';
-import { boardMaterialsSource } from '@/utils/needMaterialsSync';
-
-const toTile = (m: MaterialDefinition): NeedDoPutThenTile => ({
-  id: m.id,
-  label: m.label,
-  icon: m.icon,
-  color: m.color,
-});
+import { boardMaterialsSource, toTile } from '@/utils/needMaterialsSync';
 
 export const materialsToNeedTiles = (
   config: MaterialsConfig,
@@ -51,7 +44,6 @@ export const useMaterialsNeedItems = (
 ): {
   items: NeedDoPutThenTile[];
   offered: NeedDoPutThenTile[];
-  leaderId: string;
   toggle: (id: string) => void;
 } | null => {
   const { updateWidget } = useDashboardActions();
@@ -87,7 +79,6 @@ export const useMaterialsNeedItems = (
         const m = map.get(id);
         return m ? [toTile(m)] : [];
       }),
-      leaderId: leader.id,
       toggle: (id: string) =>
         updateWidget(leader.id, {
           config: active.includes(id)

@@ -14,8 +14,10 @@ import {
 } from './progress';
 import {
   parseWebTourLocator,
+  type SuggestPicture,
   type WebTourPictureBytes,
   type WebTourPortPost,
+  type WebTourSuggestPost,
 } from '@/components/tours/web/extensionProtocol';
 import type {
   TourMarkupShape,
@@ -42,12 +44,9 @@ import {
   takeBackUrl,
   WEB_WAITING_AFTER_MS,
 } from '@/components/tours/playbackEngine';
+import type { FrameInfo } from '../recorder/geometry';
 
-export interface HostFrame {
-  frameId: number;
-  parentFrameId: number;
-  url: string;
-}
+export type HostFrame = FrameInfo;
 
 export type OverlayMessage =
   { type: 'overlay/render'; state: OverlayState } | { type: 'overlay/unmount' };
@@ -62,7 +61,8 @@ export interface PlaybackHost {
     tabId: number,
     setId: string,
     stepId: string,
-    n: number
+    n: number,
+    onward?: boolean
   ): Promise<boolean>;
   tabUrl(tabId: number): Promise<string | null>;
   navigate(tabId: number, url: string): Promise<void>;
@@ -78,6 +78,11 @@ export interface PlaybackHost {
   save(entries: Record<string, unknown>): Promise<void>;
   remove(keys: string[]): Promise<void>;
   post(setId: string, msg: ProgressPost): void;
+  shootFix?: (
+    tabId: number,
+    box: NonNullable<WebTourLocator['box']>
+  ) => Promise<SuggestPicture | null>;
+  readsFixPictures?: (setId: string) => boolean;
   setTimer(ms: number, cb: () => void): void;
   backstop(): void;
   now(): number;
@@ -114,6 +119,7 @@ interface TabRecord {
   runId?: string;
   results?: Record<string, WebTourCheckResult>;
   stuckStep?: string;
+  picking?: true;
   ambiguousToken?: string;
   candidate?: { token: string; fix: WebTourLocator };
   fixes?: Record<string, WebTourLocator>;
@@ -124,6 +130,7 @@ interface TabRecord {
 }
 
 export const FALLBACK_MS = WEB_WAITING_AFTER_MS;
+export const SHOT_DEADLINE_MS = 4000;
 export const CONDITION_WAIT_MS = FALLBACK_MS;
 const waitFor = (step: PlaybackStep | undefined) =>
   step && skipsWhenMissing(step) ? CONDITION_WAIT_MS : FALLBACK_MS;
@@ -208,6 +215,7 @@ export function framesForStep(
 
 export function createPlaybackController(host: PlaybackHost) {
   const queues = new Map<number, Promise<unknown>>();
+  const shots = new Map<string, Promise<void>>();
   const serial = <T>(tabId: number, fn: () => Promise<T>): Promise<T> => {
     const run = (queues.get(tabId) ?? Promise.resolve()).then(fn, fn);
     const tail = run.catch(() => undefined);
@@ -585,18 +593,16 @@ export function createPlaybackController(host: PlaybackHost) {
     rec: TabRecord,
     step: PlaybackStep,
     settled: boolean
-  ): { checkWait?: 'press' | 'value'; canPick?: true } {
+  ): Pick<OverlayState, 'checkWait' | 'canPick'> {
     if (!rec.check || !rec.auto || !settled || step.message) return {};
     const result = rec.results?.[step.id];
-    if (result === 'found')
-      return step.press === undefined || rec.stuckStep === step.id
-        ? {
-            checkWait:
-              step.action === 'type' || step.action === 'select'
-                ? 'value'
-                : 'press',
-          }
-        : {};
+    if (result === 'found') {
+      const stuck = rec.stuckStep === step.id;
+      if (step.press !== undefined && !stuck) return {};
+      if (step.action !== 'type' && step.action !== 'select')
+        return { checkWait: 'press' };
+      return { checkWait: stuck ? 'stuck' : 'value' };
+    }
     return result && host.pickHere ? { canPick: true } : {};
   }
 
@@ -653,10 +659,45 @@ export function createPlaybackController(host: PlaybackHost) {
     if (had && fixKey(had) === fixKey(fix)) return;
     rec.fixes = { ...rec.fixes, [step.id]: fix };
     const post = suggestPost(rec, index);
-    if (post) host.post(rec.state.tour.id, post);
+    if (!post) return;
+    const setId = rec.state.tour.id;
+    const shoot = host.shootFix;
+    const reads = host.readsFixPictures?.(setId) ?? true;
+    if (!rec.check || !shoot || !fix.box || !reads) {
+      host.post(setId, post);
+      return;
+    }
+    const key = shotKey(rec);
+    const { tabId } = rec;
+    const box = fix.box;
+    const deadline = () =>
+      new Promise<null>((resolve) =>
+        host.setTimer(SHOT_DEADLINE_MS, () => resolve(null))
+      );
+    const run = (shots.get(key) ?? Promise.resolve())
+      .then(() => Promise.race([shoot(tabId, box), deadline()]))
+      .catch(() => null)
+      .then((picture) => {
+        host.post(setId, picture ? { ...post, picture } : post);
+      });
+    shots.set(key, run);
+    void run.then(() => {
+      if (shots.get(key) === run) shots.delete(key);
+    });
   }
 
-  function suggestPost(rec: TabRecord, index: number): ProgressPost | null {
+  const shotKey = (rec: TabRecord) => `${rec.state.tour.id}:${rec.runId ?? ''}`;
+
+  function afterShots(rec: TabRecord, fn: () => void) {
+    const pending = shots.get(shotKey(rec));
+    if (pending) void pending.then(fn);
+    else fn();
+  }
+
+  function suggestPost(
+    rec: TabRecord,
+    index: number
+  ): WebTourSuggestPost | null {
     const setId = rec.state.tour.id;
     const step = rec.state.tour.steps[index];
     const fix = step ? rec.fixes?.[step.id] : undefined;
@@ -748,14 +789,15 @@ export function createPlaybackController(host: PlaybackHost) {
         stepIndex,
         done: kind === 'done',
       };
-      host.post(setId, end);
-      rememberCheck(setId, rec.runId ?? '', [
-        ...checkResultPosts(rec),
-        ...suggestPosts(rec),
-        end,
-      ]);
-      if (refocus && rec.editorTabId !== undefined)
-        void host.focusTab(rec.editorTabId).catch(() => false);
+      const posts = [...checkResultPosts(rec), ...suggestPosts(rec), end];
+      const runId = rec.runId ?? '';
+      const editorTabId = refocus ? rec.editorTabId : undefined;
+      afterShots(rec, () => {
+        host.post(setId, end);
+        rememberCheck(setId, runId, posts);
+        if (editorTabId !== undefined)
+          void host.focusTab(editorTabId).catch(() => false);
+      });
     } else if (kind === 'done') {
       host.post(setId, { type: 'web-tour/done', setId });
     } else if (kind === 'exit') {
@@ -1053,11 +1095,15 @@ export function createPlaybackController(host: PlaybackHost) {
     }
   }
 
-  async function stopTab(rec: TabRecord) {
+  async function unmount(rec: TabRecord) {
     for (const f of await host.frames(rec.tabId)) {
       host.sendToFrame(rec.tabId, f.frameId, { type: 'wt:stop' });
       host.sendToFrame(rec.tabId, f.frameId, { type: 'overlay/unmount' });
     }
+  }
+
+  async function stopTab(rec: TabRecord) {
+    await unmount(rec);
     await forget(rec);
   }
 
@@ -1208,6 +1254,12 @@ export function createPlaybackController(host: PlaybackHost) {
           return;
         }
         await host.inject(tabId, [frameId], frameId === 0);
+        if (rec.picking) {
+          if (frameId !== 0) return;
+          rec.url = url;
+          await store(rec);
+          return;
+        }
         let preloaded = false;
         if (
           frameId !== 0 &&
@@ -1248,6 +1300,10 @@ export function createPlaybackController(host: PlaybackHost) {
         }
         if (rec.url === 'about:blank') await host.inject(tabId, [0], true);
         rec.url = url;
+        if (rec.picking) {
+          await store(rec);
+          return;
+        }
         await dispatch(rec, { type: 'page', url });
       }),
 
@@ -1330,7 +1386,7 @@ export function createPlaybackController(host: PlaybackHost) {
       serial(tabId, async () => {
         if (frameId !== 0) return;
         const rec = await load(tabId);
-        if (!rec) return;
+        if (!rec || rec.picking) return;
         if (action === 'takeBack') {
           const url = takeBackFor(rec);
           const step = rec.state.tour.steps[rec.state.index];
@@ -1357,18 +1413,50 @@ export function createPlaybackController(host: PlaybackHost) {
         if (action === 'pick') {
           const step = rec.state.tour.steps[rec.state.index];
           if (!rec.check || !rec.auto || !step || !host.pickHere) return;
+          const onward = rec.stopAt !== undefined;
           const taken = await host.pickHere(
             tabId,
             rec.state.tour.id,
             step.id,
-            rec.state.index + 1
+            rec.state.index + 1,
+            onward
           );
           if (!taken) return;
+          if (onward) {
+            await unmount(rec);
+            await store({
+              ...rec,
+              picking: true,
+              token: '',
+              targetFrameId: null,
+              litFrameId: null,
+              idleFrameId: null,
+            });
+            return;
+          }
           delete rec.editorTabId;
           await dispatch(rec, { type: 'exit' });
           return;
         }
         await dispatch(rec, { type: action });
+      }),
+
+    carryOn: (tabId: number, fixed: boolean) =>
+      serial(tabId, async () => {
+        const rec = await load(tabId);
+        if (!rec?.picking) return;
+        delete rec.picking;
+        await host.inject(tabId, [0], true);
+        await dispatch(
+          rec,
+          fixed ? { type: 'next' } : { type: 'page', url: rec.url }
+        );
+      }),
+
+    release: (tabId: number) =>
+      serial(tabId, async () => {
+        const rec = await load(tabId);
+        if (rec?.picking) await stopTab(rec);
       }),
 
     tabClosed: (tabId: number) =>
@@ -1422,6 +1510,7 @@ export function createPlaybackController(host: PlaybackHost) {
           const rec = await load(tabId);
           if (!rec) return trackTab(tabId, false);
           if (
+            !rec.picking &&
             rec.state.status === 'seeking' &&
             rec.seekAt > 0 &&
             host.now() - rec.seekAt >=

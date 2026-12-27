@@ -171,20 +171,6 @@ describe('AuthContext — getAssignmentMode', () => {
     expect(getCtx().getAssignmentMode('miniApp')).toBe('submissions');
   });
 
-  it('gives Mini App submissions when the config turns them on', async () => {
-    await mountWithPerms([
-      {
-        featureId: 'assignment-modes',
-        accessLevel: 'public',
-        betaUsers: [],
-        enabled: true,
-        config: { miniApp: 'submissions' },
-      },
-    ]);
-
-    expect(getCtx().getAssignmentMode('miniApp')).toBe('submissions');
-  });
-
   it('returns the configured mode per widget when set', async () => {
     await mountWithPerms([
       {

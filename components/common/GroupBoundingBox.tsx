@@ -16,7 +16,7 @@ const HANDLE_SIZE = 44;
 const GROUP_BRAND_RGB = '67, 86, 160';
 
 function computeMaxGroupScale(
-  corner: 'se' | 'sw' | 'ne' | 'nw',
+  corner: ResizeCorner,
   anchorX: number,
   anchorY: number,
   bboxW: number,
@@ -53,27 +53,31 @@ function computeBBox(widgets: WidgetData[]) {
   };
 }
 
+type ResizeCorner = 'se' | 'sw' | 'ne' | 'nw';
+
+interface ResizeState {
+  anchorX: number;
+  anchorY: number;
+  bboxW: number;
+  bboxH: number;
+  startPointerX: number;
+  startPointerY: number;
+  widgets: Array<{
+    id: string;
+    startX: number;
+    startY: number;
+    startW: number;
+    startH: number;
+    el: HTMLDivElement | null;
+  }>;
+}
+
 export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
   groupWidgets,
   zoom,
 }) => {
   const { updateWidgets } = useDashboardActions();
-  const resizeState = useRef<{
-    anchorX: number;
-    anchorY: number;
-    bboxW: number;
-    bboxH: number;
-    startPointerX: number;
-    startPointerY: number;
-    widgets: Array<{
-      id: string;
-      startX: number;
-      startY: number;
-      startW: number;
-      startH: number;
-      el: HTMLDivElement | null;
-    }>;
-  } | null>(null);
+  const resizeState = useRef<ResizeState | null>(null);
   const resizeCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -95,7 +99,7 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
         );
 
   const handleResizeStart = useCallback(
-    (e: React.PointerEvent, corner: 'se' | 'sw' | 'ne' | 'nw') => {
+    (e: React.PointerEvent, corner: ResizeCorner) => {
       e.stopPropagation();
       e.preventDefault();
 
@@ -146,6 +150,47 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
 
       let animFrame: number | null = null;
 
+      const scaleAt = (rs: ResizeState, pointer: PointerEvent): number => {
+        const dx = (pointer.clientX - rs.startPointerX) / zoom;
+        const dy = (pointer.clientY - rs.startPointerY) / zoom;
+
+        let scaleX: number;
+        let scaleY: number;
+        if (corner === 'se') {
+          scaleX = (rs.bboxW + dx) / rs.bboxW;
+          scaleY = (rs.bboxH + dy) / rs.bboxH;
+        } else if (corner === 'sw') {
+          scaleX = (rs.bboxW - dx) / rs.bboxW;
+          scaleY = (rs.bboxH + dy) / rs.bboxH;
+        } else if (corner === 'ne') {
+          scaleX = (rs.bboxW + dx) / rs.bboxW;
+          scaleY = (rs.bboxH - dy) / rs.bboxH;
+        } else {
+          scaleX = (rs.bboxW - dx) / rs.bboxW;
+          scaleY = (rs.bboxH - dy) / rs.bboxH;
+        }
+
+        let minScale = 0.2;
+        for (const w of rs.widgets) {
+          minScale = Math.max(minScale, 150 / w.startW, 100 / w.startH);
+        }
+        const maxScale = computeMaxGroupScale(
+          corner,
+          rs.anchorX,
+          rs.anchorY,
+          rs.bboxW,
+          rs.bboxH,
+          getWorldBounds(window.innerWidth, window.innerHeight)
+        );
+        return Math.max(
+          Math.min(minScale, maxScale),
+          Math.min(
+            maxScale,
+            Math.sqrt(Math.max(0, scaleX) * Math.max(0, scaleY))
+          )
+        );
+      };
+
       const onMove = (me: PointerEvent) => {
         if (me.pointerId !== e.pointerId) return;
         if (animFrame !== null) cancelAnimationFrame(animFrame);
@@ -153,44 +198,7 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
           const rs = resizeState.current;
           if (!rs) return;
 
-          const dx = (me.clientX - rs.startPointerX) / zoom;
-          const dy = (me.clientY - rs.startPointerY) / zoom;
-
-          let scaleX: number;
-          let scaleY: number;
-          if (corner === 'se') {
-            scaleX = (rs.bboxW + dx) / rs.bboxW;
-            scaleY = (rs.bboxH + dy) / rs.bboxH;
-          } else if (corner === 'sw') {
-            scaleX = (rs.bboxW - dx) / rs.bboxW;
-            scaleY = (rs.bboxH + dy) / rs.bboxH;
-          } else if (corner === 'ne') {
-            scaleX = (rs.bboxW + dx) / rs.bboxW;
-            scaleY = (rs.bboxH - dy) / rs.bboxH;
-          } else {
-            scaleX = (rs.bboxW - dx) / rs.bboxW;
-            scaleY = (rs.bboxH - dy) / rs.bboxH;
-          }
-
-          let minScale = 0.2;
-          for (const w of rs.widgets) {
-            minScale = Math.max(minScale, 150 / w.startW, 100 / w.startH);
-          }
-          const maxScale = computeMaxGroupScale(
-            corner,
-            rs.anchorX,
-            rs.anchorY,
-            rs.bboxW,
-            rs.bboxH,
-            getWorldBounds(window.innerWidth, window.innerHeight)
-          );
-          const scale = Math.max(
-            Math.min(minScale, maxScale),
-            Math.min(
-              maxScale,
-              Math.sqrt(Math.max(0, scaleX) * Math.max(0, scaleY))
-            )
-          );
+          const scale = scaleAt(rs, me);
 
           for (const w of rs.widgets) {
             const relX = w.startX - rs.anchorX;
@@ -241,46 +249,7 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
           return;
         }
 
-        const fdx = (ue.clientX - rs.startPointerX) / zoom;
-        const fdy = (ue.clientY - rs.startPointerY) / zoom;
-        let fScaleX: number;
-        let fScaleY: number;
-        if (corner === 'se') {
-          fScaleX = (rs.bboxW + fdx) / rs.bboxW;
-          fScaleY = (rs.bboxH + fdy) / rs.bboxH;
-        } else if (corner === 'sw') {
-          fScaleX = (rs.bboxW - fdx) / rs.bboxW;
-          fScaleY = (rs.bboxH + fdy) / rs.bboxH;
-        } else if (corner === 'ne') {
-          fScaleX = (rs.bboxW + fdx) / rs.bboxW;
-          fScaleY = (rs.bboxH - fdy) / rs.bboxH;
-        } else {
-          fScaleX = (rs.bboxW - fdx) / rs.bboxW;
-          fScaleY = (rs.bboxH - fdy) / rs.bboxH;
-        }
-        let minFinalScale = 0.2;
-        for (const w of rs.widgets) {
-          minFinalScale = Math.max(
-            minFinalScale,
-            150 / w.startW,
-            100 / w.startH
-          );
-        }
-        const maxFinalScale = computeMaxGroupScale(
-          corner,
-          rs.anchorX,
-          rs.anchorY,
-          rs.bboxW,
-          rs.bboxH,
-          getWorldBounds(window.innerWidth, window.innerHeight)
-        );
-        const finalScale = Math.max(
-          Math.min(minFinalScale, maxFinalScale),
-          Math.min(
-            maxFinalScale,
-            Math.sqrt(Math.max(0, fScaleX) * Math.max(0, fScaleY))
-          )
-        );
+        const finalScale = scaleAt(rs, ue);
 
         updateWidgets(
           rs.widgets.map((w) => {

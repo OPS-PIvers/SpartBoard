@@ -36,7 +36,6 @@ export interface HubHero {
 }
 
 export interface HubNextMeeting {
-  title: string;
   dateLabel: string;
   agenda: { id: string; text: string; who: string; onRemove?: () => void }[];
   onOpenNote: () => void;
@@ -75,6 +74,7 @@ export interface DepartmentHubViewProps {
     newMaterials: boolean;
   };
   hero: HubHero | null;
+  pinnedHero?: React.ReactNode;
   onChangeHero?: () => void;
   nextMeeting: HubNextMeeting | null;
   decisions: HubRowModel[];
@@ -166,7 +166,7 @@ const HubActionItem: React.FC<{ item: HubActionItemModel }> = ({ item }) => (
       className="min-w-0 flex-1 rounded-sm text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 enabled:hover:text-brand-blue-primary"
     >
       <span
-        className={`block wrap-break-word text-sm ${item.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+        className={`block wrap-break-word text-sm ${item.done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
       >
         {item.title}
       </span>
@@ -230,6 +230,7 @@ export const DepartmentHubView: React.FC<DepartmentHubViewProps> = ({
   isLead,
   cards,
   hero,
+  pinnedHero,
   onChangeHero,
   nextMeeting,
   decisions,
@@ -247,13 +248,14 @@ export const DepartmentHubView: React.FC<DepartmentHubViewProps> = ({
   const showMaterials = cards.newMaterials;
   const pair = (a: boolean, b: boolean) =>
     `grid grid-cols-1 gap-x-10 gap-y-8 ${a && b ? 'lg:grid-cols-2' : ''}`;
-  const showHero = cards.hero && !!hero;
+  const showHero = cards.hero && !!(pinnedHero ?? hero);
   const meetingFirst = !showHero;
   const docsFirst = !showHero && !(showMeeting || showOpen);
 
   return (
     <div className={PAGE}>
-      {showHero && hero && (
+      {showHero && pinnedHero}
+      {showHero && !pinnedHero && hero && (
         <Section
           first
           label={

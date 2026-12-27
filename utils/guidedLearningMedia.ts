@@ -1,3 +1,5 @@
+import { isAnimatedImage } from './animatedImage';
+
 export type GuidedLearningMediaKind = 'image' | 'video';
 
 export const GL_MEDIA_ACCEPT =
@@ -47,7 +49,7 @@ export function validateSlideFile(file: File): string | null {
   return `"${file.name}" is too large (max ${issue.maxMb}MB for images).`;
 }
 
-function loadImageFromFile(file: File): Promise<HTMLImageElement> {
+export function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -63,10 +65,10 @@ function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   });
 }
 
-function canvasToBlob(
+export function canvasToBlob(
   canvas: HTMLCanvasElement,
   type: string,
-  quality: number
+  quality?: number
 ): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
@@ -94,6 +96,7 @@ export async function prepareImageForUpload(file: File): Promise<File> {
 
   const needsResize = Math.max(w, h) > MAX_IMAGE_DIMENSION;
   if (!needsResize && file.size <= REENCODE_THRESHOLD_BYTES) return file;
+  if (await isAnimatedImage(file).catch(() => false)) return file;
 
   const scale = needsResize ? MAX_IMAGE_DIMENSION / Math.max(w, h) : 1;
   const canvas = document.createElement('canvas');
@@ -116,7 +119,7 @@ export async function prepareImageForUpload(file: File): Promise<File> {
 
 export function pickThumbnailUrl(set: {
   imageUrls: string[];
-  imageKinds?: ('image' | 'video')[];
+  imageKinds?: GuidedLearningMediaKind[];
   slideThumbnails?: Record<string, string>;
 }): string {
   const kinds = set.imageKinds ?? [];

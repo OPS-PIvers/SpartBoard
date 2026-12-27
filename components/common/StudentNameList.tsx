@@ -3,7 +3,6 @@ import { compareNameText } from '@/utils/studentName';
 
 interface StudentNameListProps {
   names: readonly string[];
-  columnWidth?: string;
   className?: string;
   style?: React.CSSProperties;
   'aria-label'?: string;
@@ -11,7 +10,6 @@ interface StudentNameListProps {
 
 export const StudentNameList: React.FC<StudentNameListProps> = ({
   names,
-  columnWidth = '12em',
   className = '',
   style,
   'aria-label': ariaLabel,
@@ -23,7 +21,7 @@ export const StudentNameList: React.FC<StudentNameListProps> = ({
       aria-label={ariaLabel}
       data-pii="true"
       className={`m-0 list-none p-0 text-slate-700 ${className}`}
-      style={{ columnWidth, columnGap: '1.5em', ...style }}
+      style={{ columnWidth: '12em', columnGap: '1.5em', ...style }}
     >
       {sorted.map((name, i) => (
         <li

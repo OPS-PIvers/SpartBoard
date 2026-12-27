@@ -277,23 +277,6 @@ describe('CalendarWidget — inside a sub share', () => {
     );
   }
 
-  it('shows the events bundled at share time', async () => {
-    const widget = buildWidget({
-      events: [],
-      personalCalendarIds: ['teacher@example.com'],
-    });
-
-    render(
-      <InShare events={[{ date: today(), title: 'Bundled Staff Meeting' }]}>
-        <CalendarWidget widget={widget} />
-      </InShare>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Bundled Staff Meeting')).toBeInTheDocument();
-    });
-  });
-
   it('asks for no Google scope and fetches no calendar', async () => {
     const widget = buildWidget({
       events: [],
@@ -449,5 +432,20 @@ describe('CalendarWidget day view', () => {
         { details: true }
       );
     });
+  });
+
+  it('stops asking Google once a token is refused, then retries with a new one', async () => {
+    vi.useRealTimers();
+    ensureGoogleScopeMock.mockResolvedValue('stale-token');
+    getEventsMock.mockRejectedValue({ status: 403 });
+    const widget = buildWidget({ personalCalendarIds: ['me@example.com'] });
+    render(<CalendarWidget widget={widget} />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(getEventsMock).toHaveBeenCalledTimes(1);
+
+    ensureGoogleScopeMock.mockResolvedValue('new-token');
+    getEventsMock.mockResolvedValue([]);
+    act(() => screen.getByRole('button', { name: /connect/i }).click());
+    await waitFor(() => expect(getEventsMock).toHaveBeenCalledTimes(2));
   });
 });

@@ -17,6 +17,7 @@ import {
   type AssignmentPageIntent,
 } from './assignmentPageIntent';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 const KIND_WIDGET: Record<AssignmentKind, WidgetType> = {
   quiz: 'quiz',
@@ -96,10 +97,8 @@ export const AssignmentPageHost: React.FC<{
   );
   const ownHeader = !fixture && state !== 'shown';
   return (
-    <div
+    <FullPageDialog
       className="fixed inset-0 z-modal flex flex-col bg-white"
-      role="dialog"
-      aria-modal="true"
       aria-label={row.title}
     >
       {ownHeader && (
@@ -132,6 +131,6 @@ export const AssignmentPageHost: React.FC<{
             />
           ))}
       </div>
-    </div>
+    </FullPageDialog>
   );
 };

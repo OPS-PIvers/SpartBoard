@@ -22,6 +22,7 @@ export function useChartTip() {
   const [tip, setTip] = useState<TipState | null>(null);
   const bind = (content: TipContent) => ({
     tabIndex: 0,
+    role: 'img',
     onPointerMove: (e: React.PointerEvent<Element>) => {
       const host = e.currentTarget.closest('[data-chart]');
       const box = host?.getBoundingClientRect();
@@ -41,7 +42,8 @@ export function useChartTip() {
     },
     onPointerLeave: () => setTip(null),
     onBlur: () => setTip(null),
-    className: 'cursor-default focus:outline-hidden',
+    className:
+      'cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary',
   });
   return { tip, setTip, bind };
 }

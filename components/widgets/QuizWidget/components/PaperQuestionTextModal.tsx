@@ -1,3 +1,4 @@
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
@@ -561,7 +562,11 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
       {step === 'review' &&
         (keyFill ? (
           <div className="px-5 pb-5 pt-4">
-            <KeyFillReview before={quiz.questions} result={keyFill} />
+            <KeyFillReview
+              unscored={notScoredQuestionIds(quiz)}
+              before={quiz.questions}
+              result={keyFill}
+            />
           </div>
         ) : (
           renderReview()

@@ -203,9 +203,6 @@ export const DEFAULT_AI_TASK_GROUPS: AiTaskGroup[] = [
   },
 ];
 
-export const AI_TASK_LIST_HINT =
-  "Please keep in mind that if you only tell students what they can't do, they won't know what they can do.";
-
 export const AI_TERMS_PILLARS = [
   'Use AI as a Strategic Scaffold',
   'Discerning Judgement',

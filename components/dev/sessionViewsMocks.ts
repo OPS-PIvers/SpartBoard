@@ -1,3 +1,6 @@
+import { categorizeFixtureQuestion } from './categorizeFixture';
+import { beaverQuestions, beaverStimulus } from './passageFixture';
+import { toPublicQuestion } from '@/hooks/quizSession/publicQuestion';
 import {
   ClassRoster,
   QuizSession,
@@ -748,6 +751,16 @@ export function makePassageToolsQuizSession(): QuizSession {
           }
         : q
     ),
+  };
+}
+
+export function makeStructuredPassageQuizSession(): QuizSession {
+  const base = makePassageToolsQuizSession();
+  return {
+    ...base,
+    stimuli: [beaverStimulus],
+    totalQuestions: beaverQuestions.length,
+    publicQuestions: beaverQuestions.map((q) => toPublicQuestion(q)),
   };
 }
 
@@ -1848,4 +1861,12 @@ export function makeRecordingUploadResponses(uploaded = false): QuizResponse[] {
       ],
     },
   ];
+}
+
+export function makeCategorizeQuizSession(): QuizSession {
+  return {
+    ...makeTimedQuizSession('active'),
+    totalQuestions: 1,
+    publicQuestions: [toPublicQuestion(categorizeFixtureQuestion())],
+  };
 }

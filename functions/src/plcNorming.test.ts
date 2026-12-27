@@ -42,7 +42,6 @@ vi.mock('./getQuizArtifactPlaybackUrl', () => ({
 }));
 
 import {
-  canFlagInPlc,
   cleanupNormingForMembers,
   cleanupNormingForPlc,
   cleanupNormingForResponse,
@@ -180,17 +179,6 @@ describe('parseNormingRequest', () => {
     expect(() =>
       parseNormingRequest({ plcId: 'p', normingId: 'n', level: 'high' })
     ).toThrow();
-  });
-});
-
-describe('canFlagInPlc', () => {
-  it('allows editing members and legacy map-less members, denies viewers and outsiders', () => {
-    const plc = seed()[`plcs/${PLC}`];
-    expect(canFlagInPlc(plc, T)).toBe(true);
-    expect(canFlagInPlc(plc, 'teacher-2')).toBe(true);
-    expect(canFlagInPlc(plc, 'viewer-1')).toBe(false);
-    expect(canFlagInPlc(plc, 'stranger')).toBe(false);
-    expect(canFlagInPlc(undefined, T)).toBe(false);
   });
 });
 

@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -24,8 +21,8 @@ import {
   NOT_STAFF_DISTRICT_EMAILS,
   seedDistrictStaff,
 } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-shared-boards';
 const SHARE_ID = 'share-rules-test';
 const HOST_UID = 'host-uid';
 const COLLAB_UID = 'collaborator-uid';
@@ -39,10 +36,6 @@ const ADMIN_EMAIL = 'admin@external-district.org';
 
 const NOW_MS = Date.now();
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -137,16 +130,7 @@ const subShareDoc = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -392,6 +376,88 @@ describe('shared_boards — collaborator update', () => {
     await assertFails(
       updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
         createdNonce: 'forged',
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+});
+
+describe('shared_boards — removed members list', () => {
+  const REMOVED_UID = 'removed-teacher-uid';
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), `shared_boards/${SHARE_ID}`),
+        seededShare({ removed: { [REMOVED_UID]: 1500 } })
+      );
+    });
+  });
+
+  it('host can remove a member and record them as removed in one update', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        [`participants.${VIEWER_UID}`]: deleteField(),
+        [`removed.${VIEWER_UID}`]: 2000,
+      })
+    );
+  });
+
+  it('host can clear a removed entry', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        [`removed.${REMOVED_UID}`]: deleteField(),
+      })
+    );
+  });
+
+  it('host CANNOT store more than 200 removed entries', async () => {
+    const full = Object.fromEntries(
+      Array.from({ length: 200 }, (_, i) => [`uid-${i}`, 1])
+    );
+    await assertSucceeds(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), { removed: full })
+    );
+    await assertFails(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        removed: { ...full, 'uid-200': 1 },
+      })
+    );
+  });
+
+  it('host CANNOT store removed as a non-map', async () => {
+    await assertFails(
+      updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
+        removed: ['uid-1'],
+      })
+    );
+  });
+
+  it('collaborator CANNOT clear a removed entry to let them rejoin', async () => {
+    await assertFails(
+      updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
+        [`removed.${REMOVED_UID}`]: deleteField(),
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+
+  it('collaborator CANNOT add a uid to removed to block another teacher', async () => {
+    await assertFails(
+      updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
+        [`removed.${STRANGER_UID}`]: 2000,
+        updatedAt: 2000,
+        updatedBy: COLLAB_UID,
+      })
+    );
+  });
+
+  it('collaborator can still update content while removed entries exist', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
+        name: 'Renamed by collab',
         updatedAt: 2000,
         updatedBy: COLLAB_UID,
       })

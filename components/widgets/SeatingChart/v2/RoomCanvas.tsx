@@ -62,10 +62,6 @@ export interface RoomCanvasProps {
   onPhotoDrop?: (studentId: string, file: File) => void;
   padding?: number;
   className?: string;
-  overlay?: (frame: {
-    toScreen: (x: number, y: number) => { x: number; y: number };
-    scale: number;
-  }) => React.ReactNode;
   ariaLabel?: string;
 }
 
@@ -170,7 +166,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   onPhotoDrop,
   padding = 16,
   className = '',
-  overlay,
   ariaLabel,
 }) => {
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -819,13 +814,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         onReset={resetZoom}
         widgetId={widgetId}
       />
-      {overlay?.({
-        scale: fit.scale,
-        toScreen: (x, y) => ({
-          x: fit.x + x * fit.scale,
-          y: fit.y + y * fit.scale,
-        }),
-      })}
     </div>
   );
 };
@@ -960,7 +948,7 @@ const FrontMarker: React.FC<{
       />
       <div
         aria-hidden="true"
-        className="absolute flex items-center justify-center font-bold uppercase text-slate-400"
+        className="absolute flex items-center justify-center font-bold uppercase text-slate-500"
         style={{ ...label, fontSize: 13, letterSpacing: '0.12em' }}
       >
         Front

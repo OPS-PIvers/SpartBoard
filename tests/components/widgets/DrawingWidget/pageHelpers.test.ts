@@ -4,7 +4,6 @@ import {
   clampPageIndex,
   deletePage,
   insertBlankPage,
-  movePage,
 } from '@/components/widgets/DrawingWidget/pageHelpers';
 
 const path = (id: string, z = 0): PathObject => ({
@@ -92,39 +91,6 @@ describe('pageHelpers', () => {
       expect(out.pages).toHaveLength(2);
       expect(out.pages.map((p) => p.id)).toEqual(['a', 'b']);
       expect(out.removedObjects).toEqual([]);
-    });
-  });
-
-  describe('movePage', () => {
-    it('moves the page at `from` to position `to` preserving ids', () => {
-      const pageA = page('a');
-      const pageB = page('b');
-      const pageC = page('c');
-      const pages = [pageA, pageB, pageC];
-      const out = movePage(pages, 0, 2);
-      expect(out.map((p) => p.id)).toEqual(['b', 'c', 'a']);
-      expect(out[0].id).toBe(pageB.id);
-      expect(out[1].id).toBe(pageC.id);
-      expect(out[2].id).toBe(pageA.id);
-    });
-    it('preserves per-page background across reorders', () => {
-      const pages: DrawingPage[] = [
-        { id: 'a', objects: [], background: 'grid' },
-        { id: 'b', objects: [] },
-      ];
-      const out = movePage(pages, 0, 1);
-      expect(out[1].background).toBe('grid');
-    });
-    it('returns a fresh array even on a no-op', () => {
-      const pages = [page('a'), page('b')];
-      const out = movePage(pages, 0, 0);
-      expect(out).not.toBe(pages);
-      expect(out.map((p) => p.id)).toEqual(['a', 'b']);
-    });
-    it('no-ops on out-of-range indices', () => {
-      const pages = [page('a')];
-      expect(movePage(pages, 0, 5).map((p) => p.id)).toEqual(['a']);
-      expect(movePage(pages, 5, 0).map((p) => p.id)).toEqual(['a']);
     });
   });
 });

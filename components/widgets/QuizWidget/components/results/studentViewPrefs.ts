@@ -1,5 +1,6 @@
 export type StudentSort = 'score' | 'lastName';
 export type ScoreDisplay = 'percent' | 'points';
+export type QuestionSort = 'order' | 'missed';
 export interface StudentView {
   sort: StudentSort;
   display: ScoreDisplay;
@@ -7,6 +8,7 @@ export interface StudentView {
 }
 
 const STUDENT_VIEW_KEY = 'spartboard.quizResults.studentView';
+const QUESTION_SORT_KEY = 'spartboard.quizResults.questionSort';
 
 export const readStudentView = (uid: string | undefined): StudentView => {
   try {
@@ -33,5 +35,25 @@ export const writeStudentView = (
     );
   } catch {
     // Storage blocked: the choice still holds for this visit.
+  }
+};
+
+export const readQuestionSort = (uid: string | undefined): QuestionSort => {
+  try {
+    const raw = localStorage.getItem(`${QUESTION_SORT_KEY}.${uid ?? 'anon'}`);
+    return raw === 'missed' ? 'missed' : 'order';
+  } catch {
+    return 'order';
+  }
+};
+
+export const writeQuestionSort = (
+  uid: string | undefined,
+  sort: QuestionSort
+): void => {
+  try {
+    localStorage.setItem(`${QUESTION_SORT_KEY}.${uid ?? 'anon'}`, sort);
+  } catch {
+    return;
   }
 };

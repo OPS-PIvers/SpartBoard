@@ -117,4 +117,37 @@ describe('Quiz editor question switching', () => {
       expect(detail().getAllByText(/^question prompt$/i)).toHaveLength(1);
     }
   });
+
+  it('selects a question from the keyboard', () => {
+    render(
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    const list = within(screen.getByTestId('context-pane'));
+    for (const [text, key] of [
+      ['Match each term.', 'Enter'],
+      ['Explain your plan.', ' '],
+    ]) {
+      const row = list.getByRole('button', { name: text });
+      expect(row).toHaveAttribute('tabindex', '0');
+      expect(row).not.toHaveAttribute('aria-current');
+      fireEvent.keyDown(row, { key });
+      expect(list.getByRole('button', { name: text })).toHaveAttribute(
+        'aria-current',
+        'true'
+      );
+    }
+  });
+
+  it('shows each delete button when it has keyboard focus', () => {
+    render(
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    const buttons = within(screen.getByTestId('context-pane')).getAllByRole(
+      'button',
+      { name: 'Delete question' }
+    );
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons)
+      expect(button).toHaveClass('focus-visible:opacity-100');
+  });
 });

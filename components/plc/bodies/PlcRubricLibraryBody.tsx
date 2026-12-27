@@ -21,21 +21,10 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcRubricLibraryBodyProps {
   plc: Plc;
-}
-
-function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '';
-  }
 }
 
 export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
@@ -197,7 +186,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
     return (
       <div
         role="status"
-        className="flex items-center justify-center py-10 text-slate-400"
+        className="flex items-center justify-center py-10 text-slate-500"
       >
         <Spinner size="md" />
         <span className="sr-only">
@@ -233,7 +222,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
         </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
-            <span className="text-xxs text-slate-400">
+            <span className="text-xxs text-slate-500">
               {t('plcDashboard.rubricLibrary.count', {
                 count: plcRubrics.length,
                 defaultValue: '{{count}} rubric',
@@ -320,7 +309,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
                       })}
                     </span>
                     <span className="text-slate-300">•</span>
-                    <span>{formatDate(entry.sharedAt)}</span>
+                    <span>{formatMonthDayYear(entry.sharedAt)}</span>
                   </div>
                 </div>
                 <div className="shrink-0 flex items-center gap-1.5">

@@ -10,21 +10,17 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db, isConfigured } from '@/config/firebase';
-import type { GuidedLearningSet } from '@/types';
-import type { GuidedLearningSaveGuard } from '@/components/widgets/GuidedLearning/utils/saveConflict';
 import { logError } from '@/utils/logError';
 import {
   TOUR_ANCHOR_BATCHES_COLLECTION,
   TOUR_ANCHOR_QUEUE_COLLECTION,
   parseQueueItem,
-  reboundAnchorRef,
-  rebindSteps,
   type TourAnchorOccurrence,
   type TourAnchorQueueItem,
   type UnmappedQueueEntry,
 } from './anchorQueue';
 
-const queueRef = (fingerprint: string) =>
+export const queueRef = (fingerprint: string) =>
   doc(db, TOUR_ANCHOR_QUEUE_COLLECTION, fingerprint);
 
 export async function enqueueUnmappedAnchors(
@@ -91,54 +87,6 @@ export async function dismissQueueItem(
     const snap = await tx.get(ref);
     if (snap.exists() && snap.data()?.status === 'needs-human') tx.delete(ref);
   });
-}
-
-export interface RebindDeps {
-  load: (setId: string) => Promise<GuidedLearningSet | null>;
-  save: (
-    set: GuidedLearningSet,
-    guard: GuidedLearningSaveGuard
-  ) => Promise<void>;
-}
-
-export async function rebindQueueItem(
-  item: TourAnchorQueueItem,
-  { load, save }: RebindDeps
-): Promise<number> {
-  const anchorRef = reboundAnchorRef(item);
-  if (!anchorRef) throw new Error('Anchor is not in this build');
-  const bySet = new Map<string, Set<string>>();
-  for (const o of item.occurrences) {
-    const ids = bySet.get(o.setId) ?? new Set<string>();
-    ids.add(o.stepId);
-    bySet.set(o.setId, ids);
-  }
-  let count = 0;
-  for (const [setId, stepIds] of bySet) {
-    const set = await load(setId);
-    if (!set) continue;
-    const next = rebindSteps(set, item.fingerprint, stepIds, anchorRef);
-    if (next.count === 0) continue;
-    await save(
-      { ...next.set, updatedAt: Math.max(Date.now(), set.updatedAt + 1) },
-      { expectedUpdatedAt: set.updatedAt }
-    );
-    count += next.count;
-  }
-  if (count === 0) {
-    await removeQueueOccurrences(
-      item.occurrences.map((o) => ({ ...o, fingerprint: item.fingerprint }))
-    );
-    return 0;
-  }
-  if (isConfigured) {
-    await updateDoc(queueRef(item.fingerprint), {
-      status: 'rebound',
-      reboundAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-  return count;
 }
 
 export interface TourAnchorQueueState {

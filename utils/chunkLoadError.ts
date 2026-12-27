@@ -50,3 +50,35 @@ export function attemptChunkReload(): boolean {
   window.location.reload();
   return true;
 }
+
+let optionalLoads = 0;
+
+export const isLoadingOptionalChunk = (): boolean => optionalLoads > 0;
+
+export async function loadOptionalChunk<T>(load: () => Promise<T>): Promise<T> {
+  optionalLoads += 1;
+  try {
+    return await load();
+  } finally {
+    optionalLoads -= 1;
+  }
+}
+
+const LEAVING_WINDOW_MS = 5 * 1000;
+let leavingSince: number | null = null;
+
+export function notePageLeaving(): void {
+  leavingSince = Date.now();
+}
+
+export function handlePreloadError(event: Event): void {
+  if (isLoadingOptionalChunk()) return;
+  event.preventDefault();
+  const leavingFor =
+    leavingSince === null ? LEAVING_WINDOW_MS : Date.now() - leavingSince;
+  if (leavingFor >= LEAVING_WINDOW_MS) {
+    attemptChunkReload();
+    return;
+  }
+  window.setTimeout(attemptChunkReload, LEAVING_WINDOW_MS - leavingFor);
+}

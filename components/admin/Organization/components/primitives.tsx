@@ -275,10 +275,7 @@ interface MenuItem {
   disabled?: boolean;
 }
 
-export const RowMenu: React.FC<{ items: MenuItem[]; label?: string }> = ({
-  items,
-  label = 'Row actions',
-}) => {
+export const RowMenu: React.FC<{ items: MenuItem[] }> = ({ items }) => {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -353,7 +350,7 @@ export const RowMenu: React.FC<{ items: MenuItem[]; label?: string }> = ({
         ref={triggerRef}
         type="button"
         {...tourAttr('admin.org.row-menu')}
-        aria-label={label}
+        aria-label="Row actions"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -434,17 +431,10 @@ export const EmptyState: React.FC<{
 export const OrgLogoTile: React.FC<{
   shortCode: string;
   seedColor: string;
-  size?: 'sm' | 'md' | 'lg';
-}> = ({ shortCode, seedColor, size = 'md' }) => {
-  const cls =
-    size === 'lg'
-      ? 'h-12 w-12 text-sm rounded-xl'
-      : size === 'sm'
-        ? 'h-8 w-8 text-[10px] rounded-lg'
-        : 'h-10 w-10 text-xs rounded-lg';
+}> = ({ shortCode, seedColor }) => {
   return (
     <div
-      className={`${cls} ${seedColor} text-white flex items-center justify-center font-bold shrink-0 shadow-xs`}
+      className={`h-10 w-10 text-xs rounded-lg ${seedColor} text-white flex items-center justify-center font-bold shrink-0 shadow-xs`}
       aria-hidden
     >
       {shortCode}

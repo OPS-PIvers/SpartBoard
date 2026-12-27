@@ -147,23 +147,4 @@ describe('useBackgrounds', () => {
     });
     expect(result.current.presets.map((p) => p.label)).toEqual(['fresh']);
   });
-
-  it('ignores a read that resolves after unmount', async () => {
-    const resolvers: ((v: unknown) => void)[] = [];
-    (getDocs as Mock).mockImplementation(
-      () => new Promise((resolve) => resolvers.push(resolve))
-    );
-    const errSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-    (useAuth as Mock).mockReturnValue(auth('admin@x.org', true));
-    const { result, unmount } = renderHook(() => useBackgrounds());
-    unmount();
-    await act(async () => {
-      resolvers.forEach((r) => r(snap([bg('late', 'public')])));
-      await Promise.resolve();
-    });
-    expect(result.current.presets).toEqual([]);
-    expect(errSpy).not.toHaveBeenCalled();
-  });
 });

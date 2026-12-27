@@ -1,1 +1,0 @@
-- [ ] **PT-231 Should the quiz answer key stay hidden until a student has no attempts left?** Today a quiz published with answers shows the key while retakes remain. Tell an agent yes or no (AB-255).

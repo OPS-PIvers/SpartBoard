@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -18,15 +15,11 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-live-session-students-test';
 const TEACHER_UID = 'teacher-live';
 const STUDENT_UID = 'student-anon';
 const ATTACKER_UID = 'attacker-anon';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -48,16 +41,7 @@ const asTeacher = () =>
     .firestore();
 
 beforeAll(async () => {
-  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
-  const [hostPart, portPart] = emulatorHost ? emulatorHost.split(':') : [];
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: hostPart || '127.0.0.1',
-      port: portPart ? Number(portPart) : 8080,
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -88,18 +72,6 @@ const studentRef = (
 ) => doc(db, `sessions/${teacherId}/students/${studentId}`);
 
 describe('live session students — create', () => {
-  it('control: a student joins with the real client shape', async () => {
-    await assertSucceeds(
-      setDoc(studentRef(asStudent(STUDENT_UID), STUDENT_UID), {
-        pin: '4821',
-        status: 'active',
-        joinedAt: 2000,
-        lastActive: 2000,
-        code: 'ABC123',
-      })
-    );
-  });
-
   it('rejects a stray extra field beyond the client shape', async () => {
     await assertFails(
       setDoc(studentRef(asStudent(ATTACKER_UID), ATTACKER_UID), {

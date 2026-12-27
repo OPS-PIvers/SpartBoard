@@ -513,12 +513,4 @@ describe('Guided Learning slide changes', () => {
     ).toThrow(/no slides/);
     expect(() => checkSlideChanges(base, {})).not.toThrow();
   });
-
-  it('restores against the slides the revision had', () => {
-    expect(
-      revisionStepsFitSlides({ mode: 'structured', imageUrls: ['a'] }, [
-        { imageIndex: 2 },
-      ])
-    ).toBe(false);
-  });
 });

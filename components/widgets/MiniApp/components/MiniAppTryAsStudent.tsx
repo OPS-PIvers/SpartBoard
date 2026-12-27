@@ -28,19 +28,15 @@ import {
   type GradeOutcome,
 } from '@/utils/miniAppGrading';
 import { SubmissionDetails } from './SubmissionDetails';
-import { answerSummary } from '@/utils/miniAppSubmissionText';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { answerText } from '@/components/widgets/MiniApp/components/answerText';
 
 type Outcome =
   | { kind: 'graded'; attempt: number; grade: GradeOutcome; sent: unknown }
   | { kind: 'error'; attempt: number; message: string; sent: unknown }
   | { kind: 'legacy'; attempt: number; sent: unknown };
-
-const answerText = (answer: unknown): string => {
-  if (answer === null || answer === undefined) return '';
-  return typeof answer === 'string' ? answer : answerSummary(answer);
-};
 
 export const MiniAppTryAsStudent: React.FC<{
   title: string;
@@ -154,10 +150,8 @@ export const MiniAppTryAsStudent: React.FC<{
 
   return createPortal(
     <WidgetAccentScope>
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal-nested flex flex-col bg-slate-900/60 backdrop-blur-xs p-4"
-        role="dialog"
-        aria-modal="true"
         aria-label={`Try ${title} as a student`}
       >
         <div className="flex flex-1 min-h-0 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -277,7 +271,7 @@ export const MiniAppTryAsStudent: React.FC<{
             </div>
           </div>
         </div>
-      </div>
+      </FullPageDialog>
     </WidgetAccentScope>,
     document.body
   );

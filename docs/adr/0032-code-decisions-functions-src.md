@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 831 entries.
+Status: accepted. 833 entries.
 
 ## `functions/src/activityWallArchive.test.ts`
 
@@ -372,9 +372,11 @@ Status: accepted. 831 entries.
 
 - **sweep-failure-alerting**: Both sweeps have already completed (allSettled above guarantees neither aborted the other), so re-throwing here is safe and surfaces a persistent failure as a failed invocation — an error metric that can drive a Cloud Monitoring alert — instead of a silent success that lets expired shares accumulate until someone notices the logs.
 - **firestore-subcollection-reap**: Collection parents carry boards/, content/ and keys/ sub-collections; reap them after the parent delete succeeds, since subcollections aren't cascaded.
-- **sub-shares-purge-safety**: Never delete while grants stand: this doc is the only record either revoke path reads.
+- **sub-shares-purge-safety**: Never delete a share while its grants stand unless they are saved first. Past the 7-day grace window the fileId and permissionId pairs (and a Collection's names file id) move to an admin-only `sub_share_cleanups/{collection}-{shareId}` record, the host is emailed once, and only then is the share deleted (Paul, 2026-12-22). Each run, after both share sweeps, retries up to 500 records as the host, least recently tried first, and deletes each one once its revoke succeeds, skipping any permission a live share of the same host still uses. The host email goes out only after the share delete succeeds, and a share with no usable grant or names file gets no record and no email. The record holds no student data.
+- **sub-share-cleanups-host-path**: Rules keep the records admin-only, so a host whose Drive token lives only in the browser reaches their own records through `subShareCleanupsV1` (`functions/src/subShareCleanups.ts`): `list` returns only records whose `hostUid` is the caller, with just the grants and names file id, and `clear` deletes one of the caller's own records after `hooks/useReconcileExpiredSubShares.ts` revoked it with the browser token. So that teachers without records never pay for the call, the reconciler calls it only when the host's `users/{uid}/userProfile/profile` has `subShareCleanupsPending: true`. The server sets that field (by `update`, never creating a profile) when it writes a record, sets it again on every retry that keeps one, and deletes it when the host's last record is cleared or `list` finds none. The profile is owner-writable, so the field is a hint, not a gate: a host who clears it only loses their own fast path until the next hourly retry sets it again, and one who sets it gets an empty list that clears it.
+- **sub-share-cleanups-daily-log**: `logStuckSubShareCleanups` logs, once a day, the count of cleanup records, the oldest `movedAt`, and one line each for the oldest 50 with collection, share id, host uid and age in days, then how many more were not listed, so an admin finds stuck ones by searching Cloud Logging for `[logStuckSubShareCleanups]`. It never reads the grants or names file id.
 - **sub-share-composite-index**: Equality on intendedMode + range on expiresAt — requires a composite index on (intendedMode ASC, expiresAt ASC); declared in firestore.indexes.json for both collections.
-- **sub-shares-purge-safety**: A transient Drive or Firestore error must never lead to a purge.
+- **sub-shares-purge-safety**: A transient token error or a spent Drive budget keeps the share. A failed cleanup-record write keeps the share too, so grants are never dropped.
 
 ## `functions/src/extensionAuth.ts`
 
@@ -383,6 +385,7 @@ Status: accepted. 831 entries.
 
 ## `functions/src/finalizeExpiredQuizAttempts.ts`
 
+- **hourly-steps-share-the-tick**: Lapsed wall shares, held runs and idle attempts run inside this 5-minute function on one tick an hour instead of in their own hourly functions, which each paid for a cold start. The tick comes from the scheduled time, so a late start neither skips nor repeats it. The schedule is `*/5 * * * *`, not `every 5 minutes`, because the latter starts at an arbitrary minute; half past the hour leaves the rounding room on both sides. Each step has its own catch, and the run fails at the end if any step did.
 - **quiz-finalize-student-writable**: Only an attempt the teacher handed back waits: partHeld is student-writable, so it cannot exempt an expired attempt.
 
 ## `functions/src/finalizeIdleQuizAttempts.test.ts`
@@ -399,7 +402,7 @@ Status: accepted. 831 entries.
 - **quiz-finalize-timestamp-type**: lastWriteAt is a server-stamped Firestore Timestamp (see `firestore.rules` for the request.time == lastWriteAt enforcement). The cutoff must be a Timestamp too, otherwise the inequality query against a Timestamp-typed field returns zero rows (Firestore strict type comparison).
 - **quiz-finalize-no-fallback**: Single-retry wrapper around `db.getAll`. The original PR landed a "degrade to pre-PR behavior on failure" fallback that, in practice, re-introduced the exact data-loss bug the PR was supposed to fix (sweep paused-session responses and force-finalize their students). A single retry catches transient deadline/network blips; if the retry also throws, we re-throw so Cloud Scheduler retries the entire run on the next tick — strictly safer than degrading.
 - **quiz-finalize-pagination**: Paginates the stale-response `collectionGroup('responses')` query up to `MAX_READ_PER_RUN`, `RESPONSE_PAGE_SIZE` docs at a time, via a `startAfter` cursor on `orderBy('lastWriteAt').orderBy(FieldPath.documentId())` (the doc-id tiebreaker keeps pagination correct when multiple responses share an identical `lastWriteAt`). See the module header for why a single un-paginated page silently starved genuinely-idle responses once a skip-only backlog grew past one page.
-- **quiz-manual-due-grace**: A Manual due (`dueLocks`, written only by the flagged due-date flow) past the same grace; a Scheduled close never counts.
+- **quiz-manual-due-grace**: A Manual due past the same grace; a Scheduled close never counts. With class periods it is marked `dueLocks`. Without them it is marked `manualDue` and needs `closeAt` still equal to `dueAt`; a session without the mark waits for End, since a Scheduled one opened early looks the same. A running let-in pass keeps the attempt waiting.
 - **quiz-waiting-session-sweep**: Max age a 'waiting' session is allowed to keep blocking the sweep. 'waiting' sessions normally hold lobby joiners while the teacher advances to Q1; this PR intentionally skips them so a teacher who gets pulled into a meeting before starting doesn't return to find every student auto-submitted. But there is no organic end-state for an abandoned demo/practice session — without this bound the skipped-waiting bucket grows monotonically across a school year. 24h is comfortably past any plausible single-day "started but never advanced" case; older waiting sessions are treated as abandoned and their responses are finalized normally.
 
 ## `functions/src/flashcardCheck.ts`
@@ -756,6 +759,7 @@ Status: accepted. 831 entries.
 
 - **org-user-delete-retry**: Last: leaving it until the end keeps a retry after a partial failure able to find and authorize its target.
 - **org-user-delete-retry**: Every step above is idempotent, so the honest move is to keep the member doc — it is the retry anchor — and fail loudly. Swallowing this would report a deleted account that can still sign in, which is the bug this function exists to fix.
+- **org-user-delete-storage**: A failed Storage delete stops before the admin doc, Auth account and member doc go, so Delete can be run again. Carrying on would report files as deleted while they remain, with nothing left to retry from.
 - **org-user-delete-self**: An admin deleting themselves would strip their own super_admin mirror mid-operation and could leave the org with no one able to administer it.
 - **org-user-delete-global**: Listed first: `/users/{uid}` is global, so deleting on one org's behalf would destroy the other org's boards, quizzes and rosters too.
 - **delete-caller-authz**: Fails closed. Mirrors `isMemberSuperAdmin()` in firestore.rules: the member doc is read from the OPERATOR org by fixed path, never the target org, because a `super_admin` roleId in any other org grants nothing server-side. An `/admins/{email}` doc is deliberately not a source — `organizationMembersSync` mirrors building_admins into it too.
@@ -989,7 +993,9 @@ Status: accepted. 831 entries.
 ## `functions/src/pollCodePointer.ts`
 
 - **poll-code-pointer**: Only mintPollCodeV1 starts a pointer, so a chosen code can't be taken or tested.
-- **poll-voter-salt**: A deleted or retired session can't be resumed, so its voter salt goes; a resumable one keeps it so a device keeps its voter id.
+- **poll-voter-salt**: A deleted or retired session takes no votes, so its voter salt goes. A stopped session that can be resumed keeps it, so a device keeps its voter id.
+- **poll-voter-salt**: A board copy can still bring back a deleted or retired session. When it comes back with no salt, its joins and votes go before the code reopens. The votes carry voter ids from the lost salt, and an open phone's join still holds one, so a rejoining student would count twice. Checking for the salt keeps a repeated event from wiping votes cast after the return. Doing it in the trigger covers every client, older open tabs too.
+- **poll-voter-salt**: The trigger retries on failure. Every step re-reads the stored state, and the code stays parked until the clear finishes, so no new join can create a salt and stop a retried clear partway.
 - **poll-code-pointer**: Keeps poll_codes/{code} pointing at the session a join code should open, so clients never write pointers.
 
 ## `functions/src/pollCodeResolve.ts`

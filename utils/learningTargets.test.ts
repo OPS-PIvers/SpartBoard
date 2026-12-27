@@ -18,7 +18,6 @@ import {
   tagFromStandard,
   tagFromTarget,
   unarchiveTarget,
-  upsertTarget,
 } from './learningTargets';
 
 const empty: LearningTargetList = { targets: [], updatedAt: 0 };
@@ -88,16 +87,8 @@ describe('parseTargetsCsv', () => {
 });
 
 describe('list mutations', () => {
-  it('upsertTarget inserts then replaces by id', () => {
-    const a = upsertTarget(empty, mk('a'));
-    expect(a.targets).toHaveLength(1);
-    const b = upsertTarget(a, mk('a', { label: 'Renamed', updatedAt: 5 }));
-    expect(b.targets).toEqual([expect.objectContaining({ label: 'Renamed' })]);
-    expect(b.updatedAt).toBe(5);
-  });
-
   it('archiveTarget / unarchiveTarget toggle the flag', () => {
-    const list = upsertTarget(empty, mk('a'));
+    const list: LearningTargetList = { ...empty, targets: [mk('a')] };
     const archived = archiveTarget(list, 'a', 9);
     expect(archived.targets[0].archived).toBe(true);
     expect(archived.updatedAt).toBe(9);
@@ -136,8 +127,6 @@ describe('list mutations', () => {
       updatedAt: 0,
     };
     expect(() => addTargets(full, [{ label: 'x' }])).toThrow(/1000/);
-    expect(() => upsertTarget(full, mk('new'))).toThrow(/1000/);
-    expect(() => upsertTarget(full, mk('0'))).not.toThrow();
   });
 
   it('setMasteryCutoffs validates and writes', () => {

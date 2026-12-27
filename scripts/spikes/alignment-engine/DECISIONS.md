@@ -4,13 +4,10 @@ Resolves [#2335 — Define correct alignment & scoring behaviour](https://github
 a decision ticket on the [Wayfinder Map: Multilingual Pronunciation Engine](https://github.com/OPS-PIvers/SpartBoard/issues/2331).
 
 **Status:** accepted. Where this file and
-`docs/multilingual-pronunciation-engine-spec.md` §4–§6 disagree, this file wins.
+the original spec `multilingual-pronunciation-engine-spec.md` (removed 2026-12-24, in git history) §4–§6 disagree, this file wins.
 
-**Contents.** `engine.ts` is a reference implementation, `engine.test.ts` the
-executable form of every decision below. Neither is wired into the app and
-neither is imported by feature code — this is a spike directory, in the same
-sense as `pronunciation-bias-probe/` and `english-g2p-probe/`. It runs under
-`pnpm test`, so a later change that violates one of these decisions fails CI.
+**Contents.** The reference implementation (`engine.ts`, `engine.test.ts`) was
+removed 2026-12-25. Shipped code is in `utils/pronunciation/`.
 
 The ticket prescribed the method (source doc §9.1): **write the review notes
 as tests before deciding how to fix them**, because each note is a behavioural

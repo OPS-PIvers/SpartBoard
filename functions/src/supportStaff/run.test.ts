@@ -19,7 +19,7 @@ vi.mock('firebase-functions/v2/firestore', () => ({
 vi.mock('../functionsInit', () => ({}));
 vi.mock('../firebaseAdmin', () => ({ firestore: () => ({}) }));
 
-import type { Firestore } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
   handlePaperCopy,
@@ -259,12 +259,91 @@ describe('quiz run actions', () => {
     expect(logs(stub).map((l) => l.action)).toEqual(['run-pause']);
   });
 
+  it.each([
+    ['quiz', 'quiz_assignments/q1', path],
+    [
+      'writing',
+      'writing_assignment_records/w1',
+      `writing_assignment_sessions/w1/responses/${uid('s1')}`,
+    ],
+  ])(
+    'keeps the support person off the %s doc the student reads and names them on the teacher copy',
+    async (kind, record, responsePath) => {
+      const stub = makeStubFirestore(
+        seed([
+          [`users/${T}/${record}`, { targetMode: 'class' }],
+          [
+            `writing_assignment_sessions/w1/responses/${uid('s1')}`,
+            { studentUid: uid('s1'), classId: C, status: 'draft', html: 'Hi' },
+          ],
+        ])
+      );
+      await run(
+        stub,
+        'end',
+        quiz('s1', { kind, sessionId: kind === 'quiz' ? 'q1' : 'w1' })
+      );
+      expect(JSON.stringify(stub.get(responsePath))).not.toContain('Pat Para');
+      expect(stub.get(responsePath)?.supportAction).toEqual({
+        action: 'end',
+        at: NOW,
+      });
+      expect(stub.get(`users/${T}/${record}`)).toEqual({
+        targetMode: 'class',
+        supportActors: { [uid('s1')]: { at: NOW, name: 'Pat Para' } },
+      });
+    }
+  );
+
+  it.each([
+    ['the name', 'quiz', 'users/'],
+    ['the log entry', 'quiz', 'support_staff_log/'],
+    ['the name', 'writing', 'users/'],
+    ['the log entry', 'writing', 'support_staff_log/'],
+  ])(
+    'adds time once when saving %s for a %s fails and staff try again',
+    async (_what, kind, failing) => {
+      const writingPath = `writing_assignment_sessions/w1/responses/${uid('s1')}`;
+      const stub = makeStubFirestore(
+        seed([
+          [`users/${T}/quiz_assignments/q1`, {}],
+          [`users/${T}/writing_assignment_records/w1`, {}],
+          [
+            writingPath,
+            {
+              studentUid: uid('s1'),
+              classId: C,
+              status: 'draft',
+              html: 'Hi',
+              deadlineAt: NOW + 60_000,
+            },
+          ],
+        ])
+      );
+      const data = quiz('s1', {
+        kind,
+        sessionId: kind === 'quiz' ? 'q1' : 'w1',
+        minutes: 5,
+      });
+      stub.hooks.beforeWrite = (_op, p) => {
+        if (p.startsWith(failing)) throw new Error('unavailable');
+      };
+      await expect(run(stub, 'add-time', data)).rejects.toThrow('unavailable');
+      stub.hooks.beforeWrite = undefined;
+      await run(stub, 'add-time', data);
+      if (kind === 'quiz')
+        expect(stub.get(path)?.supportRun).toEqual({ extraMs: 300_000 });
+      else expect(stub.get(writingPath)?.deadlineAt).toBe(NOW + 360_000);
+      expect(logs(stub)).toHaveLength(1);
+    }
+  );
+
   it('pauses, resumes with the held time added back, and logs both', async () => {
     const stub = makeStubFirestore(seed());
     await run(stub, 'pause', quiz('s1'));
     expect(stub.get(path)).toMatchObject({
       supportRun: { pausedAt: NOW, extraMs: 0 },
-      supportAction: { action: 'pause', at: NOW, byName: 'Pat Para' },
+      supportAction: { action: 'pause', at: NOW },
     });
     await run(stub, 'resume', quiz('s1'), deps({ now: NOW + 60_000 }));
     expect(stub.get(path)?.supportRun).toEqual({ extraMs: 60_000 });
@@ -315,6 +394,26 @@ describe('quiz run actions', () => {
     });
   });
 
+  it.each([
+    ['reopen', FieldValue.delete()],
+    ['unlock', { mode: 'hidden', publishedAt: 1 }],
+  ] as const)('keeps the right results setting on %s', async (action, kept) => {
+    const stub = makeStubFirestore(
+      seed([
+        response('s1', {
+          status: 'completed',
+          completedAttempts: 1,
+          resultsOverride: { mode: 'hidden', publishedAt: 1 },
+        }),
+      ])
+    );
+    await run(stub, action, quiz('s1'));
+    expect(stub.get(path)?.resultsOverride).toEqual(kept);
+    expect(stub.get(path)?.['resultsOverride.revealedAnswers']).toEqual(
+      action === 'unlock' ? FieldValue.delete() : undefined
+    );
+  });
+
   it('reopens a submitted attempt and lets the student in when the Class is closed', async () => {
     const s = seed([
       response('s1', {
@@ -327,8 +426,11 @@ describe('quiz run actions', () => {
       [`quiz_attempt_ledger/q1__${uid('s1')}`, { completedAttempts: 1 }],
     ]);
     s['quiz_sessions/q1'].periodAccess = { [C]: { state: 'closed' } };
+    const gradePath = path.replace('/responses/', '/grades/');
+    s[gradePath] = { score: 80, attempt: 1, updatedAt: NOW - 500 };
     const stub = makeStubFirestore(s);
     await run(stub, 'reopen', quiz('s1'));
+    expect(stub.has(gradePath)).toBe(false);
     expect(stub.get(path)).toMatchObject({
       status: 'in-progress',
       score: null,
@@ -336,7 +438,7 @@ describe('quiz run actions', () => {
       unlocked: true,
       unlockKind: 'reopen',
       answers: [{ questionId: 'a', answer: '1' }],
-      supportAction: { action: 'reopen', byName: 'Pat Para' },
+      supportAction: { action: 'reopen' },
     });
     expect((stub.get(path)?.answers as StubData[])[0]).not.toHaveProperty(
       'isCorrect'
@@ -352,6 +454,85 @@ describe('quiz run actions', () => {
     expect(session?.periodAccess).toEqual({ [C]: { state: 'closed' } });
     expect(session?.status).toBe('active');
   });
+
+  it.each([
+    ['reopen', 'added time', { extraMs: 5 * 60_000 }],
+    ['unlock', 'added time', { extraMs: 5 * 60_000 }],
+    ['reopen', 'a folded pause', { extraMs: 20 * 60_000 }],
+    ['unlock', 'a held pause', { extraMs: 0, pausedAt: NOW - 60_000 }],
+  ] as const)(
+    '%s clears %s and restarts the clock so no time is lost',
+    async (action, _kind, supportRun) => {
+      const stub = makeStubFirestore(
+        seed([
+          response('s1', {
+            status: 'completed',
+            completedAttempts: 1,
+            attemptStartedAt: NOW - 29 * 60_000,
+            supportRun,
+          }),
+        ])
+      );
+      await run(stub, action, quiz('s1'));
+      expect(stub.get(path)?.supportRun).toEqual(FieldValue.delete());
+      expect(stub.get(path)?.attemptStartedAt).toEqual(
+        FieldValue.serverTimestamp()
+      );
+      expect(stub.get(path)?.timeUp).toEqual(FieldValue.delete());
+    }
+  );
+
+  it.each(['reopen', 'unlock'] as const)(
+    '%s keeps the running clock when no time was held',
+    async (action) => {
+      const stub = makeStubFirestore(
+        seed([
+          response('s1', {
+            status: 'completed',
+            completedAttempts: 1,
+            attemptStartedAt: NOW - 10 * 60_000,
+            supportRun: { extraMs: 0 },
+          }),
+        ])
+      );
+      await run(stub, action, quiz('s1'));
+      expect(stub.get(path)?.supportRun).toEqual(FieldValue.delete());
+      expect(stub.get(path)?.attemptStartedAt).toBe(NOW - 10 * 60_000);
+    }
+  );
+
+  it.each([
+    [undefined, 35, true],
+    [1.5, 35, false],
+    [1.5, 46, true],
+    [2, 59, false],
+    [2, 61, true],
+    ['unlimited', 600, false],
+  ] as const)(
+    'with %s time at minute %i of 30, restarting the clock is %s',
+    async (multiplier, minutes, restarts) => {
+      const startedAt = NOW - minutes * 60_000;
+      const seeded = seed([
+        response('s1', {
+          status: 'completed',
+          completedAttempts: 1,
+          attemptStartedAt: startedAt,
+        }),
+      ]);
+      seeded['quiz_sessions/q1'].sessionMode = 'student';
+      seeded['quiz_sessions/q1'].timeLimitMinutes = 30;
+      const stub = makeStubFirestore(seeded);
+      await run(
+        stub,
+        'reopen',
+        quiz('s1'),
+        deps({ timeMultiplier: () => Promise.resolve(multiplier) })
+      );
+      expect(stub.get(path)?.attemptStartedAt).toEqual(
+        restarts ? FieldValue.serverTimestamp() : startedAt
+      );
+    }
+  );
 
   it('never reopens an ended quiz or an attempt still in progress', async () => {
     const ended = seed([response('s1', { status: 'completed' })]);
@@ -420,6 +601,41 @@ describe('live view and paper copy', () => {
     ).rejects.toMatchObject({ code: 'permission-denied' });
     expect(stub.writes).toEqual([]);
   });
+
+  it.each([
+    [
+      'the teacher copy',
+      { action: 'pause', at: 9 },
+      { at: 9, name: 'Pat Para' },
+    ],
+    [
+      'a mark saved before names moved',
+      { action: 'pause', at: 9, byName: 'Pat Para' },
+      undefined,
+    ],
+  ])(
+    'names the support person in the live view from %s',
+    async (_from, supportAction, actor) => {
+      const stub = makeStubFirestore(
+        seed([
+          response('s1', { supportAction }),
+          [
+            `users/${T}/quiz_assignments/q1`,
+            actor ? { supportActors: { [uid('s1')]: actor } } : {},
+          ],
+        ])
+      );
+      const live = await handleRunLive(
+        stub.db as unknown as Firestore,
+        caller,
+        quiz('s1'),
+        liveDeps
+      );
+      expect(live.response).toMatchObject({
+        supportAction: { action: 'pause', at: 9, byName: 'Pat Para' },
+      });
+    }
+  );
 
   it("builds the paper copy from the student-safe questions and the student's subset", async () => {
     const stub = makeStubFirestore(

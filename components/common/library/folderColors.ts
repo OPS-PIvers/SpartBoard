@@ -76,8 +76,6 @@ export const FOLDER_COLORS: readonly FolderColorSwatch[] = [
   },
 ];
 
-export const FOLDER_COLOR_IDS = FOLDER_COLORS.map((c) => c.id);
-
 const LEGACY_HEX: Readonly<Record<string, LibraryFolderColor>> = {
   '#2d3f89': 'blue',
   '#ad2122': 'red',

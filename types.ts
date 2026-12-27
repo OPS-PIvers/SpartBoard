@@ -6,10 +6,12 @@ import type {
 import type { FocusSite } from '@/utils/focus/contract';
 import type {
   StudentVersionServed,
+  SupportActors,
   SupportRunMark,
   SupportRunState,
 } from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
+import type { TourAnchorId } from '@/config/tourAnchors';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
 export type WidgetType =
@@ -144,6 +146,7 @@ export interface ClassRosterMeta {
   classlinkSubject?: string;
   classlinkOrgId?: string;
   classlinkSyncedAt?: number;
+  contentRev?: string;
   classlinkPeriods?: string[];
   classlinkSyncSummary?: RosterSyncCounts;
   classlinkSyncBlocked?: {
@@ -518,37 +521,6 @@ export function getPlcFeatures(plc: Plc): PlcFeatureSettings {
   };
 }
 
-export interface PlcContributionQuestion {
-  id: string;
-  text: string;
-  points: number;
-}
-
-export interface PlcContributionResponse {
-  studentDisplayName: string;
-  pin: string | null;
-  classPeriod: string;
-  status: 'completed' | 'in-progress';
-  scorePercent: number | null;
-  pointsEarned: number;
-  maxPoints: number;
-  tabSwitchWarnings: number;
-  submittedAt: number | null;
-  pointsByQuestionId: Record<string, number>;
-}
-
-export interface PlcContribution {
-  id: string;
-  schemaVersion: 1;
-  quizId: string;
-  syncGroupId: string | null;
-  teacherUid: string;
-  teacherName: string;
-  questionsSnapshot: PlcContributionQuestion[];
-  responses: PlcContributionResponse[];
-  updatedAt: number;
-}
-
 export interface PlcAssignmentIndexEntry {
   id: string;
   kind: 'quiz' | 'video-activity';
@@ -561,7 +533,14 @@ export interface PlcAssignmentIndexEntry {
   createdAt: number;
 }
 
-export interface PlcAssignmentTemplate {
+export interface PlcSharedBy {
+  sharedBy: string;
+  sharedByEmail: string;
+  sharedByName: string;
+  sharedAt: number;
+}
+
+export interface PlcAssignmentTemplate extends PlcSharedBy {
   id: string;
   quizTitle: string;
   quizId: string;
@@ -569,45 +548,30 @@ export interface PlcAssignmentTemplate {
   sessionMode: QuizSessionMode;
   sessionOptions: QuizSessionOptions;
   attemptLimit: number | null;
-  sharedBy: string;
-  sharedByEmail: string;
-  sharedByName: string;
-  sharedAt: number;
   updatedAt: number;
 }
 
-export interface PlcQuizEntry {
+export interface PlcSyncedLibraryEntry extends PlcSharedBy {
   id: string;
   title: string;
   questionCount: number;
   syncGroupId: string;
-  sharedBy: string;
-  sharedByEmail: string;
-  sharedByName: string;
-  sharedAt: number;
   updatedAt: number;
+  deletedAt?: number | null;
+}
+
+export interface PlcQuizEntry extends PlcSyncedLibraryEntry {
   sessionMode?: QuizSessionMode;
   sessionOptions?: QuizSessionOptions;
   attemptLimit?: number | null;
   quizId?: string;
-  deletedAt?: number | null;
   folderId?: string | null;
   archived?: boolean;
   order?: number;
 }
 
-export interface PlcVideoActivityEntry {
-  id: string;
-  title: string;
+export interface PlcVideoActivityEntry extends PlcSyncedLibraryEntry {
   youtubeUrl: string;
-  questionCount: number;
-  syncGroupId: string;
-  sharedBy: string;
-  sharedByEmail: string;
-  sharedByName: string;
-  sharedAt: number;
-  updatedAt: number;
-  deletedAt?: number | null;
 }
 
 export interface PlcActionItem {
@@ -827,10 +791,6 @@ export interface PlcComment {
   createdAt: number;
   editedAt?: number | null;
   deletedAt?: number | null;
-}
-
-export interface PlcUnreadState {
-  lastSeenAt: number;
 }
 
 export type PlcAssessmentKind = 'quiz' | 'video-activity' | 'flashcard-check';
@@ -1622,10 +1582,10 @@ export interface EmbedConfig {
   blockNewTabs?: boolean;
 }
 
-export interface BuildingPollDefaults {
+export interface BuildingPollDefaults extends Partial<
+  Pick<PollConfig, 'question' | 'options'>
+> {
   buildingId: string;
-  question?: string;
-  options?: PollOption[];
 }
 
 export interface PollGlobalConfig {
@@ -1668,12 +1628,6 @@ export interface SavedPollPreset {
   questions: PollQuestion[];
   hideResults?: boolean;
   createdAt: number;
-}
-
-export interface PollVoteDoc {
-  questionIndex: number;
-  optionIndex: number;
-  votedAt: number;
 }
 
 export interface PollSessionQuestion {
@@ -1796,10 +1750,14 @@ export interface ActivityWallActivity {
   classId?: string;
 }
 
-export interface ActivityWallLibraryEntry {
-  id: string;
+export interface ActivityWallMapCenter {
+  lat: number;
+  lng: number;
+  zoom: number;
+}
+
+export interface ActivityWallSettings {
   title: string;
-  claudeReviewPendingAt?: number | null;
   prompt: string;
   mode: ActivityWallMode;
   moderationEnabled: boolean;
@@ -1814,8 +1772,6 @@ export interface ActivityWallLibraryEntry {
   classIds?: string[];
   rosterIds?: string[];
   memberClassIds?: Record<string, string[]>;
-  createdAt: number;
-  updatedAt: number;
   layout?: ActivityWallLayout;
   sections?: ActivityWallSection[];
   tableRows?: ActivityWallSection[];
@@ -1823,7 +1779,7 @@ export interface ActivityWallLibraryEntry {
   timePeriods?: ActivityWallPeriod[];
   timelineGroups?: ActivityWallSection[];
   timelineDatesHidden?: boolean;
-  mapCenter?: { lat: number; lng: number; zoom: number };
+  mapCenter?: ActivityWallMapCenter;
   allowedTypes?: ActivityWallAllowedTypes;
   appearance?: ActivityWallAppearance;
   allowGuests?: boolean;
@@ -1836,8 +1792,16 @@ export interface ActivityWallLibraryEntry {
   allowLikes?: boolean;
   allowComments?: boolean;
   allowCommentResponses?: boolean;
+}
+
+export interface ActivityWallLibraryEntry extends ActivityWallSettings {
+  id: string;
+  claudeReviewPendingAt?: number | null;
+  createdAt: number;
+  updatedAt: number;
   folderId?: string | null;
   order?: number;
+  sourceKey?: string;
 }
 
 export type ActivityWallAssignMode = 'shared' | 'per-class';
@@ -1875,13 +1839,14 @@ export interface ActivityWallGlobalConfig {
   dockDefaults?: Record<string, boolean>;
 }
 
-export interface BuildingActivityWallDefaults {
+export interface BuildingActivityWallDefaults extends Partial<
+  Pick<
+    ActivityWallConfig,
+    'fontColor' | 'cardColor' | 'cardOpacity' | 'imageSize'
+  >
+> {
   buildingId: string;
   fontFamily?: string;
-  fontColor?: string;
-  cardColor?: string;
-  cardOpacity?: number;
-  imageSize?: 'small' | 'medium' | 'large';
 }
 
 export interface ActivityWallConfig {
@@ -1901,7 +1866,6 @@ export interface ActivityWallConfig {
   activeClassWallId?: string | null;
   libraryViewMode?: 'grid' | 'list';
   folderPanelMode?: 'auto' | 'full' | 'rail' | 'hidden';
-  draftActivity?: ActivityWallActivity;
   imageSize?: 'small' | 'medium' | 'large';
   cardColor?: string;
   cardOpacity?: number;
@@ -1918,46 +1882,18 @@ export interface ActivityWallConfig {
   latestShareCode?: string;
 }
 
-export interface ActivityWallSession extends SessionWorkKindFields {
+export interface ActivityWallSession
+  extends SessionWorkKindFields, ActivityWallSettings {
   id: string;
   activityId: string;
   teacherUid: string;
   boardAccessAt?: number;
-  title: string;
-  prompt: string;
-  mode: ActivityWallMode;
-  moderationEnabled: boolean;
-  identificationMode: ActivityWallIdentificationMode;
   updatedAt: number;
-  classId?: string;
   publiclyShared?: boolean;
   latestShareCode?: string;
   latestShareId?: string;
-  layout?: ActivityWallLayout;
-  sections?: ActivityWallSection[];
-  tableRows?: ActivityWallSection[];
-  tableCols?: ActivityWallSection[];
-  mapCenter?: { lat: number; lng: number; zoom: number };
-  allowedTypes?: ActivityWallAllowedTypes;
-  appearance?: ActivityWallAppearance;
-  allowGuests?: boolean;
-  showNames?: boolean;
-  maxPostsPerStudent?: number;
-  allowStudentEdit?: boolean;
-  allowStudentDelete?: boolean;
-  acceptingResponses?: boolean;
-  classIds?: string[];
-  memberClassIds?: Record<string, string[]>;
-  rosterIds?: string[];
   driveVisibility?: 'domain' | 'anyone';
-  studentsCanSeePosts?: boolean;
-  allowLikes?: boolean;
-  allowComments?: boolean;
-  allowCommentResponses?: boolean;
   timelineDates?: boolean;
-  timePeriods?: ActivityWallPeriod[];
-  timelineGroups?: ActivityWallSection[];
-  timelineDatesHidden?: boolean;
 }
 
 export interface SharedActivityWall {
@@ -1966,8 +1902,8 @@ export interface SharedActivityWall {
   originalAuthor: string;
   title: string;
   prompt: string;
-  mode: ActivityWallMode;
-  identificationMode: ActivityWallIdentificationMode;
+  mode?: ActivityWallMode;
+  identificationMode?: ActivityWallIdentificationMode;
   allowComments: boolean;
   allowCommentResponses: boolean;
   allowLikes: boolean;
@@ -2096,12 +2032,13 @@ export interface WorkSymbol {
   buildings: string[];
 }
 
-export interface BuildingWorkSymbolsDefaults {
+export interface BuildingWorkSymbolsDefaults extends Partial<
+  Pick<
+    WorkSymbolsConfig,
+    'fontFamily' | 'fontColor' | 'textSizePreset' | 'titlePosition'
+  >
+> {
   buildingId: string;
-  fontFamily?: string;
-  fontColor?: string;
-  textSizePreset?: TextSizePreset;
-  titlePosition?: 'bottom' | 'top';
 }
 
 export interface WorkSymbolsGlobalConfig {
@@ -2125,7 +2062,6 @@ export type BloomsContent = Partial<
 >;
 
 export interface BloomsTaxonomyConfig {
-  enabledCategories?: BloomsCategoryKey[];
   cardColor?: string;
   cardOpacity?: number;
   themeColor?: string;
@@ -2162,10 +2098,10 @@ export interface TalkingToolCategory {
   stems: TalkingToolStem[];
 }
 
-export interface BuildingTalkingToolDefaults {
+export interface BuildingTalkingToolDefaults extends Partial<
+  Pick<TalkingToolConfig, 'cardColor' | 'cardOpacity'>
+> {
   buildingId: string;
-  cardColor?: string;
-  cardOpacity?: number;
 }
 
 export interface TalkingToolSignal {
@@ -2285,22 +2221,21 @@ export interface GlobalWeatherData {
   details?: WeatherDetails;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface WebcamGlobalConfig {
-  // Config properties will go here if added in the future
-}
-
-export interface BuildingScheduleDefaults {
+export interface BuildingScheduleDefaults extends Partial<
+  Pick<
+    ScheduleConfig,
+    | 'schedules'
+    | 'fontFamily'
+    | 'fontColor'
+    | 'textSizePreset'
+    | 'cardColor'
+    | 'cardOpacity'
+    | 'autoProgress'
+    | 'autoScroll'
+  >
+> {
   buildingId: string;
   items: ScheduleItem[];
-  schedules?: DailySchedule[];
-  fontFamily?: string;
-  fontColor?: string;
-  textSizePreset?: TextSizePreset;
-  cardColor?: string;
-  cardOpacity?: number;
-  autoProgress?: boolean;
-  autoScroll?: boolean;
   dateOverrides?: Record<string, string>;
 }
 
@@ -2318,58 +2253,63 @@ export interface EmbedGlobalConfig {
   buildingDefaults: Record<string, BuildingEmbedDefaults>;
 }
 
-export interface BuildingRevealGridDefaults {
+export interface BuildingRevealGridDefaults extends Partial<
+  Pick<
+    RevealGridConfig,
+    | 'columns'
+    | 'revealMode'
+    | 'isMemoryMode'
+    | 'defaultCardColor'
+    | 'defaultCardBackColor'
+  >
+> {
   buildingId: string;
-  columns?: 2 | 3 | 4 | 5;
-  revealMode?: 'flip' | 'fade';
-  isMemoryMode?: boolean;
   fontFamily?: GlobalFontFamily;
-  defaultCardColor?: string;
-  defaultCardBackColor?: string;
 }
 
 export interface RevealGridGlobalConfig {
   buildingDefaults: Record<string, BuildingRevealGridDefaults>;
 }
 
-export interface BuildingBreathingDefaults {
+export interface BuildingBreathingDefaults extends Partial<
+  Pick<BreathingConfig, 'pattern' | 'visual' | 'color'>
+> {
   buildingId: string;
-  pattern?: '4-4-4-4' | '4-7-8' | '5-5';
-  visual?: 'circle' | 'lotus' | 'wave';
-  color?: string;
 }
 
 export interface BreathingGlobalConfig {
   buildingDefaults: Record<string, BuildingBreathingDefaults>;
 }
 
-export interface BuildingClockDefaults {
+export interface BuildingClockDefaults extends Partial<
+  Pick<ClockConfig, 'format24' | 'fontFamily' | 'themeColor' | 'glow'>
+> {
   buildingId: string;
-  format24?: boolean;
-  fontFamily?: string;
-  themeColor?: string;
   clockStyle?: 'modern' | 'lcd' | 'minimal';
-  glow?: boolean;
 }
 
 export interface ClockGlobalConfig {
   buildingDefaults: Record<string, BuildingClockDefaults>;
 }
 
-export interface BuildingTimeToolDefaults {
+export interface BuildingTimeToolDefaults extends Partial<
+  Pick<
+    TimeToolConfig,
+    | 'mode'
+    | 'visualType'
+    | 'duration'
+    | 'selectedSound'
+    | 'themeColor'
+    | 'glow'
+    | 'fontFamily'
+    | 'clockStyle'
+    | 'timerEndTrafficColor'
+    | 'timerEndTriggerRandom'
+    | 'timerEndTriggerNextUp'
+    | 'timerEndTriggerStationsRotate'
+  >
+> {
   buildingId: string;
-  mode?: 'timer' | 'stopwatch';
-  visualType?: 'digital' | 'visual';
-  duration?: number;
-  selectedSound?: 'Chime' | 'Blip' | 'Gong' | 'Alert';
-  themeColor?: string;
-  glow?: boolean;
-  fontFamily?: string;
-  clockStyle?: 'modern' | 'lcd' | 'minimal';
-  timerEndTrafficColor?: 'red' | 'yellow' | 'green' | null;
-  timerEndTriggerRandom?: boolean;
-  timerEndTriggerNextUp?: boolean;
-  timerEndTriggerStationsRotate?: boolean;
 }
 
 export interface TimeToolGlobalConfig {
@@ -2381,14 +2321,15 @@ export interface ChecklistDefaultItem {
   text: string;
 }
 
-export interface BuildingChecklistDefaults {
+export interface BuildingChecklistDefaults extends Partial<
+  Pick<
+    ChecklistConfig,
+    'scaleMultiplier' | 'fontColor' | 'cardColor' | 'cardOpacity'
+  >
+> {
   buildingId: string;
   items?: ChecklistDefaultItem[];
-  scaleMultiplier?: number;
   fontFamily?: GlobalFontFamily;
-  fontColor?: string;
-  cardColor?: string;
-  cardOpacity?: number;
 }
 
 export interface ChecklistGlobalConfig {
@@ -2410,12 +2351,10 @@ export interface ArtsLettersAgendaGlobalConfig {
   buildingDefaults: Record<string, BuildingArtsLettersAgendaDefaults>;
 }
 
-export interface BuildingStationsDefaults {
+export interface BuildingStationsDefaults extends Partial<
+  Pick<StationsConfig, 'fontFamily' | 'fontColor' | 'cardColor' | 'cardOpacity'>
+> {
   buildingId: string;
-  fontFamily?: string;
-  fontColor?: string;
-  cardColor?: string;
-  cardOpacity?: number;
 }
 
 export interface StationsGlobalConfig {
@@ -2432,13 +2371,13 @@ export interface SoundGlobalConfig {
   buildingDefaults: Record<string, BuildingSoundDefaults>;
 }
 
-export interface BuildingNoteDefaults {
+export interface BuildingNoteDefaults extends Partial<
+  Pick<
+    TextConfig,
+    'fontSize' | 'bgColor' | 'fontFamily' | 'fontColor' | 'verticalAlign'
+  >
+> {
   buildingId: string;
-  fontSize?: number;
-  bgColor?: string;
-  fontFamily?: string;
-  fontColor?: string;
-  verticalAlign?: 'top' | 'center' | 'bottom';
 }
 
 export interface NoteGlobalConfig {
@@ -2454,10 +2393,10 @@ export interface TrafficLightGlobalConfig {
   buildingDefaults: Record<string, BuildingTrafficLightDefaults>;
 }
 
-export interface BuildingRandomDefaults {
+export interface BuildingRandomDefaults extends Partial<
+  Pick<RandomConfig, 'visualStyle' | 'soundEnabled'>
+> {
   buildingId: string;
-  visualStyle?: 'flash' | 'slots' | 'wheel';
-  soundEnabled?: boolean;
 }
 
 export interface RandomGlobalConfig {
@@ -2488,21 +2427,21 @@ export interface ScoreboardGlobalConfig {
   buildingDefaults: Record<string, BuildingScoreboardDefaults>;
 }
 
-export interface BuildingDrawingDefaults {
+export interface BuildingDrawingDefaults extends Partial<
+  Pick<DrawingConfig, 'width' | 'customColors'>
+> {
   buildingId: string;
-  width?: number;
-  customColors?: string[];
 }
 
 export interface DrawingGlobalConfig {
   buildingDefaults: Record<string, BuildingDrawingDefaults>;
 }
 
-export interface BuildingQRDefaults {
+export interface BuildingQRDefaults extends Partial<
+  Pick<QRConfig, 'qrColor' | 'qrBgColor'>
+> {
   buildingId: string;
   defaultUrl?: string;
-  qrColor?: string;
-  qrBgColor?: string;
 }
 
 export interface QRGlobalConfig {
@@ -2536,24 +2475,22 @@ export interface MaterialsGlobalConfig {
   allowTeacherMaterials?: boolean;
 }
 
-export interface CalendarGlobalEvent {
-  id: string;
-  date: string;
-  title: string;
-}
-
-export interface BuildingCalendarDefaults {
+export interface BuildingCalendarDefaults extends Partial<
+  Pick<
+    CalendarConfig,
+    | 'daysVisible'
+    | 'fontFamily'
+    | 'fontColor'
+    | 'textSizePreset'
+    | 'cardColor'
+    | 'cardOpacity'
+  >
+> {
   buildingId: string;
   events: CalendarEvent[];
   googleCalendarIds?: string[];
   cachedEvents?: CalendarEvent[];
   lastProxySync?: number;
-  daysVisible?: number;
-  fontFamily?: string;
-  fontColor?: string;
-  textSizePreset?: TextSizePreset;
-  cardColor?: string;
-  cardOpacity?: number;
 }
 
 export interface CalendarGlobalConfig {
@@ -2571,6 +2508,7 @@ export interface ScheduleConfig {
   isBuildingSyncEnabled?: boolean;
   lastSyncedBuildingId?: string;
   warningsFired?: Record<string, string>;
+  autoLaunched?: Record<string, string>;
   warningAlert?: ScheduleWarningAlert;
   fontFamily?: string;
   fontColor?: string;
@@ -2611,6 +2549,12 @@ export interface LunchMenuDay {
   date: string;
 }
 
+export interface LunchCountSubmittedDetails {
+  notes: string;
+  extraPizza: number;
+  sentAt?: number;
+}
+
 export interface LunchCountConfig {
   schoolSite:
     | 'schumann-elementary'
@@ -2635,10 +2579,7 @@ export interface LunchCountConfig {
   lastSubmittedDate?: string;
   lastSubmittedWidgetId?: string;
   lastSubmittedClasses?: string[];
-  lastSubmittedDetails?: Record<
-    string,
-    { notes: string; extraPizza: number; sentAt?: number }
-  >;
+  lastSubmittedDetails?: Record<string, LunchCountSubmittedDetails>;
   lastSubmittedPizza?: Record<string, number>;
   lastSubmittedSends?: Record<string, { sentAt: number; notesBlank: boolean }>;
   cardColor?: string;
@@ -2669,13 +2610,11 @@ export interface InstructionalRoutinesConfig {
   audience?: RoutineAudience;
 }
 
-export interface RoutineGuideStep {
+export interface RoutineGuideStep extends Pick<
+  RoutineStep,
+  'text' | 'label' | 'icon' | 'color' | 'imageUrl'
+> {
   id: string;
-  text: string;
-  label?: string;
-  icon?: string;
-  color?: string;
-  imageUrl?: string;
   attachedWidget?: {
     type: WidgetType;
     label: string;
@@ -2746,6 +2685,7 @@ export interface MiniAppItem {
   title: string;
   claudeReviewPendingAt?: number | null;
   html: string;
+  libraryOwnerUid?: string;
   htmlFile?: MiniAppHtmlFile;
   createdAt: number;
   order?: number;
@@ -2783,13 +2723,6 @@ export interface MiniAppAnswerKeyEntry {
 
 export interface MiniAppAnswerKey {
   questions: Record<string, MiniAppAnswerKeyEntry>;
-}
-
-export interface MiniAppResult {
-  items?: { id: string; answer: unknown; correct?: boolean; points?: number }[];
-  score?: number;
-  maxScore?: number;
-  data?: Record<string, unknown>;
 }
 
 export interface MiniAppBestAttempt {
@@ -2831,7 +2764,8 @@ export interface MiniAppSession
   extends
     PeriodAccessSessionFields,
     SessionWorkKindFields,
-    AudienceSessionFields {
+    AudienceSessionFields,
+    AssignmentWindowFields {
   id: string;
   appId: string;
   appTitle: string;
@@ -2848,9 +2782,6 @@ export interface MiniAppSession
   removedClasses?: { classIds: string[]; periodNames: string[] };
   submissionsEnabled?: boolean;
   mode?: AssignmentMode;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByClassId?: Record<string, number>;
   individualTargeting?: boolean;
   assignmentId?: string;
@@ -2901,6 +2832,7 @@ export interface PdfItem {
   uploadedAt: number;
   order?: number;
   pageStrokes?: PdfPageStroke[];
+  sourceKey?: string;
 }
 
 export interface GlobalPdfItem extends PdfItem {
@@ -3243,7 +3175,13 @@ export interface QuizImageOnlyAnswer {
 }
 
 export type QuizQuestionType =
-  'MC' | 'FIB' | 'Matching' | 'Ordering' | 'MA' | 'free-response';
+  | 'MC'
+  | 'FIB'
+  | 'Matching'
+  | 'Ordering'
+  | 'MA'
+  | 'Categorize'
+  | 'free-response';
 
 export function isFreeResponseType(type: QuizQuestionType): boolean {
   return type === 'free-response';
@@ -3275,9 +3213,36 @@ export interface QuizStimulus {
   calculator?: QuizCalculatorKind;
   calculatorSwitch?: boolean;
   tabLabel?: string;
+  alt?: string;
   wordBankColumns?: 1 | 2 | 3;
   placement?: QuizStimulusPlacement;
   paperPlacement?: QuizStimulusPaperPlacement;
+  passage?: QuizPassage;
+}
+
+export type QuizPassageBlock =
+  | { id: string; kind: 'heading'; text: string }
+  | { id: string; kind: 'paragraph'; text: string }
+  | {
+      id: string;
+      kind: 'image';
+      url: string;
+      driveFileId?: string;
+      alt?: string;
+    };
+
+export interface QuizPassage {
+  title?: string;
+  byline?: string;
+  numbered?: boolean;
+  readAloud?: boolean;
+  blocks: QuizPassageBlock[];
+}
+
+export interface QuizPassageRef {
+  stimulusId: string;
+  from: number;
+  to: number;
 }
 
 export type QuizStimulusPaperPlacement = 'question' | 'resource';
@@ -3351,12 +3316,19 @@ export interface QuizQuestion {
   points?: number;
   sourceLabel?: string;
   matchingDistractors?: string[];
+  categories?: string[];
   orderingImages?: string[];
   answerImages?: QuizAnswerImage[];
   matchingTermImages?: QuizAnswerImage[];
   imageOnlyAnswers?: QuizImageOnlyAnswer[];
   allowPartialCredit?: boolean;
   extraPickScoring?: boolean;
+  partGroup?: string;
+  needsPartA?: boolean;
+  orderingCredit?: 'position';
+  selectCount?: number;
+  passageRef?: QuizPassageRef;
+  teacherScored?: boolean;
   placeholder?: string;
   minWords?: number;
   maxWords?: number;
@@ -3365,6 +3337,7 @@ export interface QuizQuestion {
   answerKeyboard?: AnswerKeyboard;
   calc?: CalcSpec;
   calcValues?: Record<string, number>;
+  partGateClosed?: boolean;
   paperBoxSize?: PaperBoxSize;
   paperBoxStyle?: PaperBoxStyle;
   paperBoxImage?: PaperSheetStimulus;
@@ -3482,36 +3455,18 @@ export interface QuestionBankMetadata {
   updatedAt: number;
 }
 
-export interface SyncedQuestionBank {
-  id: string;
+export interface SyncedQuestionBank extends Omit<QuestionBankData, 'source'> {
   ownerUid: string;
   plcIds: string[];
   version: number;
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  targets?: QuestionTargetTag[];
-  language?: string;
   questionCount: number;
   targetIds: string[];
   targetCounts: Record<string, number>;
-  createdAt: number;
-  updatedAt: number;
   districtItemId?: string;
 }
 
-export interface PlcQuestionBankEntry {
-  id: string;
-  title: string;
-  questionCount: number;
-  syncGroupId: string;
+export interface PlcQuestionBankEntry extends PlcSyncedLibraryEntry {
   targetIds: string[];
-  sharedBy: string;
-  sharedByEmail: string;
-  sharedByName: string;
-  sharedAt: number;
-  updatedAt: number;
-  deletedAt?: number | null;
 }
 
 export interface QuizBankSlot {
@@ -3543,6 +3498,8 @@ export interface QuizSection {
   chooseCount?: number;
   stopAfter?: boolean;
   keepOrder?: boolean;
+  notScored?: boolean;
+  awardPoints?: number;
 }
 
 export interface QuizPartsOpen {
@@ -3553,6 +3510,7 @@ export interface QuizPartsOpen {
 
 export interface QuizSessionSection extends QuizSection {
   questionIds: string[];
+  partGroups?: Record<string, string>;
 }
 
 export interface QuizCountedChoices {
@@ -3673,8 +3631,7 @@ export interface PaperSheetStimulus {
   page?: number;
 }
 
-export interface QuizData {
-  id: string;
+export interface QuizContent {
   title: string;
   questions: QuizQuestion[];
   stimuli?: QuizStimulus[];
@@ -3683,6 +3640,10 @@ export interface QuizData {
   bankSlots?: QuizBankSlot[];
   order?: QuizOrderEntry[];
   sections?: QuizSection[];
+}
+
+export interface QuizData extends QuizContent {
+  id: string;
   source?: ImportSource;
   createdAt: number;
   updatedAt: number;
@@ -3804,47 +3765,57 @@ export interface QuizBehaviorSettings {
   finalScore?: 'latest' | 'highest' | 'average';
 }
 
-export interface QuizPublicQuestion {
-  id: string;
+export interface QuizPublicQuestion extends Pick<
+  QuizQuestion,
+  | 'id'
+  | 'text'
+  | 'promptAudio'
+  | 'modifiedText'
+  | 'modifiedStimulusIds'
+  | 'modifiedPromptAudio'
+  | 'timeLimit'
+  | 'keepOptionOrder'
+  | 'blankChoices'
+  | 'wordBank'
+  | 'wordBankReuse'
+  | 'categories'
+  | 'orderingImages'
+  | 'partGroup'
+  | 'needsPartA'
+  | 'selectCount'
+  | 'passageRef'
+  | 'teacherScored'
+  | 'imageOnlyAnswers'
+  | 'placeholder'
+  | 'minWords'
+  | 'maxWords'
+  | 'enforceWordLimit'
+  | 'noSpellCheck'
+  | 'answerKeyboard'
+  | 'points'
+  | 'rubricSnapshot'
+  | 'modifiedRubricSnapshot'
+  | 'stimulusIds'
+  | 'recording'
+  | 'targets'
+> {
   type: QuizQuestion['type'];
-  text: string;
-  promptAudio?: QuestionAudio;
-  modifiedText?: string;
-  modifiedStimulusIds?: string[];
-  modifiedPromptAudio?: QuestionAudio;
   modifiedLevel2?: Omit<QuizModifiedLevel2, 'answer' | 'rubricId'>;
-  timeLimit: number;
   choices?: string[];
-  keepOptionOrder?: boolean;
   blankCount?: number;
   blankType?: Exclude<FibBlankType, 'typed'>;
-  blankChoices?: { choices: string[] }[];
-  wordBank?: string[];
-  wordBankReuse?: boolean;
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
-  orderingImages?: string[];
+  categoryCards?: string[];
+  categoryCardImages?: string[];
   choiceImages?: string[];
   matchingLeftImages?: string[];
   matchingRightImages?: string[];
-  imageOnlyAnswers?: QuizImageOnlyAnswer[];
-  placeholder?: string;
-  minWords?: number;
-  maxWords?: number;
-  enforceWordLimit?: boolean;
-  noSpellCheck?: boolean;
-  answerKeyboard?: AnswerKeyboard;
   calcVariables?: CalcVariable[];
   calcSeed?: string;
   calcUnfilled?: QuizPublicQuestion;
-  points?: number;
-  rubricSnapshot?: Rubric;
   rubricHidden?: boolean;
-  modifiedRubricSnapshot?: Rubric;
-  stimulusIds?: string[];
-  recording?: RecordingConfig;
-  targets?: QuestionTargetTag[];
   localized?: Record<string, LocalizedQuestionStrings>;
 }
 
@@ -3856,6 +3827,8 @@ export interface QuestionTranslation {
   matchingRight?: string[];
   matchingDistractors?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }
@@ -3877,6 +3850,8 @@ export interface LocalizedQuestionStrings {
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }
@@ -3900,6 +3875,23 @@ export interface AudienceSessionFields {
 export interface StaffResponseFields {
   staffEmail?: string;
   staffName?: string;
+}
+
+export interface AssignmentTargetingFields {
+  targetMode?: 'class' | 'students';
+  targetStudents?: StudentTargetRef[];
+  targetGroupIds?: string[];
+  overridesBySourcedId?: Record<string, StudentOverride>;
+  excludedTargets?: StudentTargetRef[];
+  overridesByStudentUid?: Record<string, StudentOverride>;
+  targetSkippedCount?: number;
+  removedStudentRefs?: StudentTargetRef[];
+}
+
+export interface AssignmentWindowFields {
+  openAt?: number | null;
+  closeAt?: number | null;
+  dueAt?: number | null;
 }
 
 export interface SubLaunchedSessionFields {
@@ -3974,11 +3966,14 @@ export interface QuizSession
     SubLaunchedSessionFields,
     PeriodAccessSessionFields,
     SessionWorkKindFields,
-    AudienceSessionFields {
+    AudienceSessionFields,
+    AssignmentWindowFields,
+    Omit<QuizSessionOptions, 'resultsProtection'> {
   id: string;
   passwordAll?: boolean;
   passwordStudents?: Record<string, true>;
   passwordPassed?: Record<string, true>;
+  manualDue?: boolean;
   assignmentId: string;
   quizId: string;
   hasStudentVersions?: boolean;
@@ -3992,6 +3987,7 @@ export interface QuizSession
   sessionMode: QuizSessionMode;
   widgetKind?: QuizWidgetKind;
   currentQuestionIndex: number;
+  reachedQuestionIndex?: number;
   startedAt: number | null;
   endedAt: number | null;
   autoProgressAt?: number | null;
@@ -4005,8 +4001,6 @@ export interface QuizSession
   mediaResponseEnabled?: boolean;
   whiteboardResponseEnabled?: boolean;
   stimuli?: QuizStimulus[];
-  readAloudAll?: boolean;
-  handRaiseEnabled?: boolean;
   language?: string;
 
   readAloudTextByStimulusId?: Record<string, string>;
@@ -4016,16 +4010,6 @@ export interface QuizSession
   partsOpen?: QuizPartsOpen;
 
   ltiNrps?: boolean;
-
-  tabWarningsEnabled?: boolean;
-  tabWarningThreshold?: number | 'off';
-  tabAwayLimitSeconds?: number;
-  tabAwayAutoSubmit?: boolean;
-  blockCopyPaste?: boolean;
-  blockPrint?: boolean;
-  focusLevel?: FocusLevel;
-  requireSchoolProfile?: boolean;
-  allowStimulusQuotes?: boolean;
   allowStimulusHighlights?: boolean;
   allowLineReader?: boolean;
   allowCrossOut?: boolean;
@@ -4034,28 +4018,9 @@ export interface QuizSession
   orderingList?: boolean;
   stimulusTabs?: boolean;
   reviewStep?: boolean;
-  showResultToStudent?: boolean;
-  showCorrectAnswerToStudent?: boolean;
-  showCorrectOnBoard?: boolean;
-  showLearningTargets?: boolean;
-  showExplanations?: boolean;
-  showScoreOnSubmit?: boolean;
-  showRightWrongOnSubmit?: boolean;
-  showPreviousAnswers?: boolean;
-  showPreviousVerdicts?: boolean;
-  allowPreviousAnswerCopy?: boolean;
   answerPoints?: boolean;
   extraPickScoring?: boolean;
-  timeLimitMinutes?: number | null;
   revealedAnswers?: Record<string, string>;
-
-  speedBonusEnabled?: boolean;
-  streakBonusEnabled?: boolean;
-  showPodiumBetweenQuestions?: boolean;
-  boardRankLimit?: ReviewBoardRankLimit;
-  soundEffectsEnabled?: boolean;
-  shuffleQuestions?: boolean;
-  shuffleAnswerOptions?: boolean;
   questionPhase?: 'answering' | 'reviewing';
   pauseMessage?: string;
   liveLeaderboard?: QuizLeaderboardEntry[];
@@ -4090,9 +4055,6 @@ export interface QuizSession
   classroomAttachments?: ClassroomAttachmentLink[];
   ltiAttachment?: LtiAttachmentLink;
   ltiToolColumn?: boolean;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   individualTargeting?: boolean;
 }
 
@@ -4199,23 +4161,6 @@ export interface PaperPrivateAnswer {
 }
 
 export type WrittenReturnMode = 'handwriting' | 'typed' | 'both';
-
-export type PaperTranscriptionJobStatus =
-  'queued' | 'running' | 'done' | 'failed' | 'over-quota' | 'superseded';
-
-export interface PaperTranscriptionJob {
-  sessionId: string;
-  responseKey: string;
-  scanId: string;
-  page: number;
-  boxes: { questionId: string; storagePath: string }[];
-  status: PaperTranscriptionJobStatus;
-  attempt: number;
-  leaseUntil?: number;
-  charged: boolean;
-  createdAt: number;
-  updatedAt: number;
-}
 
 export function isAnswerSubmitted(a: QuizResponseAnswer): boolean {
   return a.status !== 'draft';
@@ -4341,9 +4286,17 @@ export interface QuizScorePoints {
 
 export const NOT_CHOSEN: unique symbol = Symbol('notChosen');
 
+export const SECTION_SCORING: unique symbol = Symbol('sectionScoring');
+
+export interface SectionScoring {
+  notScored: string[];
+  award: number;
+}
+
 export interface QuizResponse extends StaffResponseFields {
   _responseKey?: string;
   [NOT_CHOSEN]?: string[];
+  [SECTION_SCORING]?: SectionScoring;
   studentUid: string;
   pin?: string;
   joinedAt: number;
@@ -4360,6 +4313,7 @@ export interface QuizResponse extends StaffResponseFields {
   game?: QuizGameState;
   score: number | null;
   scorePoints?: QuizScorePoints;
+  scoreClearedBy?: 'newScan' | null;
   submittedAt: number | null;
   turnIn?: TurnInStamp;
   modificationLevel?: 0 | 1 | 2;
@@ -4804,20 +4758,8 @@ export interface SharedRubric extends Rubric {
   sharedAt: number;
 }
 
-export interface PlcRubricEntry extends Rubric {
-  sharedBy: string;
-  sharedByEmail: string;
-  sharedByName: string;
-  sharedAt: number;
+export interface PlcRubricEntry extends Rubric, PlcSharedBy {
   deletedAt?: number | null;
-}
-
-export interface RosterPinIndexEntry {
-  pseudonym: string;
-  classId: string;
-  orgId: string;
-  period: string;
-  updatedAt: number;
 }
 
 export interface QuizAttemptLedger {
@@ -4854,7 +4796,6 @@ export interface QuizConfig {
   /** @deprecated Use periodNames instead. */
   periodName?: string;
   periodNames?: string[];
-  plcMemberEmails?: string[];
   liveScoreboardEnabled?: boolean;
   liveScoreboardWidgetId?: string;
   liveScoreboardMode?: 'pin' | 'name';
@@ -4987,7 +4928,8 @@ export interface QuizAssignment
     QuizAssignmentSettings,
     SubLaunchedSessionFields,
     PeriodAccessSessionFields,
-    AudienceSessionFields {
+    AudienceSessionFields,
+    AssignmentTargetingFields {
   id: string;
   widgetKind?: QuizWidgetKind;
   answerPoints?: boolean;
@@ -5028,21 +4970,14 @@ export interface QuizAssignment
   scorePublishedAt?: number;
   classroomAttachment?: ClassroomAttachmentLink;
   classroomAttachments?: ClassroomAttachmentLink[];
-  targetMode?: 'class' | 'students';
-  targetStudents?: StudentTargetRef[];
   studentTargetClassIds?: string[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  excludedTargets?: StudentTargetRef[];
-  overridesByStudentUid?: Record<string, StudentOverride>;
+  supportActors?: SupportActors;
   servedLanguageByStudentUid?: Record<string, string>;
   openAt?: number | null;
   closeAt?: number | null;
   closedAt?: number | null;
   doneAt?: number | null;
   openedAt?: number | null;
-  targetSkippedCount?: number;
-  removedStudentRefs?: StudentTargetRef[];
 }
 
 export interface QuizAssignmentSyncLinkage {
@@ -5050,17 +4985,9 @@ export interface QuizAssignmentSyncLinkage {
   syncedVersion: number;
 }
 
-export interface SyncedQuizGroup {
+export interface SyncedQuizGroup extends QuizContent {
   id: string;
   version: number;
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
   behavior?: QuizBehaviorSettings;
   translations?: Record<string, QuizTranslation>;
   participants: Record<string, { joinedAt: number }>;
@@ -5071,16 +4998,8 @@ export interface SyncedQuizGroup {
   districtItemId?: string;
 }
 
-export interface SharedQuizAssignment {
+export interface SharedQuizAssignment extends QuizContent {
   id: string;
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  language?: string;
-  paperSheetStimuli?: PaperSheetStimulus[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
-  bankSlots?: QuizBankSlot[];
   banks?: (Pick<
     QuestionBankData,
     'id' | 'title' | 'questions' | 'stimuli' | 'targets'
@@ -5093,15 +5012,10 @@ export interface SharedQuizAssignment {
   syncGroupId?: string;
 }
 
-export interface SyncedVideoActivityGroup {
+export interface SyncedVideoActivityGroup extends VideoActivityContent {
   id: string;
   version: number;
-  title: string;
-  youtubeUrl: string;
-  questions: VideoActivityQuestion[];
   behavior?: VideoActivityBehaviorSettings;
-  clip?: VideoActivityClip;
-  notes?: VideoActivityNote[];
   participants: Record<string, { joinedAt: number }>;
   plcId?: string;
   createdAt: number;
@@ -5109,25 +5023,12 @@ export interface SyncedVideoActivityGroup {
   updatedBy: string;
 }
 
-export interface PlcQuizVersionContent {
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
+export interface PlcQuizVersionContent extends QuizContent {
   behavior?: QuizBehaviorSettings;
 }
 
-export interface PlcVideoActivityVersionContent {
-  title: string;
-  youtubeUrl: string;
-  questions: VideoActivityQuestion[];
+export interface PlcVideoActivityVersionContent extends VideoActivityContent {
   behavior?: VideoActivityBehaviorSettings;
-  clip?: VideoActivityClip;
-  notes?: VideoActivityNote[];
 }
 
 export interface PlcVersionSnapshot<
@@ -5146,13 +5047,8 @@ export type SyncedVideoActivityVersionSnapshot =
 export type SyncedVersionSnapshot =
   SyncedQuizVersionSnapshot | SyncedVideoActivityVersionSnapshot;
 
-export interface SharedVideoActivityAssignment {
+export interface SharedVideoActivityAssignment extends VideoActivityContent {
   id: string;
-  title: string;
-  youtubeUrl: string;
-  clip?: VideoActivityClip;
-  notes?: VideoActivityNote[];
-  questions: VideoActivityQuestion[];
   createdAt: number;
   updatedAt: number;
   assignmentSettings: VideoActivityAssignmentSettings;
@@ -5210,15 +5106,18 @@ export interface VideoActivityNote {
   imageDriveFileId?: string;
 }
 
-export interface VideoActivityData {
-  id: string;
+export interface VideoActivityContent {
   title: string;
   youtubeUrl: string;
   clip?: VideoActivityClip;
   notes?: VideoActivityNote[];
+  questions: VideoActivityQuestion[];
+}
+
+export interface VideoActivityData extends VideoActivityContent {
+  id: string;
   importedFrom?: ImportAttribution;
   videoDuration?: number;
-  questions: VideoActivityQuestion[];
   createdAt: number;
   updatedAt: number;
 }
@@ -5273,8 +5172,7 @@ export interface VideoActivitySessionSettings {
   allowSkipping: boolean;
 }
 
-export type VideoActivityScoreVisibility =
-  'none' | 'score-only' | 'score-and-responses' | 'score-responses-and-answers';
+export type VideoActivityScoreVisibility = QuizScoreVisibility;
 
 export interface VideoActivitySessionOptions extends BaseSessionOptions {
   attemptLimit?: number | null;
@@ -5326,12 +5224,16 @@ export interface VideoActivitySession
     SubLaunchedSessionFields,
     PeriodAccessSessionFields,
     SessionWorkKindFields,
-    AudienceSessionFields {
+    AudienceSessionFields,
+    AssignmentWindowFields {
   id: string;
   activityId: string;
   activityTitle: string;
   assignmentName: string;
   teacherUid: string;
+  plcId?: string;
+  syncGroupId?: string;
+  plcLinkedAt?: number;
   youtubeUrl: string;
   clip?: VideoActivityClip;
   notes?: VideoActivityNote[];
@@ -5370,9 +5272,6 @@ export interface VideoActivitySession
   ltiNrps?: boolean;
   ltiAttachment?: LtiAttachmentLink;
   ltiToolColumn?: boolean;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByClassId?: Record<string, number>;
   individualTargeting?: boolean;
 }
@@ -5481,9 +5380,6 @@ export interface StarterPack {
   widgets: Omit<WidgetData, 'id'>[];
 }
 
-export type BuildingStarterPack = StarterPack;
-export type UserStarterPack = StarterPack;
-
 export interface StarterPackGlobalConfig {
   dockDefaults?: Record<string, boolean>;
 }
@@ -5505,14 +5401,18 @@ export interface CountdownConfig {
   eventColor?: string;
 }
 
-export interface BuildingCountdownDefaults {
+export interface BuildingCountdownDefaults extends Partial<
+  Pick<
+    CountdownConfig,
+    | 'title'
+    | 'startDate'
+    | 'eventDate'
+    | 'includeWeekends'
+    | 'countToday'
+    | 'viewMode'
+  >
+> {
   buildingId: string;
-  title?: string;
-  startDate?: string;
-  eventDate?: string;
-  includeWeekends?: boolean;
-  countToday?: boolean;
-  viewMode?: 'number' | 'grid';
 }
 
 export interface CountdownGlobalConfig {
@@ -5593,6 +5493,12 @@ export interface NumberLineGlobalConfig {
 
 export type SpecialistScheduleRotationMode = 'calendar' | 'blocks';
 
+export interface SpecialistScheduleRotationBlock {
+  dayNumber: number;
+  startDate: string;
+  endDate: string;
+}
+
 export interface SpecialistScheduleBuildingConfig {
   cycleLength: number;
   rotationMode?: SpecialistScheduleRotationMode;
@@ -5600,7 +5506,7 @@ export interface SpecialistScheduleBuildingConfig {
   schoolDays: string[];
   dayLabel?: string;
   customDayNames?: Record<number, string>;
-  blocks?: { dayNumber: number; startDate: string; endDate: string }[];
+  blocks?: SpecialistScheduleRotationBlock[];
   specialistOptions?: string[];
 }
 
@@ -5723,17 +5629,12 @@ export interface GraphicOrganizerBuildingConfig {
   templates: GraphicOrganizerTemplate[];
 }
 
-export interface BuildingGraphicOrganizerDefaults {
+export interface BuildingGraphicOrganizerDefaults extends Partial<
+  Pick<GraphicOrganizerConfig, 'cardColor' | 'cardOpacity'>
+> {
   buildingId: string;
   templateType?: GraphicOrganizerLayoutType;
   fontFamily?: string;
-  cardColor?: string;
-  cardOpacity?: number;
-  // NOTE: no `fontColor` — GraphicOrganizer's Appearance tab exposes a
-  // fontColor picker via the shared TypographySettings primitive, but
-  // GraphicOrganizer/Widget.tsx renders node text with hardcoded slate colors
-  // and never reads `config.fontColor`. Seeding it here would set a value the
-  // widget never consumes (same dead-control situation handled for ConceptWeb).
 }
 
 export interface GraphicOrganizerGlobalConfig {
@@ -5776,7 +5677,7 @@ export interface MemoryCard {
   id: string;
   originalId: string;
   content: string;
-  type: 'term' | 'definition';
+  type: FlashcardSide;
   isRevealed: boolean;
   isMatched: boolean;
   bgColor?: string;
@@ -5824,17 +5725,17 @@ export interface ConceptWebConfig {
   fontColor?: string;
 }
 
-export interface BuildingConceptWebDefaults {
+export interface BuildingConceptWebDefaults extends Partial<
+  Pick<
+    ConceptWebConfig,
+    | 'defaultNodeWidth'
+    | 'defaultNodeHeight'
+    | 'fontFamily'
+    | 'cardColor'
+    | 'cardOpacity'
+  >
+> {
   buildingId: string;
-  defaultNodeWidth?: number;
-  defaultNodeHeight?: number;
-  fontFamily?: GlobalFontFamily;
-  cardColor?: string;
-  cardOpacity?: number;
-  // NOTE: `ConceptWebConfig.fontColor` exists (written by the shared
-  // TypographySettings panel) but ConceptWeb's widget renders node text with
-  // a hardcoded `text-slate-800` and never reads it — so there is no
-  // per-building `fontColor` default here (it would be a dead control).
 }
 
 export interface ConceptWebGlobalConfig {
@@ -5854,10 +5755,10 @@ export interface SyntaxFramerConfig {
   alignment: 'left' | 'center';
 }
 
-export interface BuildingSyntaxFramerDefaults {
+export interface BuildingSyntaxFramerDefaults extends Partial<
+  Pick<SyntaxFramerConfig, 'mode' | 'alignment'>
+> {
   buildingId: string;
-  mode?: 'text' | 'math';
-  alignment?: 'left' | 'center';
 }
 
 export interface SyntaxFramerGlobalConfig {
@@ -5914,8 +5815,7 @@ export type GuidedLearningOverlayType =
 export type GuidedLearningQuestionType =
   'multiple-choice' | 'matching' | 'sorting';
 
-export type GuidedLearningScoreVisibility =
-  'none' | 'score-only' | 'score-and-responses' | 'score-responses-and-answers';
+export type GuidedLearningScoreVisibility = QuizScoreVisibility;
 
 export interface GuidedLearningQuestion {
   type: GuidedLearningQuestionType;
@@ -6062,6 +5962,7 @@ export interface WebTourPicture {
   cssW?: number;
   original?: WebTourOriginalPicture;
   markup?: TourMarkupShape[];
+  handBlurred?: boolean;
 }
 
 export interface WebTourOriginalPicture {
@@ -6124,6 +6025,7 @@ export interface WebTourSuggestion {
   count: number;
   at: number;
   base: string;
+  picture?: WebTourPicture;
 }
 
 export interface GuidedLearningTourBinding {
@@ -6276,18 +6178,20 @@ export interface TourPlaytest {
   steps: { stepId: string; result: TourPlaytestResult }[];
 }
 
-export interface GuidedLearningSetMetadata {
-  id: string;
-  title: string;
-  description?: string;
+export interface GuidedLearningSetMetadata extends Pick<
+  GuidedLearningSet,
+  | 'id'
+  | 'title'
+  | 'description'
+  | 'mode'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'imagePaths'
+  | 'driveFileIds'
+> {
   stepCount: number;
-  mode: GuidedLearningMode;
   imageUrl: string;
   driveFileId: string;
-  createdAt: number;
-  updatedAt: number;
-  imagePaths?: string[];
-  driveFileIds?: string[];
   order?: number;
   folderId?: string | null;
   claudeEditedAt?: number;
@@ -6311,25 +6215,35 @@ export interface GuidedLearningBuildingSetIndex {
   orgId?: string;
 }
 
-export interface GuidedLearningPublicStep {
-  id: string;
-  xPct: number;
-  yPct: number;
-  imageIndex: number;
-  label?: string;
-  interactionType: GuidedLearningInteractionType;
-  /** @deprecated Legacy back-compat read; new writes use `hotspotAlwaysHidden`. */
-  hideStepNumber?: boolean;
-  hotspotAlwaysHidden?: boolean;
-  showOverlay?: GuidedLearningOverlayType;
-  tooltipPosition?: 'above' | 'below' | 'left' | 'right' | 'auto';
-  tooltipOffset?: number;
-  text?: string;
-  audioUrl?: string;
-  videoUrl?: string;
-  panZoomScale?: number;
-  spotlightRadius?: number;
-  bannerTone?: 'blue' | 'red' | 'neutral';
+export interface GuidedLearningPublicStep extends Pick<
+  GuidedLearningStep,
+  | 'id'
+  | 'xPct'
+  | 'yPct'
+  | 'imageIndex'
+  | 'label'
+  | 'interactionType'
+  | 'hideStepNumber'
+  | 'hotspotAlwaysHidden'
+  | 'showOverlay'
+  | 'tooltipPosition'
+  | 'tooltipOffset'
+  | 'text'
+  | 'audioUrl'
+  | 'videoUrl'
+  | 'panZoomScale'
+  | 'spotlightRadius'
+  | 'bannerTone'
+  | 'autoAdvanceDuration'
+  | 'region'
+  | 'calloutPin'
+  | 'calloutWidthPct'
+  | 'calloutScale'
+  | 'calloutTone'
+  | 'calloutAlign'
+  | 'calloutBox'
+  | 'cursor'
+> {
   question?: {
     type: GuidedLearningQuestionType;
     text: string;
@@ -6338,15 +6252,6 @@ export interface GuidedLearningPublicStep {
     matchingRight?: string[];
     sortingItems?: string[];
   };
-  autoAdvanceDuration?: number;
-  region?: GuidedLearningRegion;
-  calloutPin?: GuidedLearningCalloutPin;
-  calloutWidthPct?: number;
-  calloutScale?: number;
-  calloutTone?: GuidedLearningCalloutTone;
-  calloutAlign?: GuidedLearningCalloutAlign;
-  calloutBox?: GuidedLearningCalloutBox;
-  cursor?: GuidedLearningStepCursor;
   narration?: GuidedLearningPublicNarration;
 }
 
@@ -6355,13 +6260,25 @@ export interface GuidedLearningSession
     SubLaunchedSessionFields,
     AudienceSessionFields,
     PeriodAccessSessionFields,
-    SessionWorkKindFields {
+    SessionWorkKindFields,
+    AssignmentWindowFields,
+    Pick<
+      GuidedLearningSet,
+      | 'title'
+      | 'mode'
+      | 'imageUrls'
+      | 'imageKinds'
+      | 'videoTrims'
+      | 'schemaVersion'
+      | 'hotspotPulse'
+      | 'imageTransition'
+      | 'welcomeEnabled'
+      | 'welcomeMessage'
+      | 'welcomeImageUrl'
+      | 'welcomeImageAlt'
+      | 'watchPace'
+    > {
   id: string;
-  title: string;
-  mode: GuidedLearningMode;
-  imageUrls: string[];
-  imageKinds?: ('image' | 'video')[];
-  videoTrims?: (GuidedLearningVideoTrim | null)[];
   publicSteps: GuidedLearningPublicStep[];
   stepsInContent?: boolean;
   teacherUid: string;
@@ -6378,21 +6295,10 @@ export interface GuidedLearningSession
   rosterIds?: string[];
   removedClasses?: { classIds: string[]; periodNames: string[] };
   assignmentMode?: AssignmentMode;
-  schemaVersion?: number;
-  hotspotPulse?: 'consistent' | 'reminder' | 'off';
-  imageTransition?: 'none' | 'slide' | 'fade';
-  welcomeEnabled?: boolean;
-  welcomeMessage?: string;
-  welcomeImageUrl?: string;
-  welcomeImageAlt?: string;
-  watchPace?: GuidedLearningWatchPace;
   playerV2?: boolean;
   scoreVisibility?: GuidedLearningScoreVisibility;
   revealedAnswers?: Record<string, string>;
   protection?: ResultsProtection;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByClassId?: Record<string, number>;
   individualTargeting?: boolean;
 }
@@ -6418,11 +6324,6 @@ export interface GuidedLearningResponse extends StaffResponseFields {
 }
 
 export type TourAutopilotPolicy = 'tour-safe' | 'destructive-only' | 'confirm';
-
-export interface GuidedLearningGlobalConfig {
-  dockDefaults?: Record<string, boolean>;
-  tourAutopilotPolicy?: TourAutopilotPolicy;
-}
 
 export interface GuidedLearningConfig {
   view: 'library' | 'editor' | 'player' | 'results';
@@ -6480,13 +6381,13 @@ export interface NeedDoPutThenSectionStyle {
   color?: string;
 }
 
-export interface BuildingNeedDoPutThenDefaults {
+export interface BuildingNeedDoPutThenDefaults extends Partial<
+  Pick<
+    NeedDoPutThenConfig,
+    'fontFamily' | 'fontColor' | 'cardColor' | 'cardOpacity' | 'textSizePreset'
+  >
+> {
   buildingId: string;
-  fontFamily?: string;
-  fontColor?: string;
-  cardColor?: string;
-  cardOpacity?: number;
-  textSizePreset?: TextSizePreset;
 }
 
 export interface NeedDoPutThenGlobalConfig {
@@ -6550,6 +6451,7 @@ export interface FlashcardSet {
   importedFrom?: ImportAttribution;
   plcOrigin?: { plcId: string; setId: string };
   targets?: QuestionTargetTag[];
+  sourceKey?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -6663,13 +6565,19 @@ export interface FlashcardCardProgress {
   w: number;
 }
 
+export interface SpeakSoundCounts {
+  n: number;
+  m: number;
+  f: number;
+}
+
 export interface FlashcardStudyState {
   cards: Record<string, FlashcardCardProgress>;
   starred: string[];
   round: number;
   speak?: Record<string, FlashcardSpeakProgress>;
   speakRound?: number;
-  speakSounds?: Record<string, { n: number; m: number; f: number }>;
+  speakSounds?: Record<string, SpeakSoundCounts>;
 }
 
 export type FlashcardAssignmentKind = 'check' | 'study';
@@ -6737,18 +6645,26 @@ export interface FlashcardCheckWriteEntry {
   passed?: boolean;
 }
 
+export interface FlashcardRunSettings {
+  kind: FlashcardAssignmentKind;
+  checkMode?: FlashcardMode;
+  cardSelection?: FlashcardCardSelection;
+  rules?: FlashcardCheckRules;
+  scoreVisibility?: FlashcardPublishedVisibility;
+}
+
 export interface FlashcardSession
   extends
     SubLaunchedSessionFields,
     PeriodAccessSessionFields,
     SessionWorkKindFields,
-    AudienceSessionFields {
+    AudienceSessionFields,
+    AssignmentWindowFields,
+    FlashcardRunSettings {
   id: string;
   teacherUid: string;
   setId: string;
   title: string;
-  kind: FlashcardAssignmentKind;
-  checkMode?: FlashcardMode;
   rescorePending?: string | boolean;
   lockedSettings?: FlashcardModeSettings;
   speak?: FlashcardSpeakStudentSettings & { locked: boolean };
@@ -6756,8 +6672,6 @@ export interface FlashcardSession
   missedCards?: true;
   speakChoice?: FlashcardSpeakChoice;
   studySettings?: FlashcardStudySettings;
-  cardSelection?: FlashcardCardSelection;
-  rules?: FlashcardCheckRules;
   plcId?: string;
   syncGroupId?: string;
   masteryThreshold?: FlashcardMasteryThreshold;
@@ -6770,11 +6684,7 @@ export interface FlashcardSession
   periodNames?: string[];
   rosterIds?: string[];
   status: 'active' | 'ended';
-  openAt?: number | null;
-  dueAt?: number | null;
   dueAtByClassId?: Record<string, number>;
-  closeAt?: number | null;
-  scoreVisibility?: FlashcardPublishedVisibility;
   scorePublishedAt?: number;
   protection?: ResultsProtection;
   individualTargeting?: boolean;
@@ -6786,14 +6696,15 @@ export interface FlashcardAssignment
   extends
     SubLaunchedSessionFields,
     PeriodAccessSessionFields,
-    AudienceSessionFields {
+    AudienceSessionFields,
+    AssignmentTargetingFields,
+    AssignmentWindowFields,
+    FlashcardRunSettings {
   id: string;
   sessionId: string;
   setId: string;
   setTitle: string;
   teacherUid: string;
-  kind: FlashcardAssignmentKind;
-  checkMode?: FlashcardMode;
   status: 'active' | 'ended';
   createdAt: number;
   updatedAt: number;
@@ -6802,21 +6713,7 @@ export interface FlashcardAssignment
   rosterIds?: string[];
   classIds?: string[];
   periodNames?: string[];
-  scoreVisibility?: FlashcardPublishedVisibility;
   protection?: ResultsProtection;
-  cardSelection?: FlashcardCardSelection;
-  rules?: FlashcardCheckRules;
-  targetMode?: 'class' | 'students';
-  targetStudents?: StudentTargetRef[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  excludedTargets?: StudentTargetRef[];
-  overridesByStudentUid?: Record<string, StudentOverride>;
-  targetSkippedCount?: number;
-  removedStudentRefs?: StudentTargetRef[];
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
   plcShare?: { plcId: string; sharedAt: number } | null;
   closedAt?: number | null;
@@ -6854,14 +6751,10 @@ export interface FlashcardProgress
   cardSubset?: string[] | null;
 }
 
-export interface PlcFlashcardSetEntry extends Omit<
-  FlashcardSet,
-  'folderId' | 'publicShareId' | 'claudeReviewPendingAt'
-> {
-  sharedBy: string;
-  sharedByEmail: string;
-  sharedByName: string;
-  sharedAt: number;
+export interface PlcFlashcardSetEntry
+  extends
+    Omit<FlashcardSet, 'folderId' | 'publicShareId' | 'claudeReviewPendingAt'>,
+    PlcSharedBy {
   deletedAt?: number | null;
 }
 
@@ -7043,10 +6936,6 @@ export interface ProjectsPendingImport {
   groups: { name: string; studentIds: string[]; color?: string }[];
 }
 
-export interface ProjectsGlobalConfig {
-  dockDefaults?: Record<string, boolean>;
-}
-
 export interface ProjectsConfig {
   view?: 'manager' | 'board';
   managerTab?: 'library' | 'active' | 'archive';
@@ -7098,27 +6987,36 @@ export interface WritingConfig {
 export type { WritingResponseStatus, WritingTurnedInBy };
 
 export interface WritingAssignmentSession
-  extends PeriodAccessSessionFields, SessionWorkKindFields {
+  extends
+    PeriodAccessSessionFields,
+    SessionWorkKindFields,
+    AssignmentWindowFields,
+    Pick<
+      BaseSessionOptions,
+      | 'tabWarningsEnabled'
+      | 'tabAwayLimitSeconds'
+      | 'blockPrint'
+      | 'focusLevel'
+      | 'requireSchoolProfile'
+    >,
+    Pick<
+      WritingAssignmentDefinition,
+      | 'title'
+      | 'prompt'
+      | 'stimuli'
+      | 'minWords'
+      | 'maxWords'
+      | 'enforceWordLimit'
+      | 'grading'
+    > {
   id: string;
   teacherUid: string;
   itemId: string;
-  title: string;
-  prompt: string;
-  stimuli?: QuizStimulus[];
-  minWords?: number;
-  maxWords?: number;
-  enforceWordLimit?: boolean;
-  grading: WritingGrading;
   allowPaste: boolean;
   recordingNotice: boolean;
   studentCanViewRecord: boolean;
   spellCheck: boolean;
   timeLimitMinutes?: number;
-  tabWarningsEnabled?: boolean;
-  tabAwayLimitSeconds?: number;
-  blockPrint?: boolean;
-  focusLevel?: FocusLevel;
-  requireSchoolProfile?: boolean;
   readAloudAll?: boolean;
   language?: string;
   classIds: string[];
@@ -7128,9 +7026,6 @@ export interface WritingAssignmentSession
   studentTargetClassIds?: string[];
   individualTargeting?: boolean;
   status: 'active' | 'ended';
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByClassId?: Record<string, number>;
   scorePublishedAt?: number;
   peerReview?: WritingPeerReview | null;
@@ -7139,7 +7034,14 @@ export interface WritingAssignmentSession
   endedAt?: number;
 }
 
-export interface WritingAssignmentRecord {
+export interface WritingAssignmentRecord
+  extends
+    AssignmentTargetingFields,
+    AssignmentWindowFields,
+    Pick<
+      PeriodAccessSessionFields,
+      'accessMode' | 'periodAccess' | 'passHold' | 'dueLocks'
+    > {
   id: string;
   sessionId: string;
   itemId: string;
@@ -7152,24 +7054,10 @@ export interface WritingAssignmentRecord {
   rosterIds?: string[];
   classIds?: string[];
   periodNames?: string[];
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByClassId?: Record<string, number>;
   timeLimitMinutes?: number;
-  accessMode?: AccessMode;
-  periodAccess?: Record<string, PeriodAccess>;
-  passHold?: PassHold | null;
-  dueLocks?: boolean;
-  targetMode?: 'class' | 'students';
-  targetStudents?: StudentTargetRef[];
   studentTargetClassIds?: string[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  excludedTargets?: StudentTargetRef[];
-  overridesByStudentUid?: Record<string, StudentOverride>;
-  targetSkippedCount?: number;
-  removedStudentRefs?: StudentTargetRef[];
+  supportActors?: SupportActors;
   closedAt?: number | null;
   doneAt?: number | null;
   peerGroups?: { members: string[] }[];
@@ -7192,14 +7080,16 @@ export interface WritingResponseSummary {
   logStoppedAt?: number;
 }
 
-export interface WritingFeedback {
+export interface WritingFeedback extends Pick<
+  WrittenAnswerGrade,
+  | 'overallComment'
+  | 'annotations'
+  | 'rubricScores'
+  | 'excused'
+  | 'gradedBy'
+  | 'gradedAt'
+> {
   pointsAwarded?: number;
-  overallComment?: string;
-  annotations?: WrittenAnswerAnnotation[];
-  rubricScores?: WrittenAnswerRubricScore[];
-  excused?: boolean;
-  gradedBy: string;
-  gradedAt: number;
 }
 
 export type WritingResultsOverride = QuizResultsOverride & {
@@ -7241,12 +7131,6 @@ export interface WritingResponse {
   logPurgedAt?: number;
   liveView?: QuizLiveViewStamp | null;
   supportAction?: SupportRunMark;
-  updatedAt: number;
-}
-
-export interface WritingLogChunk {
-  log: string;
-  closed: boolean;
   updatedAt: number;
 }
 
@@ -7529,8 +7413,6 @@ export interface WidgetLayout {
   padding?: string;
 }
 
-export type WidgetOutput = WidgetLayout | React.ReactNode;
-
 export interface WidgetData {
   id: string;
   type: WidgetType;
@@ -7635,7 +7517,6 @@ export interface SharedGroup {
   id: string;
   name: string;
   color?: string;
-  rosterGroupId?: string;
 }
 
 export interface SpartStickerDropPayload {
@@ -7771,7 +7652,7 @@ export interface Toast {
     label: string;
     onClick: () => void;
     secondary?: { label: string; onClick: () => void };
-    tourId?: string;
+    tourId?: TourAnchorId;
     persist?: boolean;
   };
   leaving?: boolean;
@@ -7846,6 +7727,9 @@ export type GlobalFeature =
   | 'quiz-import-versions-plain'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
+  | 'image-upload-compression'
+  /** Library Mini Apps are written to a board as id, title and date, without the html. */
+  | 'mini-app-slim-copies'
   | 'freshservice-sync'
   | 'live-tour-freshservice'
   /** Tab-away clock, auto-submit when away too long, and the teacher's exit log. */
@@ -7943,6 +7827,7 @@ export type GlobalFeature =
   | 'google-tasks-sync'
   /** AI coach that checks a draft team goal against the district rubric (docs/plans/shipped/TEAMS_REDESIGN.md T22). */
   | 'plc-goal-coach'
+  | 'plc-video-results'
   /** Generate with AI on a Help Center tour: fills its title, description, category, audience and widgets. */
   | 'help-center-ai'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
@@ -7955,10 +7840,6 @@ export type GlobalFeature =
   | 'need-do-put-then-redesign'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
   | 'weather-details'
-  /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */
-  | 'seating-chart-plans'
-  /** Seating Chart rebuild: room editor, student photos, seats per class, one-page print. */
-  | 'seating-chart-v2'
   /** Sound widget target level, Too loud alert, calibration, quiet time goal and summary (pro-grade-2/NOISE_METER_PLAN.md). */
   | 'noise-meter-pro'
   /** Camera as a document camera: zoom, pan, rotate, freeze, draw, compare, resolution. */
@@ -8007,7 +7888,7 @@ export type GlobalFeature =
   | 'import-straight-to-board'
   /** AI questions on a YouTube import (docs/plans/IMPORT.md D35). */
   | 'video-import-ai'
-  /** Library and Assigned tabs with a status per class (docs/plans/ASSIGNED_TAB.md D19). */
+  /** Library and Assigned tabs with a status per class (docs/plans/shipped/ASSIGNED_TAB.md D19). */
   | 'assigned-tab'
   /** One dated Assigned list and one page per assignment (docs/plans/ASSIGNED_LIST_AND_PAGE.md F1). */
   | 'assignment-page'
@@ -8019,14 +7900,20 @@ export type GlobalFeature =
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
+  | 'quiz-multi-part-items'
+  | 'quiz-categorize'
+  | 'quiz-structured-passages'
+  | 'quiz-section-scoring'
+  | 'quiz-teacher-scored-items'
+  | 'quiz-import-structure'
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'
-  /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
+  /** Support staff attached to chosen students, and their Caseload page (docs/plans/shipped/SUPPORT_STAFF.md). */
   | 'support-staff'
-  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
+  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/shipped/CASELOAD_REDESIGN.md C24). */
   | 'support-notes'
-  /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
+  /** Support staff run an assignment for one of their students (docs/plans/shipped/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
@@ -8037,15 +7924,19 @@ export type GlobalFeature =
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
-  | 'scoreboard-face-edit'
-  /** Quiz Print paper copies: pick Blank copies or Specific students first. */
-  | 'paper-copies-choice'
+  | 'widget-face-edit'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
   | 'assignment-passwords'
   /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
-  | 'widget-links';
+  | 'widget-links'
+  | 'page-frame'
+  | 'prompt-live-italic'
+  | 'excluded-student-count'
+  | 'schoology-unopened-scores'
+  | 'quiz-skip-students'
+  | 'starter-board';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';
@@ -8069,7 +7960,15 @@ export interface QuizTranslationSettings {
 export type QuizReadAloudPart =
   | { kind: 'question' }
   | { kind: 'choice'; index: number }
-  | { kind: 'matchingLeft' | 'matchingRight' | 'orderingItem'; index: number }
+  | {
+      kind:
+        | 'matchingLeft'
+        | 'matchingRight'
+        | 'orderingItem'
+        | 'categoryName'
+        | 'categoryCard';
+      index: number;
+    }
   | { kind: 'stimulus'; stimulusId: string }
   | { kind: 'whole' };
 
@@ -8275,37 +8174,42 @@ export const DEFAULT_GLOBAL_STYLE: GlobalStyle = {
   windowTitleColor: '#ffffff',
 };
 
-export interface DashboardTemplate {
+export interface TemplateListing {
   id: string;
   name: string;
   description: string;
-  type?: 'board';
-  widgets: WidgetData[];
-  globalStyle?: Partial<GlobalStyle>;
-  background?: string;
-  connections?: WidgetConnection[];
   tags: string[];
   targetGradeLevels: GradeLevel[];
   targetBuildings: string[];
   enabled: boolean;
-  accessLevel: 'admin' | 'beta' | 'public';
+  accessLevel: AccessLevel;
   createdAt: number;
   updatedAt: number;
   createdBy: string;
 }
 
-export interface BoardTemplateSnapshot {
-  id: string;
-  name: string;
-  background: string;
+export interface DashboardTemplate extends TemplateListing {
+  type?: 'board';
   widgets: WidgetData[];
   globalStyle?: Partial<GlobalStyle>;
-  settings?: DashboardSettings;
-  libraryOrder?: (WidgetType | InternalToolType)[];
-  viewportWidth?: number;
-  viewportHeight?: number;
+  background?: string;
   connections?: WidgetConnection[];
-  createdAt: number;
+}
+
+export interface BoardTemplateSnapshot extends Pick<
+  Dashboard,
+  | 'id'
+  | 'name'
+  | 'background'
+  | 'widgets'
+  | 'settings'
+  | 'libraryOrder'
+  | 'viewportWidth'
+  | 'viewportHeight'
+  | 'connections'
+  | 'createdAt'
+> {
+  globalStyle?: Partial<GlobalStyle>;
 }
 
 export interface CollectionTemplateSnapshot {
@@ -8315,21 +8219,10 @@ export interface CollectionTemplateSnapshot {
   defaultBoardSnapshotId?: string;
 }
 
-export interface CollectionTemplate {
-  id: string;
+export interface CollectionTemplate extends TemplateListing {
   type: 'collection';
-  name: string;
-  description: string;
   collectionSnapshot: CollectionTemplateSnapshot;
   boardSnapshots: BoardTemplateSnapshot[];
-  tags: string[];
-  targetGradeLevels: GradeLevel[];
-  targetBuildings: string[];
-  enabled: boolean;
-  accessLevel: 'admin' | 'beta' | 'public';
-  createdAt: number;
-  updatedAt: number;
-  createdBy: string;
 }
 
 export type AnyTemplate = DashboardTemplate | CollectionTemplate;
@@ -8368,28 +8261,6 @@ export type CustomBlockType =
   | 'timer'
   | 'score'
   | 'checklist';
-
-export type BlockEvent =
-  | 'on-click'
-  | `on-spot-clicked-${number}`
-  | 'on-correct'
-  | 'on-incorrect'
-  | 'on-all-matched'
-  | 'on-item-sorted'
-  | 'on-all-sorted'
-  | 'on-timer-end'
-  | 'on-timer-start'
-  | 'on-timer-stop'
-  | `on-counter-reach-${number}`
-  | `on-score-reach-${number}`
-  | `on-value-reach-${number}`
-  | 'on-toggle-on'
-  | 'on-toggle-off'
-  | `on-vote-option-${number}`
-  | `on-star-rated-${number}`
-  | 'on-item-checked'
-  | 'on-all-checked'
-  | 'on-input-submit';
 
 export type BlockAction =
   | 'show'
@@ -8487,7 +8358,6 @@ export interface CounterBlockConfig {
   min?: number;
   max?: number;
   step?: number;
-  eventThreshold?: number;
 }
 export interface ToggleBlockConfig {
   label?: string;
@@ -8539,7 +8409,6 @@ export interface TimerBlockConfig {
 export interface ScoreBlockConfig {
   label?: string;
   startValue?: number;
-  eventThreshold?: number;
 }
 export interface ChecklistBlockConfig {
   items: string[];
@@ -8619,7 +8488,7 @@ export interface CustomWidgetDoc {
   defaultWidth: number;
   defaultHeight: number;
   settings: CustomWidgetSettingDef[];
-  accessLevel: 'admin' | 'beta' | 'public';
+  accessLevel: AccessLevel;
   betaUsers: string[];
   enabled: boolean;
 }
@@ -8641,10 +8510,6 @@ export interface SavedWidget {
   pinnedToDock: boolean;
   createdAt: number;
   updatedAt: number;
-}
-
-export interface RemoteGlobalConfig {
-  dockDefaults?: Record<string, boolean>;
 }
 
 export type VideoActivityAssignmentStatus = 'active' | 'paused' | 'inactive';
@@ -8671,7 +8536,10 @@ export interface VideoActivityAssignment
   extends
     VideoActivityAssignmentSettings,
     SubLaunchedSessionFields,
-    PeriodAccessSessionFields {
+    PeriodAccessSessionFields,
+    AudienceSessionFields,
+    AssignmentTargetingFields,
+    AssignmentWindowFields {
   id: string;
   activityId: string;
   activityTitle: string;
@@ -8687,22 +8555,16 @@ export interface VideoActivityAssignment
   mode?: AssignmentMode;
   classroomAttachment?: ClassroomAttachmentLink;
   classroomAttachments?: ClassroomAttachmentLink[];
-  targetMode?: 'class' | 'students';
-  targetStudents?: StudentTargetRef[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  excludedTargets?: StudentTargetRef[];
-  overridesByStudentUid?: Record<string, StudentOverride>;
   servedLanguageByStudentUid?: Record<string, string>;
-  targetSkippedCount?: number;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
-  openAt?: number | null;
-  closeAt?: number | null;
-  removedStudentRefs?: StudentTargetRef[];
 }
 
-export interface MiniAppAssignment extends PeriodAccessSessionFields {
+export interface MiniAppAssignment
+  extends
+    PeriodAccessSessionFields,
+    AudienceSessionFields,
+    AssignmentTargetingFields,
+    AssignmentWindowFields {
   id: string;
   sessionId: string;
   appId: string;
@@ -8715,18 +8577,7 @@ export interface MiniAppAssignment extends PeriodAccessSessionFields {
   rosterIds?: string[];
   submissionsEnabled?: boolean;
   mode?: AssignmentMode;
-  targetMode?: 'class' | 'students';
-  targetStudents?: StudentTargetRef[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  excludedTargets?: StudentTargetRef[];
-  overridesByStudentUid?: Record<string, StudentOverride>;
   servedLanguageByStudentUid?: Record<string, string>;
-  dueAt?: number | null;
-  openAt?: number | null;
-  closeAt?: number | null;
-  targetSkippedCount?: number;
-  removedStudentRefs?: StudentTargetRef[];
   resultsVersion?: 2;
   scoreVisibility?: QuizScoreVisibility;
   scorePublishedAt?: number;
@@ -8738,7 +8589,9 @@ export interface GuidedLearningAssignment
   extends
     SubLaunchedSessionFields,
     PeriodAccessSessionFields,
-    AudienceSessionFields {
+    AudienceSessionFields,
+    AssignmentTargetingFields,
+    AssignmentWindowFields {
   id: string;
   setId: string;
   setTitle: string;
@@ -8753,19 +8606,8 @@ export interface GuidedLearningAssignment
   assignmentMode?: AssignmentMode;
   scoreVisibility?: GuidedLearningScoreVisibility;
   scorePublishedAt?: number;
-  targetMode?: 'class' | 'students';
-  targetStudents?: StudentTargetRef[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  excludedTargets?: StudentTargetRef[];
-  overridesByStudentUid?: Record<string, StudentOverride>;
   servedLanguageByStudentUid?: Record<string, string>;
-  dueAt?: number | null;
-  openAt?: number | null;
-  closeAt?: number | null;
   closeAtBeforeEnd?: number | null;
-  targetSkippedCount?: number;
-  removedStudentRefs?: StudentTargetRef[];
   answerKeys?: Record<string, GuidedLearningAnswerKey>;
   stepTargets?: Record<string, QuestionTargetTag[]>;
 }
@@ -8936,7 +8778,17 @@ export type SubShareQuizView = Pick<
   | 'language'
   | 'createdAt'
   | 'updatedAt'
->;
+> & {
+  sessionSections?: QuizSessionSection[];
+  sessionBankSlots?: QuizSessionBankSlot[];
+  resolvedDriveFileId?: string;
+  translations?: Record<string, SubShareQuizTranslation>;
+};
+
+export interface SubShareQuizTranslation {
+  title?: string;
+  questions: Record<string, Omit<QuestionTranslation, 'rubricSnapshot'>>;
+}
 
 export interface SubShareQuizPayload {
   quiz: SubShareQuizView;
@@ -9088,18 +8940,3 @@ export interface ShortLink {
   lastClickedAt: number | null;
   label?: string;
 }
-
-export type {
-  ClassPageCopy,
-  Course,
-  CourseAgenda,
-  CourseDeckCheck,
-  CourseDeckSharing,
-  CourseFamilyLink,
-  CourseInput,
-  CoursePageLink,
-  CoursePinnedLink,
-  FamilyPage,
-  SaveCourseReply,
-  SaveCourseRequest,
-} from './utils/course/contract';

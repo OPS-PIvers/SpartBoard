@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, Mock } from 'vitest';
+import { Profiler } from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { SoundWidget } from './Widget';
 import { WidgetData, SoundConfig, Dashboard } from '@/types';
@@ -256,6 +257,89 @@ describe('SoundWidget', () => {
 
     expect(mockUpdateWidget).toHaveBeenCalledWith('sound-1', {
       config: expect.objectContaining({ sensitivity: 0.5 }) as SoundConfig,
+    });
+  });
+
+  describe('while minimized', () => {
+    const frames = (ms: number) => {
+      for (let at = 0; at < ms; at += 16) {
+        act(() => {
+          vi.advanceTimersByTime(16);
+        });
+      }
+    };
+
+    const mount = async (minimized: boolean, level: () => number) => {
+      mockGetByteFrequencyData.mockImplementation((array: Uint8Array) => {
+        array.fill(level());
+      });
+      let commits = 0;
+      const widget = (hidden: boolean) => ({
+        ...createWidget({
+          visual: 'line',
+          autoTrafficLight: true,
+          trafficLightThreshold: 4,
+        }),
+        minimized: hidden,
+      });
+      const view = (hidden: boolean) => (
+        <Profiler id="sound" onRender={() => commits++}>
+          <SoundWidget widget={widget(hidden)} />
+        </Profiler>
+      );
+      const { rerender, container } = render(view(minimized));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      return {
+        commits: () => commits,
+        show: () => rerender(view(false)),
+        points: () =>
+          container
+            .querySelector('polyline')
+            ?.getAttribute('points')
+            ?.split(' ')
+            .map((point) => Number(point.split(',')[1])) ?? [],
+      };
+    };
+
+    it('stops re-rendering while the level holds, then shows the full history', async () => {
+      let level = 10;
+      const sound = await mount(true, () => level);
+      frames(200);
+      const settled = sound.commits();
+
+      for (let i = 0; i < 60; i++) {
+        level = i % 2 ? 9 : 7;
+        frames(16);
+      }
+      expect(sound.commits() - settled).toBeLessThanOrEqual(1);
+
+      sound.show();
+      frames(16);
+      const shown = sound.points();
+      expect(new Set(shown.slice(-40))).toEqual(new Set([86, 82]));
+      expect(mockGetUserMedia).toHaveBeenCalledTimes(1);
+    });
+
+    it('still drives a connected traffic light', async () => {
+      mockActiveDashboard.widgets = [
+        {
+          id: 'traffic-1',
+          type: 'traffic',
+          config: { active: 'green' },
+        } as unknown as WidgetData,
+      ];
+      let level = 0;
+      await mount(true, () => level);
+      frames(2000);
+      mockUpdateWidget.mockClear();
+
+      level = 255;
+      frames(1100);
+      expect(mockUpdateWidget).toHaveBeenCalledWith('traffic-1', {
+        config: { active: 'red' },
+      });
     });
   });
 

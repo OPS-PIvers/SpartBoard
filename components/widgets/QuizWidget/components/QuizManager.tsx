@@ -1,3 +1,5 @@
+import { SORT_COMPARATORS } from './quizLibrarySort';
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import {
   EMPTY_ASSIGN_PASSWORDS,
   hasAssignPasswords,
@@ -68,8 +70,6 @@ import {
   FolderMinus,
 } from 'lucide-react';
 import {
-  AssignmentAudience,
-  AssignmentMode,
   QuizMetadata,
   QuizConfig,
   ClassRoster,
@@ -79,13 +79,10 @@ import {
   SyncedQuizGroup,
   QuizBehaviorSettings,
   Plc,
-  PaperBoxSize,
   QuestionBankMetadata,
   QuizWidgetKind,
-  PlcQuizEntry,
 } from '@/types';
 import type { BankSource } from '@/hooks/useBankSources';
-import type { StudentViewVersion } from '@/utils/quizStudentViewVersions';
 import { QuizBanksTab } from './QuizBanksTab';
 import { useBankMenuActions } from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
@@ -96,7 +93,7 @@ import {
   districtSourceFolders,
   isDistrictSourceFolder,
 } from './districtBankFolders';
-import { shortTitle, type FolderMap } from '@/utils/districtLibraryFolders';
+import { shortTitle } from '@/utils/districtLibraryFolders';
 import type { LibraryLocation } from '@/components/common/library/folderView';
 import { useCopyBankFoldersToLibrary } from './useCopyBankFoldersToLibrary';
 import {
@@ -132,7 +129,6 @@ import {
   EMPTY_ASSIGN_TARGETING_VALUE,
   toOverrideEditorQuestions,
   type AssignTargetingValue,
-  type AssignPeriodAccessContext,
   type BulkAction,
   type LibraryMenuAction,
   type LibrarySortOption,
@@ -167,7 +163,6 @@ import {
   paperBoxImageChoices,
   withPaperBoxSizes,
   withPaperBoxStyles,
-  type PaperBoxStylePick,
 } from '@/utils/paperWritten';
 import { sharingNeedsPlc } from '@/components/common/library/assignStepper/SharingStep.format';
 import { defaultWhenValue } from '@/components/common/library/assignStepper/assignWhenValue';
@@ -179,6 +174,7 @@ import { PersonalLearningTargetsModal } from './PersonalLearningTargetsModal';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
+import { PanelEmptyState } from '@/components/common/PanelEmptyState';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
 import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
@@ -192,42 +188,19 @@ import { needsKeyMessage } from '@/utils/quizNeedsKey';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { quizNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
-import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
-import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
-import { useQuizFolderShare, type QuizFolderShare } from './quizFolderShare';
+import { openAssignedPage } from '@/components/common/library/assigned/assignedPlace';
+import { useQuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
-import { libraryLinkText } from '@/components/common/library/assigned';
+import { homeLine } from '@/components/common/library/assigned/assignedHomeModel';
 import { quizExportAction } from '../useQuizExport';
 import {
   deriveAssignedStatus,
   quizAssignedInput,
 } from '@/utils/assignedStatus';
+import { QuizLibraryLoading } from './QuizLibraryLoading';
 import { Spinner } from '@/components/common/Spinner';
-
-export interface PlcOptions {
-  plcMode: boolean;
-  teacherName?: string;
-  /** @deprecated Use periodNames instead. */
-  periodName?: string;
-  periodNames?: string[];
-  plcId?: string;
-  plcLibrary?: PlcQuizEntry[];
-}
-
-export interface QuizStepperAssign {
-  classes: AssignClassesValue;
-  manualStart: boolean;
-  audience?: AssignmentAudience;
-  writtenOnPaper?: {
-    spares: number;
-    boxSizes: Record<string, PaperBoxSize>;
-    boxStyles: Record<string, PaperBoxStylePick>;
-  };
-  printedGroups?: PrintedGroupPick[];
-  passwords?: AssignPasswordsValue;
-}
 
 interface QuizAssignOptions {
   plcMode: boolean;
@@ -290,165 +263,16 @@ function buildDefaultAssignOptions(
   };
 }
 
-export type QuizManagerTab = 'library' | 'banks' | 'active' | 'archive';
+import type {
+  PaperStackChoice,
+  PlcOptions,
+  QuizManagerProps,
+  QuizManagerTab,
+  QuizStepperAssign,
+} from './quizManagerProps';
+import type { LibraryViewMode } from '@/components/common/library/types';
 
-interface QuizManagerProps {
-  userId?: string;
-  variant?: QuizWidgetKind;
-  onStartReview?: (quiz: QuizMetadata) => void;
-  assignOnOpen?: string;
-  onAssignOpened?: () => void;
-  widgetId?: string;
-  clearsConnectionTab?: boolean;
-  periodAccess?: AssignPeriodAccessContext;
-  quizzes: QuizMetadata[];
-  loading: boolean;
-  error: string | null;
-  onNew: () => void;
-  onImport: () => void;
-  onReadPaperQuestions?: (quiz: QuizMetadata) => void;
-  onExport?: (quiz: QuizMetadata) => void;
-  onAddAnswerKey?: (quiz: QuizMetadata) => void;
-  onAssignOnPaper?: (quiz: QuizMetadata) => void;
-  onImportPaperResponses?: (
-    assignment: QuizAssignment,
-    opts?: PaperStackChoice
-  ) => void;
-  onReprintPaperSheets?: (
-    assignment: QuizAssignment,
-    opts?: PaperStackChoice
-  ) => void;
-  onPrintPaperCopies?: (assignment: QuizAssignment) => void;
-  onImportLooseStack?: (quiz: QuizMetadata) => void;
-  hasLooseStack?: (quizId: string) => boolean;
-  writtenOnPaperAvailable?: boolean;
-  printedVersionsAvailable?: boolean;
-  onEdit: (quiz: QuizMetadata) => void;
-  onPreview: (quiz: QuizMetadata) => void;
-  onStudentView?: (
-    quiz: QuizMetadata,
-    preview?: {
-      behavior: QuizBehaviorSettings;
-      versions: StudentViewVersion[];
-      initialVersionId: string;
-    }
-  ) => void;
-  onAssign: (
-    quiz: QuizMetadata,
-    behavior: QuizBehaviorSettings,
-    plcOptions: PlcOptions,
-    rosterIds: string[],
-    dueAt: number | null,
-    targeting: AssignTargetingValue,
-    preloadedQuizData?: QuizData | null,
-    dueAtByRosterId?: Record<string, number>,
-    stepper?: QuizStepperAssign
-  ) => void | Promise<void>;
-  onLoadQuizData?: (quiz: QuizMetadata) => Promise<QuizData | null>;
-  skippedTargetsByAssignmentId?: Record<
-    string,
-    { ref: StudentTargetRef; reason: string }[]
-  >;
-  onCreateViewOnlyShare?: (quiz: QuizMetadata) => Promise<string>;
-  onResults: (quiz: QuizMetadata) => void;
-  onDelete: (quiz: QuizMetadata) => unknown;
-  onDuplicate?: (quiz: QuizMetadata) => void | Promise<void>;
-  isDuplicating?: (quizId: string) => boolean;
-  onBulkDelete?: (quizzes: QuizMetadata[]) => Promise<boolean>;
-  folderDeleteActions?: FolderDeleteActions;
-  bankFolderDeleteActions?: FolderDeleteActions;
-  onShare: (quiz: QuizMetadata) => void;
-  onShareWithPlc?: (quiz: QuizMetadata) => void;
-  onBulkShareWithPlc?: (
-    quizzes: QuizMetadata[],
-    banks: QuestionBankMetadata[]
-  ) => void;
-  folderPlcShare?: QuizFolderShare;
-  onMergeQuizzes?: (quizzes: QuizMetadata[]) => Promise<boolean>;
-  rosters: ClassRoster[];
-  config: QuizConfig;
-
-  managerTab?: QuizManagerTab;
-  pageTitle?: string;
-  classLifecycle?: QuizLifecycle;
-  onTabChange?: (tab: QuizManagerTab) => void;
-  banks?: QuestionBankMetadata[];
-  banksLoading?: boolean;
-  sharedBankSources?: BankSource[];
-  districtBankSources?: BankSource[];
-  onRemoveDistrictBank?: (source: BankSource) => void | Promise<void>;
-  districtFolders?: FolderMap | null;
-  districtItemFolderIds?: ReadonlyMap<string, string | null>;
-  onMoveDistrictBank?: (
-    source: BankSource,
-    folderId: string | null
-  ) => Promise<void>;
-  onNewBank?: () => void;
-  onImportBank?: () => void;
-  schoologyInboxCount?: number;
-  onOpenSchoologyInbox?: () => void;
-  onEditBank?: (meta: QuestionBankMetadata) => void;
-  onDuplicateBank?: (meta: QuestionBankMetadata) => void | Promise<void>;
-  onDeleteBank?: (meta: QuestionBankMetadata) => unknown;
-  onBulkDeleteBanks?: (banks: QuestionBankMetadata[]) => Promise<boolean>;
-  onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
-  onMoveBankToLibraryFolder?: (
-    bankId: string,
-    folderId: string | null
-  ) => Promise<void>;
-  onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
-  onUnshareBankFromPlc?: (
-    meta: QuestionBankMetadata,
-    plcId: string
-  ) => void | Promise<void>;
-  onPreviewBank?: (source: BankSource) => void;
-  assignments?: QuizAssignment[];
-  assignmentsLoading?: boolean;
-  onAddClassesToAssignment?: (
-    assignmentId: string,
-    rosterIds: string[]
-  ) => Promise<boolean>;
-  onArchiveCopyUrl?: (assignment: QuizAssignment) => void;
-  onArchiveMonitor?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveStudentView?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveStart?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveResults?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveEditSettings?: (assignment: QuizAssignment) => void;
-  onArchiveShare?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveSharePlcResults?: (assignment: QuizAssignment) => void;
-  onArchiveStopSharingPlc?: (
-    assignment: QuizAssignment
-  ) => void | Promise<void>;
-  onArchiveAssignToClassroom?: (assignment: QuizAssignment) => void;
-  onArchivePublishScores?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveUnpublishScores?: (
-    assignment: QuizAssignment
-  ) => void | Promise<void>;
-  onArchivePauseResume?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveDeactivate?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveReopen?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveReopenStudents?: (assignment: QuizAssignment) => void;
-  onArchiveDelete?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveDeleteMany?: (assignments: QuizAssignment[]) => Promise<number>;
-  onArchivePublishMany?: (a: QuizAssignment[]) => void | Promise<boolean>;
-  defaultTeacherName?: string;
-  syncedGroups?: Map<string, SyncedQuizGroup>;
-  onPullSyncedQuiz?: (quiz: QuizMetadata) => void | Promise<void>;
-  onDetachSyncedQuiz?: (quiz: QuizMetadata) => void | Promise<void>;
-  onSyncAssignment?: (a: QuizAssignment) => void | Promise<void>;
-  districtLibraryCount?: number;
-  onOpenDistrictLibrary?: () => void;
-  isDistrictCopy?: (quiz: QuizMetadata) => boolean;
-  onMakeOwnCopy?: (quiz: QuizMetadata) => void | Promise<void>;
-  assignmentMode?: AssignmentMode;
-  activeAssignmentLockedCount?: number;
-  onReorderQuizzes?: (orderedIds: string[]) => Promise<void> | void;
-  onError?: (message: string) => void;
-}
-
-export interface PaperStackChoice {
-  copies?: boolean;
-}
+export type { PaperStackChoice, PlcOptions, QuizManagerTab, QuizStepperAssign };
 
 const importCopiesAction = (
   a: QuizAssignment,
@@ -579,34 +403,6 @@ const QUIZ_GET_ID = (q: QuizMetadata): string => q.id;
 const QUIZ_NOUN = ['quiz', 'quizzes'] as const;
 const MIXED_NOUN = ['item', 'items'] as const;
 
-// Exported so tests exercise the real comparator.
-// eslint-disable-next-line react-refresh/only-export-components
-export const SORT_COMPARATORS: Record<
-  string,
-  (a: QuizMetadata, b: QuizMetadata, dir: 'asc' | 'desc') => number
-> = {
-  manual: (a, b) => (a.order ?? 0) - (b.order ?? 0),
-  updated: (a, b, dir) => {
-    const av = a.updatedAt || a.createdAt;
-    const bv = b.updatedAt || b.createdAt;
-    return dir === 'asc' ? av - bv : bv - av;
-  },
-  created: (a, b, dir) => {
-    return dir === 'asc'
-      ? a.createdAt - b.createdAt
-      : b.createdAt - a.createdAt;
-  },
-  title: (a, b, dir) => {
-    const cmp = a.title.localeCompare(b.title);
-    return dir === 'asc' ? cmp : -cmp;
-  },
-  questions: (a, b, dir) => {
-    return dir === 'asc'
-      ? a.questionCount - b.questionCount
-      : b.questionCount - a.questionCount;
-  },
-};
-
 const SpinningRefreshIcon: React.ComponentType<{
   size?: number;
   className?: string;
@@ -616,112 +412,140 @@ const SpinningRefreshIcon: React.ComponentType<{
 );
 
 export const QuizManager: React.FC<QuizManagerProps> = ({
-  userId,
-  widgetId,
-  clearsConnectionTab = false,
-  periodAccess,
-  quizzes,
-  loading,
-  error,
-  onNew,
-  onImport,
-  onReadPaperQuestions,
-  onExport,
-  onAddAnswerKey,
-  onAssignOnPaper,
-  onImportPaperResponses,
-  onReprintPaperSheets,
-  onPrintPaperCopies,
-  onImportLooseStack,
-  hasLooseStack,
-  writtenOnPaperAvailable = false,
-  printedVersionsAvailable = false,
-  onEdit,
-  onPreview,
-  onStudentView,
-  onAssign,
-  onLoadQuizData,
-  skippedTargetsByAssignmentId,
-  onResults,
-  onDelete,
-  onDuplicate,
-  isDuplicating,
-  onBulkDelete,
-  folderDeleteActions,
-  bankFolderDeleteActions,
-  onShare,
-  onShareWithPlc,
-  onBulkShareWithPlc,
-  folderPlcShare,
-  onMergeQuizzes,
-  rosters,
-  config,
-  managerTab: managerTabProp = 'library',
-  pageTitle,
-  classLifecycle,
-  onTabChange,
-  banks,
-  banksLoading = false,
-  sharedBankSources,
-  districtBankSources,
-  onRemoveDistrictBank,
-  districtFolders = null,
-  districtItemFolderIds,
-  onMoveDistrictBank,
-  onNewBank,
-  onImportBank,
-  schoologyInboxCount = 0,
-  onOpenSchoologyInbox,
-  onEditBank,
-  onDuplicateBank,
-  onDeleteBank,
-  onBulkDeleteBanks,
-  onReorderBanks,
-  onMoveBankToLibraryFolder,
-  onShareBankWithPlc,
-  onUnshareBankFromPlc,
-  onPreviewBank,
-  assignments = [],
-  assignmentsLoading = false,
-  onAddClassesToAssignment,
-  onArchiveCopyUrl,
-  onArchiveMonitor,
-  onArchiveStudentView,
-  onArchiveStart,
-  onArchiveResults,
-  onArchiveEditSettings,
-  onArchiveShare,
-  onArchiveSharePlcResults,
-  onArchiveStopSharingPlc,
-  onArchiveAssignToClassroom,
-  onArchivePublishScores,
-  onArchiveUnpublishScores,
-  onArchivePauseResume,
-  onArchiveDeactivate,
-  onArchiveReopen,
-  onArchiveReopenStudents,
-  onArchiveDelete,
-  onArchiveDeleteMany,
-  onArchivePublishMany,
-  defaultTeacherName,
-  syncedGroups,
-  onPullSyncedQuiz,
-  onDetachSyncedQuiz,
-  onSyncAssignment,
-  districtLibraryCount = 0,
-  onOpenDistrictLibrary,
-  isDistrictCopy,
-  onMakeOwnCopy,
-  assignmentMode = 'submissions',
-  onCreateViewOnlyShare,
-  activeAssignmentLockedCount = 0,
-  onReorderQuizzes,
-  onError,
-  variant = 'quiz',
-  onStartReview,
-  assignOnOpen,
-  onAssignOpened,
+  host,
+  tabs = {},
+  library,
+  assign,
+  paper = {},
+  assigned = {},
+  sharing,
+  bankLibrary = {},
+  district = {},
 }) => {
+  const {
+    userId,
+    widgetId,
+    clearsConnectionTab = false,
+    periodAccess,
+    rosters,
+    config,
+    defaultTeacherName,
+    assignmentMode = 'submissions',
+    onError,
+    variant = 'quiz',
+    assignOnOpen,
+    onAssignOpened,
+  } = host;
+  const {
+    managerTab: managerTabProp = 'library',
+    pageTitle,
+    onTabChange,
+  } = tabs;
+  const {
+    quizzes,
+    loading,
+    error,
+    onNew,
+    onImport,
+    onExport,
+    onAddAnswerKey,
+    onEdit,
+    onPreview,
+    onStudentView,
+    onLoadQuizData,
+    assignedLoaders,
+    onResults,
+    onDelete,
+    onDuplicate,
+    isDuplicating,
+    onBulkDelete,
+    folderDeleteActions,
+    onMergeQuizzes,
+    onReorderQuizzes,
+  } = library;
+  const {
+    onAssign,
+    skippedTargetsByAssignmentId,
+    onCreateViewOnlyShare,
+    onStartReview,
+  } = assign;
+  const {
+    onReadPaperQuestions,
+    onAssignOnPaper,
+    onImportPaperResponses,
+    onReprintPaperSheets,
+    onPrintPaperCopies,
+    onImportLooseStack,
+    hasLooseStack,
+    writtenOnPaperAvailable = false,
+    printedVersionsAvailable = false,
+  } = paper;
+  const {
+    classLifecycle,
+    assignments = [],
+    assignmentsLoading = false,
+    onAddClassesToAssignment,
+    onArchiveCopyUrl,
+    onArchiveMonitor,
+    onArchiveStudentView,
+    onArchiveStart,
+    onArchiveResults,
+    onArchiveEditSettings,
+    onArchiveShare,
+    onArchiveSharePlcResults,
+    onArchiveStopSharingPlc,
+    onArchiveAssignToClassroom,
+    onArchivePublishScores,
+    onArchiveUnpublishScores,
+    onArchivePauseResume,
+    onArchiveDeactivate,
+    onArchiveReopen,
+    onArchiveReopenStudents,
+    onArchiveDelete,
+    onArchiveDeleteMany,
+    onArchivePublishMany,
+    activeAssignmentLockedCount = 0,
+  } = assigned;
+  const {
+    onShare,
+    onShareWithPlc,
+    onBulkShareWithPlc,
+    folderPlcShare,
+    syncedGroups,
+    onPullSyncedQuiz,
+    onDetachSyncedQuiz,
+    onSyncAssignment,
+  } = sharing;
+  const {
+    bankFolderDeleteActions,
+    banks,
+    banksLoading = false,
+    sharedBankSources,
+    onNewBank,
+    onImportBank,
+    schoologyInboxCount = 0,
+    onOpenSchoologyInbox,
+    onEditBank,
+    onDuplicateBank,
+    onDeleteBank,
+    onBulkDeleteBanks,
+    onReorderBanks,
+    onMoveBankToLibraryFolder,
+    onShareBankWithPlc,
+    onUnshareBankFromPlc,
+    onPreviewBank,
+  } = bankLibrary;
+  const {
+    districtBankSources,
+    onRemoveDistrictBank,
+    districtFolders = null,
+    districtItemFolderIds,
+    onMoveDistrictBank,
+    districtLibraryCount = 0,
+    onOpenDistrictLibrary,
+    isDistrictCopy,
+    onMakeOwnCopy,
+  } = district;
   const isReview = variant === 'review';
   const {
     canAccessFeature,
@@ -895,8 +719,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       setAssignStudentsByClass({});
       setAssignWritten(DEFAULT_WRITTEN_ANSWERS);
       assignWhenState.reseed(quizWhenSeed());
-      // eslint-disable-next-line react-hooks/refs -- reset with the adjust-state-while-rendering block
-      loadedAssignQuizDataForRef.current = null;
       const defaults = buildDefaultAssignOptions(
         config,
         assignTarget.id,
@@ -930,6 +752,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   };
 
   useEffect(() => {
+    loadedAssignQuizDataForRef.current = null;
     handleExpandIndividualTargeting();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignTarget]);
@@ -1381,13 +1204,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }),
       linkNow
     );
-    const allClosed = status.classes.every((c) => c.status === 'closed');
     return {
-      label: libraryLinkText(status, linkNow),
-      open: () =>
-        void (allClosed
-          ? (onArchiveResults ?? noop)(a)
-          : (onArchiveMonitor ?? noop)(a)),
+      label: homeLine(status, linkNow).text,
+      open: () => {
+        openAssignedPage('quiz', a.id);
+        onTabChange?.('active');
+      },
     };
   };
 
@@ -1561,20 +1383,18 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const buildArchiveActionsRaw = (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ): {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-  } => {
+  ): QuizArchiveActions => {
     const isActive = a.status === 'active';
     const urlLive = a.status !== 'inactive';
     const assignmentIsViewOnly = a.mode === 'view-only';
+    const openRow = (live: boolean) =>
+      assignmentRowOpen(
+        { live, viewOnly: assignmentIsViewOnly },
+        {
+          monitor: onArchiveMonitor && (() => void onArchiveMonitor(a)),
+          results: onArchiveResults && (() => onArchiveResults(a)),
+        }
+      );
 
     const secondaries: LibraryMenuAction[] = [];
     const resultsAction = (x: QuizAssignment): LibraryMenuAction => ({
@@ -1689,7 +1509,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       secondaries.push(resultsAction(a), endAction(a), deleteAction(a));
-      return { primary, secondaries };
+      return { primary, secondaries, open: openRow(false) };
     }
 
     if (mode === 'active') {
@@ -1818,6 +1638,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       return {
         primary,
         secondaries: secondaries.filter((m) => m.label !== primary.label),
+        open: openRow(isActive),
       };
     }
 
@@ -1935,6 +1756,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return {
       primary,
       secondaries: secondaries.filter((m) => m.label !== primary.label),
+      open: openRow(false),
     };
   };
 
@@ -2334,7 +2156,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const folderSidebarSlot =
     (managerTab === 'library' || banksOpen) && userId ? (
       <FolderSidebar
-        widget="quiz"
         folders={libraryFolders}
         loading={folderState.loading}
         error={folderState.error}
@@ -2778,26 +2599,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       folderView={libraryLoading ? undefined : libraryView.folderView}
       folderViewMode={libraryView.state.viewMode}
     >
-      {libraryLoading && (
-        <div
-          className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
-          style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading quizzes…
-          </span>
-        </div>
-      )}
+      {libraryLoading && <QuizLibraryLoading />}
       {managerTab === 'library' && !libraryLoading && (
         <LibraryTabContent
           tourWidgetType={variant}
@@ -2833,7 +2635,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           assignments={assignments}
           loading={assignmentsLoading}
           quizzes={quizzes}
-          loadQuizData={onLoadQuizData}
+          quizLoaders={assignedLoaders}
           rosters={rosters}
           lifecycle={classLifecycle}
           pinnedId={config.activeAssignmentId ?? null}
@@ -2854,13 +2656,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               ? 'Share a quiz from the Library.'
               : 'Assign a quiz from the Library.'
           }
-          onMonitor={(a) => void (onArchiveMonitor ?? noop)(a)}
-          onResults={(a) => void (onArchiveResults ?? noop)(a)}
-          onPublish={
-            onArchivePublishScores
-              ? (a) => void onArchivePublishScores(a)
-              : undefined
-          }
+          onMonitor={onArchiveMonitor ?? noop}
+          onResults={onArchiveResults ?? noop}
+          onReopenStudents={onArchiveReopenStudents}
+          onPublish={onArchivePublishScores}
           legacyPrimary={(a) => {
             const { primary } = buildArchiveActions(a, 'active');
             return primary
@@ -3077,10 +2876,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             : {})}
           {...(onAssignOnPaper
             ? {
-                onAssignOnPaper: () => {
+                onAssignOnPaper: (classes) => {
                   const quiz = assignTarget;
                   resetAssign();
-                  onAssignOnPaper(quiz);
+                  onAssignOnPaper(quiz, classes);
                 },
               }
             : {})}
@@ -3148,9 +2947,7 @@ const LibraryTabContent: React.FC<{
   orderedItems: QuizMetadata[];
   onAssignClick: (quiz: QuizMetadata) => void;
   buildSecondaryActions: (quiz: QuizMetadata) => LibraryMenuAction[];
-  buildBadges?: (
-    quiz: QuizMetadata
-  ) => { label: string; tone: LibraryBadgeTone; dot?: boolean }[];
+  buildBadges?: (quiz: QuizMetadata) => AssignmentStatusBadge[];
   onEdit: (quiz: QuizMetadata) => void;
   onImport: () => void;
   renderSubtitle: (quiz: QuizMetadata) => React.ReactNode;
@@ -3161,7 +2958,7 @@ const LibraryTabContent: React.FC<{
   reorderLocked: boolean;
   reorderLockedReason: string | undefined;
   enableCardDrag: boolean;
-  viewMode: 'grid' | 'list';
+  viewMode: LibraryViewMode;
   selection: LibrarySelectionApi;
   selectionMode: boolean;
   bulkBusy: boolean;
@@ -3271,17 +3068,15 @@ const LibraryTabContent: React.FC<{
         )}
 
         {selectionMode && selection.count > 0 && (
-          <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-            <BulkActionBar
-              count={selection.count}
-              onClear={() => selection.clear()}
-              actions={extraBulkActions}
-              folders={folders}
-              onMove={onBulkMove}
-              onDelete={onBulkDelete}
-              busy={bulkBusy}
-            />
-          </div>
+          <BulkActionBar
+            count={selection.count}
+            onClear={() => selection.clear()}
+            actions={extraBulkActions}
+            folders={folders}
+            onMove={onBulkMove}
+            onDelete={onBulkDelete}
+            busy={bulkBusy}
+          />
         )}
 
         <LibraryGrid<QuizMetadata>
@@ -3340,17 +3135,7 @@ const AssignmentsList: React.FC<{
   buildActions: (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ) => {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-  };
+  ) => QuizArchiveActions;
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
@@ -3361,7 +3146,7 @@ const AssignmentsList: React.FC<{
   >;
   emptyTitle: string;
   emptySub: string;
-  tourWidgetType: 'quiz' | 'review';
+  tourWidgetType: QuizWidgetKind;
 }> = ({
   assignments,
   loading,
@@ -3398,7 +3183,7 @@ const AssignmentsList: React.FC<{
   }
   if (assignments.length === 0) {
     return (
-      <ScaledEmptyState icon={Inbox} title={emptyTitle} subtitle={emptySub} />
+      <PanelEmptyState icon={Inbox} title={emptyTitle} subtitle={emptySub} />
     );
   }
 
@@ -3429,24 +3214,14 @@ interface QuizArchiveRowProps {
   buildActions: (
     a: QuizAssignment,
     mode: 'active' | 'archive'
-  ) => {
-    primary: {
-      label: string;
-      icon: React.ComponentType<{ size?: number; className?: string }>;
-      onClick: () => void;
-      badgeCount?: number;
-      badgeAriaLabel?: string;
-      anchor?: TourAnchorAttrs;
-    } | null;
-    secondaries: LibraryMenuAction[];
-  };
+  ) => QuizArchiveActions;
   syncedGroups?: Map<string, SyncedQuizGroup>;
   quizUpdatedAtById?: ReadonlyMap<string, number>;
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
   skippedTargets?: { ref: StudentTargetRef; reason: string }[];
   rosters: ClassRoster[];
   tourIndex?: number;
-  tourWidgetType: 'quiz' | 'review';
+  tourWidgetType: QuizWidgetKind;
 }
 
 const QuizSyncNotes: React.FC<{
@@ -3570,7 +3345,7 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   const picked = useMemo(() => pickedStudents(a, rosters), [a, rosters]);
   const assignmentIsViewOnly = a.mode === 'view-only';
   const skippedCount = skippedTargets?.length ?? a.targetSkippedCount ?? 0;
-  const { primary, secondaries } = buildActions(a, mode);
+  const { primary, secondaries, open } = buildActions(a, mode);
   const status = resolveStatus(a.status, assignmentIsViewOnly, !!a.paper);
   const periods = a.periodNames ?? (a.periodName ? [a.periodName] : []);
   const urlLive = a.status !== 'inactive';
@@ -3707,23 +3482,24 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
       title={a.quizTitle}
       subtitle={a.className?.trim() ? a.className : undefined}
       meta={meta}
-      primaryAction={
-        primary
-          ? {
-              label: primary.label,
-              icon: primary.icon,
-              onClick: primary.onClick,
-              badgeCount: primary.badgeCount,
-              badgeAriaLabel: primary.badgeAriaLabel,
-              anchor: primary.anchor,
-            }
-          : undefined
-      }
+      primaryAction={primary ?? undefined}
       secondaryActions={secondaries}
+      onOpen={open}
       tourIndex={tourIndex}
       tourWidgetType={tourWidgetType}
     />
   );
 };
 
-export type { LibraryBadgeTone };
+interface QuizArchiveActions {
+  primary: {
+    label: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+    onClick: () => void;
+    badgeCount?: number;
+    badgeAriaLabel?: string;
+    anchor?: TourAnchorAttrs;
+  } | null;
+  secondaries: LibraryMenuAction[];
+  open?: () => void;
+}

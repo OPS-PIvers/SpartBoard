@@ -1,52 +1,13 @@
-import React from 'react';
 import { describe, it, expect } from 'vitest';
 import {
   getTitle,
   getDefaultWidgetConfig,
-  isWidgetLayout,
   createBoardSnapshot,
 } from './widgetHelpers';
-import {
-  WidgetData,
-  TimeToolConfig,
-  WidgetType,
-  ChecklistConfig,
-  FeaturePermission,
-  WidgetLayout,
-  WidgetOutput,
-} from '@/types';
+import { WidgetData, ChecklistConfig, FeaturePermission } from '@/types';
+import { RETIRED_TOOLS, TOOLS } from '@/config/tools';
 
 describe('widgetHelpers', () => {
-  describe('isWidgetLayout', () => {
-    it('returns true for a valid WidgetLayout object', () => {
-      const layout: WidgetLayout = { content: 'test content' };
-      expect(isWidgetLayout(layout)).toBe(true);
-    });
-
-    it('returns true for a valid layout object with header', () => {
-      const output: WidgetOutput = {
-        content: 'hello',
-        header: 'header',
-      };
-      expect(isWidgetLayout(output)).toBe(true);
-    });
-
-    it('returns false for React elements', () => {
-      const element = React.createElement('div', null, 'hello');
-      expect(isWidgetLayout(element)).toBe(false);
-    });
-
-    it('returns false for null/undefined/string', () => {
-      expect(isWidgetLayout(null)).toBe(false);
-      expect(isWidgetLayout('string')).toBe(false);
-    });
-
-    it('returns false for an object without content property', () => {
-      const obj = { someOtherProp: 'test' };
-      expect(isWidgetLayout(obj as unknown as WidgetOutput)).toBe(false);
-    });
-  });
-
   describe('getTitle', () => {
     it('returns custom title if present', () => {
       const widget = {
@@ -75,42 +36,29 @@ describe('widgetHelpers', () => {
       expect(getTitle(widget, permission)).toBe('Teacher Title');
     });
 
-    it('returns "Noise Meter" for sound widget', () => {
-      const widget = { type: 'sound' } as WidgetData;
-      expect(getTitle(widget)).toBe('Noise Meter');
+    it('trims the admin name and skips a blank one', () => {
+      const widget = { type: 'lunchCount' } as WidgetData;
+      expect(
+        getTitle(widget, { displayName: ' Lunch Time ' } as FeaturePermission)
+      ).toBe('Lunch Time');
+      expect(getTitle(widget, { displayName: '  ' } as FeaturePermission)).toBe(
+        'Lunch'
+      );
     });
 
-    it('returns "Task List" for checklist widget', () => {
-      const widget = { type: 'checklist' } as WidgetData;
-      expect(getTitle(widget)).toBe('Task List');
+    it.each(
+      [...TOOLS, ...RETIRED_TOOLS]
+        .filter((tool) => !tool.type.startsWith('catalyst'))
+        .map((tool) => [tool.type, tool.label] as const)
+    )('never names %s differently from the Dock', (type, label) => {
+      expect(getTitle({ type, config: {} } as unknown as WidgetData)).toBe(
+        label
+      );
     });
 
-    it('returns "App Manager" for miniApp widget', () => {
-      const widget = { type: 'miniApp' } as WidgetData;
-      expect(getTitle(widget)).toBe('App Manager');
+    it('names a placed sticker Sticker', () => {
+      expect(getTitle({ type: 'sticker' } as WidgetData)).toBe('Sticker');
     });
-
-    it('returns "Notebook Viewer" for smartNotebook widget', () => {
-      const widget = { type: 'smartNotebook' } as WidgetData;
-      expect(getTitle(widget)).toBe('Notebook Viewer');
-    });
-
-    it.each([
-      { type: 'random', expectedTitle: 'Selector' },
-      { type: 'expectations', expectedTitle: 'Expectations' },
-      { type: 'calendar', expectedTitle: 'Class Events' },
-      { type: 'lunchCount', expectedTitle: 'Lunch Orders' },
-      { type: 'classes', expectedTitle: 'Class Roster' },
-      { type: 'sticker', expectedTitle: 'Sticker' },
-      { type: 'seating-chart', expectedTitle: 'Seating Chart' },
-      { type: 'talking-tool', expectedTitle: 'Student Discourse' },
-    ])(
-      'returns "$expectedTitle" for $type widget',
-      ({ type, expectedTitle }) => {
-        const widget = { type } as WidgetData;
-        expect(getTitle(widget)).toBe(expectedTitle);
-      }
-    );
 
     it('returns correct title for catalyst-instruction widget', () => {
       const widget1 = {
@@ -151,19 +99,11 @@ describe('widgetHelpers', () => {
       expect(getTitle(widget2)).toBe('Quiz');
     });
 
-    it('returns "Starter Pack" for starter-pack widget', () => {
-      const widget = { type: 'starter-pack' } as WidgetData;
-      expect(getTitle(widget)).toBe('Starter Pack');
-    });
-
-    it('returns "Timer" for time-tool widget', () => {
-      const widget = { type: 'time-tool' } as WidgetData;
-      expect(getTitle(widget)).toBe('Timer');
-    });
-
-    it('returns capitalized type for other widgets', () => {
-      const widget = { type: 'clock' } as WidgetData;
-      expect(getTitle(widget)).toBe('Clock');
+    it('spells out an id the dock has no name for', () => {
+      expect(getTitle({ type: 'blooms-detail' } as WidgetData)).toBe(
+        'Blooms Detail'
+      );
+      expect(getTitle({ type: 'mathTool' } as WidgetData)).toBe('Math Tool');
     });
 
     it('handles empty or null customTitle by falling back to type-based title', () => {
@@ -178,38 +118,6 @@ describe('widgetHelpers', () => {
   });
 
   describe('getDefaultWidgetConfig', () => {
-    it('returns correct defaults for time-tool', () => {
-      const config = getDefaultWidgetConfig('time-tool') as TimeToolConfig;
-      expect(config.mode).toBe('timer');
-    });
-
-    it('returns correct defaults for miniApp', () => {
-      const config = getDefaultWidgetConfig('miniApp');
-      expect(config).toHaveProperty('activeApp', null);
-    });
-
-    it('returns correct defaults for smartNotebook', () => {
-      const config = getDefaultWidgetConfig('smartNotebook');
-      expect(config).toHaveProperty('activeNotebookId', null);
-    });
-
-    it('returns correct defaults for checklist', () => {
-      const config = getDefaultWidgetConfig('checklist');
-      expect(config).toEqual({
-        items: [],
-        mode: 'manual',
-        firstNames: '',
-        lastNames: '',
-        completedNames: [],
-        scaleMultiplier: 1,
-        rosterMode: 'class',
-        fontFamily: 'global',
-        fontColor: '#334155',
-        cardColor: '#ffffff',
-        cardOpacity: 1,
-      });
-    });
-
     it('returns an empty object when default config is missing or undefined', async () => {
       const { WIDGET_DEFAULTS } = await import('@/config/widgetDefaults');
       const { getDefaultWidgetConfig: localGetDefaultWidgetConfig } =
@@ -223,11 +131,6 @@ describe('widgetHelpers', () => {
       } finally {
         WIDGET_DEFAULTS['clock'] = originalClock;
       }
-    });
-
-    it('returns empty object for traffic', () => {
-      const config = getDefaultWidgetConfig('traffic');
-      expect(config).toEqual({});
     });
 
     it('returns a deep copy to prevent shared state mutations', () => {
@@ -248,38 +151,6 @@ describe('widgetHelpers', () => {
         fontColor: '#334155',
         cardColor: '#ffffff',
         cardOpacity: 1,
-      });
-    });
-
-    it('returns defaults for all supported widget types', () => {
-      const types: WidgetType[] = [
-        'clock',
-        'traffic',
-        'text',
-        'checklist',
-        'random',
-        'dice',
-        'sound',
-        'drawing',
-        'qr',
-        'embed',
-        'poll',
-        'webcam',
-        'scoreboard',
-        'expectations',
-        'weather',
-        'schedule',
-        'calendar',
-        'lunchCount',
-        'classes',
-        'instructionalRoutines',
-        'time-tool',
-        'miniApp',
-      ];
-      types.forEach((type) => {
-        const config = getDefaultWidgetConfig(type);
-        expect(config).toBeDefined();
-        expect(typeof config).toBe('object');
       });
     });
   });

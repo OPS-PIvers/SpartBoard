@@ -4,6 +4,7 @@ import type { PollResponse } from '@/hooks/usePollSession';
 import type { WidgetType } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { cloudKey } from '@/utils/pollResults';
+import type { WordWeight } from '@/utils/activityWallWordCloud';
 
 interface TextResponsesProps {
   kind: 'words' | 'text';
@@ -43,7 +44,7 @@ const MAX_CLOUD_ENTRIES = 80;
 const buildAnswerCloud = (
   texts: string[],
   hidden: (word: string) => boolean
-): { word: string; count: number; weight: number }[] => {
+): WordWeight[] => {
   const counts = new Map<string, number>();
   for (const t of texts) {
     const key = cloudKey(t);
@@ -96,7 +97,7 @@ export const TextResponses: React.FC<TextResponsesProps> = ({
     >
       {empty ? (
         <p
-          className="flex-1 flex items-center justify-center font-bold text-slate-400"
+          className="flex-1 flex items-center justify-center font-bold text-slate-500"
           style={{
             fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}

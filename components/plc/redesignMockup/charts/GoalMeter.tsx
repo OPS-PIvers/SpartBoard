@@ -30,12 +30,7 @@ export const GoalMeter: React.FC<{
   return (
     <div ref={ref} data-chart className="relative h-[72px] min-w-0">
       {width > 0 && (
-        <svg
-          width={width}
-          height={H}
-          role="img"
-          aria-label={`${now}% now, baseline ${baseline}%, goal ${goal}%`}
-        >
+        <svg width={width} height={H} role="group" aria-label={measure}>
           <rect
             x={sx(0)}
             y={Y}
@@ -45,6 +40,7 @@ export const GoalMeter: React.FC<{
             className="fill-slate-100"
           />
           <g
+            aria-label={`${now}% now, baseline ${baseline}%, goal ${goal}%`}
             {...bind({
               heading: measure,
               rows: [

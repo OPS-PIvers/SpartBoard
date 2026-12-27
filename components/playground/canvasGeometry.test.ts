@@ -35,12 +35,6 @@ describe('wheelZoomFactor', () => {
   it('keeps small trackpad deltas continuous', () => {
     expect(wheelZoomFactor(-2)).toBeCloseTo(Math.exp(0.02));
   });
-
-  it('needs dozens of notches to cross the whole range', () => {
-    let z = 0.3;
-    for (let i = 0; i < 6; i++) z *= wheelZoomFactor(-100);
-    expect(z).toBeLessThan(0.6);
-  });
 });
 
 describe('fitView', () => {

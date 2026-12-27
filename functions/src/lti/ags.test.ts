@@ -48,12 +48,6 @@ describe('scoresUrl', () => {
       'https://x/lineitems/1/lineitem/scores?type_id=5'
     );
   });
-
-  it('is a no-op when there is no trailing slash (baseline)', () => {
-    expect(scoresUrl('https://x/lineitems/1/lineitem')).toBe(
-      'https://x/lineitems/1/lineitem/scores'
-    );
-  });
 });
 
 describe('getAgsAccessToken', () => {

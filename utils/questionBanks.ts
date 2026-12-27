@@ -10,6 +10,7 @@ import {
   type QuizSessionBankSlot,
   type QuizStimulus,
 } from '@/types';
+import { withoutPartFields } from '@/utils/quizPartGroups';
 
 export type BankContent = Pick<
   QuestionBankData,
@@ -97,7 +98,7 @@ export function copyBankQuestions(
   const questions: QuizQuestion[] = [];
   for (const q of bank.questions) {
     if (!wanted.has(q.id)) continue;
-    const copy: QuizQuestion = { ...q, id: newId() };
+    const copy: QuizQuestion = { ...withoutPartFields(q), id: newId() };
     const targets = mergeTargets(q.targets, bank.targets);
     if (targets) copy.targets = targets;
     else delete copy.targets;
@@ -129,6 +130,11 @@ export function copyBankQuestions(
       const mapped = remap(ids);
       if (mapped.length > 0) copy[key] = mapped;
       else delete copy[key];
+    }
+    if (q.passageRef) {
+      const [mapped] = remap([q.passageRef.stimulusId]);
+      if (mapped) copy.passageRef = { ...q.passageRef, stimulusId: mapped };
+      else delete copy.passageRef;
     }
     questions.push(copy);
   }
@@ -173,16 +179,6 @@ export function quizOrder(
     if (!seen.has(`slot:${s.id}`)) out.push({ kind: 'slot', id: s.id });
   }
   return out;
-}
-
-export function quizMaxPointsWithSlots(
-  quiz: Pick<QuizData, 'questions' | 'bankSlots'>
-): number {
-  let total = 0;
-  for (const q of quiz.questions) total += q.points ?? 1;
-  for (const s of randomBankSlots(quiz))
-    total += (s.count ?? 0) * (s.points ?? 1);
-  return total;
 }
 
 export interface BankSlotProblem {
@@ -305,7 +301,7 @@ export function resolveQuizAssignment(
     )) {
       if (usedIds.has(source.id)) continue;
       usedIds.add(source.id);
-      const frozen: QuizQuestion = { ...source, points };
+      const frozen: QuizQuestion = { ...withoutPartFields(source), points };
       const targets = mergeTargets(source.targets, bank.targets);
       if (targets) frozen.targets = targets;
       else delete frozen.targets;
@@ -528,3 +524,8 @@ export function describeBankSlot(
   parts.push(`${pts} pt${pts === 1 ? '' : 's'}`);
   return parts.join(' · ');
 }
+
+export const bankLoadErrorMessage = (err: unknown): string =>
+  err instanceof BankSlotResolutionError
+    ? err.problems.map((p) => p.message).join(' ')
+    : 'Could not load the question banks for this quiz.';

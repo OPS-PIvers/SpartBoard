@@ -1,3 +1,4 @@
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import type {
   QuizData,
   QuizOrderEntry,
@@ -17,6 +18,7 @@ import {
   type RandomIndex,
 } from '@/utils/questionBanks';
 import { questionNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
+import { partMembers } from '@/utils/quizPartGroups';
 import { sectionOfQuestion } from '@/utils/quizSections';
 
 export const DEFAULT_REVIEW_LAUNCH_SETTINGS: ReviewLaunchSettings = {
@@ -35,6 +37,21 @@ export const DEFAULT_REVIEW_LAUNCH_SETTINGS: ReviewLaunchSettings = {
     boardRankLimit: 5,
   },
 };
+
+function withoutLostPartGates(
+  kept: QuizQuestion[],
+  all: readonly QuizQuestion[]
+): QuizQuestion[] {
+  const keptIds = new Set(kept.map((q) => q.id));
+  return kept.map((q) => {
+    if (!q.needsPartA) return q;
+    const partA = partMembers(all, q.partGroup)[0];
+    if (!partA || keptIds.has(partA.id)) return q;
+    const { needsPartA: _gate, ...rest } = q;
+    void _gate;
+    return rest;
+  });
+}
 
 export interface PreparedReviewQuiz {
   questions: QuizQuestion[];
@@ -56,6 +73,7 @@ export function prepareReviewQuiz(
   randomIndex?: RandomIndex
 ): PreparedReviewQuiz {
   let questions = quiz.questions;
+  let all = quiz.questions;
   let stimuli = quiz.stimuli;
   let order = quiz.order;
   if (quizHasBankSlots(quiz)) {
@@ -80,6 +98,7 @@ export function prepareReviewQuiz(
           }))
         : [entry]
     );
+    all = resolved.questions;
     const byId = new Map(resolved.questions.map((q) => [q.id, q]));
     questions = order.flatMap((entry) => {
       const q = entry.kind === 'question' ? byId.get(entry.id) : undefined;
@@ -87,10 +106,16 @@ export function prepareReviewQuiz(
     });
     stimuli = resolved.stimuli;
   }
-  const playable = questions.filter((q) => !questionNeedsManualGrading(q));
+  const unscored = notScoredQuestionIds({
+    order,
+    sections: quiz.sections,
+  });
+  const playable = questions.filter(
+    (q) => !questionNeedsManualGrading(q) && !unscored.has(q.id)
+  );
   const playableIds = new Set(playable.map((q) => q.id));
   return {
-    questions: playable,
+    questions: withoutLostPartGates(playable, all),
     ...(stimuli ? { stimuli } : {}),
     ...(order
       ? {
@@ -138,7 +163,10 @@ export function prepareReviewGame(
     ? resolveQuizAssignment(quiz, banks ?? new Map())
     : null;
   const all = resolved ? resolved.questions : quiz.questions;
-  const questions = all.filter((q) => !questionNeedsManualGrading(q));
+  const questions = withoutLostPartGates(
+    all.filter((q) => !questionNeedsManualGrading(q)),
+    all
+  );
   const playable = new Set(questions.map((q) => q.id));
   if (!resolved) {
     return {

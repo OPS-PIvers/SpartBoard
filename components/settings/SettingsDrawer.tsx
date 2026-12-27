@@ -29,6 +29,7 @@ import type {
   FieldCtx,
   UpdateConfig,
   WidgetSettingsSchema,
+  SettingsTab,
 } from './schema/types';
 import { WindowStyleTier } from './schema/windowStyle';
 import { StyleDefaultsFooter } from './StyleDefaultsFooter';
@@ -64,8 +65,6 @@ export type SettingsDrawerProps = {
   updateConfig: UpdateConfig;
   globalStyle: GlobalStyle;
   schema?: WidgetSettingsSchema | null;
-  legacySettingsContent?: React.ReactNode;
-  legacyStyleContent?: React.ReactNode;
   readOnly?: boolean;
   isAdmin?: boolean;
   profileLoaded?: boolean;
@@ -75,7 +74,6 @@ export type SettingsDrawerProps = {
   canAccessWidget?: (type: WidgetType) => boolean;
   toolLabel?: (type: WidgetType) => string;
   followLeader?: WidgetData | null;
-  defaults?: Record<string, unknown>;
   styleDefaults?: {
     widgetDefaults?: Record<string, unknown>;
     buildingConfig?: Record<string, unknown>;
@@ -114,8 +112,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
   updateConfig,
   globalStyle,
   schema,
-  legacySettingsContent,
-  legacyStyleContent,
   readOnly = false,
   isAdmin = false,
   profileLoaded = true,
@@ -125,7 +121,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
   canAccessWidget,
   toolLabel,
   followLeader,
-  defaults,
   styleDefaults,
   settingsDefaults,
   headingRef,
@@ -138,10 +133,8 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
   const fallbackHeadingRef = useRef<HTMLHeadingElement>(null);
   const heading = headingRef ?? fallbackHeadingRef;
 
-  const [activeTab, setActiveTab] = useState<'settings' | 'style'>('settings');
-  const [restoreTab, setRestoreTab] = useState<'settings' | 'style'>(
-    'settings'
-  );
+  const [activeTab, setActiveTab] = useState<SettingsTab>('settings');
+  const [restoreTab, setRestoreTab] = useState<SettingsTab>('settings');
   const [query, setQuery] = useState('');
   const [isVisible, setIsVisible] = useState(false);
 
@@ -199,7 +192,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       toolLabel,
       followLeader,
       t,
-      surface: 'drawer' as const,
     }),
     [
       config,
@@ -337,6 +329,15 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     }, 250);
   };
 
+  useLayoutEffect(() => {
+    if (placement !== 'right') return;
+    const root = document.documentElement.style;
+    root.setProperty('--toast-inset-right', `${size}px`);
+    return () => {
+      root.removeProperty('--toast-inset-right');
+    };
+  }, [placement, size]);
+
   const isSheet = placement === 'bottom';
   const sheetHeight = Math.round(
     ((viewportHeight ||
@@ -375,7 +376,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       widget={widget}
       ctx={ctx}
       updateConfig={updateConfig}
-      defaults={defaults}
     />
   );
 
@@ -444,9 +444,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     ) : (
       <p className="text-sm text-slate-700">
         {t('widgetSettings.common.noMatches', { query })}
-        {schema === null
-          ? ` ${t('widgetSettings.common.legacyNotIndexed')}`
-          : ''}
       </p>
     );
   } else if (activeTab === 'settings') {
@@ -465,18 +462,7 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       );
     } else if (schema === null) {
       body = (
-        <>
-          {legacySettingsContent ?? (
-            <p className="text-sm text-slate-700">
-              {t('widgetSettings.common.empty')}
-            </p>
-          )}
-          <WidgetPreviewOptIns
-            widget={widget}
-            headingClass={sectionHeading}
-            className="mt-5"
-          />
-        </>
+        <WidgetPreviewOptIns widget={widget} headingClass={sectionHeading} />
       );
     } else {
       body = (
@@ -486,7 +472,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
             widget={widget}
             ctx={ctx}
             updateConfig={updateConfig}
-            defaults={defaults}
             emptyFallback={
               <p className="text-sm text-slate-700">
                 {t('widgetSettings.common.empty')}
@@ -513,14 +498,13 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     const contentTier = styleSections.find((section) => section.id === 'style');
     body = (
       <div className="flex flex-col gap-5">
-        {schema ? (
+        {schema && (
           <>
             <SchemaRenderer
               schema={schema}
               widget={widget}
               ctx={ctx}
               updateConfig={updateConfig}
-              defaults={defaults}
               tab="style"
             />
             {contentTier && (
@@ -532,8 +516,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
               </section>
             )}
           </>
-        ) : (
-          <>{legacyStyleContent}</>
         )}
         <section data-filter-section="window">
           <div className={sectionHeading}>{resolve('style.windowTier')}</div>

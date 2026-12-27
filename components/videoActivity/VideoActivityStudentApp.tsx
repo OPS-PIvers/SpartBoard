@@ -1,6 +1,9 @@
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
-import { learningReturnHref } from '@/config/professionalLearning';
+import {
+  learningReturnHref,
+  tabWarningsOn,
+} from '@/config/professionalLearning';
 import { remainingAttempts } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, {
@@ -24,6 +27,7 @@ import {
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
 import { usePeriodGate } from '@/hooks/usePeriodGate';
+import { canRetakeVideoNow } from '@/hooks/quizSession/retakeGate';
 import { auth, db } from '@/config/firebase';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { logError } from '@/utils/logError';
@@ -32,6 +36,7 @@ import {
   studentPreviewBlocksWrite,
 } from '@/utils/viewAsTab';
 import { useVideoActivitySessionStudent } from '@/hooks/useVideoActivitySession';
+import { useMyGradedVideoActivityResponse } from '@/hooks/useVideoActivityGradedResponses';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import {
@@ -56,10 +61,14 @@ import {
   isLiveVideoActivitySession,
   scoredVideoActivityQuestions,
 } from '@/utils/videoActivityLive';
-import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
+import {
+  resolveResultsVisibility,
+  resultsPublishedToStudent,
+} from '@/utils/quizResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
 import { isQuestionClosedError } from '@/utils/videoActivityLiveStudent';
 import { useStaffAudienceGate } from '@/components/student/useStaffAudienceGate';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 import { isStaffAudience } from '@/utils/staffAudience';
 import { usePreviewMode } from '@/hooks/usePreviewMode';
 import {
@@ -68,6 +77,7 @@ import {
 } from '@/hooks/useTabStrikePolicy';
 import { useTabSubmitNotice } from '@/hooks/useTabSubmitNotice';
 import { hasReachedTabWarningThreshold } from '@/utils/tabWarningThreshold';
+import { AlertOverlay } from '@/components/common/AlertOverlay';
 import { TabStrikeWarning } from '@/components/common/TabWarningModal';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import { useStudentWindow } from '@/hooks/useStudentWindow';
@@ -213,7 +223,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
 
   const {
     session,
-    myResponse,
+    myResponse: ownResponse,
     joinStatus,
     error,
     lookupSession,
@@ -229,6 +239,11 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     retakePending,
     responseDocId,
   } = useVideoActivitySessionStudent();
+  const myResponse = useMyGradedVideoActivityResponse(
+    session,
+    ownResponse,
+    responseDocId
+  );
 
   const isViewOnly = session?.mode === 'view-only';
 
@@ -340,17 +355,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const ssoAutoJoinStartedRef = useRef(false);
   const [ssoAutoJoinError, setSsoAutoJoinError] = useState<string | null>(null);
 
-  // Re-arm the started ref when the hook reports an error so the effect
-  // pass below can retry. Done as adjust-state-during-render rather than
-  // an effect to avoid an extra render cycle (per CLAUDE.md "useEffect is
-  // an escape hatch"). Pairs with `joinStatus` in the effect deps —
-  // without that dep, the reset would have nothing to trigger the rerun.
-  // eslint-disable-next-line react-hooks/refs -- re-arms SSO auto-join after an error
-  if (joinStatus === 'error' && ssoAutoJoinStartedRef.current) {
-    // eslint-disable-next-line react-hooks/refs -- re-arms SSO auto-join after an error
-    ssoAutoJoinStartedRef.current = false;
-  }
-
   useEffect(() => {
     if (previewKey) void previewResponse(sessionId, previewKey);
   }, [previewKey, sessionId, previewResponse]);
@@ -399,6 +403,12 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       ),
     [myResponse?.answers]
   );
+  const [viewOnlyAnsweredIds, setViewOnlyAnsweredIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const passedQuestionIds = isViewOnly
+    ? viewOnlyAnsweredIds
+    : answeredQuestionIds;
 
   const handleJoin = async () => {
     if (!pin.trim() || !sessionId) return;
@@ -472,7 +482,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         return;
       }
 
-      if (!isViewOnly) {
+      if (isViewOnly) {
+        setViewOnlyAnsweredIds((prev) => new Set(prev).add(activeQuestion.id));
+      } else {
         try {
           await submitAnswer(
             activeQuestion.id,
@@ -624,6 +636,10 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   }, [completeActivity, perPeriod, freezeForPeriod]);
   const tabSubmitNotice = useTabSubmitNotice();
 
+  const tabWarnings = tabWarningsOn(
+    session,
+    session?.sessionOptions?.tabWarningsEnabled
+  );
   const tabPolicy = useTabStrikePolicy({
     rules: resolveTabStrikeRules({
       settings: session?.sessionOptions ?? {},
@@ -632,14 +648,14 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         : undefined,
       live: isLive,
     }),
-    warn: session?.sessionOptions?.tabWarningsEnabled !== false,
+    warn: tabWarnings,
     serverCount: myResponse?.tabSwitchWarnings ?? 0,
     countStrike: () => reportTabSwitch(),
     oneExitLeft: !!myResponse?.unlocked && !isLive,
     submit: submitForTab,
     onSubmitted: tabSubmitNotice,
     enabled:
-      session?.sessionOptions?.tabWarningsEnabled !== false &&
+      tabWarnings &&
       joinStatus === 'joined' &&
       session?.status === 'active' &&
       !isViewOnly &&
@@ -657,6 +673,16 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     ).fullscreen,
   });
   const tabWarningThreshold = tabPolicy.rules.threshold;
+
+  useStudentTabTitle(
+    !sessionId || sessionId.includes('/') || pointer?.excluded
+      ? undefined
+      : joinStatus === 'joined'
+        ? session?.activityTitle
+        : periodStep
+          ? periodTitle
+          : t('studentJoin.title')
+  );
 
   if (!sessionId || sessionId.includes('/')) {
     return (
@@ -727,13 +753,18 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const attemptLimit = session?.sessionOptions?.attemptLimit ?? null;
   const completedCount = myResponse?.completedAttempts ?? 0;
   const atCap = attemptLimit !== null && completedCount >= attemptLimit;
-  const retakeWaiting = retakePending && gated && !canEnter;
+  const retakeWaiting =
+    retakePending &&
+    gated &&
+    !canEnter &&
+    !resultsPublishedToStudent(session, myResponse);
   const attemptsLeftNow =
     isStudentRole &&
     !isViewOnly &&
     !isLive &&
-    session?.status !== 'ended' &&
-    !(windowGated && studentWindow.state === 'closed') &&
+    session != null &&
+    session.status !== 'ended' &&
+    canRetakeVideoNow(session, periodKeys, authedUid, pointer) &&
     myResponse != null &&
     isVaResponseCompleted(myResponse)
       ? remainingAttempts(
@@ -756,7 +787,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       ? scoredQuestions.filter((q) =>
           myResponse?.answers.some((a) => a.questionId === q.id)
         ).length
-      : (myResponse?.answers.length ?? 0);
+      : isViewOnly
+        ? viewOnlyAnsweredIds.size
+        : (myResponse?.answers.length ?? 0);
     const totalQuestions = scoredQuestions.length;
     const correctnessQuestions = scoredQuestions.filter((q) => {
       if (q.type !== 'SA') return true;
@@ -788,6 +821,15 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       !scoreIsStale && typeof myResponse?.score === 'number'
         ? myResponse.score
         : null;
+    const answeredSincePublish =
+      typeof published.publishedAt === 'number' &&
+      lastAnsweredAt > published.publishedAt + 5000;
+    const shownPercent =
+      withheldScore !== null && !answeredSincePublish
+        ? withheldScore
+        : Math.round((correct / correctTotal) * 100);
+    const questionsHidden =
+      showScore && totalQuestions === 0 && withheldScore !== null;
 
     return (
       <ResultsProtectionGate
@@ -825,7 +867,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                 <div className="p-6 flex flex-col gap-4">
                   <p className="text-slate-700 font-medium">Great work!</p>
 
-                  {(verdictsWithheld || scoreIsStale) && (
+                  {(verdictsWithheld || scoreIsStale || questionsHidden) && (
                     <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
                       {withheldScore !== null ? (
                         <p className="text-5xl font-black text-brand-blue-primary">
@@ -845,7 +887,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                     correctTotal > 0 && (
                       <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
                         <p className="text-5xl font-black text-brand-blue-primary">
-                          {Math.round((correct / correctTotal) * 100)}%
+                          {shownPercent}%
                         </p>
                         <p className="text-slate-500 text-sm font-medium mt-1">
                           {correct} of {correctTotal} correct
@@ -974,7 +1016,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     return <FullPageLoader message="Loading activity…" />;
   }
 
-  const answeredCount = myResponse?.answers.length ?? 0;
+  const answeredCount = isViewOnly
+    ? viewOnlyAnsweredIds.size
+    : (myResponse?.answers.length ?? 0);
   const totalQuestions = sortedQuestions.length;
 
   const working =
@@ -1002,18 +1046,23 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
           unlock so the student knows what happened before they touch
           anything. */}
       {showResumeModal && (
-        <div className="absolute inset-0 z-overlay bg-emerald-900/95 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
-          <UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />
-          <h2 className="text-4xl font-black text-white mb-4">
-            Attempt Unlocked
-          </h2>
-          <p className="text-emerald-100 text-lg max-w-md mb-2">
-            Your teacher reopened this. Your answers are saved.
-          </p>
-          <p className="text-amber-200 text-sm max-w-md mb-8">
-            If you leave this tab or open another window again, your work
-            submits automatically.
-          </p>
+        <AlertOverlay
+          layer="panel"
+          className="bg-emerald-900/95"
+          icon={<UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />}
+          title="Attempt Unlocked"
+          body={
+            <>
+              <p className="text-emerald-100 text-lg max-w-md mb-2">
+                Your teacher reopened this. Your answers are saved.
+              </p>
+              <p className="text-amber-200 text-sm max-w-md mb-8">
+                If you leave this tab or open another window again, your work
+                submits automatically.
+              </p>
+            </>
+          }
+        >
           <button
             {...tourAttr('student.video-activity.resume')}
             onClick={() => setShowResumeModal(false)}
@@ -1021,7 +1070,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
           >
             Resume Activity
           </button>
-        </div>
+        </AlertOverlay>
       )}
 
       <StudentOfflineBanner />
@@ -1094,7 +1143,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
               <VideoPlayer
                 youtubeUrl={session?.youtubeUrl ?? ''}
                 questions={sortedQuestions}
-                answeredQuestionIds={answeredQuestionIds}
+                answeredQuestionIds={passedQuestionIds}
                 onQuestionTrigger={handleQuestionTrigger}
                 onVideoEnd={handleVideoEnd}
                 questionVisible={activeQuestion !== null || activeNote !== null}

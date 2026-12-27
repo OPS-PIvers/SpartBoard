@@ -135,10 +135,6 @@ export function countOpenActionItems(notes: readonly PlcNote[]): number {
   return count;
 }
 
-export function liveTodos(todos: readonly PlcTodo[]): PlcTodo[] {
-  return todos.filter((todo) => todo.deletedAt == null);
-}
-
 export const IMPORTED_TODOS_NOTE_TITLE = 'Imported to-dos';
 
 export function buildImportedTodosNote(

@@ -8,7 +8,6 @@ import {
   mentoringRoster,
   nextRequiredTask,
   owesTask,
-  partnerTaskStatus,
   pairTaskStatus,
   parseMentoringSubmission,
   parseMentoringTask,
@@ -281,18 +280,6 @@ describe('a task both partners submit', () => {
       submitted: 1,
       late: 1,
     });
-  });
-
-  it('judges each partner by their own submit time', () => {
-    expect(partnerTaskStatus(t, both, 'e', at(10, 7))).toMatchObject({
-      kind: 'submitted',
-      daysLate: 0,
-    });
-    expect(partnerTaskStatus(t, both, 'm', at(10, 7))).toMatchObject({
-      kind: 'submitted',
-      daysLate: 3,
-    });
-    expect(partnerTaskStatus(t, one, 'm', at(10, 7)).kind).toBe('late');
   });
 
   it('leaves Submit open for the partner who has not handed in', () => {

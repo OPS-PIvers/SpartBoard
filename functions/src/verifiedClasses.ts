@@ -22,6 +22,7 @@ import {
   staffEmailFromToken,
   type VerifiedClassesDoc,
 } from './verifiedClassList';
+import type { ClassLinkCreds } from './classlinkCredentials';
 
 export const VERIFIED_CLASSES_FILL_PATH =
   'admin_settings/verified_classes_fill';
@@ -47,12 +48,6 @@ export async function loadAuthorizedTestClassIds(
     .limit(MAX_TEST_CLASSES)
     .get();
   return snap.docs.map((d) => d.id);
-}
-
-interface ClassLinkCreds {
-  classlinkClientId: string;
-  classlinkClientSecret: string;
-  tenantUrl: string;
 }
 
 const readCreds = (): ClassLinkCreds => ({

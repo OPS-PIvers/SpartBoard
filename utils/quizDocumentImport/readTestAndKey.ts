@@ -1,4 +1,10 @@
-import { mergeAnswerKey, readAnswerKeyFile } from './index';
+import {
+  mergeAnswerKey,
+  readAnswerKeyFile,
+  type ReadKeyFileOptions,
+} from './index';
+import { readAnswerKeyLines } from './keyFile';
+import { mergeKeyLines } from './structure';
 import { documentKind } from './fileKind';
 import { assertWithinByteLimitOf, byteLimitFor } from './limits';
 import { browserPdfDeps } from './pdfBrowserDeps';
@@ -15,15 +21,23 @@ export const KEY_FILE_UNREADABLE =
 
 const allPages = (doc: UploadedDocument): Blob[] => doc.pages ?? [doc.file];
 
+async function keyFileOptions(
+  key: UploadedDocument
+): Promise<ReadKeyFileOptions> {
+  const kind = documentKind(key.file, key.fileName);
+  return {
+    fileName: key.fileName,
+    ...(kind === 'pdf' ? { pdf: await browserPdfDeps(key.file) } : {}),
+    ...(kind === 'image' ? { pdf: browserImageDeps(allPages(key)) } : {}),
+  };
+}
+
 export async function readKeyDocument(
   key: UploadedDocument,
   multiAnswer = false
 ): Promise<KeyItem[]> {
-  const kind = documentKind(key.file, key.fileName);
   return readAnswerKeyFile(key.file, {
-    fileName: key.fileName,
-    ...(kind === 'pdf' ? { pdf: await browserPdfDeps(key.file) } : {}),
-    ...(kind === 'image' ? { pdf: browserImageDeps(allPages(key)) } : {}),
+    ...(await keyFileOptions(key)),
     ...(multiAnswer ? { multiAnswer } : {}),
   });
 }
@@ -31,9 +45,17 @@ export async function readKeyDocument(
 async function withAnswerKey(
   quiz: ExtractedQuiz,
   key: UploadedDocument,
-  multiAnswer: boolean
+  multiAnswer: boolean,
+  structure: boolean
 ): Promise<ExtractedQuiz> {
   try {
+    if (structure) {
+      const lines = await readAnswerKeyLines(
+        key.file,
+        await keyFileOptions(key)
+      );
+      return mergeKeyLines(quiz, lines, 'file', { multiAnswer });
+    }
     return mergeAnswerKey(
       quiz,
       await readKeyDocument(key, multiAnswer),
@@ -66,7 +88,12 @@ export async function readTestAndKey(
     ...(test.pages ? { pages: test.pages } : {}),
   });
   return key && !read.testSet
-    ? withAnswerKey(read, key, options.multiAnswer === true)
+    ? withAnswerKey(
+        read,
+        key,
+        options.multiAnswer === true,
+        options.structure === true && read.readBy !== 'ai'
+      )
     : read;
 }
 

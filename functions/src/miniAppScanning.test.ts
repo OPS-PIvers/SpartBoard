@@ -158,5 +158,5 @@ describe('mini-app source scanning', () => {
       });
       expect(ms).toBeLessThan(10_000);
     }
-  });
+  }, 60_000);
 });

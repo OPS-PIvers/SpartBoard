@@ -19,7 +19,6 @@ describe('FolderSidebar folders with a missing parent', () => {
   it('lists the folder at the top level', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}
@@ -32,7 +31,6 @@ describe('FolderSidebar folders with a missing parent', () => {
     const onReorderSiblings = vi.fn().mockResolvedValue(undefined);
     render(
       <FolderSidebar
-        widget="quiz"
         folders={FOLDERS}
         selectedFolderId={null}
         onSelectFolder={vi.fn()}

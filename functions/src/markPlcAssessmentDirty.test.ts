@@ -20,9 +20,7 @@ vi.mock('firebase-functions/logger', () => ({
   error: vi.fn(),
 }));
 vi.mock('./recomputePlcAssessments', async (importOriginal) => ({
-  clearRecomputeFailures: (
-    await importOriginal<typeof import('./recomputePlcAssessments')>()
-  ).clearRecomputeFailures,
+  ...(await importOriginal<typeof import('./recomputePlcAssessments')>()),
   recomputeOnePlcAssessment: vi.fn(() => Promise.resolve()),
 }));
 
@@ -33,7 +31,7 @@ import {
   markPlcAssessmentDirtyOnFlashcardProgress,
   markPlcAssessmentDirtyOnFlashcardSession,
   markPlcAssessmentDirtyOnFlashcardSet,
-  markPlcAssessmentDirtyOnResponse,
+  markPlcAssessmentDirtyOnQuizGrade,
   markPlcAssessmentDirtyOnSession,
   markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnVideoSession,
@@ -41,6 +39,8 @@ import {
   parseLinkedSession,
   parseLinkedVideoSession,
 } from './markPlcAssessmentDirty';
+import { handleQuizResponseWrite } from './gradebook/gradeIndexTriggers';
+import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 import * as admin from './firebaseAdmin';
 
@@ -54,7 +54,12 @@ type Handler = (event: {
 }) => Promise<void>;
 
 const onSession = markPlcAssessmentDirtyOnSession as unknown as Handler;
-const onResponse = markPlcAssessmentDirtyOnResponse as unknown as Handler;
+const onResponse: Handler = (event) =>
+  handleQuizResponseWrite({
+    ...event,
+    params: { ...event.params, docId: event.params.responseKey },
+  });
+const onGrade = markPlcAssessmentDirtyOnQuizGrade as unknown as Handler;
 const recompute = vi.mocked(recomputeOnePlcAssessment);
 
 const NOW = 1_700_000_000_000;
@@ -92,6 +97,7 @@ let stub: ReturnType<typeof makeStubFirestore>;
 beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
   recompute.mockClear();
+  __resetGradeIndexEnabledCache();
   stub = makeStubFirestore({
     'quiz_sessions/sess-a': linkedSession,
     'plcs/plc-1': { memberUids: ['tA'], members: { tA: { status: 'active' } } },
@@ -281,7 +287,7 @@ describe('markDirty', () => {
   });
 });
 
-describe('markPlcAssessmentDirtyOnResponse', () => {
+describe('quiz response writes', () => {
   it('marks dirty on create, completion, and score changes only', async () => {
     stub.store.set('plcs/plc-1/assessments/grp-1', {
       syncGroupId: 'grp-1',
@@ -361,16 +367,71 @@ describe('markPlcAssessmentDirtyOnResponse', () => {
       status: 'active',
     });
     await onResponse(responseEvent(null, { status: 'completed' }));
-    expect(stub.writes).toEqual([]);
+    expect(stub.writes.filter((w) => w.path.startsWith('plcs/'))).toEqual([]);
   });
 
-  it('never throws when the session read fails', async () => {
-    stub.db.collection = () => {
+  it('never fails the event when the PLC read fails', async () => {
+    const failed = vi.fn();
+    stub.hooks.beforeQuery = (label) => {
+      if (!label.startsWith('plcs/')) return;
+      failed();
       throw new Error('firestore down');
     };
     await expect(
       onResponse(responseEvent(null, { status: 'completed' }))
     ).resolves.toBeUndefined();
+    expect(failed).toHaveBeenCalled();
+  });
+
+  it('marks dirty on a submission while the gradebook index is switched off', async () => {
+    stub.store.set('admin_settings/gradebook_index', { enabled: false });
+    stub.store.set('plcs/plc-1/assessments/grp-1', {
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+    await onResponse(
+      responseEvent({ status: 'in-progress' }, { status: 'completed' })
+    );
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
+    expect(
+      stub.writes.filter((w) => w.path.startsWith('grade_index/'))
+    ).toEqual([]);
+  });
+
+  it('still marks dirty, and still asks for a retry, when a stamp fails', async () => {
+    stub.store.set('plcs/plc-1/assessments/grp-1', {
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+    stub.db.runTransaction = () => Promise.reject(new Error('contention'));
+    await expect(
+      onResponse(
+        responseEvent({ status: 'in-progress' }, { status: 'completed' })
+      )
+    ).rejects.toThrow('contention');
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
+  });
+});
+
+describe('markPlcAssessmentDirtyOnQuizGrade', () => {
+  it('marks dirty when only the grade doc changes', async () => {
+    const reset = () =>
+      stub.store.set('plcs/plc-1/assessments/grp-1', {
+        syncGroupId: 'grp-1',
+        dirtyAt: null,
+      });
+    const grade = { score: 50, attempt: 1, updatedAt: NOW - 5 };
+
+    reset();
+    await onGrade(responseEvent(grade, { ...grade }));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBeNull();
+
+    await onGrade(responseEvent(grade, { ...grade, score: 25 }));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
+
+    reset();
+    await onGrade(responseEvent(grade, null));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
   });
 });
 

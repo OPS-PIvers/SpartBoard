@@ -1,6 +1,7 @@
 import * as admin from '../firebaseAdmin';
 import { STUDENT_SUBCOLLECTION } from '../gradebook/gradeIndex';
 import { testMemberName } from '../testClassNames';
+import type { WorkState } from './data';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -36,8 +37,6 @@ export interface FillStudent {
 }
 
 export type FillPhase = 'scheduled' | 'live' | 'paused' | 'ended';
-
-export type WorkState = 'none' | 'progress' | 'late' | 'done';
 
 const COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_sessions',
@@ -110,6 +109,11 @@ export function wrongAnswer(q: FillKeyQuestion, r: Rand): string {
       const extra =
         q.incorrectAnswers.length > 0 ? [pick(q.incorrectAnswers)] : [];
       return [...keep, ...extra].join('|');
+    }
+    case 'Categorize': {
+      const parts = q.correctAnswer.split('|');
+      const moved = parts.findIndex((part) => !part.endsWith(':'));
+      return parts.filter((_, i) => i !== moved).join('|');
     }
     case 'Ordering':
     case 'Matching': {

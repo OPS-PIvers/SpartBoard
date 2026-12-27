@@ -76,6 +76,15 @@ export const AI_CONVERSION_REVIEW_NOTE =
 export const AI_CONVERSION_TRUNCATED_NOTE =
   'This was long, so only the first part was read.';
 
+export const isAiDailyLimitError = (error: unknown): boolean => {
+  const source = error instanceof Error ? (error.cause ?? error) : null;
+  return (
+    source instanceof Error &&
+    'code' in source &&
+    source.code === 'functions/resource-exhausted'
+  );
+};
+
 export function blocksToText(blocks: readonly ImportBlock[]): string {
   return blocks
     .map((block) => {

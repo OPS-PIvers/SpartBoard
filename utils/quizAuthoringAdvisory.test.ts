@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import i18n from '@/i18n';
 import { buildQuizAuthoringAdvisory } from './quizAuthoringAdvisory';
-import { DEFAULT_RECORDING_CONFIG } from '@/config/quizRecordingDefaults';
 import type { QuizQuestion } from '@/types';
 
 const t = (key: string, params?: Record<string, unknown>): string =>
@@ -17,20 +16,10 @@ const question = (over: Partial<QuizQuestion> = {}): QuizQuestion => ({
   ...over,
 });
 
-const recording = () => ({ ...DEFAULT_RECORDING_CONFIG });
-
 describe('buildQuizAuthoringAdvisory', () => {
   it('returns nothing for a quiz that predates media responses', () => {
     const lines = buildQuizAuthoringAdvisory(
       { questions: [question(), question()] },
-      t
-    );
-    expect(lines).toEqual([]);
-  });
-
-  it('adds nothing for a spoken question on its own', () => {
-    const lines = buildQuizAuthoringAdvisory(
-      { questions: [question({ recording: recording() })] },
       t
     );
     expect(lines).toEqual([]);

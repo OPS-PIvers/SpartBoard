@@ -15,9 +15,7 @@ interface DriveFileAttachmentProps {
   onExtractingChange?: (extracting: boolean) => void;
   className?: string;
   label?: string;
-  variant?: 'light' | 'dark';
   anchor?: TourAnchorAttrs;
-  removeAnchor?: TourAnchorAttrs;
 }
 
 export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
@@ -26,9 +24,7 @@ export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
   onExtractingChange,
   className = '',
   label = 'Attach file from Drive',
-  variant = 'light',
   anchor,
-  removeAnchor,
 }) => {
   const { openPicker, isConnected } = useGooglePicker();
   const { getDriveFileTextContent } = useGoogleDrive();
@@ -115,51 +111,26 @@ export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
     return null;
   }
 
-  const isDark = variant === 'dark';
-
-  const pillClasses = isDark
-    ? 'flex items-center gap-2 px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-xs'
-    : 'flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs';
-
-  const iconClasses = isDark
-    ? 'w-3.5 h-3.5 text-slate-300 shrink-0'
-    : 'w-3.5 h-3.5 text-slate-400 shrink-0';
-
-  const fileNameClasses = isDark
-    ? 'text-slate-200 font-medium truncate flex-1'
-    : 'text-slate-700 font-medium truncate flex-1';
-
-  const removeButtonClasses = isDark
-    ? 'p-0.5 hover:bg-white/10 rounded-sm text-slate-400 hover:text-slate-200 transition-colors'
-    : 'p-0.5 hover:bg-slate-100 rounded-sm text-slate-400 hover:text-slate-600 transition-colors';
-
-  const extractingPillClasses = isDark
-    ? 'flex items-center gap-2 px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-xs text-slate-300'
-    : 'flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-500';
-
-  const pickButtonClasses = isDark
-    ? 'flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-dashed border-white/10 hover:border-white/20 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-    : 'self-start flex items-center gap-1.5 py-1 text-xs font-bold text-slate-600 hover:text-brand-blue-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       {selectedFile && !isExtracting ? (
-        <div className={pillClasses}>
-          <FileText className={iconClasses} />
-          <span className={fileNameClasses}>{selectedFile.name}</span>
+        <div className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs">
+          <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className="text-slate-700 font-medium truncate flex-1">
+            {selectedFile.name}
+          </span>
           <button
             type="button"
             onClick={handleRemove}
             disabled={disabled}
-            className={removeButtonClasses}
+            className="p-0.5 hover:bg-slate-100 rounded-sm text-slate-400 hover:text-slate-600 transition-colors"
             aria-label="Remove attached file"
-            {...removeAnchor}
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ) : isExtracting ? (
-        <div className={extractingPillClasses}>
+        <div className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-500">
           <Spinner size="xs" className="shrink-0" />
           <span className="font-medium truncate">
             Reading {selectedFile?.name}...
@@ -170,7 +141,7 @@ export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
           type="button"
           onClick={handlePick}
           disabled={disabled}
-          className={pickButtonClasses}
+          className="self-start flex items-center gap-1.5 py-1 text-xs font-bold text-slate-600 hover:text-brand-blue-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           {...anchor}
         >
           <HardDrive className="w-3.5 h-3.5" />

@@ -1,11 +1,10 @@
+import { passageHtml } from './quizPassagePrint';
 import { plainMathText, promptPrintHtml } from './promptMath';
 
 import {
   escapeHtml,
   marginStyles,
-  printHtmlDocument,
   withDrawnMargins,
-  type OpenWindow,
 } from './printHtmlDocument';
 import { CHOICE_LETTERS } from './paperSheetLayout';
 import {
@@ -35,6 +34,9 @@ export interface PaperTestQuestion {
   section?: { title: string; directions?: string; chooseLine?: string };
   stimuli?: readonly PaperTestStimulus[];
   resources?: readonly string[];
+  excerpt?: string;
+  part?: string;
+  selectCount?: number;
 }
 
 export interface PaperTestJob {
@@ -71,6 +73,7 @@ export const PAPER_TEST_STYLES = `
   ol.c > li { display: grid; grid-template-columns: 8mm 1fr; margin-top: 0.8mm; }
   .cpic { display: block; max-height: 30mm; max-width: 60mm; object-fit: contain; margin: 0.5mm 0; }
   .written { margin: 1.5mm 0 0; font-size: 10pt; font-style: italic; }
+  .part { margin: 0 0 1mm; font-weight: bold; }
   .group-line { margin: 1mm 0 0; font-size: 10pt; font-style: italic; }
   .match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6mm; }
   ol.c.terms > li { grid-template-columns: 10mm 1fr; }
@@ -124,6 +127,8 @@ export function stimulusItemHtml(item: PaperTestStimulus): string {
       ? `<h3>${escapeHtml(item.title)}</h3>`
       : '';
   switch (item.kind) {
+    case 'passage':
+      return `<div class="stim-item">${heading}<div class="stim-text" style="white-space:normal">${passageHtml(item.passage)}</div></div>`;
     case 'text':
       return `<div class="stim-item">${heading}<div class="stim-text">${escapeHtml(item.text)}</div></div>`;
     case 'word-bank':
@@ -170,6 +175,7 @@ function isTall(stimuli: readonly PaperTestStimulus[] | undefined): boolean {
     stimuli.some(
       (x) =>
         x.kind === 'pages' ||
+        x.kind === 'passage' ||
         (x.kind === 'text' && x.text.length > 600) ||
         (x.kind === 'word-bank' && x.groups.flat().length > 24)
     )
@@ -200,6 +206,7 @@ function groupHtml(
       unusedLetters: !q.partChoices && terms.length < q.choices.length,
       firstRow: `${row}.1`,
       ...(group === 'blank' ? { parts: terms.length } : {}),
+      ...(q.selectCount ? { selectCount: q.selectCount } : {}),
     })
   )}</p>`;
   if (group !== 'match' && group !== 'blank')
@@ -247,7 +254,10 @@ function questionHtml(q: PaperTestQuestion, words: PaperPrintWords): string {
     ? `<p class="use-res">${escapeHtml(words.useResources(q.resources))}</p>`
     : '';
   const tall = isTall(q.stimuli) ? ' class="tall"' : '';
-  return `${section}<li${tall}><span class="num">${escapeHtml(String(q.row))}.</span><div><div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${choices}</div></li>`;
+  const part = q.part
+    ? `<p class="part">${escapeHtml(words.part(q.part))}</p>`
+    : '';
+  return `${section}<li${tall}><span class="num">${escapeHtml(String(q.row))}.</span><div>${part}${q.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${choices}</div></li>`;
 }
 
 function testHtml(
@@ -333,27 +343,4 @@ export function paperTestPacketCopies(job: PaperTestJob): string[] {
       )
     );
   return [copy(buildPaperTestHtml(job))];
-}
-
-export function printPaperTest(
-  job: PaperTestJob,
-  openWindow?: OpenWindow
-): void {
-  if (
-    job.questions.length === 0 &&
-    !job.versions?.some((v) => v.questions.length)
-  )
-    return;
-  const body = buildPaperTestHtml(job);
-  printHtmlDocument(
-    {
-      title: `${job.quizTitle} — test`,
-      styles: PAPER_TEST_STYLES,
-      body,
-      awaitImages: body.includes('<img'),
-      marginMm: TEST_MARGINS,
-      footer: testFooter(),
-    },
-    openWindow
-  );
 }

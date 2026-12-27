@@ -46,9 +46,7 @@ const baseSet = (
 const png = () => new File(['x'], 'hello.png', { type: 'image/png' });
 
 const render = (set: GuidedLearningSet) =>
-  renderHook(() =>
-    useGuidedLearningEditorState({ existingSet: set, existingMeta: null })
-  ).result;
+  renderHook(() => useGuidedLearningEditorState({ existingSet: set })).result;
 
 beforeEach(() => {
   vi.clearAllMocks();

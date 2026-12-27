@@ -4,17 +4,17 @@ import type {
   ActivityWallLayout,
   ActivityWallMode,
   FeaturePermission,
+  ActivityWallSettings,
 } from '@/types';
 import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 
-export interface ActivityWallActivityDefaults {
+export interface ActivityWallActivityDefaults extends Pick<
+  ActivityWallSettings,
+  'layout' | 'allowGuests' | 'showNames' | 'maxPostsPerStudent'
+> {
   mode?: ActivityWallMode;
   moderationEnabled?: boolean;
   identificationMode?: ActivityWallIdentificationMode;
-  layout?: ActivityWallLayout;
-  allowGuests?: boolean;
-  showNames?: boolean;
-  maxPostsPerStudent?: number;
 }
 
 const VALID_MODES: readonly ActivityWallMode[] = ['text', 'photo'];

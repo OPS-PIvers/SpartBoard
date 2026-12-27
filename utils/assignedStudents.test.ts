@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassRoster, Student } from '@/types';
 import {
+  assignedClassSizes,
   namesByClassKey,
   pickedClassSizes,
   pickedGroups,
@@ -188,5 +189,45 @@ describe('pickedStudents', () => {
         [p1]
       )
     ).toBeNull();
+  });
+});
+
+describe('assignedClassSizes', () => {
+  const periodAccess = { r1: {}, k2: { rosterId: 'r2' } };
+
+  it('leaves skipped students out of each class', () => {
+    expect(
+      assignedClassSizes(
+        {
+          rosterIds: ['r1', 'r2'],
+          periodAccess,
+          excludedTargets: [ref('b'), ref('a')],
+        },
+        [p1, p2]
+      )
+    ).toEqual({ r1: 2, k2: 1 });
+  });
+
+  it('leaves skipped students out of a single class line', () => {
+    expect(
+      assignedClassSizes({ rosterIds: ['r1'], excludedTargets: [ref('b')] }, [
+        p1,
+      ])
+    ).toEqual({ '': 3 });
+  });
+
+  it('leaves a skipped student out of a picked run', () => {
+    expect(
+      assignedClassSizes(
+        {
+          targetMode: 'students',
+          targetStudents: [ref('b'), ref('c'), ref('d')],
+          excludedTargets: [ref('c')],
+          rosterIds: ['r1', 'r2'],
+          periodAccess,
+        },
+        [p1, p2]
+      )
+    ).toEqual({ '': 2, r1: 1, k2: 1 });
   });
 });

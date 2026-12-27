@@ -17,7 +17,6 @@ export interface ToggleRowProps {
   icon?: React.ReactNode;
   size?: 'xs' | 'sm' | 'md';
   showLabels?: boolean;
-  variant?: 'standard' | 'transparent';
   activeColor?: string;
   ariaLabel?: string;
   anchor?: TourAnchorAttrs;
@@ -44,7 +43,6 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
   icon,
   size = 'sm',
   showLabels = true,
-  variant,
   activeColor,
   ariaLabel,
   anchor,
@@ -62,7 +60,6 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
       onChange={onChange}
       size={size}
       showLabels={showLabels}
-      variant={variant}
       activeColor={activeColor}
       label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
       disabled={disabled}
@@ -140,7 +137,6 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
         anchor,
         size,
         showLabels,
-        variant,
         activeColor,
       }}
     />

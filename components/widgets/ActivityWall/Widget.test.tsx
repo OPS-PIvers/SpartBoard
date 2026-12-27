@@ -282,6 +282,16 @@ describe('ActivityWallWidget', () => {
     expect(payload).toMatchObject({ layout: 'wall', acceptingResponses: true });
   });
 
+  it('keeps the header buttons clear of the resize corner', async () => {
+    renderWidget();
+    const open = await screen.findByRole('button', { name: 'Open' });
+    const header = open.closest<HTMLElement>('.border-b');
+    expect(parseFloat(header?.style.paddingRight ?? '')).toBeGreaterThanOrEqual(
+      24
+    );
+    expect(header?.style.paddingRight).toMatch(/px$/);
+  });
+
   it('toggling Open/Closed writes both the library entry and the session doc', async () => {
     renderWidget();
     mockSetDoc.mockClear();
@@ -348,6 +358,17 @@ describe('ActivityWallWidget', () => {
     expect(
       await screen.findByRole('menuitem', { name: /open wall library/i })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a white window', { backgroundColor: 'bg-white' }, 'text-slate-800'],
+    ['a mostly solid window', { transparency: 0.8 }, 'text-slate-800'],
+    ['a charcoal window', { backgroundColor: '#1e293b' }, 'text-slate-200'],
+    ['a see-through window', { transparency: 0.2 }, 'text-slate-200'],
+  ])('keeps No posts yet readable on %s', async (_name, look, color) => {
+    snapshotDocs = [];
+    render(<ActivityWallWidget widget={{ ...baseWidget, ...look }} />);
+    expect(await screen.findByText('No posts yet')).toHaveClass(color);
   });
 
   it('duplicates a wall from the library with a new id and no posts', async () => {
@@ -1132,9 +1153,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     render(<ActivityWallWidget widget={{ ...baseWidget, config: {} }} />);
 
     await userEvent.click(
-      (
-        await screen.findAllByRole('button', { name: /open on board|warm up/i })
-      )[0]
+      (await screen.findAllByRole('button', { name: /open on board/i }))[0]
     );
 
     await waitFor(() =>
@@ -1353,28 +1372,6 @@ describe('ActivityWallWidget with the library on the widget', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Choose a wall')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('opens a wall on the board from the library', async () => {
-    render(
-      <ActivityWallWidget
-        widget={{ ...baseWidget, config: { activeActivityId: null } }}
-      />
-    );
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: /open on board/i })
-    );
-    expect(mockUpdateWidget).toHaveBeenCalledWith(
-      'widget-1',
-      {
-        config: expect.objectContaining({
-          activeActivityId: 'wall-1',
-          libraryOverWallId: null,
-        }) as object,
-      },
-      { pickItem: true }
-    );
   });
 
   it('re-picks the wall already on the widget when the teacher opens it again', async () => {

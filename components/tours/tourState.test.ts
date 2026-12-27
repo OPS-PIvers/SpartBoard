@@ -37,12 +37,6 @@ describe('tourState', () => {
     });
   });
 
-  it('asks the recording host for a new recording', () => {
-    const record = listen(TOUR_RECORD_EVENT);
-    requestRecordTour();
-    expect(record).toHaveBeenCalledTimes(1);
-  });
-
   it('marks a record request with where it started', () => {
     const record = listen(TOUR_RECORD_EVENT);
     requestRecordTour('help-center');

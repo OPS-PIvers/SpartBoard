@@ -17,7 +17,6 @@
   "components/plc/assessments/PlcAssessmentDetail.tsx": 1,
   "components/settings/renderer/fields/List.tsx": 1,
   "components/settingsModal/sections/AppearanceSection.tsx": 2,
-  "components/widgets/Classes/RosterEditor.tsx": 1,
   "components/widgets/NeedDoPutThen/settingsFields.tsx": 2,
   "components/widgets/QuizWidget/components/PrintStudentTree.tsx": 2,
   "components/widgets/Scoreboard/settingsFields.tsx": 1

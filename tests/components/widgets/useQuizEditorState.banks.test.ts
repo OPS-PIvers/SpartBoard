@@ -152,16 +152,6 @@ describe('useQuizEditorState bank slots and order', () => {
     expect(result.current.questions.map((q) => q.id)).toEqual(['q2', 'q1']);
   });
 
-  it('reorderQuestions keeps slot rows in place', () => {
-    const { result } = renderHook(() =>
-      useQuizEditorState({ quiz: slottedQuiz })
-    );
-    act(() =>
-      result.current.reorderQuestions([question('q2'), question('q1')])
-    );
-    expect(rows(result)).toEqual(['question:q2', 'slot:s1', 'question:q1']);
-  });
-
   it('insertQuestions appends copies and merges stimuli by id', () => {
     const withStim: QuizData = {
       ...plainQuiz,

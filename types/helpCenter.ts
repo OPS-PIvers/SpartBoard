@@ -62,12 +62,6 @@ export const isUnfiled = (
   item: Pick<HelpResourceItem, 'categoryId'>
 ): boolean => item.categoryId === UNFILED_CATEGORY_ID;
 
-export type HelpItemStatus = 'hidden' | 'published';
-
-export const helpItemStatus = (
-  item: Pick<HelpResourceItem, 'visible'>
-): HelpItemStatus => (item.visible ? 'published' : 'hidden');
-
 export type HelpItemKind = 'live-tour' | 'picture-guide';
 
 export type HelpPublishRefusal =

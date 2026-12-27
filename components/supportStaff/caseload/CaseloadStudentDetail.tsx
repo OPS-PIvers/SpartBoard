@@ -14,11 +14,9 @@ import {
   caseloadStatusLabel,
 } from '@/utils/supportStaff/caseloadStatus';
 import { CaseloadProgressMeter } from './CaseloadProgressMeter';
+import type { FlashcardBucket } from '@/utils/flashcardResults';
 
-const LEVEL: Record<
-  'new' | 'learning' | 'familiar' | 'mastered',
-  { label: string; dot: string }
-> = {
+const LEVEL: Record<FlashcardBucket, { label: string; dot: string }> = {
   mastered: { label: 'Mastered', dot: 'bg-emerald-500' },
   familiar: { label: 'Familiar', dot: 'bg-sky-500' },
   learning: { label: 'Learning', dot: 'bg-amber-500' },
@@ -142,7 +140,7 @@ export const CaseloadStudentItems: React.FC<{
     <ol className="divide-y divide-slate-200/70 rounded-xl border border-slate-200 bg-white">
       {items.map((item, i) => (
         <li key={i} className="flex items-start gap-3 px-4 py-2.5 text-[15px]">
-          <span className="w-6 shrink-0 text-right text-slate-400 tabular-nums">
+          <span className="w-6 shrink-0 text-right text-slate-500 tabular-nums">
             {i + 1}
           </span>
           <div className="min-w-0 flex-1">

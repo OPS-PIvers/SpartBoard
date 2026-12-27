@@ -225,6 +225,33 @@ describe('useQuizAssignments — per-period sessions', () => {
     });
   });
 
+  it('writes the Manual due mark only on a session without periods', async () => {
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    const sessionFor = async (periods: boolean) => {
+      let id = '';
+      await act(async () => {
+        ({ id } = await result.current.createAssignment(
+          QUIZ,
+          { sessionMode: 'student', sessionOptions: {}, dueAt: 2_000 },
+          {
+            closeAt: 2_000,
+            manualDue: true,
+            ...(periods
+              ? { accessMode: 'assessment', periodAccess: PERIODS }
+              : {}),
+          }
+        ));
+      });
+      return setAt(`quiz_sessions/${id}`);
+    };
+    expect(await sessionFor(false)).toMatchObject({
+      manualDue: true,
+      closeAt: 2_000,
+      dueAt: 2_000,
+    });
+    expect(await sessionFor(true)).not.toHaveProperty('manualDue');
+  });
+
   it('drops a shared close on an assignment-mode session', async () => {
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     let id = '';

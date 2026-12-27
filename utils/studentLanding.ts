@@ -12,14 +12,22 @@ import {
   effectivePeriodState,
   closeWithPass,
   isLetIn,
+  studentClassesClosed,
+  studentSetTime,
 } from '@/utils/periodAccess';
 import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
-import { readsTurnIn } from '@/utils/studentResponseDoc';
+import { hasResponseDoc, readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
 import type { ScheduleLookup } from '@/utils/studentClassOrder';
 import type { RosterBellPeriod } from '@/types';
 import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
+import {
+  missingAfter,
+  standingRow,
+  studentTitleOf,
+  type GradeIndexRow,
+} from '@/utils/gradebook/gradebookCore';
 
 export type LandingRowState =
   | 'live'
@@ -38,6 +46,9 @@ export interface LandingRow {
   assignment: AssignmentSummary;
   state: LandingRowState;
   attemptsLeft?: number | 'unlimited';
+  attemptOpen?: true;
+  anyBrowser?: true;
+  reopened?: true;
 }
 
 export interface LandingPartition {
@@ -58,11 +69,30 @@ function isClosed(a: AssignmentSummary, nowMs: number): boolean {
   );
 }
 
-export function withPassWindow(
+function passDueAt(
   a: AssignmentSummary,
   uid: string | null,
   nowMs: number
+): number | undefined {
+  const gate = a.periodGate;
+  const own = studentSetTime(gate, uid);
+  if (!gate || !own || own.until <= nowMs) return a.dueAt;
+  const classOpen = gate.periodKeys.some((k) => {
+    const access = gate.periodAccess?.[k];
+    return !!access && effectivePeriodState(access, nowMs) === 'open';
+  });
+  return !classOpen && a.dueAt !== undefined && own.until < a.dueAt
+    ? own.until
+    : a.dueAt;
+}
+
+export function withPassWindow(
+  listed: AssignmentSummary,
+  uid: string | null,
+  nowMs: number
 ): AssignmentSummary {
+  const dueAt = passDueAt(listed, uid, nowMs);
+  const a = dueAt === listed.dueAt ? listed : { ...listed, dueAt };
   if (!a.periodGate || !isLetIn(a.periodGate, uid, nowMs)) return a;
   if (a.closeIsDueLock)
     return { ...a, closeAt: undefined, closeIsDueLock: undefined };
@@ -85,7 +115,8 @@ export function landingRowState(
   if (turnIn === 'turned-in') {
     const canRetake =
       !a.live && !isClosed(a, nowMs) && attemptsLeft(a, check) !== null;
-    return canRetake ? 'retake' : 'turned-in';
+    if (!canRetake) return 'turned-in';
+    return check?.attemptOpen ? 'in-progress' : 'retake';
   }
   const onPaper = a.kind === 'quiz' && a.override?.onPaper === true;
   if (a.kind === 'projects' && turnIn === 'not-started')
@@ -175,16 +206,39 @@ export function partitionLanding(
   };
   for (const listed of assignments) {
     const assignment = withPassWindow(listed, uid, nowMs);
-    const state = landingRowState(assignment, checks, nowMs);
-    if (!state) continue;
+    const listedState = landingRowState(assignment, checks, nowMs);
+    if (!listedState) continue;
+    const state =
+      listedState === 'retake' &&
+      studentClassesClosed(
+        assignment.periodGate,
+        assignment.periodGate?.periodKeys ?? [],
+        uid,
+        nowMs
+      )
+        ? 'turned-in'
+        : listedState;
     const left: AttemptsLeft =
       state === 'retake'
         ? attemptsLeft(assignment, checks[assignment.compositeId])
         : null;
-    const row: LandingRow =
-      left === null
-        ? { assignment, state }
-        : { assignment, state, attemptsLeft: left };
+    const row: LandingRow = {
+      assignment,
+      state,
+      ...(left === null ? {} : { attemptsLeft: left }),
+      ...(state === 'in-progress' &&
+      checks[assignment.compositeId]?.turnIn === 'turned-in'
+        ? { attemptOpen: true }
+        : {}),
+      ...(checks[assignment.compositeId]?.anyBrowser
+        ? { anyBrowser: true }
+        : {}),
+      ...(state === 'in-progress' &&
+      checks[assignment.compositeId]?.reopened &&
+      isClosed(assignment, nowMs)
+        ? { reopened: true }
+        : {}),
+    };
     if (state === 'live') out.live.push(row);
     else if (state === 'resource') out.resources.push(row);
     else if (state === 'missing') out.expired.push(row);
@@ -234,7 +288,7 @@ const itemFromRow = (row: LandingRow, grade?: StudentGradeRow): DoneItem => {
     title: a.title,
     row,
     grade,
-    missing: row.state === 'missing',
+    missing: row.state === 'missing' && grade?.status !== 'excluded',
     when: a.dueAt ?? a.closeAt ?? a.endedAt,
   };
 };
@@ -242,15 +296,62 @@ const itemFromRow = (row: LandingRow, grade?: StudentGradeRow): DoneItem => {
 const sortKeyOf = (item: DoneItem): number =>
   item.row
     ? doneSortKey(item.row.assignment)
-    : (item.grade?.dueAt ?? item.grade?.updatedAt ?? 0);
+    : (item.grade?.dueAt ?? item.grade?.updatedAt ?? item.when ?? 0);
 
 export function completedItems(rows: readonly LandingRow[]): DoneItem[] {
   return rows.map((row) => itemFromRow(row));
 }
 
+export const EMPTY_LANDING: LandingPartition = {
+  live: [],
+  work: [],
+  resources: [],
+  done: [],
+  expired: [],
+};
+
+export interface PreviewedWork {
+  items: readonly DoneItem[];
+  stillOpen: ReadonlySet<string>;
+}
+
+const NO_PREVIEW: PreviewedWork = { items: [], stillOpen: new Set() };
+
+export function previewedWork(
+  rows: readonly GradeIndexRow[],
+  now: number
+): PreviewedWork {
+  const items: DoneItem[] = [];
+  const stillOpen = new Set<string>();
+  for (const row of rows) {
+    if (!row.assigned) continue;
+    const submitted = standingRow(row).submittedAt !== null;
+    if (!submitted && (row.onPaper || !hasResponseDoc(row.kind))) continue;
+    const deadline = missingAfter(row);
+    const past = deadline !== null && now > deadline;
+    const windowOver =
+      row.closeAt === null ||
+      now >= Math.max(row.closeAt, row.extendedTo ?? row.closeAt);
+    if (!submitted && !(past && windowOver)) {
+      stillOpen.add(row.sessionId);
+      continue;
+    }
+    items.push({
+      key: `${row.kind}:${row.sessionId}`,
+      kind: row.kind,
+      sessionId: row.sessionId,
+      title: studentTitleOf(row),
+      missing: !submitted,
+      when: row.dueAt ?? row.closeAt ?? undefined,
+    });
+  }
+  return { items, stillOpen };
+}
+
 export function gradebookItems(
   p: LandingPartition,
-  grades: readonly StudentGradeRow[]
+  grades: readonly StudentGradeRow[],
+  previewed: PreviewedWork = NO_PREVIEW
 ): DoneItem[] {
   const bySession = new Map(grades.map((g) => [g.sessionId, g]));
   const listed = new Set(
@@ -259,12 +360,22 @@ export function gradebookItems(
     )
   );
   const done = [...p.done, ...p.expired];
-  const retakes = p.work.filter((r) => r.state === 'retake');
+  const retakes = p.work.filter((r) => r.state === 'retake' || r.attemptOpen);
   const items = [...done, ...retakes].map((row) =>
     itemFromRow(row, bySession.get(row.assignment.sessionId))
   );
+  for (const item of previewed.items) {
+    const grade = bySession.get(item.sessionId);
+    listed.add(item.sessionId);
+    items.push({
+      ...item,
+      grade,
+      missing: item.missing && grade?.status !== 'excluded',
+    });
+  }
   for (const g of grades) {
-    if (listed.has(g.sessionId)) continue;
+    if (listed.has(g.sessionId) || previewed.stillOpen.has(g.sessionId))
+      continue;
     items.push({
       key: `${g.kind}:${g.sessionId}`,
       kind: g.kind,
@@ -286,6 +397,7 @@ export function gradebookItems(
 /** Where a submitted row opens its results; null when opening it would start a new attempt instead. */
 export function resultsHref(row: LandingRow): string | null {
   const a = row.assignment;
+  if (row.attemptOpen) return null;
   if (row.state !== 'retake') return a.openHref;
   if (a.kind === 'flashcards') return a.openHref;
   if (a.kind !== 'quiz') return null;

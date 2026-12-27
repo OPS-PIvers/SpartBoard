@@ -5,14 +5,12 @@ import {
   refreshGoogleAccessTokenForUid,
 } from '../googleOAuth';
 import type { PaperCopySeat, RosterRowLookup } from './run';
+import { isRecord } from '../utils/guards';
 
 type Doc = Record<string, unknown>;
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_TIMEOUT_MS = 20000;
-
-const isDoc = (v: unknown): v is Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function rosterRowOf(
   rosterId: string,
@@ -21,12 +19,12 @@ export function rosterRowOf(
 ): PaperCopySeat | null {
   const list = Array.isArray(file)
     ? file
-    : isDoc(file) && Array.isArray(file.students)
+    : isRecord(file) && Array.isArray(file.students)
       ? file.students
       : [];
   const row = list.find(
     (s): s is Doc =>
-      isDoc(s) &&
+      isRecord(s) &&
       typeof s.id === 'string' &&
       s.id.length > 0 &&
       s.classLinkSourcedId === studentSourcedId

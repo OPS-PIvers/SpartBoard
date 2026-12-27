@@ -18,12 +18,7 @@ import {
   Chip,
 } from '@/components/admin/access/AccessFeatureRow';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-const TIER_CHIP: Record<string, string> = {
-  free: 'Free tier',
-  org: 'Org tier',
-  internal: 'Internal tier',
-};
+import { TIER_CHIP } from '@/components/admin/access/tierChip';
 
 interface WidgetPermissionCardBodyProps {
   tool: ToolMetadata;
@@ -167,7 +162,7 @@ export const WidgetPermissionCardBody: React.FC<
             title={hasUnsavedChanges ? 'Save changes' : 'No changes to save'}
             className={`p-2 rounded-lg transition-colors disabled:cursor-not-allowed ${
               hasUnsavedChanges
-                ? 'bg-orange-600 hover:bg-orange-700 text-white'
+                ? 'bg-orange-700 hover:bg-orange-800 text-white'
                 : 'text-slate-300'
             }`}
           >
@@ -255,7 +250,6 @@ export const WidgetPermissionCardBody: React.FC<
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => updatePermission({ betaUsers })}
               showMessage={showMessage}
-              variant="expanded"
             />
           )}
           <BetaUsersPanel
@@ -263,7 +257,6 @@ export const WidgetPermissionCardBody: React.FC<
             betaUsers={permission.excludedUsers ?? []}
             onChange={(excludedUsers) => updatePermission({ excludedUsers })}
             showMessage={showMessage}
-            variant="expanded"
           />
           {subFeatures && (
             <div>

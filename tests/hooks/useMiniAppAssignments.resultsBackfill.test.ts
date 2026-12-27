@@ -49,6 +49,24 @@ describe('results version backfill', () => {
     );
   });
 
+  it('copies staff from the session it already reads', async () => {
+    withRows([
+      { id: 'row-1', sessionId: 'sess-1' },
+      { id: 'row-2', sessionId: 'sess-2', audience: 'staff' },
+    ]);
+    (getDoc as Mock).mockResolvedValue({
+      data: () => ({ audience: 'staff' }),
+    });
+    renderHook(() => useMiniAppAssignments('t1'));
+    await waitFor(() =>
+      expect(updateDoc).toHaveBeenCalledWith(
+        'users/t1/miniapp_assignments/row-1',
+        { audience: 'staff' }
+      )
+    );
+    expect(updateDoc).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves a row alone when its session has no results version', async () => {
     withRows([{ id: 'row-1', sessionId: 'sess-1' }]);
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });

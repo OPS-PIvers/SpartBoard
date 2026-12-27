@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { POSTER_LEVELS } from './constants';
-import { usePageVisible } from './usePageVisible';
+import { usePageVisible } from '@/hooks/usePageVisible';
 
 export interface NoiseRun {
   level: number;

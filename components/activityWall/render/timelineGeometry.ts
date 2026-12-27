@@ -77,7 +77,7 @@ export const outlierGaps = (sortedKeys: number[]): Set<number> => {
   const sorted = [...gaps].sort((a, b) => a - b);
   const median = sorted[Math.floor((sorted.length - 1) / 2)];
   let remaining = sortedKeys[sortedKeys.length - 1] - sortedKeys[0];
-  const order = gaps.map((gap, i) => i).sort((a, b) => gaps[b] - gaps[a]);
+  const order = gaps.map((_, i) => i).sort((a, b) => gaps[b] - gaps[a]);
   for (const i of order) {
     const gap = gaps[i];
     if (gap <= median * 4 || gap <= remaining / 6) break;

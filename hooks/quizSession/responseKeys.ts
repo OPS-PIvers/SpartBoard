@@ -57,12 +57,14 @@ export function retakeKeyStrip(
     | 'revealedExplanations'
     | 'revealedRubrics'
     | 'resultsOverride'
+    | 'supportRun'
   >
 ): Record<string, ReturnType<typeof deleteField>> {
   const patch: Record<string, ReturnType<typeof deleteField>> = {};
   const override = r.resultsOverride as Record<string, unknown> | undefined;
   if (r.grading != null) patch.grading = deleteField();
   if (r.countedChoices != null) patch.countedChoices = deleteField();
+  if (r.supportRun != null) patch.supportRun = deleteField();
   for (const f of [
     'revealedAnswers',
     'revealedRubricExamples',
@@ -74,4 +76,19 @@ export function retakeKeyStrip(
       patch[`resultsOverride.${f}`] = deleteField();
   }
   return patch;
+}
+
+export function overrideStrip(
+  reopen: boolean,
+  ownerUid: string | undefined,
+  writerUid: string | undefined
+): Record<string, ReturnType<typeof deleteField>> {
+  if (reopen && ownerUid !== undefined && ownerUid === writerUid)
+    return { resultsOverride: deleteField() };
+  return {
+    'resultsOverride.revealedAnswers': deleteField(),
+    'resultsOverride.revealedRubricExamples': deleteField(),
+    'resultsOverride.revealedExplanations': deleteField(),
+    'resultsOverride.revealedRubrics': deleteField(),
+  };
 }

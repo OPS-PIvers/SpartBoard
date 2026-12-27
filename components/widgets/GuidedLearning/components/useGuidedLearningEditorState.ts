@@ -12,10 +12,8 @@ import {
   GuidedLearningNarration,
   GuidedLearningRegion,
   GuidedLearningStep,
-  GuidedLearningSetMetadata,
   GuidedLearningVideoTrim,
   GuidedLearningWatchPace,
-  LibraryFolder,
   TourWidgetLayout,
   WidgetType,
 } from '@/types';
@@ -94,69 +92,48 @@ export interface GuidedLearningCanvasMeasurements {
 
 interface UseGuidedLearningEditorStateProps {
   existingSet: GuidedLearningSet | null;
-  existingMeta: GuidedLearningSetMetadata | null;
-  folders?: LibraryFolder[];
-  folderId?: string | null;
-  onFolderChange?: (folderId: string | null) => void;
   setWideTimeline?: boolean;
   onUploadIssues?: (issues: SlideUploadIssue[]) => void;
 }
 
-export interface GuidedLearningEditorController extends EditorHistoryApi {
-  title: string;
+export interface GuidedLearningEditorController
+  extends EditorHistoryApi, EditorDocument {
   setTitle: (next: string) => void;
-  description: string;
   setDescription: (next: string) => void;
-  mode: GuidedLearningMode;
   setMode: (next: GuidedLearningMode) => void;
-  hotspotPulse: 'consistent' | 'reminder' | 'off';
   setHotspotPulse: (next: 'consistent' | 'reminder' | 'off') => void;
-  imageTransition: 'none' | 'slide' | 'fade';
   setImageTransition: (next: 'none' | 'slide' | 'fade') => void;
-  welcomeEnabled: boolean;
   setWelcomeEnabled: (next: boolean) => void;
-  welcomeMessage: string;
   setWelcomeMessage: (next: string) => void;
-  welcomeImageUrl: string;
-  welcomeImageAlt: string;
   setWelcomeImageAlt: (next: string) => void;
   setWelcomeImageFromFile: (file: File) => Promise<boolean>;
   removeWelcomeImage: () => void;
   welcomeImageUploading: boolean;
-  watchPace: GuidedLearningWatchPace | undefined;
   setWatchPace: (next: GuidedLearningWatchPace | undefined) => void;
-  tourSetupWidgets: WidgetType[];
   setTourSetupWidgets: (next: WidgetType[]) => void;
-  tourSetupLayouts: TourWidgetLayout[];
   setTourSetupLayouts: (next: TourWidgetLayout[]) => void;
-  tourUseTeacherBoard: boolean;
   setTourUseTeacherBoard: (next: boolean) => void;
   recaptureStep: (capture: StepRecapture) => boolean;
-  imageUrls: string[];
-  imageKinds: GuidedLearningMediaKind[];
-  videoTrims: (GuidedLearningVideoTrim | null)[];
   slideThumbnails: Record<string, string>;
   setVideoTrim: (index: number, trim: GuidedLearningVideoTrim | null) => void;
   currentImageIndex: number;
   setCurrentImageIndex: (next: number) => void;
   uploading: boolean;
   uploadProgress: SlideUploadProgress | null;
-  uploadFromFiles: (files: File[]) => Promise<void>;
+  uploadFromFiles: (files: File[]) => Promise<number>;
   abandonUploads: () => void;
   uploadFromClipboard: () => Promise<void>;
   addCapturedMedia: (
     blob: Blob,
     kind: GuidedLearningMediaKind,
     baseName: string
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   deleteImage: (index: number, tag?: object) => void;
   replaceSlideImage: (index: number, blob: Blob | File) => Promise<boolean>;
   replaceSlideFromFile: (index: number, file: File) => Promise<boolean>;
-  moveImage: (fromIndex: number, direction: -1 | 1) => void;
   reorderImages: (order: number[], moveStepsOf?: number) => void;
   slideMoveReordersSteps: (order: number[], moved: number) => boolean;
   imageError: string;
-  steps: GuidedLearningStep[];
   setSteps: React.Dispatch<React.SetStateAction<GuidedLearningStep[]>>;
   selectedStepId: string | null;
   setSelectedStepId: (id: string | null) => void;
@@ -177,7 +154,6 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
   copySteps: (ids: string[]) => number;
   pasteSteps: (slide?: number) => number;
   clipboardStepCount: number;
-  reorderSteps: (next: GuidedLearningStep[]) => void;
   uploadNarrationTake: (
     blob: Blob,
     mimeType: string
@@ -186,11 +162,7 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
     stepId: string,
     next: GuidedLearningNarration | undefined
   ) => void;
-  folders?: LibraryFolder[];
-  folderId?: string | null;
-  onFolderChange?: (folderId: string | null) => void;
   selectedStep: GuidedLearningStep | null;
-  currentImageSteps: GuidedLearningStep[];
   canvasMeasurementsRef: React.MutableRefObject<GuidedLearningCanvasMeasurements | null>;
   canvasMeasuredTick: number;
   notifyCanvasMeasured: () => void;
@@ -207,9 +179,6 @@ const startsOnV2Radii = (set: GuidedLearningSet | null) =>
 
 export function useGuidedLearningEditorState({
   existingSet,
-  folders,
-  folderId,
-  onFolderChange,
   setWideTimeline = false,
   onUploadIssues,
 }: UseGuidedLearningEditorStateProps): GuidedLearningEditorController {
@@ -434,8 +403,9 @@ export function useGuidedLearningEditorState({
 
   const uploadFromFiles = useCallback(
     async (files: File[]) => {
-      if (!user || files.length === 0) return;
+      if (!user || files.length === 0) return 0;
       setImageError('');
+      let added = 0;
 
       const errors: string[] = [];
       const issues: SlideUploadIssue[] = [];
@@ -469,10 +439,16 @@ export function useGuidedLearningEditorState({
                     prev ? { ...prev, percent } : prev
                   )
               );
-              if (!discardIfAbandoned(url)) appendSlides([url], ['video']);
+              if (!discardIfAbandoned(url)) {
+                appendSlides([url], ['video']);
+                added++;
+              }
             } else {
               const url = await uploadSlideImage(user.uid, file);
-              if (url) appendSlides([url], ['image']);
+              if (url) {
+                appendSlides([url], ['image']);
+                added++;
+              }
             }
           } catch (err) {
             console.error('[GuidedLearningEditor] Slide upload failed:', err);
@@ -489,6 +465,7 @@ export function useGuidedLearningEditorState({
       }
       if (errors.length > 0) setImageError(errors.join(' '));
       if (issues.length > 0) onUploadIssuesRef.current?.(issues);
+      return added;
     },
     [
       user,
@@ -533,7 +510,7 @@ export function useGuidedLearningEditorState({
       const file = new File([blob], `${baseName}.${ext}`, {
         type: blob.type || (kind === 'video' ? 'video/webm' : 'image/png'),
       });
-      await uploadFromFiles([file]);
+      return (await uploadFromFiles([file])) > 0;
     },
     [uploadFromFiles]
   );
@@ -797,40 +774,6 @@ export function useGuidedLearningEditorState({
     [applyDoc]
   );
 
-  const moveImage = useCallback(
-    (fromIndex: number, direction: -1 | 1) => {
-      const toIndex = fromIndex + direction;
-      if (toIndex < 0 || toIndex >= imageUrls.length) return;
-      const swap = <T>(prev: T[]): T[] => {
-        const updated = [...prev];
-        [updated[fromIndex], updated[toIndex]] = [
-          updated[toIndex],
-          updated[fromIndex],
-        ];
-        return updated;
-      };
-      applyDoc((doc) => ({
-        ...doc,
-        imageUrls: swap(doc.imageUrls),
-        imageKinds: swap(doc.imageKinds),
-        videoTrims: swap(doc.videoTrims),
-        steps: doc.steps.map((step) => {
-          if (step.imageIndex === fromIndex)
-            return { ...step, imageIndex: toIndex };
-          if (step.imageIndex === toIndex)
-            return { ...step, imageIndex: fromIndex };
-          return step;
-        }),
-      }));
-      setCurrentImageIndex((prev) => {
-        if (prev === fromIndex) return toIndex;
-        if (prev === toIndex) return fromIndex;
-        return prev;
-      });
-    },
-    [imageUrls.length, applyDoc]
-  );
-
   const reorderImages = useCallback(
     (order: number[], moveStepsOf?: number) => {
       if (order.length !== historyRef.current.present.imageUrls.length) return;
@@ -918,11 +861,6 @@ export function useGuidedLearningEditorState({
       if (selectedStepId === id) setSelectedStepId(null);
     },
     [selectedStepId, applyDoc]
-  );
-
-  const reorderSteps = useCallback(
-    (next: GuidedLearningStep[]) => setSteps(next),
-    [setSteps]
   );
 
   const duplicateStep = useCallback(
@@ -1239,11 +1177,6 @@ export function useGuidedLearningEditorState({
     }
   }
 
-  const currentImageSteps = useMemo(
-    () => steps.filter((step) => step.imageIndex === currentImageIndex),
-    [steps, currentImageIndex]
-  );
-
   return {
     title,
     setTitle,
@@ -1290,7 +1223,6 @@ export function useGuidedLearningEditorState({
     deleteImage,
     replaceSlideImage,
     replaceSlideFromFile,
-    moveImage,
     reorderImages,
     slideMoveReordersSteps,
     imageError,
@@ -1303,7 +1235,6 @@ export function useGuidedLearningEditorState({
     addStepAt,
     updateStep,
     deleteStep,
-    reorderSteps,
     duplicateStep,
     duplicateSlide,
     appendDraftedSet,
@@ -1313,11 +1244,7 @@ export function useGuidedLearningEditorState({
     clipboardStepCount,
     uploadNarrationTake,
     setStepNarration,
-    folders,
-    folderId,
-    onFolderChange,
     selectedStep,
-    currentImageSteps,
     canvasMeasurementsRef,
     canvasMeasuredTick,
     notifyCanvasMeasured,

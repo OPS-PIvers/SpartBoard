@@ -1,8 +1,11 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
 import { useAllWindows } from '@/components/common/portalRoot';
+import { partGateNote, questionPartLabels } from '@/utils/quizPartGroups';
+import { isPartGateClosed } from '@/utils/quizCalcResponse';
 import { isTextEntryTarget } from '@/utils/domHelpers';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -63,9 +66,11 @@ import {
   type WrittenAnswerGrade,
   type WrittenAnswerRubricScore,
   isFreeResponseType,
+  NOT_CHOSEN,
+  type QuizSessionSection,
 } from '@/types';
-import { NOT_CHOSEN } from '@/types';
-import type { QuizSessionSection } from '@/types';
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { overAnsweredResponseSections } from '@/utils/quizSections';
 import {
   countedChoiceSections,
@@ -81,6 +86,8 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { sanitizeQuizResponse } from '@/utils/security';
+import { formatQuizAnswerExport } from '@/utils/assignmentExportShared';
+import { escapeHtml } from '@/utils/printHtmlDocument';
 import { countWordsCached } from '@/utils/wordCount';
 import { wordCounterLabel, wordLimitStatus } from '@/utils/wordLimit';
 import { highlightClass, htmlToPlainText } from '@/utils/writtenAnnotations';
@@ -110,12 +117,14 @@ import {
 import {
   buildGradeFromDraft,
   clampPoints,
+  isClearedMark,
   isGradeComplete,
   parsePoints,
   type Adjudication,
   type GradeDraft,
   type GradeDraftContext,
 } from '@/utils/gradeDraft';
+import { logError } from '@/utils/logError';
 import {
   buildTraversal,
   collectStudents,
@@ -187,11 +196,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const RAIL_NAME_COLLATOR = new Intl.Collator(undefined, {
-  sensitivity: 'base',
-  numeric: true,
-});
+import { NAME_COLLATOR } from '@/utils/collators';
 
 export const ADVANCE_DELAY_MS = 900;
 export const POINTS_IDLE_MS = 1500;
@@ -240,6 +245,49 @@ type EditSource =
   | 'adjudication'
   | 'markup';
 
+interface BankCount {
+  tag: NonNullable<WrittenAnswerAnnotation['bankComments']>[number];
+  count: number;
+}
+
+const BankCountChips: React.FC<{
+  counts: BankCount[];
+  bank: Parameters<typeof bankTagLabel>[1];
+  onJump: (itemId: string) => void;
+  className: string;
+}> = ({ counts, bank, onJump, className }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="group"
+      aria-label={t('commentBank.title', 'Comment bank')}
+      className={className}
+    >
+      {counts.map(({ tag, count }) => (
+        <Button
+          key={tag.itemId}
+          type="button"
+          {...tourFieldAttr('quiz-grading.bank-count', 'quiz', tag.itemId)}
+          variant="outline"
+          size="xs"
+          textCase="sentence"
+          title={t('commentBank.jump', 'Go to the next highlight')}
+          onClick={() => onJump(tag.itemId)}
+        >
+          {bankTagLabel(tag, bank)}
+          <span className="tabular-nums text-slate-500">{count}</span>
+        </Button>
+      ))}
+    </div>
+  );
+};
+
+export interface GraderTarget {
+  questionId: string;
+  responseKey: string;
+  attempt?: number;
+}
+
 export interface FreeResponseGraderProps {
   quiz: QuizData;
   responses: QuizResponse[];
@@ -257,6 +305,8 @@ export interface FreeResponseGraderProps {
     key: string,
     attempt?: number
   ) => Promise<void>;
+  workIdFor?: (responseKey: string, questionId: string) => string | undefined;
+  clearOnBlankPoints?: boolean;
   onSaveBackTranslation?: (
     responseKey: string,
     hash: string,
@@ -270,7 +320,7 @@ export interface FreeResponseGraderProps {
   onAutoAdvanceChange?: (enabled: boolean) => void;
   onSaveRubric?: (rubric: Rubric) => Promise<void>;
   onAttachRubric?: (questionId: string, rubric: Rubric) => Promise<void>;
-  initialTarget?: { questionId: string; responseKey: string; attempt?: number };
+  initialTarget?: GraderTarget;
   attemptsByResponseKey?: ReadonlyMap<string, readonly QuizResponse[]>;
   renderNormingFlag?: (answer: {
     responseKey: string;
@@ -384,13 +434,27 @@ const isOverrideTarget = (
   !question.recording &&
   !(target.kind === 'text' && isPaperFibOwed(target.entry));
 
-const targetIsGraded = (question: QuizQuestion, target: GradeTarget) => {
+const gradeIsUnfinished = (
+  question: QuizQuestion,
+  grade: WrittenAnswerGrade,
+  studentRubric: Rubric | undefined
+) =>
+  isWrittenAnswerAwaitingGrade(question, '', grade) &&
+  !studentRubric?.criteria.every((c) =>
+    grade.rubricScores?.some((s) => s.criterionId === c.id)
+  );
+
+const targetIsGraded = (
+  question: QuizQuestion,
+  target: GradeTarget,
+  studentRubric?: Rubric
+) => {
   if (isOverrideTarget(question, target)) return true;
   const grade = targetGrade(target);
   if (target.blank && !grade) return true;
   if (!grade)
     return target.kind === 'text' && target.entry.paperTranscript === 'blank';
-  return !isWrittenAnswerAwaitingGrade(question, '', grade);
+  return !gradeIsUnfinished(question, grade, studentRubric);
 };
 
 const RAIL_COLLAPSED_KEY = 'spart:freeResponseGrader:railCollapsed';
@@ -405,6 +469,8 @@ const readRailCollapsed = (): boolean => {
 
 const PANE_WIDTHS_KEY = 'spart:freeResponseGrader:paneWidths';
 const MIN_PANE_PX = 180;
+const NOMINAL_PANE_PX = { list: 260, score: 310 } as const;
+const PANE_MAX_PX = 2000;
 const PANE_KEY_STEP_PX = 16;
 const paneMaxFraction = (pane: keyof PaneWidths) =>
   pane === 'score' ? 0.6 : 0.45;
@@ -458,6 +524,21 @@ const writeScoreCollapsed = (collapsed: boolean): void => {
   }
 };
 
+const isPointedAtOrFocused = (el: HTMLElement | null): boolean =>
+  !!el && (el.matches(':hover') || el.matches(':focus-within'));
+
+const revealSelectedStudent = (list: HTMLElement): void => {
+  const selected = list.querySelector('[aria-current="true"]');
+  if (!selected) return;
+  const row = selected.getBoundingClientRect();
+  const box = list.getBoundingClientRect();
+  const top =
+    list.querySelector('[data-student-list-header]')?.getBoundingClientRect()
+      .bottom ?? box.top;
+  if (row.top >= top && row.bottom <= box.bottom) return;
+  list.scrollTop += (row.top + row.bottom - top - box.bottom) / 2;
+};
+
 const PAPER_CHIP: Record<Exclude<PaperPrivateStatus, 'done'>, string> = {
   pending: 'bg-slate-200 text-slate-700',
   failed: 'bg-brand-red-lighter/50 text-brand-red-dark',
@@ -467,7 +548,9 @@ const PAPER_CHIP: Record<Exclude<PaperPrivateStatus, 'done'>, string> = {
 };
 
 const targetVocabulary = (
+  question: QuizQuestion,
   target: GradeTarget | undefined,
+  studentRubric: Rubric | undefined,
   paperStatus?: PaperPrivateStatus,
   autoScored?: boolean
 ): { key: string; chip: string } => {
@@ -503,13 +586,16 @@ const targetVocabulary = (
       };
     }
   }
+  const grade = target && targetGrade(target);
   const state = !target
     ? 'not-attempted'
-    : target.kind === 'media'
-      ? resolveSlotState(target.slot)
-      : target.grade
-        ? 'scored'
-        : 'awaiting-grade';
+    : grade && gradeIsUnfinished(question, grade, studentRubric)
+      ? 'awaiting-grade'
+      : target.kind === 'media'
+        ? resolveSlotState(target.slot)
+        : target.grade
+          ? 'scored'
+          : 'awaiting-grade';
   return {
     key: `quizMediaResponse.grading.state.${state}`,
     chip:
@@ -622,7 +708,7 @@ function buildQueue(
     if (response[NOT_CHOSEN]?.includes(question.id)) {
       const extra = sections
         ? overAnsweredResponseSections(response, sections).some((o) =>
-            o.answeredIds.includes(question.id)
+            o.answeredPartIds.includes(question.id)
           )
         : false;
       const entry = extra
@@ -704,7 +790,9 @@ function buildQueue(
                     answeredAt: 0,
                   },
                   grade,
-                  ...(answered ? {} : { blank: true }),
+                  ...(answered || isTeacherScored(question)
+                    ? {}
+                    : { blank: true }),
                 },
               ]
             : [];
@@ -786,6 +874,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   resolveTakeUrl,
   onSaveGrade,
   onClearGrade,
+  workIdFor,
+  clearOnBlankPoints = false,
   onSaveBackTranslation,
   overridesBySourcedId,
   targetRefKeyByStudentUid,
@@ -952,6 +1042,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     () =>
       quiz.questions.filter(
         (q) =>
+          !liveResponses.some((r) => isNotScoredFor(r, q.id)) &&
           (isFreeResponseType(q.type) ||
             (q.type === 'FIB' &&
               liveResponses.some((r) =>
@@ -1052,7 +1143,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       return (key && displayNameByResponseKey?.get(key)) ?? '';
     };
     return [...inClass].sort((a, b) =>
-      RAIL_NAME_COLLATOR.compare(nameOf(a), nameOf(b))
+      NAME_COLLATOR.compare(nameOf(a), nameOf(b))
     );
   }, [allResponses, activeClass, displayNameByResponseKey]);
 
@@ -1107,6 +1198,17 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const queue = queuesByQuestion[questionIdx] ?? [];
   const hasAnyQueue = queuesByQuestion.some((rows) => rows.length > 0);
 
+  const rubricForResponse = useCallback(
+    (q: QuizQuestion, r: QuizResponse | undefined) =>
+      resolveRubricForResponse(
+        q,
+        r?.studentUid,
+        overridesBySourcedId,
+        targetRefKeyByStudentUid,
+        r?.modificationLevel
+      ),
+    [overridesBySourcedId, targetRefKeyByStudentUid]
+  );
   const traversalQuestions = useMemo<TraversalQuestion[]>(
     () =>
       queuesByQuestion.map((rows, qi) => ({
@@ -1115,11 +1217,17 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           studentKey: row.responseKey ?? '',
           slots: row.targets.map((x) => ({
             slot: targetSlot(x),
-            isGraded: !!row.notCounted || targetIsGraded(questions[qi], x),
+            isGraded:
+              !!row.notCounted ||
+              targetIsGraded(
+                questions[qi],
+                x,
+                rubricForResponse(questions[qi], row.response).rubric
+              ),
           })),
         })),
       })),
-    [queuesByQuestion, questions]
+    [queuesByQuestion, questions, rubricForResponse]
   );
   const traversal = useMemo(
     () => buildTraversal(mode, traversalQuestions),
@@ -1159,7 +1267,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         : undefined,
   }));
   const [followKey, setFollowKey] = useState<string | null>(null);
+  let settling = false;
   if (rail.sig !== railSig) {
+    settling = true;
     const sameView =
       followKey === null &&
       rail.questionIdx === questionIdx &&
@@ -1183,6 +1293,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     if (next !== studentIdx) setStudentIdx(next);
   }
   if (followKey !== null) {
+    settling = true;
     setFollowKey(null);
     const idx = students.findIndex((s) => s.responseKey === followKey);
     if (idx >= 0) {
@@ -1201,6 +1312,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       }
     }
   } else if (studentIdx >= students.length && students.length > 0) {
+    settling = true;
     setStudentIdx(0);
   }
   const student = students[studentIdx];
@@ -1229,6 +1341,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     targets[0];
   const slot = target?.kind === 'media' ? target.slot : undefined;
   const textEntry = target?.kind === 'text' ? target.entry : undefined;
+  const rawAnswer = textEntry?.answer ?? '';
+  const studentAnswer =
+    question && !isFreeResponseType(question.type)
+      ? escapeHtml(formatQuizAnswerExport(question, { answer: rawAnswer }))
+      : rawAnswer;
   const signalsAttempt =
     earlierAttempt !== undefined
       ? earlierAttempt - 1
@@ -1255,10 +1372,26 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       ? gradeQuestionForResponse(
           question,
           textEntry.answer,
-          { ...response, grading: undefined },
+          {
+            ...response,
+            grading: Object.fromEntries(
+              Object.entries(response.grading ?? {}).filter(
+                ([key]) => key !== question.id
+              )
+            ),
+          },
           fibGrading
         ).pointsEarned
       : null;
+  const partQuestions = fibGrading?.questions ?? questions;
+  const gateClosed =
+    autoPoints === 0 &&
+    !savedGrade?.override &&
+    !!question &&
+    !!response &&
+    isPartGateClosed(question, response, partQuestions);
+  const partLabel =
+    question && questionPartLabels(partQuestions).get(question.id);
   const position = findPosition(
     traversal,
     questionIdx,
@@ -1283,21 +1416,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const resolvedRubric = useMemo(
     () =>
       question
-        ? resolveRubricForResponse(
-            question,
-            response?.studentUid,
-            overridesBySourcedId,
-            targetRefKeyByStudentUid,
-            response?.modificationLevel
-          )
+        ? rubricForResponse(question, response)
         : { rubric: undefined, isOverridden: false, overrideMode: null },
-    [
-      question,
-      response?.studentUid,
-      response?.modificationLevel,
-      overridesBySourcedId,
-      targetRefKeyByStudentUid,
-    ]
+    [question, response, rubricForResponse]
   );
   const effectiveRubric = resolvedRubric.rubric;
   const [attachingRubric, setAttachingRubric] = useState(false);
@@ -1326,6 +1447,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const [pinnedTakeIndex, setPinnedTakeIndex] = useState<number | null>(null);
   const [adjudication, setAdjudication] = useState<Adjudication>('none');
   const [hydrationKey, setHydrationKey] = useState('');
+  const [hydratedQuestionIdx, setHydratedQuestionIdx] = useState(-1);
   const [draftMarkup, setDraftMarkup] = useState<PaperMarkupItem[]>([]);
   const [markupHydrationKey, setMarkupHydrationKey] = useState('');
   const [markupReviewed, setMarkupReviewed] = useState<ReadonlySet<string>>(
@@ -1384,7 +1506,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         rubricCriteriaCount: scoreless ? 0 : rubricCriteriaCount,
         rubric: scoreless ? undefined : effectiveRubric,
         teacherUid,
-        answerText: textEntry?.answer ?? '',
+        answerText: studentAnswer,
         existingSnapshot: savedGrade?.gradingSnapshot,
         gradedTakeIndex: activeTake?.takeIndex,
         ...(scoreless ? { scoreless: true } : {}),
@@ -1404,7 +1526,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     : null;
 
   const writeKey = attemptWriteKey(responseKey ?? '', writeAttempt);
-  const targetKey = `${writeKey}::${target?.key ?? ''}`;
+  const saveKey =
+    target &&
+    ((responseKey && workIdFor?.(responseKey, target.key)) ?? target.key);
+  const targetKey = `${writeKey}::${saveKey ?? ''}::${signalsAttempt}`;
   const recordView =
     writingRecord && responseKey
       ? writingRecord.render({ responseKey, questionId: question?.id })
@@ -1415,8 +1540,35 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const hydrateKey = isPaperAnswer
     ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}::${savedGrade?.paperScore?.scanId ?? ''}::${savedGrade?.paperRubric?.scanId ?? ''}`
     : targetKey;
-  if (hydrateKey !== hydrationKey) {
+  const movedTo =
+    workIdFor && responseKey && hydrateKey !== hydrationKey && !settling
+      ? questions.findIndex(
+          (q, qi) =>
+            qi !== questionIdx &&
+            hydrationKey ===
+              `${writeKey}::${workIdFor(responseKey, q.id) ?? ''}::${signalsAttempt}`
+        )
+      : -1;
+  if (
+    movedTo >= 0 &&
+    hydratedQuestionIdx === questionIdx &&
+    // eslint-disable-next-line react-hooks/refs -- edits typed since the last hydrate stay with their work
+    editSourceRef.current !== 'none'
+  ) {
+    setQuestionIdx(movedTo);
+    setHydratedQuestionIdx(movedTo);
+    if (mode === 'question')
+      setStudentIdx(
+        Math.max(
+          0,
+          queuesByQuestion[movedTo].findIndex(
+            (r) => r.responseKey === responseKey
+          )
+        )
+      );
+  } else if (hydrateKey !== hydrationKey && !settling) {
     setHydrationKey(hydrateKey);
+    setHydratedQuestionIdx(questionIdx);
     const hydrated = draftFromGrade(savedGrade);
     setPointsInput(hydrated.pointsInput);
     setComment(hydrated.comment);
@@ -1443,7 +1595,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     lastAutoFilledPointsRef.current =
       effectiveRubric &&
       rubricCriteriaCount > 0 &&
-      savedGrade?.rubricScores?.length === rubricCriteriaCount
+      savedGrade?.rubricScores?.length
         ? String(
             clampPoints(
               rubricScoresToScore(effectiveRubric, savedGrade.rubricScores),
@@ -1639,13 +1791,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   );
 
   const bankCounts = useMemo(() => {
-    const counts = new Map<
-      string,
-      {
-        tag: NonNullable<WrittenAnswerAnnotation['bankComments']>[number];
-        count: number;
-      }
-    >();
+    const counts = new Map<string, BankCount>();
     for (const a of draftAnnotations)
       for (const tag of a.bankComments ?? []) {
         const row = counts.get(tag.itemId);
@@ -1762,11 +1908,13 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     targetKey,
     responseKey,
     writeKey,
-    key: target?.key,
+    key: saveKey,
     studentLabel,
     isDirty,
     imageMarkup,
     markupKey,
+    attempt: writeAttempt,
+    hasScoredMark: !!savedGrade && !savedGrade.excused,
   });
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   writeInfoRef.current = {
@@ -1775,11 +1923,13 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     targetKey,
     responseKey,
     writeKey,
-    key: target?.key,
+    key: saveKey,
     studentLabel,
     isDirty,
     imageMarkup,
     markupKey,
+    attempt: writeAttempt,
+    hasScoredMark: !!savedGrade && !savedGrade.excused,
   };
 
   const writeToAttempt = useCallback(
@@ -1792,7 +1942,36 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     [onSaveGrade]
   );
   const writeQueue = useGradeWriteQueue(writeToAttempt);
-  const { enqueue, flushAll, failed: failedWrites } = writeQueue;
+  const {
+    enqueue,
+    cancel: cancelWrite,
+    flushAll,
+    failed: failedWrites,
+  } = writeQueue;
+
+  const clearBlankedMark = useCallback(
+    async (info: {
+      responseKey: string;
+      writeKey: string;
+      key: string;
+      targetKey: string;
+      attempt: number | undefined;
+    }) => {
+      if (!onClearGrade) return;
+      lastWrittenRef.current.delete(info.targetKey);
+      cancelWrite(info.writeKey, info.key);
+      setSaveError(null);
+      try {
+        await (info.attempt === undefined
+          ? onClearGrade(info.responseKey, info.key)
+          : onClearGrade(info.responseKey, info.key, info.attempt));
+      } catch (err) {
+        logError('FreeResponseGrader.clearBlankedMark', err);
+        setSaveError(tg('errors.saveFailed'));
+      }
+    },
+    [onClearGrade, cancelWrite, tg]
+  );
 
   const commitDraft = useCallback(
     (silent: boolean): boolean => {
@@ -1804,7 +1983,21 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       }
       const built = buildGradeFromDraft(info.draft, info.ctx);
       if (!built.ok) {
-        if (!silent) setSaveError(tg(`errors.${built.error}`));
+        if (
+          clearOnBlankPoints &&
+          info.hasScoredMark &&
+          isClearedMark(info.draft, info.ctx)
+        ) {
+          void clearBlankedMark({
+            ...info,
+            responseKey: info.responseKey,
+          });
+          return true;
+        }
+        if (!silent)
+          setSaveError(
+            tg(`errors.${built.error}`, { max: info.ctx.maxPoints })
+          );
         return false;
       }
       const grade =
@@ -1823,7 +2016,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         editUnsaved((m) => m.delete(info.markupKey));
       return true;
     },
-    [enqueue, tg, editUnsaved]
+    [enqueue, tg, editUnsaved, clearOnBlankPoints, clearBlankedMark]
   );
 
   const pendingWriteRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1834,8 +2027,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     }
   }, []);
 
+  const workingOnAnswerRef = useRef(false);
+  const footerActionsRef = useRef<HTMLDivElement>(null);
   const arm = useCallback(() => {
-    if (!autoAdvanceOn) return;
+    if (!autoAdvanceOn || workingOnAnswerRef.current) return;
+    if (isPointedAtOrFocused(footerActionsRef.current)) return;
     setAdvanceArmed(true);
   }, [autoAdvanceOn]);
 
@@ -1888,9 +2084,14 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     markupReviewed,
   ]);
 
+  const leaveBlankedPoints = useCallback(() => {
+    if (writeInfoRef.current.isDirty) commitDraft(true);
+  }, [commitDraft]);
+
   const leaveTarget = useCallback(() => {
     cancelPendingWrite();
     setAdvanceArmed(false);
+    workingOnAnswerRef.current = false;
     if (writeInfoRef.current.isDirty) commitDraft(true);
   }, [cancelPendingWrite, commitDraft]);
 
@@ -1935,6 +2136,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     return () => clearTimeout(timer);
   }, [allGradedUntil]);
 
+  const [studentListEl, setStudentListEl] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (studentListEl) revealSelectedStudent(studentListEl);
+  }, [studentListEl, responseKey, studentIdx]);
+
   const railRef = useRef<HTMLElement | null>(null);
   const advanceArmedRef = useRef(false);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -1942,10 +2148,15 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const holdAdvance = useCallback(() => {
     if (advanceArmedRef.current) setAdvanceArmed(false);
   }, []);
+  const holdForAnswer = useCallback(() => {
+    workingOnAnswerRef.current = true;
+    holdAdvance();
+  }, [holdAdvance]);
   useEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
     const onTouch = () => {
+      workingOnAnswerRef.current = false;
       if (advanceArmedRef.current) setAdvanceArmed(false);
     };
     rail.addEventListener('pointerdown', onTouch, true);
@@ -2051,14 +2262,14 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   );
 
   const handleUndoExcuse = useCallback(async () => {
-    if (!onClearGrade || !target || !responseKey) return;
+    if (!onClearGrade || !saveKey || !responseKey) return;
     setClearing(true);
     setSaveError(null);
     setAdvanceArmed(false);
     try {
       await (writeAttempt === undefined
-        ? onClearGrade(responseKey, target.key)
-        : onClearGrade(responseKey, target.key, writeAttempt));
+        ? onClearGrade(responseKey, saveKey)
+        : onClearGrade(responseKey, saveKey, writeAttempt));
       lastWrittenRef.current.delete(targetKey);
       setHydrationKey('');
     } catch (err) {
@@ -2068,7 +2279,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     } finally {
       setClearing(false);
     }
-  }, [onClearGrade, target, responseKey, writeAttempt, targetKey, tg]);
+  }, [onClearGrade, saveKey, responseKey, writeAttempt, targetKey, tg]);
 
   const onCloseRef = useRef(onClose);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -2115,6 +2326,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     cancelPendingWrite();
     editSourceRef.current = 'none';
     setPointsInput('');
+    setDraftRubricScores([]);
     enqueue(
       info.writeKey,
       info.key,
@@ -2213,7 +2425,13 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   };
   const headerVocabulary = row?.notCounted
     ? NOT_COUNTED_VOCABULARY
-    : targetVocabulary(target, privateDoc?.status, autoTarget);
+    : targetVocabulary(
+        question,
+        target,
+        effectiveRubric,
+        privateDoc?.status,
+        autoTarget
+      );
   const extraSection =
     countedChoices && response && question
       ? countedChoiceSections(
@@ -2238,7 +2456,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   );
   const unplayable =
     isMedia && !isUnavailable ? takeUnplayableReason(activeTake) : null;
-  const studentAnswer = textEntry?.answer ?? '';
   const studentAnswerPlainText = htmlToPlainText(studentAnswer);
   const answerWordCount = countWordsCached(studentAnswer);
   const outsideWordRange =
@@ -2267,6 +2484,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     <span className="flex flex-wrap items-center gap-2">
       <span>
         {tg('questionOf', { index: questionIdx + 1, total: questions.length })}
+        {partLabel && ` · ${partLabel}`}
       </span>
       {student && (
         <>
@@ -2293,8 +2511,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     !slotExcused &&
     !!target &&
     showPoints;
+  const noAnswerExpected = isTeacherScored(question) && !studentAnswer;
   const responseRowShown =
-    target?.kind === 'text' && (!!studentAnswer || !isPaperAnswer);
+    target?.kind === 'text' &&
+    (!!studentAnswer || (!isPaperAnswer && !noAnswerExpected));
   const gradedChip = headerScored && (
     <StatusBadge
       tone="success"
@@ -2533,7 +2753,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       vocabulary: entryRow?.notCounted
         ? NOT_COUNTED_VOCABULARY
         : targetVocabulary(
+            question,
             entryTarget,
+            rubricForResponse(question, entryRow?.response).rubric,
             paper ? paperDocFor(entryRow?.responseKey)?.status : undefined,
             overrideAuto &&
               !!question &&
@@ -2589,12 +2811,20 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       footerEnd={footerNav}
       footerExtras={
         renderFooterActions ? (
-          <GraderFooterSlot
-            render={renderFooterActions}
-            responseKey={responseKey}
-            questionId={question?.id}
-            flush={flushForFooter}
-          />
+          <div
+            ref={footerActionsRef}
+            className="min-w-0"
+            onPointerEnter={holdAdvance}
+            onPointerDownCapture={holdAdvance}
+            onFocusCapture={holdAdvance}
+          >
+            <GraderFooterSlot
+              render={renderFooterActions}
+              responseKey={responseKey}
+              questionId={question?.id}
+              flush={flushForFooter}
+            />
+          </div>
         ) : undefined
       }
       onSave={() => undefined}
@@ -2639,6 +2869,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               aria-expanded={false}
             />
             <p
+              role="img"
               aria-label={gradedCountLabel}
               title={gradedCountLabel}
               className="text-center text-xs font-bold leading-tight text-slate-600 tabular-nums"
@@ -2646,17 +2877,21 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               <span className="block text-sm text-slate-900">
                 {gradedCount}
               </span>
-              <span aria-hidden className="block text-slate-400">
+              <span aria-hidden className="block text-slate-600">
                 /{railRows.length}
               </span>
             </p>
           </nav>
         ) : (
           <nav
+            ref={setStudentListEl}
             aria-label={tg('queueLabel')}
             className="overflow-y-auto border-r border-slate-200 bg-slate-100 pb-2"
           >
-            <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-slate-200 bg-slate-100/95 px-3 pb-2 pt-3 backdrop-blur-sm">
+            <div
+              data-student-list-header
+              className="sticky top-0 z-10 flex flex-col gap-2 border-b border-slate-200 bg-slate-100/95 px-3 pb-2 pt-3 backdrop-blur-sm"
+            >
               {showClassFilter && classFilterSelect}
               {modeToggle(false)}
               <div className="flex items-center gap-1">
@@ -2675,6 +2910,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   size="micro"
                   tracking="wider"
                   space="none"
+                  tone="secondary"
                   className="min-w-0 flex-1 truncate"
                 >
                   <span title={gradedCountLabel}>
@@ -2813,6 +3049,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               role="separator"
               aria-orientation="vertical"
               aria-label={tg('resizeList')}
+              aria-valuemin={MIN_PANE_PX}
+              aria-valuemax={PANE_MAX_PX}
+              aria-valuenow={paneWidths.list ?? NOMINAL_PANE_PX.list}
               tabIndex={0}
               onPointerDown={(e) => startPaneDrag(e, 'list')}
               onPointerMove={movePaneDrag}
@@ -2831,7 +3070,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         )}
 
         {/* Center — the response itself. */}
-        <section className="overflow-y-auto bg-white">
+        <section
+          className="overflow-y-auto bg-white"
+          onPointerDownCapture={holdForAnswer}
+          onKeyDownCapture={holdForAnswer}
+        >
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-sm">
             <SectionLabel
               as="div"
@@ -2842,7 +3085,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             >
               {labels?.questionLabel ?? tg('questionLabel')}
               {!question.recording &&
-              !isFreeResponseType(question.type) ? null : (
+              (!isFreeResponseType(question.type) ||
+                isTeacherScored(question)) ? null : (
                 <>
                   <span className="text-slate-300">·</span>
                   {question.recording?.mode === 'whiteboard' ? (
@@ -2905,6 +3149,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             {question.promptAudio && (
               <QuestionAudioButton audio={question.promptAudio} size="small" />
             )}
+            <PassageExcerpt
+              passageRef={question.passageRef}
+              stimuli={quiz.stimuli}
+            />
             <p className="text-sm font-semibold leading-snug text-slate-900">
               <PromptText text={promptLabel(question)} />
             </p>
@@ -3036,7 +3284,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     view={mode === 'student' ? 'page' : 'question'}
                   />
                 )}
-                {!paperBubbleFix && (studentAnswer || !isPaperAnswer) && (
+                {!paperBubbleFix && responseRowShown && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
                     <SectionLabel
                       as="h4"
@@ -3096,7 +3344,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   </ResponseQuotesFrame>
                 ) : isPaperAnswer ? null : (
                   <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm italic text-slate-500">
-                    {tg('noTextAnswer')}
+                    {tg(noAnswerExpected ? 'teacherScored' : 'noTextAnswer')}
                   </div>
                 )}
                 {!paperBubbleFix && (studentAnswer || hasReplay) && (
@@ -3219,6 +3467,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                         type="button"
                         onClick={() => {
                           editSourceRef.current = 'adjudication';
+                          workingOnAnswerRef.current = false;
                           setAdjudication(choice);
                         }}
                         aria-pressed={adjudication === choice}
@@ -3347,7 +3596,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   <span className="block text-sm text-emerald-800">
                     {pointsInput || '0'}
                   </span>
-                  <span className="block text-slate-400">/{maxPoints}</span>
+                  <span className="block text-slate-500">/{maxPoints}</span>
                 </p>
               )}
             </div>
@@ -3358,6 +3607,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             role="separator"
             aria-orientation="vertical"
             aria-label={tg('resizeScore')}
+            aria-valuemin={MIN_PANE_PX}
+            aria-valuemax={PANE_MAX_PX}
+            aria-valuenow={paneWidths.score ?? NOMINAL_PANE_PX.score}
             tabIndex={0}
             onPointerDown={(e) => startPaneDrag(e, 'score')}
             onPointerMove={movePaneDrag}
@@ -3407,6 +3659,17 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       setPointsInput(e.target.value);
                     }}
                     onKeyDown={handlePointsKeyDown}
+                    onBlur={
+                      clearOnBlankPoints
+                        ? (e) => {
+                            if (
+                              e.target.value === '' &&
+                              !e.target.validity.badInput
+                            )
+                              leaveBlankedPoints();
+                          }
+                        : undefined
+                    }
                     {...tourTypeAttr('quiz-grading.points', 'quiz')}
                     aria-invalid={pointsOutOfRange || undefined}
                     className="w-28 min-w-0 shrink rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"
@@ -3440,6 +3703,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 </div>
                 <div className="ml-auto">{scoreCollapseButton}</div>
               </div>
+              {gateClosed && (
+                <p className="mt-1.5 text-sm text-slate-600">
+                  {partGateNote(partLabel)}
+                </p>
+              )}
               {pointsOutOfRange && (
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">
                   {tg('errors.range', { max: maxPoints })}
@@ -3548,66 +3816,26 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           {target && !isMedia && paperBubbleFix}
 
           {target && isMedia && bankCounts.length > 0 && (
-            <div
-              role="group"
-              aria-label={t('commentBank.title', 'Comment bank')}
+            <BankCountChips
+              counts={bankCounts}
+              bank={commentBank?.bank}
+              onJump={handleJumpToBankItem}
               className="flex flex-wrap gap-1.5"
-            >
-              {bankCounts.map(({ tag, count }) => (
-                <Button
-                  key={tag.itemId}
-                  type="button"
-                  {...tourFieldAttr(
-                    'quiz-grading.bank-count',
-                    'quiz',
-                    tag.itemId
-                  )}
-                  variant="outline"
-                  size="xs"
-                  textCase="sentence"
-                  title={t('commentBank.jump', 'Go to the next highlight')}
-                  onClick={() => handleJumpToBankItem(tag.itemId)}
-                >
-                  {bankTagLabel(tag, commentBank?.bank)}
-                  <span className="tabular-nums text-slate-500">{count}</span>
-                </Button>
-              ))}
-            </div>
+            />
           )}
 
-          {target && !isMedia && !autoTarget && (
+          {target && !isMedia && !autoTarget && !noAnswerExpected && (
             <div className="border-t border-slate-200 pt-3">
               <SectionLabel as="h4" size="sm" tracking="wider" space="md">
                 {tg('highlights', { count: draftAnnotations.length })}
               </SectionLabel>
               {bankCounts.length > 0 && (
-                <div
-                  role="group"
-                  aria-label={t('commentBank.title', 'Comment bank')}
+                <BankCountChips
+                  counts={bankCounts}
+                  bank={commentBank?.bank}
+                  onJump={handleJumpToBankItem}
                   className="mb-2 flex flex-wrap gap-1.5"
-                >
-                  {bankCounts.map(({ tag, count }) => (
-                    <Button
-                      key={tag.itemId}
-                      type="button"
-                      {...tourFieldAttr(
-                        'quiz-grading.bank-count',
-                        'quiz',
-                        tag.itemId
-                      )}
-                      variant="outline"
-                      size="xs"
-                      textCase="sentence"
-                      title={t('commentBank.jump', 'Go to the next highlight')}
-                      onClick={() => handleJumpToBankItem(tag.itemId)}
-                    >
-                      {bankTagLabel(tag, commentBank?.bank)}
-                      <span className="tabular-nums text-slate-500">
-                        {count}
-                      </span>
-                    </Button>
-                  ))}
-                </div>
+                />
               )}
               <AnnotationsList
                 annotations={draftAnnotations}
@@ -3673,7 +3901,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       </div>
       {attachingRubric && onAttachRubric && question && (
         <RubricBuilderPanel
-          questionId={question.id}
           teacherUid={teacherUid}
           fitTotal={maxPoints}
           onAttach={async (rubric) => {
@@ -3731,6 +3958,7 @@ const AnnotationsList: React.FC<{
               'quiz',
               String(index)
             )}
+            aria-pressed={isActive}
             className={`rounded-lg border p-2 text-left text-xs leading-relaxed transition-colors ${
               isActive
                 ? 'border-brand-blue-primary bg-brand-blue-lighter'
@@ -3757,7 +3985,7 @@ const AnnotationsList: React.FC<{
             ) : (
               !a.rubricCriteria?.length &&
               !a.bankComments?.length && (
-                <span className="mt-1 block italic text-slate-400">
+                <span className="mt-1 block italic text-slate-500">
                   {noCommentHint}
                 </span>
               )

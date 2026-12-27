@@ -10,6 +10,7 @@ import {
   Sparkles,
   ArrowRight,
 } from './landingIcons';
+import { LEGAL_NAV } from '@/components/legal/legalNav';
 
 const FEATURES = [
   {
@@ -51,12 +52,6 @@ const TIERS = [
     body: 'Bring SpartBoard to your whole district with domain-based sign-in, building-level admin controls, and student rostering.',
   },
 ] as const;
-
-const NAV = [
-  { href: '/privacy', label: 'Privacy' },
-  { href: '/terms', label: 'Terms' },
-  { href: '/support', label: 'Support' },
-];
 
 export const AboutPage: React.FC = () => {
   return (
@@ -173,7 +168,7 @@ export const AboutPage: React.FC = () => {
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-6 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} Orono Public Schools</span>
           <nav className="flex gap-5">
-            {NAV.map((item) => (
+            {LEGAL_NAV.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
@@ -188,5 +183,3 @@ export const AboutPage: React.FC = () => {
     </div>
   );
 };
-
-export default AboutPage;

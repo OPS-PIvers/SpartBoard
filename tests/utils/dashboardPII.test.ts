@@ -5,7 +5,7 @@ import {
   mergeDashboardPII,
   dashboardHasPII,
   lunchNotesBehindKey,
-  boardLacksLunchNotes,
+  lackingLunchNotesKey,
   keepDriveLunchNotes,
   lunchNotesReadFresh,
   LUNCH_NOTES_REREAD_MS,
@@ -446,11 +446,11 @@ describe('lunch report notes', () => {
         '12:00|2nd': both.lastSubmittedDetails?.['12:00|2nd'],
       },
     });
-    expect(boardLacksLunchNotes(local)).toBe(true);
+    expect(lackingLunchNotesKey(local)).not.toBeNull();
     const kept = keepDriveLunchNotes(local, {
       w1: { lastSubmittedDetails: fromLaptop.lastSubmittedDetails },
     });
-    expect(boardLacksLunchNotes(kept)).toBe(false);
+    expect(lackingLunchNotesKey(kept)).toBeNull();
     const supplement = extractDashboardPII(kept).w1 as {
       lastSubmittedDetails: Record<string, { notes: string }>;
     };
@@ -460,7 +460,7 @@ describe('lunch report notes', () => {
     expect(supplement.lastSubmittedDetails['12:00|2nd'].notes).toBe(
       'board notes'
     );
-    expect(boardLacksLunchNotes(withConfig({ ...both }))).toBe(false);
+    expect(lackingLunchNotesKey(withConfig({ ...both }))).toBeNull();
   });
 });
 

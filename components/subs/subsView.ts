@@ -1,12 +1,12 @@
 const ACCENT_PALETTE = [
   'bg-brand-blue-primary',
-  'bg-emerald-600',
-  'bg-amber-500',
-  'bg-rose-500',
-  'bg-teal-700',
-  'bg-cyan-600',
-  'bg-orange-500',
-  'bg-pink-500',
+  'bg-emerald-700',
+  'bg-rose-700',
+  'bg-slate-600',
+  'bg-cyan-700',
+  'bg-orange-700',
+  'bg-purple-700',
+  'bg-lime-700',
 ];
 
 export function teacherCardAccent(seed: string): string {

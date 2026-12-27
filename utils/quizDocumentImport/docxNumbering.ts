@@ -1,3 +1,6 @@
+import { localName } from '@/utils/quizDocumentImport/xmlNames';
+import { childNamed } from '@/utils/quizDocumentImport/xmlNames';
+
 interface Level {
   fmt: string;
   text: string;
@@ -15,14 +18,8 @@ interface StyleNum {
   basedOn?: string;
 }
 
-const localName = (el: Element): string =>
-  el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
-
 const attr = (el: Element | undefined, name: string): string | null =>
   el ? (el.getAttribute(`w:${name}`) ?? el.getAttribute(name)) : null;
-
-const child = (el: Element, name: string): Element | undefined =>
-  Array.from(el.children).find((c) => localName(c) === name);
 
 const children = (el: Element, name: string): Element[] =>
   Array.from(el.children).filter((c) => localName(c) === name);
@@ -111,20 +108,20 @@ export class DocxNumbering {
       for (const lvl of children(abs, 'lvl')) {
         const ilvl = Number.parseInt(attr(lvl, 'ilvl') ?? '0', 10);
         levels.set(ilvl, {
-          fmt: attr(child(lvl, 'numFmt'), 'val') ?? 'decimal',
-          text: attr(child(lvl, 'lvlText'), 'val') ?? '',
-          start: intAttr(child(lvl, 'start'), 1),
+          fmt: attr(childNamed(lvl, 'numFmt'), 'val') ?? 'decimal',
+          text: attr(childNamed(lvl, 'lvlText'), 'val') ?? '',
+          start: intAttr(childNamed(lvl, 'start'), 1),
         });
       }
       this.abstracts.set(id, levels);
     }
     for (const num of children(root, 'num')) {
       const id = attr(num, 'numId');
-      const abstractId = attr(child(num, 'abstractNumId'), 'val');
+      const abstractId = attr(childNamed(num, 'abstractNumId'), 'val');
       if (id === null || abstractId === null) continue;
       const overrides = new Map<number, number>();
       for (const o of children(num, 'lvlOverride')) {
-        const start = child(o, 'startOverride');
+        const start = childNamed(o, 'startOverride');
         if (!start) continue;
         overrides.set(
           Number.parseInt(attr(o, 'ilvl') ?? '0', 10),
@@ -140,15 +137,15 @@ export class DocxNumbering {
     for (const style of children(doc.documentElement, 'style')) {
       const id = attr(style, 'styleId');
       if (!id) continue;
-      const pPr = child(style, 'pPr');
-      const numPr = pPr ? child(pPr, 'numPr') : undefined;
-      const numId = numPr ? attr(child(numPr, 'numId'), 'val') : null;
-      const ilvlEl = numPr ? child(numPr, 'ilvl') : undefined;
+      const pPr = childNamed(style, 'pPr');
+      const numPr = pPr ? childNamed(pPr, 'numPr') : undefined;
+      const numId = numPr ? attr(childNamed(numPr, 'numId'), 'val') : null;
+      const ilvlEl = numPr ? childNamed(numPr, 'ilvl') : undefined;
       this.styles.set(id, {
         ...(numId !== null ? { numId } : {}),
         ...(ilvlEl ? { ilvl: intAttr(ilvlEl, 0) } : {}),
-        ...(attr(child(style, 'basedOn'), 'val')
-          ? { basedOn: attr(child(style, 'basedOn'), 'val') as string }
+        ...(attr(childNamed(style, 'basedOn'), 'val')
+          ? { basedOn: attr(childNamed(style, 'basedOn'), 'val') as string }
           : {}),
       });
     }
@@ -172,11 +169,15 @@ export class DocxNumbering {
   }
 
   prefixFor(paragraph: Element): string {
-    const pPr = child(paragraph, 'pPr');
-    const direct = pPr ? child(pPr, 'numPr') : undefined;
-    const style = this.styleNum(pPr ? attr(child(pPr, 'pStyle'), 'val') : null);
-    const directNumId = direct ? attr(child(direct, 'numId'), 'val') : null;
-    const directIlvl = direct ? child(direct, 'ilvl') : undefined;
+    const pPr = childNamed(paragraph, 'pPr');
+    const direct = pPr ? childNamed(pPr, 'numPr') : undefined;
+    const style = this.styleNum(
+      pPr ? attr(childNamed(pPr, 'pStyle'), 'val') : null
+    );
+    const directNumId = direct
+      ? attr(childNamed(direct, 'numId'), 'val')
+      : null;
+    const directIlvl = direct ? childNamed(direct, 'ilvl') : undefined;
     const numId = directNumId ?? style.numId;
     if (!numId || numId === '0') return '';
     const ilvl = directIlvl ? intAttr(directIlvl, 0) : (style.ilvl ?? 0);

@@ -32,13 +32,12 @@ const openCalendar = (url: string) =>
 
 export const CalendarCardView: React.FC<{
   url: string | undefined;
-  title?: string;
   embed?: React.ReactNode;
-}> = ({ url, title = 'Calendar', embed }) => {
+}> = ({ url, embed }) => {
   if (!isCalendarEmbedUrl(url)) return null;
   return (
     <>
-      <SectionHead title={title}>
+      <SectionHead title="Calendar">
         <TextLink
           icon={ExternalLink}
           onClick={() => openCalendar(url)}
@@ -56,8 +55,7 @@ export const CalendarHeroView: React.FC<{
   url: string | undefined;
   isLead: boolean;
   onChange?: () => void;
-  embed?: React.ReactNode;
-}> = ({ url, isLead, onChange, embed }) => {
+}> = ({ url, isLead, onChange }) => {
   if (!isCalendarEmbedUrl(url)) return null;
   return (
     <>
@@ -78,7 +76,7 @@ export const CalendarHeroView: React.FC<{
           </>
         }
       />
-      {embed ?? <GoogleCalendarFrame url={url} tall />}
+      <GoogleCalendarFrame url={url} tall />
     </>
   );
 };

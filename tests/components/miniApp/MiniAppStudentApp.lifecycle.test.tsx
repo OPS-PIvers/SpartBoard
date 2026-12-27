@@ -330,7 +330,7 @@ describe('saves', () => {
     ).toBeInTheDocument();
   });
 
-  it('I am Done writes the marker and hides itself; a failure brings it back', async () => {
+  it('I am Done writes the marker and hides itself; a failure says so', async () => {
     h.session = session();
     h.setDoc.mockRejectedValueOnce(new Error('offline'));
     await mountFrame();
@@ -338,18 +338,46 @@ describe('saves', () => {
       screen.getByLabelText('Mark this assignment as done').click();
     });
     await settle();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your work could not be submitted.'
+    );
     expect(
       screen.getByLabelText('Mark this assignment as done')
     ).toBeInTheDocument();
     act(() => {
-      screen.getByLabelText('Mark this assignment as done').click();
+      screen.getByRole('button', { name: 'Retry' }).click();
     });
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(h.setDoc.mock.calls[1][1]).toMatchObject({
       payload: { completed: true },
     });
     expect(screen.queryByLabelText('Mark this assignment as done')).toBeNull();
+  });
+
+  it('keeps the I am Done failure after a queued result saves', async () => {
+    h.session = session();
+    const done = deferred();
+    h.setDoc.mockImplementationOnce(() => done.promise);
+    const { frameWindow } = await mountFrame();
+    act(() => {
+      screen.getByLabelText('Mark this assignment as done').click();
+    });
+    await settle();
+    post(frameWindow, result({ score: 3 }));
+    act(() => done.reject(new Error('offline')));
+    await waitFor(() => expect(h.setDoc).toHaveBeenCalledTimes(2));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your work could not be submitted.'
+    );
+    expect(screen.queryByText('Saved')).toBeNull();
+    act(() => {
+      screen.getByRole('button', { name: 'Retry' }).click();
+    });
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(h.setDoc.mock.calls[2][1]).toMatchObject({
+      payload: { completed: true },
+    });
   });
 
   it('hides I am Done for a returning student who already submitted', async () => {

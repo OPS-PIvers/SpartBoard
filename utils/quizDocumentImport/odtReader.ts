@@ -7,25 +7,16 @@ import { ownEntry, verifiedRaster } from './rasterPicture';
 import { unzipCapped, unzipText, type UnzipBudget } from './zipBudget';
 import { formatNumber } from './docxNumbering';
 import type { DocLine, DocSegment, ExtractedImage } from './types';
+import { IMAGE_TYPES } from '@/utils/quizDocumentImport/imageTypes';
+import { localName } from '@/utils/quizDocumentImport/xmlNames';
 
 const CONTENT_PATH = 'content.xml';
 const STYLES_PATH = 'styles.xml';
-
-const IMAGE_TYPES: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-};
 
 export interface OdtContent {
   lines: DocLine[];
   images: ExtractedImage[];
 }
-
-const localName = (el: Element): string =>
-  el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
 
 const attr = (el: Element, name: string): string | null =>
   el.getAttribute(name) ?? el.getAttribute(name.split(':')[1] ?? name);

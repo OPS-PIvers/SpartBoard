@@ -1,8 +1,4 @@
-export const excludedEmails = (d: unknown): string[] => {
-  const raw =
-    d && typeof d === 'object'
-      ? (d as { excludedUsers?: unknown }).excludedUsers
-      : undefined;
+export const emailList = (raw: unknown): string[] => {
   if (!Array.isArray(raw)) return [];
   return [
     ...new Set(
@@ -12,6 +8,14 @@ export const excludedEmails = (d: unknown): string[] => {
         .filter(Boolean)
     ),
   ];
+};
+
+export const excludedEmails = (d: unknown): string[] => {
+  const raw =
+    d && typeof d === 'object'
+      ? (d as { excludedUsers?: unknown }).excludedUsers
+      : undefined;
+  return emailList(raw);
 };
 
 export const isExcludedFrom = (

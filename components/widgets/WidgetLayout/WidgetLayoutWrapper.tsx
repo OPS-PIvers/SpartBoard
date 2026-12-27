@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { WidgetData, WidgetComponentProps } from '@/types';
+import { WidgetComponentProps } from '@/types';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
 import { Spinner } from '@/components/common/Spinner';
@@ -10,15 +10,12 @@ const LoadingFallback = () => (
   </div>
 );
 
-interface WidgetLayoutWrapperProps {
-  widget: WidgetData;
+interface WidgetLayoutWrapperProps extends Omit<
+  WidgetComponentProps,
+  'updateDashboardSettings'
+> {
   w: number;
   h: number;
-  scale?: number;
-  isStudentView?: boolean;
-  studentPin?: string | null;
-  isSpotlighted?: boolean;
-  isActive?: boolean;
 }
 
 export const WidgetLayoutWrapper: React.FC<WidgetLayoutWrapperProps> = ({
@@ -35,7 +32,7 @@ export const WidgetLayoutWrapper: React.FC<WidgetLayoutWrapperProps> = ({
 
   if (!WidgetComponent) {
     return (
-      <div className="p-4 text-center text-slate-400 text-sm">
+      <div className="p-4 text-center text-slate-500 text-sm">
         Widget under construction
       </div>
     );

@@ -52,5 +52,3 @@ export const WallLayout: React.FC<WallRenderProps> = ({
     </div>
   );
 };
-
-export default WallLayout;

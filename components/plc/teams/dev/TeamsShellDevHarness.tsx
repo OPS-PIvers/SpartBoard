@@ -39,7 +39,6 @@ import {
 } from '@/components/plc/teams/shell/TeamShellView';
 import {
   GearMenuView,
-  MeetingBannerView,
   MembersPopoverView,
   TeamDrawerView,
   type TeamMemberRow,
@@ -172,7 +171,6 @@ function readParams() {
       ? (screen as Screen)
       : 'plc',
     lead: params.get('role') !== 'member',
-    live: params.get('live') === '1',
     capture: params.get('capture') === '1',
     menu: params.get('menu') === '1',
     type: (params.get('type') ?? 'plc') as PlcGroupType,
@@ -296,17 +294,10 @@ export const TeamsShellDevHarness: React.FC = () => {
             setScreen(next && next !== 'search' ? next : 'plc')
           }
           onPage={(id) => setScreen(id === 'targets' ? 'targets' : 'plc')}
+          onMembers={() => undefined}
           onClose={() => undefined}
           showMobileMenu={initial.menu}
           panelId="dataOverview"
-          banner={
-            initial.live ? (
-              <MeetingBannerView
-                meta="PLC meeting Oct 9 · started 3:16 PM · 3 here"
-                onJoin={() => undefined}
-              />
-            ) : null
-          }
           headerPopover={
             screen === 'gear' ? (
               <GearMenuView

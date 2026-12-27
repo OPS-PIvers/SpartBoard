@@ -15,3 +15,6 @@ export const toSafeLinkHref = (value: string | undefined): string | null => {
     return null;
   }
 };
+
+export const isValidUrl = (url: string): boolean =>
+  toSafeLinkHref(url) !== null;

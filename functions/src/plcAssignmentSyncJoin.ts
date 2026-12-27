@@ -9,6 +9,7 @@ import {
   assertPlcMember,
   plcJoinSeat,
 } from './plcSyncJoinGuards';
+import type { JoinSyncGroupResponse } from './syncGroupJoin';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -19,18 +20,12 @@ export interface JoinPlcAssignmentSyncGroupRequest {
   plcAssignmentId?: unknown;
 }
 
-export interface JoinPlcAssignmentSyncGroupResponse {
-  groupId: string;
-  version: number;
-  alreadyJoined: boolean;
-}
-
 export async function handleJoinPlcAssignmentSyncGroup(
   db: admin.firestore.Firestore,
   uid: string,
   plcId: string,
   plcAssignmentId: string
-): Promise<JoinPlcAssignmentSyncGroupResponse> {
+): Promise<JoinSyncGroupResponse> {
   const plcRef = db.collection('plcs').doc(plcId);
   const templateRef = plcRef.collection('assignments').doc(plcAssignmentId);
 

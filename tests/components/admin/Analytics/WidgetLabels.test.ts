@@ -77,14 +77,12 @@ const ALL_WIDGET_TYPES = [
   'ai-responsible-use',
 ] as const;
 
-const _exhaustiveCheck: [WidgetType] extends [(typeof ALL_WIDGET_TYPES)[number]]
+void (true satisfies [WidgetType] extends [(typeof ALL_WIDGET_TYPES)[number]]
   ? true
-  : never = true;
-const _reverseExhaustiveCheck: [(typeof ALL_WIDGET_TYPES)[number]] extends [
-  WidgetType,
-]
+  : never);
+void (true satisfies [(typeof ALL_WIDGET_TYPES)[number]] extends [WidgetType]
   ? true
-  : never = true;
+  : never);
 
 describe('WIDGET_LABELS', () => {
   it('has a human-readable label for every WidgetType (not a raw type-ID fallback)', () => {

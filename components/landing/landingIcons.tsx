@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const LANDING_ICONS_LUCIDE_VERSION = '1.94.0';
+export const LANDING_ICONS_LUCIDE_VERSION = '1.96.0';
 
 type IconNode = ReadonlyArray<
   readonly [string, Record<string, string | number>]
@@ -37,16 +37,6 @@ const makeIcon = (name: string, node: IconNode): React.FC<IconProps> => {
   Icon.displayName = name;
   return Icon;
 };
-
-export const LogIn = makeIcon('LogIn', [
-  ['path', { d: 'm10 17 5-5-5-5' }],
-  ['path', { d: 'M15 12H3' }],
-  ['path', { d: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4' }],
-]);
-
-export const Loader2 = makeIcon('Loader2', [
-  ['path', { d: 'M21 12a9 9 0 1 1-6.219-8.56' }],
-]);
 
 export const LayoutDashboard = makeIcon('LayoutDashboard', [
   ['rect', { width: '7', height: '9', x: '3', y: '3', rx: '1' }],

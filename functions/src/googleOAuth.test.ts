@@ -178,6 +178,7 @@ vi.mock('axios', () => ({
   },
 }));
 
+import { encryptWithPassphrase } from './cryptoHelpers';
 import {
   exchangeGoogleAuthCode,
   refreshGoogleAccessToken,
@@ -1192,5 +1193,132 @@ describe('Google identity binding', () => {
     );
     expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
     expect(storedDoc()).toBeDefined();
+  });
+});
+
+describe('refresh token key version', () => {
+  const path = PRIVATE_DOC_PATH_FOR(TEST_UID);
+  const MINTED = {
+    data: { access_token: 'access-v', expires_in: 3600, scope: ALL_SCOPES },
+  };
+
+  it('stores the current key version beside a new token', async () => {
+    setAxiosHandler(async () => ({
+      data: {
+        access_token: 'access-1',
+        expires_in: 3600,
+        refresh_token: 'refresh-1',
+        scope: ALL_SCOPES,
+        token_type: 'Bearer',
+      },
+    }));
+    await callAuthed(exchangeGoogleAuthCode, {
+      code: 'c',
+      redirectUri: 'postmessage',
+    });
+    expect(firestoreDocs.get(path)).toMatchObject({ keyVersion: 1 });
+  });
+
+  it('refreshes a token with no version and leaves the stored doc as it was', async () => {
+    const legacy = {
+      encryptedRefreshToken: encryptWithPassphrase(
+        'refresh-legacy',
+        'secret-GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
+      ),
+      updatedAt: 1,
+      scope: ALL_SCOPES,
+      googleSub: 'g-teacher',
+    };
+    firestoreDocs.set(path, { ...legacy });
+    let sent = '';
+    setAxiosHandler(async (_url, body) => {
+      sent = body;
+      return MINTED;
+    });
+    const res = (await callAuthed(refreshGoogleAccessToken, {})) as {
+      accessToken: string;
+    };
+    expect(res.accessToken).toBe('access-v');
+    expect(new URLSearchParams(sent).get('refresh_token')).toBe(
+      'refresh-legacy'
+    );
+    expect(firestoreDocs.get(path)).toEqual(legacy);
+  });
+
+  it('refreshes a version 1 token without rewriting it', async () => {
+    const current = {
+      encryptedRefreshToken: encryptWithPassphrase(
+        'refresh-v1',
+        'secret-GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
+      ),
+      keyVersion: 1,
+      updatedAt: 1,
+      scope: ALL_SCOPES,
+      googleSub: 'g-teacher',
+    };
+    firestoreDocs.set(path, { ...current });
+    setAxiosHandler(async () => MINTED);
+    await callAuthed(refreshGoogleAccessToken, {});
+    expect(firestoreDocs.get(path)).toEqual(current);
+  });
+
+  it('keeps the stored doc and reports transient when the stored version has no key', async () => {
+    firestoreDocs.set(path, {
+      encryptedRefreshToken: encryptWithPassphrase(
+        'refresh-v9',
+        'secret-GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
+      ),
+      keyVersion: 9,
+      updatedAt: 1,
+      scope: ALL_SCOPES,
+      googleSub: 'g-teacher',
+    });
+    let called = false;
+    setAxiosHandler(async () => {
+      called = true;
+      return MINTED;
+    });
+    const err = await expectThrows(() =>
+      callAuthed(refreshGoogleAccessToken, {})
+    );
+    expect(err.code).toBe('internal');
+    expect((err.details as { reason: string }).reason).toBe('transient');
+    expect(called).toBe(false);
+    expect(deletedPaths).toEqual([]);
+    expect(firestoreDocs.get(path)).toMatchObject({ keyVersion: 9 });
+  });
+
+  it('still drops a doc whose key version is malformed', async () => {
+    firestoreDocs.set(path, {
+      encryptedRefreshToken: encryptWithPassphrase(
+        'refresh-bad',
+        'secret-GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
+      ),
+      keyVersion: 'one',
+      updatedAt: 1,
+      scope: ALL_SCOPES,
+      googleSub: 'g-teacher',
+    });
+    const err = await expectThrows(() =>
+      callAuthed(refreshGoogleAccessToken, {})
+    );
+    expect((err.details as { cause: string }).cause).toBe('decrypt-failed');
+    expect(deletedPaths).toContain(path);
+  });
+
+  it('revokes a token with no version', async () => {
+    skipRevokeStub = true;
+    firestoreDocs.set(path, {
+      encryptedRefreshToken: encryptWithPassphrase(
+        'refresh-legacy',
+        'secret-GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
+      ),
+      updatedAt: 1,
+      scope: ALL_SCOPES,
+    });
+    await callAuthed(revokeGoogleRefreshToken, {});
+    expect(new URLSearchParams(revokeCalls[0]).get('token')).toBe(
+      'refresh-legacy'
+    );
   });
 });

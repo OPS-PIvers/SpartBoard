@@ -8,6 +8,7 @@ export interface GettingStartedProgress {
   welcome?: 'pending' | 'dismissed';
   firstSignInAt?: number;
   essentialsDoneAt?: number;
+  starterBoard?: 'pending' | 'done';
 }
 
 export const QUIET_START_MS = 7 * 24 * 60 * 60 * 1000;
@@ -37,6 +38,7 @@ export function normalizeGettingStartedProgress(
     welcome?: unknown;
     firstSignInAt?: unknown;
     essentialsDoneAt?: unknown;
+    starterBoard?: unknown;
   };
   const finished =
     data.finished && typeof data.finished === 'object'
@@ -56,6 +58,9 @@ export function normalizeGettingStartedProgress(
       : {}),
     ...(typeof data.essentialsDoneAt === 'number'
       ? { essentialsDoneAt: data.essentialsDoneAt }
+      : {}),
+    ...(data.starterBoard === 'pending' || data.starterBoard === 'done'
+      ? { starterBoard: data.starterBoard }
       : {}),
   };
 }
@@ -92,7 +97,11 @@ export async function markFirstRun(
         return;
       tx.set(
         ref,
-        { welcome: 'pending', firstSignInAt: Date.now() },
+        {
+          welcome: 'pending',
+          firstSignInAt: Date.now(),
+          starterBoard: 'pending',
+        },
         { merge: true }
       );
     });
@@ -111,6 +120,19 @@ export async function dismissWelcome(uid: string): Promise<void> {
     );
   } catch (err) {
     logError('dismissWelcome', err);
+  }
+}
+
+export async function markStarterBoardDone(uid: string): Promise<void> {
+  if (isAuthBypass || viewAsSuppressesBackgroundWrites()) return;
+  try {
+    await setDoc(
+      gettingStartedProgressRef(uid),
+      { starterBoard: 'done' },
+      { merge: true }
+    );
+  } catch (err) {
+    logError('markStarterBoardDone', err);
   }
 }
 

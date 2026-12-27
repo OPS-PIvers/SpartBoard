@@ -10,9 +10,48 @@ import {
   type RawAnswer,
 } from './plcAssessmentMath';
 import type { FibExtras } from './quizFibMatch';
-import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
+import {
+  notChosenIds,
+  notScoredIds,
+  sectionsAward,
+  type ChooseSection,
+} from './quizSectionsChosen';
 import { withLevelCalcValues } from './quizCalculated';
 import type { ServedModificationLevel } from './quizModificationLevels.gen';
+
+const GATE_TYPES = new Set(['MC', 'MA', 'Matching', 'Ordering', 'Categorize']);
+
+export function closedPartGates(input: {
+  questions: Iterable<GroupQuestion>;
+  answers: readonly RawAnswer[];
+  servedQuestionIds?: readonly string[] | null;
+  notChosen?: ReadonlySet<string>;
+  manualGrades?: Record<string, ManualGrade>;
+}): Set<string> {
+  const closed = new Set<string>();
+  const questions = [...input.questions];
+  const gated = questions.filter((q) => q.needsPartA === true && q.partGroup);
+  if (gated.length === 0) return closed;
+  const served = input.servedQuestionIds?.length
+    ? new Set(input.servedQuestionIds)
+    : null;
+  const answers = selectRepresentativeAnswers([...input.answers]);
+  for (const q of gated) {
+    if (!GATE_TYPES.has(q.type) && q.type !== 'FIB') continue;
+    const first = questions.find((x) => x.partGroup === q.partGroup);
+    if (!first || first.id === q.id || !GATE_TYPES.has(first.type)) continue;
+    if (served && !served.has(first.id)) continue;
+    if (input.notChosen?.has(first.id)) continue;
+    const manual = input.manualGrades?.[first.id];
+    const grade = gradeGroupAnswer(
+      first,
+      answers.get(first.id)?.answer ?? '',
+      manual?.override === true ? manual : undefined
+    );
+    if (grade.state !== 'no-key' && !grade.isCorrect) closed.add(q.id);
+  }
+  return closed;
+}
 
 export interface ResponseTotalInput {
   questions: readonly GroupQuestion[];
@@ -28,6 +67,7 @@ export interface ResponseTotalInput {
   modificationLevel?: ServedModificationLevel;
   prepare?: (question: GroupQuestion) => GroupQuestion;
   extraPickScoring?: boolean;
+  submitted?: boolean;
 }
 
 export interface QuestionTotal {
@@ -42,8 +82,10 @@ export interface ResponseTotal {
   earned: number;
   max: number;
   gradedMax: number;
+  award: number;
   awaiting: boolean;
   noKey: boolean;
+  notScored: boolean;
   unknownServed: string[];
   questions: QuestionTotal[];
 }
@@ -62,18 +104,29 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     input.countedChoices
   );
   const representative = selectRepresentativeAnswers([...input.answers]);
+  const gates = closedPartGates({
+    questions: byId.values(),
+    answers: input.answers,
+    servedQuestionIds: subset,
+    notChosen,
+    manualGrades: input.manualGrades,
+  });
   const paperWritten = new Set(input.paperWrittenQuestionIds ?? []);
   const prepare =
     input.prepare ??
     ((q: GroupQuestion) =>
       withLevelCalcValues(q, input.calcKey, input.modificationLevel ?? 0));
 
+  const submitted = input.submitted !== false;
+  const award = submitted ? sectionsAward(input.sections) : 0;
   const out: ResponseTotal = {
-    earned: 0,
-    max: 0,
-    gradedMax: 0,
+    earned: award,
+    max: award,
+    gradedMax: award,
+    award,
     awaiting: false,
     noKey: false,
+    notScored: false,
     unknownServed: [],
     questions: [],
   };
@@ -83,7 +136,8 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
   for (const [id, question] of byId) {
     if (!servedSet.has(id)) continue;
     const answer = representative.get(id);
-    const prepared = prepare(question);
+    const own = prepare(question);
+    const prepared = gates.has(id) ? { ...own, partGateClosed: true } : own;
     const grade = gradeGroupAnswer(
       input.extraPickScoring && prepared.type === 'MA'
         ? { ...prepared, extraPickScoring: true }
@@ -103,6 +157,8 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
         (writtenOnPaper && answer?.paperTranscript !== 'blank'))
     )
       state = 'awaiting-grade';
+    if (state === 'awaiting-grade' && question.teacherScored && !submitted)
+      state = 'not-attempted';
     const counted = !notChosen.has(id);
     out.questions.push({ question, answer, grade, state, counted });
     if (!counted) continue;
@@ -118,5 +174,9 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     out.earned += grade.pointsEarned;
     out.gradedMax += grade.pointsMax;
   }
+  out.notScored =
+    out.max === 0 &&
+    out.unknownServed.length === 0 &&
+    [...notScoredIds(input.sections)].some((id) => servedSet.has(id));
   return out;
 }

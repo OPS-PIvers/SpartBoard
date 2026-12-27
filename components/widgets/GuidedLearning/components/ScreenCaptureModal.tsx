@@ -24,7 +24,7 @@ interface Props {
     blob: Blob,
     kind: GuidedLearningMediaKind,
     baseName: string
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -58,6 +58,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileUrlRef = useRef<string | null>(null);
 
+  const closeAfterStopRef = useRef(false);
   const [sharing, setSharing] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -135,8 +136,12 @@ export const ScreenCaptureModal: React.FC<Props> = ({
       }
       setSnapFlash(true);
       window.setTimeout(() => setSnapFlash(false), 250);
-      await onAddMedia(blob, 'image', `screen-step-${Date.now()}`);
-      setAddedCount((prev) => prev + 1);
+      const added = await onAddMedia(
+        blob,
+        'image',
+        `screen-step-${Date.now()}`
+      );
+      if (added) setAddedCount((prev) => prev + 1);
     } finally {
       setBusy(false);
     }
@@ -163,26 +168,44 @@ export const ScreenCaptureModal: React.FC<Props> = ({
       chunksRef.current = [];
       setRecording(false);
       stopStream();
+      if (closeAfterStopRef.current) {
+        if (blob.size > 0) {
+          void onAddMedia(blob, 'video', `screen-recording-${Date.now()}`);
+        }
+        onClose();
+        return;
+      }
       if (blob.size === 0) {
         setError('The recording came back empty — try again.');
         return;
       }
       setBusy(true);
       void onAddMedia(blob, 'video', `screen-recording-${Date.now()}`)
-        .then(() => setAddedCount((prev) => prev + 1))
+        .then((added) => {
+          if (added) setAddedCount((prev) => prev + 1);
+        })
         .finally(() => setBusy(false));
     };
     recorderRef.current = recorder;
     recorder.start();
     setRecordSeconds(0);
     setRecording(true);
-  }, [onAddMedia, stopStream]);
+  }, [onAddMedia, onClose, stopStream]);
 
   const stopRecording = useCallback(() => {
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       recorderRef.current.stop();
     }
   }, []);
+
+  const finish = useCallback(() => {
+    if (!recorderRef.current || recorderRef.current.state === 'inactive') {
+      onClose();
+      return;
+    }
+    closeAfterStopRef.current = true;
+    recorderRef.current.stop();
+  }, [onClose]);
 
   const handleVideoFile = useCallback((file: File) => {
     setError('');
@@ -200,12 +223,12 @@ export const ScreenCaptureModal: React.FC<Props> = ({
     if (!videoFile || busy) return;
     setBusy(true);
     try {
-      await onAddMedia(
+      const added = await onAddMedia(
         videoFile,
         'video',
         videoFile.name.replace(/\.[^.]+$/, '') || 'video-slide'
       );
-      setAddedCount((prev) => prev + 1);
+      if (added) setAddedCount((prev) => prev + 1);
     } finally {
       setBusy(false);
     }
@@ -250,7 +273,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
             size="sm"
             shape="square"
             className="shrink-0"
-            onClick={onClose}
+            onClick={finish}
             {...tourAttr('modal.close')}
           />
         </div>
@@ -416,7 +439,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
             )}
             <Button
               {...tourTypeAttr('editor.close', 'guided-learning')}
-              onClick={onClose}
+              onClick={finish}
               type="button"
               variant="secondary"
               textCase="sentence"

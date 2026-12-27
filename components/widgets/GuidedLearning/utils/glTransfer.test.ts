@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import type { GuidedLearningSet } from '@/types';
 import {
@@ -491,12 +492,6 @@ describe('parseGuidedLearningJson', () => {
     const bad = { ...makeSet(), steps: [null] };
     expect(() => parseGuidedLearningJson(JSON.stringify(bad))).toThrow(
       /step must be an object/
-    );
-  });
-
-  it('uses source-neutral copy for invalid JSON', () => {
-    expect(() => parseGuidedLearningJson('not json')).toThrow(
-      /Paste or upload/
     );
   });
 

@@ -66,9 +66,7 @@ describe('ModuleReport', () => {
     mocks.load.mockResolvedValue(REPORT);
     mocks.scope.mockResolvedValue('token');
     mocks.sheet.mockResolvedValue('https://docs.google.com/spreadsheets/d/x');
-    render(
-      <ModuleReport module={{ id: 'm1', title: 'Circles' }} onClose={vi.fn()} />
-    );
+    render(<ModuleReport module={{ id: 'm1', title: 'Circles' }} />);
     expect(await screen.findByText('Not started')).toBeTruthy();
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('84%')).toBeTruthy();
@@ -88,11 +86,7 @@ describe('ModuleReport', () => {
     mocks.load.mockResolvedValue({ ...REPORT, stuck: 2 });
     const grant = vi.fn().mockResolvedValue(1);
     render(
-      <ModuleReport
-        module={{ id: 'm1', title: 'Circles' }}
-        onClose={vi.fn()}
-        grant={grant}
-      />
+      <ModuleReport module={{ id: 'm1', title: 'Circles' }} grant={grant} />
     );
     expect(await screen.findByText('Out of attempts')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Email'), {
@@ -115,11 +109,7 @@ describe('ModuleReport', () => {
         new Error('This person still has attempts left on this module.')
       );
     render(
-      <ModuleReport
-        module={{ id: 'm1', title: 'Circles' }}
-        onClose={vi.fn()}
-        grant={grant}
-      />
+      <ModuleReport module={{ id: 'm1', title: 'Circles' }} grant={grant} />
     );
     fireEvent.change(await screen.findByLabelText('Email'), {
       target: { value: 'pat@x.org' },
@@ -141,11 +131,7 @@ describe('ModuleReport', () => {
       .mockResolvedValueOnce({ sent: 4, open: 5 })
       .mockResolvedValueOnce({ sent: 0, open: 5 });
     render(
-      <ModuleReport
-        module={{ id: 'm1', title: 'Circles' }}
-        onClose={vi.fn()}
-        remind={remind}
-      />
+      <ModuleReport module={{ id: 'm1', title: 'Circles' }} remind={remind} />
     );
     expect(await screen.findByText('Not finished')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Email a reminder' }));
@@ -159,14 +145,32 @@ describe('ModuleReport', () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    [{ sent: 0, open: 1 }, /^1 of \d+ people got a reminder today\./],
+    [
+      { sent: 0, open: 0 },
+      /^The people who haven’t finished can’t get reminder emails yet\.$/,
+    ],
+  ])('says who a repeat reminder could not reach: %j', async (result, text) => {
+    mocks.load.mockResolvedValue(REPORT);
+    render(
+      <ModuleReport
+        module={{ id: 'm1', title: 'Circles' }}
+        remind={() => Promise.resolve(result)}
+      />
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Email a reminder' })
+    );
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
   it('hides reminders when every assigned person has finished', async () => {
     mocks.load.mockResolvedValue({
       ...REPORT,
       assigned: { people: 3, finished: 3, inProgress: 0, notStarted: 0 },
     });
-    render(
-      <ModuleReport module={{ id: 'm1', title: 'Circles' }} onClose={vi.fn()} />
-    );
+    render(<ModuleReport module={{ id: 'm1', title: 'Circles' }} />);
     await screen.findByText('Not started');
     expect(
       screen.queryByRole('button', { name: 'Email a reminder' })
@@ -177,12 +181,7 @@ describe('ModuleReport', () => {
     mocks.load.mockResolvedValue(REPORT);
     mocks.features.delete('pl-reminder-emails');
     try {
-      render(
-        <ModuleReport
-          module={{ id: 'm1', title: 'Circles' }}
-          onClose={vi.fn()}
-        />
-      );
+      render(<ModuleReport module={{ id: 'm1', title: 'Circles' }} />);
       await screen.findByText('Not started');
       expect(screen.queryByText('Not finished')).toBeNull();
     } finally {
@@ -192,16 +191,14 @@ describe('ModuleReport', () => {
 
   it('hides the attempts card when nobody is out of attempts', async () => {
     mocks.load.mockResolvedValue(REPORT);
-    render(
-      <ModuleReport module={{ id: 'm1', title: 'Circles' }} onClose={vi.fn()} />
-    );
+    render(<ModuleReport module={{ id: 'm1', title: 'Circles' }} />);
     await screen.findByText('Not started');
     expect(screen.queryByText('Out of attempts')).toBeNull();
   });
 
   it('says when the report fails', async () => {
     mocks.load.mockRejectedValue(new Error('boom'));
-    render(<ModuleReport module={{ id: 'm1', title: '' }} onClose={vi.fn()} />);
+    render(<ModuleReport module={{ id: 'm1', title: '' }} />);
     expect(
       await screen.findByText("The report couldn't load. Try again.")
     ).toBeTruthy();

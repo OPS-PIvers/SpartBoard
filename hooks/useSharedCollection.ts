@@ -8,6 +8,7 @@ import {
   query,
   where,
   writeBatch,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
@@ -21,6 +22,7 @@ import {
   type SubShareBundle,
   type SubShareBundleItem,
   type SubShareBundleServices,
+  keepApprovedCalendars,
   subShareNeedsCalendar,
   subShareNeedsDrive,
 } from '@/utils/bundleSubShareContent';
@@ -36,6 +38,9 @@ import { QuizDriveService } from '@/utils/quizDriveService';
 import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
 import { GuidedLearningDriveService } from '@/utils/guidedLearningDriveService';
 import { MockGuidedLearningDriveService } from '@/utils/mockGuidedLearningDriveService';
+import { BankDriveService } from '@/utils/bankDriveService';
+import { assignSnapshotOf } from '@/utils/quizAssignBankDraw';
+import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
 import { normalizeVideoActivityQuestions } from '@/utils/videoActivityNormalize';
 import { useAuth } from '@/context/useAuth';
 import { subShareContentId } from '@/utils/subShareContent';
@@ -43,6 +48,7 @@ import type {
   CalendarEvent,
   Dashboard,
   GuidedLearningSet,
+  QuizData,
   VideoActivityData,
   SharedCollection,
   SharedCollectionBoardDoc,
@@ -54,9 +60,50 @@ import type {
   SubstituteShareDriveGrant,
   SubstituteShareRoster,
 } from '@/types';
+import {
+  ROSTER_SUPPORTS_KEY_ID,
+  type SubShareRosterSupportsDoc,
+} from '@/utils/subShareRosterSupports';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 const SHARED_COLLECTIONS_SUBPATH = 'shared_collections';
 const SHARED_COLLECTION_BOARDS_SUBPATH = 'boards';
+const BATCH_WRITE_LIMIT = 400;
+const BATCH_BYTE_LIMIT = 4_000_000;
+const DELETE_WRITE_BYTES = 500;
+
+interface SizedWrite {
+  bytes: number;
+  apply: (batch: WriteBatch) => void;
+}
+
+async function commitSizedBatches(
+  writes: SizedWrite[],
+  onCommitted?: (writeCount: number) => void
+): Promise<void> {
+  let batch = writeBatch(db);
+  let inBatch = 0;
+  let batchBytes = 0;
+  const flush = async () => {
+    await batch.commit();
+    onCommitted?.(inBatch);
+  };
+  for (const write of writes) {
+    const full =
+      inBatch >= BATCH_WRITE_LIMIT ||
+      batchBytes + write.bytes > BATCH_BYTE_LIMIT;
+    if (inBatch > 0 && full) {
+      await flush();
+      batch = writeBatch(db);
+      inBatch = 0;
+      batchBytes = 0;
+    }
+    write.apply(batch);
+    inBatch += 1;
+    batchBytes += write.bytes;
+  }
+  if (inBatch > 0) await flush();
+}
 
 export type LoadSharedCollectionResult =
   | { ok: true; meta: SharedCollection }
@@ -133,6 +180,7 @@ interface ShareCollectionInput {
   hostUid: string;
   hostDisplayName: string | null;
   tree?: CopyShareTree;
+  onMiniAppsTooLarge?: () => void;
 }
 
 export interface CopyShareTree {
@@ -155,7 +203,17 @@ type SubstituteShareInput = ShareCollectionInput &
     driveGrants?: SubstituteShareDriveGrant[];
     onBundle?: (bundle: SubShareBundle) => void;
     names?: SubShareNamesServices;
+    rosterSupports?: SubShareRosterSupportsDoc | null;
+    rosterCopies?: SubShareRosterCopyWriter;
   };
+
+export type SubShareRosterCopyWriter = (
+  shareId: string,
+  existing: SubstituteShareRoster[] | undefined
+) => Promise<{
+  sharedRosters: SubstituteShareRoster[];
+  driveGrants: SubstituteShareDriveGrant[];
+}>;
 
 async function commitContentBatches({
   shareId,
@@ -164,6 +222,7 @@ async function commitContentBatches({
   previousIds,
   previousKeyIds,
   failedIds,
+  rosterSupports,
 }: {
   shareId: string;
   items: SubShareBundleItem[];
@@ -171,16 +230,15 @@ async function commitContentBatches({
   previousIds?: string[];
   previousKeyIds?: string[];
   failedIds?: string[];
+  rosterSupports?: SubShareRosterSupportsDoc | null;
 }): Promise<void> {
-  const BATCH_LIMIT = 400;
   const failed = failedIds ?? [];
   const keep = new Set([...items.map((i) => i.id), ...failed]);
   const keepKeys = new Set([...(keys ?? []).map((i) => i.id), ...failed]);
+  if (rosterSupports !== null) keepKeys.add(ROSTER_SUPPORTS_KEY_ID);
   const stale = (previousIds ?? []).filter((id) => !keep.has(id));
   const staleKeys = (previousKeyIds ?? []).filter((id) => !keepKeys.has(id));
-  const writes: (() => void)[] = [];
-  let batch = writeBatch(db);
-  let inBatch = 0;
+  const writes: SizedWrite[] = [];
 
   const contentRef = (id: string) =>
     doc(db, SHARED_COLLECTIONS_SUBPATH, shareId, 'content', id);
@@ -188,28 +246,38 @@ async function commitContentBatches({
     doc(db, SHARED_COLLECTIONS_SUBPATH, shareId, 'keys', id);
 
   for (const item of items) {
-    writes.push(() => batch.set(contentRef(item.id), item.doc));
+    writes.push({
+      bytes: jsonByteSize(item.doc),
+      apply: (batch) => batch.set(contentRef(item.id), item.doc),
+    });
   }
   for (const item of keys ?? []) {
-    writes.push(() => batch.set(keyRef(item.id), item.doc));
+    writes.push({
+      bytes: jsonByteSize(item.doc),
+      apply: (batch) => batch.set(keyRef(item.id), item.doc),
+    });
+  }
+  if (rosterSupports) {
+    writes.push({
+      bytes: jsonByteSize(rosterSupports),
+      apply: (batch) =>
+        batch.set(keyRef(ROSTER_SUPPORTS_KEY_ID), rosterSupports),
+    });
   }
   for (const id of stale) {
-    writes.push(() => batch.delete(contentRef(id)));
+    writes.push({
+      bytes: DELETE_WRITE_BYTES,
+      apply: (batch) => batch.delete(contentRef(id)),
+    });
   }
   for (const id of staleKeys) {
-    writes.push(() => batch.delete(keyRef(id)));
+    writes.push({
+      bytes: DELETE_WRITE_BYTES,
+      apply: (batch) => batch.delete(keyRef(id)),
+    });
   }
 
-  for (const write of writes) {
-    if (inBatch >= BATCH_LIMIT) {
-      await batch.commit();
-      batch = writeBatch(db);
-      inBatch = 0;
-    }
-    write();
-    inBatch += 1;
-  }
-  if (inBatch > 0) await batch.commit();
+  await commitSizedBatches(writes);
 }
 
 async function commitBoardBatches({
@@ -217,32 +285,32 @@ async function commitBoardBatches({
   hostUid,
   boards: rawBoards,
   scope,
+  approvedCalendarIds,
+  onMiniAppsTooLarge,
 }: {
   shareId: string;
   hostUid: string | undefined;
   boards: Dashboard[];
   scope: 'shareCollection' | 'shareSubstituteCollection' | 'updateSubShare';
+  approvedCalendarIds?: readonly string[];
+  onMiniAppsTooLarge?: () => void;
 }): Promise<void> {
   const sanitize =
     scope === 'shareCollection'
       ? sanitizeBoardForRecipient
       : sanitizeBoardForSubShare;
+  let miniAppsTooLarge = false;
   const boards = await Promise.all(
-    rawBoards.map((board) => hydrateBoardMiniApps(board, hostUid))
+    rawBoards.map((board) =>
+      hydrateBoardMiniApps(board, hostUid, undefined, () => {
+        miniAppsTooLarge = true;
+      })
+    )
   );
-  const BATCH_LIMIT = 400;
-  let currentBatch = writeBatch(db);
-  let inBatch = 0;
   let boardsCommitted = 0;
 
   try {
-    for (const board of boards) {
-      if (inBatch >= BATCH_LIMIT) {
-        await currentBatch.commit();
-        boardsCommitted += inBatch;
-        currentBatch = writeBatch(db);
-        inBatch = 0;
-      }
+    const writes = boards.map((board): SizedWrite => {
       const boardRef = doc(
         db,
         SHARED_COLLECTIONS_SUBPATH,
@@ -252,15 +320,16 @@ async function commitBoardBatches({
       );
       const boardPayload: SharedCollectionBoardDoc = {
         boardId: board.id,
-        dashboard: sanitize(board),
+        dashboard: sanitize(keepApprovedCalendars(board, approvedCalendarIds)),
       };
-      currentBatch.set(boardRef, boardPayload);
-      inBatch += 1;
-    }
-    if (inBatch > 0) {
-      await currentBatch.commit();
-      boardsCommitted += inBatch;
-    }
+      return {
+        bytes: jsonByteSize(boardPayload),
+        apply: (batch) => batch.set(boardRef, boardPayload),
+      };
+    });
+    await commitSizedBatches(writes, (count) => {
+      boardsCommitted += count;
+    });
   } catch (err) {
     logError(`useSharedCollection.${scope}.boardBatch`, err, {
       shareId,
@@ -288,6 +357,7 @@ async function commitBoardBatches({
       { cause: err }
     );
   }
+  if (miniAppsTooLarge) onMiniAppsTooLarge?.();
 }
 
 async function collectSubShareNames(
@@ -369,6 +439,18 @@ export const useSharedCollection = () => {
           : {}),
         ...(quizDrive
           ? {
+              loadQuiz: async (fileId: string): Promise<QuizData> => {
+                const raw = await quizDrive.loadQuiz(fileId);
+                if (!raw) throw new Error('quiz file was empty');
+                return {
+                  ...raw,
+                  questions: normalizeQuizQuestions(raw.questions),
+                };
+              },
+              saveDriveSnapshot: (quiz: QuizData): Promise<string> =>
+                quizDrive.saveQuiz(assignSnapshotOf(quiz, Date.now())),
+              loadTranslation: (fileId: string) =>
+                quizDrive.loadTranslation(fileId),
               loadVideoActivity: async (
                 fileId: string
               ): Promise<VideoActivityData> => {
@@ -379,6 +461,20 @@ export const useSharedCollection = () => {
                   ...raw,
                   questions: normalizeVideoActivityQuestions(raw.questions),
                 };
+              },
+            }
+          : {}),
+        ...(quizDrive && hostUid
+          ? {
+              loadBankContentsForQuiz: async (
+                quiz: Pick<QuizData, 'bankSlots'>
+              ) => {
+                const { loadBankContentsOnce } =
+                  await import('@/hooks/useBankSources');
+                const bankDrive = new BankDriveService(quizDrive);
+                return loadBankContentsOnce(quiz, hostUid, (fileId) =>
+                  bankDrive.loadBank(fileId)
+                );
               },
             }
           : {}),
@@ -436,6 +532,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareCollection',
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       return shareId;
@@ -452,8 +549,13 @@ export const useSharedCollection = () => {
       const namesWrite = subShareNamesIsEmpty(names)
         ? null
         : ((await input.names?.write(shareId, names)) ?? null);
+      const copies = input.rosterCopies
+        ? await input.rosterCopies(shareId, undefined)
+        : null;
+      const sharedRosters = copies ? copies.sharedRosters : input.sharedRosters;
       const allGrants = [
         ...(input.driveGrants ?? []),
+        ...(copies?.driveGrants ?? []),
         ...(namesWrite?.driveGrants ?? []),
       ];
 
@@ -486,7 +588,7 @@ export const useSharedCollection = () => {
           : {}),
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(allGrants.length > 0 ? { driveGrants: allGrants } : {}),
-        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
+        ...(sharedRosters ? { sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
         kind: input.kind,
         sourceId: input.sourceId,
@@ -514,6 +616,8 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareSubstituteCollection',
+        approvedCalendarIds: input.calendarIds,
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       const bundle = await bundleSubShareContent({
@@ -526,6 +630,7 @@ export const useSharedCollection = () => {
         shareId,
         items: bundle.items,
         keys: bundle.keys,
+        rosterSupports: input.rosterSupports ?? null,
       });
       input.onBundle?.(bundle);
 
@@ -546,8 +651,11 @@ export const useSharedCollection = () => {
         subEmails?: string[];
         driveGrants?: SubstituteShareDriveGrant[];
         sharedRosters?: SubstituteShareRoster[];
+        rosterSupports?: SubShareRosterSupportsDoc | null;
         onBundle?: (bundle: SubShareBundle) => void;
         names?: SubShareNamesServices;
+        rosterCopies?: SubShareRosterCopyWriter;
+        onMiniAppsTooLarge?: () => void;
       }
     ): Promise<void> => {
       const { shareId } = input;
@@ -584,8 +692,14 @@ export const useSharedCollection = () => {
           ? ((await input.names?.write(shareId, names, current.namesFileId)) ??
             null)
           : null;
+      const copies =
+        input.rosterCopies && input.sharedRosters?.length
+          ? await input.rosterCopies(shareId, current.sharedRosters)
+          : null;
+      const sharedRosters = copies ? copies.sharedRosters : input.sharedRosters;
       const incomingGrants = [
         ...(input.driveGrants ?? []),
+        ...(copies?.driveGrants ?? []),
         ...(namesWrite?.driveGrants ?? []),
       ];
       const mergedGrants =
@@ -622,7 +736,7 @@ export const useSharedCollection = () => {
         ...(input.subEmails ? { subEmails: input.subEmails } : {}),
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(mergedGrants ? { driveGrants: mergedGrants } : {}),
-        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
+        ...(sharedRosters ? { sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
       });
       await parentBatch.commit();
@@ -632,6 +746,8 @@ export const useSharedCollection = () => {
         hostUid: current.hostUid,
         boards: input.boards,
         scope: 'updateSubShare',
+        approvedCalendarIds: input.calendarIds,
+        onMiniAppsTooLarge: input.onMiniAppsTooLarge,
       });
 
       const bundle = await bundleSubShareContent({
@@ -653,6 +769,7 @@ export const useSharedCollection = () => {
         failedIds: bundle.failures.map((f) =>
           subShareContentId(f.kind, f.itemId)
         ),
+        rosterSupports: input.rosterSupports,
       });
       input.onBundle?.(bundle);
 

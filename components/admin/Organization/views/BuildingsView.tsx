@@ -19,6 +19,7 @@ import {
   LocalModal,
 } from '@/components/admin/Organization/components/primitives';
 import { Select } from '@/components/common/Select';
+import type { ActorRole } from '@/types/organization';
 
 const TYPE_META: Record<
   BuildingType,
@@ -32,7 +33,7 @@ const TYPE_META: Record<
 
 interface Props {
   buildings: BuildingRecord[];
-  actorRole: 'super_admin' | 'domain_admin' | 'building_admin';
+  actorRole: ActorRole;
   actorBuildingIds: string[];
   onAdd: (b: Partial<BuildingRecord>) => void;
   onUpdate: (id: string, b: Partial<BuildingRecord>) => void;

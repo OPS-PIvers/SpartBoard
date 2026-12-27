@@ -43,7 +43,8 @@ import {
   type UnifiedAssignmentRow,
 } from '@/components/assignmentsHub/useUnifiedAssignments';
 import { AssignedResponsesFixture } from '@/components/widgets/QuizWidget/components/assignedResponsesFixture';
-import { HUB_FIXTURE } from './hubAssignedFixtures';
+import { VaAssignedFixture } from '@/components/widgets/VideoActivityWidget/components/vaAssignedFixture';
+import { HUB_FIXTURE, HUB_VA_FIXTURE } from './hubAssignedFixtures';
 import { ASSIGNED_RESPONSES, ASSIGNED_ROSTERS } from './assignedTabFixtures';
 import { AuthProvider } from '@/context/AuthContext';
 import {
@@ -893,7 +894,9 @@ export const LibraryPageDevHarness: React.FC = () => {
         <AuthProvider>
           <UnifiedAssignmentsFixture.Provider value={HUB_FIXTURE}>
             <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
-              <Page />
+              <VaAssignedFixture.Provider value={HUB_VA_FIXTURE}>
+                <Page />
+              </VaAssignedFixture.Provider>
             </AssignedResponsesFixture.Provider>
           </UnifiedAssignmentsFixture.Provider>
           <DialogContainer />

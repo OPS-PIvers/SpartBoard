@@ -89,7 +89,7 @@ export const ExpectationsConfigurationPanel: React.FC<
             {title}
           </SectionLabel>
           <div className="flex items-center gap-2">
-            <span className="text-xxxs font-black text-slate-400 uppercase">
+            <span className="text-xxxs font-black text-slate-500 uppercase">
               Enable Category
             </span>
             <Toggle
@@ -148,7 +148,7 @@ export const ExpectationsConfigurationPanel: React.FC<
                 )}
                 <div className="flex-1 grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xxxs font-bold text-slate-400 uppercase mb-1 block">
+                    <label className="text-xxxs font-bold text-slate-500 uppercase mb-1 block">
                       Label (Default: {opt.label})
                     </label>
                     <TextField
@@ -174,7 +174,7 @@ export const ExpectationsConfigurationPanel: React.FC<
                   </div>
                   {hasSub && (
                     <div>
-                      <label className="text-xxxs font-bold text-slate-400 uppercase mb-1 block">
+                      <label className="text-xxxs font-bold text-slate-500 uppercase mb-1 block">
                         Subtext (Default: {opt.sub})
                       </label>
                       <TextField

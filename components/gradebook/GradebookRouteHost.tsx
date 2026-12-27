@@ -118,8 +118,9 @@ export const GradebookRouteHost: React.FC<{ parsed: ParsedGradebookPath }> = ({
       key={roster.id}
       uid={user.uid}
       source={
-        join.status === 'loading' && source.status === 'ready'
-          ? { ...source, status: 'loading' }
+        source.status === 'ready' &&
+        (join.status === 'loading' || join.status === 'error')
+          ? { ...source, status: join.status }
           : source
       }
       roster={roster}
@@ -127,7 +128,11 @@ export const GradebookRouteHost: React.FC<{ parsed: ParsedGradebookPath }> = ({
       studentByUid={join.studentByUid}
       toast={toast}
     >
-      <GradebookPage parsed={parsed} onClose={close} />
+      <GradebookPage
+        parsed={parsed}
+        onClose={close}
+        classFailed={source.status === 'ready' && join.status === 'error'}
+      />
     </GradebookProvider>
   );
 };

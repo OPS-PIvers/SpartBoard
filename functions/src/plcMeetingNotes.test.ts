@@ -43,6 +43,7 @@ import {
   notesBlocker,
   parseNotesRequest,
   parseResolveRequest,
+  prepareMeetingAudio,
   requestMeetingNotes,
   resolveMeetingNotesDraft,
   runMeetingNotesJob,
@@ -491,5 +492,45 @@ describe('resolveMeetingNotesDraft', () => {
       deps
     );
     expect(fs.get(REC_PATH)!.draftResolvedAt).toBeNull();
+  });
+});
+
+describe('prepareMeetingAudio', () => {
+  const run = async (stored: string[], partCount: number) => {
+    const downloaded: string[] = [];
+    const bucket = {
+      name: 'b',
+      file: (p: string) => ({
+        exists: () => Promise.resolve([stored.some((s) => p.endsWith(s))]),
+        download: () => {
+          if (!stored.some((s) => p.endsWith(s)))
+            return Promise.reject(new Error('No such object'));
+          downloaded.push(p.split('/').pop() ?? '');
+          return Promise.resolve();
+        },
+        delete: () => Promise.resolve(),
+      }),
+      upload: () => Promise.resolve(),
+    } as unknown as Parameters<typeof prepareMeetingAudio>[0];
+    const audio = await prepareMeetingAudio(bucket, PLC, REC, partCount, () =>
+      Promise.resolve()
+    );
+    return { uri: audio.uri, downloaded };
+  };
+
+  it('skips a part whose audio never reached storage', async () => {
+    const { uri, downloaded } = await run(['/0.webm', '/2.webm'], 3);
+    expect(downloaded).toEqual(['0.webm', '2.webm']);
+    expect(uri).toMatch(/combined\.webm$/);
+  });
+
+  it('uses the one stored part as it is', async () => {
+    const { uri, downloaded } = await run(['/1.webm'], 2);
+    expect(downloaded).toEqual([]);
+    expect(uri).toMatch(new RegExp(`${PLC}/${REC}/1\\.webm$`));
+  });
+
+  it('fails when no part has audio', async () => {
+    await expect(run([], 1)).rejects.toThrow('no stored audio');
   });
 });

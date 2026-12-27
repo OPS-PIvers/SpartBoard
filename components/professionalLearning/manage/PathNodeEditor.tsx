@@ -21,16 +21,16 @@ import {
   FINISH,
   MAX_BRANCHES,
   changeKind,
-  removeHealing,
+  droppedByRemoving,
   routeLines,
   routeTargets,
   scoredParts,
-  tidyPath,
   type PathNext,
   type PathNextKind,
   type PathNode,
   type PathTarget,
 } from '@/config/professionalLearningPaths';
+import { andList } from '@/components/professionalLearning/manage/andList';
 
 const LEVEL_IDS = BUILDING_LEVELS.map((b) => b.id);
 
@@ -54,11 +54,6 @@ interface Props {
 
 const titleText = (m: LearningModule | undefined) =>
   m ? m.title || 'Untitled module' : 'Removed module';
-
-const andList = (names: readonly string[]) =>
-  names.length < 2
-    ? (names[0] ?? '')
-    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 export const PathNodeEditor: React.FC<Props> = ({
   node,
@@ -124,7 +119,7 @@ export const PathNodeEditor: React.FC<Props> = ({
           key
         )}
         items={keepChoices.map((l, i) => {
-          const dropped = tidyPath(removeHealing(nodes, node.id, l.to)).dropped;
+          const dropped = droppedByRemoving(nodes, node.id, l.to);
           return {
             id: `keep-${i + 1}`,
             label: `Keep ${l.label}`,

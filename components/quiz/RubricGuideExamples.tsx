@@ -11,8 +11,8 @@ export const RubricGuideExamples: React.FC<{
   if (shown.length === 0) return null;
   return (
     <div
-      className={`mt-2 rounded-md border-l-2 pl-2.5 ${
-        light ? 'border-slate-300' : 'border-slate-600'
+      className={`mt-2 rounded-md px-2.5 py-2 ${
+        light ? 'bg-slate-100' : 'bg-slate-800'
       }`}
     >
       <SectionLabel

@@ -1,11 +1,6 @@
 import React from 'react';
-import { ClassesGlobalConfig, BuildingClassesDefaults } from '@/types';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { ClassesGlobalConfig } from '@/types';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -19,33 +14,15 @@ interface ClassesConfigurationPanelProps {
 export const ClassesConfigurationPanel: React.FC<
   ClassesConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [activeTab, setActiveTab] = useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(activeTab);
-
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const activeConfig: BuildingClassesDefaults = buildingDefaults[
-    canonicalId
-  ] || {
-    buildingId: canonicalId,
+  const {
+    selectedBuildingId: activeTab,
+    setSelectedBuildingId: setActiveTab,
+    current: activeConfig,
+    update: handleUpdate,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     classLinkEnabled: true,
-  };
-
-  const handleUpdate = (updates: Partial<BuildingClassesDefaults>) => {
-    const newBuildingDefaults = {
-      ...buildingDefaults,
-      [canonicalId]: {
-        ...activeConfig,
-        ...updates,
-      },
-    };
-    onChange({
-      ...config,
-      buildingDefaults: newBuildingDefaults,
-    });
-  };
+  }));
 
   return (
     <div className="space-y-4">

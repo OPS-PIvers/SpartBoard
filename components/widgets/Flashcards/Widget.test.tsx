@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { FlashcardsWidget } from './Widget';
 import { stashPastedFlashcards } from './utils/pastedDrafts';
@@ -29,12 +29,12 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 vi.mock('@/hooks/usePlcs', () => ({ usePlcs: () => ({ plcs: [] }) }));
+const dashboardMock = vi.hoisted(() => ({
+  addToast: vi.fn(),
+  updateWidget: vi.fn(),
+}));
 vi.mock('@/context/useDashboard', () => ({
-  useDashboard: () => ({
-    addToast: vi.fn(),
-    updateWidget: vi.fn(),
-    rosters: [],
-  }),
+  useDashboard: () => ({ ...dashboardMock, rosters: [] }),
 }));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn() }),
@@ -325,6 +325,50 @@ describe('FlashcardsWidget — on the teacher’s own board', () => {
     expect(screen.getByText('Back to library')).toBeInTheDocument();
     expect(screen.getByText('settings writable')).toBeInTheDocument();
     expect(vi.mocked(useFlashcardSets)).toHaveBeenCalledWith('teacher-1');
+  });
+
+  it('refuses to present a set with a card missing its term', () => {
+    vi.mocked(useFlashcardSets).mockReturnValue({
+      ...vi.mocked(useFlashcardSets)('teacher-1'),
+      sets: [
+        {
+          ...ownSet,
+          cards: [{ id: 'c1', term: '', definition: 'Powerhouse' }],
+        },
+      ],
+    });
+    render(<FlashcardsWidget widget={widget(null)} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Present' }));
+
+    expect(dashboardMock.addToast).toHaveBeenCalledWith(
+      'Not ready to use yet: Card 1: term is required',
+      'error'
+    );
+    expect(dashboardMock.updateWidget).not.toHaveBeenCalled();
+  });
+
+  it('refuses a public link for a set without a title', async () => {
+    const sets = vi.mocked(useFlashcardSets)('teacher-1');
+    vi.mocked(useFlashcardSets).mockReturnValue({
+      ...sets,
+      sets: [{ ...ownSet, title: ' ' }],
+    });
+    render(<FlashcardsWidget widget={widget(null)} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Get link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create public link' }));
+
+    await waitFor(() =>
+      expect(dashboardMock.addToast).toHaveBeenCalledWith(
+        'Not ready to use yet: Set title is required',
+        'error'
+      )
+    );
+    expect(sets.publishSet).not.toHaveBeenCalled();
   });
 });
 

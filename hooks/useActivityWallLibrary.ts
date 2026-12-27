@@ -18,7 +18,10 @@ import { activityWallSessionId } from '@/utils/activityWallLinks';
 import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
 import { clearWallSubmissions } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
 import { useSandboxedActivityWalls } from './useTourSandboxed';
-import { WallStillClosedError } from '@/utils/activityWallErrors';
+import {
+  ClassWallsNotClearedError,
+  WallStillClosedError,
+} from '@/utils/activityWallErrors';
 import {
   deleteWallAssignments,
   fetchWallAssignments,
@@ -86,10 +89,12 @@ export const useActivityWallLibrary = (
   const saveActivity = useCallback(
     async (entry: ActivityWallLibraryEntry) => {
       if (!userId) throw new Error('Not signed in');
-      const { classId, ...rest } = withoutClaudeReview(entry);
+      const { classId, memberClassIds, ...rest } = withoutClaudeReview(entry);
+      const targetsClasses = !!classId || (rest.classIds?.length ?? 0) > 0;
       const payload: ActivityWallLibraryEntry = {
         ...rest,
         ...(classId ? { classId } : {}),
+        ...(memberClassIds && targetsClasses ? { memberClassIds } : {}),
       };
       await setDoc(doc(db, 'users', userId, COLLECTION, entry.id), payload);
       if (isSandboxed(entry.id)) return;
@@ -128,6 +133,7 @@ export const useActivityWallLibrary = (
         closed && wasAccepting
           ? updateDoc(sessionRef, { acceptingResponses: true })
           : Promise.resolve();
+      let lookupFailure: { error: unknown } | null = null;
       try {
         await clearWallSubmissions(sessionId);
         const assigned = await fetchWallAssignments(userId, activityId).catch(
@@ -136,6 +142,7 @@ export const useActivityWallLibrary = (
               '[useActivityWallLibrary] Assignment lookup failed:',
               err
             );
+            lookupFailure = { error: err };
             return [];
           }
         );
@@ -151,6 +158,8 @@ export const useActivityWallLibrary = (
         await reopen().catch((err: unknown) => {
           throw new WallStillClosedError(err);
         });
+        const failure = lookupFailure as { error: unknown } | null;
+        if (failure) throw new ClassWallsNotClearedError(failure.error);
       }
     },
     [userId]

@@ -45,12 +45,13 @@ import { useDialog } from '@/context/useDialog';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
 import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
-import { getTodayStr } from './utils';
+import { getTodayStr, withItemIds } from './utils';
 import { SortableScheduleItem } from './components/SortableScheduleItem';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
+import { sortByTime } from '@/components/widgets/Schedule/sortByTime';
 const DAYS = [
   { id: 0, label: 'Su', name: 'sunday' },
   { id: 1, label: 'M', name: 'monday' },
@@ -64,20 +65,6 @@ const DAYS = [
 const DAYS_BY_ID = new Map<number, (typeof DAYS)[number]>(
   DAYS.map((day) => [day.id, day])
 );
-
-const parseTimeForSort = (value: string | undefined): number => {
-  if (!value || !value.includes(':')) return Infinity;
-  const [hours, minutes] = value.split(':').map(Number);
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return Infinity;
-  return hours * 60 + minutes;
-};
-
-const sortByTime = (items: ScheduleItem[]): ScheduleItem[] =>
-  [...items].sort(
-    (a, b) =>
-      parseTimeForSort(a.startTime ?? a.time) -
-      parseTimeForSort(b.startTime ?? b.time)
-  );
 
 const configFor = (ctx: CustomRenderCtx): ScheduleConfig =>
   ctx.config as unknown as ScheduleConfig;
@@ -94,16 +81,6 @@ const buildDefaultSchedule = (items: ScheduleItem[]): DailySchedule => ({
   items,
   days: [],
 });
-
-const withItemIds = (schedule: DailySchedule): DailySchedule =>
-  schedule.items.every((item) => item.id)
-    ? schedule
-    : {
-        ...schedule,
-        items: schedule.items.map((item, index) =>
-          item.id ? item : { ...item, id: `${schedule.id}-item-${index + 1}` }
-        ),
-      };
 
 const resolvedSchedules = (config: ScheduleConfig): DailySchedule[] => {
   const schedules = [...(config.schedules ?? [])];
@@ -483,7 +460,7 @@ export const ScheduleListField: React.FC<{
   return (
     <FieldRoot ctx={ctx}>
       {schedules.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
+        <div className="rounded-xl border-2 border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
           {translate(ctx, 'noSchedules')}{' '}
           <button
             type="button"
@@ -515,6 +492,7 @@ export const ScheduleListField: React.FC<{
                   key={schedule.id}
                   type="button"
                   onClick={() => handleSelect(schedule.id)}
+                  aria-pressed={selectedScheduleIdValue === schedule.id}
                   className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     selectedScheduleIdValue === schedule.id
                       ? 'bg-brand-blue-primary text-white'
@@ -606,10 +584,11 @@ export const ScheduleListField: React.FC<{
                                 : [...selectedSchedule.days, day.id],
                             })
                           }
+                          aria-pressed={selected}
                           className={`h-6 w-6 rounded-md text-xxs font-bold transition-colors ${
                             selected
                               ? 'bg-blue-500 text-white'
-                              : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           }`}
                         >
                           {day.label}
@@ -683,7 +662,7 @@ export const ScheduleListField: React.FC<{
                   </SortableContext>
                 </DndContext>
                 {selectedSchedule.items.length === 0 ? (
-                  <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 py-6 text-center text-slate-400">
+                  <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 py-6 text-center text-slate-500">
                     <p className="text-xs">{translate(ctx, 'noEvents')}</p>
                     <TextLinkButton
                       onClick={() => handleAddItem(selectedSchedule.id)}
@@ -823,7 +802,7 @@ export const ScheduleListField: React.FC<{
               </div>
             ))}
             {buildingSchedules.length === 0 && (
-              <div className="rounded-xl border-2 border-dashed border-slate-200 py-6 text-center text-xxs italic text-slate-400">
+              <div className="rounded-xl border-2 border-dashed border-slate-200 py-6 text-center text-xxs italic text-slate-500">
                 {translate(ctx, 'noBuildingSchedules')}
               </div>
             )}

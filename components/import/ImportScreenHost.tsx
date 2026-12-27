@@ -48,7 +48,7 @@ import {
 import { readDroppedPage, type DroppedPage } from './fetchImportPage';
 import type { ReferenceWidget } from './reference/referenceLanding';
 import { usePhotoReference } from './reference/usePhotoReference';
-import { pageSourceKind } from '@/utils/import/pageImages';
+import { pageSourceKind } from '@/utils/import/pageSourceKind';
 import {
   GOOGLE_FORMS_READONLY_SCOPE,
   fetchGoogleForm,
@@ -69,6 +69,7 @@ const CourseImportHost = lazy(() =>
 );
 
 const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst)$/i;
+const LMS_EXPORT_ZIP = /\.zip$/i;
 
 const withoutForm = (item: ImportInboxItem): ImportInboxItem => {
   if (!item.form) return item;
@@ -240,6 +241,7 @@ const OpenImportScreen: React.FC<
   const {
     activeDashboard,
     addWidget,
+    removeWidget,
     updateWidget,
     addToast,
     isActiveBoardReadOnly,
@@ -279,6 +281,7 @@ const OpenImportScreen: React.FC<
     const name = source.file?.name ?? '';
     if (target === 'quiz' && (QUIZ_DOCUMENT.test(name) || isForm(source)))
       return canReadQuizDocuments;
+    if (LMS_EXPORT_ZIP.test(name)) return canReadQuizDocuments;
     return true;
   };
 
@@ -322,10 +325,13 @@ const OpenImportScreen: React.FC<
               !('activeNotebookId' in w.config && w.config.activeNotebookId)
           );
     let widgetId = existing?.id;
+    let onCancelled: (() => void) | undefined;
     if (existing?.minimized) updateWidget(existing.id, { minimized: false });
     if (!widgetId) {
       if (refuseReadOnly()) return;
-      widgetId = crypto.randomUUID();
+      const addedId = crypto.randomUUID();
+      widgetId = addedId;
+      onCancelled = () => removeWidget(addedId, { forget: true });
       const defaults = WIDGET_DEFAULTS[widgetType];
       addWidget(widgetType, {
         id: widgetId,
@@ -339,6 +345,7 @@ const OpenImportScreen: React.FC<
       target,
       source,
       ...(sentId ? { onSaved: () => removeSent(sentId) } : {}),
+      ...(onCancelled ? { onCancelled } : {}),
     });
   };
 

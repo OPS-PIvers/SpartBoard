@@ -234,8 +234,6 @@ vi.mock('@/components/widgets/WidgetRegistry', () => {
   }
   return {
     WIDGET_COMPONENTS: {},
-    WIDGET_SETTINGS_COMPONENTS: {},
-    WIDGET_APPEARANCE_COMPONENTS: {},
     WIDGET_SETTINGS_SCHEMAS: {},
     DEFAULT_SCALING_CONFIG: {
       baseWidth: 300,
@@ -676,12 +674,6 @@ const BoardHarness: React.FC = () => {
         removeStudent={noopAsync}
         toggleFreezeStudent={noopAsync}
         toggleGlobalFreeze={noopAsync}
-        updateWidget={ctx.updateWidget}
-        removeWidget={ctx.removeWidget}
-        duplicateWidget={ctx.duplicateWidget}
-        bringToFront={ctx.bringToFront}
-        addToast={ctx.addToast}
-        updateDashboardSettings={ctx.updateDashboardSettings}
       />
     </>
   );

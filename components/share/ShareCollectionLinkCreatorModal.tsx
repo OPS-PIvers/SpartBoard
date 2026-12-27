@@ -134,7 +134,7 @@ export const ShareCollectionLinkCreatorModal: FC<
   return (
     <Modal
       isOpen
-      onClose={busy ? () => undefined : onClose}
+      onClose={busy && !shareUrl ? () => undefined : onClose}
       closeOnBackdrop={false}
       variant="bare"
       ariaLabelledby={headingId}

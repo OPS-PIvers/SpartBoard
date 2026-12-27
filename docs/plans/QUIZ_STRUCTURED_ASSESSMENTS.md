@@ -99,6 +99,7 @@ Reference example: Grade 4, Module 1, Reading Comprehension Assessment 1, which 
 - **D13.** Unscored MC/MA answers show a class tally ("12 chose 'confident'") plus each student's choices in the drill-down. Unscored written answers can be read in the grader but never enter the grading queue.
 - **D14.** Optional **Wait for teacher** gate on a section. In self-paced sessions, a student who reaches the end of the section waits on a "Stop — wait for your teacher" screen until the teacher releases the section from the monitor, for the whole class or one student. Teacher-paced and auto-paced sessions ignore the gate.
   - _Amended 2026-10-14:_ `QUIZ_IMPORT_VERSIONS.md` PR 5 builds this gate as a "Stop" (V20–V23). It locks earlier parts, survives the idle sweep across days, and releases per class period or per student. PR 2 here drops D14.
+- _Amended 2026-12-22 (rest of PR 2 built, flag `quiz-section-scoring`):_ D10, D12 and D13 are built. D11 is dropped: questions keep one running number, and parts add "Part A" and "Part B" beside it. PLC section subtotals are not built. Only quizzes with two or more sections show subtotals, and only while the flag is on or a section is not scored.
 
 ### Part A/B and per-part scoring (PR 3)
 
@@ -120,6 +121,10 @@ Reference example: Grade 4, Module 1, Reading Comprehension Assessment 1, which 
   - The per-question credit mode (D17) for MA sits beside it.
   - The player and scoring honor `selectCount` whatever editor wrote it.
   - The importer (D26) writes `optionOrder` so imported options stay in the printed a–d order in the editor. Teachers who want students to see the printed order turn shuffle off in the session options.
+- _Amended 2026-12-22 (PR 3 built):_
+  - There is no group record. Questions share `partGroup`, letters come from their order, and `needsPartA` sits on the later part.
+  - The student quiz keeps one question per screen. A later part shows Part A's prompt and the student's own answer above it, with a way back.
+  - D17 needed one new field, `orderingCredit: 'position'`. Matching, choose-all and Categorize already score each part under `allowPartialCredit`.
 
 ### Categorize (PR 4)
 
@@ -128,12 +133,14 @@ Reference example: Grade 4, Module 1, Reading Comprehension Assessment 1, which 
   - Cards can be text or an image.
   - Optional distractor cards belong to no bucket and must stay in the bank to count as correct.
 - **D20.** Scoring is all-or-nothing by default, or one point per correctly placed card under "each correct part" (D17). The key uses the same encoding style as Matching (`card:bucket|…`, empty bucket for distractors). Read-aloud reads the buckets and cards. Categorize questions are left off paper answer sheets.
+- _Amended 2026-12-22 (PR 4 built):_ under partial credit, a card that belongs to no category takes one card back when a student places it.
 
 ### Structured passages (PR 5)
 
 - **D21.** The `text` stimulus gains structure: a title and byline, subheadings, numbered paragraphs (numbers shown in the margin as in print) and inline images, all using the D8 formatting. The full passage stays in the resizable side panel.
 - **D22.** A question can reference a paragraph range of a passage (`passageRef: { stimulusId, from, to }`). The player shows that excerpt with its original paragraph numbers above the question, taken from the passage so the text is never duplicated.
 - **D23.** Read-aloud covers section directions, Categorize cards and Part A/B stems like other question text. Passage read-aloud is a per-quiz setting, **off by default**, because reading the passage aloud defeats a reading or fluency check.
+- _Amended 2026-12-22 (PR 5 built):_ the read-aloud setting sits on each structured passage and starts off. Plain text stimuli keep their earlier read-aloud behaviour.
 
 ### Teacher-scored item (PR 6)
 
@@ -142,6 +149,7 @@ Reference example: Grade 4, Module 1, Reading Comprehension Assessment 1, which 
   - It has points, or a rubric.
   - It counts toward its section and the total.
 - **D25.** It appears in the grading queue even though the student submitted nothing, and Results gets a class score grid for fast entry of one score per student. The monitor gets no scoring inputs.
+- _Amended 2026-12-22 (PR 6 built):_ this is not a new question type. It is a `free-response` question with `teacherScored: true`, so rubrics, grading and PLC math work unchanged.
 
 ### General non-AI import (PR 7)
 
@@ -158,6 +166,8 @@ Reference example: Grade 4, Module 1, Reading Comprehension Assessment 1, which 
   - Bold and italic carry over (D8).
 
   Other curricula get the same gains. The AI reader stays under its existing gate, unchanged.
+
+- _Amended 2026-12-22 (PR 7 built, flag `quiz-import-structure`):_ all the patterns above are read, plus the parts of D27 that any printed key can state (points, ladders, the Part A rule, category and order lists, section awards, the printed total check). Bold and italic carry over from Word files only. Rubric score descriptions in a key are not read.
 
 ### Arts & Letters (Phase 2)
 

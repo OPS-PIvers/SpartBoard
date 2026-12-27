@@ -417,20 +417,20 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
   const HELD = { until: 9e12, students: { s1: { from: null, until: 9e12 } } };
   const sent: Array<[string, unknown]> = [];
   const writer = {
-    commit: vi.fn((id: string, patch: unknown) => {
+    commit: vi.fn((_id: string, patch: unknown) => {
       sent.push(['commit', patch]);
       return Promise.resolve();
     }),
-    mark: vi.fn((id: string, marks: unknown) => {
+    mark: vi.fn((_id: string, marks: unknown) => {
       sent.push(['mark', marks]);
       return Promise.resolve();
     }),
-    clearWindow: vi.fn((id: string, patch: unknown) => {
+    clearWindow: vi.fn((_id: string, patch: unknown) => {
       sent.push(['clearWindow', patch]);
       return Promise.resolve();
     }),
     closeClass: vi.fn(
-      (id: string, key: string, closedAt: number, hold: boolean) => {
+      (_id: string, key: string, _closedAt: number, hold: boolean) => {
         sent.push(['closeClass', { key, hold }]);
         return Promise.resolve(hold ? HELD : null);
       }

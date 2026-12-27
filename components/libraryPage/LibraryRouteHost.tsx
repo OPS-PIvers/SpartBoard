@@ -3,8 +3,6 @@ import { spaNavigate } from '@/utils/plcPath';
 import { LibraryPage } from './LibraryPage';
 import { openedFromSidebar } from './libraryRoute';
 
-export const LIBRARY_PATH = '/library';
-
 export const LibraryRouteHost: React.FC = () => {
   const [fromSidebar] = useState(() => openedFromSidebar(window.history.state));
   useEffect(() => {

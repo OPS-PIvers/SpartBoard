@@ -86,14 +86,6 @@ describe('BoardActionsFab', () => {
     expect(setZoom).toHaveBeenCalledWith(2);
   });
 
-  it('always anchors to bottom-right regardless of dock position', () => {
-    setupContexts(1);
-    const { container } = render(<BoardActionsFab onOpenHelp={noop} />);
-    const root = container.querySelector('[data-screenshot="exclude"]');
-    expect(root?.className).toContain('right-4');
-    expect(root?.className).not.toContain('left-14');
-  });
-
   it('does not leak the Escape keydown to window-level listeners when a preset chip has focus', () => {
     setupContexts(2);
     render(<BoardActionsFab onOpenHelp={noop} />);

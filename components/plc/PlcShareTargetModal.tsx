@@ -6,6 +6,7 @@ import { Modal } from '@/components/common/Modal';
 import { Plc } from '@/types';
 import { getPlcMembers } from '@/utils/plc';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
+import { usePlcs } from '@/hooks/usePlcs';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { FolderShareMode } from '@/components/common/library/folderShare';
@@ -28,6 +29,34 @@ interface PlcShareTargetModalProps {
   folder?: PlcShareFolderOptions;
 }
 
+const LeftPlcRows: React.FC<{
+  ids: readonly string[];
+  stopSyncButton: (plcId: string) => React.ReactNode;
+}> = ({ ids, stopSyncButton }) => {
+  const { t } = useTranslation();
+  const { plcs, loading, error } = usePlcs();
+  if (loading || error) return null;
+  return ids
+    .filter((id) => !plcs.some((plc) => plc.id === id))
+    .map((id) => (
+      <div key={id} className="flex items-center gap-2">
+        <div className="flex-1 min-w-0 rounded-xl border border-slate-200 px-3 py-2.5">
+          <div className="text-sm font-bold text-slate-800 truncate">
+            {t('plcDashboard.shareTargetModal.leftPlc', {
+              defaultValue: 'Previous PLC',
+            })}
+          </div>
+          <div className="text-xxs text-slate-500">
+            {t('plcDashboard.shareTargetModal.syncing', {
+              defaultValue: 'Syncing',
+            })}
+          </div>
+        </div>
+        {stopSyncButton(id)}
+      </div>
+    ));
+};
+
 export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
   plcs,
   quizTitle,
@@ -49,11 +78,30 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
       setStoppingId(null);
     }
   };
-  const onlySynced =
-    folder?.syncedPlcIds.length === 1 ? folder.syncedPlcIds[0] : '';
+  const synced = folder?.syncedPlcIds ?? [];
+  const unlisted = synced.filter((id) => !plcs.some((plc) => plc.id === id));
+  const listed = synced.filter((id) => !unlisted.includes(id));
+  const canShare = !folder || plcs.length > 0;
+  const onlySynced = listed.length === 1 ? listed[0] : '';
   const initialSelected = plcs.length === 1 ? plcs[0].id : onlySynced;
   const [selectedId, setSelectedId] = useState<string>(initialSelected);
   const [submitting, setSubmitting] = useState(false);
+  const stopSyncButton = (plcId: string) => (
+    <Button
+      {...tourAttr('plc-share.stop-sync')}
+      type="button"
+      variant="quiet"
+      textCase="sentence"
+      size="sm"
+      disabled={submitting || stoppingId != null}
+      onClick={() => void stopSync(plcId)}
+    >
+      {stoppingId === plcId && <Spinner size="xs" />}
+      {t('plcDashboard.shareTargetModal.stopSync', {
+        defaultValue: 'Stop syncing',
+      })}
+    </Button>
+  );
   const [error, setError] = useState<string | null>(null);
 
   const outward = useViewAsOutward();
@@ -172,27 +220,15 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
                   </div>
                 </div>
               </label>
-              {folder?.syncedPlcIds.includes(plc.id) && (
-                <Button
-                  {...tourAttr('plc-share.stop-sync')}
-                  type="button"
-                  variant="quiet"
-                  textCase="sentence"
-                  size="sm"
-                  disabled={submitting || stoppingId != null}
-                  onClick={() => void stopSync(plc.id)}
-                >
-                  {stoppingId === plc.id && <Spinner size="xs" />}
-                  {t('plcDashboard.shareTargetModal.stopSync', {
-                    defaultValue: 'Stop syncing',
-                  })}
-                </Button>
-              )}
+              {folder?.syncedPlcIds.includes(plc.id) && stopSyncButton(plc.id)}
             </div>
           ))}
+          {unlisted.length > 0 && (
+            <LeftPlcRows ids={unlisted} stopSyncButton={stopSyncButton} />
+          )}
         </div>
 
-        {folder && (
+        {folder && canShare && (
           <div className="space-y-2">
             <SegmentedControl<FolderShareMode>
               role="radiogroup"
@@ -260,20 +296,22 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
               defaultValue: 'Cancel',
             })}
           </Button>
-          <Button
-            {...tourAttr('plc-share.submit')}
-            type="button"
-            onClick={() => void handleSubmit()}
-            disabled={!canSubmit}
-            title={outward.lockedTitle}
-            textCase="sentence"
-            size="sm"
-          >
-            {submitting && <Spinner size="xs" />}
-            {t('plcDashboard.shareTargetModal.submit', {
-              defaultValue: 'Share',
-            })}
-          </Button>
+          {canShare && (
+            <Button
+              {...tourAttr('plc-share.submit')}
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={!canSubmit}
+              title={outward.lockedTitle}
+              textCase="sentence"
+              size="sm"
+            >
+              {submitting && <Spinner size="xs" />}
+              {t('plcDashboard.shareTargetModal.submit', {
+                defaultValue: 'Share',
+              })}
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

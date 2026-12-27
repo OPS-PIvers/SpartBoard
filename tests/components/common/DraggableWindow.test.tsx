@@ -138,6 +138,36 @@ describe('DraggableWindow (Tests folder)', () => {
     );
   });
 
+  it('draws the keyboard focus mark as an outline, not the overridden shadow ring', () => {
+    render(
+      <DashboardContext.Provider
+        value={mockContext as unknown as DashboardContextValue}
+      >
+        <DraggableWindow
+          widget={mockWidget}
+          title="Focused Widget"
+          globalStyle={mockGlobalStyle}
+        >
+          <div data-testid="focus-content">Content</div>
+        </DraggableWindow>
+      </DashboardContext.Provider>
+    );
+    const card = screen
+      .getByTestId('focus-content')
+      .closest('.widget') as HTMLElement;
+    expect(card).toHaveClass(
+      'focus-visible:outline-2',
+      'focus-visible:outline-blue-500'
+    );
+    expect(card).not.toHaveClass('focus-visible:outline-hidden');
+    expect(card).toHaveClass('data-pointer-focus:outline-none!');
+    expect(card).not.toHaveAttribute('data-pointer-focus');
+    fireEvent.pointerDown(card);
+    expect(card).toHaveAttribute('data-pointer-focus');
+    fireEvent.blur(card);
+    expect(card).not.toHaveAttribute('data-pointer-focus');
+  });
+
   it('uses portal and correct z-index when maximized', () => {
     const maximizedWidget = { ...mockWidget, maximized: true };
 
@@ -170,6 +200,11 @@ describe('DraggableWindow (Tests folder)', () => {
     expect(widgetCard.style.height).toBe('100vh');
     expect(widgetCard.style.left).toBe('0px');
     expect(widgetCard.style.top).toBe('0px');
+    const focusMark = screen.getByTestId('maximized-focus-outline');
+    expect(widgetCard).toContainElement(focusMark);
+    expect(Number(focusMark.style.zIndex)).toBeGreaterThan(
+      Z_INDEX.widgetInternalOverlay
+    );
   });
 
   it('applies universal style properties to wrapper and content', () => {
@@ -281,20 +316,6 @@ describe('DraggableWindow (Tests folder)', () => {
         </DashboardContext.Provider>
       );
     };
-
-    it('renders pin button in toolbar when widget is selected', () => {
-      renderWithToolbar();
-
-      const pinButton = screen.getByLabelText(/pin position/i);
-      expect(pinButton).toBeInTheDocument();
-    });
-
-    it('shows unpin label when widget is pinned', () => {
-      renderWithToolbar({ isPinned: true });
-
-      const unpinButton = screen.getByLabelText(/unpin position/i);
-      expect(unpinButton).toBeInTheDocument();
-    });
 
     it('calls updateWidget with isPinned toggle when pin button is clicked', () => {
       renderWithToolbar();
@@ -425,11 +446,6 @@ describe('DraggableWindow (Tests folder)', () => {
 
     beforeEach(() => {
       sessionStorage.clear();
-    });
-
-    it('renders the corner pin glyph when widget is pinned', () => {
-      renderWidget({ isPinned: true });
-      expect(screen.getByTestId('pinned-indicator')).toBeInTheDocument();
     });
 
     it('does not render the corner pin glyph when widget is unpinned', () => {

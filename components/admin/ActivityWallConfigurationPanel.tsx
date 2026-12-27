@@ -221,6 +221,7 @@ export const ActivityWallConfigurationPanel: React.FC<
                   )}
                   type="button"
                   onClick={() => handleUpdateBuilding({ defaultMode: mode })}
+                  aria-pressed={currentBuildingConfig.defaultMode === mode}
                   className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                     currentBuildingConfig.defaultMode === mode
                       ? 'bg-brand-blue-primary border-brand-blue-primary text-white shadow-xs'

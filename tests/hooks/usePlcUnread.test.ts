@@ -42,12 +42,6 @@ describe('deriveUnreadCount', () => {
     expect(deriveUnreadCount(activity, 1000)).toBe(0);
   });
 
-  it('markSeen-to-now semantics: a cursor past every event zeroes the count', () => {
-    const activity = [event('a', 300), event('b', 200), event('c', 100)];
-    expect(deriveUnreadCount(activity, 300)).toBe(0);
-    expect(deriveUnreadCount(activity, Number.MAX_SAFE_INTEGER)).toBe(0);
-  });
-
   it('returns zero for an empty feed regardless of cursor', () => {
     expect(deriveUnreadCount([], null)).toBe(0);
     expect(deriveUnreadCount([], 0)).toBe(0);

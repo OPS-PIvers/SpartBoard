@@ -51,15 +51,11 @@ import { MeetingNoteArticle, type ArticleSection } from './NotesDocsView';
 import { TeamActionItemList } from './TeamActionItemList';
 import { useNoteDraft } from './useNoteDraft';
 import { dataBlockModel, decisionLinkModel } from './useTeamNotes';
-import {
-  formatDayDate,
-  formatShortDate,
-  formatTime,
-  fromDateInput,
-  toDateInput,
-} from './noteFormat';
+import { formatShortDate, fromDateInput, toDateInput } from './noteFormat';
 import { buildItemAnalysis } from '@/utils/plcDataOverview';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { formatClockTime as formatTime } from '@/utils/formatDates';
+import { formatWeekdayMonthDay as formatDayDate } from '@/utils/formatDates';
 
 export interface NoteEditorPaneProps {
   plc: Plc;
@@ -384,6 +380,11 @@ export const NoteEditorPane: React.FC<NoteEditorPaneProps> = ({
   const renderBlock = (block: PlcNoteBlock): React.ReactNode => {
     if (block.kind === 'data') {
       const model = dataBlockModel(block, aggregates, assessments);
+      const picked = assessmentsWithResults.some(
+        (a) => a.id === block.assessmentId
+      )
+        ? (block.assessmentId ?? '')
+        : '';
       return (
         <DataBlockView
           key={block.id}
@@ -401,9 +402,9 @@ export const NoteEditorPane: React.FC<NoteEditorPaneProps> = ({
                 label={t('teams.notes.data.assessment', {
                   defaultValue: 'Assessment',
                 })}
-                value={block.assessmentId ?? ''}
+                value={picked}
                 noneLabel={
-                  block.assessmentId
+                  picked
                     ? undefined
                     : t('teams.notes.data.assessment', {
                         defaultValue: 'Assessment',

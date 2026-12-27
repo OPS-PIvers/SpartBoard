@@ -149,6 +149,13 @@ describe('classAverage', () => {
     });
   });
 
+  it('counts a student with a Final score even when nothing is graded', () => {
+    const finalPct = (r: QuizResponse) => (r === nothingGraded ? 80 : null);
+    expect(
+      classAverage([graded, nothingGraded], onlyWritten, paced, null, finalPct)
+    ).toEqual({ average: 90, provisional: false, skipped: 0 });
+  });
+
   it('keeps game points when a Final score percent exists', () => {
     const gamified = {
       sessionMode: 'teacher',

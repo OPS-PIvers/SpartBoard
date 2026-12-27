@@ -7,7 +7,6 @@ import type {
 import {
   completionPatch,
   deriveVaLiveState,
-  deriveVaResponseState,
   deriveVaSessionState,
   initialSelfPacedPlayerState,
   isVaResponseCompleted,
@@ -15,7 +14,6 @@ import {
   liveTransition,
   openLiveQuestionId,
   rejoinOutcome,
-  responseTransition,
   selfPacedPlayerReducer,
   selfPacedVideoEnded,
   unlockPatch,
@@ -23,8 +21,6 @@ import {
   type SelfPacedPlayerState,
   type VaLiveEvent,
   type VaLiveState,
-  type VaResponseEvent,
-  type VaResponseState,
 } from '@/utils/videoActivityState';
 import { liveStudentScreen } from '@/utils/videoActivityLiveStudent';
 
@@ -359,18 +355,7 @@ describe('response state', () => {
   const inProgress: Fields = { completedAt: null, completedAttempts: 0 };
   const completed: Fields = { completedAt: 50, completedAttempts: 1 };
 
-  it('derives completed from completedAt and resumed from unlocked', () => {
-    expect(deriveVaResponseState(inProgress)).toEqual({
-      kind: 'in-progress',
-      resumed: false,
-    });
-    expect(
-      deriveVaResponseState({ completedAt: null, unlocked: true })
-    ).toEqual({ kind: 'in-progress', resumed: true });
-    expect(deriveVaResponseState(completed)).toEqual({
-      kind: 'completed',
-      completedAt: 50,
-    });
+  it('reads completed from completedAt', () => {
     expect(isVaResponseCompleted(completed)).toBe(true);
     expect(isVaResponseCompleted(inProgress)).toBe(false);
   });
@@ -396,56 +381,6 @@ describe('response state', () => {
         rejoinOutcome({ completedAt: 5, completedAttempts: 0 }, 0, 1)
       ).toBe('at-cap');
       expect(rejoinOutcome(completed, 3, 3)).toBe('at-cap');
-    });
-  });
-
-  describe('responseTransition', () => {
-    const IN: VaResponseState = { kind: 'in-progress', resumed: false };
-    const DONE: VaResponseState = { kind: 'completed', completedAt: 50 };
-
-    it('allowed: complete, rejoin, unlock', () => {
-      expect(
-        responseTransition(IN, { type: 'complete', now: 60 }, inProgress)
-      ).toEqual({ kind: 'completed', completedAt: 60 });
-      expect(
-        responseTransition(
-          DONE,
-          { type: 'rejoin', ledgerCompleted: 0, attemptLimit: 2 },
-          completed
-        )
-      ).toEqual(IN);
-      expect(
-        responseTransition(
-          DONE,
-          { type: 'rejoin', ledgerCompleted: 0, attemptLimit: 1 },
-          { ...completed, unlocked: true }
-        )
-      ).toEqual({ kind: 'in-progress', resumed: true });
-      expect(responseTransition(DONE, { type: 'unlock' }, completed)).toEqual({
-        kind: 'in-progress',
-        resumed: true,
-      });
-    });
-
-    it('disallowed: a second completion, a rejoin at the cap or mid-attempt, answers', () => {
-      const cases: [VaResponseState, VaResponseEvent, Fields][] = [
-        [DONE, { type: 'complete', now: 99 }, completed],
-        [
-          DONE,
-          { type: 'rejoin', ledgerCompleted: 0, attemptLimit: 1 },
-          completed,
-        ],
-        [
-          IN,
-          { type: 'rejoin', ledgerCompleted: 0, attemptLimit: 3 },
-          inProgress,
-        ],
-        [IN, { type: 'answer' }, inProgress],
-        [DONE, { type: 'answer' }, completed],
-      ];
-      for (const [from, event, existing] of cases) {
-        expect(responseTransition(from, event, existing)).toBe(from);
-      }
     });
   });
 
@@ -562,17 +497,10 @@ describe('teacher and student disagreements (audit A2 section 3)', () => {
   });
 
   it('a live student reconnecting after the end stays complete', () => {
-    const done: VaResponseState = { kind: 'completed', completedAt: 9 };
     expect(liveStudentScreen(STORED.ended, questions, []).kind).toBe('ended');
     expect(
-      responseTransition(
-        done,
-        { type: 'complete', now: 10 },
-        {
-          completedAt: 9,
-        }
-      )
-    ).toBe(done);
+      completionPatch({ completedAt: 9, completedAttempts: 1 }, 10, ops)
+    ).toBeNull();
   });
 
   it('teacher resumes while a student is answering: the question closes for them', () => {
@@ -616,24 +544,9 @@ describe('teacher and student disagreements (audit A2 section 3)', () => {
     });
   });
 
-  it('teacher pauses a self-paced run: the session reads paused while students already in keep working', () => {
+  it('teacher pauses a self-paced run: the session reads as paused, not ended', () => {
     expect(deriveVaSessionState({ status: 'ended' }, 'paused')?.mode).toBe(
       'self-paced'
     );
-    const inProgress: VaResponseState = { kind: 'in-progress', resumed: false };
-    expect(
-      responseTransition(inProgress, { type: 'answer' }, { completedAt: null })
-    ).toBe(inProgress);
-  });
-
-  it('teacher unlocks a student sitting on the completion screen: the attempt reopens', () => {
-    const done: VaResponseState = { kind: 'completed', completedAt: 9 };
-    const after = deriveVaResponseState({
-      completedAt: null,
-      ...unlockPatch({ completedAt: 9, completedAttempts: 1 }, 10),
-    });
-    expect(
-      responseTransition(done, { type: 'unlock' }, { completedAt: 9 })
-    ).toEqual(after);
   });
 });

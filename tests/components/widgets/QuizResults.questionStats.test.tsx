@@ -204,7 +204,7 @@ describe('QuizResults — per-slot question stats', () => {
     expect(screen.getByText(/^1 Missed$/)).toBeTruthy();
   });
 
-  it('does not count an unresponded entry as answered-and-missed', () => {
+  it('counts a submitted blank as missed', () => {
     const unrespondedResponse = {
       studentUid: 'uid-3',
       _responseKey: 'uid-3',
@@ -232,7 +232,8 @@ describe('QuizResults — per-slot question stats', () => {
     );
     fireEvent.click(screen.getByText('Question results'));
     expect(screen.getByText(/^0 Correct$/)).toBeTruthy();
-    expect(screen.getByText(/^0 Missed$/)).toBeTruthy();
+    expect(screen.getByText(/^1 Missed$/)).toBeTruthy();
+    expect(screen.getByText('0%')).toBeTruthy();
   });
 });
 
@@ -327,5 +328,57 @@ describe('QuizResults — free-response average score', () => {
     ]);
     expect(screen.getByText('100%')).toBeTruthy();
     expect(screen.getByText('1 of 1 graded')).toBeTruthy();
+  });
+});
+
+describe('QuizResults class average note', () => {
+  const freeResponse = (id: string, teacherScored: boolean) => ({
+    id,
+    type: 'free-response',
+    text: 'Read the passage.',
+    correctAnswer: '',
+    incorrectAnswers: [],
+    timeLimit: 0,
+    points: 2,
+    ...(teacherScored ? { teacherScored: true } : {}),
+  });
+  const mc = {
+    id: 'mc',
+    type: 'MC',
+    text: 'Pick one.',
+    correctAnswer: 'a',
+    incorrectAnswers: ['b'],
+    timeLimit: 0,
+    points: 2,
+  };
+  const renderWith = (question: { id: string }) =>
+    render(
+      <QuizResults
+        quiz={{ ...quiz, questions: [mc, question] } as unknown as QuizData}
+        responses={[
+          {
+            ...response(),
+            answers: [
+              { questionId: 'mc', answer: 'a', answeredAt: 1 },
+              ...(question.id === 'essay'
+                ? [{ questionId: 'essay', answer: 'Because.', answeredAt: 1 }]
+                : []),
+            ],
+          },
+        ]}
+        config={{ view: 'results' } as unknown as QuizConfig}
+        onBack={vi.fn()}
+      />
+    );
+
+  it('does not call a teacher-scored read-aloud a written answer', () => {
+    renderWith(freeResponse('aloud', true));
+    expect(screen.getByText('Needs grading')).toBeTruthy();
+    expect(screen.queryByText(/Written answers/)).toBeNull();
+  });
+
+  it('still names written answers when one is waiting', () => {
+    renderWith(freeResponse('essay', false));
+    expect(screen.getByText('Written answers need grading.')).toBeTruthy();
   });
 });

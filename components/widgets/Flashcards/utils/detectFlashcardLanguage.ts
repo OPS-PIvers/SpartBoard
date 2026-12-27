@@ -67,7 +67,3 @@ export async function detectFlashcardLanguage(
     return null;
   }
 }
-
-export const resetLanguageDetectorForTests = (): void => {
-  detectorPromise = null;
-};

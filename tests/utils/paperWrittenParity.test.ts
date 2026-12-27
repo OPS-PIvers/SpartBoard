@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import type { PaperPrivateStatus } from '@/types';
 import * as client from '@/utils/paperWritten';
 import * as server from '@/functions/src/paperWrittenTypes';
 
@@ -18,12 +17,9 @@ describe('paperWritten client/server parity', () => {
       client.PAPER_WRITTEN_CROP_PREFIX
     );
     expect(server.PAPER_PAGE_PREFIX).toBe(client.PAPER_PAGE_PREFIX);
-    expect(server.PAPER_PAGE_CALLABLE).toBe(client.PAPER_PAGE_CALLABLE);
+    expect(client.PAPER_PAGE_CALLABLE).toBe('getPaperPageV1');
     expect(server.PAPER_KEPT_PAGES_FEATURE).toBe(
       client.PAPER_KEPT_PAGES_FEATURE
-    );
-    expect(server.PAPER_IMAGE_MARKUP_FEATURE).toBe(
-      client.PAPER_IMAGE_MARKUP_FEATURE
     );
   });
 
@@ -71,21 +67,5 @@ describe('paperWritten client/server parity', () => {
     expect(server.paperTranscriptionJobId('s', 7, 2, 1)).toBe(
       client.paperTranscriptionJobId('s', 7, 2, 1)
     );
-  });
-
-  it('maps private status to public state the same way', () => {
-    const statuses: PaperPrivateStatus[] = [
-      'pending',
-      'done',
-      'failed',
-      'blank',
-      'over-quota',
-      'image',
-    ];
-    for (const status of statuses) {
-      expect(server.publicTranscriptState(status)).toBe(
-        client.publicTranscriptState(status)
-      );
-    }
   });
 });

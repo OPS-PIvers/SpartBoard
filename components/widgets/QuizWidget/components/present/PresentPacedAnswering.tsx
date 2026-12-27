@@ -1,3 +1,4 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import React, { useEffect, useState } from 'react';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -75,6 +76,11 @@ export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
           )}
         </div>
       )}
+      <PassageExcerpt
+        passageRef={question.passageRef}
+        stimuli={stimuli}
+        className="max-w-[70vw] max-h-[30vh] overflow-y-auto"
+      />
       <p
         className={`font-sans font-semibold max-w-[80vw] leading-snug ${t.strong}`}
         style={{ fontSize: 'clamp(1.6rem, 5vw, 4.5rem)', textWrap: 'balance' }}

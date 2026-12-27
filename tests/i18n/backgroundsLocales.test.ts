@@ -28,10 +28,6 @@ describe.each([
 ])(
   '$code locale — backgrounds keys must not be verbatim English',
   ({ code, locale }) => {
-    it(`${code}: backgrounds namespace exists`, () => {
-      expect(locale).toHaveProperty('backgrounds');
-    });
-
     for (const key of TRANSLATABLE_KEYS) {
       it(`${code}.backgrounds.${key} is present and not the English source value`, () => {
         const enVal = (

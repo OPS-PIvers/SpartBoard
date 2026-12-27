@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { BookOpen, Lock } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SubLaunchPanel } from '@/components/subs/SubLaunchPanel';
 import { useShareKey } from '@/hooks/useShareContent';
+import { exampleServedQuestions } from '@/utils/quizBankDraw';
 import { QuizPreview } from './components/QuizPreview';
 import type { QuizConfig, SubShareQuizPayload, WidgetData } from '@/types';
 
@@ -15,11 +16,23 @@ export const SubShareQuizWidget: React.FC<{ widget: WidgetData }> = ({
     config.selectedQuizId
   );
 
-  if (status === 'ready' && payload) {
+  const previewQuiz = useMemo(
+    () =>
+      payload && {
+        ...payload.quiz,
+        questions: exampleServedQuestions(
+          payload.quiz.questions,
+          payload.quiz.sessionBankSlots ?? []
+        ),
+      },
+    [payload]
+  );
+
+  if (status === 'ready' && previewQuiz) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">
-          <QuizPreview quiz={payload.quiz} />
+          <QuizPreview quiz={previewQuiz} />
         </div>
         <SubLaunchPanel
           kind="quiz"

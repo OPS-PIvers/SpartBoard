@@ -28,6 +28,7 @@ import type {
 } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { NUDGE_NOTE_IDS, NUDGE_NOTE_TEXT } from '@/utils/quizNudgeNotes';
 import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -45,7 +46,7 @@ import {
 } from '@/utils/inputSignalSettings';
 import {
   LIVE_VIEW_RENEW_MS,
-  liveViewClock,
+  localFileStamp,
   liveViewResponse,
   liveViewPlace,
   liveViewSession,
@@ -71,10 +72,13 @@ import { noticeDrawingForSession } from '@/utils/quizWhiteboardSession';
 import { getServerNow } from '@/utils/serverTime';
 import { formatAwayDuration } from '@/utils/tabAwayLimit';
 import type { MonitorStudent } from './useMonitorData';
+import { useWatchedStudent } from './useWatchedStudent';
 import { LiveLogList } from './LiveLogList';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
+import { formatClockTime as liveViewClock } from '@/utils/formatDates';
 
 interface LiveViewPanelProps {
   session: QuizSession;
@@ -118,10 +122,13 @@ export const LiveViewFrame: React.FC<{
   gone: { title: string; line: string } | null;
   body: React.ReactNode;
   aside: React.ReactNode;
-}> = ({ name, onPrevious, onNext, onClose, anchors, gone, body, aside }) =>
-  createPortal(
+}> = ({ name, onPrevious, onNext, onClose, anchors, gone, body, aside }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus({ open: true, rootRef: dialogRef });
+  return createPortal(
     <WidgetAccentScope>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Live view"
@@ -188,6 +195,7 @@ export const LiveViewFrame: React.FC<{
     </WidgetAccentScope>,
     document.body
   );
+};
 
 export const LiveViewControls: React.FC<{
   showTell: boolean;
@@ -322,10 +330,12 @@ const LiveViewStatsList: React.FC<{
           {formatAwayDuration(now - stats.lastActivityAt)} ago
         </LiveViewStat>
       )}
-      <LiveViewStat label="Tab exits">
-        {stats.tabExits}
-        {stats.tabExits > 0 && `, ${formatAwayDuration(stats.awayMs)} away`}
-      </LiveViewStat>
+      {stats.tabExits !== null && (
+        <LiveViewStat label="Tab exits">
+          {stats.tabExits}
+          {stats.tabExits > 0 && `, ${formatAwayDuration(stats.awayMs)} away`}
+        </LiveViewStat>
+      )}
       {stats.input ? (
         <>
           <LiveViewStat label="Keys typed">{stats.input.keys}</LiveViewStat>
@@ -371,8 +381,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   const canScreenshot =
     auth?.canAccessFeature?.(LIVE_VIEW_SCREENSHOT_FEATURE) === true;
 
-  const index = students.findIndex((s) => s.key === studentKey);
-  const student = index >= 0 ? students[index] : undefined;
+  const { student, name, prev, next } = useWatchedStudent(students, studentKey);
   const sessionId = session.id;
   const teacherUid = session.teacherUid;
   const assignmentId = session.assignmentId || session.id;
@@ -554,7 +563,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
       if (!blob) throw new Error('Empty screenshot');
       const file = await uploadDriveAsset(driveService, {
         blob,
-        name: `Live view - ${student.name} - ${new Date(at).toISOString().slice(0, 19).replace('T', ' ')}.png`,
+        name: `Live view - ${student.name} - ${localFileStamp(at)}.png`,
         folder: SCREENSHOT_FOLDER,
         audience: 'private',
       });
@@ -580,14 +589,14 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
         : null,
     [watched, response, override]
   );
-  const prev = index > 0 ? students[index - 1] : undefined;
-  const next =
-    index >= 0 && index < students.length - 1 ? students[index + 1] : undefined;
+  const placedPart = questionId
+    ? questionPartLabels(session.publicQuestions ?? []).get(questionId)
+    : undefined;
   const gone = !student || !mirrorResponse || !placed;
 
   return (
     <LiveViewFrame
-      name={student?.name ?? 'Student'}
+      name={name}
       onPrevious={prev ? () => onSelect(prev.key) : undefined}
       onNext={next ? () => onSelect(next.key) : undefined}
       onClose={onClose}
@@ -616,7 +625,10 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
                       {student.name}
                     </span>
                     {placed.questionNumber != null && (
-                      <span>Question {placed.questionNumber}</span>
+                      <span>
+                        Question {placed.questionNumber}
+                        {placedPart && ` ${placedPart}`}
+                      </span>
                     )}
                     {shotAt != null && (
                       <span>{new Date(shotAt).toLocaleString()}</span>

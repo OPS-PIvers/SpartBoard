@@ -15,9 +15,10 @@ import {
   type VaKeyQuestion,
 } from './videoActivityGrade';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { objectOrEmpty } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 const SESSIONS = 'video_activity_sessions';
-const MAX_ID_LENGTH = 128;
 const MAX_ANSWER_LENGTH = 2000;
 const CLOSE_GRACE_MS = 120_000;
 export const QUESTION_CLOSED_REASON = 'question-closed';
@@ -33,12 +34,6 @@ export interface CheckVideoActivityAnswerResult {
   correctAnswer: string;
 }
 
-const isId = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/');
-
 export function parseCheckVideoActivityAnswerInput(
   raw: unknown
 ): CheckVideoActivityAnswerInput {
@@ -46,7 +41,7 @@ export function parseCheckVideoActivityAnswerInput(
     typeof raw === 'object' && raw !== null
       ? (raw as Record<string, unknown>)
       : {};
-  if (!isId(data.sessionId) || !isId(data.questionId))
+  if (!isShortId(data.sessionId) || !isShortId(data.questionId))
     throw new HttpsError(
       'invalid-argument',
       'sessionId and questionId are required.'
@@ -111,9 +106,6 @@ export function allEarlierAnswered(
   );
 }
 
-const asRecord = (v: unknown): Record<string, unknown> =>
-  typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
-
 export const CHECKED_ANSWERS_FIELD = 'checkedAnswers';
 const NO_VERDICT: CheckVideoActivityAnswerResult = {
   isCorrect: null,
@@ -134,7 +126,9 @@ export function serverRecordedAnswer(
   data: Record<string, unknown>,
   questionId: string
 ): string | null {
-  const rec = asRecord(asRecord(data[CHECKED_ANSWERS_FIELD])[questionId]);
+  const rec = objectOrEmpty(
+    objectOrEmpty(data[CHECKED_ANSWERS_FIELD])[questionId]
+  );
   if (typeof rec.answer !== 'string' || rec.attempt !== attemptOf(data))
     return null;
   const first = answerList(data).find((a) => a?.questionId === questionId);
@@ -274,7 +268,7 @@ export async function handleCheckVideoActivityAnswer(
         },
       ],
       [CHECKED_ANSWERS_FIELD]: {
-        ...asRecord(data[CHECKED_ANSWERS_FIELD]),
+        ...objectOrEmpty(data[CHECKED_ANSWERS_FIELD]),
         [question.id]: { answer: input.answer, attempt: attemptOf(data) },
       },
     });
@@ -288,7 +282,7 @@ export async function stampRevealedVerdicts(
   after: Record<string, unknown> | null,
   before: Record<string, unknown> | null = null
 ): Promise<number> {
-  const live = asRecord(after?.live);
+  const live = objectOrEmpty(after?.live);
   const questionId = live.currentQuestionId;
   if (
     !after ||
@@ -297,7 +291,7 @@ export async function stampRevealedVerdicts(
     typeof questionId !== 'string'
   )
     return 0;
-  const prev = asRecord(before?.live);
+  const prev = objectOrEmpty(before?.live);
   if (prev.answerRevealed === true && prev.currentQuestionId === questionId)
     return 0;
   const [keySnap, responses] = await Promise.all([

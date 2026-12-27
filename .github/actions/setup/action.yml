@@ -10,6 +10,10 @@ inputs:
     description: "setup-node cache mode: 'pnpm' or '' to disable."
     required: false
     default: 'pnpm'
+  model-files:
+    description: "Restore the background-removal model files (81 MB), which only a Vite build or dev server reads. Pass 'false' elsewhere."
+    required: false
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -47,6 +51,7 @@ runs:
       run: pnpm run install:ci
 
     - name: Cache background-removal model files
+      if: inputs.model-files == 'true'
       uses: actions/cache@v4
       with:
         path: node_modules/.cache/imgly-bg

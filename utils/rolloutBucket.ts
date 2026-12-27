@@ -1,5 +1,4 @@
 export const ROLLOUT_STEPS = [5, 10, 25, 50, 100] as const;
-export type RolloutPercent = (typeof ROLLOUT_STEPS)[number];
 
 function fnv1a(text: string): number {
   let hash = 0x811c9dc5;

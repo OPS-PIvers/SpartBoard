@@ -133,12 +133,10 @@ const makeActions = () => ({
 
 const renderResults = (
   actions?: ReturnType<typeof makeActions>,
-  screenName: RegExp | null = /^students/i,
-  plcView = false
+  screenName: RegExp | null = /^students/i
 ) => {
   const utils = render(
     <QuizResults
-      plcView={plcView}
       quiz={quiz}
       responses={responses}
       config={{ view: 'results' } as unknown as QuizConfig}
@@ -288,36 +286,5 @@ describe('QuizResults — student drill-down', () => {
     expect(
       screen.queryByRole('button', { name: 'Select these students' })
     ).toBeNull();
-  });
-
-  it('prints a PLC teammate the report with or without correct answers', () => {
-    renderResults(undefined, /^students/i, true);
-    fireEvent.click(rowToggle('PIN 1111'));
-    fireEvent.click(screen.getByRole('button', { name: 'Print report' }));
-    expect(printStudentReport).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        quizTitle: 'Capitals',
-        studentName: 'PIN 1111',
-        includeCorrectAnswers: true,
-      })
-    );
-    fireEvent.click(
-      screen.getByRole('checkbox', { name: 'Include correct answers' })
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Print report' }));
-    expect(printStudentReport).toHaveBeenLastCalledWith(
-      expect.objectContaining({ includeCorrectAnswers: false })
-    );
-  });
-
-  it('prints a PLC teammate the masked label while names are hidden', () => {
-    renderResults(undefined, null, true);
-    fireEvent.click(screen.getByRole('button', { name: 'Hide student names' }));
-    fireEvent.click(screen.getByRole('button', { name: /^students/i }));
-    fireEvent.click(rowToggle('Student 1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Print report' }));
-    expect(printStudentReport).toHaveBeenLastCalledWith(
-      expect.objectContaining({ studentName: 'Student 1' })
-    );
   });
 });

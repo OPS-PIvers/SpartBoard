@@ -47,7 +47,7 @@ export const BackgroundsCustomGradientPicker: React.FC<
     activeBackground && isCustomBackground(activeBackground)
       ? activeBackground.slice('custom:'.length)
       : '';
-  const [prev, setPrev] = useState(activeCustomValue);
+  const [prev, setPrev] = useState<string | null>(null);
   if (activeCustomValue !== prev) {
     setPrev(activeCustomValue);
     const m = activeCustomValue.match(
@@ -128,6 +128,7 @@ export const BackgroundsCustomGradientPicker: React.FC<
               type="button"
               onClick={() => setAngle(d.angle)}
               aria-label={t(d.labelKey)}
+              aria-pressed={active}
               className={`flex-1 p-2 rounded-md transition-colors ${
                 active
                   ? 'bg-brand-blue-primary text-white'

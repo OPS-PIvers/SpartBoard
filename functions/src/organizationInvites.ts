@@ -4,6 +4,12 @@ import * as crypto from 'crypto';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isRevokedMemberStatus, isStrictSuperAdmin } from './authz';
 import { safeErr } from './safeLog';
+import {
+  loadInviteEmailConfig,
+  type InviteEmailConfig,
+} from './inviteEmailConfig';
+import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent, MailDoc } from './mailDoc';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -88,22 +94,7 @@ export interface OrgLite {
   name: string;
 }
 
-export interface InviteEmailConfig {
-  enabled: boolean;
-  from?: string;
-  replyTo?: string;
-}
-
-export interface MailDoc {
-  to: string[];
-  from?: string;
-  replyTo?: string;
-  message: {
-    subject: string;
-    text: string;
-    html: string;
-  };
-}
+export type { MailDoc };
 
 export const CLAIM_URL_ORIGIN = 'https://spartboard.web.app';
 
@@ -248,15 +239,6 @@ export function buildClaimUrl(token: string, orgId: string): string {
   return `${CLAIM_URL_ORIGIN}/invite/${token}?org=${encodeURIComponent(orgId)}`;
 }
 
-export function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 export function formatRoleLabel(roleId: string): string {
   return roleId
     .replace(/[_-]+/g, ' ')
@@ -270,7 +252,7 @@ export function buildInvitationEmail(opts: {
   claimUrl: string;
   expiresAt: string;
   personalMessage?: string;
-}): { subject: string; text: string; html: string } {
+}): MailContent {
   const { orgName, roleId, claimUrl, expiresAt, personalMessage } = opts;
   const roleLabel = formatRoleLabel(roleId);
   const expiryDate = new Date(expiresAt);
@@ -554,42 +536,15 @@ async function loadOrg(
   return { id: orgId, name };
 }
 
-async function loadInviteEmailConfig(
-  db: admin.firestore.Firestore
-): Promise<InviteEmailConfig> {
-  const snap = await db
-    .collection('global_permissions')
-    .doc('invite-emails')
-    .get();
-  if (!snap.exists) return { enabled: false };
-  const data = snap.data() ?? {};
-  return {
-    enabled: data.enabled === true,
-    from: typeof data.from === 'string' ? data.from : undefined,
-    replyTo: typeof data.replyTo === 'string' ? data.replyTo : undefined,
-  };
-}
-
-async function loadRoleIds(
+async function loadOrgDocIds(
   db: admin.firestore.Firestore,
-  orgId: string
-): Promise<Set<string>> {
-  const rolesSnap = await db
-    .collection('organizations')
-    .doc(orgId)
-    .collection('roles')
-    .get();
-  return new Set(rolesSnap.docs.map((d) => d.id));
-}
-
-async function loadBuildingIds(
-  db: admin.firestore.Firestore,
-  orgId: string
+  orgId: string,
+  subcollection: 'roles' | 'buildings'
 ): Promise<Set<string>> {
   const snap = await db
     .collection('organizations')
     .doc(orgId)
-    .collection('buildings')
+    .collection(subcollection)
     .get();
   return new Set(snap.docs.map((d) => d.id));
 }
@@ -655,8 +610,12 @@ export const createOrganizationInvites = onCall(
     const callerIsSuperAdmin = () =>
       (callerSuperCheck ??= isStrictSuperAdmin(db, callerEmailLower));
 
-    const validRoleIds = await loadRoleIds(db, payload.orgId);
-    const validBuildingIds = await loadBuildingIds(db, payload.orgId);
+    const validRoleIds = await loadOrgDocIds(db, payload.orgId, 'roles');
+    const validBuildingIds = await loadOrgDocIds(
+      db,
+      payload.orgId,
+      'buildings'
+    );
     const emailConfig = await loadInviteEmailConfig(db);
 
     const results: CreateInviteResult[] = [];

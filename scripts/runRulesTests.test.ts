@@ -57,7 +57,7 @@ describe.each(['pr-validation.yml', 'firebase-dev-deploy.yml'])(
         Array.from({ length: counts[0] }, (_, i) => i + 1)
       );
       expect(yaml).toContain(
-        'pnpm run test:merge-reports .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json'
+        'node scripts/mergeVitestReports.mjs .vitest-reports/rules.json .vitest-reports/rules-shards/rules-shard-*.json'
       );
       const needs = /test-counts:\n {4}needs: \[([^\]]*)\]/.exec(yaml)?.[1];
       expect(needs?.split(',').map((s) => s.trim())).toEqual(

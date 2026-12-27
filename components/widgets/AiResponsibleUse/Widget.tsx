@@ -38,6 +38,7 @@ import type {
 import { WidgetLayout } from '../WidgetLayout';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { categoryTint } from '@/utils/styles';
 
 const LEVEL_ICONS: Record<string, LucideIcon> = {
   Ban,
@@ -806,9 +807,9 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                   return (
                     <li
                       key={q.id}
-                      className="flex items-start rounded-xl border border-slate-200 bg-white/85 text-slate-900"
+                      className="flex items-start rounded-xl border border-slate-200 text-slate-900"
                       style={{
-                        borderLeft: `min(6px, 1.4cqmin) solid ${phase.color}`,
+                        backgroundColor: categoryTint(phase.color),
                         gap: 'min(8px, 1.8cqmin)',
                         padding: 'min(8px, 1.8cqmin)',
                         fontSize:

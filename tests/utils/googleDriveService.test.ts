@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { GoogleDriveService, DriveFile } from '@/utils/googleDriveService';
+import { GoogleDriveService } from '@/utils/googleDriveService';
 import { Dashboard } from '@/types';
 import {
   __resetDriveAuthErrorsForTests,
@@ -102,18 +102,6 @@ describe('GoogleDriveService', () => {
       expect(files).toEqual(mockFiles);
     });
 
-    it('should handle 401 error', async () => {
-      mockFetch({
-        ok: false,
-        status: 401,
-        statusText: 'Unauthorized',
-      });
-
-      await expect(service.listFiles()).rejects.toThrow(
-        'Google Drive access expired. Please sign in again.'
-      );
-    });
-
     it('should handle generic errors', async () => {
       mockFetch({
         ok: false,
@@ -198,75 +186,6 @@ describe('GoogleDriveService', () => {
 
       const folderId = await service.findFolder('NonExistentFolder');
       expect(folderId).toBeNull();
-    });
-  });
-
-  describe('createSpreadsheet', () => {
-    it('should create a new spreadsheet with correct metadata', async () => {
-      const fetchSpy = mockFetch({
-        json: () => Promise.resolve({ id: 'sheet-1', name: 'MySheet' }),
-      });
-
-      const sheet = await service.createSpreadsheet('MySheet', 'parent-123');
-
-      expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining('/files'),
-        expect.objectContaining({
-          method: 'POST',
-          headers: expect.objectContaining({
-            Authorization: `Bearer ${accessToken}`,
-          }),
-        })
-      );
-
-      const lastCall = fetchSpy.mock.calls[0];
-      const body: unknown = JSON.parse(lastCall[1]?.body as string);
-      expect(body).toEqual({
-        name: 'MySheet',
-        mimeType: 'application/vnd.google-apps.spreadsheet',
-        parents: ['parent-123'],
-      });
-
-      expect(sheet).toEqual({
-        id: 'sheet-1',
-        name: 'MySheet',
-        mimeType: 'application/vnd.google-apps.spreadsheet',
-      });
-    });
-
-    it('creates spreadsheet without folderId (no parents in metadata)', async () => {
-      const fetchSpy = mockFetch({
-        json: () => Promise.resolve({ id: 'sheet-2', name: 'NoParent' }),
-      });
-
-      const sheet = await service.createSpreadsheet('NoParent');
-
-      const body: unknown = JSON.parse(
-        fetchSpy.mock.calls[0][1]?.body as string
-      );
-      expect(body).toEqual({
-        name: 'NoParent',
-        mimeType: 'application/vnd.google-apps.spreadsheet',
-      });
-      expect(body).not.toHaveProperty('parents');
-
-      expect(sheet).toEqual({
-        id: 'sheet-2',
-        name: 'NoParent',
-        mimeType: 'application/vnd.google-apps.spreadsheet',
-      });
-    });
-
-    it('should throw an error if creation fails', async () => {
-      mockFetch({
-        ok: false,
-        statusText: 'Bad Request',
-        text: () => Promise.resolve('Error details'),
-      });
-
-      await expect(service.createSpreadsheet('MySheet')).rejects.toThrow(
-        'Failed to create spreadsheet: Bad Request'
-      );
     });
   });
 
@@ -788,21 +707,6 @@ describe('GoogleDriveService', () => {
     });
   });
 
-  describe('getBackgroundImages', () => {
-    it('should delegate to listFiles and return the result', async () => {
-      const mockImages: DriveFile[] = [
-        { id: 'bg1', name: 'Background 1', mimeType: 'image/png' },
-        { id: 'bg2', name: 'Background 2', mimeType: 'image/jpeg' },
-      ];
-      const listFilesSpy = vi
-        .spyOn(service, 'listFiles')
-        .mockResolvedValue(mockImages);
-      const result = await service.getBackgroundImages();
-      expect(listFilesSpy).toHaveBeenCalled();
-      expect(result).toEqual(mockImages);
-    });
-  });
-
   describe('getFileMetadata', () => {
     it('should fetch file metadata correctly', async () => {
       const mockMetadata = {
@@ -1117,6 +1021,51 @@ describe('GoogleDriveService', () => {
       await expect(service.exportAsPdf('slides-9')).rejects.toThrow(
         /too large for Google Drive to convert/
       );
+    });
+  });
+
+  describe('sub share revoke reads', () => {
+    it('reads a permission and a file name across shared drives', async () => {
+      const fetchSpy = mockFetch({
+        json: () => Promise.resolve({ id: 'p1', name: 'roster.json' }),
+      });
+
+      await service.getPermission('f1', 'p1');
+      await service.getFileNameIfExists('f1');
+
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining(
+          '/files/f1/permissions/p1?fields=id,type,role,emailAddress&supportsAllDrives=true'
+        ),
+        expect.anything()
+      );
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('/files/f1?fields=name&supportsAllDrives=true'),
+        expect.anything()
+      );
+    });
+
+    it('reads the signed-in Drive account email', async () => {
+      const fetchSpy = mockFetch({
+        json: () =>
+          Promise.resolve({ user: { emailAddress: 'teacher@school.org' } }),
+      });
+
+      await expect(service.getSignedInEmail()).resolves.toBe(
+        'teacher@school.org'
+      );
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',
+        expect.anything()
+      );
+    });
+
+    it('throws when the Drive account read fails', async () => {
+      mockFetch({ ok: false, status: 500 });
+
+      await expect(service.getSignedInEmail()).rejects.toThrow('500');
     });
   });
 });

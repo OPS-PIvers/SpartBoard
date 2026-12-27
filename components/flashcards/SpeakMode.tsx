@@ -1,3 +1,4 @@
+import { isPageCovered } from '@/utils/pageCovers';
 import React, {
   useEffect,
   useEffectEvent,
@@ -838,6 +839,7 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (paused || summary || blockReason || isTypingTarget(event.target))
       return;
+    if (isPageCovered()) return;
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     const recordingNow = capture.phase === 'recording';
     const onButton = event.target instanceof HTMLButtonElement;

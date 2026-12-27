@@ -64,7 +64,7 @@ export const PlcAssignmentsCompletedSubTab: React.FC<
             defaultValue: 'Shared Results',
           })}
         </SectionLabel>
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           {t('plcDashboard.completedAssignments.count', {
             count: visible.length,
             defaultValue: '{{count}} assignment',

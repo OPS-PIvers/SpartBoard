@@ -68,6 +68,23 @@ describe('writing peer text', () => {
     });
   });
 
+  it('shows whole words, never a piece of one', () => {
+    expect(editParts('the pup sat', 'the crap sat')).toEqual({
+      before: 'the ',
+      removed: 'pup',
+      added: 'crap',
+      after: ' sat',
+    });
+    expect(editParts('my cat ran', 'my cats ran')).toMatchObject({
+      removed: 'cat',
+      added: 'cats',
+    });
+    expect(editParts('it was red today', 'it was today')).toMatchObject({
+      removed: 'red ',
+      added: '',
+    });
+  });
+
   it('maps plain offsets to a DOM range across paragraphs and tags', () => {
     const el = editor(HTML);
     const text = editorPlainText(el);

@@ -48,7 +48,6 @@ function rosterFromBody(
     createdAt: 0,
     students,
     groups: content.groups,
-    defaultOverridesByStudentId: content.defaultOverridesByStudentId,
   };
 }
 

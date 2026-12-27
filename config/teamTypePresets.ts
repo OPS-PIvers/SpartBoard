@@ -1,7 +1,6 @@
 import type {
   PlcGroupType,
   TeamCardId,
-  TeamHeroRef,
   TeamHeroRule,
   TeamPageId,
   TeamTypePreset,
@@ -19,7 +18,6 @@ const PAGE_ID_SET: Record<TeamPageId, true> = {
   updates: true,
   workspace: true,
 };
-export const TEAM_PAGE_IDS = Object.keys(PAGE_ID_SET) as TeamPageId[];
 
 const CARD_ID_SET: Record<TeamCardId, true> = {
   hero: true,
@@ -41,7 +39,6 @@ const CARD_ID_SET: Record<TeamCardId, true> = {
   newMaterials: true,
   openDecisions: true,
 };
-export const TEAM_CARD_IDS = Object.keys(CARD_ID_SET) as TeamCardId[];
 
 const HERO_RULE_SET: Record<TeamHeroRule, true> = {
   latestAssessment: true,
@@ -53,20 +50,6 @@ const HERO_RULE_SET: Record<TeamHeroRule, true> = {
   newestDoc: true,
   calendar: true,
 };
-export const TEAM_HERO_RULES = Object.keys(HERO_RULE_SET) as TeamHeroRule[];
-
-const HERO_REF_KIND_SET: Record<TeamHeroRef['kind'], true> = {
-  assessment: true,
-  target: true,
-  goal: true,
-  doc: true,
-  note: true,
-  update: true,
-  calendar: true,
-};
-export const TEAM_HERO_REF_KINDS = Object.keys(
-  HERO_REF_KIND_SET
-) as TeamHeroRef['kind'][];
 
 export const isTeamPageId = (v: unknown): v is TeamPageId =>
   typeof v === 'string' && Object.hasOwn(PAGE_ID_SET, v);

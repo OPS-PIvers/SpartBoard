@@ -9,7 +9,6 @@ import {
 } from 'react';
 import {
   doc,
-  getDoc,
   onSnapshot,
   serverTimestamp,
   writeBatch,
@@ -19,6 +18,7 @@ import { db, functions } from '@/config/firebase';
 import type { WritingPeerMark, WritingResponse } from '@/types';
 import { editorPlainText } from '@/hooks/useInputSignals';
 import { countWords } from '@/utils/wordCount';
+import { getDocOnServer } from '@/utils/getDocOnServer';
 import { logError } from '@/utils/logError';
 import { getServerNow } from '@/utils/serverTime';
 import {
@@ -35,6 +35,7 @@ import {
   readUnsent,
   removeUnsent,
   writeDeviceCopy,
+  type UnsentReason,
 } from '@/utils/writingDeviceCopy';
 import { WritingRecorder, openChunkFromLogs } from '@/utils/writingRecorder';
 import { applyPeerEditToEditor } from '@/utils/writingPeerText';
@@ -54,6 +55,7 @@ import {
   turnInFlush,
 } from '@/utils/writingSaveFlow';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { safeStorage } from '@/utils/safeStorage';
 
 const isNum = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
@@ -81,6 +83,7 @@ export type WritingNotice =
 export interface UnsentWriting {
   html: string;
   savedAt: number;
+  reason?: UnsentReason;
   stored: boolean;
 }
 
@@ -88,14 +91,6 @@ const newTabId = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-
-const safeStorage = (): Storage | null => {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-};
 
 const reasonOf = (err: unknown): string | null => {
   const details = (err as { details?: unknown } | null)?.details;
@@ -116,17 +111,28 @@ const codeOf = (err: unknown): string => {
 const editableIn = (root: HTMLElement | null): HTMLElement | null =>
   root?.querySelector<HTMLElement>('[contenteditable="true"]') ?? null;
 
+const unsentReasonOf = (
+  server: Pick<WritingResponse, 'status' | 'turnedInBy'> | null,
+  closed: boolean
+): UnsentReason => {
+  if (closed) return 'closed';
+  if (!server || isWritingUnlocked(deriveWritingStatus(server))) return 'moved';
+  return server.turnedInBy === 'timer' ? 'time-up' : 'submitted';
+};
+
 export function useWritingPiece(args: {
   sessionId: string;
   studentUid: string | null;
   allowPaste: boolean;
   closed: boolean;
+  isPaused?: (responseClassId: string | null) => boolean;
 }) {
-  const { sessionId, studentUid, allowPaste, closed } = args;
+  const { sessionId, studentUid, allowPaste, closed, isPaused } = args;
   const [myTabId] = useState(newTabId);
   const [response, setResponse] = useState<WritingResponse | null | undefined>(
     undefined
   );
+  const paused = isPaused?.(response?.classId ?? null) ?? false;
   const [holding, setHolding] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [everClaimed, setEverClaimed] = useState(false);
@@ -193,9 +199,9 @@ export function useWritingPiece(args: {
   );
 
   const putUnsent = useCallback(
-    (text: string) => {
+    (text: string, reason: UnsentReason) => {
       if (!studentUid || countWords(text) === 0) return;
-      const entry = { html: text, savedAt: Date.now() };
+      const entry = { html: text, savedAt: Date.now(), reason };
       const stored = addUnsent(safeStorage(), studentUid, sessionId, entry);
       setUnsent((prev) => [
         ...prev.filter((u) => u.html !== text),
@@ -213,10 +219,11 @@ export function useWritingPiece(args: {
   }, [studentUid, sessionId, myTabId]);
 
   const letGo = useCallback(
-    (serverHtml: string | null) => {
+    (serverHtml: string | null, reason: UnsentReason) => {
       if (!holdingRef.current) return;
       const text = htmlRef.current;
-      if (text !== savedHtmlRef.current && text !== serverHtml) putUnsent(text);
+      if (text !== savedHtmlRef.current && text !== serverHtml)
+        putUnsent(text, reason);
       clearMyCopy();
       holdingRef.current = false;
       setHolding(false);
@@ -231,7 +238,7 @@ export function useWritingPiece(args: {
     if (!r || !holdingRef.current) return;
     if (r.tabId === myTabId && isWritingUnlocked(deriveWritingStatus(r)))
       return;
-    letGo(r.html ?? '');
+    letGo(r.html ?? '', unsentReasonOf(r, closed));
   });
   useEffect(() => {
     if (!studentUid) return;
@@ -325,7 +332,7 @@ export function useWritingPiece(args: {
     if (!responseRef) return false;
     let server: WritingResponse | null;
     try {
-      const snap = await getDoc(responseRef);
+      const snap = await getDocOnServer(responseRef);
       server = snap.exists() ? (snap.data() as WritingResponse) : null;
     } catch (err) {
       logError('useWritingPiece.resync', err);
@@ -348,7 +355,7 @@ export function useWritingPiece(args: {
         typeof server.saveCount === 'number' ? server.saveCount : 0;
       return true;
     }
-    letGo(server?.html ?? null);
+    letGo(server?.html ?? null, unsentReasonOf(server, closedRef.current));
     return false;
   }, [responseRef, myTabId, letGo]);
 
@@ -399,13 +406,20 @@ export function useWritingPiece(args: {
 
   const closeOut = useEffectEvent(async () => {
     await runSave(true).catch(() => false);
-    letGo(null);
+    letGo(null, 'closed');
   });
   useEffect(() => {
     if (!closed || !holding) return;
     const id = window.setTimeout(() => void closeOut(), 0);
     return () => window.clearTimeout(id);
   }, [closed, holding]);
+
+  const flushOnPause = useEffectEvent(() => void runSave(paused));
+  useEffect(() => {
+    if (!holding) return;
+    const id = window.setTimeout(flushOnPause, 0);
+    return () => window.clearTimeout(id);
+  }, [paused, holding]);
 
   const start = useCallback(async () => {
     if (!studentUid || !responseRef || startingRef.current) return;
@@ -420,7 +434,7 @@ export function useWritingPiece(args: {
           'openWritingV1'
         )({ sessionId, tabId: myTabId })
       ).data;
-      const snap = await getDoc(responseRef);
+      const snap = await getDocOnServer(responseRef);
       if (!snap.exists()) throw new Error('response missing after open');
       const s = snap.data() as WritingResponse;
       const status = deriveWritingStatus(s);
@@ -435,13 +449,13 @@ export function useWritingPiece(args: {
       if (decision === 'landed')
         clearDeviceCopy(storage, studentUid, sessionId);
       if (decision === 'unsent' && copy) {
-        putUnsent(copy.html);
+        putUnsent(copy.html, unsentReasonOf(s, closedRef.current));
         clearDeviceCopy(storage, studentUid, sessionId);
       }
       if (!isWritingUnlocked(status) || closedRef.current) return;
-      if (isNum(s.deadlineAt) && timedTurnInDue(Date.now(), s.deadlineAt)) {
+      if (isNum(s.deadlineAt) && timedTurnInDue(getServerNow(), s.deadlineAt)) {
         if (decision === 'send' && copy) {
-          putUnsent(copy.html);
+          putUnsent(copy.html, 'time-up');
           clearDeviceCopy(storage, studentUid, sessionId);
         }
         setTimeUp(true);
@@ -504,12 +518,14 @@ export function useWritingPiece(args: {
       setEverClaimed(true);
     } catch (err) {
       logError('useWritingPiece.start', err);
-      const isClosed = codeOf(err).endsWith('failed-precondition');
+      const isClosed =
+        codeOf(err).endsWith('failed-precondition') &&
+        reasonOf(err) !== 'paused';
       setNotice(isClosed ? 'closed' : 'open-failed');
       const copy = readDeviceCopy(storage, studentUid, sessionId);
       if (copy && countWords(copy.html) > 0) {
         if (isClosed) {
-          putUnsent(copy.html);
+          putUnsent(copy.html, 'closed');
           clearDeviceCopy(storage, studentUid, sessionId);
         } else
           setUnsent((prev) =>
@@ -534,6 +550,7 @@ export function useWritingPiece(args: {
     status !== null &&
     isWritingUnlocked(status) &&
     !closed &&
+    !paused &&
     !holding &&
     !claiming &&
     !lost &&
@@ -596,7 +613,7 @@ export function useWritingPiece(args: {
   });
   useEffect(() => {
     if (deadlineAt === null || !studentUid) return;
-    const wait = Math.max(0, deadlineAt - Date.now());
+    const wait = Math.max(0, deadlineAt - getServerNow());
     const id = window.setTimeout(() => void timedTurnIn(), wait);
     return () => window.clearTimeout(id);
   }, [deadlineAt, studentUid, timedRetry]);
@@ -939,6 +956,9 @@ export function useWritingPiece(args: {
   return {
     myTabId,
     response,
+    paused,
+    timeUp,
+    deadlineAt,
     holding,
     claiming: claiming || wantsStart,
     dirty,

@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { useTranslation } from 'react-i18next';
 import { Target } from 'lucide-react';
 import type { Plc } from '@/types';
@@ -21,17 +22,20 @@ export const PlcLearningTargetsBody: React.FC<PlcLearningTargetsBodyProps> = ({
   const canEdit = role !== null && role !== 'viewer';
   const learningTargets = usePlcLearningTargets(plc.id);
   const { benchmarks } = useStandardsCatalog();
+  const framed = usePageFrame();
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-          <Target className="w-4 h-4 text-slate-500" aria-hidden="true" />
-          {t('plcDashboard.learningTargets.heading', {
-            defaultValue: 'Learning targets',
-          })}
-        </h3>
-      </div>
+      {!framed && (
+        <div>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <Target className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            {t('plcDashboard.learningTargets.heading', {
+              defaultValue: 'Learning targets',
+            })}
+          </h3>
+        </div>
+      )}
       <LearningTargetsManager
         list={learningTargets.list}
         onSave={learningTargets.save}

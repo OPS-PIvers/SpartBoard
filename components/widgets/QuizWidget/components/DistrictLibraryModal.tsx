@@ -31,6 +31,7 @@ import { SearchField } from '@/components/common/SearchField';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { treeRow } from '@/components/admin/DistrictLibrary/treeRow';
 function itemSources(
   item: Pick<DistrictLibraryItem, 'questionNotes'>
 ): { attribution: string; count: number }[] {
@@ -58,13 +59,6 @@ export interface DistrictLibraryModalProps {
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
-const treeRow = (selected: boolean) =>
-  `flex w-full items-center gap-1.5 rounded-lg py-1.5 pr-2 text-left text-sm ${
-    selected
-      ? 'bg-brand-blue-lighter font-semibold text-brand-blue-dark'
-      : 'text-slate-700 hover:bg-slate-100'
-  }`;
 
 export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
   isOpen,
@@ -463,7 +457,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
           >
             <Folder className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
             <span className="min-w-0 flex-1 truncate">{f.name}</span>
-            <span className="text-xxs tabular-nums text-slate-400">
+            <span className="text-xxs tabular-nums text-slate-500">
               {under(f.id).length}
             </span>
           </button>

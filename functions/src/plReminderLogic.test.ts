@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY_MS,
   assignedMail,
+  cycleDue,
   dayKey,
   digestMail,
   dueSoon,
@@ -87,6 +88,233 @@ describe('openWork', () => {
     });
     expect(lapsed.get('pat@x.org')?.[0].id).toBe('m1');
   });
+
+  it('dates a reopened repeat from when it reopened', () => {
+    const repeat = { kind: 'after' as const, months: 12 };
+    const reopenedAt = Date.UTC(2026, 9, 3, 15);
+    const finished = done(Date.UTC(2025, 9, 3, 15));
+    const assigned: PlAssignmentRow = {
+      id: 'a1',
+      a: {
+        moduleId: 'm1',
+        positionIds: [],
+        buildingIds: [],
+        emails: ['pat@x.org', 'lee@x.org'],
+        repeat,
+      },
+      dueAt: Date.UTC(2025, 8, 10, 15),
+      createdAt: Date.UTC(2025, 8, 5, 15),
+    };
+    const open = openWork({
+      assignments: [assigned],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([
+        [
+          'm1',
+          new Map<string, PlProgress>([
+            ['pat@x.org', finished],
+            [
+              'lee@x.org',
+              {
+                ...finished,
+                state: 'in-progress',
+                completedAt: null,
+                cycleFrom: finished.completedAt ?? 0,
+              },
+            ],
+          ]),
+        ],
+      ]),
+      now: NOW,
+    });
+    for (const email of ['pat@x.org', 'lee@x.org']) {
+      expect(open.get(email)?.[0]).toMatchObject({
+        dueAt: reopenedAt + 5 * DAY_MS,
+        openedAt: reopenedAt,
+      });
+    }
+    expect(cycleDue(assigned, null, NOW)).toEqual({
+      dueAt: assigned.dueAt,
+      openedAt: assigned.createdAt,
+    });
+  });
+
+  it('dates a repeat assigned after an old finish from its own first round', () => {
+    const fresh: PlAssignmentRow = {
+      id: 'a1',
+      a: {
+        moduleId: 'm1',
+        positionIds: [],
+        buildingIds: [],
+        emails: ['pat@x.org'],
+        repeat: { kind: 'yearly', month: 8, day: 15 },
+      },
+      dueAt: NOW + 20 * DAY_MS,
+      createdAt: NOW - DAY_MS,
+    };
+    const open = openWork({
+      assignments: [fresh],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([
+        ['m1', new Map([['pat@x.org', done(NOW - 730 * DAY_MS)]])],
+      ]),
+      now: NOW,
+    });
+    expect(open.get('pat@x.org')?.[0]).toMatchObject({
+      dueAt: fresh.dueAt,
+      openedAt: fresh.createdAt,
+    });
+  });
+
+  it('lets a finished one-time assignment give way to a reopened repeat', () => {
+    const finished = done(NOW - 380 * DAY_MS);
+    const open = openWork({
+      assignments: [
+        {
+          ...row('once', 'm1', { emails: ['pat@x.org'] }, NOW - 420 * DAY_MS),
+          createdAt: NOW - 440 * DAY_MS,
+        },
+        {
+          ...row(
+            'yearly',
+            'm1',
+            { emails: ['pat@x.org'], repeat: { kind: 'after', months: 12 } },
+            NOW - 410 * DAY_MS
+          ),
+          createdAt: NOW - 430 * DAY_MS,
+        },
+      ],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([['m1', new Map([['pat@x.org', finished]])]]),
+      now: NOW,
+    });
+    const item = open.get('pat@x.org')?.[0];
+    expect(item?.assignmentId).toBe('yearly');
+    expect(item?.dueAt).toBeGreaterThan(NOW);
+  });
+});
+
+describe('repeat rounds', () => {
+  const MAY_20 = Date.UTC(2026, 4, 20, 12);
+  const DEC_22 = Date.UTC(2026, 11, 22, 15);
+  const OLD_DUE = Date.UTC(2026, 3, 15, 12);
+  const emails = ['pat@x.org'];
+  const assigned = (
+    id: string,
+    createdAt: number,
+    dueAt: number,
+    repeat?: PlAssignmentRow['a']['repeat']
+  ): PlAssignmentRow => ({
+    ...row(id, 'm', { emails, ...(repeat ? { repeat } : {}) }, dueAt),
+    createdAt,
+  });
+  const sevenMonths = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE, {
+    kind: 'after',
+    months: 7,
+  });
+  const inProgress: PlProgress = {
+    ...done(MAY_20),
+    state: 'in-progress',
+    completedAt: null,
+    cycleFrom: MAY_20,
+    startedAt: Date.UTC(2026, 11, 20, 13),
+  };
+  const itemFor = (
+    assignments: PlAssignmentRow[],
+    progress: PlProgress,
+    now = DEC_22
+  ) =>
+    openWork({
+      assignments,
+      titles: new Map([['m', 'Privacy']]),
+      staff,
+      progress: new Map([['m', new Map([['pat@x.org', progress]])]]),
+      now,
+    }).get('pat@x.org')?.[0];
+  const reopenedDue =
+    Date.UTC(2026, 11, 20, 12) + (OLD_DUE - sevenMonths.createdAt);
+
+  it('ignores a repeat that hasn’t reopened beside one that has', () => {
+    const yearly = assigned('yearly', Date.UTC(2026, 3, 1), OLD_DUE, {
+      kind: 'yearly',
+      month: 5,
+      day: 1,
+    });
+    for (const progress of [done(MAY_20), inProgress]) {
+      expect(itemFor([yearly, sevenMonths], progress)).toMatchObject({
+        assignmentId: 'seven',
+        dueAt: reopenedDue,
+      });
+    }
+  });
+
+  it('counts a one-time assignment made during a repeat round', () => {
+    const due = DEC_22 + 2 * DAY_MS;
+    const once = assigned('once', Date.UTC(2026, 11, 21), due);
+    for (const progress of [done(MAY_20), inProgress]) {
+      expect(itemFor([sevenMonths, once], progress)).toMatchObject({
+        assignmentId: 'once',
+        dueAt: due,
+        openedAt: once.createdAt,
+      });
+    }
+  });
+
+  it('skips a one-time assignment made while the module was still finished', () => {
+    const early = assigned('early', Date.UTC(2026, 5, 1), Date.UTC(2026, 6, 1));
+    expect(itemFor([sevenMonths, early], inProgress)).toMatchObject({
+      assignmentId: 'seven',
+      dueAt: reopenedDue,
+    });
+  });
+
+  it('counts a new repeat made during a round', () => {
+    const due = DEC_22 + 5 * DAY_MS;
+    const fresh = assigned('fresh', Date.UTC(2026, 11, 21), due, {
+      kind: 'yearly',
+      month: 5,
+      day: 1,
+    });
+    expect(itemFor([fresh], inProgress)).toMatchObject({ dueAt: due });
+  });
+
+  it('keeps an early one-time satisfied once the repeat is removed or lengthened', () => {
+    const early = assigned('early', Date.UTC(2026, 5, 1), Date.UTC(2026, 6, 1));
+    const removed = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE);
+    const lengthened = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE, {
+      kind: 'after',
+      months: 12,
+    });
+    for (const changed of [removed, lengthened]) {
+      expect(itemFor([changed, early], inProgress)).toMatchObject({
+        dueAt: null,
+      });
+    }
+  });
+
+  it('keeps a mid-round one-time when only a later repeat is left', () => {
+    const due = Date.UTC(2027, 5, 1);
+    const once = assigned('once', Date.UTC(2026, 11, 22), due);
+    const yearly = assigned('yearly', Date.UTC(2026, 3, 1), OLD_DUE, {
+      kind: 'yearly',
+      month: 5,
+      day: 1,
+    });
+    const items = itemFor(
+      [{ ...yearly, dueAt: null }, once],
+      inProgress,
+      Date.UTC(2027, 4, 2)
+    );
+    expect(items).toMatchObject({ assignmentId: 'once', dueAt: due });
+  });
+
+  it('gives no due date once a repeat is removed mid-round', () => {
+    const removed = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE);
+    expect(itemFor([removed], inProgress)).toMatchObject({ dueAt: null });
+  });
 });
 
 describe('dueSoon', () => {
@@ -118,8 +346,20 @@ describe('emails', () => {
     );
     const digest = digestMail(
       [
-        { id: 'a', title: 'Safety', dueAt: NOW - DAY_MS, assignmentId: 'x' },
-        { id: 'b', title: 'Ethics', dueAt: null, assignmentId: 'y' },
+        {
+          id: 'a',
+          title: 'Safety',
+          dueAt: NOW - DAY_MS,
+          openedAt: 0,
+          assignmentId: 'x',
+        },
+        {
+          id: 'b',
+          title: 'Ethics',
+          dueAt: null,
+          openedAt: 0,
+          assignmentId: 'y',
+        },
       ],
       NOW,
       origin

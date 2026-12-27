@@ -15,7 +15,6 @@ export const FileSourceButtons: React.FC<{
   onDrive: () => void;
   busy: boolean;
   accept: string;
-  multiple?: boolean;
   compact?: boolean;
   anchors?: { file?: TourAnchorAttrs; drive?: TourAnchorAttrs };
   inputTestId?: string;
@@ -24,7 +23,6 @@ export const FileSourceButtons: React.FC<{
   onDrive,
   busy,
   accept,
-  multiple = true,
   compact = false,
   anchors,
   inputTestId,
@@ -36,7 +34,7 @@ export const FileSourceButtons: React.FC<{
       <input
         ref={inputRef}
         type="file"
-        multiple={multiple}
+        multiple={true}
         accept={accept}
         className="hidden"
         data-testid={inputTestId}
@@ -78,7 +76,6 @@ export const UrlAddRow: React.FC<{
   onAdd: (url: string) => Promise<unknown>;
   busy: boolean;
   anchors?: { input?: TourAnchorAttrs; add?: TourAnchorAttrs };
-  autoFocus?: boolean;
   placeholder?: string;
   addLabel?: string;
   ariaLabel?: string;
@@ -86,7 +83,6 @@ export const UrlAddRow: React.FC<{
   onAdd,
   busy,
   anchors,
-  autoFocus = false,
   placeholder = 'Paste a link',
   addLabel = 'Add',
   ariaLabel,
@@ -101,7 +97,7 @@ export const UrlAddRow: React.FC<{
       <input
         {...anchors?.input}
         type="url"
-        autoFocus={autoFocus}
+        autoFocus={false}
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         onKeyDown={(e) => {

@@ -14,7 +14,6 @@ interface StudentChipProps {
   onToggleDone?: (name: string) => void;
   variant?: 'row' | 'pill';
   fontSize?: string;
-  isDragOverlay?: boolean;
   lines?: boolean;
   cardBackground?: string;
   textColor?: string;
@@ -34,7 +33,6 @@ export const StudentChip: React.FC<StudentChipProps> = ({
   onToggleDone,
   variant = 'row',
   fontSize,
-  isDragOverlay,
   lines = false,
   cardBackground,
   textColor,
@@ -44,11 +42,21 @@ export const StudentChip: React.FC<StudentChipProps> = ({
   alignStart = false,
 }) => {
   const shown = label ?? name;
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: dragId,
-      data: { name, sourceZoneId },
-    });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: dragId,
+    data: { name, sourceZoneId },
+  });
+  const setRefs = (node: HTMLDivElement | null) => {
+    setNodeRef(node);
+    setActivatorNodeRef(node);
+  };
 
   const isRow = variant === 'row';
 
@@ -94,11 +102,9 @@ export const StudentChip: React.FC<StudentChipProps> = ({
 
   return (
     <div
-      ref={setNodeRef}
+      ref={setRefs}
       style={style}
-      className={`group/chip ${layoutClasses} rounded-lg ${flat ? '' : 'shadow-xs'} font-semibold leading-snug overflow-hidden min-w-0 transition-colors ${baseClasses} ${
-        isDragOverlay ? 'shadow-lg ring-2 ring-brand-blue-primary/40' : ''
-      } ${dragClasses}`}
+      className={`group/chip ${layoutClasses} rounded-lg ${flat ? '' : 'shadow-xs'} font-semibold leading-snug overflow-hidden min-w-0 transition-colors ${baseClasses}  ${dragClasses}`}
       {...listeners}
       {...attributes}
     >
@@ -170,7 +176,7 @@ export const StudentChip: React.FC<StudentChipProps> = ({
           onPointerDown={(e) => e.stopPropagation()}
           className={`shrink-0 rounded-full transition-colors flex items-center justify-center ${
             done
-              ? 'bg-emerald-500 text-white opacity-100'
+              ? 'bg-emerald-700 text-white opacity-100'
               : `${textColor ? '' : 'text-slate-400'} opacity-60 hover:opacity-100`
           }`}
           style={{

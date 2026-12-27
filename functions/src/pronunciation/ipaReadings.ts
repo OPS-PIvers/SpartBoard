@@ -1,7 +1,3 @@
-import type { SpeakDialect } from './types';
-
-export type SpeakIpaOverride = Partial<Record<SpeakDialect, string>>;
-
 export const MAX_IPA_READINGS = 4;
 export const IPA_READING_SEPARATOR = '|';
 

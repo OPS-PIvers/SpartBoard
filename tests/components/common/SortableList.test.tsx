@@ -76,21 +76,6 @@ describe('SortableList', () => {
       .__sortableListOnDragEnd;
   });
 
-  it('renders each item via renderItem', () => {
-    render(
-      <SortableList
-        items={items}
-        getId={(item) => item.id}
-        onReorder={vi.fn()}
-        renderItem={(item) => <div>{item.label}</div>}
-      />
-    );
-
-    expect(screen.getByText('Alpha')).toBeInTheDocument();
-    expect(screen.getByText('Bravo')).toBeInTheDocument();
-    expect(screen.getByText('Charlie')).toBeInTheDocument();
-  });
-
   it('passes drag handle attributes and listeners to renderItem', () => {
     render(
       <SortableList

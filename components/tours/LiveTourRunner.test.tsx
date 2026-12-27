@@ -20,7 +20,7 @@ import {
   getTourWidgetPatches,
   useTourWidgetPatch,
 } from '@/context/dashboardCanvasStore';
-import { TOUR_DOCK_EVENT, type TourDockRequest } from './tourPrerequisites';
+import { TOUR_DOCK_EVENT, type TourDockRequest } from './tourState';
 import { getTourFrame } from './tourFrame';
 import { Z_INDEX } from '@/config/zIndex';
 import {
@@ -640,7 +640,7 @@ describe('LiveTourRunner', () => {
       makeSet([{ anchor: 'sidebar.boards', action: 'observe' }], ['dice'])
     );
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep them' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(h.actions.removeWidgets).not.toHaveBeenCalled();
     expect(h.board.widgets).toHaveLength(1);
   });
@@ -1453,26 +1453,6 @@ describe('LiveTourRunner modes', () => {
     fireEvent.click(autopilotSwitch());
     await frames();
     expect(progress()).toBe('2 / 2');
-  });
-
-  it('Guided: switching off after the auto-click stops the pending advance', async () => {
-    await start(
-      makeSet(
-        [
-          { anchor: 'dock.item:dice', action: 'click' },
-          { anchor: 'sidebar.classes', action: 'click' },
-        ],
-        [],
-        'guided'
-      )
-    );
-    const dice = recordEvents(screen.getByText('Dice'));
-    await run(4000);
-    expect(dice).toEqual(AUTO_TYPES);
-    fireEvent.click(autopilotSwitch());
-    await run(ANCHOR_SEARCH_MS + 1000);
-    expect(progress()).toBe('1 / 2');
-    expect(status()).not.toBeInTheDocument();
   });
 
   it('Structured: the Autopilot switch starts off and turning it on plays the step', async () => {
@@ -2331,7 +2311,7 @@ describe('LiveTourRunner recorded layouts', () => {
       )
     );
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep them' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(h.actions.commitTourWidgets).toHaveBeenCalledWith(['t1']);
     expect(h.actions.discardTourWidgets).not.toHaveBeenCalled();
     expect(h.board.widgets).toEqual([{ id: 't1', type: 'clock' }]);
@@ -2887,7 +2867,7 @@ describe('LiveTourRunner robustness', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
     await frames();
-    const keep = screen.getByRole('button', { name: 'Keep them' });
+    const keep = screen.getByRole('button', { name: 'Keep it' });
     expect(document.activeElement).toBe(keep);
     fireEvent.keyDown(keep, { key: 'Escape' });
     await frames();
@@ -2907,7 +2887,7 @@ describe('LiveTourRunner robustness', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
     await frames();
     const remove = screen.getByRole('button', { name: 'Put my board back' });
-    const keep = screen.getByRole('button', { name: 'Keep them' });
+    const keep = screen.getByRole('button', { name: 'Keep it' });
     fireEvent.keyDown(keep, { key: 'Tab' });
     expect(document.activeElement).toBe(remove);
     fireEvent.keyDown(remove, { key: 'Tab', shiftKey: true });
@@ -3192,7 +3172,7 @@ describe('LiveTourRunner cleared stage', () => {
     expect(
       screen.getByText('Keep the widget from this tour?')
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Keep them' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(h.actions.commitTourWidgets).toHaveBeenCalledWith(['t1']);
     expect(hidden()).toEqual([]);
   });
@@ -3682,6 +3662,32 @@ describe('LiveTourRunner with Sparty', () => {
     await frames();
     fireEvent.click(barButton('Done'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('LiveTourRunner loaded for a waiting start', () => {
+  it('runs the waiting tour once, even when the start event is not repeated', async () => {
+    h.loadTour.mockResolvedValue(
+      makeSet([{ anchor: 'sidebar.boards', action: 'observe' }])
+    );
+    const waiting = { setId: 'set-1' };
+    const { rerender } = render(
+      <>
+        <Fixture />
+        <LiveTourRunner firstStart={waiting} />
+      </>
+    );
+    act(() => requestStartTour({ setId: 'set-2' }));
+    await frames();
+    rerender(
+      <>
+        <Fixture />
+        <LiveTourRunner firstStart={waiting} />
+      </>
+    );
+    await frames();
+    expect(progress()).toBe('1 / 1');
+    expect(h.loadTour).toHaveBeenCalledExactlyOnceWith('set-1');
   });
 });
 

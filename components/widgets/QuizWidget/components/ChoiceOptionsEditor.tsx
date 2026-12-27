@@ -29,6 +29,8 @@ import {
   newImageOnlyLabel,
 } from '@/utils/quizAnswerImages';
 import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { SelectCountControl } from './SelectCountControl';
+import { selectCountAfterEdit } from '@/utils/quizSelectCount';
 import {
   AnswerImageControl,
   PictureDescriptionInput,
@@ -49,6 +51,7 @@ type ChoiceUpdates = Partial<
     | 'keepOptionOrder'
     | 'answerImages'
     | 'imageOnlyAnswers'
+    | 'selectCount'
   >
 >;
 
@@ -57,6 +60,7 @@ interface ChoiceOptionsEditorProps {
   onChange: (updates: ChoiceUpdates) => void;
   onUploadImage?: UploadAnswerImage;
   showShuffleToggle?: boolean;
+  allowSelectCount?: boolean;
   onExplanationsChange?: (
     optionExplanations: Record<string, string> | undefined
   ) => void;
@@ -162,6 +166,7 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
   onChange,
   onUploadImage,
   showShuffleToggle = false,
+  allowSelectCount = false,
   onExplanationsChange,
 }) => {
   const { t } = useTranslation();
@@ -190,16 +195,30 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
     rowsRef.current = rows;
   }, [rows]);
 
+  const markedCount = rows.filter((r) => r.correct).length;
   const commit = (edited: EditorRow[], nextMulti = multi) => {
     const next = withLabels(edited);
     rowsRef.current = next;
     setRows(next);
     const fields = fieldsFromRows(next, nextMulti);
     setLastSig(signature({ ...question, ...fields }));
-    onChange(fields);
+    onChange(
+      question.selectCount === undefined
+        ? fields
+        : {
+            ...fields,
+            selectCount: nextMulti
+              ? selectCountAfterEdit(
+                  question.selectCount,
+                  markedCount,
+                  next.filter((r) => r.correct).length,
+                  next.length
+                )
+              : undefined,
+          }
+    );
   };
 
-  const markedCount = rows.filter((r) => r.correct).length;
   const toggleCorrect = (idx: number) => {
     if (multi) {
       const turningOn = !rows[idx].correct;
@@ -484,6 +503,14 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
               Partial credit
             </span>
           </label>
+        )}
+        {multi && (allowSelectCount || question.selectCount !== undefined) && (
+          <SelectCountControl
+            value={question.selectCount}
+            correctCount={markedCount}
+            optionCount={rows.length}
+            onChange={(selectCount) => onChange({ selectCount })}
+          />
         )}
         {showShuffleToggle && (
           <label

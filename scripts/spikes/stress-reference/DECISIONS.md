@@ -6,12 +6,10 @@ a decision ticket on the [Wayfinder Map: Multilingual Pronunciation Engine](http
 **Status:** accepted. Builds on [`../stress-detection/DECISIONS.md`](../stress-detection/DECISIONS.md)
 (S1–S5) and supplies the reference that lets **A9's stress weight leave 0**.
 
-**Contents.** `reference.ts` is a reference implementation, `reference.test.ts`
-the executable form of every decision below (50 tests), `measure/` the
-harnesses that produced every number quoted here. Neither is wired into the
-app nor imported by feature code — a spike directory, like its four
-siblings. It runs under `pnpm test`, so a later change that violates one of
-these decisions fails CI.
+**Contents.** `measure/` holds the harnesses that produced every number quoted
+here. The reference implementation (`reference.ts`, `reference.test.ts`) was
+removed 2026-12-25. The shipped version is
+`functions/src/pronunciation/stressReference.ts`.
 
 **Scope guard.** Only **primary** stress is represented, per S1. `ˌ` is parsed
 and discarded everywhere. This is not a step toward prosody scoring.

@@ -45,27 +45,13 @@ const setup = (
   return { ...view, onChange, onUploadFile };
 };
 
-const expand = () =>
-  fireEvent.click(
-    screen.getByRole('button', { name: /Add to the response sheet/ })
-  );
-
 const uploadAnchor = () =>
   document.querySelector('[data-tour="quiz-print.sheet-stimuli-upload"]');
 
 describe('PaperSheetStimuliSection', () => {
-  it('stays out of the way until a teacher opens it', () => {
+  it('shows the upload controls straight away', () => {
     setup();
-    expect(screen.getByText('Nothing yet')).toBeInTheDocument();
-    expect(uploadAnchor()).toBeNull();
-    expand();
     expect(uploadAnchor()).not.toBeNull();
-  });
-
-  it('opens already expanded when the quiz has stimuli on it', () => {
-    setup({ stimuli: [stim()] });
-    expect(uploadAnchor()).not.toBeNull();
-    expect(screen.getByText('1 item')).toBeInTheDocument();
   });
 
   it('copies a quiz stimulus rather than re-uploading it', () => {
@@ -76,7 +62,6 @@ describe('PaperSheetStimuliSection', () => {
       driveFileId: 'drive-shared',
     } as QuizStimulus;
     const { onChange } = setup({ quizImageStimuli: [quizStimulus] });
-    expand();
     fireEvent.click(screen.getByRole('button', { name: 'From this quiz' }));
     fireEvent.click(
       screen.getByRole('button', { name: 'Map of the colonies' })
@@ -175,7 +160,6 @@ describe('PaperSheetStimuliSection', () => {
 
   describe('grids and lines', () => {
     const openTemplates = () => {
-      expand();
       fireEvent.click(screen.getByRole('button', { name: 'Grid or lines' }));
     };
 
@@ -298,15 +282,5 @@ describe('PaperSheetStimuliSection', () => {
   it('says nothing about sharing outside a PLC', () => {
     setup({ stimuli: [stim()] });
     expect(screen.queryByText(/only visible to you/)).toBeNull();
-  });
-
-  it('does not listen for a paste while it is collapsed', () => {
-    const { onUploadFile } = setup();
-    const event = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(event, 'clipboardData', {
-      value: { files: [new File(['x'], 'p.png', { type: 'image/png' })] },
-    });
-    window.dispatchEvent(event);
-    expect(onUploadFile).not.toHaveBeenCalled();
   });
 });

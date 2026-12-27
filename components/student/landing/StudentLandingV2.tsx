@@ -2,7 +2,6 @@ import React, { useCallback, useMemo } from 'react';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { ClassDirectoryEntry } from '@/hooks/useStudentClassDirectory';
-import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import { useStudentGrades } from '@/hooks/useStudentGrades';
 import { useServerNow } from '@/hooks/useServerNow';
 import { useClassPageAgendas } from '@/hooks/useClassPageAgendas';
@@ -22,32 +21,36 @@ import {
 import { readStudentResponseDoc } from '@/utils/studentResponseDoc';
 import { resolveStudentOpenHref } from '@/utils/studentOpenHref';
 import { ClassPageAgenda } from './ClassPageAgenda';
-import { StudentLandingLayout } from './StudentLandingLayout';
+import {
+  StudentLandingLayout,
+  type StudentLandingLayoutProps,
+} from './StudentLandingLayout';
 import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
 import { SchoolProfileNote } from './SchoolProfileNote';
 import {
   SchoolProfileBlockedContext,
   needsSchoolProfile,
 } from './schoolProfileContext';
-import type { LandingClass, LandingTab } from './types';
+import type { LandingClass } from './types';
 
-interface StudentLandingV2Props {
+interface StudentLandingV2Props extends Pick<
+  StudentLandingLayoutProps,
+  | 'pseudonymUid'
+  | 'checks'
+  | 'firstName'
+  | 'selectedClassId'
+  | 'onSelectClass'
+  | 'tab'
+  | 'onTabChange'
+  | 'gradesEnabled'
+  | 'results'
+  | 'notice'
+> {
   classes: ClassDirectoryEntry[];
   scheduleFor: ScheduleLookup;
   assignments: AssignmentSummary[];
-  pseudonymUid: string | null;
-  checks: TurnInMap;
   recheck: (a: AssignmentSummary) => Promise<void>;
-  firstName: string | null;
-  selectedClassId: string | null;
-  onSelectClass: (classId: string | null) => void;
-  tab: LandingTab;
-  onTabChange: (tab: LandingTab) => void;
-  gradesEnabled: boolean;
-  /** Published results on the Overview and Up next rows (flag student-results-overview). */
-  results?: boolean;
   onSignOut: () => void;
-  notice?: React.ReactNode;
   orgId?: string | null;
 }
 
@@ -94,9 +97,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
     () => partitionLanding(assignments, checks, nowMs, pseudonymUid),
     [assignments, checks, nowMs, pseudonymUid]
   );
-  const profileCount = partition.work.filter((row) =>
-    needsSchoolProfile(row.assignment)
-  ).length;
+  const profileCount = partition.work.filter(needsSchoolProfile).length;
   const profile = useSchoolProfileGate(profileCount > 0);
   const profileBlocked =
     profile.gate === 'wrong-profile' || profile.gate === 'other-browser';

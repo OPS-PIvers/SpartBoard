@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
+import type { ReplayMarker } from '@/components/quiz/whiteboard/replayFrame';
 
 export interface WaveformScrubberProps {
   peaks: Float32Array;
   silent: boolean[];
   durationMs: number;
   currentMs: number;
-  markers: { ms: number; id: string; active?: boolean }[];
+  markers: ReplayMarker[];
   onSeek: (ms: number) => void;
   ariaLabel?: string;
   ariaValueText?: string;
-  className?: string;
 }
 
 const PLAYED = '#2d3f89';
@@ -32,7 +32,6 @@ export const WaveformScrubber: React.FC<WaveformScrubberProps> = ({
   onSeek,
   ariaLabel = 'Playback position',
   ariaValueText,
-  className = '',
 }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -156,7 +155,7 @@ export const WaveformScrubber: React.FC<WaveformScrubberProps> = ({
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onKeyDown={onKeyDown}
-      className={`relative h-12 w-full cursor-pointer touch-none select-none rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${className}`}
+      className="relative h-12 w-full cursor-pointer touch-none select-none rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary "
     >
       <canvas
         ref={canvasRef}
@@ -166,5 +165,3 @@ export const WaveformScrubber: React.FC<WaveformScrubberProps> = ({
     </div>
   );
 };
-
-export default WaveformScrubber;

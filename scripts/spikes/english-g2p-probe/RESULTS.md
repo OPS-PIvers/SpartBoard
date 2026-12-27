@@ -263,8 +263,8 @@ python3 teacher.py      # K-12 practice corpus + CMUDict cross-check flag rate
 `score2.py` holds the shared ARPAbet/IPA helpers (`esp_phones`, `cmu_phones`, `ed`, `VOW`)
 and the other scorers import them directly; its own analysis is behind an
 `if __name__ == "__main__":` guard, so importing it does not require `cmu.json` or
-`espeak.json` to exist. `score.py` and `score3.py` are earlier iterations kept for
-provenance.
+`espeak.json` to exist. The earlier iterations `score.py` and `score3.py` are in git
+history.
 
 ## Sources
 

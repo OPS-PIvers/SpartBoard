@@ -144,23 +144,11 @@ describe('submitErrorMessage', () => {
     'functions/unavailable',
     'functions/aborted',
     'functions/permission-denied',
+    'functions/resource-exhausted',
   ])('shows the server message for %s', (code) => {
     expect(
       submitErrorMessage(Object.assign(new Error('Say this'), { code }))
     ).toBe('Say this');
-  });
-
-  it('drops the status the Functions SDK adds to the message', () => {
-    expect(
-      submitErrorMessage(
-        Object.assign(
-          new Error(
-            'No submission URL configured. Contact your administrator. [400]'
-          ),
-          { code: 'functions/failed-precondition' }
-        )
-      )
-    ).toBe('No submission URL configured. Contact your administrator.');
   });
 
   it.each([

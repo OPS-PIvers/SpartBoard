@@ -10,13 +10,6 @@ import { wallScale } from './scale';
 import type { WallRenderProps } from './types';
 import { WallCardStyleContext, WallImageSizeContext } from './imageSize';
 
-export type {
-  WallRenderProps,
-  WallRenderMode,
-  WallMovePatch,
-  WallPlacement,
-} from './types';
-
 const MapLayout = lazy(() => import('./MapLayout'));
 
 const EMPTY_CARD_STYLE = {};
@@ -84,5 +77,3 @@ export const LayoutRouter: React.FC<WallRenderProps> = (props) => {
     </div>
   );
 };
-
-export default LayoutRouter;

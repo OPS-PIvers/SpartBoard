@@ -113,11 +113,11 @@ import {
   shouldSendEmail,
   buildPlcInvitationEmail,
   buildPlcAcceptUrl,
-  escapeHtml,
   CLAIM_URL_ORIGIN,
   type PlcInvitationDoc,
 } from './plcInviteEmails';
 import './plcInviteEmails';
+import { escapeHtml } from './utils/escapeHtml';
 
 const INVITE_ID = 'plc-1_invitee@example.com';
 

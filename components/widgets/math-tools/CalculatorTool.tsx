@@ -264,7 +264,7 @@ export const CalculatorTool: React.FC = () => {
       {
         label: '÷',
         action: () => pressOperator('÷'),
-        style: 'bg-amber-400 text-white hover:bg-amber-500',
+        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
       },
     ],
     [
@@ -286,7 +286,7 @@ export const CalculatorTool: React.FC = () => {
       {
         label: '×',
         action: () => pressOperator('×'),
-        style: 'bg-amber-400 text-white hover:bg-amber-500',
+        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
       },
     ],
     [
@@ -308,7 +308,7 @@ export const CalculatorTool: React.FC = () => {
       {
         label: '−',
         action: () => pressOperator('−'),
-        style: 'bg-amber-400 text-white hover:bg-amber-500',
+        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
       },
     ],
     [
@@ -330,7 +330,7 @@ export const CalculatorTool: React.FC = () => {
       {
         label: '+',
         action: () => pressOperator('+'),
-        style: 'bg-amber-400 text-white hover:bg-amber-500',
+        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
       },
     ],
     [
@@ -352,7 +352,7 @@ export const CalculatorTool: React.FC = () => {
       {
         label: '=',
         action: pressEquals,
-        style: 'bg-amber-400 text-white hover:bg-amber-500',
+        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
       },
     ],
   ];

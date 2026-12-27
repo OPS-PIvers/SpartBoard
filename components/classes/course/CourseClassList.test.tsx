@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CourseClassList } from './CourseClassList';
 import type { Course } from '@/utils/course/contract';
 
-vi.mock('./AgendaSetup', () => ({ AgendaSetup: () => null }));
+vi.mock('./AgendaSetup', () => ({ AgendaSetup: () => <p>Agenda</p> }));
 const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast }),
@@ -62,6 +62,27 @@ describe('CourseClassList', () => {
       within(single as HTMLElement).getByText('1:Speech P3')
     ).toBeInTheDocument();
     expect(screen.queryByText('Courses')).toBeNull();
+  });
+
+  it('keeps the Course agenda above its open classes, not under the last one', () => {
+    const { container } = render(
+      <CourseClassList
+        rosters={rosters}
+        courses={[course]}
+        saveCourse={vi.fn()}
+        renderRow={(r) => <li>{r.name}</li>}
+      />
+    );
+    const linked = within(
+      container.querySelector('[data-course-group="linked"]') as HTMLElement
+    );
+    fireEvent.click(linked.getByRole('button', { name: /2 sections/ }));
+    const agenda = linked.getByText('Agenda');
+    const firstClass = linked.getByText('English 9 P2');
+    expect(
+      agenda.compareDocumentPosition(firstClass) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('shows no Course name for a Course of one class', () => {

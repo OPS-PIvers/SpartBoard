@@ -28,6 +28,8 @@ const subscribe = (l: () => void) => {
 const getSnapshot = () => snapshot;
 
 export const SHARED_SETS_STALE_MS = 30_000;
+export const SHARED_SETS_POLL_MS = 30_000;
+const JUST_LOADED_MS = 5_000;
 const SAVE_SETTLE_MS = 300;
 
 export function refreshTeacherSharedSets(uid: string): Promise<void> {
@@ -84,7 +86,7 @@ export function resetTeacherSharedSetsForTest(): void {
 
 export function useTeacherSharedAccommodations(
   uid: string | null,
-  { fresh = false }: { fresh?: boolean } = {}
+  { fresh = false, watch = false }: { fresh?: boolean; watch?: boolean } = {}
 ): TeacherSharedSets | null {
   const auth = useContext(AuthContext);
   const enabled =
@@ -107,8 +109,36 @@ export function useTeacherSharedAccommodations(
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [enabled, uid]);
+  useEffect(() => {
+    if (!enabled || !uid || !watch) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (loadedFor !== uid || !snapshot || inFlight) return;
+      void refreshTeacherSharedSets(uid);
+    }, SHARED_SETS_POLL_MS);
+    return () => clearInterval(timer);
+  }, [enabled, uid, watch]);
   const sets = useSyncExternalStore(subscribe, getSnapshot);
   return enabled && loadedFor === uid ? sets : null;
+}
+
+export function useFreshSharedAccommodations(open: boolean): void {
+  const auth = useContext(AuthContext);
+  const uid = auth?.user?.uid ?? null;
+  const enabled =
+    open &&
+    !!uid &&
+    !isAuthBypass &&
+    auth?.canAccessFeature?.(SUPPORT_STAFF_FEATURE_ID) === true;
+  useEffect(() => {
+    if (!enabled || !uid) return;
+    if (
+      loadedFor === uid &&
+      (inFlight || Date.now() - loadedAt < JUST_LOADED_MS)
+    )
+      return;
+    void refreshTeacherSharedSets(uid);
+  }, [enabled, uid]);
 }
 
 let carrying: Promise<void> | null = null;

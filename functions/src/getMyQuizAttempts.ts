@@ -19,7 +19,13 @@ import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,
 } from './quizResultsVisibilityServer';
-import { parseCountedChoices } from './quizSectionsChosen';
+import {
+  notChosenIds,
+  notScoredIds,
+  parseChooseSections,
+  parseCountedChoices,
+} from './quizSectionsChosen';
+import { closedPartGates } from './quizResponseTotal';
 import { assertViewAsAllowed } from './viewAsGuard';
 import {
   GRADEBOOK_COLUMNS,
@@ -31,13 +37,13 @@ import {
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
 import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
-import { quizGradeRef, snapWrittenAt } from './quizGradeDocs';
+import { quizGradeRef } from './quizGradeDocs';
 import { readQuizGrade } from './readQuizGrade';
+import { asRecord, finiteOrNull, nonEmptyStringsIn } from './utils/guards';
+import { isShortId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
-
-const MAX_ID_LENGTH = 128;
 
 export interface MyAttemptAnswer {
   questionId: string;
@@ -64,7 +70,7 @@ export interface MyAttempt {
 }
 
 export interface MyFinalScore {
-  policy: 'highest' | 'average';
+  policy: 'highest' | 'average' | 'override';
   score: number;
 }
 
@@ -80,27 +86,10 @@ export interface MyAttemptsDeps {
   now: () => number;
 }
 
-const isId = (v: unknown): v is string =>
-  typeof v === 'string' &&
-  v.length > 0 &&
-  v.length <= MAX_ID_LENGTH &&
-  !v.includes('/');
-
-const asRecord = (v: unknown): Doc =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
-
-const num = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null;
-
 const pctOf = (points: number | null, max: number | null): number | null =>
   points !== null && max !== null && max > 0
     ? Math.round((points / max) * 100)
     : null;
-
-const nonEmptyIds = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.filter((c): c is string => typeof c === 'string' && c.length > 0)
-    : [];
 
 export function passesClassGate(
   session: Doc,
@@ -109,10 +98,10 @@ export function passesClassGate(
   if (claims.studentRole !== true && claims.pinLogin !== true) return true;
   const listed = Array.isArray(session.classIds) && session.classIds.length > 0;
   const sessionClasses = listed
-    ? nonEmptyIds(session.classIds)
-    : nonEmptyIds([session.classId]);
+    ? nonEmptyStringsIn(session.classIds)
+    : nonEmptyStringsIn([session.classId]);
   if (!listed && sessionClasses.length === 0) return claims.pinLogin !== true;
-  const tokenClasses = nonEmptyIds(claims.classIds);
+  const tokenClasses = nonEmptyStringsIn(claims.classIds);
   return sessionClasses.some((c) => tokenClasses.includes(c));
 }
 
@@ -125,7 +114,7 @@ function listEntry(list: Doc | undefined, n: number): Doc | null {
 
 function listScore(list: Doc | undefined, n: number): number | null {
   const hit = listEntry(list, n);
-  return hit ? pctOf(num(hit.points), num(hit.max)) : null;
+  return hit ? pctOf(finiteOrNull(hit.points), finiteOrNull(hit.max)) : null;
 }
 
 function listPoints(
@@ -133,8 +122,8 @@ function listPoints(
   n: number
 ): { earned: number; possible: number } | null {
   const hit = listEntry(list, n);
-  const earned = num(hit?.points);
-  const possible = num(hit?.max);
+  const earned = finiteOrNull(hit?.points);
+  const possible = finiteOrNull(hit?.max);
   if (earned === null || possible === null || !(possible > 0)) return null;
   if (earned < 0 || earned > possible) return null;
   return { earned, possible };
@@ -151,10 +140,9 @@ export async function studentFinalScore(
     now: number;
   }
 ): Promise<MyFinalScore | null> {
-  const { column } = input;
-  if (!column || column.ownerUid !== input.teacherUid) return null;
-  const policy = column.attemptPolicy;
-  if (policy !== 'highest' && policy !== 'average') return null;
+  const column =
+    input.column?.ownerUid === input.teacherUid ? input.column : null;
+  const policy = column?.attemptPolicy;
   const id = legacyRowId(input.sessionId, input.studentUid);
   const [rowSnap, legacySnap, markSnap] = await Promise.all([
     db
@@ -168,18 +156,17 @@ export async function studentFinalScore(
   if (
     !row ||
     row.ownerUid !== input.teacherUid ||
-    row.studentUid !== input.studentUid ||
-    !Array.isArray(row.attempts)
+    row.studentUid !== input.studentUid
   )
     return null;
-  const scored = row.attempts.filter(
+  const attempts = Array.isArray(row.attempts) ? row.attempts : [];
+  const scored = attempts.filter(
     (a) => a.state === 'scored' && a.max !== null && a.max > 0
   );
-  const newest = row.attempts.reduce<number>(
+  const newest = attempts.reduce<number>(
     (m, a) => (typeof a.n === 'number' && a.n > m ? a.n : m),
     0
   );
-  if (scored.length < 2 || newest !== input.liveAttempt) return null;
   const parsedMark = parseMark(markSnap.data());
   const mark =
     parsedMark &&
@@ -187,6 +174,14 @@ export async function studentFinalScore(
     parsedMark.studentUid === input.studentUid
       ? parsedMark
       : null;
+  const counted =
+    (policy === 'highest' || policy === 'average') &&
+    scored.length >= 2 &&
+    newest === input.liveAttempt
+      ? policy
+      : null;
+  const shown = mark?.override ? 'override' : counted;
+  if (!shown) return null;
   const { settings } = await loadClassSettings(
     db,
     input.teacherUid,
@@ -197,9 +192,14 @@ export async function studentFinalScore(
     autoFlags: settings.autoFlags,
     now: input.now,
   });
-  if (final.status !== 'scored' || final.source !== 'raw' || final.pct === null)
+  const source = shown === 'override' ? 'override' : 'raw';
+  if (
+    final.status !== 'scored' ||
+    final.source !== source ||
+    final.pct === null
+  )
     return null;
-  return { policy, score: Math.round(final.pct) };
+  return { policy: shown, score: Math.round(final.pct) };
 }
 
 function copyCountedChoices(
@@ -213,7 +213,7 @@ function copyCountedChoices(
   });
   if (!bySection) return undefined;
   const raw = asRecord(c.countedChoices);
-  const revived = nonEmptyIds(raw.revived);
+  const revived = nonEmptyStringsIn(raw.revived);
   return {
     attempt: n,
     bySection,
@@ -229,7 +229,7 @@ export async function handleGetMyQuizAttempts(
 ): Promise<{ attempts: MyAttempt[]; finalScore?: MyFinalScore }> {
   if (!callerUid) throw new HttpsError('unauthenticated', 'Sign in first.');
   const data = asRecord(raw);
-  if (!isId(data.sessionId) || !isId(data.responseKey))
+  if (!isShortId(data.sessionId) || !isShortId(data.responseKey))
     throw new HttpsError('invalid-argument', 'Missing quiz or response.');
   const responseKey: string = data.responseKey;
   const sessionRef = deps.db.collection('quiz_sessions').doc(data.sessionId);
@@ -268,16 +268,12 @@ export async function handleGetMyQuizAttempts(
     deps.db.collection(GRADEBOOK_COLUMNS).doc(data.sessionId).get(),
     quizGradeRef(sessionRef, responseKey).get(),
   ]);
-  const liveAttempt = num(response.completedAttempts) ?? 0;
+  const liveAttempt = finiteOrNull(response.completedAttempts) ?? 0;
   const withGrade = (copy: Doc, n: number): Doc =>
     n === liveAttempt && gradeSnap.exists
       ? readQuizGrade(
           { ...copy, status: 'completed', completedAttempts: n },
-          gradeSnap.data(),
-          {
-            responseAt: snapWrittenAt(responseSnap),
-            gradeAt: snapWrittenAt(gradeSnap),
-          }
+          gradeSnap.data()
         )
       : copy;
   const copies = copiesSnap.docs
@@ -285,10 +281,21 @@ export async function handleGetMyQuizAttempts(
     // A copy left by an earlier occupant of this key is never the caller's.
     .filter(
       (c) =>
-        c.closed === true && num(c.n) !== null && c.studentUid === callerUid
+        c.closed === true &&
+        finiteOrNull(c.n) !== null &&
+        c.studentUid === callerUid
     )
     .sort((a, b) => Number(a.n) - Number(b.n));
-  if (copies.length === 0) return none;
+  const finalScore = await studentFinalScore(deps.db, {
+    sessionId: data.sessionId,
+    teacherUid: session.teacherUid,
+    studentUid: callerUid,
+    liveAttempt,
+    column: parseColumn(columnSnap.data()),
+    now: deps.now(),
+  });
+  if (copies.length === 0)
+    return { ...none, ...(finalScore ? { finalScore } : {}) };
 
   const withResponses = visibilityIncludesResponses(visibility);
   const ctx = withResponses
@@ -299,20 +306,6 @@ export async function handleGetMyQuizAttempts(
   const level = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
   const extraPicks = session.extraPickScoring === true;
   const list = listSnap.data();
-  const column = parseColumn(columnSnap.data());
-  const policyCounts =
-    column?.ownerUid === session.teacherUid &&
-    (column.attemptPolicy === 'highest' || column.attemptPolicy === 'average');
-  const finalScore = policyCounts
-    ? await studentFinalScore(deps.db, {
-        sessionId: data.sessionId,
-        teacherUid: session.teacherUid,
-        studentUid: callerUid,
-        liveAttempt,
-        column,
-        now: deps.now(),
-      })
-    : null;
 
   const attempts = copies.map((copy): MyAttempt => {
     const n = Number(copy.n);
@@ -320,8 +313,8 @@ export async function handleGetMyQuizAttempts(
     const points = listPoints(list, n);
     const base: MyAttempt = {
       n,
-      submittedAt: num(c.submittedAt),
-      score: listScore(list, n) ?? num(c.score),
+      submittedAt: finiteOrNull(c.submittedAt),
+      score: listScore(list, n) ?? finiteOrNull(c.score),
       ...(points ? { points } : {}),
     };
     if (!withResponses) return base;
@@ -342,16 +335,31 @@ export async function handleGetMyQuizAttempts(
     const served = parsed.servedQuestionIds?.length
       ? new Set(parsed.servedQuestionIds)
       : null;
+    const gates = closedPartGates({
+      questions: byId.values(),
+      answers: parsed.answers,
+      servedQuestionIds: parsed.servedQuestionIds,
+      notChosen: notChosenIds(
+        parseChooseSections(session.sections),
+        parsed.answers,
+        parsed.servedQuestionIds,
+        copyCountedChoices(c, n)?.bySection
+      ),
+      manualGrades: parsed.manualGrades,
+    });
+    const unscored = notScoredIds(parseChooseSections(session.sections));
     const answers = parsed.answers.map((a): MyAttemptAnswer => {
       const q = byId.get(a.questionId);
       const judged =
         representative.get(a.questionId) === a &&
+        !unscored.has(a.questionId) &&
         (!served || served.has(a.questionId));
       const g =
         q && judged
           ? gradeGroupAnswer(
               {
                 ...withLevelCalcValues(q, attemptKey, level),
+                ...(gates.has(q.id) ? { partGateClosed: true } : {}),
                 ...(extraPicks && q.type === 'MA'
                   ? { extraPickScoring: true }
                   : {}),

@@ -9,6 +9,7 @@ import {
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from './secrets';
 import { chunk } from './utils/chunk';
+import { googleProfileName } from './staffName';
 import { mapWithConcurrency } from './utils/mapWithConcurrency';
 import {
   ALLOWED_ORIGINS,
@@ -122,6 +123,12 @@ export const OPEN_SOURCES: readonly OpenSource[] = [
     group: 'responses',
     sessions: 'guided_learning_sessions',
     studentField: 'studentAnonymousId',
+    timeField: 'startedAt',
+  },
+  {
+    group: 'responses',
+    sessions: 'writing_assignment_sessions',
+    studentField: 'studentUid',
     timeField: 'startedAt',
   },
   {
@@ -507,7 +514,7 @@ async function addTeacherNames(
         return null;
       });
     for (const u of result?.users ?? []) {
-      teacherNames.set(u.uid, u.displayName || u.email || '');
+      teacherNames.set(u.uid, googleProfileName(u) || u.email || '');
     }
   }
   return ok;

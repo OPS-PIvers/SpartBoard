@@ -1,4 +1,3 @@
-import type { WritingPeerAccess } from '@/types';
 import { lastFirst } from '@/utils/studentName';
 
 export type PeerGroup = string[];
@@ -9,12 +8,6 @@ export interface PeerEdge {
 }
 
 export const PEER_GROUP_MAX = 3;
-
-export const PEER_ACCESS_LEVELS: readonly WritingPeerAccess[] = [
-  'view',
-  'comment',
-  'edit',
-];
 
 export function peerEdges(groups: readonly PeerGroup[]): PeerEdge[] {
   const edges: PeerEdge[] = [];
@@ -72,6 +65,32 @@ export function pairAtRandom(
   return [...kept, ...fresh];
 }
 
+export function pairWithinClasses(
+  students: readonly { uid: string; classId?: string }[],
+  keep: readonly PeerGroup[] = [],
+  random: () => number = Math.random
+): PeerGroup[] {
+  const classes = new Map<string, string[]>();
+  for (const { uid, classId = '' } of students)
+    classes.set(classId, [...(classes.get(classId) ?? []), uid]);
+  let groups = normalizeGroups(keep);
+  for (const uids of classes.values()) {
+    const own = new Set(uids);
+    const inClass = groups.filter((g) => g.every((u) => own.has(u)));
+    const others = groups.filter((g) => !inClass.includes(g));
+    const taken = new Set(others.flat());
+    groups = [
+      ...others,
+      ...pairAtRandom(
+        uids.filter((u) => !taken.has(u)),
+        inClass,
+        random
+      ),
+    ];
+  }
+  return groups;
+}
+
 export function pairWith(
   groups: readonly PeerGroup[],
   a: string,
@@ -100,15 +119,23 @@ export function peerLinksFor(
   };
 }
 
+export interface PeerStudent {
+  uid: string;
+  name: string;
+  classId?: string;
+}
+
 export function peerStudentList(
   uids: readonly string[],
-  names: ReadonlyMap<string, { givenName: string; familyName: string }>
-): { uid: string; name: string }[] {
+  names: ReadonlyMap<string, { givenName: string; familyName: string }>,
+  classIdOf: (uid: string) => string | undefined = () => undefined
+): PeerStudent[] {
   return [...new Set(uids)]
     .map((uid) => {
       const n = names.get(uid);
       const name = lastFirst(n);
-      return { uid, name };
+      const classId = classIdOf(uid);
+      return { uid, name, ...(classId ? { classId } : {}) };
     })
     .filter((s) => s.name)
     .sort((a, b) => a.name.localeCompare(b.name));

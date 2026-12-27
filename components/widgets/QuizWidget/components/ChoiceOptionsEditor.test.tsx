@@ -6,7 +6,10 @@ import { ChoiceOptionsEditor } from './ChoiceOptionsEditor';
 
 const seen: { q: QuizQuestion | null } = { q: null };
 
-const Harness: React.FC<{ initial: QuizQuestion }> = ({ initial }) => {
+const Harness: React.FC<{ initial: QuizQuestion; limitOn?: boolean }> = ({
+  initial,
+  limitOn,
+}) => {
   const [q, setQ] = useState(initial);
   return (
     <ChoiceOptionsEditor
@@ -18,6 +21,7 @@ const Harness: React.FC<{ initial: QuizQuestion }> = ({ initial }) => {
         setQ(next);
       }}
       showShuffleToggle
+      allowSelectCount={limitOn}
     />
   );
 };
@@ -169,5 +173,28 @@ describe('ChoiceOptionsEditor option explanations', () => {
     expect(explainBox('B')).toHaveValue('Second');
     typeInto('B', '');
     expect(seen.q?.optionExplanations).toBeUndefined();
+  });
+
+  it('limits selections to the number of correct options by default', () => {
+    const many: QuizQuestion = {
+      ...base,
+      type: 'MA',
+      correctAnswer: 'Mercury|Venus',
+      incorrectAnswers: ['Earth', 'Mars'],
+    };
+    render(<Harness initial={many} limitOn />);
+    fireEvent.click(screen.getByLabelText('Limit selections'));
+    expect(seen.q?.selectCount).toBe(2);
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Option C is correct' })
+    );
+    expect(seen.q?.selectCount).toBe(3);
+    fireEvent.click(screen.getByLabelText('Limit selections'));
+    expect(seen.q?.selectCount).toBeUndefined();
+  });
+
+  it('hides the limit with the flag off', () => {
+    render(<Harness initial={{ ...base, type: 'MA' }} />);
+    expect(screen.queryByLabelText('Limit selections')).toBeNull();
   });
 });

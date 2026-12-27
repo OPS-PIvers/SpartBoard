@@ -6,6 +6,9 @@ import {
   isWellFormedEmail,
   provenGoogleEmail,
 } from './mailRecipients';
+import { loadInviteEmailConfig } from './inviteEmailConfig';
+import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent, MailDoc } from './mailDoc';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -24,33 +27,7 @@ export interface PlcInvitationDoc {
   respondedAt?: number;
 }
 
-export interface InviteEmailConfig {
-  enabled: boolean;
-  from?: string;
-  replyTo?: string;
-}
-
-export interface MailDoc {
-  to: string[];
-  from?: string;
-  replyTo?: string;
-  message: {
-    subject: string;
-    text: string;
-    html: string;
-  };
-}
-
 export const CLAIM_URL_ORIGIN = 'https://spartboard.web.app';
-
-export function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 export function buildPlcAcceptUrl(inviteId: string): string {
   return `${CLAIM_URL_ORIGIN}/plc-invite/${inviteId}`;
@@ -103,7 +80,7 @@ export function buildPlcInvitationEmail(opts: {
   plcName: string;
   invitedByName: string;
   acceptUrl: string;
-}): { subject: string; text: string; html: string } {
+}): MailContent {
   const { plcName, invitedByName, acceptUrl } = opts;
 
   const subject = `${invitedByName} invited you to join "${plcName}" on SpartBoard`;
@@ -206,22 +183,6 @@ export async function inviteMayBeMailed(
   )?.displayName;
   const inviterName = cleanName(googleName) || inviterEmail;
   return { ok: true, inviterName, plcName };
-}
-
-export async function loadInviteEmailConfig(
-  db: admin.firestore.Firestore
-): Promise<InviteEmailConfig> {
-  const snap = await db
-    .collection('global_permissions')
-    .doc('invite-emails')
-    .get();
-  if (!snap.exists) return { enabled: false };
-  const data = snap.data() ?? {};
-  return {
-    enabled: data.enabled === true,
-    from: typeof data.from === 'string' ? data.from : undefined,
-    replyTo: typeof data.replyTo === 'string' ? data.replyTo : undefined,
-  };
 }
 
 export const plcInvitationEmail = onDocumentWritten(

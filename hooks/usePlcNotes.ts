@@ -20,19 +20,10 @@ import {
   parseActionItems,
   sanitizeActionItemsForWrite,
 } from '@/utils/plcActionItems';
+import { resolveActorName } from '@/utils/resolveActorName';
 
 const PLCS_COLLECTION = 'plcs';
 const NOTES_SUBCOLLECTION = 'notes';
-
-function resolveActorName(user: {
-  displayName?: string | null;
-  email?: string | null;
-  uid: string;
-}): string {
-  const displayName = user.displayName?.trim() ?? '';
-  const email = user.email?.trim() ?? '';
-  return displayName || email || user.uid;
-}
 
 export class PlcNoteVersionConflictError extends Error {
   readonly noteId: string;
@@ -53,34 +44,33 @@ export class PlcNoteVersionConflictError extends Error {
   }
 }
 
-export interface UpdateNotePatch {
-  title?: string;
-  body?: string;
-  kind?: 'freeform' | 'meeting';
-  meetingId?: string | null;
+export interface UpdateNotePatch extends Partial<
+  Pick<
+    PlcNote,
+    'title' | 'body' | 'kind' | 'meetingId' | 'meetingAt' | 'deletedAt'
+  >
+> {
   actionItems?: PlcNote['actionItems'];
   blocks?: PlcNote['blocks'];
-  meetingAt?: number | null;
-  deletedAt?: number | null;
 }
 
 export interface UpdateNoteOptions {
   expectedVersion?: number;
 }
 
+export interface CreatePlcNoteInput extends Pick<
+  PlcNote,
+  'title' | 'body' | 'kind' | 'meetingId' | 'meetingAt'
+> {
+  actionItems?: PlcNote['actionItems'];
+  blocks?: PlcNote['blocks'];
+}
+
 interface UsePlcNotesResult {
   notes: PlcNote[];
   loading: boolean;
   error: Error | null;
-  createNote: (input: {
-    title: string;
-    body: string;
-    kind?: 'freeform' | 'meeting';
-    meetingId?: string | null;
-    actionItems?: PlcNote['actionItems'];
-    blocks?: PlcNote['blocks'];
-    meetingAt?: number | null;
-  }) => Promise<string>;
+  createNote: (input: CreatePlcNoteInput) => Promise<string>;
   updateNote: (
     noteId: string,
     patch: UpdateNotePatch,
@@ -182,15 +172,7 @@ export const usePlcNotes = (plcId: string | null): UsePlcNotesResult => {
   }, [plcId, user, fromProvider]);
 
   const createNote = useCallback(
-    async (input: {
-      title: string;
-      body: string;
-      kind?: 'freeform' | 'meeting';
-      meetingId?: string | null;
-      actionItems?: PlcNote['actionItems'];
-      blocks?: PlcNote['blocks'];
-      meetingAt?: number | null;
-    }): Promise<string> => {
+    async (input: CreatePlcNoteInput): Promise<string> => {
       if (!plcId || !user) throw new Error('Not signed in');
       const ref = doc(
         collection(db, PLCS_COLLECTION, plcId, NOTES_SUBCOLLECTION)

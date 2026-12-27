@@ -76,7 +76,6 @@ const latest: { current: GuidedLearningEditorController | null } = {
 const Harness: React.FC<{ overlay: 'tooltip' | 'banner' }> = ({ overlay }) => {
   const state = useGuidedLearningEditorState({
     existingSet: buildSet(overlay),
-    existingMeta: null,
   });
   const tools = useCanvasTools(state, BOARD);
   const { deleteStep, selectedStepId } = state;

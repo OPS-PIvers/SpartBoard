@@ -313,5 +313,3 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
     </div>
   );
 };
-
-export default WhiteboardReplayView;

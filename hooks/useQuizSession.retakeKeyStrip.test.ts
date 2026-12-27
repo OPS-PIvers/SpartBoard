@@ -34,6 +34,12 @@ describe('retakeKeyStrip', () => {
     expect(patch.countedChoices.isEqual(deleteField())).toBe(true);
   });
 
+  it('deletes the previous attempt added time', () => {
+    const patch = retakeKeyStrip({ supportRun: { extraMs: 300_000 } });
+    expect(Object.keys(patch)).toEqual(['supportRun']);
+    expect(patch.supportRun.isEqual(deleteField())).toBe(true);
+  });
+
   it('writes nothing when no key was published', () => {
     expect(
       retakeKeyStrip({ resultsOverride: { mode: 'hidden', publishedAt: 1 } })

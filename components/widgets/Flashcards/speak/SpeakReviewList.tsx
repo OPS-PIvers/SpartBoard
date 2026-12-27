@@ -72,7 +72,7 @@ export const SpeakReviewList: React.FC<SpeakReviewListProps> = ({
                   `row-${index + 1}`
                 )}
               >
-                <span className="font-bold tabular-nums text-slate-400">
+                <span className="font-bold tabular-nums text-slate-500">
                   {index + 1}
                 </span>{' '}
                 <span className="font-bold text-slate-900">{card.term}</span>

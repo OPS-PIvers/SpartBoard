@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PaperPageMap, Rubric, RubricCriterion } from '@/types';
+import type { Rubric, RubricCriterion } from '@/types';
 import {
   LANDSCAPE_FOOTER_RECT_MM,
   LANDSCAPE_HEADER_RECT_MM,
@@ -9,7 +9,6 @@ import {
   RUBRIC_BUBBLE_MM,
   RUBRIC_TABLE_RECT_MM,
   RUBRIC_TEXT_PT,
-  isPrintedRubricLevel,
   landscapeCornerWindowsMm,
   landscapeMarkerCellRectMm,
   landscapeToPortraitMm,
@@ -331,28 +330,5 @@ describe('readRubricCriterion', () => {
 
   it('needs one fill per bubble', () => {
     expect(() => readRubricCriterion(row, [0, 0])).toThrow();
-  });
-});
-
-describe('isPrintedRubricLevel', () => {
-  const [item] = planRubricPages({
-    questionId: 'q1',
-    label: '1',
-    order: 'high-first',
-    rubric: rubric([criterion('a', [0, 1, 2, 3])]),
-  });
-  const map: PaperPageMap = {
-    page: 3,
-    grid: 2,
-    orientation: 'landscape',
-    items: [item],
-  };
-
-  it('accepts only a level the map printed for that question and category', () => {
-    expect(isPrintedRubricLevel(map, 'q1', 'a', 'a-L1')).toBe(true);
-    expect(isPrintedRubricLevel(map, 'q2', 'a', 'a-L1')).toBe(false);
-    expect(isPrintedRubricLevel(map, 'q1', 'b', 'a-L1')).toBe(false);
-    expect(isPrintedRubricLevel(map, 'q1', 'a', 'nope')).toBe(false);
-    expect(isPrintedRubricLevel(undefined, 'q1', 'a', 'a-L1')).toBe(false);
   });
 });

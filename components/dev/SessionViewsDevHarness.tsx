@@ -1,16 +1,4 @@
 import React, { useContext, useMemo, useState } from 'react';
-import {
-  Send,
-  Settings as SettingsIcon,
-  Share2,
-  Trash2,
-  Users2,
-} from 'lucide-react';
-import {
-  AssignmentPageViews,
-  type AssignmentPageView,
-} from '@/components/common/library/assigned';
-import type { LibraryMenuAction } from '@/components/common/library/types';
 import { AuthContext } from '@/context/AuthContextValue';
 import { DialogProvider } from '@/context/DialogContext';
 import { AuthProvider } from '@/context/AuthContext';
@@ -41,12 +29,18 @@ import type {
 import { PresentScreen } from '@/components/widgets/QuizWidget/components/present/PresentScreen';
 import { AudioCaptureDevView } from './AudioCaptureDevView';
 import { RecordingControlsDevView } from './RecordingControlsDevView';
+import { partsQuiz, partsResults } from './partsFixture';
 import { QuizEditorDevView } from './QuizEditorDevView';
 import { MediaGradingDevView } from './MediaGradingDevView';
 import { ResultsPlaybackDevView } from './ResultsPlaybackDevView';
 import { StudentQuizDevView } from './StudentQuizDevView';
 import { FinalScoreOverlaySourceContext } from '@/hooks/gradebook/useFinalScoreOverlay';
 import { makeRetakeOverlay } from './finalScoreMocks';
+import {
+  sectionScoringQuiz,
+  sectionScoringResponses,
+  sectionScoringSession,
+} from './sectionScoringMocks';
 import {
   VIEWS,
   STATES,
@@ -207,7 +201,7 @@ const TranslatedFibResultsDev: React.FC = () => {
             [ANY_LOCALE]: [...(map[questionId]?.[ANY_LOCALE] ?? []), answer],
           },
         }));
-        return Promise.resolve();
+        return Promise.resolve(true);
       }}
     />
   );
@@ -246,6 +240,25 @@ const ChooseNResultsDev: React.FC = () => {
         );
         return Promise.resolve();
       }}
+    />
+  );
+};
+
+const SectionScoringResultsDev: React.FC = () => {
+  const [session] = useState(() => sectionScoringSession('ended'));
+  const [responses] = useState(() =>
+    withNotChosen(sectionScoringResponses(), session.sections)
+  );
+  return (
+    <QuizResults
+      quiz={sectionScoringQuiz()}
+      responses={responses}
+      config={makeQuizConfig()}
+      session={session}
+      onBack={() => undefined}
+      onSubmitStudent={noop}
+      studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      onPublishScores={() => undefined}
     />
   );
 };
@@ -349,40 +362,12 @@ const PRESENT_STANDINGS = [
   { studentUid: 'u3', name: 'Katherine Johnson', score: 720, rank: 3 },
 ];
 
-const HARNESS_PAGE_MENU: LibraryMenuAction[] = [
-  { id: 'settings', label: 'Settings', icon: SettingsIcon, onClick: noop },
-  { id: 'share', label: 'Share', icon: Share2, onClick: noop },
-  { id: 'publish-scores', label: 'Publish scores', icon: Send, onClick: noop },
-  {
-    id: 'share-plc-results',
-    label: 'Share results with PLC',
-    icon: Users2,
-    onClick: noop,
-  },
-  {
-    id: 'delete',
-    label: 'Delete',
-    icon: Trash2,
-    destructive: true,
-    onClick: noop,
-  },
-];
-
 export const SessionView: React.FC<{
   view: ViewKey;
   state: StateKey;
   showNames: boolean;
 }> = ({ view, state, showNames }) => {
-  const [pageView, setPageView] = useState<AssignmentPageView>('students');
   const [grading, setGrading] = useState(false);
-  const pageViewsFor = (v: AssignmentPageView) => (
-    <AssignmentPageViews
-      view={v}
-      onView={setPageView}
-      menuActions={HARNESS_PAGE_MENU}
-      tourWidgetType="quiz"
-    />
-  );
   if (view === 'audio-capture') {
     const audioState = [
       ...AUDIO_CAPTURE_STATES,
@@ -443,6 +428,25 @@ export const SessionView: React.FC<{
       ? (state as VaStudentStateKey)
       : 'vs-today';
     return <VaStudentAnswerDevView state={vaState} />;
+  }
+
+  if (view === 'quiz-monitor' && state === 'section-scoring') {
+    const session = sectionScoringSession('ended');
+    return (
+      <QuizMonitorDev
+        session={session}
+        quizData={sectionScoringQuiz()}
+        responses={withNotChosen(sectionScoringResponses(), session.sections)}
+        responsesLoaded
+        assessmentOnly
+        hideLiveScoreboard
+        onSubmitForStudent={noop}
+        rosters={[makeQuizMonitorRoster()]}
+        onAdvance={noop}
+        onEnd={noop}
+        onBack={() => undefined}
+      />
+    );
   }
 
   if (view === 'quiz-monitor') {
@@ -563,23 +567,9 @@ export const SessionView: React.FC<{
           onGraderClose={() => setGrading(false)}
         />
       );
-    if (pageState && pageView === 'results')
-      return (
-        <QuizResults
-          quiz={makeQuizData()}
-          responses={responses}
-          config={makeQuizConfig()}
-          session={session}
-          onBack={() => undefined}
-          onSubmitStudent={noop}
-          studentResultsActions={HARNESS_RESULTS_ACTIONS}
-          onPublishScores={() => undefined}
-          pageViews={pageViewsFor('results')}
-        />
-      );
     return (
       <QuizMonitorDev
-        pageViews={pageState ? pageViewsFor('students') : undefined}
+        assignmentPage={pageState}
         onGrade={gradeOpen ? () => setGrading(true) : undefined}
         session={{ ...session, rosterIds: ['roster-p3'] }}
         assessmentOnly={quizKind}
@@ -719,8 +709,27 @@ export const SessionView: React.FC<{
     return <TranslatedFibResultsDev />;
   }
 
+  if (view === 'quiz-results' && state === 'section-scoring') {
+    return <SectionScoringResultsDev />;
+  }
+
   if (view === 'quiz-results' && state === 'choose-n') {
     return <ChooseNResultsDev />;
+  }
+
+  if (view === 'quiz-results' && state === 'parts') {
+    const { session, response } = partsResults();
+    return (
+      <QuizResults
+        quiz={partsQuiz()}
+        responses={[{ ...response, pin: '1004', classPeriod: 'Period 3' }]}
+        config={makeQuizConfig()}
+        session={{ ...makeQuizSession('ended'), ...session }}
+        onBack={() => undefined}
+        onSubmitStudent={noop}
+        studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      />
+    );
   }
 
   if (

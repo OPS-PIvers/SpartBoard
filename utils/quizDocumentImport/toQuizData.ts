@@ -15,6 +15,7 @@ import { questionFromRows } from '@/utils/quizChoiceRows';
 import { choiceBlankFields } from './choiceBlanks';
 import { importSections } from './importSections';
 import { mathMarker } from './mathMarkup';
+import { structureFieldsFor } from './structure/questionFields';
 import {
   multiAnswerPart,
   type ExtractedOption,
@@ -173,6 +174,7 @@ export interface ReviewExtras {
   keySummary?: ExtractedQuiz['keySummary'];
   order?: QuizOrderEntry[];
   sections?: QuizSection[];
+  structured?: boolean;
 }
 
 const reviewExtras = new Map<string, ReviewExtras>();
@@ -202,6 +204,7 @@ export function extractedToQuizData(
       text: t.text,
       label: t.label,
       readAloudSource: 'text',
+      ...(t.passage ? { passage: t.passage } : {}),
     };
   });
 
@@ -211,6 +214,9 @@ export function extractedToQuizData(
     title: s.title,
     ...(s.directions ? { directions: s.directions } : {}),
     ...(s.chooseCount ? { chooseCount: s.chooseCount } : {}),
+    ...(s.stopAfter ? { stopAfter: true } : {}),
+    ...(s.notScored ? { notScored: true } : {}),
+    ...(s.awardPoints ? { awardPoints: s.awardPoints } : {}),
   }));
   const opens = new Map(
     found.map((s, i) => [s.questionIndexes[0], sections[i]])
@@ -228,6 +234,7 @@ export function extractedToQuizData(
       )
     : null;
   const printedNumbers = extracted.questions.some((q) => q.sourceLabel);
+  const withStructure = structureFieldsFor(stimulusIdByText);
   const allQuestions = extracted.questions.map((read, index) => {
     const leadIn = opens.get(index)?.directions ? read.directionsLeadIn : '';
     const trimmed =
@@ -262,9 +269,12 @@ export function extractedToQuizData(
     const shared = q.sharedTextId
       ? stimulusIdByText.get(q.sharedTextId)
       : undefined;
-    const question = shared
-      ? { ...built, stimulusIds: [shared, ...(built.stimulusIds ?? [])] }
-      : built;
+    const question = withStructure(
+      q,
+      shared
+        ? { ...built, stimulusIds: [shared, ...(built.stimulusIds ?? [])] }
+        : built
+    );
     if (q.suggestUntick) untick.set(question.id, q.suggestUntick);
     const unsure = readerNotes(read);
     if (unsure.length > 0) notes.set(question.id, unsure);
@@ -303,6 +313,7 @@ export function extractedToQuizData(
   reviewExtras.set(data.id, {
     allQuestions,
     ...(sections.length > 0 ? { order, sections } : {}),
+    ...(extracted.structured ? { structured: true } : {}),
     untick,
     notes,
     suggestedTargets,

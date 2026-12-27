@@ -1,7 +1,7 @@
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import * as admin from './firebaseAdmin';
-import { excludedEmails } from './permissionExclusion';
+import { emailList, excludedEmails } from './permissionExclusion';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -13,20 +13,8 @@ const PUBLIC: Record<Kind, string> = {
   global: 'global_permissions_public',
 };
 
-export const betaEmails = (
-  d: Record<string, unknown> | undefined
-): string[] => {
-  const raw = d?.betaUsers;
-  if (!Array.isArray(raw)) return [];
-  return [
-    ...new Set(
-      raw
-        .filter((e): e is string => typeof e === 'string')
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean)
-    ),
-  ];
-};
+export const betaEmails = (d: Record<string, unknown> | undefined): string[] =>
+  emailList(d?.betaUsers);
 
 export const publicView = (d: Record<string, unknown>) => {
   const rest: Record<string, unknown> = { ...d, betaUsers: [] };

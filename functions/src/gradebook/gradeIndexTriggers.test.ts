@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   stampModificationLevel: vi.fn(),
   applyAttemptWrite: vi.fn(),
   applyDocWrite: vi.fn(),
+  markPlcDirty: vi.fn(),
 }));
 
 vi.mock('../firebaseAdmin', () => ({
@@ -29,6 +30,9 @@ vi.mock('../quizModificationStamp', () => ({
 vi.mock('../quizAttemptHistory', () => ({
   applyAttemptWrite: mocks.applyAttemptWrite,
   applyAttemptGradeWrite: vi.fn(),
+}));
+vi.mock('../markPlcAssessmentDirty', () => ({
+  handleResponseWrite: mocks.markPlcDirty,
 }));
 vi.mock('./gradeIndexQueue', async (orig) => ({
   ...(await orig<typeof import('./gradeIndexQueue')>()),
@@ -71,6 +75,8 @@ describe('handleQuizResponseWrite', () => {
     mocks.stampTurnIn.mockReset();
     mocks.stampTurnIn.mockImplementation((...a: unknown[]) => a[5]);
     mocks.stampModificationLevel.mockImplementation((...a: unknown[]) => a[3]);
+    mocks.markPlcDirty.mockReset();
+    mocks.markPlcDirty.mockResolvedValue(undefined);
   });
 
   it('still runs the index step, then fails the event when the attempt copy fails', async () => {
@@ -106,6 +112,39 @@ describe('handleQuizResponseWrite', () => {
   it('resolves when both steps succeed', async () => {
     mocks.applyAttemptWrite.mockResolvedValue(undefined);
     await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
+  });
+
+  it('hands the PLC mark the written response, not the stamped one', async () => {
+    mocks.stampTurnIn.mockResolvedValue({ status: 'completed', turnIn: {} });
+    await handleQuizResponseWrite(event);
+    expect(mocks.markPlcDirty).toHaveBeenCalledTimes(1);
+    expect(mocks.markPlcDirty.mock.calls[0][1]).toBe('qs1');
+    expect(mocks.markPlcDirty.mock.calls[0][2]).toBe(event.data);
+    expect(mocks.markPlcDirty.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.stampModificationLevel.mock.invocationCallOrder.at(-1) ?? 0
+    );
+  });
+
+  it('waits for the PLC mark before failing on a stamp error', async () => {
+    let finishMark = () => {};
+    mocks.markPlcDirty.mockReturnValue(
+      new Promise<void>((resolve) => (finishMark = resolve))
+    );
+    mocks.stampTurnIn.mockRejectedValue(new Error('contention'));
+    let settled = false;
+    const run = handleQuizResponseWrite(event).finally(() => (settled = true));
+    run.catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(settled).toBe(false);
+    finishMark();
+    await expect(run).rejects.toThrow('contention');
+  });
+
+  it('never retries the grade work because the PLC mark failed', async () => {
+    mocks.markPlcDirty.mockRejectedValue(new Error('plc down'));
+    await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
+    expect(mocks.applyAttemptWrite).toHaveBeenCalledTimes(1);
+    expect(mocks.applyDocWrite).toHaveBeenCalledTimes(1);
   });
 });
 

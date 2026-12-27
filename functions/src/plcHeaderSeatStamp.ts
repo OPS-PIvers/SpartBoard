@@ -2,30 +2,16 @@ import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
-import { seatSource } from './plcDepartedSyncSeats';
+import { GROUP_COLLECTION, seatSource } from './plcDepartedSyncSeats';
 import {
   PLC_HEADER_COLLECTIONS,
   type LinkSnap,
   type PlcHeaderGroupKind,
 } from './plcSyncJoinGuards';
+import { isRecord } from './utils/guards';
+import { isDocId } from './utils/ids';
 
 type Data = Record<string, unknown>;
-
-const GROUP_COLLECTION: Record<PlcHeaderGroupKind, string> = {
-  quiz: 'synced_quizzes',
-  'video-activity': 'synced_video_activities',
-};
-
-const isRecord = (v: unknown): v is Data =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
-const isDocId = (id: string): boolean =>
-  id.length > 0 &&
-  id.length <= 256 &&
-  !id.includes('/') &&
-  id !== '.' &&
-  id !== '..' &&
-  !/^__.*__$/.test(id);
 
 export async function stampSeatsForDeletedHeader(
   db: admin.firestore.Firestore,

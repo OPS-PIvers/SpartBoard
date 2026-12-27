@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { getIcon } from './constants';
 import { useFitFont, withBlanks } from './fitText';
+import { categoryTint } from '@/utils/styles';
 
 interface ArtsLettersFaceProps {
   widget: WidgetData;
@@ -90,9 +91,9 @@ export const ArtsLettersFace: React.FC<ArtsLettersFaceProps> = ({
             {active.stems.map((stem) => (
               <li
                 key={stem.id}
-                className="flex items-center rounded-r-lg border-l-4 bg-slate-50 font-medium leading-snug text-slate-700 shadow-xs"
+                className="flex items-center rounded-lg font-medium leading-snug text-slate-700 shadow-xs"
                 style={{
-                  borderLeftColor: active.color,
+                  backgroundColor: categoryTint(active.color),
                   padding: '0.3em 0.6em',
                   gap: '0.6em',
                 }}

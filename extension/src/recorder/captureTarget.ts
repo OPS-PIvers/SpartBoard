@@ -95,9 +95,28 @@ const actionOf = (el: Element): WebTourAction => {
   return 'click';
 };
 
+const NAMED_BY_CONTENT =
+  'a[href], button, summary, label, h1, h2, h3, h4, h5, h6, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"], [role="treeitem"], [role="heading"]';
+
+const textRunsOutsideFields = (el: Element): string[] => {
+  const runs: string[] = [];
+  const walk = (node: Element) => {
+    if (isField(node) || node.matches('script, style')) return;
+    for (const child of Array.from(node.childNodes)) {
+      if (child instanceof Element) walk(child);
+      else if (child.nodeType === Node.TEXT_NODE)
+        runs.push(child.textContent ?? '');
+    }
+  };
+  walk(el);
+  return runs;
+};
+
 const visibleText = (el: Element): string => {
-  if (isField(el)) return '';
-  return (el as HTMLElement).innerText ?? el.textContent ?? '';
+  const runs = textRunsOutsideFields(el);
+  const labels = runs.filter((run) => run.trim());
+  if (!el.matches(NAMED_BY_CONTENT) && labels.length > 1) return '';
+  return runs.join('');
 };
 
 const nameOf = (el: Element): string => {
@@ -122,8 +141,7 @@ const nameOf = (el: Element): string => {
     byIds ||
     el.getAttribute('title') ||
     el.getAttribute('alt') ||
-    el.textContent ||
-    ''
+    visibleText(el)
   );
 };
 

@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import {
   attemptChunkReload,
+  handlePreloadError,
   isChunkLoadError,
+  loadOptionalChunk,
   neverResolvingPromise,
+  notePageLeaving,
 } from './chunkLoadError';
 
 describe('chunkLoadError', () => {
@@ -99,6 +102,67 @@ describe('chunkLoadError', () => {
 
       expect(attemptChunkReload()).toBe(false);
       expect(reloadSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('handlePreloadError', () => {
+    let reloadSpy: ReturnType<typeof vi.fn>;
+    let originalLocation: Location;
+    const failure = () => new Event('vite:preloadError', { cancelable: true });
+
+    beforeEach(() => {
+      window.sessionStorage.clear();
+      reloadSpy = vi.fn();
+      originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...originalLocation, reload: reloadSpy },
+      });
+    });
+
+    afterEach(() => {
+      window.sessionStorage.clear();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    });
+
+    it('reloads when a needed chunk is missing', () => {
+      const event = failure();
+      handlePreloadError(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the page alone when only an optional chunk is missing', async () => {
+      const event = failure();
+      await expect(
+        loadOptionalChunk(() => {
+          handlePreloadError(event);
+          return Promise.reject(new Error('offline'));
+        })
+      ).rejects.toThrow('offline');
+      expect(event.defaultPrevented).toBe(false);
+      expect(reloadSpy).not.toHaveBeenCalled();
+      handlePreloadError(failure());
+      expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a redirect finish, and reloads only if the page is still here', () => {
+      vi.useFakeTimers();
+      try {
+        notePageLeaving();
+        const event = failure();
+        handlePreloadError(event);
+        expect(event.defaultPrevented).toBe(true);
+        vi.advanceTimersByTime(4999);
+        expect(reloadSpy).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(reloadSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

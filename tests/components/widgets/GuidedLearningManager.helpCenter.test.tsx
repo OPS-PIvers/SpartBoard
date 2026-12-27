@@ -232,15 +232,6 @@ describe('GuidedLearningManager — Move to Help Center', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
-  it('offers no way back to the library', async () => {
-    renderManager(true);
-    await cardMenu('Personal Set');
-    await moveItem();
-    expect(
-      screen.queryByRole('menuitem', { name: /Move to library/ })
-    ).toBeNull();
-  });
-
   it('offers the move only to admins', async () => {
     renderManager(false);
     await screen.findByText('Personal Set');

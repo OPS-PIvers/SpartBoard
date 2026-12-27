@@ -39,6 +39,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isAiTeacherCaller, type AiCallerToken } from './aiCallerGate';
 import { isExcludedFrom } from './permissionExclusion';
+import { canEditPlc } from './plcEditAccess';
 
 type Firestore = admin.firestore.Firestore;
 type Data = Record<string, unknown>;
@@ -135,15 +136,6 @@ export function parseResolveRequest(raw: unknown): ResolveRequest {
     generatedAt: d.generatedAt,
     action,
   };
-}
-
-export function canEditPlc(plc: Data | undefined, uid: string): boolean {
-  if (!plc) return false;
-  const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
-  if (!memberUids.includes(uid)) return false;
-  const entry = ((plc.members ?? {}) as Record<string, Data>)[uid];
-  if (!entry) return true;
-  return entry.role !== 'viewer' && entry.status !== 'removed';
 }
 
 export function groupMembers(plc: Data | undefined): GroupMember[] {
@@ -618,48 +610,71 @@ async function generateJson(
   return result.text;
 }
 
+type StorageBucket = ReturnType<ReturnType<typeof admin.storage>['bucket']>;
+
+export async function prepareMeetingAudio(
+  bucket: StorageBucket,
+  plcId: string,
+  recordingId: string,
+  partCount: number,
+  join: (inputs: string[], output: string) => Promise<void>
+): Promise<{ uri: string; cleanup: () => Promise<void> }> {
+  const candidates = Array.from({ length: partCount }, (_, i) =>
+    partPath(plcId, recordingId, i)
+  );
+  const stored = await Promise.all(
+    candidates.map(async (p) => (await bucket.file(p).exists())[0])
+  );
+  const paths = candidates.filter((_, i) => stored[i]);
+  if (paths.length === 0) throw new Error('Recording has no stored audio.');
+  if (paths.length < partCount) {
+    logger.warn('meeting notes: some parts have no audio', {
+      plcId,
+      recordingId,
+      partCount,
+      stored: paths.length,
+    });
+  }
+  if (paths.length === 1) {
+    return {
+      uri: `gs://${bucket.name}/${paths[0]}`,
+      cleanup: () => Promise.resolve(),
+    };
+  }
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'meeting-'));
+  const combinedPath = `${AUDIO_PREFIX}/${plcId}/${recordingId}/combined.webm`;
+  try {
+    const inputs: string[] = [];
+    for (const [i, source] of paths.entries()) {
+      const local = path.join(dir, `${i}.webm`);
+      await bucket.file(source).download({ destination: local });
+      inputs.push(local);
+    }
+    const output = path.join(dir, 'combined.webm');
+    await join(inputs, output);
+    await bucket.upload(output, {
+      destination: combinedPath,
+      contentType: 'audio/webm',
+      resumable: false,
+    });
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+  return {
+    uri: `gs://${bucket.name}/${combinedPath}`,
+    cleanup: async () => {
+      await bucket.file(combinedPath).delete({ ignoreNotFound: true });
+    },
+  };
+}
+
 function defaultJobDeps(): JobDeps {
   const base = defaultDeps();
   const bucket = admin.storage().bucket();
   return {
     ...base,
-    prepareAudio: async (plcId, recordingId, partCount) => {
-      if (partCount === 1) {
-        return {
-          uri: `gs://${bucket.name}/${partPath(plcId, recordingId, 0)}`,
-          cleanup: () => Promise.resolve(),
-        };
-      }
-      const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'meeting-'));
-      const combinedPath = `${AUDIO_PREFIX}/${plcId}/${recordingId}/combined.webm`;
-      try {
-        const inputs: string[] = [];
-        for (let i = 0; i < partCount; i += 1) {
-          const local = path.join(dir, `${i}.webm`);
-          await bucket
-            .file(partPath(plcId, recordingId, i))
-            .download({ destination: local });
-          inputs.push(local);
-        }
-        const output = path.join(dir, 'combined.webm');
-        await concatParts(inputs, output);
-        await bucket.upload(output, {
-          destination: combinedPath,
-          contentType: 'audio/webm',
-          resumable: false,
-        });
-      } finally {
-        await fs
-          .rm(dir, { recursive: true, force: true })
-          .catch(() => undefined);
-      }
-      return {
-        uri: `gs://${bucket.name}/${combinedPath}`,
-        cleanup: async () => {
-          await bucket.file(combinedPath).delete({ ignoreNotFound: true });
-        },
-      };
-    },
+    prepareAudio: (plcId, recordingId, partCount) =>
+      prepareMeetingAudio(bucket, plcId, recordingId, partCount, concatParts),
     transcribe: async (uri) =>
       parseTranscriptResponse(
         await generateJson(

@@ -15,7 +15,6 @@ import { isGlobalFeatureGranted } from './featureGrant';
 import {
   GOOGLE_TASKS_FEATURE_ID,
   GOOGLE_TASKS_LIST_TITLE,
-  appOriginForProject,
   buildTaskPayload,
   diffActionItems,
   GOOGLE_TASKS_SCOPE,
@@ -31,6 +30,7 @@ import {
   type TaskSource,
 } from './googleTasksCore';
 import { safeErr } from './safeLog';
+import { projectOrigin } from './projectOrigin';
 
 const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
 const API_TIMEOUT_MS = 10_000;
@@ -378,16 +378,6 @@ async function pushDelete(session: Session, mapId: string): Promise<void> {
   await ref.delete();
 }
 
-const projectOrigin = () =>
-  appOriginForProject(
-    process.env.GCLOUD_PROJECT ||
-      (
-        JSON.parse(process.env.FIREBASE_CONFIG ?? '{}') as {
-          projectId?: string;
-        }
-      ).projectId
-  );
-
 export async function syncParentWrite(args: {
   plcId: string;
   source: TaskSource;
@@ -484,6 +474,9 @@ export const syncGoogleTasksOnDocWrite = onDocumentWritten(
 
 async function backfill(session: Session): Promise<void> {
   const origin = projectOrigin();
+  const mapped = new Set(
+    (await mapCol(session.uid).get()).docs.map((d) => d.id)
+  );
   const plcs = await db()
     .collection('plcs')
     .where('memberUids', 'array-contains', session.uid)
@@ -498,7 +491,10 @@ async function backfill(session: Session): Promise<void> {
       for (const parent of parents.docs) {
         const data = parent.data();
         const mine = liveItems(data).filter(
-          (i) => i.assigneeUid === session.uid && !i.done
+          (i) =>
+            i.assigneeUid === session.uid &&
+            (!i.done ||
+              mapped.has(mapDocId(plcDoc.id, source, parent.id, i.id)))
         );
         for (const item of mine) {
           await pushUpsert(
@@ -548,7 +544,6 @@ export const setGoogleTasksSyncV1 = onCall(
         { enabled: false, updatedAt: Date.now() },
         { merge: true }
       );
-      await db().recursiveDelete(mapCol(uid));
       return { enabled: false, syncedCount: 0 };
     }
 

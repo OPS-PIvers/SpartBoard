@@ -1,3 +1,4 @@
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { plainPromptText } from './promptMath';
 
 import { promptLabel } from '@/utils/quizPromptText';
@@ -78,7 +79,7 @@ export function paperChoiceOrder(
     >
 ): string[] {
   const choices = [
-    question.correctAnswer,
+    ...(question.correctAnswer?.trim() ? [question.correctAnswer] : []),
     ...(question.incorrectAnswers ?? []),
   ].slice(0, MAX_CHOICE_COUNT);
   if (isPlaceholderLetterChoices(choices)) {
@@ -116,6 +117,7 @@ export type PaperExclusionReason =
   | 'question-type'
   | 'bank-slot'
   | 'recording'
+  | 'teacher-scored'
   | 'too-few-choices'
   | 'too-many-choices';
 
@@ -316,22 +318,14 @@ export function printsBlankBubbles(question: GroupQuestion): boolean {
   return !!shape && shape.choices <= MAX_ROW_CHOICES;
 }
 
-export function isPaperStubAnalysis(
-  analysis: Pick<PaperQuizAnalysis, 'rows' | 'written'> &
-    Partial<Pick<PaperQuizAnalysis, 'groups'>>
-): boolean {
-  return (
-    analysis.rows.length === 0 &&
-    analysis.written.length === 0 &&
-    !analysis.groups?.length
-  );
-}
-
 const clampChoices = (n: number): number =>
   Math.min(Math.max(n, MIN_CHOICE_COUNT), MAX_CHOICE_COUNT);
 
 function questionChoiceCount(question: QuizQuestion): number {
-  return clampChoices(1 + (question.incorrectAnswers?.length ?? 0));
+  return clampChoices(
+    (question.correctAnswer?.trim() ? 1 : 0) +
+      (question.incorrectAnswers?.length ?? 0)
+  );
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -361,6 +355,10 @@ export function analyzePaperQuiz(
 
   questions.forEach((question, index) => {
     const label = String(index + 1);
+    if (isTeacherScored(question)) {
+      exclusions.push({ reason: 'teacher-scored', label: describe(question) });
+      return;
+    }
     if (options.written && question.type === 'free-response') {
       if (question.recording) {
         exclusions.push({ reason: 'recording', label: describe(question) });

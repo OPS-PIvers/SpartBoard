@@ -1,3 +1,4 @@
+import { findStoredTake } from '@/utils/answerTakeOrdering';
 import { deleteField } from 'firebase/firestore';
 import type {
   QuizResponse,
@@ -55,6 +56,36 @@ export function takeArtifacts(
   input: CommitRecordingTakeInput
 ): ResponseArtifact[] {
   return input.artifacts ?? [input.artifact];
+}
+
+export function storedTake(
+  answers: QuizResponseAnswer[] | undefined,
+  input: CommitRecordingTakeInput
+): { uploadTakeIndex: number | null } | null {
+  const stored = findStoredTake(
+    answers,
+    input.questionId,
+    takeArtifacts(input).map((a) => a.id)
+  );
+  if (!stored) return null;
+  return { uploadTakeIndex: stored.needsUpload ? stored.takeIndex : null };
+}
+
+export function buildTakeAnswer(
+  input: CommitRecordingTakeInput,
+  takeIndex: number
+): QuizResponseAnswer {
+  return {
+    questionId: input.questionId,
+    answer: '',
+    answeredAt: Date.now(),
+    status: 'submitted',
+    takeIndex,
+    artifacts: takeArtifacts(input),
+    ...(input.noticeAckedAt ? { noticeAckedAt: input.noticeAckedAt } : {}),
+    ...(input.locale ? { locale: input.locale } : {}),
+    ...(input.micState ? { micState: input.micState } : {}),
+  };
 }
 
 export function isUnsafeBlankDraft(

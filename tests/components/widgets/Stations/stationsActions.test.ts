@@ -133,12 +133,6 @@ describe('shuffleStudentsIntoStations', () => {
     expect(overflowStudents).toEqual(['s1', 's2']);
   });
 
-  it('returns empty result for empty stations and empty roster', () => {
-    const result = shuffleStudentsIntoStations([], []);
-    expect(result.assignments).toEqual({});
-    expect(result.overflowStudents).toEqual([]);
-  });
-
   it('skips a station with maxStudents = 0 instead of looping forever', () => {
     const stations = [
       makeStation('a', 0, 0),

@@ -10,6 +10,8 @@ import {
   type EffectivePeriodState,
 } from '@/utils/periodAccess';
 import { Spinner } from '@/components/common/Spinner';
+import { closeMenuOnEscape } from './closeMenuOnEscape';
+import { formatClockTime } from '@/utils/formatDates';
 
 const STATE_TEXT: Record<
   EffectivePeriodState,
@@ -19,7 +21,7 @@ const STATE_TEXT: Record<
   paused: { mark: '❚❚', label: 'Paused' },
   closed: { mark: '○', label: 'Closed' },
   scheduled: { mark: '◷', label: 'Scheduled' },
-  ended: { mark: '○', label: 'Ended' },
+  ended: { mark: '○', label: 'Closed' },
 };
 
 const formatLeft = (ms: number): string => {
@@ -31,12 +33,6 @@ const formatLeft = (ms: number): string => {
     ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
     : `${m}:${String(s).padStart(2, '0')}`;
 };
-
-const formatClock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 
 export interface PeriodAccessStripProps {
   periodAccess: Record<string, PeriodAccess>;
@@ -65,7 +61,7 @@ const Chip: React.FC<{
   const counting = state === 'open' && access.closeAt != null;
   const status =
     state === 'scheduled' && access.openAt != null
-      ? `Opens ${formatClock(access.openAt)}`
+      ? `Opens ${formatClockTime(access.openAt)}`
       : state === 'open' && late
         ? 'Late'
         : text.label;
@@ -75,6 +71,7 @@ const Chip: React.FC<{
   return (
     <div
       ref={menuRef}
+      onKeyDown={closeMenuOnEscape(menuOpen, () => setMenuOpen(false))}
       className={`relative inline-flex items-stretch rounded-full border font-sans ${
         live
           ? 'bg-brand-blue-primary border-brand-blue-primary text-white'

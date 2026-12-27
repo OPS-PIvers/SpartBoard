@@ -8,6 +8,10 @@ import * as admin from './firebaseAdmin';
 import { GoogleAuth } from 'google-auth-library';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
+import {
+  VERIFIED_CLASSES_COLLECTION,
+  type VerifiedClassesDoc,
+} from './verifiedClassList';
 
 export const DEV_PROJECT_ID = 'spartboard-dev';
 export const PROD_PROJECT_ID = 'spartboard';
@@ -79,6 +83,25 @@ export function stripProdOnlyFields(
   if (!dropped) return fields;
   return Object.fromEntries(
     Object.entries(fields).filter(([key]) => !dropped.includes(key))
+  );
+}
+
+export const VERIFIED_CLASS_FIELDS = [
+  'ids',
+  'classlink',
+  'test',
+  'lms',
+  'updatedAt',
+  'classlinkAt',
+  'refreshedAt',
+] as const satisfies readonly (keyof VerifiedClassesDoc)[];
+
+export function verifiedClassFields(
+  fields: Record<string, RestValue>
+): Record<string, RestValue> {
+  const keep: readonly string[] = VERIFIED_CLASS_FIELDS;
+  return Object.fromEntries(
+    Object.entries(fields).filter(([key]) => keep.includes(key))
   );
 }
 
@@ -181,7 +204,12 @@ export type ExportRequest =
       email: string;
       collection: string;
       pageToken?: string;
-    };
+    }
+  | { op: 'verifiedClasses'; email: string };
+
+export interface VerifiedClassesPage {
+  fields: Record<string, RestValue> | null;
+}
 
 export interface MaterialsPage {
   prodUid: string;
@@ -200,16 +228,22 @@ async function callProdExport<T>(body: ExportRequest): Promise<T> {
     return res.data;
   } catch (err) {
     const status = (err as { response?: { status?: number } }).response?.status;
-    if (status === 404 && body.op === 'materials') {
+    if (status === 400 && body.op === 'verifiedClasses') {
+      throw new HttpsError(
+        'unimplemented',
+        'Prod does not export verified class lists yet.'
+      );
+    }
+    if (status === 404 && body.op !== 'list') {
       throw new HttpsError(
         'not-found',
         `No prod account found for ${body.email}.`
       );
     }
-    if (status === 403 && body.op === 'materials') {
+    if (status === 403 && body.op !== 'list') {
       throw new HttpsError(
         'permission-denied',
-        `Prod does not allow a materials sync for ${body.email}.`
+        `Prod does not allow a sync for ${body.email}.`
       );
     }
     throw new HttpsError(
@@ -253,6 +287,49 @@ async function prodFetch<T>(
     );
   }
   return (await res.json()) as T;
+}
+
+export async function getProdDoc(
+  token: string,
+  path: string
+): Promise<RestDocument | null> {
+  const res = await fetch(`${PROD_DOCS}/${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new HttpsError(
+      'internal',
+      `Prod read failed (${res.status}): ${(await res.text()).slice(0, 200)}`
+    );
+  }
+  return (await res.json()) as RestDocument;
+}
+
+export async function copyVerifiedClassesFromProd(
+  db: admin.firestore.Firestore,
+  email: string,
+  devUid: string
+): Promise<number | null> {
+  let page: VerifiedClassesPage;
+  try {
+    page = await callProdExport<VerifiedClassesPage>({
+      op: 'verifiedClasses',
+      email,
+    });
+  } catch (err) {
+    if (err instanceof HttpsError && err.code === 'unimplemented') return null;
+    throw err;
+  }
+  const ref = db.doc(`${VERIFIED_CLASSES_COLLECTION}/${devUid}`);
+  if (!page.fields) {
+    await ref.delete();
+    return 0;
+  }
+  await ref.set(
+    fromRestFields(verifiedClassFields(page.fields), (s: string) => s)
+  );
+  return 1;
 }
 
 export interface ProdPage {
@@ -408,6 +485,8 @@ export const syncMyMaterialsFromProdV1 = onCall(
       }
       copied[name] = keep.size;
     }
+    const verified = await copyVerifiedClassesFromProd(db, email, devUid);
+    if (verified !== null) copied[VERIFIED_CLASSES_COLLECTION] = verified;
     return { copied };
   }
 );

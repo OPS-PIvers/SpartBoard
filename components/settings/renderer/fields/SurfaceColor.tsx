@@ -38,7 +38,6 @@ export const SurfaceColor: React.FC<FieldProps<SurfaceColorField<string>>> = ({
           config={shimConfig}
           updateConfig={updateConfigShim}
           label={resolveLabel(ctx.t, ctx.widget.type, field.label)}
-          hideLabel
           labelId={labelId}
           describedBy={describedBy}
         />

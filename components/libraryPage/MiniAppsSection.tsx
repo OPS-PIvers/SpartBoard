@@ -22,6 +22,7 @@ import { miniAppResultsOn } from '@/utils/miniAppResults';
 import { tourAttr } from '@/config/tourAnchors';
 import { useLibraryPageItem } from './useLibraryPageItem';
 import { IconButton } from '@/components/common/IconButton';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 export interface MiniAppsFixture {
   library: MiniAppItem[];
@@ -70,7 +71,10 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
   if (open?.kind === 'edit') {
     const app = open.app;
     return (
-      <div className="fixed inset-0 z-modal flex flex-col bg-white">
+      <FullPageDialog
+        className="fixed inset-0 z-modal flex flex-col bg-white"
+        aria-labelledby="editor-modal-shell-title"
+      >
         <MiniAppEditorModal
           key={app.id}
           isOpen
@@ -89,17 +93,15 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
           onSave={miniApps.saveApp}
           resultsOn={resultsOn}
         />
-      </div>
+      </FullPageDialog>
     );
   }
 
   if (open?.kind === 'run') {
     const { app, personal } = open;
     return (
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal flex flex-col bg-white"
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="library-mini-app-title"
       >
         <ModalHeader
@@ -142,7 +144,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
             className="min-h-0 w-full flex-1 border-none bg-white"
           />
         </div>
-      </div>
+      </FullPageDialog>
     );
   }
 

@@ -21,13 +21,17 @@ import {
   GRADEBOOK_MARKS,
   configPathFor,
   inRoster,
+  loadUnopenedRow,
+  parseMark,
   projectRow,
+  projectSessionRow,
   removeFlagsOnScore,
   reprojectRows,
   rowsForClass,
   rowsForSession,
 } from './gradeProjection';
 import { GRADE_INDEX } from './gradeIndex';
+import { isSessionRow, showsUnopened } from '../gradebookCore';
 import { legacyRowId, rowId } from './gradeRowMath';
 import type { IndexRow, GradeKind } from './types';
 import {
@@ -41,6 +45,8 @@ import {
   applyAttemptWrite,
 } from '../quizAttemptHistory';
 import { stampTurnIn } from '../quizTurnIn';
+import { handleResponseWrite as markPlcDirtyForResponse } from '../markPlcAssessmentDirty';
+import { QUIZ_GRADES_COLLECTION } from '../quizGradeDocs';
 import { RosterUnavailableError } from './rosterUnavailable';
 import { migrateLegacyProjectOverrides } from '../projectGradeOverrides';
 import {
@@ -113,9 +119,7 @@ const studentDocTrigger = (kind: GradeKind) =>
     (event) => handleStudentDocWrite(kind, event)
   );
 
-export async function handleQuizResponseWrite(
-  event: WriteEvent
-): Promise<void> {
+async function recordQuizResponseWrite(event: WriteEvent): Promise<void> {
   const { sessionId, docId } = event.params;
   const parsed = event.time ? Date.parse(event.time) : NaN;
   const eventAt = Number.isFinite(parsed) ? parsed : Date.now();
@@ -155,6 +159,27 @@ export async function handleQuizResponseWrite(
   });
 }
 
+export async function handleQuizResponseWrite(
+  event: WriteEvent
+): Promise<void> {
+  const { sessionId } = event.params;
+  const plcMark = markPlcDirtyForResponse(
+    admin.firestore(),
+    sessionId,
+    event.data
+  ).catch((err: unknown) =>
+    logger.error('gradeIndex: PLC mark failed', {
+      sessionId,
+      error: err instanceof Error ? err.message : String(err),
+    })
+  );
+  try {
+    await recordQuizResponseWrite(event);
+  } finally {
+    await plcMark;
+  }
+}
+
 export const gradeIndexQuizResponse = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
@@ -162,6 +187,62 @@ export const gradeIndexQuizResponse = onDocumentWritten(
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${STUDENT_SUBCOLLECTION.quiz}/{docId}`,
   },
   (event) => handleQuizResponseWrite(event)
+);
+async function handleGradeDocWrite(
+  kind: 'quiz' | 'video-activity' | 'guided-learning',
+  event: WriteEvent
+): Promise<void> {
+  const { sessionId, docId } = event.params;
+  const before = dataOf(event.data?.before);
+  const after = dataOf(event.data?.after);
+  if (stableStringify(before) === stableStringify(after)) return;
+  await guarded('grade doc', { kind, sessionId, docId }, async () => {
+    const db = admin.firestore();
+    const response = await db
+      .collection(SESSION_COLLECTION[kind])
+      .doc(sessionId)
+      .collection(STUDENT_SUBCOLLECTION[kind])
+      .doc(docId)
+      .get();
+    if (!response.exists) return;
+    try {
+      await applyDocWrite(db, {
+        kind,
+        sessionId,
+        docId,
+        before: undefined,
+        after: response.data(),
+      });
+    } catch (err) {
+      await markSessionDirty(db, kind, sessionId);
+      throw err;
+    }
+  });
+}
+
+export const handleQuizGradeWrite = (event: WriteEvent): Promise<void> =>
+  handleGradeDocWrite('quiz', event);
+
+export const gradeIndexQuizGrade = onDocumentWritten(
+  {
+    ...TRIGGER_OPTS,
+    document: `${SESSION_COLLECTION.quiz}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
+  },
+  (event) => handleQuizGradeWrite(event)
+);
+export const gradeIndexVideoGrade = onDocumentWritten(
+  {
+    ...TRIGGER_OPTS,
+    document: `${SESSION_COLLECTION['video-activity']}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
+  },
+  (event) => handleGradeDocWrite('video-activity', event)
+);
+export const gradeIndexGuidedLearningGrade = onDocumentWritten(
+  {
+    ...TRIGGER_OPTS,
+    document: `${SESSION_COLLECTION['guided-learning']}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
+  },
+  (event) => handleGradeDocWrite('guided-learning', event)
 );
 export const quizAttemptGradeWrite = onDocumentWritten(
   {
@@ -331,7 +412,7 @@ export const gradeIndexGuidedLearningAssignment = onDocumentWritten(
       'guided-learning',
       event.params.sessionId,
       event,
-      ['stepTargets'],
+      ['stepTargets', 'status'],
       event.params.uid
     )
 );
@@ -361,7 +442,7 @@ export async function handlePointerWrite(event: WriteEvent): Promise<void> {
   const kind = typeof data.kind === 'string' ? data.kind : '';
   const sessionId = typeof data.sessionId === 'string' ? data.sessionId : '';
   if (!POINTER_KINDS.has(kind) || !sessionId || sessionId.includes('/')) return;
-  const watched = ['excluded', 'dueAt', 'sessionId'];
+  const watched = ['excluded', 'dueAt', 'closeAt', 'override', 'sessionId'];
   if (
     before &&
     after &&
@@ -399,12 +480,35 @@ export async function handleRowWrite(event: WriteEvent): Promise<void> {
   if (failure) await failUnlessStale(event.time, () => Promise.reject(failure));
 }
 
+async function unopenedInstead(
+  db: admin.firestore.Firestore,
+  removed: IndexRow
+): Promise<IndexRow | null> {
+  const markSnap = await db
+    .collection(GRADEBOOK_MARKS)
+    .doc(legacyRowId(removed.sessionId, removed.studentUid))
+    .get();
+  const mark = parseMark(markSnap.data());
+  const row = await loadUnopenedRow(
+    db,
+    removed.sessionId,
+    removed.studentUid,
+    mark
+  );
+  return showsUnopened(row, mark, Date.now()) ? row : null;
+}
+
 async function projectRowWrite(
   rowIdParam: string,
   after: IndexRow | undefined,
   before: IndexRow | undefined
 ): Promise<void> {
   const db = admin.firestore();
+  const written = after ?? before;
+  if (written && isSessionRow(written)) {
+    await projectSessionRow(db, after ?? null, before ?? null);
+    return;
+  }
   const replacementId = before
     ? rowId(before.kind || 'quiz', before.sessionId, before.studentUid)
     : '';
@@ -418,9 +522,13 @@ async function projectRowWrite(
       return;
     }
   }
-  await projectRow(db, after ?? null, before ?? null);
   const row = after ?? before;
   if (!row) return;
+  await projectRow(
+    db,
+    after ?? (await unopenedInstead(db, row)),
+    before ?? null
+  );
   await removeFlagsOnScore(
     db,
     legacyRowId(row.sessionId, row.studentUid),
@@ -448,8 +556,19 @@ export async function handleMarkWrite(event: WriteEvent): Promise<void> {
       .where('sessionId', '==', sessionId)
       .where('studentUid', '==', studentUid)
       .get();
-    for (const row of rows.docs)
-      await projectRow(db, row.data() as IndexRow, null);
+    if (rows.docs.length > 0) {
+      for (const row of rows.docs)
+        await projectRow(db, row.data() as IndexRow, null);
+      return;
+    }
+    const kind = String(mark?.kind);
+    const current = parseMark(dataOf(event.data?.after));
+    const unopened = await loadUnopenedRow(db, sessionId, studentUid, current);
+    if (showsUnopened(unopened, current, Date.now()))
+      await projectRow(db, unopened, null);
+    else if (unopened) await projectRow(db, null, unopened);
+    else if (Object.hasOwn(SESSION_COLLECTION, kind))
+      await markSessionDirty(db, kind as GradeKind, sessionId);
   });
 }
 

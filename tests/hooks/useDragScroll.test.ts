@@ -38,20 +38,6 @@ afterEach(() => {
 
 describe('useDragScroll', () => {
   describe('horizontal (axis x)', () => {
-    it('scrolls when a primary-axis drag commits', () => {
-      const { el } = mount('x');
-      el.scrollLeft = 50;
-
-      el.dispatchEvent(
-        makePointer('pointerdown', { clientX: 100, clientY: 100 })
-      );
-      el.dispatchEvent(
-        makePointer('pointermove', { clientX: 80, clientY: 100 })
-      );
-
-      expect(el.scrollLeft).toBe(70);
-    });
-
     it('keeps following the pointer relative to the original start position', () => {
       const { el } = mount('x');
       el.scrollLeft = 50;

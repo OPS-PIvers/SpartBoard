@@ -1,14 +1,10 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { setDoc, getDoc, deleteDoc, doc } from 'firebase/firestore';
-
-const PROJECT_ID = 'spartboard-lti-session-memberships';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const SESSION_ID = 'quiz-session-1';
 const CONTEXT_ID = 'lti-context-1';
@@ -18,10 +14,6 @@ const TEACHER_UID = 'teacher-uid-1';
 const STUDENT_UID = 'student-uid-1';
 const ADMIN_EMAIL = 'admin@example.com';
 const ADMIN_UID = 'admin-uid-1';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -59,16 +51,7 @@ const asAdmin = () =>
 const asUnauth = () => testEnv.unauthenticatedContext().firestore();
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

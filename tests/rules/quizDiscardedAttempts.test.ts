@@ -1,30 +1,24 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  deleteField,
   doc,
   getDoc,
   serverTimestamp,
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-quiz-discarded-attempts';
 const TEACHER_UID = 'teacher-discard';
 const STUDENT_UID = 'student-discard';
 const CLASS_ID = 'class-discard';
 const QUIZ = 'quiz_sessions/quiz-discard';
 const RESPONSE = `${QUIZ}/responses/${STUDENT_UID}`;
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -46,15 +40,7 @@ const asTeacher = () =>
     .firestore();
 
 beforeAll(async () => {
-  const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '').split(':');
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: host || '127.0.0.1',
-      port: port ? Number(port) : 8080,
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -167,6 +153,65 @@ describe('quiz retake cap with dropped blank retakes', () => {
     await assertSucceeds(getDoc(doc(asTeacher(), RESPONSE)));
     await assertSucceeds(
       updateDoc(doc(asTeacher(), RESPONSE), { discardedAttempts: 0 })
+    );
+  });
+});
+
+describe('added time on a retake', () => {
+  const added = { supportRun: { extraMs: 300_000 } };
+  const open = { status: 'in-progress', submittedAt: null };
+
+  it('lets a retake clear the last attempt added time', async () => {
+    await seed(RESPONSE, response(added));
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        ...retake,
+        supportRun: deleteField(),
+      })
+    );
+  });
+
+  it('refuses a retake that writes added time', async () => {
+    await seed(RESPONSE, response(added));
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        ...retake,
+        supportRun: { extraMs: 3_600_000 },
+      })
+    );
+  });
+
+  it('refuses clearing added time mid-attempt', async () => {
+    await seed(RESPONSE, response({ ...open, ...added }));
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), RESPONSE), { lastWriteAt: serverTimestamp() })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        supportRun: deleteField(),
+        lastWriteAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('refuses clearing a live pause mid-attempt', async () => {
+    await seed(
+      RESPONSE,
+      response({ ...open, supportRun: { extraMs: 0, pausedAt: Date.now() } })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), { supportRun: deleteField() })
+    );
+  });
+
+  it('refuses clearing it while resuming an unlocked attempt', async () => {
+    await seed(RESPONSE, response({ ...added, unlocked: true }));
+    await assertFails(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        status: 'in-progress',
+        submittedAt: null,
+        supportRun: deleteField(),
+      })
     );
   });
 });

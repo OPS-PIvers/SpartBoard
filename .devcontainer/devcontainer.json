@@ -54,7 +54,6 @@
           ".firebaserc": true,
           ".prettierrc": true,
           ".prettierignore": true,
-          "LINTING_SETUP.md": true,
           "ADMIN_SETUP.md": true,
           "CLAUDE.md": true,
           "DEV_WORKFLOW.md": true,

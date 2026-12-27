@@ -44,9 +44,7 @@ import { LibraryShell } from '@/components/common/library/LibraryShell';
 import { LibraryToolbar } from '@/components/common/library/LibraryToolbar';
 import { LibraryGrid } from '@/components/common/library/LibraryGrid';
 import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
-import { ViewCountBadge } from '@/components/common/library/ViewCountBadge';
-import { useSessionViewCount } from '@/hooks/useSessionViewCount';
-import { useAuth } from '@/context/useAuth';
+import { ShareViewCount } from '@/components/common/library/ShareViewCount';
 import { RunAssignedTab } from '@/components/common/library/assigned/RunAssignedTab';
 import type { AssignmentLifecycle } from '@/hooks/useAssignmentClassActions';
 import {
@@ -81,7 +79,6 @@ import type {
   LibraryBadge,
   LibraryFilter,
   LibraryMenuAction,
-  LibrarySortOption,
   LibraryTab,
 } from '@/components/common/library/types';
 import { buildDuplicateAction } from '@/components/common/library/libraryDuplicate';
@@ -91,24 +88,30 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
+import { ExcludedStudentCount } from '@/components/common/library/ExcludedStudentCount';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
+import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
-interface LibraryEntry {
-  id: string;
+interface LibraryEntry extends Pick<
+  GuidedLearningSetMetadata,
+  | 'id'
+  | 'title'
+  | 'description'
+  | 'mode'
+  | 'stepCount'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'order'
+  | 'folderId'
+  | 'claudeReviewPendingAt'
+> {
   source: 'personal' | 'building';
-  title: string;
-  description?: string;
-  stepCount: number;
-  mode: GuidedLearningSet['mode'];
   imageUrl?: string;
-  updatedAt: number;
-  createdAt: number;
-  order?: number;
   driveFileId?: string;
   buildingEntry?: GuidedLearningBuildingSetIndex;
-  folderId?: string | null;
-  claudeReviewPendingAt?: number;
   movedToHelpCenter?: boolean;
 }
 
@@ -189,7 +192,10 @@ export interface GuidedLearningManagerProps {
   onViewResults: (sessionId: string) => void;
 
   onAssignmentCopyLink: (assignment: GuidedLearningAssignment) => void;
-  onAssignmentOpenResults: (assignment: GuidedLearningAssignment) => void;
+  onAssignmentOpenResults: (
+    assignment: GuidedLearningAssignment,
+    classKey?: string | null
+  ) => void;
   onAssignmentArchive: (assignment: GuidedLearningAssignment) => void;
   onAssignmentEditClasses?: (assignment: GuidedLearningAssignment) => void;
   onAssignmentUnarchive: (assignment: GuidedLearningAssignment) => void;
@@ -228,13 +234,6 @@ const readClockEnded = (
   !Object.values(a.periodAccess ?? {}).some((r) => r.closedAt != null)
     ? { ...a, status: 'archived' }
     : a;
-
-const SORT_OPTIONS: LibrarySortOption[] = [
-  { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
-  { key: 'title', label: 'Title', defaultDir: 'asc' },
-  { key: 'updatedAt', label: 'Last updated', defaultDir: 'desc' },
-  { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
-];
 
 const MODE_LABELS: Record<GuidedLearningSet['mode'], string> = {
   structured: 'Structured',
@@ -328,25 +327,6 @@ const buildLibraryEntries = (
   }));
 
   return [...personal, ...building];
-};
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
-const ViewCountSubtitle: React.FC<{ sessionId: string }> = ({ sessionId }) => {
-  const { canAccessFeature } = useAuth();
-  const trackingEnabled = canAccessFeature('share-link-tracking');
-  const { count } = useSessionViewCount(
-    'guided_learning_sessions',
-    sessionId,
-    trackingEnabled
-  );
-  if (!trackingEnabled) return null;
-  return <ViewCountBadge count={count} />;
 };
 
 export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
@@ -921,7 +901,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       <span>
         {entry.stepCount} step{entry.stepCount === 1 ? '' : 's'}
         {' · Updated '}
-        {formatDate(entry.updatedAt)}
+        {formatMonthDayYear(entry.updatedAt)}
       </span>
     );
 
@@ -1123,11 +1103,16 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       <span className="inline-flex items-center gap-2">
         <span>
           {mode === 'active' ? 'Assigned ' : 'Archived '}
-          {formatDate(
+          {formatMonthDayYear(
             mode === 'active' ? a.createdAt : (a.archivedAt ?? a.updatedAt)
           )}
         </span>
-        {isViewOnly && <ViewCountSubtitle sessionId={a.sessionId} />}
+        {isViewOnly && (
+          <ShareViewCount
+            collection="guided_learning_sessions"
+            sessionId={a.sessionId}
+          />
+        )}
         {picked && (
           <AssignmentClassNames
             names={(a.rosterIds ?? []).map(
@@ -1136,6 +1121,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
             picked={picked}
           />
         )}
+        <ExcludedStudentCount assignment={a} />
       </span>
     );
 
@@ -1193,15 +1179,20 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const renderLibraryTab = () => {
     if (loading || buildingLoading) {
       return (
-        <div
-          className="flex items-center justify-center text-slate-500"
-          style={{ height: 'min(160px, 40cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-        </div>
+        <LibraryListLoading>
+          <div
+            className="flex items-center justify-center text-slate-500"
+            style={{ height: 'min(160px, 40cqmin)' }}
+          >
+            <Spinner
+              size="ml"
+              style={{
+                width: 'min(20px, 5cqmin)',
+                height: 'min(20px, 5cqmin)',
+              }}
+            />
+          </div>
+        </LibraryListLoading>
       );
     }
 
@@ -1224,19 +1215,17 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           )}
 
           {selectionMode && selection.count > 0 && (
-            <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-              <BulkActionBar
-                count={selection.count}
-                onClear={() => {
-                  selection.clear();
-                  setSelectionMode(false);
-                }}
-                folders={folderState.folders}
-                onMove={handleBulkMove}
-                onDelete={handleBulkDelete}
-                busy={bulkBusy}
-              />
-            </div>
+            <BulkActionBar
+              count={selection.count}
+              onClear={() => {
+                selection.clear();
+                setSelectionMode(false);
+              }}
+              folders={folderState.folders}
+              onMove={handleBulkMove}
+              onDelete={handleBulkDelete}
+              busy={bulkBusy}
+            />
           )}
 
           <LibraryGrid<LibraryEntry>
@@ -1254,6 +1243,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
             emptyState={
               <ScaledEmptyState
                 icon={BookOpen}
+                titleClassName="text-slate-700"
+                subtitleClassName="text-slate-500"
                 title="No sets yet"
                 subtitle={
                   isBuildingFiltered
@@ -1272,11 +1263,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
 
   const renderAssignedTab = () => (
     <RunAssignedTab<GuidedLearningAssignment>
-      split={
-        pageOn
-          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
-          : undefined
-      }
+      page={pageOn}
       makeUp={
         pageOn
           ? {
@@ -1375,6 +1362,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         <div className="flex flex-col">
           <ScaledEmptyState
             icon={mode === 'active' ? Play : ArchiveIcon}
+            titleClassName="text-slate-700"
+            subtitleClassName="text-slate-500"
             title={
               mode === 'active'
                 ? 'No live assignments'
@@ -1401,7 +1390,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="guided_learning"
         folders={sourceFolders.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -1448,7 +1436,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       <span>
         {entry.stepCount} step{entry.stepCount === 1 ? '' : 's'}
         {' · Updated '}
-        {formatDate(entry.updatedAt)}
+        {formatMonthDayYear(entry.updatedAt)}
       </span>
     );
     return (
@@ -1494,7 +1482,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         tab === 'library' ? (
           <LibraryToolbar
             {...view.toolbarProps}
-            sortOptions={SORT_OPTIONS}
+            sortOptions={MANUAL_TITLE_DATE_SORT_OPTIONS}
             filters={[sourceFilter, typeFilter]}
             searchPlaceholder="Search sets…"
             widgetType="guided-learning"

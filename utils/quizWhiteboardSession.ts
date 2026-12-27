@@ -4,6 +4,7 @@ import {
   type QuizSession,
   type RecordingConfig,
   type ResponseArtifact,
+  type WhiteboardArtifactPart,
 } from '@/types';
 import type { WhiteboardTake } from '@/hooks/useWhiteboardRecording';
 import type { RecordingNoticeDrawing } from '@/components/quiz/recording/recordingNoticeDrawing';
@@ -67,15 +68,16 @@ export function sessionNeedsMic(
 export function buildWhiteboardTakeArtifacts(
   take: WhiteboardTake,
   storagePathFor: (artifactId: string, mimeType: string) => string,
-  newId: () => string = () => crypto.randomUUID()
+  newId: (part: 'audio' | 'picture' | 'log') => string = (part) =>
+    take.takeId ? `${take.takeId}-${part}` : crypto.randomUUID()
 ): { artifact: ResponseArtifact; blob: Blob }[] {
   const make = (
     blob: Blob,
     mimeType: string,
     durationMs: number,
-    part?: 'picture' | 'log'
+    part?: WhiteboardArtifactPart
   ) => {
-    const id = newId();
+    const id = newId(part ?? 'audio');
     const artifact: ResponseArtifact = {
       id,
       slot: 'primary',

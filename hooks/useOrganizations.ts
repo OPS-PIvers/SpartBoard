@@ -75,10 +75,7 @@ export const useOrganizations = () => {
     await callOrgAdmin({ action: 'createOrg', record });
   };
 
-  const archiveOrg = async (orgId: string): Promise<void> => {
-    if (!orgId) {
-      throw new Error('Organization id is required.');
-    }
+  const archiveOrganization = async (orgId: string): Promise<void> => {
     await callOrgAdmin({
       action: 'updateOrg',
       orgId,
@@ -91,6 +88,6 @@ export const useOrganizations = () => {
     loading,
     error,
     createOrg,
-    archiveOrg,
+    archiveOrganization,
   };
 };

@@ -4,26 +4,7 @@ import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-describe('EN locale — widgets.clock.fonts.digital and styles.minimal baseline', () => {
-  it('has widgets.clock.fonts.digital', () => {
-    expect(en.widgets.clock.fonts).toHaveProperty('digital');
-  });
-
-  it('has widgets.clock.styles.minimal', () => {
-    expect(en.widgets.clock.styles).toHaveProperty('minimal');
-  });
-});
-
 describe('FR locale — widgets.clock.fonts.digital must not be verbatim EN', () => {
-  it('fr: widgets.clock.fonts.digital is present', () => {
-    expect(fr, 'fr.widgets.clock.fonts.digital is missing').toHaveProperty([
-      'widgets',
-      'clock',
-      'fonts',
-      'digital',
-    ]);
-  });
-
   it('fr: widgets.clock.fonts.digital is NOT the verbatim English value "Digital"', () => {
     expect(
       fr.widgets.clock.fonts.digital,
@@ -43,13 +24,6 @@ describe.each([
 ])(
   '$code locale — widgets.clock.styles.minimal must not be verbatim EN',
   ({ code, locale }) => {
-    it(`${code}: widgets.clock.styles.minimal is present`, () => {
-      expect(
-        locale,
-        `${code}.widgets.clock.styles.minimal is missing`
-      ).toHaveProperty(['widgets', 'clock', 'styles', 'minimal']);
-    });
-
     it(`${code}: widgets.clock.styles.minimal is NOT the verbatim English value "Minimal"`, () => {
       expect(
         (locale as typeof en).widgets.clock.styles.minimal,
@@ -69,9 +43,5 @@ describe('ES locale — widgets.clock sanity check (must not regress)', () => {
       es.widgets.clock.styles.minimal,
       'es.widgets.clock.styles.minimal regressed to the English value'
     ).not.toBe(en.widgets.clock.styles.minimal);
-  });
-
-  it('es: widgets.clock.fonts.digital is present', () => {
-    expect(es.widgets.clock.fonts).toHaveProperty('digital');
   });
 });

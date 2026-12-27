@@ -16,6 +16,8 @@ import {
 } from './groupNames';
 import { chipMeasurer, pickGroupLayout } from './groupChipFit';
 
+export type GroupControls = 'always' | 'selected' | 'hidden';
+
 interface RandomGroupsProps {
   displayResult: string | string[] | string[][] | RandomGroup[] | null;
   sharedGroups?: SharedGroup[];
@@ -26,6 +28,7 @@ interface RandomGroupsProps {
   onRenameGroup?: (groupId: string, newName: string) => void;
   onChangeGroupColor?: (groupId: string, color: string | null) => void;
   groupLooks?: boolean;
+  groupControls?: GroupControls;
   formatName?: (name: string) => string;
   textScale?: number;
 }
@@ -38,6 +41,7 @@ interface GroupDropZoneProps {
   defaultColorClass: string;
   children: React.ReactNode;
   editable: boolean;
+  controls: GroupControls;
   onRename?: (newName: string) => void;
   onChangeColor?: (color: string | null) => void;
 }
@@ -50,6 +54,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   defaultColorClass,
   children,
   editable,
+  controls,
   onRename,
   onChangeColor,
 }) => {
@@ -72,7 +77,14 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   const paletteButtonRef = useRef<HTMLButtonElement>(null);
   const cancelledRef = useRef(false);
   const renameEnabled = editable && !!onRename;
+  const clickToRename = renameEnabled && controls === 'always';
   const colorEnabled = editable && !!onChangeColor;
+  const controlClass = `shrink-0 opacity-70 hover:opacity-100 transition-opacity rounded-sm ${
+    controls === 'hidden' ? 'invisible' : ''
+  }`;
+  const nameStyle: React.CSSProperties = {
+    fontSize: 'calc(clamp(11px, 6cqmin, 22px) * var(--widget-text-scale, 1))',
+  };
 
   if (groupName !== lastGroupName) {
     setLastGroupName(groupName);
@@ -213,21 +225,30 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
             }}
             aria-label={`Rename ${groupName}`}
           />
+        ) : renameEnabled && controls === 'selected' ? (
+          // no-tour-anchor: same action as the anchored pencil beside it
+          <button
+            type="button"
+            className="flex-1 min-w-0 truncate rounded-sm text-left tracking-wider font-black cursor-text hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-current"
+            style={nameStyle}
+            title={`Rename ${groupName}`}
+            onClick={startRename}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {groupName}
+          </button>
         ) : (
           <span
             className={`flex-1 min-w-0 truncate tracking-wider font-black select-none ${
-              renameEnabled ? 'cursor-text' : ''
+              clickToRename ? 'cursor-text' : ''
             }`}
-            style={{
-              fontSize:
-                'calc(clamp(11px, 6cqmin, 22px) * var(--widget-text-scale, 1))',
-            }}
+            style={nameStyle}
             title={
-              renameEnabled
+              clickToRename
                 ? `${groupName} (click pencil or double-click to rename)`
                 : groupName
             }
-            onDoubleClick={renameEnabled ? startRename : undefined}
+            onDoubleClick={clickToRename ? startRename : undefined}
           >
             {groupName}
           </span>
@@ -235,7 +256,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
         {renameEnabled && !editingName && (
           <button
             type="button"
-            className="shrink-0 opacity-70 hover:opacity-100 transition-opacity rounded-sm"
+            className={controlClass}
             onClick={(e) => {
               e.stopPropagation();
               startRename();
@@ -262,7 +283,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
           <button
             ref={paletteButtonRef}
             type="button"
-            className="shrink-0 opacity-70 hover:opacity-100 transition-opacity rounded-sm"
+            className={controlClass}
             onClick={(e) => {
               e.stopPropagation();
               setColorPickerOpen((prev) => !prev);
@@ -363,6 +384,7 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
   onRenameGroup,
   onChangeGroupColor,
   groupLooks = false,
+  groupControls = 'always',
   formatName,
   textScale = 1,
 }) => {
@@ -541,6 +563,7 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
             headerColorClass={headerColorClass}
             defaultColorClass={defaultColorClass}
             editable={editable}
+            controls={groupControls}
             onRename={
               onRenameGroup && groupId
                 ? (newName) => onRenameGroup(groupId, newName)

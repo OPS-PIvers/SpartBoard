@@ -40,12 +40,12 @@ describe('session views harness matches what teachers run', () => {
     const harness = read('components/dev/SessionViewsDevHarness.tsx');
     const pairs: [string, string][] = [
       [
-        'components/widgets/QuizWidget/Widget.tsx',
-        "import { QuizLiveMonitor } from './components/QuizLiveMonitor'",
+        'components/widgets/QuizWidget/screens/QuizMonitorScreen.tsx',
+        "import { QuizLiveMonitor } from '../components/QuizLiveMonitor'",
       ],
       [
-        'components/widgets/QuizWidget/Widget.tsx',
-        "import { QuizResults } from './components/QuizResults'",
+        'components/widgets/QuizWidget/screens/QuizResultsScreen.tsx',
+        "import { QuizResults } from '../components/QuizResults'",
       ],
       [
         'components/widgets/VideoActivityWidget/Widget.tsx',

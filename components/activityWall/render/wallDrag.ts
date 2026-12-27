@@ -39,9 +39,14 @@ export const orderForIndex = (
   fromIndex: number,
   toIndex: number
 ): number => {
+  const pinned = !!items[fromIndex]?.pinned;
   const without = items.filter((_, index) => index !== fromIndex);
-  const before = without[toIndex - 1];
-  const after = without[toIndex];
+  const group = without.filter((item) => !!item.pinned === pinned);
+  const position = without
+    .slice(0, toIndex)
+    .filter((item) => !!item.pinned === pinned).length;
+  const before = group[position - 1];
+  const after = group[position];
   if (!before && !after) return 0;
   if (!before) return orderValue(after) - 1;
   if (!after) return orderValue(before) + 1;

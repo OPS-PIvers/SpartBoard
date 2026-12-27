@@ -197,24 +197,12 @@ export const resolveActiveSchedule = (
   return match ? { isLegacy: false, schedule: match } : null;
 };
 
-export interface ActiveScheduleResult {
-  id: string;
-  isLegacy: boolean;
-}
-
-export const getActiveScheduleId = (
-  schedules: DailySchedule[],
-  legacyItems: ScheduleItem[],
-  today: number
-): ActiveScheduleResult | null => {
-  if (schedules.length === 0) {
-    return legacyItems.length > 0 ? { id: 'default', isLegacy: true } : null;
-  }
-
-  if (schedules.length === 1) {
-    return { id: schedules[0].id, isLegacy: false };
-  }
-
-  const match = schedules.find((s) => s.days.includes(today));
-  return match ? { id: match.id, isLegacy: false } : null;
-};
+export const withItemIds = (schedule: DailySchedule): DailySchedule =>
+  schedule.items.every((item) => item.id)
+    ? schedule
+    : {
+        ...schedule,
+        items: schedule.items.map((item, index) =>
+          item.id ? item : { ...item, id: `${schedule.id}-item-${index + 1}` }
+        ),
+      };

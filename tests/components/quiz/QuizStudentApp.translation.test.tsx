@@ -86,22 +86,28 @@ vi.mock('firebase/auth', () => ({
 
 vi.mock('@/components/quiz/recording/AudioResponseCapture', () => ({
   AudioResponseCapture: (props: {
-    onCommit: (take: {
-      blob: Blob;
-      mimeType: string;
-      durationMs: number;
-      micState: 'on';
-    }) => Promise<void>;
+    onCommit: (
+      take: {
+        blob: Blob;
+        mimeType: string;
+        durationMs: number;
+        micState: 'on';
+      },
+      onSaved: () => void
+    ) => Promise<void>;
   }) => (
     <button
       type="button"
       onClick={() =>
-        void props.onCommit({
-          blob: new Blob(['x']),
-          mimeType: 'audio/webm',
-          durationMs: 1000,
-          micState: 'on',
-        })
+        void props.onCommit(
+          {
+            blob: new Blob(['x']),
+            mimeType: 'audio/webm',
+            durationMs: 1000,
+            micState: 'on',
+          },
+          () => undefined
+        )
       }
     >
       commit-take

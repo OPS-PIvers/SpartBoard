@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect } from 'react';
@@ -25,10 +26,18 @@ import {
   isCollectionTemplate,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
+import { useDashboard } from '@/context/useDashboard';
+import {
+  MINI_APPS_TOO_LARGE_TOAST_KEY,
+  miniAppsTooLargeMessage,
+} from '@/utils/miniAppShareNotice';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
-import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
+import {
+  hydrateBoardListMiniApps,
+  hydrateBoardMiniApps,
+} from '@/utils/hydrateMiniAppHtml';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -46,21 +55,38 @@ interface SaveAsTemplateModalProps {
 
 const TEMPLATES_COLLECTION = 'dashboard_templates';
 
+const snapshotOf = ({ name, color, icon }: CollectionType) => ({
+  name,
+  ...(color !== undefined && { color }),
+  ...(icon !== undefined && { icon }),
+});
+
 const hydrateTarget = async (
   target: SaveTemplateTarget,
-  ownerUid: string | undefined
-): Promise<SaveTemplateTarget> =>
-  target.kind === 'board'
-    ? {
-        kind: 'board',
-        dashboard: await hydrateBoardMiniApps(target.dashboard, ownerUid),
-      }
-    : {
-        ...target,
-        boards: await Promise.all(
-          target.boards.map((board) => hydrateBoardMiniApps(board, ownerUid))
-        ),
-      };
+  ownerUid: string | undefined,
+  onTooLarge: () => void
+): Promise<SaveTemplateTarget> => {
+  if (target.kind === 'board') {
+    return {
+      kind: 'board',
+      dashboard: await hydrateBoardMiniApps(
+        target.dashboard,
+        ownerUid,
+        undefined,
+        onTooLarge
+      ),
+    };
+  }
+  return {
+    ...target,
+    boards: await hydrateBoardListMiniApps(
+      target.boards,
+      ownerUid,
+      undefined,
+      onTooLarge
+    ),
+  };
+};
 
 export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   isOpen,
@@ -68,6 +94,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   target,
 }) => {
   const { user } = useAuth();
+  const { addToast } = useDashboard();
+  const warnMiniAppsTooLarge = () =>
+    addToast(miniAppsTooLargeMessage(), 'warning', undefined, {
+      replaceKey: MINI_APPS_TOO_LARGE_TOAST_KEY,
+      persist: true,
+    });
   const BUILDINGS = useAdminBuildings();
   const [templates, setTemplates] = useState<AnyTemplate[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(true);
@@ -202,7 +234,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setUpdating(true);
     setMessage(null);
     try {
-      const source = await hydrateTarget(target, user?.uid);
+      const source = await hydrateTarget(
+        target,
+        user?.uid,
+        warnMiniAppsTooLarge
+      );
       if (isAuthBypass) {
         const existing = mockTemplateStore
           .getAll()
@@ -217,15 +253,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           } else {
             mockTemplateStore.save({
               ...existing,
-              collectionSnapshot: {
-                name: source.collection.name,
-                ...(source.collection.color !== undefined && {
-                  color: source.collection.color,
-                }),
-                ...(source.collection.icon !== undefined && {
-                  icon: source.collection.icon,
-                }),
-              },
+              collectionSnapshot: snapshotOf(source.collection),
               boardSnapshots: source.boards.map(
                 captureBoardForCollectionTemplate
               ),
@@ -246,15 +274,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         await setDoc(
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
-            collectionSnapshot: {
-              name: source.collection.name,
-              ...(source.collection.color !== undefined && {
-                color: source.collection.color,
-              }),
-              ...(source.collection.icon !== undefined && {
-                icon: source.collection.icon,
-              }),
-            },
+            collectionSnapshot: snapshotOf(source.collection),
             boardSnapshots: source.boards.map(
               captureBoardForCollectionTemplate
             ),
@@ -277,7 +297,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setSaving(true);
     setMessage(null);
     try {
-      const source = await hydrateTarget(target, user?.uid);
+      const source = await hydrateTarget(
+        target,
+        user?.uid,
+        warnMiniAppsTooLarge
+      );
       const now = Date.now();
       let payload:
         Omit<DashboardTemplate, 'id'> | Omit<CollectionTemplate, 'id'>;
@@ -301,15 +325,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           type: 'collection',
           name: newName.trim(),
           description: '',
-          collectionSnapshot: {
-            name: source.collection.name,
-            ...(source.collection.color !== undefined && {
-              color: source.collection.color,
-            }),
-            ...(source.collection.icon !== undefined && {
-              icon: source.collection.icon,
-            }),
-          },
+          collectionSnapshot: snapshotOf(source.collection),
           boardSnapshots: source.boards.map(captureBoardForCollectionTemplate),
           tags: [],
           targetGradeLevels: [],
@@ -389,16 +405,20 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             Its name, access settings, and buildings are preserved.
           </p>
           {loadingTemplates ? (
-            <div className="flex items-center gap-2 text-slate-400 text-sm">
-              <Spinner size="sm" />
-              Loading templates…
-            </div>
+            <PageSkeleton
+              layout="list"
+              toolbar={false}
+              padded={false}
+              plain
+              rows={3}
+              label="Loading templates…"
+            />
           ) : loadError ? (
             <p className="text-sm text-rose-500 italic">
               Couldn&apos;t load existing templates. Check your connection.
             </p>
           ) : templates.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">
+            <p className="text-sm text-slate-500 italic">
               No templates saved yet.
             </p>
           ) : (
@@ -468,6 +488,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                     )}
                     key={b.id}
                     onClick={() => toggleBuilding(b.id)}
+                    aria-pressed={newBuildings.includes(b.id)}
                     className={`px-3 py-1 rounded-full text-xs font-bold border transition-all ${
                       newBuildings.includes(b.id)
                         ? 'bg-brand-blue-primary text-white border-brand-blue-primary'

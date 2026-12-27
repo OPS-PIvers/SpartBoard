@@ -7,6 +7,7 @@ import type {
 } from '@/types';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { hashQuestionForTranslation } from './quizTranslationHash';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 export const SESSION_DOC_BYTE_BUDGET = 900_000;
 
@@ -18,6 +19,8 @@ export function estimateReadAloudPartCount(
     matchingLeft?: unknown;
     matchingRight?: unknown;
     orderingItems?: unknown;
+    categories?: unknown;
+    categoryCards?: unknown;
   }[]
 ): number {
   const len = (value: unknown): number =>
@@ -29,7 +32,9 @@ export function estimateReadAloudPartCount(
       len(q.choices) +
       len(q.matchingLeft) +
       len(q.matchingRight) +
-      len(q.orderingItems),
+      len(q.orderingItems) +
+      len(q.categories) +
+      len(q.categoryCards),
     0
   );
 }
@@ -155,9 +160,6 @@ export async function loadTranslationsForPublish(
   return out;
 }
 
-const byteLength = (value: unknown): number =>
-  new TextEncoder().encode(JSON.stringify(value)).length;
-
 function stripLocale<T extends { publicQuestions: QuizPublicQuestion[] }>(
   session: T & { quizTitleLocalized?: Record<string, string> },
   locale: string
@@ -200,7 +202,7 @@ export function enforceSessionSizeBudget<
         a.localeCompare(b)
     );
   for (const locale of order) {
-    if (byteLength(session) + reservedBytes <= budget) break;
+    if (jsonByteSize(session) + reservedBytes <= budget) break;
     stripLocale(session, locale);
     dropped.push(locale);
   }

@@ -1,7 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { TextField } from '@/components/common/TextField';
 import { Image as ImageIcon, X, Smile } from 'lucide-react';
-import { useLucideIconMap } from '@/utils/lucideIconMap';
+import { STATIC_LUCIDE_ICONS } from '@/utils/lucideStaticIcons';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
 import { useStorage } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
@@ -17,6 +17,7 @@ interface IconOrImageInputProps {
   widgetId?: string;
   widgetType: string;
   fieldKey: string;
+  protectedImageUrls?: ReadonlySet<string>;
 }
 
 const ICON_LIST: string[] = COMMON_INSTRUCTIONAL_ICONS;
@@ -28,24 +29,26 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
   widgetId,
   widgetType,
   fieldKey,
+  protectedImageUrls,
 }) => {
   const [tab, setTab] = useState<'icon' | 'image'>(imageUrl ? 'image' : 'icon');
   const [iconSearch, setIconSearch] = useState('');
-  const containerRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const { uploadSticker, deleteFile } = useStorage();
 
-  const iconMap = useLucideIconMap();
   const filteredIcons = iconSearch
     ? ICON_LIST.filter((name) =>
         name.toLowerCase().includes(iconSearch.toLowerCase())
       )
     : ICON_LIST;
 
+  const discardable = (url: string | undefined): url is string =>
+    !!url && !protectedImageUrls?.has(url);
+
   const handlePickIcon = async (name: string) => {
     const previousImage = imageUrl;
     onChange({ iconName: name, imageUrl: undefined });
-    if (previousImage) {
+    if (discardable(previousImage)) {
       try {
         await deleteFile(previousImage);
       } catch (deleteErr) {
@@ -60,7 +63,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
   const handleClearImage = async () => {
     const previousImage = imageUrl;
     onChange({ iconName: undefined, imageUrl: undefined });
-    if (previousImage) {
+    if (discardable(previousImage)) {
       try {
         await deleteFile(previousImage);
       } catch (deleteErr) {
@@ -76,7 +79,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
     <button
       type="button"
       onClick={() => onChange({ iconName: undefined, imageUrl: undefined })}
-      className="w-full text-xxs font-bold uppercase tracking-widest text-slate-400 hover:text-brand-red-primary py-1 flex items-center justify-center gap-1.5"
+      className="w-full text-xxs font-bold uppercase tracking-widest text-slate-500 hover:text-brand-red-primary py-1 flex items-center justify-center gap-1.5"
       {...tourFieldAttr(
         'widget-settings.stations.clear-icon',
         widgetType,
@@ -90,7 +93,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
   );
 
   return (
-    <div ref={containerRef} className="space-y-2">
+    <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -101,6 +104,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
             fieldKey
           )}
           data-tour-widget={widgetId}
+          aria-pressed={tab === 'icon'}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all border-2 ${
             tab === 'icon'
               ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
@@ -119,6 +123,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
             fieldKey
           )}
           data-tour-widget={widgetId}
+          aria-pressed={tab === 'image'}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xxs font-black uppercase tracking-widest transition-all border-2 ${
             tab === 'image'
               ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
@@ -146,7 +151,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
           />
           <div className="grid grid-cols-8 gap-1.5 max-h-48 overflow-y-auto custom-scrollbar p-1 border border-slate-200 rounded-lg bg-white">
             {filteredIcons.map((name) => {
-              const IconComp = iconMap[name];
+              const IconComp = STATIC_LUCIDE_ICONS[name];
               if (!IconComp) return null;
               const isActive = iconName === name && !imageUrl;
               return (
@@ -156,6 +161,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
                   type="button"
                   onClick={() => void handlePickIcon(name)}
                   title={name}
+                  aria-pressed={isActive}
                   className={`p-1.5 rounded-md transition-all flex items-center justify-center ${
                     isActive
                       ? 'bg-brand-blue-primary text-white shadow-md scale-110'
@@ -167,7 +173,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
               );
             })}
             {filteredIcons.length === 0 && (
-              <div className="col-span-8 text-center text-xs text-slate-400 py-3">
+              <div className="col-span-8 text-center text-xs text-slate-500 py-3">
                 No matching icons.
               </div>
             )}
@@ -207,7 +213,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
             onChange={(url) => {
               const previous = imageUrl;
               onChange({ iconName: undefined, imageUrl: url });
-              if (previous && previous !== url) {
+              if (discardable(previous) && previous !== url) {
                 void deleteFile(previous).catch((err: unknown) => {
                   console.warn(
                     '[StationsIconOrImageInput] Failed to delete replaced image.',

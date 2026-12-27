@@ -364,6 +364,32 @@ describe('runConversion', () => {
     expect(d.charge).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['flashcards', 'import-flashcards'],
+    ['activityWall', 'import-activity-wall'],
+    ['board', 'import-new-board'],
+  ] as const)(
+    'refuses %s when its own import flag is off, before charging',
+    async (target, offId) => {
+      const staff = deps({
+        granted: vi.fn((_t, _u, id: string) => Promise.resolve(id !== offId)),
+      });
+      await expect(
+        runConversion(req(target), 'u', TOKEN, staff)
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+      expect(staff.charge).not.toHaveBeenCalled();
+
+      const admin = deps({
+        isAdmin: vi.fn(() => Promise.resolve(true)),
+        flagsOn: vi.fn((id: string) => Promise.resolve(id !== offId)),
+      });
+      await expect(
+        runConversion(req(target), 'u', TOKEN, admin)
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+      expect(admin.record).not.toHaveBeenCalled();
+    }
+  );
+
   it('flags a clipped request as truncated', async () => {
     const d = deps();
     const out = await runConversion(
@@ -385,7 +411,7 @@ describe('runConversion', () => {
         key: 'import-ai-flashcards',
         limit: 20,
         message:
-          'Flashcards with AI limit reached (20 per day). Try again tomorrow.',
+          'Flashcards import AI limit reached (20 per day). Try again tomorrow.',
       },
       'universal-import'
     );
@@ -573,7 +599,7 @@ describe('importAiAccess', () => {
   });
 
   it('is off when every import that offers the widget is off or unchecked', () => {
-    const off = (kind: string, how: 'off' | 'uncheck') =>
+    const off = (_kind: string, how: 'off' | 'uncheck') =>
       how === 'off' ? { enabled: false } : { enabled: true, off: ['board'] };
     const kinds = ['web', 'youtube', 'document', 'slides', 'text'];
     const all = Object.fromEntries(

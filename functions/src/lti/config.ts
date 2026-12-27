@@ -1,5 +1,8 @@
 import type * as admin from '../firebaseAdmin';
-import { parseLaunchBindingMode } from './browserBinding';
+import {
+  parseLaunchBindingMode,
+  type LaunchBindingMode,
+} from './browserBinding';
 
 export const SCHOOLOGY_ISSUER = 'https://schoology.schoology.com';
 export const SCHOOLOGY_AUTHORIZE_URL =
@@ -13,9 +16,7 @@ export const SCHOOLOGY_LTI_SERVICE_HOST = 'lti-service.svc.schoology.com';
 export const SCHOOLOGY_TOOL_ID = '8409082949';
 
 export const TOOL_ORIGIN = 'https://spartboard.web.app';
-export const TOOL_LOGIN_URL = `${TOOL_ORIGIN}/lti/login`;
 export const TOOL_LAUNCH_URL = `${TOOL_ORIGIN}/lti/launch`;
-export const TOOL_JWKS_URL = `${TOOL_ORIGIN}/.well-known/jwks.json`;
 
 export const LTI = {
   MESSAGE_TYPE: 'https://purl.imsglobal.org/spec/lti/claim/message_type',
@@ -42,8 +43,6 @@ export const AGS_SCOPE_LINEITEM =
   'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem';
 export const AGS_SCOPE_SCORE =
   'https://purl.imsglobal.org/spec/lti-ags/scope/score';
-export const AGS_SCOPE_RESULT =
-  'https://purl.imsglobal.org/spec/lti-ags/scope/result.readonly';
 export const NRPS_SCOPE =
   'https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly';
 
@@ -56,17 +55,13 @@ export interface LtiPlatformConfig {
   authorizeUrl: string;
   tokenUrl: string;
   jwksUri: string;
-  launchBinding: 'monitor' | 'enforce';
+  launchBinding: LaunchBindingMode;
 }
 
 export const LTI_CONFIG_DOC = 'admin_settings/lti_config';
 
 let cachedConfig: { value: LtiPlatformConfig; at: number } | null = null;
 const CONFIG_TTL_MS = 5 * 60 * 1000;
-
-export function _resetLtiConfigCache(): void {
-  cachedConfig = null;
-}
 
 export async function getLtiPlatformConfig(
   db: admin.firestore.Firestore

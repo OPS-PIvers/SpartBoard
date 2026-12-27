@@ -48,6 +48,9 @@ export function parseRepeat(raw: unknown): AssignmentRepeat | undefined {
 
 const DAY_START_UTC_HOUR = 6;
 
+const roundFrom = (progress: LearningProgress | undefined) =>
+  progress?.state === 'completed' ? progress.completedAt : progress?.cycleFrom;
+
 export function renewsAt(
   repeat: AssignmentRepeat,
   completedAt: number
@@ -78,15 +81,37 @@ export function learnerCycle(
 ): { progress: LearningProgress | undefined; dueAt: number | null } {
   let current = progress;
   const dates: number[] = [];
-  for (const a of mine) {
-    if (a.moduleId !== moduleId) continue;
+  const owedDates: number[] = [];
+  let owed = false;
+  const from = roundFrom(progress);
+  const rows = mine.filter((a) => a.moduleId === moduleId);
+  const lapsedAt = (a: LearningAssignment): number | null => {
+    if (!a.repeat || !from) return null;
+    const at = renewsAt(a.repeat, from);
+    return at <= now ? at : null;
+  };
+  const reopened = rows.flatMap((a) => lapsedAt(a) ?? []);
+  const started =
+    from && progress?.state === 'in-progress'
+      ? [Math.max(from, progress.startedAt)]
+      : [];
+  const opened = [...reopened, ...started];
+  const openedSince = (createdAt: number) =>
+    opened.length > 0 && createdAt > Math.min(...opened);
+  for (const a of rows) {
     const cycle = assignmentCycle(a, progress, now);
     if (!cycle.progress) current = undefined;
-    if (cycle.dueAt !== null) dates.push(cycle.dueAt);
+    const rowOwed = !from || lapsedAt(a) !== null || openedSince(a.createdAt);
+    owed ||= rowOwed;
+    if (cycle.dueAt === null) continue;
+    dates.push(cycle.dueAt);
+    if (rowOwed) owedDates.push(cycle.dueAt);
   }
+  const finished = progress?.state === 'completed' ? dates : [];
+  const shown = owed ? owedDates : finished;
   return {
     progress: current,
-    dueAt: dates.length > 0 ? Math.min(...dates) : null,
+    dueAt: shown.length > 0 ? Math.min(...shown) : null,
   };
 }
 
@@ -110,15 +135,17 @@ export function assignmentCycle(
   progress: LearningProgress | undefined,
   now: number
 ): { progress: LearningProgress | undefined; dueAt: number | null } {
-  if (!a.repeat || progress?.state !== 'completed' || !progress.completedAt) {
+  const from = roundFrom(progress);
+  if (!a.repeat || !progress || !from) {
     return { progress, dueAt: a.dueAt };
   }
-  const reopens = renewsAt(a.repeat, progress.completedAt);
+  const reopens = renewsAt(a.repeat, from);
   if (reopens > now) return { progress, dueAt: a.dueAt };
+  const opened = Math.max(reopens, a.createdAt);
   return {
-    progress: undefined,
+    progress: progress.state === 'completed' ? undefined : progress,
     dueAt:
-      a.dueAt === null ? null : reopens + Math.max(0, a.dueAt - a.createdAt),
+      a.dueAt === null ? null : opened + Math.max(0, a.dueAt - a.createdAt),
   };
 }
 
@@ -140,6 +167,7 @@ export interface LearningProgress {
   parts: Record<string, PartDone>;
   checkedIn?: Record<string, number>;
   attempts?: Record<string, PartAttempts>;
+  cycleFrom?: number;
   startedAt: number;
   completedAt: number | null;
 }
@@ -162,13 +190,6 @@ export const LEARNER_STATE_LABELS: Record<LearnerState, string> = {
 };
 
 export const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
-
-export const dateText = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
 const strings = (v: unknown): string[] =>
   Array.isArray(v)
@@ -243,6 +264,7 @@ export function parseProgress(
     parts,
     checkedIn,
     attempts,
+    ...(typeof d.cycleFrom === 'number' ? { cycleFrom: d.cycleFrom } : {}),
     startedAt: typeof d.startedAt === 'number' ? d.startedAt : 0,
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
   };
@@ -468,6 +490,18 @@ export function partSessionUrl(
       return null;
   }
 }
+
+export const FRESH_PART_KINDS: readonly string[] = [
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+
+export const repeatCycleOpen = (
+  stored: LearningProgress | undefined,
+  current: LearningProgress | undefined
+): boolean =>
+  !!stored && (stored.cycleFrom !== undefined || current === undefined);
 
 export const partNeedsWork = (part: ModulePart): boolean =>
   part.requirement.kind === 'submit' || part.requirement.kind === 'score';

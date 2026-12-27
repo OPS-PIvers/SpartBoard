@@ -1,3 +1,4 @@
+import { plainPromptText } from '@/utils/promptMath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useCallback,
@@ -301,7 +302,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             ...questions.map((q) => ({
               id: q.id,
               timestamp: q.timestamp,
-              text: q.text,
+              text: plainPromptText(q.text),
               isNote: false,
             })),
             ...(notes ?? []).map((n) => ({
@@ -403,10 +404,11 @@ export const Timeline: React.FC<TimelineProps> = ({
               window.addEventListener('pointercancel', onUpEvt);
             };
 
+            const status = amber ? ' (needs answer)' : '';
             const label = q.isNote
               ? `Note at ${formatHms(previewSec)}: ${q.text || 'empty'}. Drag to move. Click to select.`
-              : `Question at ${formatHms(previewSec)}: ${q.text || 'untitled'}. Drag to move. Click to select.`;
-            const title = `${formatHms(previewSec)} ${q.text || (q.isNote ? 'Untitled note' : 'Untitled question')}`;
+              : `Question at ${formatHms(previewSec)}: ${q.text || 'untitled'}${status}. Drag to move. Click to select.`;
+            const title = `${formatHms(previewSec)} ${q.text || (q.isNote ? 'Untitled note' : 'Untitled question')}${status}`;
             if (q.isNote) {
               return (
                 <button

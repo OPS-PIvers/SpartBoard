@@ -4,7 +4,6 @@ export interface MergeClassLinkResult {
   students: Student[];
   addedCount: number;
   matchedCount: number;
-  alreadySourcedCount: number;
   removedCount: number;
   removalSkipped: boolean;
 }
@@ -26,8 +25,10 @@ export function mergeClassLinkStudents(
     if (s.classLinkSourcedId) bySourcedId.set(s.classLinkSourcedId, i);
   });
 
+  const upstreamIds = new Set(classLinkStudents.map((s) => s.sourcedId));
   const byName = new Map<string, number[]>();
   result.forEach((s, i) => {
+    if (s.classLinkSourcedId && upstreamIds.has(s.classLinkSourcedId)) return;
     const key = normalizeNameKey(s.firstName, s.lastName);
     const queue = byName.get(key);
     if (queue) queue.push(i);
@@ -38,14 +39,12 @@ export function mergeClassLinkStudents(
 
   let addedCount = 0;
   let matchedCount = 0;
-  let alreadySourcedCount = 0;
 
   for (const cls of classLinkStudents) {
     const sourcedIndex = bySourcedId.get(cls.sourcedId);
     if (sourcedIndex !== undefined && !consumed.has(sourcedIndex)) {
       consumed.add(sourcedIndex);
       matchedCount += 1;
-      alreadySourcedCount += 1;
       if (cls.email && !result[sourcedIndex].email) {
         result[sourcedIndex] = { ...result[sourcedIndex], email: cls.email };
       }
@@ -88,7 +87,6 @@ export function mergeClassLinkStudents(
     addedCount += 1;
   }
 
-  const upstreamIds = new Set(classLinkStudents.map((c) => c.sourcedId));
   const linkedCount = existing.filter((s) => s.classLinkSourcedId).length;
   const departing = removeDeparted
     ? result.filter(
@@ -107,7 +105,6 @@ export function mergeClassLinkStudents(
     students: result.filter((s) => !departingIds.has(s.id)),
     addedCount,
     matchedCount,
-    alreadySourcedCount,
     removedCount: departingIds.size,
     removalSkipped,
   };

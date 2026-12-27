@@ -25,7 +25,8 @@ export function documentKind(
   if (file.type === ODT_TYPE || fileName.endsWith('.odt')) return 'odt';
   if (RTF_TYPES.has(file.type) || fileName.endsWith('.rtf')) return 'rtf';
   if (fileName.endsWith('.tst')) return 'examview';
-  if (fileName.endsWith('.imscc')) return 'cartridge';
+  if (fileName.endsWith('.imscc') || fileName.endsWith('.zip'))
+    return 'cartridge';
   if (IMAGE_TYPES.has(file.type) || IMAGE_EXTENSION.test(fileName))
     return 'image';
   return null;
@@ -41,7 +42,7 @@ export function isHeicFile(file: File | Blob, name = ''): boolean {
 }
 
 export const UNREADABLE_FILE =
-  'That file type can’t be read. Upload a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc, an ExamView test (.tst), an LMS export (.imscc) or photos of the pages.';
+  'That file type can’t be read. Upload a PDF, a Word or OpenDocument file, a rich text file (.rtf), a Google Doc, an ExamView test (.tst), an LMS export (.imscc or .zip) or photos of the pages.';
 
 export function titleFromFileName(name: string): string {
   const base = name

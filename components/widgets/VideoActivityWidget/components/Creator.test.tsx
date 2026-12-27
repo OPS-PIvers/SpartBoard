@@ -16,7 +16,6 @@ const renderCreator = (aiEnabled: boolean) =>
       onBack={vi.fn()}
       onSave={vi.fn()}
       aiEnabled={aiEnabled}
-      audioTranscriptionEnabled={false}
       createTemplateSheet={vi.fn()}
     />
   );

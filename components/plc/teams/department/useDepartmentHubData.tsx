@@ -33,10 +33,7 @@ import {
 } from '@/components/plc/teams/notes/useTeamNotes';
 import { selectNextMeeting } from '@/components/plc/teams/notes/nextMeeting';
 import { meetingNoteTitle } from '@/components/plc/teams/notes/meetingNoteTitle';
-import {
-  formatDayDate,
-  formatShortDate,
-} from '@/components/plc/teams/notes/noteFormat';
+import { formatShortDate } from '@/components/plc/teams/notes/noteFormat';
 import {
   openTeamDoc,
   openTeamNote,
@@ -51,6 +48,7 @@ import type {
   HubMaterial,
   HubRowModel,
 } from './DepartmentHubView';
+import { formatWeekdayMonthDay as formatDayDate } from '@/utils/formatDates';
 
 const MAX_OPEN_DECISIONS = 3;
 const MAX_OPEN_ITEMS = 4;
@@ -145,9 +143,6 @@ export function useDepartmentHubData(
 
   const nextMeeting: DepartmentHubViewProps['nextMeeting'] = next
     ? {
-        title: nextNote?.title.trim()
-          ? nextNote.title
-          : meetingNoteTitle(t, 'department', next.meetingAt),
         dateLabel: formatDayDate(next.meetingAt),
         agenda: (nextNote?.blocks ?? [])
           .filter(

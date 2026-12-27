@@ -3,18 +3,20 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { handleRadioGroupKeyDown } from './radioGroupKeyNav';
 import { pieceMarker } from '@/utils/pieceMarker';
 
+export interface SegmentedControlOption<T extends string> {
+  value: T;
+  label: string;
+  badge?: React.ReactNode;
+  icon?: React.ElementType;
+  anchor?: TourAnchorAttrs;
+  disabled?: boolean;
+  title?: string;
+}
+
 export const SegmentedControl: <T extends string>(props: {
   value: T;
   onChange: (v: T) => void;
-  options: {
-    value: T;
-    label: string;
-    badge?: React.ReactNode;
-    icon?: React.ElementType;
-    anchor?: TourAnchorAttrs;
-    disabled?: boolean;
-    title?: string;
-  }[];
+  options: SegmentedControlOption<T>[];
   ariaLabel?: string;
   ariaLabelledBy?: string;
   role?: 'tablist' | 'radiogroup';

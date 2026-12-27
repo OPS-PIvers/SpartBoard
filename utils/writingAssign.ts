@@ -2,7 +2,9 @@ import type {
   AccessMode,
   ClassRoster,
   PeriodAccess,
-  StudentOverride,
+  WritingAssignmentSession,
+  PeriodAccessSessionFields,
+  AssignmentTargetingFields,
 } from '@/types';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
@@ -11,9 +13,21 @@ import {
   type AssignClassesValue,
 } from '@/utils/assignTargets';
 import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
+import type { WritingRulesValue } from '@/components/common/library/assignStepper/writingAssignValues';
 
-export interface AssignWritingInput {
-  itemId: string;
+export interface AssignWritingInput
+  extends
+    Pick<
+      WritingAssignmentSession,
+      | 'itemId'
+      | 'allowPaste'
+      | 'recordingNotice'
+      | 'studentCanViewRecord'
+      | 'spellCheck'
+      | 'timeLimitMinutes'
+    >,
+    Pick<PeriodAccessSessionFields, 'accessMode' | 'periodAccess' | 'dueLocks'>,
+    Pick<AssignmentTargetingFields, 'targetGroupIds' | 'overridesBySourcedId'> {
   classIds: string[];
   periodNames: string[];
   rosterIds: string[];
@@ -21,28 +35,13 @@ export interface AssignWritingInput {
   closeAt: number | null;
   dueAt: number | null;
   dueAtByClassId?: Record<string, number>;
-  allowPaste: boolean;
-  recordingNotice: boolean;
-  studentCanViewRecord: boolean;
-  spellCheck: boolean;
-  timeLimitMinutes?: number;
   tabWarningsEnabled: boolean;
   focusLevel?: 'lock';
   blockPrint?: boolean;
   requireSchoolProfile?: boolean;
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  accessMode?: AccessMode;
-  periodAccess?: Record<string, PeriodAccess>;
-  dueLocks?: boolean;
 }
 
-export interface WritingAssignSettings {
-  allowPaste: boolean;
-  recordingNotice: boolean;
-  studentCanViewRecord: boolean;
-  spellCheck: boolean;
-  timeLimitMinutes: number | null;
+export interface WritingAssignSettings extends WritingRulesValue {
   tabWarningsEnabled: boolean;
   focusLevel?: 'lock';
   blockPrint: boolean;

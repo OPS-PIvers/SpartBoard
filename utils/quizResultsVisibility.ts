@@ -53,10 +53,10 @@ export const isResultsOverrideExpired = (
 ): boolean =>
   typeof override.expiresAt === 'number' && override.expiresAt <= now;
 
-export const activeResultsOverride = (
-  override: QuizResultsOverride | undefined | null,
+export const activeResultsOverride = <T extends QuizResultsOverride>(
+  override: T | undefined | null,
   now: number
-): QuizResultsOverride | null =>
+): T | null =>
   override && !isResultsOverrideExpired(override, now) ? override : null;
 
 export const resultsOverrideState = (
@@ -201,4 +201,31 @@ export function publishedScorePoints(
 
 export function formatScorePoints(value: number): string {
   return String(Math.round(value * 100) / 100);
+}
+
+export function resultsPublishedToStudent(
+  session: Parameters<typeof resolveResultsVisibility>[0],
+  response: Parameters<typeof resolveResultsVisibility>[1]
+): boolean {
+  const published = resolveResultsVisibility(session, response);
+  return published.source === 'student'
+    ? published.visibility !== 'none'
+    : (session?.scoreVisibility ?? 'none') !== 'none';
+}
+
+export function contentReviewKey(
+  session: Parameters<typeof resolveResultsVisibility>[0] & {
+    status?: string;
+  },
+  response:
+    | (Parameters<typeof resolveResultsVisibility>[1] & { status?: string })
+    | null
+): string {
+  if (session?.status === 'ended') return 'ended';
+  return response?.status === 'completed' &&
+    visibilityShowsResponses(
+      resolveResultsVisibility(session, response).visibility
+    )
+    ? 'review'
+    : '';
 }

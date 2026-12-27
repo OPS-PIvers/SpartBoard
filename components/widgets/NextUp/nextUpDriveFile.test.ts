@@ -9,7 +9,6 @@ import {
   isNextUpQueueFile,
   isNextUpSessionOnBoard,
   nextUpSessionId,
-  resetNextUpQueueFileCache,
 } from './nextUpDriveFile';
 
 const SESSION = 'me_w1';
@@ -25,7 +24,6 @@ const sessionNames = (
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resetNextUpQueueFileCache();
   sessionNames('queueFileId123');
 });
 

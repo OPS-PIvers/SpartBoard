@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
+import { DashboardContext } from '@/context/DashboardContextValue';
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import {
@@ -76,6 +77,7 @@ export const WorkspaceScreen: React.FC<
   }
 > = ({ plc, ws, data, isLead, onBack, checkIns, template, user }) => {
   const [dialog, setDialog] = useState<Dialog>(null);
+  const addToast = useContext(DashboardContext)?.addToast;
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const uid = data.uid ?? '';
   const canEdit = !isLead && ws.memberUids.includes(uid);
@@ -105,6 +107,7 @@ export const WorkspaceScreen: React.FC<
       await submitMentoringTask(plc.id, ws, task, user);
     } catch (err) {
       logError('WorkspacePage.submit', err, { plcId: plc.id });
+      addToast?.('The task was not submitted. Try again.', 'error');
     } finally {
       setBusyTaskId(null);
     }
@@ -192,14 +195,24 @@ export const WorkspaceScreen: React.FC<
           )
         }
         onAddActionItem={({ text, assigneeUid, dueDate }) =>
-          void addWorkspaceActionItem(
+          addWorkspaceActionItem(
             plc.id,
             ws.id,
             newActionItem(text, uid, Date.now(), {
               assigneeUid,
               dueAt: dueDate ? new Date(`${dueDate}T12:00`).getTime() : null,
             })
-          ).catch((err) => logError('WorkspacePage.addItem', err))
+          ).then(
+            () => true,
+            (err: unknown) => {
+              logError('WorkspacePage.addItem', err);
+              addToast?.(
+                "Couldn't save your changes. Please try again.",
+                'error'
+              );
+              return false;
+            }
+          )
         }
         onOpenDoc={(id) => {
           const d = ws.docs.find((x) => x.id === id);

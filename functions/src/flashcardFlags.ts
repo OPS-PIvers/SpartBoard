@@ -3,8 +3,8 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-
-const MAX_ID_LENGTH = 128;
+import { isRecord } from './utils/guards';
+import { invalid, parseId } from './utils/invalid';
 
 interface StoredAnswer {
   cardId: string;
@@ -33,21 +33,6 @@ export interface ResolveFlashcardFlagResult {
   score: number;
   total: number;
 }
-
-function invalid(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const parseId = (value: unknown, field: string): string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/')
-    ? value
-    : invalid(`${field} is required.`);
 
 export function parseResolveFlashcardFlagInput(
   raw: unknown

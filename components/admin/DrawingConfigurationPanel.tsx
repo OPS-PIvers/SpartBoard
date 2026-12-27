@@ -1,12 +1,7 @@
-import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import React, { useId } from 'react';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import { DrawingGlobalConfig, BuildingDrawingDefaults } from '@/types';
+import { DrawingGlobalConfig } from '@/types';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { Pencil, Palette } from 'lucide-react';
 import { Card } from '@/components/common/Card';
@@ -20,32 +15,16 @@ interface DrawingConfigurationPanelProps {
 export const DrawingConfigurationPanel: React.FC<
   DrawingConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const fieldId = useId();
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingDrawingDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
-  };
-
-  const handleUpdateBuilding = (updates: Partial<BuildingDrawingDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
+  }));
 
   const NUM_COLOR_PRESETS = 5;
 
@@ -84,11 +63,15 @@ export const DrawingConfigurationPanel: React.FC<
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-6">
         {/* Default Brush Thickness */}
         <div>
-          <label className="text-xxs font-bold text-slate-500 uppercase mb-2 block flex items-center gap-1.5">
+          <label
+            htmlFor={`${fieldId}-default-brush-thickness`}
+            className="text-xxs font-bold text-slate-500 uppercase mb-2 block flex items-center gap-1.5"
+          >
             <Pencil className="w-3 h-3" /> Default Brush Thickness
           </label>
           <div className="flex items-center gap-4 px-2">
             <input
+              id={`${fieldId}-default-brush-thickness`}
               type="range"
               {...tourFieldAttr(
                 'admin.widget-config.field',

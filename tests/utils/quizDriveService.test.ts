@@ -624,6 +624,102 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     expect(analysisRow[5]).toBe('0');
   });
 
+  it('counts a submitted blank as wrong in the quiz export', async () => {
+    const fetchSpy = queueFetchResponses([
+      {
+        json: () =>
+          Promise.resolve({
+            spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/abc',
+          }),
+      },
+    ]);
+
+    await service.exportResultsToSheet(
+      'Blank Test',
+      [
+        makeResponse({
+          pin: '01',
+          answers: [{ questionId: 'q1', answer: 'A', answeredAt: 0 }],
+        }),
+        makeResponse({
+          pin: '02',
+          answers: [
+            {
+              questionId: 'q1',
+              answer: '',
+              answeredAt: 0,
+              unresponded: 'passed',
+            },
+          ],
+        }),
+      ],
+      [makeQuestion('q1')],
+      { countBlanks: true }
+    );
+
+    const rows = extractAllRows(fetchSpy);
+    const header =
+      rows[rows.findIndex((r) => r[0] === 'Question Analysis') + 1];
+    expect(header.slice(4)).toEqual([
+      '# Correct',
+      '# Answered',
+      '# No answer',
+      '% Correct',
+      'Avg %',
+    ]);
+    expect(findAnalysisRow(rows, 'q1').slice(4)).toEqual([
+      '1',
+      '1',
+      '1',
+      '50%',
+      '50%',
+    ]);
+  });
+
+  it('leaves blanks out when the export does not ask to count them', async () => {
+    const fetchSpy = queueFetchResponses([
+      {
+        json: () =>
+          Promise.resolve({
+            spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/abc',
+          }),
+      },
+    ]);
+
+    await service.exportResultsToSheet(
+      'Other Kind',
+      [
+        makeResponse({
+          pin: '01',
+          answers: [{ questionId: 'q1', answer: 'A', answeredAt: 0 }],
+        }),
+        makeResponse({
+          pin: '02',
+          answers: [
+            {
+              questionId: 'q1',
+              answer: '',
+              answeredAt: 0,
+              unresponded: 'passed',
+            },
+          ],
+        }),
+      ],
+      [makeQuestion('q1')]
+    );
+
+    const rows = extractAllRows(fetchSpy);
+    const header =
+      rows[rows.findIndex((r) => r[0] === 'Question Analysis') + 1];
+    expect(header).not.toContain('# No answer');
+    expect(findAnalysisRow(rows, 'q1').slice(4)).toEqual([
+      '1',
+      '1',
+      '100%',
+      '100%',
+    ]);
+  });
+
   it('keeps the highest-takeIndex entry when duplicates share a questionId (owner note, paired with brief 1.2)', async () => {
     const fetchSpy = queueFetchResponses([
       {
@@ -905,7 +1001,6 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
           }),
       },
       { json: () => Promise.resolve({}) },
-      { json: () => Promise.resolve({}) },
     ]);
 
     await service.regeneratePlcSheet(
@@ -924,7 +1019,7 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
 
     const calls = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
       .calls as Array<[string, RequestInit]>;
-    const writeBody = parseBody(calls[4][1]);
+    const writeBody = parseBody(calls[3][1]);
     const writtenRows = writeBody.values as string[][];
 
     expect(writtenRows).toHaveLength(4);
@@ -1001,7 +1096,6 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
           }),
       },
       { json: () => Promise.resolve({}) },
-      { json: () => Promise.resolve({}) },
     ]);
 
     await service.regeneratePlcSheet(
@@ -1019,7 +1113,7 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
 
     const calls = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
       .calls as Array<[string, RequestInit]>;
-    const writtenRows = parseBody(calls[4][1]).values as string[][];
+    const writtenRows = parseBody(calls[3][1]).values as string[][];
 
     expect(writtenRows).toHaveLength(3);
     const ownerRows = writtenRows.filter((r) => r[1] === 'Unknown Teacher');
@@ -1061,6 +1155,78 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
     ).rejects.toBeInstanceOf(PlcSheetMissingError);
 
     errSpy.mockRestore();
+  });
+
+  const sheetMeta = {
+    json: () =>
+      Promise.resolve({ sheets: [{ properties: { title: 'Sheet1' } }] }),
+  };
+  const sheetRow = (teacher: string, student: string) => [
+    '2026-04-29T10:00:00Z',
+    teacher,
+    'Period 1',
+    student,
+    '01',
+    'completed',
+    '100%',
+    '1',
+    '1',
+    '0',
+    '2026-04-29T09:55',
+    '1',
+  ];
+  const rebuild = (questionIds: string[]) =>
+    service.regeneratePlcSheet(
+      'https://docs.google.com/spreadsheets/d/plc-sheet-3/edit',
+      [makeResponse({ pin: '01', classPeriod: 'Period 1' })],
+      questionIds.map((id) => makeQuestion(id)),
+      { teacherName: 'Teacher A' }
+    );
+
+  it('refuses to put teammates under a different set of question headings', async () => {
+    const fetchSpy = queueFetchResponses([
+      sheetMeta,
+      {
+        json: () =>
+          Promise.resolve({
+            values: [PLC_SHEET_HEADERS, sheetRow('Teacher B', 'Bob')],
+          }),
+      },
+    ]);
+    await expect(rebuild(['q1', 'q2'])).rejects.toBeInstanceOf(
+      PlcSheetSchemaMismatchError
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('replaces the sheet in one write that blanks the rows left over', async () => {
+    const fetchSpy = queueFetchResponses([
+      sheetMeta,
+      {
+        json: () =>
+          Promise.resolve({
+            values: [
+              PLC_SHEET_HEADERS,
+              sheetRow('Teacher A', 'Alice'),
+              sheetRow('Teacher A', 'Ann'),
+              sheetRow('Teacher B', 'Bob'),
+            ],
+          }),
+      },
+      sheetMeta,
+      { json: () => Promise.resolve({}) },
+    ]);
+    await rebuild(['q1']);
+    const calls = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
+      .calls as Array<[string, RequestInit]>;
+    expect(calls).toHaveLength(4);
+    expect(calls.some(([url]) => url.includes(':clear'))).toBe(false);
+    const written = parseBody(calls[3][1]).values as string[][];
+    expect(written).toHaveLength(4);
+    expect(written[3]).toEqual(PLC_SHEET_HEADERS.map(() => ''));
+    expect(written.slice(1, 3).map((r) => r[1])).toEqual(
+      expect.arrayContaining(['Teacher A', 'Teacher B'])
+    );
   });
 });
 
@@ -1112,6 +1278,25 @@ describe('QuizDriveService.exportResultsToSheet — Question Analysis Avg %', ()
     ]);
     const row = findAnalysisRow(rows, 'q1');
     expect(row.slice(4)).toEqual(['1', '1', '100%', '100%']);
+  });
+
+  it('writes the correct answer as words, not stored text', async () => {
+    const fetchSpy = queueCreate();
+    await service.exportResultsToSheet(
+      'Keys',
+      [makeResponse({ pin: '01' })],
+      [
+        {
+          ...makeQuestion('q1'),
+          type: 'Categorize',
+          correctAnswer: 'oak:Plants|dog:Animals',
+        },
+        { ...makeQuestion('q2'), type: 'MA', correctAnswer: 'smiled|laughed' },
+      ]
+    );
+    const rows = extractAllRows(fetchSpy);
+    expect(findAnalysisRow(rows, 'q1')[3]).toBe('Plants: oak; Animals: dog');
+    expect(findAnalysisRow(rows, 'q2')[3]).toBe('smiled; laughed');
   });
 
   it('reports the average earned percent for a free-response question', async () => {
@@ -1301,7 +1486,6 @@ describe('QuizDriveService — answer-text columns', () => {
       { json: () => Promise.resolve({ values: existing }) },
       metaTitle,
       { json: () => Promise.resolve({}) },
-      { json: () => Promise.resolve({}) },
     ]);
     await service.regeneratePlcSheet(
       SHEET,
@@ -1309,7 +1493,7 @@ describe('QuizDriveService — answer-text columns', () => {
       [makeQuestion('q1'), matching],
       { teacherName: 'Teacher A' }
     );
-    return parseBody(callsOf(fetchSpy)[4][1]).values as string[][];
+    return parseBody(callsOf(fetchSpy)[3][1]).values as string[][];
   }
 
   it('regenerate keeps an old-format sheet with peer rows in its old layout', async () => {

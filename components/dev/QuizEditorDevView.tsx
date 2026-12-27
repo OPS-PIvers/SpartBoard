@@ -1,3 +1,6 @@
+import { sectionScoringQuiz } from './sectionScoringMocks';
+import { beaverQuestions, beaverStimulus } from './passageFixture';
+import { partsQuiz } from './partsFixture';
 import React from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useAuth } from '@/context/useAuth';
@@ -7,8 +10,15 @@ import {
 } from '@/components/widgets/QuizWidget/components/QuizEditorModal';
 import { BankEditorModal } from '@/components/widgets/QuizWidget/components/BankEditorModal';
 import { DEFAULT_RECORDING_CONFIG } from '@/config/quizRecordingDefaults';
-import type { QuestionBankData, QuizData, QuizStimulus, Rubric } from '@/types';
+import type {
+  GlobalFeature,
+  QuestionBankData,
+  QuizData,
+  QuizStimulus,
+  Rubric,
+} from '@/types';
 import { type QuizEditorStateKey } from './devViewStates';
+import { categorizeFixtureQuestion } from './categorizeFixture';
 import { devRichStartingPage } from './whiteboardStartingPageFixtures';
 
 const devRubric = (id: string, title: string, names: string[]): Rubric => {
@@ -261,6 +271,12 @@ const stimuliQuiz = (): QuizData => {
   };
 };
 
+const passageQuiz = (): QuizData => ({
+  ...quiz(),
+  questions: beaverQuestions,
+  stimuli: [beaverStimulus],
+});
+
 const modifiedStimuliQuiz = (): QuizData => {
   const base = stimuliQuiz();
   return {
@@ -446,16 +462,16 @@ const calcQuiz = (): QuizData => ({
   ],
 });
 
-const RandomNumbersGranted: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+const FeatureGranted: React.FC<{
+  feature: GlobalFeature;
+  children: React.ReactNode;
+}> = ({ feature, children }) => {
   const auth = useAuth();
   return (
     <AuthContext.Provider
       value={{
         ...auth,
-        canAccessFeature: (id) =>
-          id === 'quiz-random-numbers' || auth.canAccessFeature(id),
+        canAccessFeature: (id) => id === feature || auth.canAccessFeature(id),
       }}
     >
       {children}
@@ -490,14 +506,14 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
   }
   if (state === 'qe-random-numbers') {
     return (
-      <RandomNumbersGranted>
+      <FeatureGranted feature="quiz-random-numbers">
         <QuizEditorModal
           isOpen
           quiz={calcQuiz()}
           onClose={() => undefined}
           onSave={() => Promise.resolve()}
         />
-      </RandomNumbersGranted>
+      </FeatureGranted>
     );
   }
   const modal = (
@@ -505,32 +521,43 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
       key={state}
       isOpen
       quiz={
-        state === 'qe-sections'
-          ? sectionQuiz()
-          : state === 'qe-picture-only'
-            ? pictureOnlyQuiz()
-            : state === 'qe-stimuli'
-              ? stimuliQuiz()
-              : state === 'qe-stimuli-many'
-                ? manyStimuliQuiz()
-                : state === 'qe-modified-stimuli'
-                  ? modifiedStimuliQuiz()
-                  : state === 'qe-modification-levels'
-                    ? modificationLevelsQuiz()
-                    : quiz()
+        state === 'qe-categorize'
+          ? { ...quiz(), questions: [categorizeFixtureQuestion()] }
+          : state === 'qe-section-scoring'
+            ? sectionScoringQuiz()
+            : state === 'qe-sections'
+              ? sectionQuiz()
+              : state === 'qe-picture-only'
+                ? pictureOnlyQuiz()
+                : state === 'qe-parts'
+                  ? partsQuiz()
+                  : state === 'qe-passage'
+                    ? passageQuiz()
+                    : state === 'qe-stimuli'
+                      ? stimuliQuiz()
+                      : state === 'qe-stimuli-many'
+                        ? manyStimuliQuiz()
+                        : state === 'qe-modified-stimuli'
+                          ? modifiedStimuliQuiz()
+                          : state === 'qe-modification-levels'
+                            ? modificationLevelsQuiz()
+                            : quiz()
       }
       onClose={() => undefined}
       onSave={() => Promise.resolve()}
     />
   );
+  if (state === 'qe-categorize')
+    return <FeatureGranted feature="quiz-categorize">{modal}</FeatureGranted>;
   return state === 'qe-gated' ||
     state === 'qe-stimuli' ||
+    state === 'qe-passage' ||
     state === 'qe-stimuli-many' ||
     state === 'qe-modified-stimuli' ? (
     <MediaGateGranted>{modal}</MediaGateGranted>
   ) : state === 'qe-modification-levels' ? (
     <MediaGateGranted>
-      <RandomNumbersGranted>{modal}</RandomNumbersGranted>
+      <FeatureGranted feature="quiz-random-numbers">{modal}</FeatureGranted>
     </MediaGateGranted>
   ) : (
     modal

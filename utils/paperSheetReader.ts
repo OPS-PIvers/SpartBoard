@@ -228,11 +228,6 @@ const thresholdGray = (gray: Uint8Array, threshold: number): Uint8Array => {
   return dark;
 };
 
-export function binarize(page: RasterPage): Uint8Array {
-  const gray = toGrayscale(page);
-  return thresholdGray(gray, otsuThreshold(gray, page.width, page.height));
-}
-
 interface DarkBlob {
   area: number;
   cx: number;

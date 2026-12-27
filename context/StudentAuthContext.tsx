@@ -33,6 +33,7 @@ import {
   type StudentAuthStatus,
   type StudentAuthValue,
 } from './StudentAuthContextValue';
+import { readStaffIdentity } from '@/utils/staffAudience';
 import { PageLoader } from '@/components/common/PageLoader';
 
 const readFirstName = (): string | null => {
@@ -111,14 +112,7 @@ const MOCK_STUDENT: Omit<StudentAuthValue, 'signOut'> & {
   pinLogin: false,
 };
 
-interface ProviderState {
-  status: StudentAuthStatus;
-  pseudonymUid: string | null;
-  orgId: string | null;
-  classIds: string[];
-  firstName: string | null;
-  pinLogin: boolean;
-}
+type ProviderState = Omit<StudentAuthValue, 'signOut'>;
 
 const INITIAL_STATE: ProviderState = {
   status: 'loading',
@@ -203,9 +197,13 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
           if (!outcome.ok) {
             clearStudentDeviceData();
-            void firebaseSignOut(auth).catch(() => {
-              // Swallow — the redirect below is the actual remediation.
-            });
+            const staff = await readStaffIdentity(user).catch(() => null);
+            if (!mountedRef.current || auth.currentUser?.uid !== user.uid)
+              return;
+            if (!staff)
+              void firebaseSignOut(auth).catch(() => {
+                // Swallow — the redirect below is the actual remediation.
+              });
             setState(UNAUTH_STATE);
             redirectToLoginIfProtected(outcome.reason);
             return;

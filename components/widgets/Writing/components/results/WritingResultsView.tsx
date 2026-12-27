@@ -29,6 +29,7 @@ import {
   StudentResultsBulkBar,
   type StudentResultsBulkBarAnchors,
 } from '@/components/widgets/QuizWidget/components/results/StudentResultsBulkBar';
+import { SelectionSwapRow } from '@/components/widgets/QuizWidget/components/results/SelectionSwapRow';
 import type {
   ShowResultsDialogAnchors,
   ShowResultsLevel,
@@ -39,14 +40,23 @@ import {
 } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { Checkbox } from '@/components/common/Checkbox';
 import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
-import type { QuizResponse, Toast } from '@/types';
+import type { QuizResponse, Toast, WritingGrade } from '@/types';
+import { useServerNow } from '@/hooks/useServerNow';
 import { logError } from '@/utils/logError';
 import { writingEventAllowed } from '@/utils/writingResponseState';
 import {
   isGradable,
   WRITING_ROW_LABELS,
+  writingReleasedGrade,
   type WritingResultRow,
 } from '@/utils/writingGrading';
+import { NAME_COLLATOR } from '@/utils/collators';
+import {
+  monitorFooterButtonStyle,
+  monitorFooterIcon,
+} from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
+import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import type { StudentSort } from '@/components/widgets/QuizWidget/components/results/studentViewPrefs';
 
 const ACCENT = LIBRARY_HEADER_ACCENTS.writing ?? '#854d0e';
 
@@ -60,7 +70,7 @@ export interface WritingResultsViewProps {
   onGrade: (studentUid: string) => void;
   sheet?: ResultsSheetExport;
   canExport?: boolean;
-  pageViews?: React.ReactNode;
+  classControls?: React.ReactNode;
   resultsActions?: StudentResultsActions;
   onReturn?: (studentUid: string, revise: boolean) => Promise<void>;
   addToast?: (message: string, type?: Toast['type']) => void;
@@ -88,10 +98,6 @@ const BULK_ANCHORS: StudentResultsBulkBarAnchors = {
   clear: tourTypeAttr('writing-results.bulk-clear', 'writing'),
   dialog: SHOW_DIALOG_ANCHORS,
 };
-const checkboxStyle = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-} as const;
 const noToast = (): void => undefined;
 
 const bulkResponse = (r: WritingResultRow): QuizResponse => ({
@@ -104,28 +110,13 @@ const bulkResponse = (r: WritingResultRow): QuizResponse => ({
 });
 
 type Screen = 'home' | 'students';
-type StudentSort = 'lastName' | 'score';
 
 const headerIcon = { width: 'min(16px, 5cqmin)', height: 'min(16px, 5cqmin)' };
-const footerIcon = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-};
 const footerButtonClass =
   'inline-flex items-center whitespace-nowrap rounded-md border border-brand-gray-lighter bg-white font-sans font-semibold text-brand-blue-primary transition-colors hover:border-brand-blue-light disabled:opacity-60';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
-const collator = new Intl.Collator(undefined, {
-  sensitivity: 'base',
-  numeric: true,
-});
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-const percentOf = (row: WritingResultRow): number | null => {
-  const g = row.response?.grade;
+const gradePercent = (g: WritingGrade | undefined): number | null => {
   if (!g || g.excused || typeof g.pointsAwarded !== 'number') return null;
   const max = g.maxPoints;
   return typeof max === 'number' && max > 0
@@ -143,7 +134,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   onGrade,
   sheet,
   canExport = false,
-  pageViews,
+  classControls,
   resultsActions,
   onReturn,
   addToast = noToast,
@@ -153,6 +144,17 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   const [returning, setReturning] = useState<string | null>(null);
   const [sort, setSort] = useState<StudentSort>('lastName');
   const [hideNames, setHideNames] = useState(false);
+
+  const now = useServerNow(30_000);
+  const grades = useMemo(
+    () =>
+      new Map(
+        rows.map((r) => [r.studentUid, writingReleasedGrade(r.response, now)])
+      ),
+    [rows, now]
+  );
+  const percentOf = (r: WritingResultRow): number | null =>
+    gradePercent(grades.get(r.studentUid));
 
   const graded = maxPoints !== null;
   const gradable = rows.filter(isGradable);
@@ -169,7 +171,9 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
       ? Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length)
       : null;
   const firstToGrade =
-    gradable.find((r) => r.state === 'turned-in' && !r.response?.grade) ??
+    gradable.find(
+      (r) => r.state === 'turned-in' && !grades.get(r.studentUid)
+    ) ??
     gradable.find((r) => r.state === 'turned-in') ??
     gradable[0];
 
@@ -183,11 +187,13 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
     const key = (r: WritingResultRow): string =>
       hideNames ? (masked.get(r.studentUid) ?? '') : r.sortKey;
     return rows.slice().sort((a, b) => {
-      const byName = collator.compare(key(a), key(b));
-      const diff = (percentOf(b) ?? -1) - (percentOf(a) ?? -1);
+      const byName = NAME_COLLATOR.compare(key(a), key(b));
+      const scoreOf = (r: WritingResultRow): number =>
+        gradePercent(grades.get(r.studentUid)) ?? -1;
+      const diff = scoreOf(b) - scoreOf(a);
       return sort === 'score' ? diff || byName : byName;
     });
-  }, [hideNames, masked, rows, sort]);
+  }, [grades, hideNames, masked, rows, sort]);
 
   const goBack = (): void => (screen === 'home' ? onBack() : setScreen('home'));
 
@@ -216,8 +222,12 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             ? selection.clearSelection()
             : selection.addToSelection(allKeys)
         }
-        anchor={tourTypeAttr('writing-results.select-all', 'writing')}
-        style={checkboxStyle}
+        anchor={
+          withLabel && anySelected
+            ? undefined
+            : tourTypeAttr('writing-results.select-all', 'writing')
+        }
+        style={CONTROL_ICON}
       />
       {withLabel && 'Select all'}
     </label>
@@ -308,20 +318,24 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             <Eye aria-hidden style={headerIcon} />
           )}
         </button>
-        {!pageViews && (
-          <span
-            className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
-            style={{
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            Results
-          </span>
-        )}
+        <span
+          className="shrink-0 rounded-full bg-black/25 font-sans font-semibold uppercase tracking-wider text-white"
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          Results
+        </span>
       </div>
-      {screen === 'home' && pageViews}
+      {screen === 'home' && classControls && (
+        <div
+          className="shrink-0"
+          style={{ padding: 'min(12px, 3cqmin) min(12px, 3cqmin) 0' }}
+        >
+          {classControls}
+        </div>
+      )}
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center text-yellow-800">
@@ -385,27 +399,30 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
               className="flex flex-col"
               style={{ gap: 'min(6px, 1.5cqmin)' }}
             >
-              {resultsActions && anySelected ? (
-                <StudentResultsBulkBar
-                  responses={bulkResponses}
-                  selection={selection}
-                  actions={resultsActions}
-                  classVisibility="none"
-                  resolveName={(resp) => {
-                    const row = rows.find(
-                      (x) => x.studentUid === resp.studentUid
-                    );
-                    return row ? shownName(row) : 'Student';
-                  }}
-                  addToast={addToast}
-                  anchors={BULK_ANCHORS}
-                  variant="inline"
-                  leading={selectAllBox(false)}
-                  levels={WRITING_RESULTS_LEVELS}
-                  allowProtection={false}
-                />
-              ) : (
-                (graded || resultsActions) && (
+              {(graded || resultsActions) && (
+                <SelectionSwapRow
+                  bar={
+                    resultsActions && anySelected ? (
+                      <StudentResultsBulkBar
+                        responses={bulkResponses}
+                        selection={selection}
+                        actions={resultsActions}
+                        classVisibility="none"
+                        resolveName={(resp) => {
+                          const row = rows.find(
+                            (x) => x.studentUid === resp.studentUid
+                          );
+                          return row ? shownName(row) : 'Student';
+                        }}
+                        addToast={addToast}
+                        anchors={BULK_ANCHORS}
+                        leading={selectAllBox(false)}
+                        levels={WRITING_RESULTS_LEVELS}
+                        allowProtection={false}
+                      />
+                    ) : null
+                  }
+                >
                   <div
                     className="flex flex-wrap items-center"
                     style={{
@@ -431,11 +448,11 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                       </div>
                     )}
                   </div>
-                )
+                </SelectionSwapRow>
               )}
               {studentRows.map((r, i) => {
                 const can = isGradable(r);
-                const grade = r.response?.grade;
+                const grade = grades.get(r.studentUid);
                 const pct = percentOf(r);
                 const draftCount = r.response?.draftCount ?? 0;
                 const row = `row-${i + 1}`;
@@ -460,7 +477,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                           'writing',
                           row
                         )}
-                        style={checkboxStyle}
+                        style={CONTROL_ICON}
                       />
                     )}
                     <button
@@ -580,9 +597,9 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             disabled={!firstToGrade}
             {...tourTypeAttr('writing-results.grade', 'writing')}
             className={footerButtonClass}
-            style={footerButtonStyle}
+            style={monitorFooterButtonStyle}
           >
-            <Pencil aria-hidden style={footerIcon} />
+            <Pencil aria-hidden style={monitorFooterIcon} />
             Grade
           </button>
           {sheet && (
@@ -599,8 +616,8 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                   'writing'
                 )}
                 className={footerButtonClass}
-                style={footerButtonStyle}
-                iconStyle={footerIcon}
+                style={monitorFooterButtonStyle}
+                iconStyle={monitorFooterIcon}
               />
             </div>
           )}

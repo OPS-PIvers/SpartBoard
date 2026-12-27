@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   resolveStudentTargetRef,
   studentTargetRefKey,
-  studentTargetRefEquals,
   buildSetAssignmentTargetsPayload,
   classStudentRows,
   expandClassTargeting,
@@ -58,26 +57,6 @@ describe('studentTargetRefKey', () => {
     expect(
       studentTargetRefKey({ kind: 'test', email: 'Kid@Example.COM' })
     ).toBe('test:kid@example.com');
-  });
-});
-
-describe('studentTargetRefEquals', () => {
-  it('treats differently-cased test emails as equal', () => {
-    expect(
-      studentTargetRefEquals(
-        { kind: 'test', email: 'Kid@Example.com' },
-        { kind: 'test', email: 'kid@example.com' }
-      )
-    ).toBe(true);
-  });
-
-  it('treats different sourcedIds as unequal', () => {
-    expect(
-      studentTargetRefEquals(
-        { kind: 'classlink', sourcedId: 'A' },
-        { kind: 'classlink', sourcedId: 'B' }
-      )
-    ).toBe(false);
   });
 });
 
@@ -275,6 +254,22 @@ describe('classStudentRows', () => {
     expect(
       rows.find((r) => r.key === 'classlink:SID-2')?.defaultOverride
     ).toEqual({ timeMultiplier: 2 });
+  });
+
+  it('never reads a window shift from a legacy roster preset', () => {
+    const legacy: ClassRoster = {
+      ...classRoster,
+      defaultOverridesByStudentId: {
+        s1: { openAt: 100, closeAt: 200 },
+        s2: { openAt: 100, spellingHelp: true },
+      },
+    };
+    const rows = classStudentRows({
+      rosters: [legacy],
+      selectedRosterIds: ['r1'],
+    });
+    expect(rows[0].defaultOverride).toBeUndefined();
+    expect(rows[1].defaultOverride).toEqual({ spellingHelp: true });
   });
 
   it('ignores rosters that are not checked', () => {

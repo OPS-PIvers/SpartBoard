@@ -5,6 +5,7 @@ import { ChevronDown, CircleHelp, Download, Eye } from 'lucide-react';
 import { CellPopover } from '@/components/admin/Organization/components/primitives';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { tourAttr } from '@/config/tourAnchors';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { useAuth } from '@/context/useAuth';
 import { spaNavigate } from '@/utils/plcPath';
 import { buildGradebookPath } from '@/utils/gradebookPath';
@@ -53,7 +54,11 @@ const Label: React.FC<{ children: React.ReactNode; htmlFor?: string }> = ({
 const sortValue = (s: GradebookSort): string =>
   s.ref ? `${s.key}:${s.ref}` : s.key;
 
-export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
+export const GradebookSubBar: React.FC<{
+  onGrid: boolean;
+  tabs?: React.ReactNode;
+}> = ({ onGrid, tabs = null }) => {
+  const framed = usePageFrame();
   const gb = useGradebook();
   const writingEnabled = useAuth().canAccessWidget('writing');
   const {
@@ -105,7 +110,9 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
   };
 
   return (
-    <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 md:px-6">
+    <div
+      className={`flex shrink-0 flex-wrap items-center gap-2 px-4 ${framed ? 'pb-4 pt-5 md:px-8' : 'min-h-[52px] border-b border-slate-200 bg-white py-2 md:px-6'}`}
+    >
       <Select
         aria-label="Class"
         anchor={tourAttr('gradebook.class-select')}
@@ -133,6 +140,7 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
         ))}
         <option value="all">All periods</option>
       </Select>
+      {tabs}
       <span className="flex-1" />
       {onGrid && (
         <>
@@ -165,7 +173,10 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
             )}
             <ChevronDown className="h-4 w-4" aria-hidden />
           </button>
-          <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden />
+          <span
+            className={`mx-1 h-5 w-px bg-slate-200 ${framed ? 'hidden md:block' : ''}`}
+            aria-hidden
+          />
         </>
       )}
       <button

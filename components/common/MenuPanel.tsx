@@ -7,7 +7,7 @@ import {
 } from './menuPanelStyles';
 import { Spinner } from '@/components/common/Spinner';
 
-type MenuIcon = React.ComponentType<{
+export type MenuIcon = React.ComponentType<{
   size?: number;
   className?: string;
   style?: React.CSSProperties;
@@ -90,7 +90,7 @@ export const MenuRowContent: React.FC<
       )}
     </span>
     {hint && (
-      <kbd className="shrink-0 font-sans text-xxs text-slate-400">{hint}</kbd>
+      <kbd className="shrink-0 font-sans text-xxs text-slate-500">{hint}</kbd>
     )}
     {checked && (
       <Check

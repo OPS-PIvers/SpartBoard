@@ -8,17 +8,15 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PinnedSectionProps {
   pinnedBoards: Dashboard[];
-  selectedCollectionId: string | null;
-  onSelectCollection: (id: string | null) => void;
+  onOpenBoard: (id: string) => void;
 }
 
 export const PinnedSection: React.FC<PinnedSectionProps> = ({
   pinnedBoards,
-  selectedCollectionId: _selectedCollectionId,
-  onSelectCollection: _onSelectCollection,
+  onOpenBoard,
 }) => {
   const { t } = useTranslation();
-  const { unpinBoard, loadDashboard } = useDashboard();
+  const { unpinBoard } = useDashboard();
 
   return (
     <div className="px-2 pt-3 pb-2 border-b border-slate-100">
@@ -27,13 +25,13 @@ export const PinnedSection: React.FC<PinnedSectionProps> = ({
         <SectionLabel as="span" block={false}>
           {t('boardsModal.pinned', { defaultValue: 'Pinned' })}
         </SectionLabel>
-        <span className="ml-auto text-xxs text-slate-400">
+        <span className="ml-auto text-xxs text-slate-500">
           {pinnedBoards.length}
         </span>
       </div>
 
       {pinnedBoards.length === 0 ? (
-        <div className="px-2 py-3 text-xxs text-slate-400 italic">
+        <div className="px-2 py-3 text-xxs text-slate-500 italic">
           {t('boardsModal.pinnedEmpty', {
             defaultValue: 'Pin Boards to keep them one tap away',
           })}
@@ -46,7 +44,7 @@ export const PinnedSection: React.FC<PinnedSectionProps> = ({
               className="group flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors"
             >
               <button
-                onClick={() => loadDashboard(b.id)}
+                onClick={() => onOpenBoard(b.id)}
                 {...tourAttr('boards-modal.pinned-open')}
                 className="flex-1 truncate text-left"
               >

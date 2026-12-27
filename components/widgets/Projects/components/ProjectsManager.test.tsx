@@ -7,7 +7,10 @@ import { useProjectLibrary } from '@/hooks/useProjectLibrary';
 import { useProjectRuns } from '@/hooks/useProjectRuns';
 import { useRubrics } from '@/hooks/useRubrics';
 import { useFolders } from '@/hooks/useFolders';
-import { syncRunFromProject } from '@/utils/projectRunWrites';
+import {
+  setRunAcceptingUpdates,
+  syncRunFromProject,
+} from '@/utils/projectRunWrites';
 import { ProjectsManager } from './ProjectsManager';
 
 vi.mock('@/context/useAuth');
@@ -186,6 +189,17 @@ describe('ProjectsManager', () => {
     ).toBeInTheDocument();
   });
 
+  it('saves a new project only once it is edited', async () => {
+    mockRuns([]);
+    render(<ProjectsManager libraryPage={{ config: {}, update: vi.fn() }} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'New project' })[0]);
+    const edit = screen.getByText(/^Save .*\(Back to Projects\)$/);
+    expect(saveProject).not.toHaveBeenCalled();
+    fireEvent.click(edit);
+    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
+    expect(saveProject.mock.calls[0][0]).toMatchObject({ title: 'Renamed' });
+  });
+
   it('opens the board once the project is running', () => {
     mockRuns([run()]);
     renderManager();
@@ -208,6 +222,11 @@ describe('ProjectsManager', () => {
       />
     );
     expect(screen.getByText('No projects running')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Open a project in the Library tab and select "Set up groups" to start one.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('names the classes a run covers rather than showing raw class ids', () => {
@@ -268,5 +287,22 @@ describe('ProjectsManager', () => {
       },
     });
     expect(screen.getByText(/2 groups from the/)).toBeInTheDocument();
+  });
+
+  it('offers to close an archived project that is still running', async () => {
+    mockLibrary([project({ archivedAt: 5 })]);
+    mockRuns([run()]);
+    renderManager({ managerTab: 'archive' });
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.queryByText('Reopen for updates')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Close to updates'));
+    await waitFor(() =>
+      expect(setRunAcceptingUpdates).toHaveBeenCalledWith(
+        expect.anything(),
+        'teacher-1_project-a',
+        false
+      )
+    );
   });
 });

@@ -28,7 +28,7 @@ TOOLCHAIN: pnpm@10.30.2 (NEVER npm), Node 24+. There are TWO trees: root and fun
 HOUSE RULES (hard constraints — a fix that breaks any of these is invalid):
   - NO suppressions: no 'any' without explicit justification, no @ts-ignore / @ts-expect-error, no eslint-disable, no // prettier-ignore as a shortcut. Lint runs with --max-warnings 0, so warnings fail CI too.
   - Preserve runtime behavior unless the item is explicitly a bug fix.
-  - useEffect is an escape hatch, NOT a default — only to sync with an external system (Firestore, Auth, DOM, timers, Web Audio, localStorage). Derived state computes during render / useMemo; refs assign in render body; reset-on-prop uses key or the adjusting-state-while-rendering pattern.
+  - useEffect is an escape hatch, NOT a default — only to sync with an external system (Firestore, Auth, DOM, timers, Web Audio, localStorage). Derived state computes during render / useMemo; never read or write ref.current during render (useLayoutEffect for latest-value refs, useEffectEvent for effect callbacks); reset-on-prop uses key or the adjusting-state-while-rendering pattern.
   - Widget front-face content for skipScaling:true widgets MUST size with container-query units (cqmin), never hardcoded Tailwind text/size classes (text-sm, w-12, size={24}). Settings/back-face panels are exempt.
   - Firestore is a school-district cost line: justify every added read/write/listener; prefer fewer, narrower queries and cleaned-up onSnapshot listeners.
   - Match surrounding code style, comment density, and naming. Reference code as file:line.`;

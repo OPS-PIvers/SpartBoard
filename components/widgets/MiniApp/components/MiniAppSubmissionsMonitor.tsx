@@ -32,6 +32,8 @@ import {
   StudentActionMenu,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { isPausedAlone } from '@/hooks/useStudentPause';
+import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
+import { unnamedStudentNames } from '../utils/miniAppStudentNames';
 import { useServerNow } from '@/hooks/useServerNow';
 import { needsLetInToResume } from '@/utils/perClassConversion';
 import {
@@ -43,6 +45,10 @@ import {
   ItemDetailView,
   ItemResultsList,
 } from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
+import { formatSubmittedAt } from '@/components/widgets/MiniApp/components/formatSubmittedAt';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { BODY_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 export interface MonitorSubmission {
   id: string;
@@ -50,33 +56,6 @@ export interface MonitorSubmission {
   payload: unknown;
   best?: MiniAppBestAttempt | null;
 }
-
-const NAME_TEXT = {
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const SMALL_TEXT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
-const ICON = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-} as const;
-
-const resolvable = (key: string): boolean =>
-  !!key &&
-  !key.startsWith('roster:') &&
-  !key.startsWith('schoology:') &&
-  !key.startsWith('classroom:');
-
-const formatTime = (ms: number): string =>
-  ms > 0
-    ? new Date(ms).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      })
-    : '';
 
 export const MiniAppSubmissionsMonitor: React.FC<{
   session: MiniAppSession;
@@ -88,9 +67,9 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   namesLoading: boolean;
   namesError: boolean;
   periodActions?: PeriodAccessActions;
+  initialClass?: string | null;
   orgId: string | null | undefined;
   onClose: () => void;
-  pageViews?: React.ReactNode;
   uidOf?: (id: string) => string | null;
   onPause?: (
     studentUid: string,
@@ -108,9 +87,9 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   namesLoading,
   namesError,
   periodActions,
+  initialClass,
   orgId,
   onClose,
-  pageViews,
   uidOf = () => null,
   onPause,
   onLetIn,
@@ -192,7 +171,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     };
   };
   const { rosters } = useDashboard();
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(initialClass ?? '');
   const [openBucket, setOpenBucket] = useState<BucketKey | null>('done');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [screen, setScreen] = useState<'home' | 'questions' | number>('home');
@@ -202,23 +181,10 @@ export const MiniAppSubmissionsMonitor: React.FC<{
 
   const periodAccess =
     periodActions && session.periodAccess ? session.periodAccess : null;
-  const classes: { key: string; label: string }[] = periodAccess
-    ? Object.entries(periodAccess).map(([key, a]) => ({ key, label: a.label }))
-    : rosters
-        .filter((r) => session.rosterIds?.includes(r.id))
-        .map((r) => ({ key: periodKeyForRoster(r), label: r.name }))
-        // Only classes the name lookup can filter, one per label.
-        .filter(
-          (c, i, all) =>
-            resolvable(c.key) &&
-            all.findIndex((o) => o.key === c.key || o.label === c.label) === i
-        )
-        .sort((a, b) =>
-          a.label.localeCompare(b.label, undefined, { numeric: true })
-        );
+  const classes = miniAppClasses(session, rosters, periodAccess, orgId);
   if (selected && !classes.some((c) => c.key === selected)) setSelected('');
 
-  const classFilter = resolvable(selected) ? selected : '';
+  const classFilter = resolvableClass(selected) ? selected : '';
   const periodKeys = periodAccess ? Object.keys(periodAccess) : [];
   const shownClassId =
     selected || (periodKeys.length === 1 ? periodKeys[0] : null);
@@ -239,7 +205,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             .filter((r) => session.rosterIds?.includes(r.id))
             .map(periodKeyForRoster),
         ]
-  ).every(resolvable);
+  ).every(resolvableClass);
   const knowRoster =
     (!!classFilter || everyClassKnown) &&
     !membersLoading &&
@@ -247,14 +213,10 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     !session.individualTargeting &&
     members.size > 0;
 
-  const unnamed = new Map(
-    submissions
-      .filter((s) => !formatStudentName(names.get(s.id)))
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .map((s, i) => [s.id, `Student ${i + 1}`])
+  const nameOf = unnamedStudentNames(
+    submissions.map((s) => s.id),
+    names
   );
-  const nameOf = (id: string): string =>
-    formatStudentName(names.get(id)) || (unnamed.get(id) ?? 'Student');
   const done = classFilter
     ? submissions.filter((s) => members.has(s.id))
     : submissions;
@@ -339,14 +301,13 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         }
         backAnchor={tourTypeAttr('mini-app.submissions-close', 'miniApp')}
       />
-      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto custom-scrollbar"
         style={{ padding: 'min(12px, 3cqmin)' }}
       >
         {error ? (
-          <p className="text-brand-red-primary font-medium" style={NAME_TEXT}>
+          <p className="text-brand-red-primary font-medium" style={BODY_TEXT}>
             {error}
           </p>
         ) : loading || namesLoading ? (
@@ -504,7 +465,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                               className="text-brand-gray-primary tabular-nums"
                               style={SMALL_TEXT}
                             >
-                              {formatTime(s.submittedAt)}
+                              {formatSubmittedAt(s.submittedAt)}
                             </span>
                             {pauseButton(s.id, nameOf(s.id), `row-${i + 1}`)}
                           </RosterRow>
@@ -537,7 +498,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             <BarChart3
               className="text-brand-blue-primary"
               aria-hidden
-              style={ICON}
+              style={CONTROL_ICON}
             />
             Question results
           </button>

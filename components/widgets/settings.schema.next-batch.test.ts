@@ -6,11 +6,7 @@ import drawingSchema from './DrawingWidget/settings.schema';
 import soundSchema from './SoundWidget/settings.schema';
 import soundboardSchema from './SoundboardWidget/settings.schema';
 import webcamSchema from './Webcam/settings.schema';
-import {
-  WIDGET_APPEARANCE_COMPONENTS,
-  WIDGET_SETTINGS_COMPONENTS,
-  WIDGET_SETTINGS_SCHEMAS,
-} from './WidgetRegistry';
+import { WIDGET_SETTINGS_SCHEMAS } from './WidgetRegistry';
 
 const migratedSchemas = {
   dice: diceSchema,
@@ -36,8 +32,6 @@ describe('next-batch settings-drawer widget migrations', () => {
     (type) => {
       const widgetType = type as WidgetType;
       expect(WIDGET_SETTINGS_SCHEMAS[widgetType]).toBeTypeOf('function');
-      expect(WIDGET_SETTINGS_COMPONENTS[widgetType]).toBeUndefined();
-      expect(WIDGET_APPEARANCE_COMPONENTS[widgetType]).toBeUndefined();
     }
   );
 });

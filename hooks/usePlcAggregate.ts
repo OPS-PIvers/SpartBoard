@@ -11,6 +11,9 @@ import type {
 import { logError } from '@/utils/logError';
 import { tsToMillis } from '@/utils/plc';
 import { usePlcSubcollection } from '@/context/usePlcContext';
+import { usePlcShownKinds } from '@/hooks/usePlcShownKinds';
+import { withShownPlcKinds } from '@/utils/plcVideoResults';
+import { sortAggregates } from '@/utils/sortAggregates';
 
 const PLCS_COLLECTION = 'plcs';
 const AGGREGATES_SUBCOLLECTION = 'aggregates';
@@ -229,12 +232,6 @@ export function parsePlcAggregate(
   };
 }
 
-function sortAggregates(
-  list: PlcAssessmentAggregate[]
-): PlcAssessmentAggregate[] {
-  return [...list].sort((a, b) => a.assessmentId.localeCompare(b.assessmentId));
-}
-
 function indexAggregates(
   list: PlcAssessmentAggregate[]
 ): Record<string, PlcAssessmentAggregate> {
@@ -297,10 +294,11 @@ export function usePlcAggregate(
     return () => unsub();
   }, [plcId, user, fromProvider]);
 
+  const shownKinds = usePlcShownKinds(flashcards);
   const raw = fromProvider ? fromProvider.data : aggregates;
   const list = useMemo(
-    () => (flashcards ? raw : raw.filter((a) => a.kind !== 'flashcard-check')),
-    [raw, flashcards]
+    () => withShownPlcKinds(raw, shownKinds),
+    [raw, shownKinds]
   );
   const aggregatesById = useMemo(() => indexAggregates(list), [list]);
 

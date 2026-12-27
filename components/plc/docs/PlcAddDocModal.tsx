@@ -7,6 +7,7 @@ import type { Plc } from '@/types';
 import { usePlcDocs } from '@/hooks/usePlcDocs';
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
+import { isGoogleFileUrl } from '@/utils/urlHelpers';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
 import { IconButton } from '@/components/common/IconButton';
@@ -28,6 +29,7 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
 
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
+  const [badUrl, setBadUrl] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
@@ -45,6 +47,10 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
     const trimmedTitle = title.trim();
     const trimmedUrl = url.trim();
     if (!trimmedTitle || !trimmedUrl) return;
+    if (!isGoogleFileUrl(trimmedUrl)) {
+      setBadUrl(true);
+      return;
+    }
     submittingRef.current = true;
     setSubmitting(true);
     try {
@@ -157,7 +163,18 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               id={urlId}
               type="url"
               value={url}
-              onChange={setUrl}
+              onChange={(next) => {
+                setUrl(next);
+                setBadUrl(false);
+              }}
+              error={
+                badUrl
+                  ? t('plcDashboard.home.quickCreate.docModal.groupBadUrl', {
+                      defaultValue:
+                        'Paste a Google Docs, Sheets, Slides or Drive link.',
+                    })
+                  : undefined
+              }
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleSubmit();
               }}

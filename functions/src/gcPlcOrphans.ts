@@ -7,6 +7,7 @@ import {
   PLC_DETACHED_SUBCOLLECTION,
   PLC_HEADER_COLLECTIONS,
 } from './plcSyncJoinGuards';
+import { toMillis } from './utils/guards';
 
 export const STALE_PRESENCE_MS = 5 * 60 * 1000;
 
@@ -49,19 +50,6 @@ export const SYNCED_GROUP_COLLECTIONS = [
   'synced_quizzes',
   'synced_video_activities',
 ] as const;
-
-export function toMillis(value: unknown): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    typeof (value as { toMillis?: unknown }).toMillis === 'function'
-  ) {
-    const ms = (value as { toMillis: () => unknown }).toMillis();
-    return typeof ms === 'number' && Number.isFinite(ms) ? ms : 0;
-  }
-  return 0;
-}
 
 export function isStalePresence(
   lastActiveAt: unknown,

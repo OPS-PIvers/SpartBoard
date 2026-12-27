@@ -14,6 +14,7 @@ import { useLibraryDuplicate } from '@/components/common/library/useLibraryDupli
 import { ActivityWallManager } from '@/components/widgets/ActivityWall/ActivityWallManager';
 import { WallEditorModal } from '@/components/widgets/ActivityWall/editor/WallEditorModal';
 import { useLibraryPageItem } from './useLibraryPageItem';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 export interface ActivityWallsSource {
   library: UseActivityWallLibraryResult;
@@ -93,10 +94,8 @@ export const ActivityWallsSection: React.FC<{
 
   if (open) {
     return (
-      <div
+      <FullPageDialog
         className="fixed inset-0 z-modal flex flex-col bg-white"
-        role="dialog"
-        aria-modal="true"
         aria-label={open.entry ? 'Edit wall' : 'New wall'}
       >
         <WallEditorModal
@@ -111,7 +110,7 @@ export const ActivityWallsSection: React.FC<{
           onSaved={() => undefined}
           asPage={{ backLabel: 'Back to Activity Walls' }}
         />
-      </div>
+      </FullPageDialog>
     );
   }
 

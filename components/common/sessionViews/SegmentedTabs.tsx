@@ -48,7 +48,7 @@ export function SegmentedTabs<K extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={onNavKeyDown}
-      className={`flex items-center rounded-xl min-w-0 ${onDark ? 'bg-white/15' : 'bg-slate-200/50'}`}
+      className={`flex items-center rounded-xl min-w-0 ${onDark ? 'bg-black/15' : 'bg-slate-200/50'}`}
       style={{ padding: 'min(3px, 0.8cqmin)', gap: 'min(2px, 0.5cqmin)' }}
     >
       {tabs.map(({ key, label, icon: Icon, count }) => {
@@ -107,7 +107,7 @@ export function SegmentedTabs<K extends string = string>({
                   selected
                     ? 'bg-brand-blue-primary text-white'
                     : onDark
-                      ? 'bg-white/20 text-white'
+                      ? 'bg-white/10 text-white'
                       : 'bg-slate-200/70 text-slate-600'
                 }`}
                 style={{

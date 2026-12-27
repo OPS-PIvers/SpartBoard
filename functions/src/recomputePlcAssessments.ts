@@ -16,6 +16,8 @@ import {
   type QuestionTargetSnapshot,
   type RawAnswer,
   type SessionInput,
+  unshownQuizQuestionIds,
+  type ServedOverride,
 } from './plcAssessmentMath';
 import { withQuizSessionContent } from './quizSessionContent';
 import {
@@ -30,14 +32,13 @@ import { syncedGroupHasParticipant } from './syncedGroupTrust';
 import { sessionClassPredicate } from './sessionClassFilter';
 import { calcAttemptKey } from './quizCalculated';
 import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
+import { readVideoGradeSnaps } from './readVideoActivityGrade';
+import { asString } from './utils/guards';
+import { isDocumentId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 
 export const RECOMPUTE_BATCH_LIMIT = 50;
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
 
 function parseAnswer(raw: unknown): RawAnswer | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -81,6 +82,7 @@ export function parseCompletedResponse(
   const answers = Array.isArray(raw.answers)
     ? raw.answers.map(parseAnswer).filter((a): a is RawAnswer => a !== null)
     : [];
+  const grading = currentShortAnswerGrading(raw.grading, raw.answers);
   return {
     studentUid: asString(raw.studentUid),
     answers,
@@ -98,9 +100,8 @@ export function parseCompletedResponse(
     paperAttested:
       asString(raw.paperBatchId) !== '' ||
       asString(raw.paperWrittenBatchId) !== '',
-    manualGrades: parseManualGrades(
-      currentShortAnswerGrading(raw.grading, raw.answers)
-    ),
+    manualGrades: parseManualGrades(grading),
+    ...excusedField(grading),
     countedChoices: parseCountedChoices(raw),
     modificationLevel: raw.modificationLevel,
   };
@@ -157,6 +158,22 @@ export function currentShortAnswerGrading(
       );
     })
   );
+}
+
+function excusedField(grading: unknown): {
+  excusedQuestionIds?: string[];
+} {
+  if (typeof grading !== 'object' || grading === null) return {};
+  const ids = Object.entries(grading as Record<string, unknown>)
+    .filter(
+      ([key, value]) =>
+        !key.includes('::') &&
+        typeof value === 'object' &&
+        value !== null &&
+        (value as Record<string, unknown>).excused === true
+    )
+    .map(([key]) => key);
+  return ids.length > 0 ? { excusedQuestionIds: ids } : {};
 }
 
 export function parseManualGrades(
@@ -252,27 +269,15 @@ export function parsePaperWrittenQuestionIds(
 export function parseServedLanguages(
   raw: unknown,
   modifiedWording = false
-):
-  | Record<
-      string,
-      { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
-    >
-  | undefined {
+): Record<string, ServedOverride> | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const out: Record<
-    string,
-    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
-  > = {};
+  const out: Record<string, ServedOverride> = {};
   for (const [uid, override] of Object.entries(
     raw as Record<string, unknown>
   )) {
     if (typeof override !== 'object' || override === null) continue;
     const { language } = override as Record<string, unknown>;
-    const entry: {
-      language?: string;
-      modifiedQuestions?: boolean;
-      modificationLevel?: 2;
-    } = {};
+    const entry: ServedOverride = {};
     if (typeof language === 'string' && language.length > 0)
       entry.language = language;
     const level = modifiedWording ? modificationLevelOf(override) : 0;
@@ -295,17 +300,6 @@ export function parseServedLanguageMap(
       out[uid] = language;
   }
   return Object.keys(out).length > 0 ? out : undefined;
-}
-
-export function isSingleDocId(id: string): boolean {
-  return (
-    id.length > 0 &&
-    id.length <= 1500 &&
-    !id.includes('/') &&
-    id !== '.' &&
-    id !== '..' &&
-    !/^__.*__$/.test(id)
-  );
 }
 
 async function claimDirtyMark(
@@ -365,7 +359,7 @@ async function flashcardAggregateFor(
     const key = `${teacherUid}/${setId}`;
     let pending = setTargets.get(key);
     if (!pending) {
-      pending = isSingleDocId(setId)
+      pending = isDocumentId(setId)
         ? db
             .doc(`users/${teacherUid}/flashcard_sets/${setId}`)
             .get()
@@ -468,35 +462,34 @@ export async function recomputeOnePlcAssessment(
     const s = await withQuizSessionContent(sessionDoc.ref, sessionDoc.data());
     const teacherUid = asString(s.teacherUid);
     const assignmentId = asString(s.assignmentId) || sessionDoc.id;
-    const assignmentOk = !!teacherUid && isSingleDocId(assignmentId);
+    const assignmentOk = !!teacherUid && isDocumentId(assignmentId);
     const completedResponses = sessionDoc.ref.collection('responses');
-    const [responsesSnap, quizGrades, assignmentSnap, keySnap] =
-      await Promise.all([
-        isVideo
-          ? completedResponses.where('completedAt', '!=', null).get()
-          : completedResponses.where('status', '==', 'completed').get(),
-        isVideo ? null : quizGradesOf(sessionDoc.ref),
-        assignmentOk && !isVideo
+    const [responsesSnap, grades, assignmentSnap, keySnap] = await Promise.all([
+      isVideo
+        ? completedResponses.where('completedAt', '!=', null).get()
+        : completedResponses.where('status', '==', 'completed').get(),
+      quizGradesOf(sessionDoc.ref),
+      assignmentOk && !isVideo
+        ? db
+            .collection('users')
+            .doc(teacherUid)
+            .collection('quiz_assignments')
+            .doc(assignmentId)
+            .get()
+        : Promise.resolve(null),
+      isVideo
+        ? sessionDoc.ref.collection('key').doc('answers').get()
+        : assignmentOk
           ? db
               .collection('users')
               .doc(teacherUid)
               .collection('quiz_assignments')
               .doc(assignmentId)
+              .collection('key')
+              .doc('answers')
               .get()
           : Promise.resolve(null),
-        isVideo
-          ? sessionDoc.ref.collection('key').doc('answers').get()
-          : assignmentOk
-            ? db
-                .collection('users')
-                .doc(teacherUid)
-                .collection('quiz_assignments')
-                .doc(assignmentId)
-                .collection('key')
-                .doc('answers')
-                .get()
-            : Promise.resolve(null),
-      ]);
+    ]);
     const keyQuestions: unknown = keySnap?.data()?.questions;
     if (Array.isArray(keyQuestions)) {
       assignmentKeys.push(...(keyQuestions as unknown[]));
@@ -504,6 +497,7 @@ export async function recomputeOnePlcAssessment(
     const assignmentData: Record<string, unknown> | undefined =
       assignmentSnap?.data();
     const keepClass = sessionClassPredicate(s);
+    const readGrade = isVideo ? readVideoGradeSnaps : readQuizGradeSnaps;
     const live = isVideo && s.sessionMode === 'teacher';
     const asked = new Set(
       Array.isArray(
@@ -527,16 +521,15 @@ export async function recomputeOnePlcAssessment(
       questionSnapshot: Array.isArray(questionSnapshot) ? questionSnapshot : [],
       responses: responsesSnap.docs
         .filter((d) => keepClass(d.data()))
-        .map((d) => ({
-          ...parseCompletedResponse(
-            live
-              ? liveVideoResponseData(d.data())
-              : quizGrades
-                ? readQuizGradeSnaps(d, quizGrades.get(d.id))
-                : d.data()
-          ),
-          responseKey: calcAttemptKey(d.id, d.data()),
-        })),
+        .map((d) => {
+          const graded = readGrade(d, grades.get(d.id));
+          return {
+            ...parseCompletedResponse(
+              live ? liveVideoResponseData(graded) : graded
+            ),
+            responseKey: calcAttemptKey(d.id, d.data()),
+          };
+        }),
       scorePublishedAt:
         typeof s.scorePublishedAt === 'number' ? s.scorePublishedAt : null,
       localizedFibAnswers: parseLocalizedFibAnswers(
@@ -558,6 +551,7 @@ export async function recomputeOnePlcAssessment(
         s.paperWrittenQuestionIds
       ),
       extraPickScoring: s.extraPickScoring === true,
+      ...(isVideo ? {} : { unshownQuestionIds: unshownQuizQuestionIds(s) }),
     });
   }
 

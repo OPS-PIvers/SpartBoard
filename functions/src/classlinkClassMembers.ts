@@ -6,6 +6,7 @@ import {
   getOAuthHeaders,
 } from './classlinkShared';
 import { BoundedLruMap } from './utils/boundedLruMap';
+import type { ClassLinkCreds } from './classlinkCredentials';
 
 export const CLASS_MEMBERS_COLLECTION = 'classlink_class_members';
 
@@ -107,11 +108,7 @@ export async function recordClassMembers(
 
 export async function fetchFormerStudents(
   ids: readonly string[],
-  creds: {
-    tenantUrl: string;
-    classlinkClientId: string;
-    classlinkClientSecret: string;
-  },
+  creds: ClassLinkCreds,
   budgetMs: number = FORMER_LOOKUP_BUDGET_MS
 ): Promise<ClassLinkStudent[]> {
   const base = creds.tenantUrl.replace(/\/$/, '');

@@ -24,14 +24,12 @@ import type {
   SupportStaffLogRow,
 } from '@/utils/supportStaff/contract';
 import type { SupportNotesSource } from '@/utils/supportStaff/notes';
+import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
+import { MONTH_DAY_FORMAT } from '@/utils/formatDates';
+import type { FlashcardBucketCounts } from '@/utils/flashcardResults';
+import type { AssignmentTargetKind } from '@/hooks/useSetAssignmentTargets';
 
-export type CaseloadKind =
-  | 'quiz'
-  | 'video-activity'
-  | 'guided-learning'
-  | 'mini-app'
-  | 'flashcards'
-  | 'writing';
+export type CaseloadKind = AssignmentTargetKind;
 
 export interface CaseloadStudent {
   sourcedId: string;
@@ -129,12 +127,7 @@ export interface CaseloadProgress {
   unit: 'answered' | 'mastered' | 'slides' | 'words';
   done: number;
   total: number | null;
-  buckets?: {
-    new: number;
-    learning: number;
-    familiar: number;
-    mastered: number;
-  };
+  buckets?: FlashcardBucketCounts;
 }
 
 export interface CaseloadDetailItem {
@@ -327,13 +320,20 @@ export interface CaseloadNow {
 }
 
 export const loadCaseloadNow = async (
-  sessions?: CaseloadNowSession[]
+  sessions?: CaseloadNowSession[],
+  justAssigned = false
 ): Promise<CaseloadNow> => {
-  const call = httpsCallable<{ sessions?: CaseloadNowSession[] }, CaseloadNow>(
-    functions,
-    'getCaseloadNowV1'
-  );
-  return (await call(sessions ? { sessions } : {})).data;
+  const call = httpsCallable<
+    { sessions?: CaseloadNowSession[]; justAssigned?: true },
+    CaseloadNow
+  >(functions, 'getCaseloadNowV1');
+  return (
+    await call(
+      sessions
+        ? { sessions, ...(justAssigned ? { justAssigned: true } : {}) }
+        : {}
+    )
+  ).data;
 };
 
 export interface CaseloadSource {
@@ -343,7 +343,10 @@ export interface CaseloadSource {
     opening: boolean
   ) => Promise<CaseloadWorkResult>;
   loadStudent: (studentSourcedId: string) => Promise<CaseloadStudentClass[]>;
-  loadNow?: (sessions?: CaseloadNowSession[]) => Promise<CaseloadNow>;
+  loadNow?: (
+    sessions?: CaseloadNowSession[],
+    justAssigned?: boolean
+  ) => Promise<CaseloadNow>;
   loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
   notes?: SupportNotesSource;
   notesUnread?: () => Promise<SupportNotesUnread>;
@@ -440,25 +443,15 @@ export function compareCaseloadStudents(
   );
 }
 
-const DATE = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-});
-const DATE_TIME = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 export function caseloadWorkWhen(
   item: Pick<CaseloadWorkItem, 'openAt' | 'dueAt'>,
   now: number
 ): string {
   if (item.openAt !== null && item.openAt > now)
-    return `Opens ${DATE.format(item.openAt)}`;
-  if (item.dueAt !== null) return `Due ${DATE.format(item.dueAt)}`;
+    return `Opens ${MONTH_DAY_FORMAT.format(item.openAt)}`;
+  if (item.dueAt !== null) return `Due ${MONTH_DAY_FORMAT.format(item.dueAt)}`;
   return '';
 }
 
-export const formatCaseloadTime = (ms: number): string => DATE_TIME.format(ms);
+export const formatCaseloadTime = (ms: number): string =>
+  MONTH_DAY_TIME_FORMAT.format(ms);

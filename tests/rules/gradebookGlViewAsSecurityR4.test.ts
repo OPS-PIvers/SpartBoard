@@ -1,16 +1,13 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-gl-pointers-viewas-r4';
 const TEACHER = 'r4-teacher';
 const OTHER_TEACHER = 'r4-other-teacher';
 const STAFF_EMAIL = 'r4-staff@orono.k12.mn.us';
@@ -20,10 +17,6 @@ const CLASS_A = 'class-a';
 const GL = 'guided_learning_sessions/gl-1';
 const FC = 'flashcard_sessions/fc-1';
 const WR = 'writing_assignment_sessions/ws-1';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let env: RulesTestEnvironment;
 
@@ -54,15 +47,7 @@ const staff = (viewAs?: Record<string, unknown>) =>
     .firestore();
 
 beforeAll(async () => {
-  const [h, p] = (process.env.FIRESTORE_EMULATOR_HOST ?? '').split(':');
-  env = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: h || '127.0.0.1',
-      port: p ? Number(p) : 8080,
-    },
-  });
+  env = await startFirestoreRulesEnv();
 });
 afterAll(async () => {
   await env?.cleanup();

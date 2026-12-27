@@ -1,3 +1,6 @@
+import { formatRelativeEpoch } from '../formatEpochDate';
+import { PanelCard } from './AnalyticsCards';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useMemo, useState } from 'react';
 import {
   Link2,
@@ -14,51 +17,20 @@ import {
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
 
-const formatDate = (epoch: number | null | undefined): string => {
-  if (!epoch) return '—';
-  return new Date(epoch).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
-
-const formatRelative = (
-  epoch: number | null | undefined,
-  now: number
-): string => {
-  if (!epoch) return 'Never';
-  const diff = now - epoch;
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-  if (diff < minute) return 'Just now';
-  if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
-  if (diff < day) return `${Math.floor(diff / hour)}h ago`;
-  if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
-  return formatDate(epoch);
-};
-
 const KpiCard: React.FC<{
   title: string;
   value: string | number;
   subtitle?: string;
-  accentColor: string;
   accentBg: string;
   icon: React.ReactNode;
-}> = ({ title, value, subtitle, accentColor, accentBg, icon }) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs relative overflow-hidden">
-    <div
-      className="absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl"
-      style={{ background: accentColor }}
-    />
+}> = ({ title, value, subtitle, accentBg, icon }) => (
+  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
     <div className="flex items-start justify-between gap-3">
       <div>
         <SectionLabel
@@ -77,18 +49,6 @@ const KpiCard: React.FC<{
         {icon}
       </div>
     </div>
-  </div>
-);
-
-const PanelCard: React.FC<React.PropsWithChildren<{ title: string }>> = ({
-  title,
-  children,
-}) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
-      {title}
-    </SectionLabel>
-    {children}
   </div>
 );
 
@@ -188,8 +148,15 @@ export const LinksPanel: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="px-5 py-12 flex items-center justify-center text-slate-500">
-        <Spinner size="md" className="mr-2" /> Loading link analytics…
+      <div className="px-5">
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={5}
+          label="Loading link analytics…"
+        />
       </div>
     );
   }
@@ -226,7 +193,6 @@ export const LinksPanel: React.FC = () => {
           subtitle={
             isTruncated ? `Showing most recent ${ADMIN_LIST_LIMIT}` : undefined
           }
-          accentColor="#2d3f89"
           accentBg="#e0e7ff"
           icon={<Link2 className="w-5 h-5 text-brand-blue-primary" />}
         />
@@ -234,7 +200,6 @@ export const LinksPanel: React.FC = () => {
           title="Total Clicks"
           value={formatNumber(kpis.totalClicks)}
           subtitle={isTruncated ? 'Across most recent links' : undefined}
-          accentColor="#10b981"
           accentBg="#d1fae5"
           icon={<MousePointerClick className="w-5 h-5 text-emerald-600" />}
         />
@@ -242,7 +207,6 @@ export const LinksPanel: React.FC = () => {
           title="Created (7 days)"
           value={formatNumber(kpis.createdLast7Days)}
           subtitle="New links this week"
-          accentColor="#3b82f6"
           accentBg="#dbeafe"
           icon={<Sparkles className="w-5 h-5 text-blue-600" />}
         />
@@ -250,7 +214,6 @@ export const LinksPanel: React.FC = () => {
           title="Zero Clicks"
           value={formatNumber(kpis.zeroClickLinks)}
           subtitle="Cleanup candidates"
-          accentColor="#f59e0b"
           accentBg="#fef3c7"
           icon={<AlertCircle className="w-5 h-5 text-amber-600" />}
         />
@@ -285,7 +248,7 @@ export const LinksPanel: React.FC = () => {
                     {formatNumber(link.clicks ?? 0)}
                   </td>
                   <td className="px-4 py-3 align-top text-slate-500">
-                    {formatRelative(link.lastClickedAt, now)}
+                    {formatRelativeEpoch(link.lastClickedAt, now)}
                   </td>
                 </tr>
               ))}
@@ -328,7 +291,7 @@ export const LinksPanel: React.FC = () => {
                       <DestinationLink destination={link.destination} />
                     </td>
                     <td className="px-4 py-3 align-top text-slate-500">
-                      {formatRelative(link.lastClickedAt, now)}
+                      {formatRelativeEpoch(link.lastClickedAt, now)}
                     </td>
                     <td className="px-4 py-3 align-top text-right font-semibold text-slate-800">
                       {formatNumber(link.clicks ?? 0)}

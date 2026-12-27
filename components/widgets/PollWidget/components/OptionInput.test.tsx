@@ -9,17 +9,6 @@ describe('OptionInput', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Initial Option');
   });
 
-  it('updates input value on change', async () => {
-    const user = userEvent.setup();
-    render(<OptionInput label="Initial" index={0} onSave={vi.fn()} />);
-    const input = screen.getByRole('textbox');
-
-    await user.clear(input);
-    await user.type(input, 'New Option');
-
-    expect(input).toHaveValue('New Option');
-  });
-
   it('calls onSave with updated value on blur', async () => {
     const user = userEvent.setup();
     const handleSave = vi.fn();

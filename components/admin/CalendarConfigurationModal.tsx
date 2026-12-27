@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
+import { permissionIdentityFields } from '@/utils/featurePermissionRecord';
 import {
   canonicalBuildingId,
   canonicalizeBuildingKeyedRecord,
@@ -28,7 +30,6 @@ import {
   BuildingCalendarDefaults,
   CalendarEvent,
   FeaturePermission,
-  TextSizePreset,
 } from '@/types';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -49,22 +50,15 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-  { value: 'x-large', label: 'Extra Large' },
-];
+import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
 
 interface CalendarConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
 export const CalendarConfigurationModal: React.FC<
   CalendarConfigurationModalProps
-> = ({ isOpen, onClose }) => {
+> = ({ onClose }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const { user, ensureGoogleScope } = useAuth();
@@ -107,20 +101,11 @@ export const CalendarConfigurationModal: React.FC<
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      void fetchConfig();
-    }
-  }, [isOpen, fetchConfig]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
+    void fetchConfig();
+  }, [fetchConfig]);
 
   useEffect(() => {
-    if (!isOpen) {
-      // Reset on close so a reopen never shows a stale "connected" status
-      // before the probe re-resolves (null = hidden until the probe resolves).
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setIsCalendarConnected(null);
-      return;
-    }
     let cancelled = false;
     void (async () => {
       const token = await ensureGoogleScope('calendar.readonly');
@@ -129,7 +114,7 @@ export const CalendarConfigurationModal: React.FC<
     return () => {
       cancelled = true;
     };
-  }, [isOpen, ensureGoogleScope]);
+  }, [ensureGoogleScope]);
 
   const handleSave = async (
     updatedConfig?: CalendarGlobalConfig
@@ -138,15 +123,16 @@ export const CalendarConfigurationModal: React.FC<
     setSaving(true);
     try {
       const docRef = doc(db, 'feature_permissions', 'calendar');
-      await setDoc(
-        docRef,
-        {
-          type: 'calendar',
-          config: updatedConfig ?? config,
-          updatedAt: Date.now(),
-        },
-        { merge: true }
-      );
+      const snap = await getDoc(docRef);
+      const existing = snap.exists()
+        ? (snap.data() as Partial<FeaturePermission>)
+        : undefined;
+      const next = {
+        ...permissionIdentityFields('calendar', existing),
+        config: updatedConfig ?? config,
+        updatedAt: Date.now(),
+      };
+      await setDoc(docRef, next, { mergeFields: Object.keys(next) });
       if (!updatedConfig) {
         addToast('Calendar configuration saved!', 'success');
       }
@@ -181,6 +167,7 @@ export const CalendarConfigurationModal: React.FC<
         config.buildingDefaults ?? {}
       );
 
+      let anyFailed = false;
       for (const building of BUILDINGS) {
         const canonicalId = canonicalBuildingId(building.id);
         const bConfig = nextBuildingDefaults[canonicalId];
@@ -213,6 +200,7 @@ export const CalendarConfigurationModal: React.FC<
             lastProxySync: Date.now(),
           };
         } catch (err) {
+          anyFailed = true;
           console.error(`Failed to sync building ${building.name}:`, err);
         }
       }
@@ -223,7 +211,8 @@ export const CalendarConfigurationModal: React.FC<
       };
       setConfig(nextConfig);
       if (await handleSave(nextConfig)) {
-        addToast('All building calendars synced!', 'success');
+        if (anyFailed) addToast('Failed to sync all calendars.', 'error');
+        else addToast('All building calendars synced!', 'success');
       }
     } catch (err) {
       console.error('Global sync failed:', err);
@@ -276,8 +265,6 @@ export const CalendarConfigurationModal: React.FC<
       events: [...currentBuildingConfig.events, newEvent],
     });
   };
-
-  if (!isOpen) return null;
 
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
@@ -363,7 +350,7 @@ export const CalendarConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={true}
       onClose={onClose}
       maxWidth="max-w-4xl"
       customHeader={header}
@@ -374,12 +361,7 @@ export const CalendarConfigurationModal: React.FC<
     >
       <div className="p-6 space-y-8">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Spinner size="xl" className="text-rose-500" />
-            <SectionLabel as="p" size="sm" tone="faint" space="none">
-              Loading Configuration...
-            </SectionLabel>
-          </div>
+          <PageSkeleton layout="dialog" label="Loading Configuration..." />
         ) : loadFailed ? (
           <div
             role="alert"
@@ -496,7 +478,7 @@ export const CalendarConfigurationModal: React.FC<
                         </span>
                         {lastSync && (
                           <span
-                            className="text-xxxs font-bold text-slate-400 uppercase"
+                            className="text-xxxs font-bold text-slate-500 uppercase"
                             title={new Date(lastSync).toLocaleString()}
                           >
                             {new Date(lastSync).toLocaleTimeString([], {
@@ -543,6 +525,7 @@ export const CalendarConfigurationModal: React.FC<
                     className="flex items-center gap-2 bg-white border border-red-200 px-2 py-1.5 rounded-xl shadow-xs group animate-in zoom-in-95"
                   >
                     <input
+                      aria-label="Blocked date"
                       type="date"
                       {...tourFieldAttr(
                         'admin.widget-config.field',
@@ -558,6 +541,7 @@ export const CalendarConfigurationModal: React.FC<
                       className="text-xs font-black text-red-700 outline-hidden bg-transparent"
                     />
                     <button
+                      aria-label={`Remove ${date}`}
                       {...tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
@@ -643,6 +627,7 @@ export const CalendarConfigurationModal: React.FC<
                         <div className="flex-1 grid grid-cols-12 gap-3">
                           <div className="col-span-4">
                             <input
+                              aria-label="Event date"
                               type="date"
                               {...tourFieldAttr(
                                 'admin.widget-config.field',
@@ -684,6 +669,7 @@ export const CalendarConfigurationModal: React.FC<
                           </div>
                         </div>
                         <button
+                          aria-label={`Remove ${event.title || 'event'}`}
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'calendar',
@@ -702,7 +688,7 @@ export const CalendarConfigurationModal: React.FC<
                       </div>
                     ))}
                     {currentBuildingConfig.events.length === 0 && (
-                      <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs italic font-medium">
+                      <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl text-slate-500 text-xs italic font-medium">
                         No default events configured for this building.
                       </div>
                     )}
@@ -802,6 +788,7 @@ export const CalendarConfigurationModal: React.FC<
                               <ExternalLink className="w-4 h-4" />
                             </a>
                             <button
+                              aria-label={`Remove ${id || 'calendar'}`}
                               {...tourFieldAttr(
                                 'admin.widget-config.field',
                                 'calendar',
@@ -831,7 +818,7 @@ export const CalendarConfigurationModal: React.FC<
                     )}
                     {(currentBuildingConfig.googleCalendarIds ?? []).length ===
                       0 && (
-                      <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs italic font-medium">
+                      <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl text-slate-500 text-xs italic font-medium">
                         No Google Calendars synced for this building.
                       </div>
                     )}

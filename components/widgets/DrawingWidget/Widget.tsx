@@ -48,7 +48,11 @@ import {
 } from 'lucide-react';
 import { TextEditorOverlay } from './TextEditorOverlay';
 import { applyTextWrapOnResize } from './renderers/text';
-import { useImageInsertion, INSERT_MAX_BYTES } from './useImageInsertion';
+import {
+  useImageInsertion,
+  INSERT_MAX_BYTES,
+  type ImageInsertionResult,
+} from './useImageInsertion';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { translateObject, useSelection } from './useSelection';
 import type { ShapeStyle } from './useDrawingCanvas';
@@ -163,8 +167,8 @@ export const DrawingWidget: React.FC<{
   const { user, canAccessFeature } = useAuth();
 
   const config = useMemo(
-    () => migrateDrawingConfig(widget.config as DrawingConfig),
-    [widget.config]
+    () => migrateDrawingConfig(widget.config as DrawingConfig, widget.id),
+    [widget.config, widget.id]
   );
   const {
     color = STANDARD_COLORS.slate,
@@ -446,19 +450,7 @@ export const DrawingWidget: React.FC<{
     setEditingText(null);
   };
 
-  const handleImageReady = ({
-    src,
-    x,
-    y,
-    w,
-    h,
-  }: {
-    src: string;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  }) => {
+  const handleImageReady = ({ src, x, y, w, h }: ImageInsertionResult) => {
     const obj: ImageObject = {
       id: crypto.randomUUID(),
       kind: 'image',
@@ -1106,7 +1098,7 @@ export const DrawingWidget: React.FC<{
   const setActiveTool = (tool: ShapeTool) => {
     if (tool !== 'select') clearSelection();
     updateWidget(widget.id, {
-      config: { ...config, activeTool: tool },
+      config: { activeTool: tool },
     });
   };
 
@@ -1133,53 +1125,37 @@ export const DrawingWidget: React.FC<{
   };
 
   const setColor = (next: string) => {
-    updateWidget(widget.id, {
-      config: { ...config, color: next },
-    });
+    updateConfig({ color: next });
   };
 
   const shownWidth = toolPopover === 'highlighter' ? highlighterWidth : width;
 
   const setHighlighterColor = (next: string) => {
-    updateWidget(widget.id, {
-      config: { ...config, highlighterColor: next },
-    });
+    updateConfig({ highlighterColor: next });
   };
 
   const setShapeDashed = (next: boolean) => {
-    updateWidget(widget.id, {
-      config: { ...config, shapeDashed: next },
-    });
+    updateConfig({ shapeDashed: next });
   };
 
   const setArrowBothEnds = (next: boolean) => {
-    updateWidget(widget.id, {
-      config: { ...config, arrowBothEnds: next },
-    });
+    updateConfig({ arrowBothEnds: next });
   };
 
   const setStickyColor = (next: string) => {
-    updateWidget(widget.id, {
-      config: { ...config, stickyColor: next },
-    });
+    updateConfig({ stickyColor: next });
   };
 
   const setHighlighterWidth = (px: number) => {
-    updateWidget(widget.id, {
-      config: { ...config, highlighterWidth: px },
-    });
+    updateConfig({ highlighterWidth: px });
   };
 
   const setWidth = (px: number) => {
-    updateWidget(widget.id, {
-      config: { ...config, width: px },
-    });
+    updateConfig({ width: px });
   };
 
   const setEraserMode = (mode: EraserMode) => {
-    updateWidget(widget.id, {
-      config: { ...config, eraserMode: mode },
-    });
+    updateConfig({ eraserMode: mode });
   };
 
   const handleObjectErasePointerDown = (p: Point) => {
@@ -1814,7 +1790,7 @@ export const DrawingWidget: React.FC<{
         {objects.length === 0 &&
           !isDrawing &&
           !(config.subcollectionMigrated && objectsLoading) && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-400">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-500">
               <Pencil className="w-8 h-8 opacity-20" aria-hidden />
               <span className="text-sm font-medium opacity-60 select-none">
                 Start drawing

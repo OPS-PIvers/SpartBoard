@@ -1,4 +1,4 @@
-import { onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { onCall } from 'firebase-functions/v2/https';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -22,9 +22,9 @@ import {
   handleRemoveSupportStaff,
   handleRosterDeleted,
   handleSuggestSupportStaffStudents,
-  type SupportStaffCaller,
   type SupportStaffDeps,
 } from './teacherRoute';
+import { callerWithClaims } from '../callableCaller';
 
 const creds = () => ({
   classlinkClientId: CLASSLINK_CLIENT_ID.value(),
@@ -58,19 +58,6 @@ const liveDeps: SupportStaffDeps = {
   fetchStudent: fetchSupportStaffStudent,
 };
 
-function callerOf(request: CallableRequest): SupportStaffCaller | null {
-  const auth = request.auth;
-  if (!auth) return null;
-  return {
-    uid: auth.uid,
-    email: auth.token.email ?? null,
-    emailVerified: auth.token.email_verified === true,
-    anonymous: auth.token.firebase?.sign_in_provider === 'anonymous',
-    studentRole: auth.token.studentRole === true,
-    claims: auth.token,
-  };
-}
-
 const OPTIONS = {
   memory: '256MiB' as const,
   timeoutSeconds: 120,
@@ -83,7 +70,7 @@ export const addSupportStaffV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleAddSupportStaff(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -93,7 +80,7 @@ export const removeSupportStaffV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request);
   return handleRemoveSupportStaff(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -105,7 +92,7 @@ export const suggestSupportStaffStudentsV1 = onCall(
     await assertViewAsAllowed(request, { read: true });
     return handleSuggestSupportStaffStudents(
       admin.firestore(),
-      callerOf(request),
+      callerWithClaims(request),
       request.data,
       liveDeps
     );
@@ -116,7 +103,7 @@ export const listSupportStaffV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { read: true });
   return handleListSupportStaff(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );
@@ -126,7 +113,7 @@ export const listSupportStaffLogV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { read: true });
   return handleListSupportStaffLog(
     admin.firestore(),
-    callerOf(request),
+    callerWithClaims(request),
     request.data,
     liveDeps
   );

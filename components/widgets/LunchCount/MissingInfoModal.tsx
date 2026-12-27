@@ -187,6 +187,14 @@ const MissingInfoForm: React.FC<Omit<MissingInfoModalProps, 'isOpen'>> = ({
                 onChange={setMinute}
               />
             </div>
+            <p
+              id="lunch-missing-time-hint"
+              className={`text-center text-sm font-bold text-slate-600 ${
+                timeTouched ? 'invisible' : ''
+              }`}
+            >
+              {`Select your lunch time. If ${hour}:${minute} is right, tap it.`}
+            </p>
           </div>
         )}
 
@@ -249,6 +257,9 @@ const MissingInfoForm: React.FC<Omit<MissingInfoModalProps, 'isOpen'>> = ({
           <Button
             onClick={handleSave}
             disabled={needsTime && !timeTouched}
+            aria-describedby={
+              needsTime && !timeTouched ? 'lunch-missing-time-hint' : undefined
+            }
             variant="success"
             className="flex-2 py-4 rounded-2xl font-black uppercase tracking-widest"
           >

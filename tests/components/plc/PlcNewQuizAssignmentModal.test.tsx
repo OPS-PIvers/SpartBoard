@@ -136,6 +136,16 @@ vi.mock('@/components/widgets/QuizWidget/components/QuizAssignStepper', () => ({
   },
 }));
 
+const mockAutoTranslate = vi.fn(
+  (meta: { translations?: unknown }, ..._rest: unknown[]) =>
+    Promise.resolve(meta.translations)
+);
+vi.mock('@/hooks/useAssignAutoTranslate', () => ({
+  useAssignAutoTranslate: () => ({
+    autoTranslateTargetedLocales: mockAutoTranslate,
+  }),
+}));
+
 let mockRosters: ClassRoster[] = [];
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: vi.fn(() => ({
@@ -317,6 +327,38 @@ describe('PlcNewQuizAssignmentModal on the Quiz stepper (D21)', () => {
     } finally {
       mockPeriodAccess = undefined;
     }
+  });
+
+  it('translates for the languages the picked class needs', async () => {
+    const ready = { es: { driveFileId: 'es-1' } };
+    mockAutoTranslate.mockClear();
+    mockAutoTranslate.mockResolvedValueOnce(ready);
+    mockRosters = [
+      {
+        ...SAMPLE_ROSTERS[0],
+        defaultOverridesByStudentId: { a: { language: 'es' } },
+      },
+    ];
+    await renderAndPickQuiz();
+    act(() => {
+      props().onClassesChange({ classIds: ['c1'], studentsByClass: {} });
+    });
+    await act(async () => {
+      await props().onSubmit(undefined);
+    });
+    const [meta, , overrides] = mockAutoTranslate.mock.calls[0] as [
+      QuizMetadata,
+      unknown,
+      Record<string, { language?: string }>,
+    ];
+    expect(meta.id).toBe('quiz-1');
+    expect(Object.values(overrides).map((o) => o.language)).toEqual(['es']);
+    const [, , options] = mockCreateAssignment.mock.calls[0] as [
+      unknown,
+      unknown,
+      Record<string, unknown>,
+    ];
+    expect(options.translationIndex).toBe(ready);
   });
 
   it('fans out picked students through setAssignmentTargets', async () => {

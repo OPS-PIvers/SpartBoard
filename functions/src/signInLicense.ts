@@ -3,6 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { DEACTIVATED_CLAIM, OPERATOR_ORG_ID, isLiveAdmin } from './authz';
 import { hasRevokedOperatorMemberDoc } from './orgIdClaim';
 import { safeErr } from './safeLog';
+import type { DeactivationClaimChange } from './memberDeactivationClaim';
 
 export const SIGN_IN_ALLOWLIST_SETTINGS_DOC =
   'admin_settings/sign_in_allowlist';
@@ -79,7 +80,7 @@ export async function applyUnlicensedClaim(
   auth: ClaimAuth,
   db: Pick<Firestore, 'doc'>,
   uid: string,
-  change: 'set' | 'clear'
+  change: DeactivationClaimChange
 ): Promise<boolean> {
   const user = await auth.getUser(uid);
   const claims: Record<string, unknown> = { ...(user.customClaims ?? {}) };

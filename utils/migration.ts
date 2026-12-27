@@ -11,6 +11,7 @@ import {
 import { sanitizeHtml } from './security';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { migrateDrawingConfig } from './migrateDrawingConfig';
+import { uniqueSeededId } from './uniqueSeededId';
 
 const MIN_WIDGET_DIMENSION_PX = 30;
 
@@ -43,6 +44,17 @@ const fixDimensions = (widget: WidgetData): WidgetData => {
           : 300
         : widget.h,
   };
+};
+
+const withOptionIds = (
+  options: PollOption[],
+  idPrefix: string
+): PollOption[] => {
+  const taken = new Set(options.flatMap((opt) => (opt.id ? [opt.id] : [])));
+  return options.map((opt, optionIndex) => ({
+    ...opt,
+    id: opt.id || uniqueSeededId(`${idPrefix}-opt-${optionIndex}`, taken),
+  }));
 };
 
 const applyLegacyRewrites = (widget: WidgetData): WidgetData => {
@@ -93,7 +105,7 @@ const applyLegacyRewrites = (widget: WidgetData): WidgetData => {
 
   if (type === 'drawing') {
     const raw = w.config as DrawingConfig;
-    const migrated = migrateDrawingConfig(raw);
+    const migrated = migrateDrawingConfig(raw, w.id);
     const hadLegacyPaths = Array.isArray(raw?.paths);
     const hadLegacyMode = typeof raw?.mode === 'string';
     const hadLegacyObjects =
@@ -112,18 +124,23 @@ const applyLegacyRewrites = (widget: WidgetData): WidgetData => {
         (q) => !q.id || q.options.some((opt: PollOption) => !opt.id)
       );
       if (needsIds) {
+        const takenQuestionIds = new Set(
+          questions.flatMap((q) => (q.id ? [q.id] : []))
+        );
         return {
           ...w,
           config: {
             ...pollConfig,
-            questions: questions.map((q) => ({
-              ...q,
-              id: q.id || crypto.randomUUID(),
-              options: q.options.map((opt: PollOption) => ({
-                ...opt,
-                id: opt.id || crypto.randomUUID(),
-              })),
-            })),
+            questions: questions.map((q, questionIndex) => {
+              const questionId =
+                q.id ||
+                uniqueSeededId(`${w.id}-q-${questionIndex}`, takenQuestionIds);
+              return {
+                ...q,
+                id: questionId,
+                options: withOptionIds(q.options, questionId),
+              };
+            }),
           },
         };
       }
@@ -136,10 +153,7 @@ const applyLegacyRewrites = (widget: WidgetData): WidgetData => {
         ...w,
         config: {
           ...pollConfig,
-          options: options.map((opt: PollOption) => ({
-            ...opt,
-            id: opt.id || crypto.randomUUID(),
-          })),
+          options: withOptionIds(options, w.id),
         },
       };
     }
@@ -156,25 +170,6 @@ export const WIDGET_CONFIG_MIGRATIONS: Partial<
 
 export const targetConfigVersion = (type: WidgetType): number =>
   WIDGET_CONFIG_MIGRATIONS[type]?.length ?? 0;
-
-export const renameKeyStep =
-  (oldKey: string, newKey: string): ConfigMigrationStep =>
-  (config) => {
-    const c = config as Record<string, unknown>;
-    if (!(oldKey in c) || c[newKey] !== undefined) return config;
-    return { ...c, [newKey]: c[oldKey] };
-  };
-
-export const deleteKeyStep =
-  (oldKey: string, newKey: string): ConfigMigrationStep =>
-  (config) => {
-    const c = config as Record<string, unknown>;
-    if (!(oldKey in c)) return config;
-    const next = { ...c };
-    if (next[newKey] === undefined) next[newKey] = next[oldKey];
-    delete next[oldKey];
-    return next;
-  };
 
 export const migrateWidget = (widget: WidgetData): WidgetData => {
   const rewritten = applyLegacyRewrites(widget);

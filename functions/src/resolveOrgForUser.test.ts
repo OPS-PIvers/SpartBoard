@@ -223,7 +223,7 @@ describe('resolveOrgForUser callable', () => {
     });
     expect(again).toEqual({ orgId: 'district2' });
     expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
-    authMock.getUser.mockReset().mockResolvedValue({
+    authMock.getUser.mockResolvedValueOnce({
       uid: 'uid-2',
       customClaims: { orgId: 'district2' },
     });
@@ -341,7 +341,7 @@ describe('resolveOrgForUser auto-enrollment', () => {
     token: {
       email: 'New.Teacher@orono.k12.mn.us',
       email_verified: true,
-      name: 'New Teacher',
+      name: 'Edited Name',
     },
   };
 
@@ -422,6 +422,11 @@ describe('resolveOrgForUser auto-enrollment', () => {
 
   it('creates an active teacher member doc on first verified sign-in', async () => {
     scriptDocs({ memberExists: false });
+    authMock.getUser.mockResolvedValueOnce({
+      uid: 'uid-1',
+      displayName: 'Edited Name',
+      providerData: [{ providerId: 'google.com', displayName: 'New Teacher' }],
+    });
     docCreateMock.mockResolvedValue(undefined);
 
     const res = await handler({ auth: verifiedAuth, data: {} });
@@ -436,6 +441,29 @@ describe('resolveOrgForUser auto-enrollment', () => {
       uid: 'uid-1',
       addedBySource: 'auto-enroll:resolveOrgForUser',
     });
+  });
+
+  it('names a new member from the Google profile, never the editable display name', async () => {
+    scriptDocs({ memberExists: false });
+    docCreateMock.mockResolvedValue(undefined);
+    authMock.getUser.mockResolvedValueOnce({
+      uid: 'uid-1',
+      displayName: 'Principal Smith',
+      providerData: [
+        { providerId: 'password', displayName: 'Principal Smith' },
+      ],
+    });
+    await handler({
+      auth: {
+        ...verifiedAuth,
+        token: { ...verifiedAuth.token, name: 'Principal Smith' },
+      },
+      data: {},
+    });
+    expect(docCreateMock).toHaveBeenCalledWith(
+      MEMBER_PATH,
+      expect.objectContaining({ name: '' })
+    );
   });
 
   it('never creates a member doc for a deactivated account (security #10)', async () => {
@@ -596,7 +624,7 @@ describe('resolveOrgForUser auto-enrollment', () => {
 
   it('never stamps the orgId claim from a View as tab', async () => {
     scriptDocs({ memberExists: true });
-    authMock.getUser.mockReset().mockResolvedValue({ uid: 'uid-1' });
+    authMock.getUser.mockResolvedValueOnce({ uid: 'uid-1' });
     authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
     const viewAs = { by: 'boss@x', sid: 's1', ro: true, adminTarget: false };
     await handler({
@@ -708,7 +736,7 @@ describe('resolveOrgForUser auto-enrollment', () => {
   });
 
   it('stamps the deactivation claim on a deactivated member whose token lacks it', async () => {
-    authMock.getUser.mockReset().mockResolvedValue({ uid: 'uid-1' });
+    authMock.getUser.mockResolvedValueOnce({ uid: 'uid-1' });
     authMock.getUserByEmail.mockReset().mockResolvedValue({ uid: 'uid-1' });
     authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
     authMock.revokeRefreshTokens.mockReset().mockResolvedValue(undefined);
@@ -734,7 +762,7 @@ describe('resolveOrgForUser auto-enrollment', () => {
   });
 
   it('clears a stale deactivation claim once the member doc is active again', async () => {
-    authMock.getUser.mockReset().mockResolvedValue({
+    authMock.getUser.mockResolvedValueOnce({
       uid: 'uid-1',
       customClaims: { deactivated: true },
     });

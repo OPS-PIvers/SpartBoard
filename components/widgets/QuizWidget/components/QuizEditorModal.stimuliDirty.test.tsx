@@ -125,6 +125,24 @@ describe('QuizEditorModal isDirty (stimuli compare)', () => {
     expect(dirtyAttr()).toBe('true');
   });
 
+  it('flips dirty when only the image description is edited', () => {
+    render(
+      <QuizEditorModal
+        isOpen
+        quiz={stimulusQuiz}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('tab', { name: /^stimuli$/i }));
+    const context = within(screen.getByTestId('context-pane'));
+    fireEvent.click(context.getByRole('button', { name: 'Expand stimulus' }));
+    fireEvent.change(context.getByLabelText('Image description'), {
+      target: { value: 'A plant cell with four parts numbered.' },
+    });
+    expect(dirtyAttr()).toBe('true');
+  });
+
   it('flips dirty when a passage is edited (D16)', () => {
     const passageQuiz: QuizData = {
       ...stimulusQuiz,

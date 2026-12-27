@@ -25,6 +25,7 @@ import {
   DEFAULT_DO_ITEMS,
   DEFAULT_THEN_ITEMS,
 } from '@/components/widgets/NeedDoPutThen/constants';
+import type { StretchBehavior } from '@/utils/proportionalLayout';
 
 export const POSITION_AWARE_WIDGETS: ReadonlySet<WidgetType> = new Set([
   'catalyst',
@@ -33,7 +34,7 @@ export const POSITION_AWARE_WIDGETS: ReadonlySet<WidgetType> = new Set([
 ]);
 
 export const WIDGET_STRETCH_BEHAVIOR: Partial<
-  Record<WidgetType, 'fill' | 'preserve-aspect'>
+  Record<WidgetType, StretchBehavior>
 > = {
   drawing: 'fill',
   embed: 'fill',
@@ -416,7 +417,6 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
       plcSheetUrl: '',
       teacherName: '',
       periodName: '',
-      plcMemberEmails: [],
     },
   },
   review: {
@@ -433,7 +433,6 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
       plcSheetUrl: '',
       teacherName: '',
       periodName: '',
-      plcMemberEmails: [],
     },
   },
   'talking-tool': {

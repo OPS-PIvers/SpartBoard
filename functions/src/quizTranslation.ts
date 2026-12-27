@@ -14,10 +14,14 @@ import {
   hashQuestionForTranslation,
   type HashableQuestion,
 } from './quizTranslationHash';
+import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { aiAccessMessages } from './aiMessages';
 import { generateAi } from './aiRouter';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
+import { normalizeAnswerText } from './utils/normalizeAnswerText';
+import type { QuestionStrings } from './subLaunchTranslations';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -50,6 +54,7 @@ export interface TranslatableRubric {
 export interface TranslatableQuestion extends HashableQuestion {
   id: string;
   incorrectAnswers?: string[];
+  needsKey?: boolean;
   matchingDistractors?: string[];
   rubricSnapshot?: TranslatableRubric;
   imageOnlyAnswers?: { text?: unknown }[];
@@ -106,18 +111,13 @@ export function restoreImageOnlyLabels(
     ...(t.orderingItems
       ? { orderingItems: keep(orderingItems(q), t.orderingItems) }
       : {}),
+    ...(t.categoryCards
+      ? { categoryCards: keep(categorizeCards(q), t.categoryCards) }
+      : {}),
   };
 }
 
-export interface QuestionTranslation {
-  text: string;
-  answer?: string;
-  choices?: string[];
-  matchingLeft?: string[];
-  matchingRight?: string[];
-  matchingDistractors?: string[];
-  orderingItems?: string[];
-  placeholder?: string;
+export interface QuestionTranslation extends QuestionStrings {
   rubricSnapshot?: TranslatableRubric;
 }
 
@@ -267,7 +267,8 @@ export async function reserveTranslationUnit(
   });
 }
 
-export async function billTranslationTokens(
+async function billTokens(
+  field: 'outputTokens' | 'backOutputTokens',
   db: Firestore,
   uid: string,
   outputTokens: number,
@@ -276,10 +277,18 @@ export async function billTranslationTokens(
   if (outputTokens <= 0) return;
   const { monthlyRef } = usageRefs(db, uid, nowMs);
   await monthlyRef.set(
-    { outputTokens: inc(outputTokens), updatedAt: nowMs },
+    { [field]: inc(outputTokens), updatedAt: nowMs },
     { merge: true }
   );
 }
+
+export const billTranslationTokens = (
+  ...args: [db: Firestore, uid: string, outputTokens: number, nowMs: number]
+) => billTokens('outputTokens', ...args);
+
+export const billBackTranslationTokens = (
+  ...args: [db: Firestore, uid: string, outputTokens: number, nowMs: number]
+) => billTokens('backOutputTokens', ...args);
 
 export async function reserveBackTranslationUnit(
   db: Firestore,
@@ -321,20 +330,6 @@ export async function reserveBackTranslationUnit(
   });
 }
 
-export async function billBackTranslationTokens(
-  db: Firestore,
-  uid: string,
-  outputTokens: number,
-  nowMs: number
-): Promise<void> {
-  if (outputTokens <= 0) return;
-  const { monthlyRef } = usageRefs(db, uid, nowMs);
-  await monthlyRef.set(
-    { backOutputTokens: inc(outputTokens), updatedAt: nowMs },
-    { merge: true }
-  );
-}
-
 export async function assertQuizTranslationFeature(
   db: Firestore,
   email: string | undefined,
@@ -361,11 +356,14 @@ export async function assertGeminiEnabled(
     .collection('global_permissions')
     .doc('gemini-functions')
     .get();
-  if (snap.data()?.enabled === false || isExcludedFrom(snap.data(), email))
+  const off = snap.data()?.enabled === false;
+  if (off || isExcludedFrom(snap.data(), email)) {
+    const messages = aiAccessMessages('gemini-functions');
     throw new HttpsError(
       'permission-denied',
-      'Gemini functions are currently disabled by an administrator.'
+      off ? messages.disabled : messages.noAccess
     );
+  }
 }
 
 const nonBlank = (s: string | undefined): s is string =>
@@ -377,7 +375,12 @@ export const filteredChoices = (q: TranslatableQuestion): string[] =>
         ...(q.correctAnswer ?? '').split('|').filter(nonBlank),
         ...(q.incorrectAnswers ?? []).filter(nonBlank),
       ]
-    : [q.correctAnswer ?? '', ...(q.incorrectAnswers ?? []).filter(Boolean)];
+    : [
+        ...(q.needsKey
+          ? [q.correctAnswer ?? '']
+          : [q.correctAnswer].filter(nonBlank)),
+        ...(q.incorrectAnswers ?? []).filter(Boolean),
+      ];
 
 export const filteredDistractors = (q: TranslatableQuestion): string[] =>
   (q.matchingDistractors ?? []).filter(Boolean);
@@ -398,6 +401,9 @@ export function parseMatchingPairs(
 
 export const orderingItems = (q: TranslatableQuestion): string[] =>
   (q.correctAnswer ?? '').split('|').filter(Boolean);
+
+export const categorizeCards = (q: TranslatableQuestion): string[] =>
+  parseCategorizeAnswer(q.correctAnswer ?? '').map((pair) => pair.card);
 
 const FIB_BLANK_RE = /_{2,}/g;
 const FIB_TOKEN_RE = /\[\[\d+\]\]/g;
@@ -435,14 +441,12 @@ export function restoreFibStem(text: string, blanks: string[]): string {
 
 const sortedTokens = (text: string): string => fibTokens(text).sort().join(',');
 
-const normalizeAnswer = (s: string): string =>
-  s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
-
 function isMultiAnswer(type: string): boolean {
   return type === 'MA';
 }
 const isMatching = (type: string) => type === 'Matching';
 const isOrdering = (type: string) => type === 'Ordering';
+const isCategorize = (type: string) => type === 'Categorize';
 const isMultipleChoice = (type: string) => type === 'MC' || type === 'MA';
 const isFreeResponse = (type: string) => type === 'free-response';
 
@@ -474,7 +478,7 @@ export function validateQuizTranslation(
       const expected = filteredChoices(q);
       if ((t.choices?.length ?? 0) !== expected.length)
         return `Question ${id}: expected ${expected.length} choices, got ${t.choices?.length ?? 0}.`;
-      const normalized = (t.choices ?? []).map(normalizeAnswer);
+      const normalized = (t.choices ?? []).map(normalizeAnswerText);
       if (new Set(normalized).size !== normalized.length)
         return `Question ${id}: translated choices are not mutually distinct.`;
       if (
@@ -509,6 +513,23 @@ export function validateQuizTranslation(
         return `Question ${id}: expected ${items.length} orderingItems, got ${t.orderingItems?.length ?? 0}.`;
       if (hasForbiddenChar(t.orderingItems ?? []))
         return `Question ${id}: ordering strings may not contain "|" or ":".`;
+    }
+
+    if (isCategorize(q.type)) {
+      const categories = categoriesOf(q);
+      const cards = categorizeCards(q);
+      if ((t.categories?.length ?? 0) !== categories.length)
+        return `Question ${id}: expected ${categories.length} categories, got ${t.categories?.length ?? 0}.`;
+      if ((t.categoryCards?.length ?? 0) !== cards.length)
+        return `Question ${id}: expected ${cards.length} categoryCards, got ${t.categoryCards?.length ?? 0}.`;
+      if (
+        hasForbiddenChar([...(t.categories ?? []), ...(t.categoryCards ?? [])])
+      )
+        return `Question ${id}: categorize strings may not contain "|" or ":".`;
+      const distinct = (values: string[]) =>
+        new Set(values.map(normalizeAnswerText)).size === values.length;
+      if (!distinct(t.categories ?? []) || !distinct(t.categoryCards ?? []))
+        return `Question ${id}: translated categories and cards are not mutually distinct.`;
     }
 
     if (isFillInTheBlank(q.type)) {
@@ -566,6 +587,8 @@ export function buildQuizTranslationResponseSchema(): Schema {
             matchingRight: stringArray,
             matchingDistractors: stringArray,
             orderingItems: stringArray,
+            categories: stringArray,
+            categoryCards: stringArray,
             placeholder: { type: Type.STRING },
             rubric: {
               type: Type.OBJECT,
@@ -621,7 +644,7 @@ export function buildSystemInstruction(
     'Preserve numbers, units, code, LaTeX and markup verbatim.',
     'Keep every array the same length and the same order as the input array it mirrors.',
     'Multiple-choice options must remain mutually distinct after translation.',
-    'Never introduce the characters "|" or ":" into matching or ordering strings.',
+    'Never introduce the characters "|" or ":" into matching, ordering or categorize strings.',
     'Fill-in-the-blank stems contain blank tokens like [[1]]. Reproduce every token verbatim, exactly once, adding none and dropping none; place each where the blank belongs in the target language.',
     'For a fill-in-the-blank question also translate "answer" — the accepted answer a student types.',
     'When a fill-in-the-blank "answer" lists one answer per blank separated by " | ", keep the same number of answers in the same order, separated by " | ".',
@@ -670,6 +693,12 @@ export function buildTranslationPrompt(
         ...(isOrdering(q.type)
           ? { orderingItems: orderingItems(q).map(mask) }
           : {}),
+        ...(isCategorize(q.type)
+          ? {
+              categories: categoriesOf(q),
+              categoryCards: categorizeCards(q).map(mask),
+            }
+          : {}),
         ...(q.placeholder ? { placeholder: q.placeholder } : {}),
         ...(q.rubricSnapshot ? { rubric: q.rubricSnapshot } : {}),
       };
@@ -708,6 +737,12 @@ function pickForType(
     return {
       text,
       ...(q.orderingItems ? { orderingItems: q.orderingItems } : {}),
+    };
+  if (isCategorize(type))
+    return {
+      text,
+      ...(q.categories ? { categories: q.categories } : {}),
+      ...(q.categoryCards ? { categoryCards: q.categoryCards } : {}),
     };
   if (isFillInTheBlank(type))
     return {

@@ -4,8 +4,6 @@ export const DEFAULT_PLACED_ASSET_WIDTH_FRAC = 0.18;
 export const MIN_PLACED_ASSET_WIDTH_FRAC = 0.04;
 export const MAX_PLACED_ASSET_WIDTH_FRAC = 1;
 
-export const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
-
 export const clampWidthFrac = (n: number): number =>
   Math.min(
     MAX_PLACED_ASSET_WIDTH_FRAC,
@@ -14,13 +12,6 @@ export const clampWidthFrac = (n: number): number =>
 
 export const clampPosFrac = (n: number, sizeFrac: number): number =>
   Math.min(Math.max(0, 1 - sizeFrac), Math.max(0, n));
-
-export const assetsForPage = (
-  all: PlacedNotebookAsset[],
-  notebookId: string,
-  page: number
-): PlacedNotebookAsset[] =>
-  all.filter((a) => a.notebookId === notebookId && a.page === page);
 
 export const createPlacedAsset = (params: {
   notebookId: string;

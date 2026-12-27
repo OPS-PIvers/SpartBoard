@@ -1,5 +1,5 @@
 import type { NrpsMember } from './nrps';
-import { deriveRole } from './jwt';
+import { matchLearners, type MatchedLearner } from './memberMatching';
 import {
   isLinkedSectionLineItem,
   isSchoologyServiceUrl,
@@ -8,7 +8,7 @@ import {
   type LineItem,
   type NewLineItem,
 } from './lineItems';
-import type { AgsScore } from './ags';
+import type { PostScoreInput } from './ags';
 import {
   SCHOOLOGY_EXCEPTION,
   schoologyUidFromSub,
@@ -19,6 +19,8 @@ import {
   type GradingCategory,
 } from '../schoology/restClient';
 import { safeErr } from '../safeLog';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
+import type { GradeResult } from './serviceEndpoints';
 
 export const CREATE_LEASE_MS = 180_000;
 const SCORE_CONCURRENCY = 8;
@@ -125,12 +127,9 @@ export interface ToolColumnDeps {
     token: string,
     scoreMaximum: number
   ): Promise<'updated' | 'unchanged' | 'not-found'>;
-  postScore(opts: {
-    lineitemUrl: string;
-    accessToken: string;
-    score: AgsScore;
-    timestamp: string;
-  }): Promise<{ ok: boolean; status: number; isRedirect: boolean }>;
+  postScore(
+    opts: PostScoreInput
+  ): Promise<{ ok: boolean; status: number; isRedirect: boolean }>;
   nrpsMembers(membershipUrl: string, token: string): Promise<NrpsMember[]>;
   subUid(sub: string): string;
   bridgeUids(subUids: string[]): Promise<Map<string, string>>;
@@ -146,14 +145,9 @@ export interface GradeEntry {
   missing?: boolean;
 }
 
-export interface PushResult {
-  pseudonymUid: string;
-  ok: boolean;
-  status?: number;
-  reason?: string;
+export interface PushResult extends GradeResult {
   missing?: boolean;
   missingComment?: boolean;
-  isRedirect?: boolean;
 }
 
 export interface TargetSection {
@@ -190,35 +184,12 @@ export interface PushSectionInput {
 export const toolColumnResourceId = (kind: string, sessionId: string): string =>
   `spartboard:${kind}:${sessionId}`;
 
-const isActiveLearner = (m: NrpsMember): boolean =>
-  (!m.status || m.status.toLowerCase() === 'active') &&
-  deriveRole(m.roles) === 'student';
-
 const skipAll = (
   grades: GradeEntry[],
   reason: string,
   ok = false
 ): PushResult[] =>
   grades.map((g) => ({ pseudonymUid: g.pseudonymUid, ok, reason }));
-
-async function mapLimit<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = new Array<R>(items.length);
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await fn(items[i]);
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, worker)
-  );
-  return out;
-}
 
 type ColumnResult =
   | {
@@ -463,36 +434,21 @@ async function matchMembers(
   deps: ToolColumnDeps,
   section: TargetSection,
   token: string
-): Promise<Map<string, { sub: string; subUid: string }>> {
+): Promise<Map<string, MatchedLearner>> {
   const { membershipUrl } = schoologySectionUrls(section.contextId);
-  const learners = (await deps.nrpsMembers(membershipUrl, token)).filter(
-    isActiveLearner
+  return matchLearners(
+    deps,
+    await deps.nrpsMembers(membershipUrl, token),
+    async () => {
+      if (section.classlinkClassId) {
+        return deps.oneRosterUids(section.classlinkClassId);
+      }
+      return section.testClassId
+        ? deps.testClassUids(section.testClassId)
+        : new Map<string, string>();
+    },
+    'toolColumns'
   );
-  const subUids = learners.map((m) => deps.subUid(m.userId));
-  const bridged = await deps
-    .bridgeUids(subUids)
-    .catch(() => new Map<string, string>());
-  let byEmail = new Map<string, string>();
-  try {
-    if (section.classlinkClassId) {
-      byEmail = await deps.oneRosterUids(section.classlinkClassId);
-    } else if (section.testClassId) {
-      byEmail = await deps.testClassUids(section.testClassId);
-    }
-  } catch (err) {
-    console.warn('[toolColumns] class roster lookup failed:', safeErr(err));
-  }
-  const out = new Map<string, { sub: string; subUid: string }>();
-  learners.forEach((m, i) => {
-    const target = { sub: m.userId, subUid: subUids[i] };
-    const keys = [
-      subUids[i],
-      bridged.get(subUids[i]),
-      m.email ? byEmail.get(m.email) : undefined,
-    ];
-    for (const k of keys) if (k && !out.has(k)) out.set(k, target);
-  });
-  return out;
 }
 
 const fingerprintOf = (entry: GradeEntry, maxPoints: number): string | null => {
@@ -629,7 +585,7 @@ export async function pushSection(
     pushed
   );
 
-  await mapLimit(agsScores, SCORE_CONCURRENCY, async (m) => {
+  await mapWithConcurrency(agsScores, SCORE_CONCURRENCY, async (m) => {
     const r = await deps.postScore({
       lineitemUrl: record.lineitemUrl,
       accessToken: token,
@@ -659,7 +615,7 @@ export async function pushSection(
       results,
       pushed
     );
-    await mapLimit(fallback, SCORE_CONCURRENCY, postComment);
+    await mapWithConcurrency(fallback, SCORE_CONCURRENCY, postComment);
   }
 
   if (

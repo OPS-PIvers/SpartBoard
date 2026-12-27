@@ -15,18 +15,18 @@ import {
 import { ALLOWED_ORIGINS, computeTestStudentUid } from '../classlinkShared';
 import { loadTestClassMembership } from '../studentAssignmentTargets';
 import { getAgsAccessToken, pacedScorePoster, postScore } from './ags';
-import { fetchNrpsMembers, type NrpsMember } from './nrps';
-import { ltiStudentUid } from './identity';
 import {
-  LTI_IDENTITY_BRIDGE_COLLECTION,
-  oneRosterUidsByEmail,
-} from './classlinkBridge';
+  fetchCompleteNrpsMembers,
+  fetchNrpsMembers,
+  type NrpsMember,
+} from './nrps';
+import { ltiStudentUid } from './identity';
 import { LTI_COURSE_LINKS_COLLECTION } from './courseLinkEndpoints';
 import { linkContextId } from './courseLinkStore';
 import {
-  QUIZ_SESSIONS_COLLECTION,
-  VIDEO_ACTIVITY_SESSIONS_COLLECTION,
   type LtiSessionKind,
+  sessionCollectionForKind,
+  parseKind,
 } from './nrpsStore';
 import {
   createLineItem,
@@ -62,6 +62,8 @@ import {
   parseScopeUids,
   wantsFinalScores,
 } from '../gradebook/finalScorePush';
+import { classlinkUidLookups } from './bridgedUids';
+import { schoologyApiCredentials } from '../schoology/apiCredentials';
 
 const LTI_TOOL_PRIVATE_KEY = defineSecret('LTI_TOOL_PRIVATE_KEY');
 const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
@@ -103,18 +105,6 @@ export function parseDueDate(v: unknown): string | null {
     : null;
 }
 
-function sessionCollection(kind: LtiSessionKind): string {
-  return kind === 'va'
-    ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
-    : QUIZ_SESSIONS_COLLECTION;
-}
-
-function parseKind(kind: unknown): LtiSessionKind {
-  if (kind === undefined || kind === 'quiz') return 'quiz';
-  if (kind === 'va') return 'va';
-  throw new HttpsError('invalid-argument', "kind must be 'quiz' or 'va'.");
-}
-
 async function requireTeacher(
   request: CallableRequest
 ): Promise<{ uid: string; email: string }> {
@@ -148,7 +138,7 @@ async function loadOwnedSession(
   }
   const kind = parseKind(data.kind);
   const snap = await db
-    .collection(sessionCollection(kind))
+    .collection(sessionCollectionForKind(kind))
     .doc(sessionId)
     .get();
   const s = snap.data();
@@ -360,17 +350,11 @@ export function firestoreColumnStore(
 }
 
 function restOps(): RestOps | null {
-  const creds = {
-    consumerKey: SCHOOLOGY_API_CONSUMER_KEY.value().trim(),
-    consumerSecret: SCHOOLOGY_API_CONSUMER_SECRET.value().trim(),
-  };
-  if (
-    !creds.consumerKey ||
-    !creds.consumerSecret ||
-    /placeholder/i.test(creds.consumerKey)
-  ) {
-    return null;
-  }
+  const creds = schoologyApiCredentials(
+    SCHOOLOGY_API_CONSUMER_KEY.value(),
+    SCHOOLOGY_API_CONSUMER_SECRET.value()
+  );
+  if (!creds) return null;
   return {
     listGradingCategories: (s) => rest.listGradingCategories(creds, s),
     createGradingCategories: (s, c) =>
@@ -428,35 +412,22 @@ async function buildDeps(
     nrpsMembers: (url, token) => {
       let members = nrpsCache.get(url);
       if (!members) {
-        members = fetchNrpsMembers(url, token);
+        members = fetchCompleteNrpsMembers(url, token);
         nrpsCache.set(url, members);
         void members.catch(() => nrpsCache.delete(url));
       }
       return members;
     },
     subUid: (sub) => ltiStudentUid(sub, hmac),
-    bridgeUids: async (subUids) => {
-      const out = new Map<string, string>();
-      if (subUids.length === 0) return out;
-      const snaps = await db.getAll(
-        ...subUids.map((u) => db.doc(`${LTI_IDENTITY_BRIDGE_COLLECTION}/${u}`))
-      );
-      snaps.forEach((snap, i) => {
-        const uid = snap.data()?.classlinkUid as unknown;
-        if (typeof uid === 'string' && uid) out.set(subUids[i], uid);
-      });
-      return out;
-    },
-    oneRosterUids: (classId) =>
-      oneRosterUidsByEmail(
-        {
-          tenantUrl: CLASSLINK_TENANT_URL.value(),
-          clientId: CLASSLINK_CLIENT_ID.value(),
-          clientSecret: CLASSLINK_CLIENT_SECRET.value(),
-        },
-        classId,
-        hmac
-      ),
+    ...classlinkUidLookups(
+      db,
+      {
+        tenantUrl: CLASSLINK_TENANT_URL.value(),
+        clientId: CLASSLINK_CLIENT_ID.value(),
+        clientSecret: CLASSLINK_CLIENT_SECRET.value(),
+      },
+      hmac
+    ),
     testClassUids: async (testClassId) => {
       const { membership } = await loadTestClassMembership(db, callerEmail, [
         testClassId,
@@ -786,6 +757,18 @@ export const ltiPushToolColumnV1 = onCall(
     const deps = await buildDeps(db, store, email);
     const resourceId = toolColumnResourceId(session.kind, session.sessionId);
 
+    const failedOutcome = (section: TargetSection, reason: string) => ({
+      contextId: section.contextId,
+      title: section.title,
+      status: 'failed' as const,
+      columnCreated: false,
+      needsCategory: false,
+      results: grades.map((g) => ({
+        pseudonymUid: g.pseudonymUid,
+        ok: false,
+        reason,
+      })),
+    });
     const outcomes = [];
     const fixedColumnIds = new Set<string>();
     for (const section of targets) {
@@ -798,18 +781,7 @@ export const ltiPushToolColumnV1 = onCall(
             email
           ))
         ) {
-          outcomes.push({
-            contextId: section.contextId,
-            title: section.title,
-            status: 'failed' as const,
-            columnCreated: false,
-            needsCategory: false,
-            results: grades.map((g) => ({
-              pseudonymUid: g.pseudonymUid,
-              ok: false,
-              reason: NOT_INSTRUCTOR_REASON,
-            })),
-          });
+          outcomes.push(failedOutcome(section, NOT_INSTRUCTOR_REASON));
           continue;
         }
         outcomes.push(
@@ -831,24 +803,13 @@ export const ltiPushToolColumnV1 = onCall(
           `[ltiPushToolColumn] section ${section.contextId} failed:`,
           safeErr(err)
         );
-        outcomes.push({
-          contextId: section.contextId,
-          title: section.title,
-          status: 'failed' as const,
-          columnCreated: false,
-          needsCategory: false,
-          results: grades.map((g) => ({
-            pseudonymUid: g.pseudonymUid,
-            ok: false,
-            reason: 'section failed',
-          })),
-        });
+        outcomes.push(failedOutcome(section, 'section failed'));
       }
     }
 
     if (outcomes.some((o) => o.status === 'pushed')) {
       await db
-        .collection(sessionCollection(session.kind))
+        .collection(sessionCollectionForKind(session.kind))
         .doc(session.sessionId)
         .update({ ltiToolColumn: true })
         .catch((err: unknown) =>

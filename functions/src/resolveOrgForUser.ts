@@ -32,6 +32,7 @@ import {
   holdsRevokedMember,
 } from './memberDeactivationClaim';
 import { safeErr } from './safeLog';
+import { googleProfileName } from './staffName';
 import { syncOrgIdClaim, tokenOrgId } from './orgIdClaim';
 import {
   enforceSignInLicense,
@@ -161,31 +162,13 @@ async function autoEnrollMember(
   const memberRef = db.doc(`organizations/${orgId}/members/${email}`);
   const memberSnap = await memberRef.get();
   if (memberSnap.exists) {
-    if (
-      orgId === OPERATOR_ORG_ID &&
-      isRevokedMemberStatus(memberSnap.get('status')) &&
-      !hasDeactivatedClaim(token)
-    ) {
+    const revoked = isRevokedMemberStatus(memberSnap.get('status'));
+    if (orgId === OPERATOR_ORG_ID && revoked !== hasDeactivatedClaim(token)) {
       await applyDeactivationClaim(
         admin.auth(),
         email,
         uid,
-        'set',
-        undefined,
-        (user) => holdsRevokedMember(db, orgId, user)
-      );
-      return;
-    }
-    if (
-      orgId === OPERATOR_ORG_ID &&
-      !isRevokedMemberStatus(memberSnap.get('status')) &&
-      hasDeactivatedClaim(token)
-    ) {
-      await applyDeactivationClaim(
-        admin.auth(),
-        email,
-        uid,
-        'clear',
+        revoked ? 'set' : 'clear',
         undefined,
         (user) => holdsRevokedMember(db, orgId, user)
       );
@@ -234,7 +217,11 @@ async function autoEnrollMember(
       roleId: 'teacher',
       buildingIds: [],
       status: 'active',
-      name: typeof token.name === 'string' ? token.name : '',
+      name: googleProfileName(
+        await Promise.resolve()
+          .then(() => admin.auth().getUser(uid))
+          .catch(() => null)
+      ),
       uid,
       addedBySource: AUTO_ENROLL_SOURCE,
     });

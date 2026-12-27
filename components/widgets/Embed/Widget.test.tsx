@@ -156,7 +156,8 @@ const mockCanvasState = {
   activeDashboard: null as { settings?: { spotlightWidgetId?: string } } | null,
 };
 
-vi.mock('@/context/dashboardCanvasStore', () => ({
+vi.mock('@/context/dashboardCanvasStore', async () => ({
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
   useDashboardActions: () => mockDashboardContext,
   useDashboardCanvasSelector: <T,>(sel: (s: typeof mockCanvasState) => T) =>
     sel(mockCanvasState),
@@ -451,15 +452,5 @@ describe('EmbedWidget', () => {
         'scale(1)'
       );
     });
-  });
-
-  it('has no generate mini app button', () => {
-    renderEmbedWidget({
-      ...baseWidget,
-      config: { mode: 'url', url: 'https://example.com', isEmbeddable: true },
-    });
-    expect(
-      screen.queryByRole('button', { name: /generate interactive mini app/i })
-    ).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { QuizSession, QuizResponse, QuizPublicQuestion } from '@/types';
@@ -67,6 +67,10 @@ vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
 
+vi.mock('@/hooks/useQuizGradedResponses', () => ({
+  useMyGradedQuizResponse: (_session: unknown, response: unknown) => response,
+}));
+
 vi.mock('@/config/firebase', () => ({
   isConfigured: false,
   isAuthBypass: false,
@@ -111,6 +115,9 @@ import {
   MyQuizAttemptsLoaderContext,
   type MyQuizAttemptsLoader,
 } from '@/hooks/useQuizResponseAttempts';
+import { preloadStudentParts } from '@/components/quiz/onDemandStudentParts';
+
+beforeAll(() => preloadStudentParts());
 
 const QUESTIONS: QuizPublicQuestion[] = [
   { id: 'q1', type: 'MC', text: '2 + 2?', timeLimit: 0, choices: ['3', '4'] },
@@ -829,5 +836,35 @@ describe('QuizStudentApp — per-student results override', () => {
 
     expect(await screen.findByText('Your Results')).toBeInTheDocument();
     expect(screen.queryByText(/Correct answer:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('QuizStudentApp — a read-aloud item the teacher scores', () => {
+  it('says the score is on its way, not that writing is being graded', async () => {
+    hookState.session = buildSession({
+      scoreVisibility: 'score-only',
+      publicQuestions: [
+        {
+          id: 'read',
+          type: 'free-response',
+          text: 'Read to your teacher',
+          timeLimit: 0,
+          teacherScored: true,
+        },
+      ],
+      totalQuestions: 1,
+    });
+    hookState.myResponse = buildResponse({
+      status: 'completed',
+      answers: [],
+      score: undefined,
+    });
+
+    render(<QuizStudentApp />);
+
+    expect(
+      await screen.findByText('Your score is being prepared. Check back soon.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/still being graded/)).toBeNull();
   });
 });

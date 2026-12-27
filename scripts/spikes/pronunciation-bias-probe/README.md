@@ -7,20 +7,11 @@ a pronunciation scorer exists to catch, and the server-side path is
 disqualified.
 
 See [`docs/multilingual-pronunciation-engine.md`](../../../docs/multilingual-pronunciation-engine.md)
-§4 for the decision this feeds, and the design rationale in the script header.
+§4 for the decision this feeds.
 
-## Running it
-
-```
-node bias-probe.mjs [--model gemini-3.5-flash-lite] [--runs 10]
-```
-
-The key is read from `GEMINI_API_KEY` or `VITE_GEMINI_API_KEY`, in the shell or
-in the repo-root `.env.local`. The script prints which source it resolved (name
-only, never the value) so a misconfiguration cannot be mistaken for a result.
-
-Paste the output into the PR or into §4 of the doc. It is safe to share — no
-key material, no user data.
+The script (`bias-probe.mjs`) was removed 2026-12-25 once D1 was recorded. It
+is in git history. The recordings in `audio/` are still used by
+`components/dev/PronunciationDevHarness.tsx`.
 
 ### The model cannot be pinned, so runs are not comparable across time
 

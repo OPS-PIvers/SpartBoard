@@ -61,7 +61,10 @@ vi.mock('@/hooks/useFlashcardResults', () => ({
   }),
 }));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
-  useAssignmentPseudonymsMulti: () => ({ byStudentUid: new Map() }),
+  useAssignmentPseudonymsMulti: () => ({
+    byStudentUid: new Map(),
+    targetRefKeyByStudentUid: new Map(),
+  }),
   formatStudentName: () => '',
 }));
 vi.mock('@/hooks/useMinuteClock', () => ({ useMinuteClock: () => 0 }));

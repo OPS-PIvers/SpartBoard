@@ -1,3 +1,4 @@
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { KeyRound, X } from 'lucide-react';
@@ -30,16 +31,18 @@ function answerShown(before: QuizQuestion, after: QuizQuestion): string {
 
 interface KeyFillReviewProps {
   before: readonly QuizQuestion[];
+  unscored: ReadonlySet<string>;
   result: SavedKeyFill;
 }
 
 export const KeyFillReview: React.FC<KeyFillReviewProps> = ({
   before,
+  unscored,
   result,
 }) => {
   const filled = new Set(result.filled);
   const rowOf = new Map(before.map((q, i) => [q.id, i]));
-  const stillNeeded = countQuestionsNeedingKey(result.questions);
+  const stillNeeded = countQuestionsNeedingKey(result.questions, unscored);
   return (
     <div className="space-y-3">
       {result.filled.length === 0 && result.skipped.length === 0 ? (
@@ -258,7 +261,11 @@ export const AnswerKeyFillModal: React.FC<AnswerKeyFillModalProps> = ({
       )}
       {step === 'review' && result && (
         <div className="px-5 pb-5 pt-4">
-          <KeyFillReview before={quiz.questions} result={result} />
+          <KeyFillReview
+            unscored={notScoredQuestionIds(quiz)}
+            before={quiz.questions}
+            result={result}
+          />
         </div>
       )}
     </Modal>

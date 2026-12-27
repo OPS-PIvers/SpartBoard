@@ -52,6 +52,7 @@ import {
   GOOGLE_SHEETS_SCOPE,
   GOOGLE_CALENDAR_READONLY_SCOPE,
 } from '@/config/firebase';
+import { endKeptListeners, setKeptListenersOwner } from '@/utils/keptListeners';
 import { resolveAuthBypassFeatureOverride } from '@/utils/authBypassFeatureOverrides';
 import {
   FeaturePermission,
@@ -75,12 +76,14 @@ import {
   AuthContext,
   type AuthContextType,
   UserPreferenceKey,
+  type AccountPreferenceUpdates,
 } from './AuthContextValue';
 import {
   buildingRecordToBuilding,
   canonicalizeBuildingIds,
   getBuildingGradeLevels,
 } from '@/config/buildings';
+import { firstBoardId } from '@/utils/starterBoard';
 import {
   bandsFromGrades,
   gradesFromBands,
@@ -98,6 +101,7 @@ import {
   type BackendRefreshOutcome,
 } from '@/utils/googleOAuthRefresh';
 import { logError } from '@/utils/logError';
+import { LAST_ACTIVITY_KEY } from '@/utils/teacherSession';
 import { usePageSpellCheck } from '@/hooks/usePageSpellCheck';
 import {
   FEATURE_DEFAULTS,
@@ -142,6 +146,7 @@ import { inRollout } from '@/utils/rolloutBucket';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { normalizePenColors } from '@/utils/penColors';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
+import type { GraderMode } from '@/utils/gradeTraversal';
 
 const RESOLVED_ORG_CACHE_PREFIX = 'spart_resolved_org:v2:';
 
@@ -249,7 +254,6 @@ const DEFAULT_SETTINGS_DRAWER_WIDTH = 400;
 const clampSettingsDrawerWidth = (n: number): number =>
   Math.min(MAX_SETTINGS_DRAWER_WIDTH, Math.max(MIN_SETTINGS_DRAWER_WIDTH, n));
 
-const LAST_ACTIVITY_KEY = 'spart_last_activity';
 const INACTIVITY_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000;
 const ACTIVITY_UPDATE_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -410,6 +414,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   const [profileLoaded, setProfileLoaded] = useState(isAuthBypass);
   const [setupCompleted, setSetupCompletedState] = useState(isAuthBypass);
+  const [returningCheckedUid, setReturningCheckedUid] = useState<string | null>(
+    null
+  );
+  const returningTeacherChecked =
+    isAuthBypass || (!!user && returningCheckedUid === user.uid);
   const [disableCloseConfirmation, setDisableCloseConfirmationState] =
     useState(false);
   const [remoteControlEnabled, setRemoteControlEnabledState] = useState(true);
@@ -422,9 +431,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [quizMonitorScoreDisplay, setQuizMonitorScoreDisplayState] = useState<
     'percent' | 'count' | 'hidden'
   >('percent');
-  const [quizGraderMode, setQuizGraderModeState] = useState<
-    'question' | 'student'
-  >('question');
+  const [quizGraderMode, setQuizGraderModeState] =
+    useState<GraderMode>('question');
   const [quizGraderAutoAdvance, setQuizGraderAutoAdvanceState] = useState(true);
   const [rubricLevelOrder, setRubricLevelOrderState] =
     useState<RubricLevelOrder>('high-first');
@@ -502,6 +510,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setStudentRoleResolved(isAuthBypass);
     setMembershipResolved(isAuthBypass);
     setIsStudentRole(false);
+    setProfileLoaded(isAuthBypass);
   }
   const roleResolved = studentRoleResolved && membershipResolved;
 
@@ -1580,7 +1589,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setSavedWidgetConfigs({});
       setSavedWidgetPresets({});
       setCustomMaterials([]);
+      setMaterialsPreferences({});
       setPenColors(null);
+      setQuizMonitorColorsEnabledState(true);
+      setQuizMonitorScoreDisplayState('percent');
+      setQuizGraderModeState('question');
+      setQuizGraderAutoAdvanceState(true);
+      setRubricLevelOrderState('high-first');
+      setRubricAutoAdvanceState(false);
+      setRubricOpenNextState(true);
+      setSpartyEnabledState(true);
+      setAlignmentGuidesEnabledState(false);
       setDisableCloseConfirmationState(false);
       setRemoteControlEnabledState(true);
       setSpellCheckEnabledState(true);
@@ -1597,9 +1616,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!user) {
         driveProbedForUidRef.current = null;
         firestoreProbedForUidRef.current = null;
+        setReturningCheckedUid(null);
         setSelectedBuildingsState([]);
-        setSavedWidgetConfigs({});
-        setSavedWidgetPresets({});
         setProfileLoaded(true);
         return;
       }
@@ -1610,8 +1628,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         if (isCancelled) return;
         if (!profileDoc.exists()) {
           setSelectedBuildingsState([]);
-          setSavedWidgetConfigs({});
-          setSavedWidgetPresets({});
           setProfileLoaded(true);
           return;
         }
@@ -1883,7 +1899,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         const [rootSnap, dashboardsSnap] = await Promise.all([
           getDoc(rootRef),
           getDocs(
-            query(collection(db, 'users', probeUid, 'dashboards'), limit(1))
+            query(collection(db, 'users', probeUid, 'dashboards'), limit(2))
           ),
         ]);
         if (firestoreProbedForUidRef.current !== probeUid) return;
@@ -1898,7 +1914,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
               )
             : [];
         const hasRootBuildings = rootBuildingsRaw.length > 0;
-        const hasDashboards = !dashboardsSnap.empty;
+        const hasDashboards = dashboardsSnap.docs.some(
+          (board) => board.id !== firstBoardId(probeUid)
+        );
 
         if (!hasRootBuildings && !hasDashboards) return;
 
@@ -1913,6 +1931,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           profileUpdate.selectedBuildings = canonical;
         }
 
+        setSetupCompletedState(true);
+        if (canonical && canonical.length > 0) {
+          setSelectedBuildingsState(canonical);
+        }
+        setReturningCheckedUid(probeUid);
         if (!viewAsSuppressesBackgroundWrites()) {
           await setDoc(
             doc(db, 'users', probeUid, 'userProfile', 'profile'),
@@ -1920,16 +1943,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
             { merge: true }
           );
         }
-        if (firestoreProbedForUidRef.current !== probeUid) return;
-        setSetupCompletedState(true);
-        if (canonical && canonical.length > 0) {
-          setSelectedBuildingsState(canonical);
-        }
       } catch (e) {
         if (auth.currentUser) {
           logError('AuthContext.returningUserProbe', e, {
             uid: probeUid,
           });
+        }
+      } finally {
+        if (firestoreProbedForUidRef.current === probeUid) {
+          setReturningCheckedUid(probeUid);
         }
       }
     })();
@@ -2160,21 +2182,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const updateAccountPreferences = useCallback(
-    async (updates: {
-      disableCloseConfirmation?: boolean;
-      remoteControlEnabled?: boolean;
-      dockPosition?: DockPosition;
-      quizMonitorColorsEnabled?: boolean;
-      quizMonitorScoreDisplay?: 'percent' | 'count' | 'hidden';
-      quizGraderMode?: 'question' | 'student';
-      quizGraderAutoAdvance?: boolean;
-      rubricLevelOrder?: RubricLevelOrder;
-      rubricAutoAdvance?: boolean;
-      rubricOpenNext?: boolean;
-      spartyEnabled?: boolean;
-      alignmentGuidesEnabled?: boolean;
-      spellCheckEnabled?: boolean;
-    }) => {
+    async (updates: AccountPreferenceUpdates) => {
       if (updates.disableCloseConfirmation !== undefined) {
         setDisableCloseConfirmationState(updates.disableCloseConfirmation);
       }
@@ -2215,21 +2223,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         setSpellCheckEnabledState(updates.spellCheckEnabled);
       }
 
-      const sanitizedUpdates: {
-        disableCloseConfirmation?: boolean;
-        remoteControlEnabled?: boolean;
-        dockPosition?: DockPosition;
-        quizMonitorColorsEnabled?: boolean;
-        quizMonitorScoreDisplay?: 'percent' | 'count' | 'hidden';
-        quizGraderMode?: 'question' | 'student';
-        quizGraderAutoAdvance?: boolean;
-        rubricLevelOrder?: RubricLevelOrder;
-        rubricAutoAdvance?: boolean;
-        rubricOpenNext?: boolean;
-        spartyEnabled?: boolean;
-        alignmentGuidesEnabled?: boolean;
-        spellCheckEnabled?: boolean;
-      } = {};
+      const sanitizedUpdates: AccountPreferenceUpdates = {};
       if (typeof updates.disableCloseConfirmation === 'boolean') {
         sanitizedUpdates.disableCloseConfirmation =
           updates.disableCloseConfirmation;
@@ -2607,6 +2601,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     if (isAuthBypass) return;
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setKeptListenersOwner(firebaseUser?.uid ?? null);
       if (firebaseUser) {
         const lastActivity = localStorage.getItem(LAST_ACTIVITY_KEY);
         const idleLimitMs = INACTIVITY_TIMEOUT_MS;
@@ -2977,6 +2972,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       localStorage.removeItem(GOOGLE_TOKEN_EXPIRY_KEY);
       backendConsentLatchRef.current = newBackendConsentLatch(null);
       await flushDebouncedWrites();
+      endKeptListeners();
       await firebaseSignOut(auth);
       setGoogleAccessToken(null);
       onDemandScopesRef.current.clear();
@@ -3047,6 +3043,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       savePenColors,
       profileLoaded,
       setupCompleted,
+      returningTeacherChecked,
       completeSetup,
       disableCloseConfirmation,
       remoteControlEnabled,
@@ -3137,6 +3134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       savePenColors,
       profileLoaded,
       setupCompleted,
+      returningTeacherChecked,
       completeSetup,
       disableCloseConfirmation,
       remoteControlEnabled,

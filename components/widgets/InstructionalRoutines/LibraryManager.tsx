@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Save,
@@ -50,6 +50,27 @@ const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 
 type StepImageType = 'sticker' | 'display';
 
+type RoutineStep = InstructionalRoutine['steps'][number];
+
+const stepKeys = new WeakMap<RoutineStep, string>();
+
+const stepKey = (step: RoutineStep): string => {
+  const known = stepKeys.get(step);
+  if (known) return known;
+  const key = crypto.randomUUID();
+  stepKeys.set(step, key);
+  return key;
+};
+
+const editStep = (
+  step: RoutineStep,
+  changes: Partial<RoutineStep>
+): RoutineStep => {
+  const next = { ...step, ...changes };
+  stepKeys.set(next, stepKey(step));
+  return next;
+};
+
 interface LibraryManagerProps {
   routine: InstructionalRoutine;
   onChange: (routine: InstructionalRoutine) => void;
@@ -63,6 +84,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   onSave,
   onCancel,
 }) => {
+  const fieldId = useId();
   const [isGenerating, setIsGenerating] = useState(false);
   const { user } = useAuth();
   const { uploadSticker, uploadDisplayImage } = useStorage();
@@ -70,10 +92,17 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   useLayoutEffect(() => {
     routineRef.current = routine;
   });
-  const [uploadingStickerIndex, setUploadingStickerIndex] = useState<
-    number | null
-  >(null);
-  const [uploadingImageIndex, setUploadingImageIndex] = useState<number | null>(
+  const openRef = useRef(true);
+  useLayoutEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
+  const [uploadingStickerKey, setUploadingStickerKey] = useState<string | null>(
+    null
+  );
+  const [uploadingImageKey, setUploadingImageKey] = useState<string | null>(
     null
   );
   const { showPrompt } = useDialog();
@@ -90,6 +119,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
 
   const handleMagicDesign = async (prompt: string) => {
     setIsGenerating(true);
+    const asked = routineRef.current;
     try {
       const generate = httpsCallable(functions, 'generateWithAI', {
         timeout: 310_000,
@@ -104,18 +134,31 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       };
       reportAiModelConfigFallback(data._modelConfigUsedFallback);
 
-      onChange({
-        ...routine,
-        name: data.name ?? routine.name,
-        grades: (data.grades as string) ?? routine.grades,
-        icon: data.icon ?? routine.icon,
-        color: data.color ?? routine.color,
-        steps:
-          data.steps?.map((s) => ({
-            ...s,
-            stickerUrl: undefined, // Ensure type compatibility
-          })) ?? routine.steps,
-      });
+      if (!openRef.current) return;
+      const current = routineRef.current;
+      const drafted: Partial<InstructionalRoutine> = {
+        name: data.name,
+        grades: data.grades,
+        icon: data.icon,
+        color: data.color,
+        steps: data.steps?.map((s) => ({ ...s, stickerUrl: undefined })),
+      };
+      const untouched = Object.fromEntries(
+        Object.entries(drafted).filter(
+          ([field, value]) =>
+            value !== undefined &&
+            value !== null &&
+            current[field as keyof InstructionalRoutine] ===
+              asked[field as keyof InstructionalRoutine]
+        )
+      );
+      onChange({ ...current, ...untouched });
+      if (drafted.steps && current.steps !== asked.steps) {
+        addToast(
+          'Your step edits were kept. Run Draft with AI again to replace the steps.',
+          'info'
+        );
+      }
     } catch (error) {
       console.error('Magic Design failed:', error);
       showError('Failed to generate routine. Please try again.');
@@ -170,28 +213,28 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   };
 
   const setStepImage = (
-    index: number,
+    key: string,
     type: StepImageType,
     url: string | undefined
   ) => {
     const current = routineRef.current;
-    if (!current.steps[index]) return;
-    const nextSteps = [...current.steps];
-    nextSteps[index] = {
-      ...nextSteps[index],
-      [type === 'sticker' ? 'stickerUrl' : 'imageUrl']: url,
-    };
+    if (!openRef.current) return;
+    if (!current.steps.some((s) => stepKey(s) === key)) return;
+    const field = type === 'sticker' ? 'stickerUrl' : 'imageUrl';
+    const nextSteps = current.steps.map((s) =>
+      stepKey(s) === key ? editStep(s, { [field]: url }) : s
+    );
     onChange({ ...current, steps: nextSteps });
   };
 
   const pickerUpload = async (
     file: File,
-    index: number,
+    key: string,
     type: StepImageType
   ): Promise<string> => {
     const setUploading =
-      type === 'sticker' ? setUploadingStickerIndex : setUploadingImageIndex;
-    setUploading(index);
+      type === 'sticker' ? setUploadingStickerKey : setUploadingImageKey;
+    setUploading(key);
     try {
       return await uploadStepFile(file, type);
     } catch (e) {
@@ -204,7 +247,16 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   };
 
   const anyUploading =
-    uploadingStickerIndex !== null || uploadingImageIndex !== null;
+    uploadingStickerKey !== null || uploadingImageKey !== null;
+
+  const updateStep = (
+    index: number,
+    changes: Partial<InstructionalRoutine['steps'][number]>
+  ) => {
+    const steps = [...routine.steps];
+    steps[index] = editStep(steps[index], changes);
+    onChange({ ...routine, steps });
+  };
 
   const stepImagePicker = (index: number, type: StepImageType) => {
     const step = routine.steps[index];
@@ -237,8 +289,8 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                   ),
           }}
           buttonClassName="p-1.5 hover:bg-slate-100 rounded-lg border border-transparent hover:border-slate-200 transition-colors disabled:opacity-40"
-          upload={(file) => pickerUpload(file, index, type)}
-          onChange={(next) => setStepImage(index, type, next)}
+          upload={(file) => pickerUpload(file, stepKey(step), type)}
+          onChange={(next) => setStepImage(stepKey(step), type, next)}
           buttonContent={(busy) =>
             busy ? (
               <Spinner size="sm" className="text-blue-500" />
@@ -268,7 +320,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
         {url && !anyUploading && (
           <button
             type="button"
-            onClick={() => setStepImage(index, type, undefined)}
+            onClick={() => setStepImage(stepKey(step), type, undefined)}
             aria-label="Remove image"
             className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover/upload:opacity-100 focus-visible:opacity-100 touch:opacity-100 transition-opacity"
             {...(type === 'sticker'
@@ -310,6 +362,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     <div className="flex flex-col h-full bg-slate-50 p-4 overflow-y-auto custom-scrollbar">
       <div className="flex items-center gap-2 mb-4">
         <button
+          aria-label="Back"
           onClick={onCancel}
           {...tourAttr('admin.routines.editor-back')}
           className="p-1 hover:bg-slate-200 rounded-full"
@@ -347,10 +400,14 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       <Card padding="md" className="space-y-4 mb-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <label
+              htmlFor={`${fieldId}-routine-name`}
+              className="text-xxxs font-black uppercase text-slate-500 ml-1"
+            >
               Routine Name
             </label>
             <input
+              id={`${fieldId}-routine-name`}
               type="text"
               value={routine.name}
               onChange={(e) =>
@@ -365,7 +422,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
             />
           </div>
           <div className="space-y-1 text-left">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <label className="text-xxxs font-black uppercase text-slate-500 ml-1">
               Main Icon & Color
             </label>
             <div className="flex gap-2">
@@ -380,6 +437,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 }
               />
               <select
+                aria-label="Color"
                 value={routine.color ?? 'blue'}
                 {...tourAttr('admin.routines.editor-color')}
                 onChange={(e) =>
@@ -402,11 +460,12 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <label className="text-xxxs font-black uppercase text-slate-500 ml-1">
               Structure, Audience & Layout
             </label>
             <div className="flex gap-2">
               <select
+                aria-label="Structure"
                 value={routine.structure ?? 'linear'}
                 {...tourAttr('admin.routines.editor-structure')}
                 onChange={(e) =>
@@ -423,6 +482,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 <option value="components">Components</option>
               </select>
               <select
+                aria-label="Audience"
                 value={routine.audience ?? 'student'}
                 {...tourAttr('admin.routines.editor-audience')}
                 onChange={(e) =>
@@ -437,6 +497,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 <option value="teacher">For Teachers</option>
               </select>
               <select
+                aria-label="Layout"
                 value={routine.layout ?? 'list'}
                 {...tourAttr('admin.routines.editor-layout')}
                 onChange={(e) =>
@@ -454,10 +515,17 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-xxxs font-black uppercase text-slate-400 ml-1">
+            <span
+              id={`${fieldId}-grade-levels`}
+              className="text-xxxs font-black uppercase text-slate-500 ml-1"
+            >
               Grade Levels
-            </label>
-            <div className="flex flex-wrap gap-1">
+            </span>
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-grade-levels`}
+              className="flex flex-wrap gap-1"
+            >
               {ALL_GRADE_LEVELS.map((level) => {
                 const isSelected = routine.gradeLevels?.includes(level);
                 return (
@@ -482,10 +550,11 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                         grades: gradesStr,
                       });
                     }}
+                    aria-pressed={isSelected}
                     className={`px-2 py-1 rounded-lg text-xxs font-black uppercase transition-all ${
                       isSelected
                         ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
                     {level}
@@ -506,7 +575,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
           </SettingsLabel>
           {routine.steps.map((step, i) => (
             <div
-              key={i}
+              key={stepKey(step)}
               className="flex gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-100 group"
             >
               <div className="flex-1 space-y-2">
@@ -520,12 +589,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                     )}
                     color={step.color}
                     onSelect={(icon) => {
-                      const nextSteps = [...routine.steps];
-                      nextSteps[i] = { ...step, icon };
-                      onChange({
-                        ...routine,
-                        steps: nextSteps,
-                      });
+                      updateStep(i, { icon });
                     }}
                   />
                   <div className="flex items-center gap-1">
@@ -543,17 +607,13 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                       `step-${i + 1}`
                     )}
                     onChange={(e) => {
-                      const nextSteps = [...routine.steps];
-                      nextSteps[i] = { ...step, label: e.target.value };
-                      onChange({
-                        ...routine,
-                        steps: nextSteps,
-                      });
+                      updateStep(i, { label: e.target.value });
                     }}
                     placeholder="Label"
                     className="w-16 bg-white border-none rounded-sm px-2 py-0.5 text-xxs font-bold text-emerald-600"
                   />
                   <select
+                    aria-label={`Step ${i + 1} color`}
                     value={step.color ?? 'blue'}
                     {...tourFieldAttr(
                       'admin.routines.editor-step-color',
@@ -561,12 +621,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                       `step-${i + 1}`
                     )}
                     onChange={(e) => {
-                      const nextSteps = [...routine.steps];
-                      nextSteps[i] = { ...step, color: e.target.value };
-                      onChange({
-                        ...routine,
-                        steps: nextSteps,
-                      });
+                      updateStep(i, { color: e.target.value });
                     }}
                     className="bg-white border-none rounded-sm px-2 py-0.5 text-xxs font-bold text-slate-600"
                   >
@@ -585,22 +640,21 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                     `step-${i + 1}`
                   )}
                   onChange={(e) => {
-                    const nextSteps = [...routine.steps];
-                    nextSteps[i] = { ...step, text: e.target.value };
-                    onChange({
-                      ...routine,
-                      steps: nextSteps,
-                    });
+                    updateStep(i, { text: e.target.value });
                   }}
                   rows={1}
                   placeholder="Instruction text..."
                   className="w-full text-xxs font-bold bg-white border-none rounded-lg px-2 py-1 leading-tight resize-none text-slate-800"
                 />
                 <div className="flex items-center gap-2 mt-1 bg-white/50 p-1.5 rounded-lg border border-slate-100">
-                  <label className="text-xxxs font-black text-slate-400 uppercase tracking-widest">
+                  <label
+                    htmlFor={`${fieldId}-widget-${i}`}
+                    className="text-xxxs font-black text-slate-500 uppercase tracking-widest"
+                  >
                     Connect Widget:
                   </label>
                   <select
+                    id={`${fieldId}-widget-${i}`}
                     value={step.attachedWidget?.type ?? ''}
                     {...tourFieldAttr(
                       'admin.routines.editor-step-widget',
@@ -611,16 +665,17 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                       const nextSteps = [...routine.steps];
                       const val = e.target.value;
                       if (!val) {
-                        nextSteps[i] = { ...step, attachedWidget: undefined };
+                        nextSteps[i] = editStep(step, {
+                          attachedWidget: undefined,
+                        });
                       } else {
                         const tool = TOOLS.find((t) => t.type === val);
-                        nextSteps[i] = {
-                          ...step,
+                        nextSteps[i] = editStep(step, {
                           attachedWidget: {
                             type: val,
                             label: tool?.label ?? val,
                           },
-                        };
+                        });
                       }
                       onChange({ ...routine, steps: nextSteps });
                     }}
@@ -636,6 +691,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 </div>
               </div>
               <button
+                aria-label={`Remove step ${i + 1}`}
                 onClick={() => {
                   const nextSteps = routine.steps.filter((_, idx) => idx !== i);
                   onChange({
@@ -665,7 +721,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                 steps: nextSteps,
               });
             }}
-            className="w-full py-2 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 hover:border-blue-400 hover:text-blue-600 transition-all flex items-center justify-center gap-2 text-xxs font-black uppercase"
+            className="w-full py-2 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 hover:border-blue-400 hover:text-blue-600 transition-all flex items-center justify-center gap-2 text-xxs font-black uppercase"
             {...tourAttr('admin.routines.editor-add-step')}
           >
             <PlusCircle size={14} /> Add Template Step

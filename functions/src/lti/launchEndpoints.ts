@@ -8,16 +8,19 @@ import {
   TOOL_LAUNCH_URL,
   MESSAGE_TYPE_DEEP_LINKING,
 } from './config';
-import { verifyLaunchJwt, launchRedirectTarget } from './jwt';
-import type { NrpsEndpoint } from './jwt';
+import {
+  verifyLaunchJwt,
+  launchRedirectTarget,
+  type NrpsEndpoint,
+} from './jwt';
 import { ltiStudentUid } from './identity';
 import { resolveClasslinkIdentity } from './classlinkBridge';
 import {
   persistLtiLaunchContext,
   ltiQuizOwner,
   resolveLtiTargetSession,
+  type LtiTargetSessionArgs,
 } from './nrpsStore';
-import type { LtiTargetSessionArgs } from './nrpsStore';
 import { chooseLaunchUid } from './preLinkResponse';
 import {
   putOidcState,
@@ -25,8 +28,8 @@ import {
   mintLaunchCode,
   consumeLaunchCode,
   newOpaqueId,
+  type StoredLaunch,
 } from './stores';
-import type { StoredLaunch } from './stores';
 import { isDistrictTeacher } from './teacherAuth';
 import {
   ALLOWED_ORIGINS,
@@ -47,8 +50,8 @@ import {
   browserFamily,
   restartLoginPath,
   restartPageHtml,
+  type LoginRestartParams,
 } from './browserBinding';
-import type { LoginRestartParams } from './browserBinding';
 import { safeErr } from '../safeLog';
 import { expandTokenClassIds } from '../studentTokenClassIds';
 
@@ -60,18 +63,31 @@ const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
 const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
 const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
 
-function mergedParams(req: {
-  query?: Record<string, unknown>;
-  body?: Record<string, unknown>;
-}): Record<string, string> {
+function stringParams(...sources: unknown[]): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const src of [req.query ?? {}, req.body ?? {}]) {
+  for (const src of sources) {
+    if (!src || typeof src !== 'object' || Buffer.isBuffer(src)) continue;
     for (const [k, v] of Object.entries(src)) {
       if (typeof v === 'string') out[k] = v;
       else if (Array.isArray(v) && typeof v[0] === 'string') out[k] = v[0];
     }
   }
   return out;
+}
+
+function mergedParams(req: {
+  query?: unknown;
+  body?: unknown;
+}): Record<string, string> {
+  return stringParams(req.query, req.body);
+}
+
+function formPostParams(req: {
+  method?: string;
+  body?: unknown;
+}): Record<string, string> | null {
+  if (req.method !== 'POST') return null;
+  return stringParams(req.body);
 }
 
 export const ltiLogin = onRequest(
@@ -149,9 +165,18 @@ export const ltiLaunch = onRequest(
   { region: 'us-central1', memory: '256MiB' },
   async (req, res) => {
     try {
+      const p = formPostParams(req);
+      if (!p) {
+        console.warn('[ltiLaunch] refused a launch that was not a form post', {
+          method: req.method,
+        });
+        res.set('Cache-Control', 'no-store');
+        res.set('Allow', 'POST');
+        res.status(405).send('Launch must be a form post.');
+        return;
+      }
       const db = admin.firestore();
       const cfg = await getLtiPlatformConfig(db);
-      const p = mergedParams(req);
       const idToken = p.id_token ?? '';
       const state = p.state ?? '';
 
@@ -581,29 +606,8 @@ export const ltiExchange = onCall(
         bridgedClassId: bridged?.classlinkClassId ?? null,
       };
       try {
-        if (launch.custom?.['kind'] === 'va') {
-          const sessionId =
-            typeof launch.custom?.['session_id'] === 'string'
-              ? launch.custom['session_id']
-              : '';
-          await persistLtiLaunchContext(db, {
-            kind: 'va',
-            sessionId,
-            teacherUid: launchTeacherUid(launch.custom),
-            ...common,
-          });
-        } else {
-          const quizCode =
-            typeof launch.custom?.['quiz_code'] === 'string'
-              ? launch.custom['quiz_code']
-              : '';
-          await persistLtiLaunchContext(db, {
-            kind: 'quiz',
-            quizCode,
-            teacherUid: launchTeacherUid(launch.custom),
-            ...common,
-          });
-        }
+        const target = launchTargetSession(launch.custom, contextId);
+        if (target) await persistLtiLaunchContext(db, { ...target, ...common });
       } catch (err) {
         console.warn(
           '[ltiExchange] LTI launch-context persist failed (non-fatal)',

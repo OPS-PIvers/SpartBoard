@@ -11,7 +11,6 @@ import {
   type MiniAppAttemptView,
   type MiniAppResultRow,
 } from '@/components/widgets/MiniApp/components/MiniAppResultsView';
-import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { AppViewer } from '@/components/miniApp/MiniAppStudentApp';
 import { MiniAppPublishedResults } from '@/components/miniApp/MiniAppPublishedResults';
 import {
@@ -159,9 +158,8 @@ const attemptsFor = (rowId: string): Promise<MiniAppAttemptView[]> => {
 };
 
 const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
-  initial,
+  initial: view,
 }) => {
-  const [view, setView] = useState(initial);
   const [overrides, setOverrides] = useState<
     Record<string, QuizResultsOverride>
   >(() =>
@@ -178,13 +176,6 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
       }
       return copy;
     });
-  const pageViews = (
-    <AssignmentPageViews
-      view={view}
-      onView={setView}
-      tourWidgetType="miniApp"
-    />
-  );
   if (view === 'results')
     return (
       <div className="absolute inset-0 z-overlay bg-white">
@@ -196,7 +187,6 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
           loadAttempts={attemptsFor}
           onBack={noop}
           onExport={() => Promise.resolve('https://docs.google.com')}
-          pageViews={pageViews}
           studentResults={{
             classVisibility: 'none',
             overrideFor: (id) => overrides[id],
@@ -242,7 +232,6 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
       namesError={false}
       orgId="orono"
       onClose={noop}
-      pageViews={pageViews}
     />
   );
 };

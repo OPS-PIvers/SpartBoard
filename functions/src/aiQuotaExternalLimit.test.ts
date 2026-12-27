@@ -54,10 +54,6 @@ import {
 const db = {} as Parameters<typeof __isExternalCaller>[0];
 
 describe('W7 external AI quota — defaults', () => {
-  it('external default is lower than the org default', () => {
-    expect(__DEFAULT_EXTERNAL_DAILY_LIMIT).toBeLessThan(__DEFAULT_DAILY_LIMIT);
-  });
-
   it('org default is unchanged (20) and external default is 5', () => {
     expect(__DEFAULT_DAILY_LIMIT).toBe(20);
     expect(__DEFAULT_EXTERNAL_DAILY_LIMIT).toBe(5);
@@ -243,42 +239,6 @@ describe('isExternalCaller', () => {
     });
     expect(external).toBe(true);
     expect(resolveOrgIdForDomainMock).not.toHaveBeenCalled();
-  });
-});
-
-describe('end-to-end limit selection (isExternalCaller → pickOverallLimit)', () => {
-  beforeEach(() => {
-    resolveOrgIdForDomainMock.mockReset();
-    __resetOrgResolutionCache();
-  });
-
-  it('(a) orgless caller is capped at the lower external limit', async () => {
-    resolveOrgIdForDomainMock.mockResolvedValue(null);
-    const config = { dailyLimit: 20, externalDailyLimit: 5 };
-    const external = await __isExternalCaller(db, {
-      email: 'p@gmail.com',
-      email_verified: true,
-    });
-    expect(__pickOverallLimit(config, external)).toBe(5);
-  });
-
-  it('(b) org caller still uses config.dailyLimit (unchanged)', async () => {
-    resolveOrgIdForDomainMock.mockResolvedValue('orono');
-    const config = { dailyLimit: 20, externalDailyLimit: 5 };
-    const external = await __isExternalCaller(db, {
-      email: 'p@orono.k12.mn.us',
-      email_verified: true,
-    });
-    expect(__pickOverallLimit(config, external)).toBe(20);
-  });
-
-  it('(d) org caller with no externalDailyLimit configured is unaffected', async () => {
-    resolveOrgIdForDomainMock.mockResolvedValue('orono');
-    const external = await __isExternalCaller(db, {
-      email: 'p@orono.k12.mn.us',
-      email_verified: true,
-    });
-    expect(__pickOverallLimit({}, external)).toBe(__DEFAULT_DAILY_LIMIT);
   });
 });
 

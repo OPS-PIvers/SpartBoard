@@ -7,7 +7,6 @@ interface DuplicableItem {
 }
 
 interface BuildDuplicateActionOptions {
-  label?: string;
   disabled?: boolean;
   disabledReason?: string;
 }
@@ -19,7 +18,7 @@ export function buildDuplicateAction(
 ): LibraryMenuAction {
   return {
     id: `duplicate-${item.id}`,
-    label: options.label ?? 'Duplicate',
+    label: 'Duplicate',
     icon: Copy,
     onClick: () => {
       void onDuplicate();

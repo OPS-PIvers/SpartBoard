@@ -724,6 +724,35 @@ describe('ImportWizard', () => {
     expect(screen.queryByText(/Document is not focused/)).toBeNull();
   });
 
+  it('opens the template in the tab it opened on click', async () => {
+    const tab = {
+      closed: false,
+      close: vi.fn(),
+      opener: window,
+      location: { href: 'about:blank' },
+    };
+    const openSpy = vi
+      .spyOn(window, 'open')
+      .mockImplementation((_url, _target, features) =>
+        features?.includes('noopener') ? null : (tab as unknown as Window)
+      );
+    const { adapter } = makeAdapter({
+      templateHelper: {
+        createTemplate: () => Promise.resolve({ url: 'https://x.test/t' }),
+        instructions: <p>Template instructions here.</p>,
+      },
+    });
+    renderWizard(adapter);
+    fireEvent.click(
+      screen.getByRole('button', { name: /template .* format help/i })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /create template/i }));
+    await waitFor(() => expect(tab.location.href).toBe('https://x.test/t'));
+    expect(tab.opener).toBeNull();
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    openSpy.mockRestore();
+  });
+
   it('does not surface a stale handleCopyTemplateUrl error after close/reopen', async () => {
     let rejectCopy: ((err: Error) => void) | null = null;
     const createPromise = new Promise<{ url: string }>((_resolve, reject) => {
@@ -805,7 +834,7 @@ describe('ImportWizard', () => {
     const wrong = new File(['x'], 'notes.csv');
     fireEvent.change(input, { target: { files: [wrong] } });
     expect(onFile).not.toHaveBeenCalled();
-    expect(screen.getByText('Choose a .imscc file.')).toBeInTheDocument();
+    expect(screen.getByText('Select a .imscc file.')).toBeInTheDocument();
 
     const right = new File(['x'], 'History.IMSCC');
     fireEvent.change(input, { target: { files: [right] } });
@@ -819,7 +848,7 @@ describe('ImportWizard', () => {
     });
     expect(
       await screen.findByText(
-        'That file can’t be imported here. Choose a CSV file.'
+        'That file can’t be imported here. Select a CSV file.'
       )
     ).toBeInTheDocument();
     expect(parseSpy).not.toHaveBeenCalled();
@@ -839,7 +868,7 @@ describe('ImportWizard', () => {
     });
     expect(
       await screen.findByText(
-        'That file can’t be imported here. Choose a CSV file or a .imscc file.'
+        'That file can’t be imported here. Select a CSV file or a .imscc file.'
       )
     ).toBeInTheDocument();
   });

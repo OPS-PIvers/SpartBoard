@@ -25,10 +25,6 @@ describe('formatGradeLevelsLabel', () => {
       'Universal'
     );
   });
-
-  it('returns a single uppercased label for one selected band', () => {
-    expect(formatGradeLevelsLabel(['3-5'])).toBe('3-5');
-  });
 });
 
 describe('prepareLaunchConfig', () => {

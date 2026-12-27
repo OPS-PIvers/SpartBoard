@@ -24,6 +24,11 @@ vi.mock('@/context/useDashboard', () => ({
   }),
 }));
 
+vi.mock('@/context/dashboardCanvasStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/context/dashboardCanvasStore')>()),
+  ...(await import('@/tests/testHelpers/idleCanvasStore')).idleCanvasStore,
+}));
+
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: () => false }),
 }));
@@ -82,11 +87,6 @@ describe('RandomWidget', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-  });
-
-  it('renders the remaining count when in single mode', () => {
-    renderWidget(mockWidget);
-    expect(screen.getByText('2 Left')).toBeInTheDocument();
   });
 
   it('renders the reset button when in single mode and there are remaining students or a last result', () => {

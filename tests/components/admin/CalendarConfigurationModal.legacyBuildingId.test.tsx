@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe('CalendarConfigurationModal — legacy building id canonicalization', () => {
   it('finds a buildingDefaults entry keyed by the canonical id when the org building record resolves to a legacy raw id', async () => {
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
 
     await waitFor(() =>
       expect(screen.getByDisplayValue('Saved Event')).toBeInTheDocument()
@@ -67,7 +67,7 @@ describe('CalendarConfigurationModal — legacy building id canonicalization', (
   });
 
   it('saves building defaults under the canonical building id, not the legacy raw id', async () => {
-    render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
+    render(<CalendarConfigurationModal onClose={() => undefined} />);
     await waitFor(() =>
       expect(screen.getByDisplayValue('Saved Event')).toBeInTheDocument()
     );

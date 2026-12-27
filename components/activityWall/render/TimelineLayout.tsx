@@ -16,13 +16,12 @@ import type { WallRenderProps } from './types';
 
 const SortableRow: React.FC<{
   id: string;
-  disabled: boolean;
   handleSize: string;
   tight: string;
   children: React.ReactNode;
-}> = ({ id, disabled, handleSize, tight, children }) => {
+}> = ({ id, handleSize, tight, children }) => {
   const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id, disabled });
+    useSortable({ id, disabled: false });
 
   return (
     <div
@@ -34,14 +33,12 @@ const SortableRow: React.FC<{
         transition,
       }}
     >
-      {!disabled && (
-        <DragHandle
-          attributes={attributes}
-          listeners={listeners}
-          size={handleSize}
-          padding={tight}
-        />
-      )}
+      <DragHandle
+        attributes={attributes}
+        listeners={listeners}
+        size={handleSize}
+        padding={tight}
+      />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -97,7 +94,6 @@ export const TimelineLayout: React.FC<WallRenderProps> = ({
             {sortable ? (
               <SortableRow
                 id={submission.id}
-                disabled={false}
                 handleSize={scale.icon}
                 tight={scale.tight}
               >
@@ -137,5 +133,3 @@ export const TimelineLayout: React.FC<WallRenderProps> = ({
     </DndContext>
   );
 };
-
-export default TimelineLayout;

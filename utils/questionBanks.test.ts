@@ -15,7 +15,6 @@ import {
   isValidDraw,
   mergeTargets,
   orderServedQuestions,
-  quizMaxPointsWithSlots,
   quizOrder,
   quizServedQuestionCount,
   resolveQuizAssignment,
@@ -282,16 +281,13 @@ describe('resolveQuizAssignment', () => {
     ]);
   });
 
-  it('carries pool stimuli and syncs with the max-points helper', () => {
+  it('carries pool stimuli and points', () => {
     const resolved = resolveQuizAssignment(
       { questions: [], bankSlots: [slot({ count: 4 })], stimuli: [] },
       banks
     );
     expect(resolved.stimuli.map((s) => s.id)).toEqual(['stim-1']);
     expect(resolved.questions.every((x) => x.points === 3)).toBe(true);
-    expect(
-      quizMaxPointsWithSlots({ questions: [], bankSlots: [slot({ count: 4 })] })
-    ).toBe(12);
   });
 
   it('adds slot stimuli to every drawn question and drops unknown ids', () => {

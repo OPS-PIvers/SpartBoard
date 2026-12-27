@@ -1,5 +1,4 @@
 import { Button } from '@/components/common/Button';
-import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -7,7 +6,6 @@ import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import {
   Video,
   Pencil,
-  Check,
   X,
   Tag,
   Plus,
@@ -20,6 +18,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { extractYouTubeId } from '@/utils/youtube';
 import { PresetCardProps } from './types';
+import { PresetCategoryEditor, PresetNameEditor } from './PresetInlineEditors';
 import { AccessLevel } from '@/types';
 import { IconButton } from '@/components/common/IconButton';
 
@@ -192,47 +191,14 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
         {/* Label */}
         <div className="w-32 xl:w-44 shrink-0 min-w-0">
           {editingId === preset.id ? (
-            <div className="flex items-center gap-1">
-              <TextField
-                value={editName}
-                anchor={tourFieldAttr(
-                  'admin.backgrounds.rename-input',
-                  'admin',
-                  preset.id
-                )}
-                onChange={setEditName}
-                autoFocus
-                size="xs"
-                className="flex-1"
-              />
-              <button
-                {...tourFieldAttr(
-                  'admin.backgrounds.rename-save',
-                  'admin',
-                  preset.id
-                )}
-                onClick={() => {
-                  if (editName.trim()) {
-                    void updatePreset(preset.id, { label: editName.trim() });
-                  }
-                  setEditingId(null);
-                }}
-                className="p-1 text-green-600 hover:bg-green-50 rounded-sm"
-              >
-                <Check className="w-3.5 h-3.5" />
-              </button>
-              <button
-                {...tourFieldAttr(
-                  'admin.backgrounds.rename-cancel',
-                  'admin',
-                  preset.id
-                )}
-                onClick={() => setEditingId(null)}
-                className="p-1 text-red-500 hover:bg-red-50 rounded-sm"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <PresetNameEditor
+              preset={preset}
+              editName={editName}
+              setEditName={setEditName}
+              setEditingId={setEditingId}
+              updatePreset={updatePreset}
+              className="gap-1"
+            />
           ) : (
             <div className="flex items-center gap-1">
               <span
@@ -266,7 +232,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
 
         {/* Active Toggle */}
         <div className="flex flex-col items-center gap-0.5 shrink-0">
-          <span className="text-xxs font-bold text-slate-400 uppercase">
+          <span className="text-xxs font-bold text-slate-500 uppercase">
             Active
           </span>
           <Toggle
@@ -319,61 +285,18 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
         <div className="flex items-center gap-1 min-w-0 flex-1">
           <Tag className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           {editingCategoryPresetId === preset.id ? (
-            <div className="flex items-center gap-1 flex-1">
-              <TextField
-                value={editingCategoryValue}
-                anchor={tourFieldAttr(
-                  'admin.backgrounds.category-input',
-                  'admin',
-                  preset.id
-                )}
-                onChange={setEditingCategoryValue}
-                list={`cats-${preset.id}`}
-                placeholder="Category..."
-                autoFocus
-                size="xs"
-                className="flex-1 min-w-0"
-              />
-              <datalist id={`cats-${preset.id}`}>
-                {allCategories.map((cat) => (
-                  <option key={cat} value={cat} />
-                ))}
-              </datalist>
-              <button
-                {...tourFieldAttr(
-                  'admin.backgrounds.category-save',
-                  'admin',
-                  preset.id
-                )}
-                onClick={() => {
-                  const trimmed = editingCategoryValue.trim();
-                  if (trimmed) {
-                    void updatePreset(preset.id, { category: trimmed });
-                  } else {
-                    void clearPresetCategory(preset.id);
-                  }
-                  setEditingCategoryPresetId(null);
-                  setEditingCategoryValue('');
-                }}
-                className="p-1 text-green-600 hover:bg-green-50 rounded-sm shrink-0"
-              >
-                <Check className="w-3.5 h-3.5" />
-              </button>
-              <button
-                {...tourFieldAttr(
-                  'admin.backgrounds.category-cancel',
-                  'admin',
-                  preset.id
-                )}
-                onClick={() => {
-                  setEditingCategoryPresetId(null);
-                  setEditingCategoryValue('');
-                }}
-                className="p-1 text-red-500 hover:bg-red-50 rounded-sm shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <PresetCategoryEditor
+              preset={preset}
+              allCategories={allCategories}
+              editingCategoryValue={editingCategoryValue}
+              setEditingCategoryValue={setEditingCategoryValue}
+              setEditingCategoryPresetId={setEditingCategoryPresetId}
+              updatePreset={updatePreset}
+              clearPresetCategory={clearPresetCategory}
+              listId={`cats-${preset.id}`}
+              iconClassName="w-3.5 h-3.5"
+              className="flex-1"
+            />
           ) : (
             <button
               {...tourFieldAttr(
@@ -413,7 +336,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                 className={`px-2 py-1 rounded-md text-xxs font-bold border transition-all ${
                   assigned
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
-                    : 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'
+                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
                 }`}
                 title={`${assigned ? 'Remove from' : 'Assign to'} ${b.name}`}
               >
@@ -422,7 +345,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
             );
           })}
           {(preset.buildingIds ?? []).length === 0 && (
-            <span className="text-xxs text-slate-400 italic">All</span>
+            <span className="text-xxs text-slate-500 italic">All</span>
           )}
         </div>
 
@@ -491,6 +414,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
               >
                 {email}
                 <button
+                  aria-label={`Remove ${email}`}
                   {...tourFieldAttr(
                     'admin.backgrounds.beta-user-remove',
                     'admin',
@@ -529,6 +453,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
               className="w-full px-2 py-1 border border-slate-200 rounded-sm text-xs focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary"
             />
             <button
+              aria-label="Add email"
               {...tourFieldAttr(
                 'admin.backgrounds.beta-user-add',
                 'admin',

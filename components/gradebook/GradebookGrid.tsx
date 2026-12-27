@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { average } from '@/utils/gradebook/gradebookModel';
+import { average, columnHeaderTitles } from '@/utils/gradebook/gradebookModel';
 import { spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { buildGradebookPath } from '@/utils/gradebookPath';
@@ -9,24 +9,16 @@ import { bandTint, cellAnchorId, cellAriaLabel } from './cellFormat';
 import { GRADEBOOK_KIND_META } from './kindMeta';
 import { Private } from './Private';
 import { GradebookPopovers } from './GradebookPopovers';
+import { MONTH_DAY_FORMAT } from '@/utils/formatDates';
+import { isTyping } from '@/components/gradebook/isTyping';
 
 interface Focus {
   sessionId: string;
   uid: string;
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-});
-
 const HATCH =
-  'bg-[repeating-linear-gradient(135deg,var(--color-slate-100)_0_6px,transparent_6px_12px)]';
-
-const isTyping = (el: EventTarget | null): boolean =>
-  el instanceof HTMLElement &&
-  (el.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+  'bg-[repeating-linear-gradient(135deg,rgb(100_116_139/0.16)_0_6px,transparent_6px_12px)]';
 
 export const GradebookGrid: React.FC = () => {
   const gb = useGradebook();
@@ -171,6 +163,7 @@ export const GradebookGrid: React.FC = () => {
     );
     return avg === null ? '–' : `${Math.round(avg)}%`;
   };
+  const headerTitles = columnHeaderTitles(columns);
   const classOverall = average(students.map((s) => overall(s.uid).pct));
 
   const td = 'border-b border-r border-slate-100 p-0';
@@ -274,16 +267,21 @@ export const GradebookGrid: React.FC = () => {
                         />
                       )}
                     </span>
-                    <span className="line-clamp-2 text-[12.5px] font-semibold leading-tight text-white text-balance">
-                      {c.title}
+                    <span className="-mr-1.5 line-clamp-2 break-words text-[12.5px] font-semibold leading-tight text-white text-balance">
+                      {headerTitles.get(c.sessionId) ?? c.title}
                     </span>
                     <span className="text-[11px] font-normal text-white/75">
-                      {c.dueAt ? dateFmt.format(c.dueAt) : ' '}
+                      {c.dueAt ? MONTH_DAY_FORMAT.format(c.dueAt) : ' '}
                     </span>
                   </button>
                 </th>
               );
             })}
+            <td
+              aria-hidden
+              data-gb-spare
+              className="sticky top-0 z-20 w-full border-b border-white/10 bg-brand-blue-primary p-0"
+            />
           </tr>
         </thead>
         <tbody>
@@ -371,6 +369,11 @@ export const GradebookGrid: React.FC = () => {
                     </td>
                   );
                 })}
+                <td
+                  aria-hidden
+                  data-gb-spare
+                  className={`border-b border-slate-100 p-0 ${rowBg}`}
+                />
               </tr>
             );
           })}
@@ -379,7 +382,7 @@ export const GradebookGrid: React.FC = () => {
           <tr className="text-xs font-semibold text-slate-600">
             <th
               scope="row"
-              className={`${stickyName} sticky bottom-0 z-30 border-t border-slate-300 bg-slate-200 px-2 py-2.5`}
+              className={`${stickyName} sticky bottom-0 z-30 border-t border-slate-300 bg-slate-200 px-3.5 py-2.5`}
             >
               Class average
             </th>
@@ -401,6 +404,11 @@ export const GradebookGrid: React.FC = () => {
                 <Private>{colAverage(c)}</Private>
               </td>
             ))}
+            <td
+              aria-hidden
+              data-gb-spare
+              className="sticky bottom-0 z-20 border-t border-slate-300 bg-slate-200 p-0"
+            />
           </tr>
         </tfoot>
       </table>

@@ -80,8 +80,6 @@ const STYLE_KEYS = ['readOnlyNotice'] as const;
 type RecordLike = Record<string, unknown>;
 
 function assertTranslated(
-  locale: LocaleFile,
-  enLocale: LocaleFile,
   langCode: string,
   ns: keyof LocaleFile,
   key: string,
@@ -105,13 +103,6 @@ function assertTranslated(
 }
 
 describe('EN locale — collection-UI baseline', () => {
-  it('has dropped the unused sidebar.boards keys', () => {
-    for (const l of [en, de, es, fr]) {
-      expect(l.sidebar.boards).not.toHaveProperty('activeCollection');
-      expect(l.sidebar.boards).not.toHaveProperty('manageAll');
-    }
-  });
-
   it('has all expected boardsModal keys', () => {
     for (const key of BOARDS_MODAL_KEYS) {
       expect(en.boardsModal, `en.boardsModal.${key} missing`).toHaveProperty(
@@ -208,15 +199,7 @@ describe.each([
       const enSection = en.boardsModal as RecordLike;
       const langSection = locale.boardsModal as RecordLike | undefined;
       for (const key of BOARDS_MODAL_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'boardsModal',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'boardsModal', key, enSection, langSection);
       }
     });
 
@@ -225,15 +208,7 @@ describe.each([
       const langSection = (locale.boardsModal as RecordLike | undefined)
         ?.menu as RecordLike | undefined;
       for (const key of BOARDS_MODAL_MENU_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'boardsModal',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'boardsModal', key, enSection, langSection);
       }
     });
 
@@ -241,15 +216,7 @@ describe.each([
       const enSection = en.shareCollection as RecordLike;
       const langSection = locale.shareCollection as RecordLike | undefined;
       for (const key of SHARE_COLLECTION_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'shareCollection',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'shareCollection', key, enSection, langSection);
       }
     });
 
@@ -259,8 +226,6 @@ describe.each([
         RecordLike | undefined;
       for (const key of IMPORT_SHARED_COLLECTION_KEYS) {
         assertTranslated(
-          locale,
-          en,
           code,
           'importSharedCollection',
           key,
@@ -274,15 +239,7 @@ describe.each([
       const enSection = en.subCollections as RecordLike;
       const langSection = locale.subCollections as RecordLike | undefined;
       for (const key of SUB_COLLECTIONS_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'subCollections',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'subCollections', key, enSection, langSection);
       }
     });
 
@@ -290,15 +247,7 @@ describe.each([
       const enSection = en.collectionMenu as RecordLike;
       const langSection = locale.collectionMenu as RecordLike | undefined;
       for (const key of COLLECTION_MENU_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'collectionMenu',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'collectionMenu', key, enSection, langSection);
       }
     });
 
@@ -306,15 +255,7 @@ describe.each([
       const enSection = en.templatePicker as RecordLike;
       const langSection = locale.templatePicker as RecordLike | undefined;
       for (const key of TEMPLATE_PICKER_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'templatePicker',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'templatePicker', key, enSection, langSection);
       }
     });
 
@@ -322,15 +263,7 @@ describe.each([
       const enSection = en.backgrounds as RecordLike;
       const langSection = locale.backgrounds as RecordLike | undefined;
       for (const key of BACKGROUNDS_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'backgrounds',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'backgrounds', key, enSection, langSection);
       }
     });
 
@@ -338,15 +271,7 @@ describe.each([
       const enSection = en.quickAccess as RecordLike;
       const langSection = locale.quickAccess as RecordLike | undefined;
       for (const key of QUICK_ACCESS_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'quickAccess',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'quickAccess', key, enSection, langSection);
       }
     });
 
@@ -354,15 +279,7 @@ describe.each([
       const enSection = en.style as RecordLike;
       const langSection = locale.style as RecordLike | undefined;
       for (const key of STYLE_KEYS) {
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'style',
-          key,
-          enSection,
-          langSection
-        );
+        assertTranslated(code, 'style', key, enSection, langSection);
       }
     });
   }

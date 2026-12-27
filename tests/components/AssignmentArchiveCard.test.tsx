@@ -51,7 +51,7 @@ describe('AssignmentArchiveCard', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders with emerald styling in active mode for success tone', () => {
+  it('shows a live run as a green dot and plain text, not a badge', () => {
     render(
       <AssignmentArchiveCard<Assignment>
         assignment={ASSIGNMENT}
@@ -61,13 +61,15 @@ describe('AssignmentArchiveCard', () => {
         title={ASSIGNMENT.quizTitle}
       />
     );
-    const badge = screen.getByTestId('assignment-status-badge');
-    expect(badge).toHaveTextContent('Live');
-    expect(badge.className).toContain('bg-emerald-100');
-    expect(badge.className).toContain('text-emerald-700');
+    const text = screen.getByTestId('assignment-status-text');
+    expect(text).toHaveTextContent('Live');
+    expect(text.querySelector('.bg-emerald-500')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('assignment-status-badge')
+    ).not.toBeInTheDocument();
   });
 
-  it('renders with slate styling in archive mode for neutral tone', () => {
+  it('shows a normal ended run as plain text in archive mode', () => {
     const { container } = render(
       <AssignmentArchiveCard<Assignment>
         assignment={ASSIGNMENT}
@@ -77,12 +79,31 @@ describe('AssignmentArchiveCard', () => {
         title={ASSIGNMENT.quizTitle}
       />
     );
-    const badge = screen.getByTestId('assignment-status-badge');
-    expect(badge).toHaveTextContent('Ended');
-    expect(badge.className).toContain('bg-slate-200');
-    expect(badge.className).toContain('text-slate-500');
+    expect(screen.getByTestId('assignment-status-text')).toHaveTextContent(
+      'Ended'
+    );
+    expect(
+      screen.queryByTestId('assignment-status-badge')
+    ).not.toBeInTheDocument();
     const card = container.firstChild as HTMLElement;
     expect(card.className).toContain('opacity-70');
+  });
+
+  it('keeps a badge for a paused run', () => {
+    render(
+      <AssignmentArchiveCard<Assignment>
+        assignment={ASSIGNMENT}
+        mode="active"
+        status={{ label: 'Paused', tone: 'warn', dot: true }}
+        title={ASSIGNMENT.quizTitle}
+      />
+    );
+    const badge = screen.getByTestId('assignment-status-badge');
+    expect(badge).toHaveTextContent('Paused');
+    expect(badge.className).toContain('bg-amber-100');
+    expect(
+      screen.queryByTestId('assignment-status-text')
+    ).not.toBeInTheDocument();
   });
 
   it('opens overflow menu on click and closes on outside click', () => {

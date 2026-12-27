@@ -37,6 +37,7 @@ export const LanguageSection: React.FC = () => {
             <button // no-tour-anchor: option inside language.options
               key={lang.code}
               onClick={() => handleLanguageChange(lang.code)}
+              aria-pressed={isActive}
               className={`relative flex flex-col items-center justify-center p-3.5 rounded-xl border-2 transition-all ${
                 isActive
                   ? 'bg-brand-blue-primary border-brand-blue-primary text-white shadow-lg shadow-brand-blue-primary/20'
@@ -48,7 +49,7 @@ export const LanguageSection: React.FC = () => {
               </span>
               <span
                 className={`text-xxs font-medium mt-0.5 ${
-                  isActive ? 'text-white/60' : 'text-slate-400'
+                  isActive ? 'text-white/60' : 'text-slate-500'
                 }`}
               >
                 {lang.label}

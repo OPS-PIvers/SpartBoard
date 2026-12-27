@@ -1,13 +1,26 @@
 import type { RecordedWebStep } from '@/components/tours/web/recorderProtocol';
 import { cropScreenshot, finishPicture } from '../sidepanel/pictures';
-import { cropFraction, cropRect, pictureTarget } from './geometry';
+import {
+  cropFraction,
+  cropRect,
+  pictureTarget,
+  type Rect,
+  type Size,
+} from './geometry';
 import type { RawCapture } from './messages';
 
-async function pictureOf(
+const pictureOf = (
   capture: RawCapture
+): Promise<RecordedWebStep['picture'] | null> =>
+  capture.screenshot && capture.target
+    ? pictureFromShot(capture.screenshot, capture.target, capture.viewport)
+    : Promise.resolve(null);
+
+export async function pictureFromShot(
+  screenshot: string,
+  target: Rect,
+  viewport: Size
 ): Promise<RecordedWebStep['picture'] | null> {
-  const { screenshot, target, viewport } = capture;
-  if (!screenshot || !target) return null;
   const blob = await (await fetch(screenshot)).blob();
   const bitmap = await createImageBitmap(blob);
   const image = { w: bitmap.width, h: bitmap.height };

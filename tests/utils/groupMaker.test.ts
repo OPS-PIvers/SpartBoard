@@ -70,16 +70,6 @@ describe('makeRestrictedGroups', () => {
     expect(groups[0].names.length).toBe(3);
     expect(unsatisfied).toBeGreaterThan(0);
   });
-
-  it('tolerates asymmetric restriction data without crashing', () => {
-    const students = [
-      student('a', ['b']),
-      student('b'),
-      student('c'),
-      student('d'),
-    ];
-    expect(() => makeRestrictedGroups(students, 2)).not.toThrow();
-  });
 });
 
 describe('makeNameGroups', () => {

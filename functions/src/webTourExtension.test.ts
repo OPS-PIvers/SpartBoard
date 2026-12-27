@@ -29,6 +29,7 @@ import {
   needsCrossSite,
   parseRun,
   parseSetId,
+  readListedTours,
   startHostOf,
   verifyCaller,
   type ExtensionDeps,
@@ -233,6 +234,148 @@ describe('listTours', () => {
         version: 1700,
       },
     ]);
+  });
+});
+
+describe('stored listing', () => {
+  const listing = {
+    at: 1700,
+    host: 'app.example.com',
+    steps: 3,
+    crossSite: false,
+  };
+  const header = { publishedAt: 1700, set: { title: 'New', surface: 'web' } };
+
+  it('lists a tour from its stored listing without its steps', () => {
+    expect(listTours([{ id: 'new', data: { ...header, listing } }])).toEqual([
+      {
+        id: 'new',
+        title: 'New',
+        host: 'app.example.com',
+        steps: 3,
+        version: 1700,
+      },
+    ]);
+  });
+
+  it('hides a cross-site or hostless listing as it does from steps', () => {
+    const crossSite = { ...header, listing: { ...listing, crossSite: true } };
+    const hostless = { ...header, listing: { ...listing, host: null } };
+    expect(listTours([{ id: 'x', data: crossSite }])).toEqual([]);
+    expect(
+      listTours([{ id: 'x', data: crossSite }], CROSS_SITE_PROTOCOL)
+    ).toHaveLength(1);
+    expect(listTours([{ id: 'h', data: hostless }])).toEqual([]);
+  });
+
+  const fakeTours = (
+    seed: Record<string, Record<string, unknown>>,
+    updateError?: Error
+  ) => {
+    const docs = new Map(Object.entries(seed));
+    const update = vi.fn<
+      (
+        id: string,
+        patch: Record<string, unknown>,
+        precondition: unknown
+      ) => Promise<void>
+    >((id, patch) => {
+      if (updateError) return Promise.reject(updateError);
+      docs.set(id, { ...docs.get(id), ...patch });
+      return Promise.resolve();
+    });
+    const doc = (id: string) => {
+      const data = docs.get(id);
+      return {
+        id,
+        updateTime: `time-${id}`,
+        ref: {
+          id,
+          update: (patch: Record<string, unknown>, precondition: unknown) =>
+            update(id, patch, precondition),
+        },
+        data: () => data,
+      };
+    };
+    const select = vi.fn(() => ({
+      get: () => Promise.resolve({ docs: [...docs.keys()].map(doc) }),
+    }));
+    const getAll = vi.fn((...args: unknown[]) =>
+      Promise.resolve(
+        (args.slice(0, -1) as { id: string }[]).map((r) => doc(r.id))
+      )
+    );
+    const db = {
+      collection: () => ({ where: () => ({ select }) }),
+      getAll,
+    } as unknown as Parameters<typeof readListedTours>[0];
+    return { db, select, getAll, update };
+  };
+  const old = snapshot([step('a', 'https://old.example.com/')]);
+  const stale = snapshot([step('a', 'https://stale.example.com/')], {
+    listing: { ...listing, at: 1 },
+  });
+  const hostsOf = async (db: Parameters<typeof readListedTours>[0]) =>
+    listTours(await readListedTours(db)).map((t) => [t.id, t.host]);
+  const HOSTS = [
+    ['new', 'app.example.com'],
+    ['old', 'old.example.com'],
+    ['stale', 'stale.example.com'],
+  ];
+
+  it('reads steps once for a tour with no current listing, then saves it', async () => {
+    const { db, select, getAll, update } = fakeTours({
+      new: { ...header, listing },
+      old,
+      stale,
+    });
+    expect(await hostsOf(db)).toEqual(HOSTS);
+    expect(await hostsOf(db)).toEqual(HOSTS);
+    expect(select).toHaveBeenCalledWith(
+      'publishedAt',
+      'set.title',
+      'set.surface',
+      'listing'
+    );
+    expect(getAll).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'old' }),
+      expect.objectContaining({ id: 'stale' }),
+      { fieldMask: ['publishedAt', 'set.title', 'set.surface', 'set.steps'] }
+    );
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenCalledWith(
+      'old',
+      {
+        listing: {
+          at: 1700,
+          host: 'old.example.com',
+          steps: 1,
+          crossSite: false,
+        },
+      },
+      { lastUpdateTime: 'time-old' }
+    );
+  });
+
+  it('still lists when the tour was republished before the save', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { db, update } = fakeTours(
+      { new: { ...header, listing }, old, stale },
+      new Error('FAILED_PRECONDITION')
+    );
+    expect(await hostsOf(db)).toEqual(HOSTS);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  it('reads the steps when the stored step count is out of range', () => {
+    for (const steps of [-1, 201, 1.5]) {
+      const data = snapshot([step('a', 'https://app.example.com/')], {
+        listing: { ...listing, steps },
+      });
+      expect(listTours([{ id: 'x', data }])[0].steps).toBe(1);
+    }
   });
 });
 

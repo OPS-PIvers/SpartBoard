@@ -29,6 +29,7 @@ import {
   type SupportStaffLogEntry,
   type SupportStaffLogRow,
 } from './shared.gen';
+import { invalid } from '../utils/invalid';
 
 export interface SupportStaffCaller {
   uid: string;
@@ -53,9 +54,6 @@ export interface SupportStaffDeps {
   fetchStudent: (sourcedId: string) => Promise<CaseloadStudent | null>;
 }
 
-const bad = (message: string): never => {
-  throw new HttpsError('invalid-argument', message);
-};
 const denied = (message: string): never => {
   throw new HttpsError('permission-denied', message);
 };
@@ -67,25 +65,26 @@ const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
 const ID = /^(?!\.\.?$)(?!.*__)[^/]{1,200}$/;
 
 function readId(v: unknown, label: string): string {
-  if (typeof v !== 'string' || !ID.test(v)) bad(`Missing ${label}.`);
-  return v as string;
+  if (typeof v !== 'string' || !ID.test(v)) invalid(`Missing ${label}.`);
+  return v;
 }
 
 function readEmail(v: unknown): string {
   const e = typeof v === 'string' ? v.trim().toLowerCase() : '';
-  if (!EMAIL.test(e) || e.length > 320) bad('Enter a staff email.');
+  if (!EMAIL.test(e) || e.length > 320) invalid('Enter a staff email.');
   return e;
 }
 
 function readStudentIds(v: unknown, required: boolean): string[] | null {
   if (v === undefined || v === null) {
-    if (required) bad('Select at least one student.');
+    if (required) invalid('Select at least one student.');
     return null;
   }
-  if (!Array.isArray(v) || v.length === 0) bad('Select at least one student.');
+  if (!Array.isArray(v) || v.length === 0)
+    invalid('Select at least one student.');
   const list = v as unknown[];
   if (list.length > SUPPORT_STAFF_MAX_STUDENTS_PER_CALL)
-    bad('Too many students.');
+    invalid('Too many students.');
   const ids = list.map((x) => readId(x, 'student'));
   return [...new Set(ids)];
 }
@@ -201,13 +200,13 @@ async function readClassStaff(
   cls: OwnedClass
 ): Promise<string> {
   const staffEmail = readEmail(raw);
-  if (staffEmail === callerEmail) bad('You already see this class.');
+  if (staffEmail === callerEmail) invalid('You already see this class.');
   const staffDomain = normalizeEmailDomain(staffEmail);
   const staffOrg = staffDomain
     ? await resolveOrgIdForDomain(db, staffDomain)
     : null;
   if (staffOrg !== cls.orgId || !(await isDistrictStaffEmail(db, staffEmail)))
-    bad('That email is not a staff member in your district.');
+    invalid('That email is not a staff member in your district.');
   return staffEmail;
 }
 
@@ -471,7 +470,7 @@ export async function handleListSupportStaffLog(
       e.teacherUid === c.uid ||
       granted.has(`${e.teacherUid}/${e.classlinkClassId}`);
   } else {
-    bad('Missing class or staff member.');
+    invalid('Missing class or staff member.');
   }
   const year = schoolYearOf(deps.now());
   const snap = await query.get();

@@ -24,6 +24,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { placeRelative } from '@/utils/reorderIds';
 import { siblingCollections, type DropIndicator } from './dropIndicator';
+import { KEYBOARD_DRAG_CODES } from '@/utils/dndKeyboardCodes';
 
 type DndSurface = 'grid' | 'tree' | 'root';
 
@@ -155,7 +156,10 @@ export const useBoardsModalDnd = ({
     useSensor(TouchSensor, {
       activationConstraint: { delay: 350, tolerance: 5 },
     }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: KEYBOARD_DRAG_CODES,
+    })
   );
 
   const parentOf = useCallback(

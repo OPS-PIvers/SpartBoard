@@ -2,13 +2,7 @@ import type {
   VideoActivityBehaviorSettings,
   VideoActivityMetadata,
 } from '@/types';
-
-const deepFreeze = <T>(o: T): T => {
-  for (const v of Object.values(o as Record<string, unknown>)) {
-    if (v && typeof v === 'object') deepFreeze(v);
-  }
-  return Object.freeze(o);
-};
+import { deepFreeze } from '@/utils/deepFreeze';
 
 export const DEFAULT_VA_BEHAVIOR: VideoActivityBehaviorSettings = deepFreeze({
   sessionMode: 'teacher',

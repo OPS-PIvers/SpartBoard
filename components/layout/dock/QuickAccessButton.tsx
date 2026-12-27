@@ -20,6 +20,7 @@ export const QuickAccessButton = ({
   return (
     <Tooltip text={tool.label} side="top" look="caps">
       <button
+        aria-label={tool.label}
         onClick={onClick}
         {...anchor}
         className={`w-12 h-12 flex items-center justify-center ${tool.color} text-white rounded-full shadow-lg hover:scale-110 active:scale-95 transition ring-2 ring-white/20`}

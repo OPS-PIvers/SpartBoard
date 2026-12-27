@@ -111,34 +111,36 @@ import type {
   PaperSheetStimulus,
 } from '@/types';
 
-export interface PaperPrintJob {
+export interface PaperPrintJob extends Pick<
+  PaperPrintVersion,
+  | 'questionTexts'
+  | 'rowLabels'
+  | 'writtenTexts'
+  | 'groupTexts'
+  | 'blankAnswers'
+  | 'prompts'
+  | 'stimulusBlocks'
+  | 'resourcePages'
+  | 'pagesBefore'
+  | 'testPaper'
+  | 'rubrics'
+> {
   batchId: string;
   quizTitle: string;
   questionCount: number;
   choiceCount: number;
   sheets: readonly PaperSheetPlan[];
   columnsPerPage?: PaperGrid;
-  questionTexts?: readonly PaperSheetQuestionText[];
-  rowLabels?: readonly (string | undefined)[];
   sheetStimuli?: readonly PaperSheetStimulus[];
   stimulusImageSrc?: Readonly<Record<string, string>>;
   printedForTeacherName?: string;
   onImagesReady?: () => void;
   pageMaps?: readonly PaperPageMap[];
-  writtenTexts?: Readonly<Record<string, string>>;
-  groupTexts?: Readonly<Record<string, PaperGroupText>>;
   language?: string;
   writtenImages?: Readonly<Record<string, string>>;
-  blankAnswers?: Readonly<Record<string, readonly string[]>>;
-  prompts?: Readonly<Record<string, PaperPromptPage>>;
   versions?: readonly PaperPrintVersion[];
-  stimulusBlocks?: Readonly<Record<string, SheetStimulusBlock>>;
-  resourcePages?: readonly SheetResourcePage[];
   sectionHeadings?: Readonly<Record<string, SheetStimulusBlock>>;
-  pagesBefore?: Readonly<Record<string, readonly SheetResourcePage[]>>;
-  testPaper?: string;
   testPaperStyles?: string;
-  rubrics?: Readonly<Record<string, RubricWords>>;
 }
 
 export interface PaperGroupText {
@@ -146,6 +148,7 @@ export interface PaperGroupText {
   options: readonly string[];
   terms?: readonly string[];
   partChoices?: readonly number[];
+  selectCount?: number;
   pictures?: readonly (ChoicePicture | null)[];
   termPictures?: readonly (ChoicePicture | null)[];
   stimulus?: SheetStimulusBlock;
@@ -458,6 +461,7 @@ function groupRowHtml(
           unusedLetters:
             !text?.partChoices && (text?.terms?.length ?? choices) < choices,
           ...(group === 'blank' ? { parts: text?.terms?.length ?? 1 } : {}),
+          ...(text?.selectCount ? { selectCount: text.selectCount } : {}),
         })
       )}</div>`
     );

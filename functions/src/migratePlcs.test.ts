@@ -26,7 +26,8 @@ vi.mock('./functionsInit', () => ({}));
 const resolveOrgIdForDomain = vi.fn<
   (db: unknown, domain: string) => Promise<string | null>
 >(() => Promise.resolve(null));
-vi.mock('./classlinkShared', () => ({
+vi.mock('./classlinkShared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./classlinkShared')>()),
   resolveOrgIdForDomain: (db: unknown, domain: string) =>
     resolveOrgIdForDomain(db, domain),
 }));

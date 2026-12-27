@@ -1,3 +1,4 @@
+import { assignmentRowOpen } from '@/components/common/library/assignmentRowOpen';
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -42,7 +43,6 @@ import {
   VideoAssignStepper,
   type VideoAssignStepperResult,
 } from '@/components/common/library/assignStepper/VideoAssignStepper';
-import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
 import { useLastVideoAssignPacing } from '@/hooks/useLastVideoAssignPacing';
 import { useLastVideoAssignSettings } from '@/hooks/useLastVideoAssignSettings';
 import {
@@ -64,6 +64,7 @@ import { buildMoveToFolderAction } from '@/components/common/library/folderMenuA
 import { LibraryDndContext } from '@/components/common/library/LibraryDndContext';
 import { useFolderLibraryView } from '@/components/common/library/useFolderLibraryView';
 import { latestAssignedAt } from '@/components/common/library/folderView';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
@@ -72,6 +73,10 @@ import {
   type FolderPlcShareProp,
 } from '@/components/common/library/folderShare';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import {
+  videoSyncOf,
+  withFreshSync,
+} from '@/components/common/library/freshSync';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
@@ -106,13 +111,13 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
 
-export interface VideoActivityAssignExtras {
-  classes: AssignClassesValue;
-  manualStart: boolean;
-  dueAtByRosterId?: Record<string, number>;
-  plc: Plc | null;
+export interface VideoActivityAssignExtras extends Pick<
+  VideoAssignStepperResult,
+  'classes' | 'manualStart' | 'dueAtByRosterId' | 'plc'
+> {
   rules?: VideoAssignRules | null;
   audience?: AssignmentAudience;
 }
@@ -179,11 +184,15 @@ export interface VideoActivityManagerProps {
   onArchivePublishMany?: (
     assignments: VideoActivityAssignment[]
   ) => void | Promise<boolean>;
-  onArchiveResults?: (assignment: VideoActivityAssignment) => void;
+  onArchiveResults?: (
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
+  ) => void;
   onArchiveShare?: (assignment: VideoActivityAssignment) => Promise<void>;
   onArchiveAssignToClassroom?: (assignment: VideoActivityAssignment) => void;
   onArchiveMonitor?: (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
   ) => void | Promise<void>;
   onArchivePublishScores?: (assignment: VideoActivityAssignment) => void;
   onArchiveUnpublishScores?: (
@@ -277,19 +286,25 @@ function statusToBadge(
 
 interface VideoActivityArchiveRowProps {
   assignment: VideoActivityAssignment;
+  title: string;
   mode: 'active' | 'archive';
   secondaryActions: LibraryMenuAction[];
   onArchiveCopyUrl?: (assignment: VideoActivityAssignment) => void;
   onArchiveMonitor?: (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
   ) => void | Promise<void>;
-  onArchiveResults?: (assignment: VideoActivityAssignment) => void;
+  onArchiveResults?: (
+    assignment: VideoActivityAssignment,
+    classKey?: string | null
+  ) => void;
   rosters: readonly ClassRoster[];
   tourIndex?: number;
 }
 
 const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
   assignment,
+  title,
   mode,
   secondaryActions,
   onArchiveCopyUrl,
@@ -330,8 +345,12 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
       assignment={assignment}
       mode={mode}
       status={status}
-      title={assignment.className ?? assignment.activityTitle}
-      subtitle={assignment.className ? assignment.activityTitle : undefined}
+      title={title}
+      subtitle={
+        title === assignment.activityTitle
+          ? undefined
+          : assignment.activityTitle
+      }
       meta={
         <>
           <span>{new Date(assignment.updatedAt).toLocaleDateString()}</span>
@@ -380,6 +399,14 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
       secondaryActions={secondaryActions}
       tourIndex={tourIndex}
       tourWidgetType="video-activity"
+      onOpen={assignmentRowOpen(
+        { live: isLiveActive, viewOnly: assignmentIsViewOnly },
+        {
+          monitor:
+            onArchiveMonitor && (() => void onArchiveMonitor(assignment)),
+          results: onArchiveResults && (() => onArchiveResults(assignment)),
+        }
+      )}
     />
   );
 };
@@ -563,6 +590,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
             items: activities,
             folderOf: (a) => a.folderId ?? null,
             syncGroupOf: (a) => a.sync?.groupId,
+            refresh: (current) =>
+              withFreshSync(userId, 'video_activities', current, videoSyncOf),
             loadEntries: (plc) => loadPlcEntries(plc.id, 'video_activities'),
             shareOne: (a, plc) => folderPlcShare.shareOne(a, plc.id),
             logScope: 'VideoActivityFolderShare',
@@ -679,6 +708,10 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     [libraryView, onReorderActivities, reorder]
   );
 
+  const shortTitles = useMemo(
+    () => videoAssignmentTitles(assignments),
+    [assignments]
+  );
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status !== 'inactive'),
     [assignments]
@@ -764,23 +797,26 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
 
   if (loading) {
     return (
-      <div
-        className="flex items-center justify-center h-full text-brand-blue-primary"
-        style={{ gap: 'min(8px, 2cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-        />
-        <span
-          className="font-medium"
-          style={{
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
+      <LibraryListLoading>
+        <div
+          className="flex items-center justify-center h-full text-brand-blue-primary"
+          style={{ gap: 'min(8px, 2cqmin)' }}
         >
-          Loading activities…
-        </span>
-      </div>
+          <Spinner
+            size="ml"
+            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
+          />
+          <span
+            className="font-medium"
+            style={{
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            Loading activities…
+          </span>
+        </div>
+      </LibraryListLoading>
     );
   }
 
@@ -796,6 +832,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     <ScaledEmptyState
       icon={PlayCircle}
       title="No Activities"
+      titleClassName="text-slate-700"
+      subtitleClassName="text-slate-500"
       subtitle="Create your first interactive video activity to get started."
       action={
         <Button
@@ -847,16 +885,14 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         )}
 
         {selectionMode && selection.count > 0 && (
-          <div style={{ marginBottom: 'min(12px, 3cqmin)' }}>
-            <BulkActionBar
-              count={selection.count}
-              onClear={() => selection.clear()}
-              folders={folderState.folders}
-              onMove={handleBulkMove}
-              onDelete={handleBulkDelete}
-              busy={bulkBusy}
-            />
-          </div>
+          <BulkActionBar
+            count={selection.count}
+            onClear={() => selection.clear()}
+            folders={folderState.folders}
+            onMove={handleBulkMove}
+            onDelete={handleBulkDelete}
+            busy={bulkBusy}
+          />
         )}
 
         <LibraryGrid<VideoActivityMetadata>
@@ -1010,6 +1046,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
               ? 'Assign an activity from the Library tab to see it here.'
               : 'Ended assignments will show up here for review.'
           }
+          titleClassName="text-slate-700"
+          subtitleClassName="text-slate-500"
         />
       );
     }
@@ -1020,6 +1058,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           <VideoActivityArchiveRow
             key={assignment.id}
             assignment={assignment}
+            title={shortTitles.get(assignment.id) ?? assignment.activityTitle}
             mode={mode}
             secondaryActions={buildAssignmentSecondaryActions(assignment, mode)}
             onArchiveCopyUrl={onArchiveCopyUrl}
@@ -1269,7 +1308,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
-        widget="video_activity"
         folders={folderState.folders}
         loading={folderState.loading}
         error={folderState.error}
@@ -1353,7 +1391,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       {tab === 'library' && renderLibraryTab()}
       {tab === 'active' && assignedOn && classLifecycle && (
         <VideoActivityAssignedTab
-          split={pageOn}
+          page={pageOn}
           assignments={assignments}
           loading={assignmentsLoading}
           rosters={rosters}
@@ -1367,8 +1405,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
               ? 'Share a video activity from the Library.'
               : 'Assign a video activity from the Library.'
           }
-          onMonitor={(a) => void onArchiveMonitor?.(a)}
-          onResults={(a) => onArchiveResults?.(a)}
+          onMonitor={(a, key) => void onArchiveMonitor?.(a, key)}
+          onResults={(a, key) => onArchiveResults?.(a, key)}
           onPublish={onArchivePublishScores}
           onCopyLink={onArchiveCopyUrl}
           menu={(a) =>

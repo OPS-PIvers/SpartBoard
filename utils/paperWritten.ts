@@ -25,7 +25,6 @@ export const PAPER_BOX_LINES: Readonly<
   L: 12,
 };
 export const PAPER_FULL_PAGE_LINES = 24;
-export const PAPER_WRITTEN_LINE_MM = 8;
 export const PAPER_WORDS_PER_LINE = 10;
 export const DEFAULT_PAPER_BOX_SIZE: PaperBoxSize = 'M';
 export const PAPER_CUSTOM_MIN_LINES = 1;
@@ -33,7 +32,6 @@ export const PAPER_CUSTOM_MAX_LINES = PAPER_FULL_PAGE_LINES;
 
 export const PAPER_HANDWRITTEN_DEFAULT_DAILY_LIMIT = 300;
 export const PAPER_WRITTEN_CROP_PREFIX = 'paper_written_crops';
-export const PAPER_WRITTEN_CROP_MIME = 'image/webp';
 export const PAPER_KEPT_PAGES_FEATURE = 'paper-kept-pages';
 export const PAPER_IMAGE_MARKUP_FEATURE = 'paper-image-markup';
 export const PAPER_PAGE_PREFIX = 'paper_pages';
@@ -73,10 +71,6 @@ export function paperBoxSizeForPages(pages: number): PaperBoxSize {
 export function paperBoxRoom(size: PaperBoxSize): number {
   const pages = paperBoxPages(size);
   return pages > 1 ? pages * PAPER_FULL_PAGE_LINES : paperBoxLines(size);
-}
-
-export function isFullPageBox(size: PaperBoxSize): boolean {
-  return paperBoxPages(size) > 0;
 }
 
 export function defaultPaperBoxSize(maxWords?: number): PaperBoxSize {
@@ -323,24 +317,6 @@ export function publicTranscriptState(
   return 'pending';
 }
 
-const PRIVATE_TRANSITIONS: Readonly<
-  Record<PaperPrivateStatus, readonly PaperPrivateStatus[]>
-> = {
-  pending: ['done', 'failed', 'over-quota', 'image'],
-  failed: ['pending'],
-  'over-quota': ['pending'],
-  blank: ['pending'],
-  done: [],
-  image: [],
-};
-
-export function canTransitionPaperPrivate(
-  from: PaperPrivateStatus,
-  to: PaperPrivateStatus
-): boolean {
-  return PRIVATE_TRANSITIONS[from].includes(to);
-}
-
 export function gradingPaperTranscript(
   question: Pick<QuizQuestion, 'type'>,
   response:
@@ -370,14 +346,6 @@ export function isPaperWrittenAnswer(
   return (
     answer.paperTranscript !== undefined ||
     (answer.artifacts ?? []).some((a) => a.kind === 'handwriting')
-  );
-}
-
-export function isPaperTranscriptPending(
-  answer: Pick<QuizResponseAnswer, 'paperTranscript'>
-): boolean {
-  return (
-    answer.paperTranscript === 'pending' || answer.paperTranscript === 'image'
   );
 }
 

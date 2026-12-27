@@ -5,6 +5,7 @@ import { assertPaperSheetsEnabled } from './paperAnswerSheetsSettings';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { invalid } from './utils/invalid';
 
 export const PAPER_REWORD_SYNC_FEATURE = 'paper-reword-sync';
 
@@ -105,10 +106,6 @@ export function isRewordOnly(
     )
   );
 }
-
-const invalid = (message: string): never => {
-  throw new HttpsError('invalid-argument', message);
-};
 
 const parseId = (raw: unknown, name: string): string => {
   if (

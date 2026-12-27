@@ -138,24 +138,12 @@ export interface VideoActivityImportAdapterOptions {
   youtubeUrl: string;
   onSave: (activity: VideoActivityData, savedTitle: string) => Promise<void>;
   createTemplateSheet?: () => Promise<string>;
-  templateInstructions?: React.ReactNode;
-  aiAssist?: {
-    promptPlaceholder: string;
-    generate: (ctx: { prompt: string }) => Promise<VideoActivityData>;
-  };
 }
 
 export function createVideoActivityImportAdapter(
   options: VideoActivityImportAdapterOptions
 ): ImportAdapter<VideoActivityData> {
-  const {
-    title,
-    youtubeUrl,
-    onSave,
-    createTemplateSheet,
-    templateInstructions,
-    aiAssist,
-  } = options;
+  const { title, youtubeUrl, onSave, createTemplateSheet } = options;
 
   const parse = async (
     source: ImportSourcePayload
@@ -203,7 +191,7 @@ export function createVideoActivityImportAdapter(
               const url = await createTemplateSheet();
               return { url };
             },
-            instructions: templateInstructions ?? null,
+            instructions: null,
           },
         }
       : {}),
@@ -218,21 +206,6 @@ export function createVideoActivityImportAdapter(
       };
       await onSave(activity, activity.title);
     },
-    ...(aiAssist
-      ? {
-          aiAssist: {
-            promptPlaceholder: aiAssist.promptPlaceholder,
-            generate: async (ctx) => {
-              const generated = await aiAssist.generate(ctx);
-              return {
-                ...generated,
-                title: generated.title || title,
-                youtubeUrl: generated.youtubeUrl || youtubeUrl,
-              };
-            },
-          },
-        }
-      : {}),
   };
 
   return adapter;

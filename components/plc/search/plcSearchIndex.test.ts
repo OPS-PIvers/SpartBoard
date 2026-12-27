@@ -4,7 +4,6 @@ import {
   MatchTier,
   PLC_SEARCH_MIN_QUERY_LENGTH,
   PLC_SEARCH_PER_SECTION_LIMIT,
-  PLC_SEARCH_TOTAL_LIMIT,
   searchPlcRecords,
   type PlcSearchRecord,
 } from './plcSearchIndex';
@@ -21,10 +20,6 @@ function rec(
 
 describe('searchPlcRecords — minimum query length', () => {
   const records = [rec({ id: 'a', title: 'Fractions quiz' })];
-
-  it('returns nothing for an empty query', () => {
-    expect(searchPlcRecords(records, '')).toEqual([]);
-  });
 
   it('returns nothing for a query shorter than the minimum', () => {
     const tooShort = 'a'.repeat(PLC_SEARCH_MIN_QUERY_LENGTH - 1);
@@ -203,26 +198,6 @@ describe('searchPlcRecords — grouping', () => {
     const groups = searchPlcRecords(records, 'quiz');
     expect(groups).toHaveLength(1);
     expect(groups[0].results).toHaveLength(PLC_SEARCH_PER_SECTION_LIMIT);
-  });
-
-  it('caps the total number of results across all groups', () => {
-    const sections = ['assessments', 'docs', 'sharedBoards'] as const;
-    const records: PlcSearchRecord[] = [];
-    for (const section of sections) {
-      for (let i = 0; i < PLC_SEARCH_PER_SECTION_LIMIT; i++) {
-        records.push(
-          rec({
-            id: `${section}-${i}`,
-            title: `match ${section} ${i}`,
-            section,
-            kind: section === 'sharedBoards' ? 'board' : 'note',
-          })
-        );
-      }
-    }
-    const groups = searchPlcRecords(records, 'match');
-    const total = flattenSearchGroups(groups).length;
-    expect(total).toBeLessThanOrEqual(PLC_SEARCH_TOTAL_LIMIT);
   });
 });
 

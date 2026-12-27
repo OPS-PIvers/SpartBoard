@@ -47,6 +47,7 @@ const SAVE_LABEL = {
   refused: "This sketch can't be saved right now. Your changes are still here.",
   newer:
     "This sketch can't be saved. Reload the page to get the newest version.",
+  conflict: 'Not saved',
 } as const;
 
 const leaveToAdminSettings = async (editor: SketchEditor) => {

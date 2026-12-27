@@ -45,11 +45,6 @@ describe('WidgetBuildingToggle', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('returns null when selectedBuildings is empty', () => {
-    const { container } = renderToggle([]);
-    expect(container.innerHTML).toBe('');
-  });
-
   it('returns null when no AuthProvider is present', () => {
     const { container } = render(
       <WidgetBuildingToggle

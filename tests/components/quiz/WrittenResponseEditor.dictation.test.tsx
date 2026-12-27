@@ -173,6 +173,10 @@ describe('WrittenResponseEditor dictation', () => {
     expect(screen.getByTestId('dictation-interim').textContent).toBe(
       'they also need'
     );
+    expect(getEditor().parentElement).toContainElement(
+      screen.getByTestId('dictation-interim')
+    );
+    expect(getEditor()).toHaveStyle({ paddingBottom: '48px' });
     expect(getEditor().textContent).toBe('Plants need light.');
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.input(getEditor());

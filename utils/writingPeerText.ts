@@ -1,4 +1,4 @@
-import { editorPlainText } from '@/hooks/useInputSignals';
+import { BLOCK_TAGS, editorPlainText } from '@/hooks/useInputSignals';
 import { sanitizeQuizResponse } from '@/utils/security';
 import type { WritingPeerMark } from '@/types';
 
@@ -39,6 +39,10 @@ export function placeMarks(
   });
 }
 
+const WORD_CHAR = /[\p{L}\p{N}'’]/u;
+const isWordChar = (c: string | undefined): boolean =>
+  c !== undefined && WORD_CHAR.test(c);
+
 export function editParts(
   quote: string,
   insert: string
@@ -52,6 +56,14 @@ export function editParts(
     quote[quote.length - 1 - b] === insert[insert.length - 1 - b]
   )
     b += 1;
+  const wordStart =
+    (a < quote.length - b && isWordChar(quote[a])) ||
+    (a < insert.length - b && isWordChar(insert[a]));
+  const wordEnd =
+    (a < quote.length - b && isWordChar(quote[quote.length - 1 - b])) ||
+    (a < insert.length - b && isWordChar(insert[insert.length - 1 - b]));
+  if (wordStart) while (a > 0 && isWordChar(quote[a - 1])) a -= 1;
+  if (wordEnd) while (b > 0 && isWordChar(quote[quote.length - b])) b -= 1;
   return {
     before: quote.slice(0, a),
     removed: quote.slice(a, quote.length - b),
@@ -69,22 +81,6 @@ export function textOffset(root: Node, node: Node, offset: number): number {
     skip.remove();
   return (frag.textContent ?? '').length;
 }
-
-const BLOCK_TAGS = new Set([
-  'P',
-  'DIV',
-  'LI',
-  'UL',
-  'OL',
-  'BLOCKQUOTE',
-  'H1',
-  'H2',
-  'H3',
-  'H4',
-  'H5',
-  'H6',
-  'PRE',
-]);
 
 export function plainRange(
   root: Node,

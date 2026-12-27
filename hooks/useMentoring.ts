@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -232,23 +233,6 @@ async function appendWorkspaceDoc(
 
 const COPY_CONCURRENCY = 4;
 
-async function eachBounded<T>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<void>
-): Promise<void> {
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const item = items[next++];
-      await fn(item);
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, worker)
-  );
-}
-
 type TemplateTask = Pick<MentoringTask, 'title' | 'templateDoc'> & {
   id: string;
 };
@@ -321,7 +305,7 @@ export async function copyTemplateIntoWorkspaces(
 ): Promise<string[]> {
   if (!task.templateDoc || workspaces.length === 0) return [];
   const failed: string[] = [];
-  await eachBounded(workspaces, COPY_CONCURRENCY, async (ws) => {
+  await mapWithConcurrency(workspaces, COPY_CONCURRENCY, async (ws) => {
     try {
       await copyTemplateForWorkspace(plc, task, ws, uid, drive);
     } catch (err) {
@@ -402,13 +386,6 @@ export async function postMentoringTask(
     drive
   );
   return { taskId, failedPairs };
-}
-
-export async function deleteMentoringTask(
-  plcId: string,
-  taskId: string
-): Promise<void> {
-  await callPlcTeamItems({ action: 'deleteTask', plcId, taskId });
 }
 
 export async function submitMentoringTask(

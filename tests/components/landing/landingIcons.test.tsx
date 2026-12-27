@@ -16,8 +16,6 @@ const installedLucideVersion = (
 ).version;
 
 const INLINED_ICON_NAMES = [
-  'LogIn',
-  'Loader2',
   'LayoutDashboard',
   'Timer',
   'ListChecks',

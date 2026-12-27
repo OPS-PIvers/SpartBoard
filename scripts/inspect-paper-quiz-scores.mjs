@@ -8,7 +8,8 @@
  */
 
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -146,7 +147,12 @@ for (const u of users.docs) {
     });
   }
 }
-const out = args.out ?? 'paper-quiz-scores.json';
+let out = args.out;
+if (!out) {
+  const dir = join(import.meta.dirname, 'output');
+  mkdirSync(dir, { recursive: true });
+  out = join(dir, 'paper-quiz-scores.json');
+}
 writeFileSync(out, JSON.stringify(report, null, 1));
 console.log(`Wrote ${report.length} session(s) to ${out}`);
 process.exit(0);

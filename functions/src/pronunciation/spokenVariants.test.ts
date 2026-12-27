@@ -47,6 +47,15 @@ describe('spokenVariants', () => {
     expect(spokenVariants('an/a', 'en').texts).toEqual(['an', 'a']);
   });
 
+  it.each([
+    ['yes/no', 'yes no'],
+    ['True/False', 'True False'],
+    ['and/or', 'and or'],
+    ['input/output?', 'input output?'],
+  ])('says both halves of %s', (term, text) => {
+    expect(spokenVariants(term, 'en').texts).toEqual([text]);
+  });
+
   it('drops variants over four words and says so', () => {
     expect(spokenVariants('Tengo una reserva a nombre de...')).toEqual({
       texts: [],

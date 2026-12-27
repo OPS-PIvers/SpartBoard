@@ -18,7 +18,8 @@
  *
  * WHAT IT DOES
  *   1. Lists every member doc in /organizations/{orgId}/members.
- *   2. Totals them by: org (single count), buildingId (one per building in
+ *   2. Totals the active ones (status === 'active', matching the
+ *      organizationMemberCounters trigger) by: org (single count), buildingId (one per building in
  *      `buildingIds`), and email-domain (stripped of the leading @).
  *   3. Batch-writes each count back onto the corresponding doc with
  *      { merge: true }. Docs that don't exist are left alone (a member
@@ -114,12 +115,17 @@ function emailDomain(email) {
         .toLowerCase();
 }
 
+function isCountedMember(m) {
+  return Boolean(m) && m.status === 'active';
+}
+
 function tallyMembers(members, verbose) {
   let orgTotal = 0;
   const byBuilding = new Map();
   const byDomain = new Map();
 
   for (const m of members) {
+    if (!isCountedMember(m)) continue;
     orgTotal += 1;
 
     const buildingIds = Array.isArray(m.buildingIds) ? m.buildingIds : [];
@@ -182,7 +188,13 @@ async function run() {
     .collection('organizations/' + orgId + '/members')
     .get();
   const members = membersSnap.docs.map((d) => d.data() || {});
-  console.log('Loaded ' + members.length + ' member docs.');
+  console.log(
+    'Loaded ' +
+      members.length +
+      ' member docs (' +
+      members.filter(isCountedMember).length +
+      ' active).'
+  );
 
   const { orgTotal, byBuilding, byDomain } = tallyMembers(
     members,
@@ -290,4 +302,4 @@ if (isMain) {
   });
 }
 
-export { emailDomain, tallyMembers, parseArgs };
+export { emailDomain, isCountedMember, tallyMembers, parseArgs };

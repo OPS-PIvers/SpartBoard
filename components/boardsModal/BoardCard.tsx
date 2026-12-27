@@ -10,6 +10,7 @@ import { hexToRgba, pickReadableForeground } from '@/utils/collectionColor';
 import { BoardThumbnail } from './BoardThumbnail';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
+import { openOnEnter } from '@/components/common/openOnEnter';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -49,11 +50,13 @@ export const BoardCard: React.FC<BoardCardProps> = ({
     attributes,
     listeners,
     setNodeRef: setDragRef,
+    setActivatorNodeRef,
     isDragging,
   } = useDraggable({ id: dndId });
   const { setNodeRef: setDropRef } = useDroppable({ id: dndId });
   const setNodeRef = (node: HTMLDivElement | null) => {
     setDragRef(node);
+    setActivatorNodeRef(node);
     setDropRef(node);
   };
   const dropMode = useDropMode(dndId);
@@ -75,6 +78,7 @@ export const BoardCard: React.FC<BoardCardProps> = ({
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      onKeyDown={openOnEnter(onClick, listeners, isDragging)}
       {...tourAttr('boards-modal.board-open')}
       className={`relative group rounded-xl border bg-white p-4 cursor-grab active:cursor-grabbing transition-all hover:shadow-md ${
         isDragging ? 'opacity-50' : ''
@@ -147,8 +151,8 @@ export const BoardCard: React.FC<BoardCardProps> = ({
       {/* Reserve right-side runway for the absolute-positioned action row
           below. Without this padding the metadata + collection badge run
           under the Share/Duplicate/Pin icons on narrower cards. */}
-      <div className="text-xxs text-slate-400 mb-1 pr-24">
-        {widgetCount} widgets · edited {lastEdited}
+      <div className="text-xxs text-slate-500 mb-1 pr-24">
+        {t('counts.widgets', { count: widgetCount })} · edited {lastEdited}
       </div>
       {claudeBadge && (
         <div
@@ -272,6 +276,7 @@ export const BoardCardDragPreview: React.FC<{
   board: Dashboard;
   collectionBadge?: { name: string; color?: string } | null;
 }> = ({ board, collectionBadge }) => {
+  const { t } = useTranslation();
   const widgetCount = board.widgets?.length ?? 0;
   const borderColor = collectionBadge?.color;
   return (
@@ -286,7 +291,9 @@ export const BoardCardDragPreview: React.FC<{
       <div className="text-sm font-bold text-slate-800 truncate mb-1">
         {board.name}
       </div>
-      <div className="text-xxs text-slate-400 mb-1">{widgetCount} widgets</div>
+      <div className="text-xxs text-slate-500 mb-1">
+        {t('counts.widgets', { count: widgetCount })}
+      </div>
       {collectionBadge &&
         (collectionBadge.color ? (
           <div

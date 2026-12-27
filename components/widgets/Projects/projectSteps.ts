@@ -5,6 +5,7 @@ import type {
   ProjectStepState,
   ProjectWorkLink,
 } from '@/types';
+import type { RosterLike } from '@/components/widgets/Projects/boardHelpers';
 
 export const MAX_STEPS = 32;
 
@@ -43,9 +44,6 @@ export function parseStepLines(
       return matched ?? { id: crypto.randomUUID(), title };
     });
 }
-
-export const stepLinesFrom = (steps: ProjectStep[]): string =>
-  steps.map((step) => step.title).join('\n');
 
 export const approvalStepIdsFrom = (steps: ProjectStep[]): string[] =>
   steps.filter((step) => step.requiresApproval).map((step) => step.id);
@@ -160,17 +158,9 @@ export const resolveGroupColor = (
 ): string =>
   color && KNOWN_GROUP_COLORS.has(color) ? color : defaultGroupColor(order);
 
-export const nextGroupColor = (color: string | undefined): string =>
-  defaultGroupColor(PROJECT_GROUP_COLORS.findIndex((c) => c === color) + 1);
-
 export function classNamesForEntries(
   entries: Pick<ProjectGroupImportEntry, 'classId'>[],
-  rosters: {
-    id: string;
-    name: string;
-    classlinkClassId?: string;
-    testClassId?: string;
-  }[]
+  rosters: RosterLike[]
 ): Record<string, string> {
   const wanted = new Set(entries.map((e) => e.classId));
   const names: Record<string, string> = {};

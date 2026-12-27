@@ -17,6 +17,22 @@ export const REQUIRED_PR_JOBS = [
 
 const MAY_SKIP = ['Firestore Rules Tests (shard '];
 
+const COUNT_GUARD = 'Unit Tests (count guard)';
+
+/** A PR that ran only the unit tests it could affect skips the count guard; every other check still ran. */
+export function onlyUnitTestsWerePartial(/** @type {Job[]} */ jobs) {
+  const guard = jobs.filter((job) => job.name === COUNT_GUARD);
+  return (
+    guard.length > 0 &&
+    guard.every((job) => job.conclusion === 'skipped') &&
+    prChecksRan(
+      jobs.map((job) =>
+        job.name === COUNT_GUARD ? { ...job, conclusion: 'success' } : job
+      )
+    )
+  );
+}
+
 /** @param {Job[]} jobs */
 export function prChecksRan(jobs) {
   return REQUIRED_PR_JOBS.every((prefix) => {
@@ -50,7 +66,7 @@ export function runIsFromPr(run, pr) {
   );
 }
 
-/** @param {ModeInput} input @returns {Promise<'full' | 'reuse' | 'docs'>} */
+/** @param {ModeInput} input @returns {Promise<'full' | 'reuse' | 'units' | 'docs'>} */
 export async function decideMode({
   full,
   backend,
@@ -77,9 +93,13 @@ export async function decideMode({
   for (const pr of mergedPrs) {
     if ((await treeOf(pr.head)) !== headTree) continue;
     if (!(await baseIsInHead(pr.head))) continue;
+    let partial = false;
     for (const run of await successfulRuns(pr)) {
-      if (prChecksRan(await jobsOf(run))) return 'reuse';
+      const jobs = await jobsOf(run);
+      if (prChecksRan(jobs)) return 'reuse';
+      partial ||= onlyUnitTestsWerePartial(jobs);
     }
+    if (partial) return 'units';
   }
   return 'full';
 }

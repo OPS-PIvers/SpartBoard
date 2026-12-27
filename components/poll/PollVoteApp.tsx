@@ -367,32 +367,34 @@ export const PollVoteApp: React.FC = () => {
           />
         )}
 
-        {hasVoted && (
-          <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2 text-emerald-700 text-sm font-bold">
-            <Check className="w-4 h-4" />
-            {closed
-              ? 'Your vote is in!'
-              : 'Your vote is in! Tap another option to change it.'}
-          </div>
-        )}
-
-        {votedCorrect !== null && (
-          <div
-            data-testid="poll-answer-result"
-            className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold ${
-              votedCorrect
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-slate-50 border-slate-200 text-slate-700'
-            }`}
-          >
-            {votedCorrect ? (
+        <div role="status" className="space-y-3 empty:my-0!">
+          {hasVoted && (
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2 text-emerald-700 text-sm font-bold">
               <Check className="w-4 h-4" />
-            ) : (
-              <X className="w-4 h-4" />
-            )}
-            {votedCorrect ? 'Correct' : 'Incorrect'}
-          </div>
-        )}
+              {closed
+                ? 'Your vote is in!'
+                : 'Your vote is in! Tap another option to change it.'}
+            </div>
+          )}
+
+          {votedCorrect !== null && (
+            <div
+              data-testid="poll-answer-result"
+              className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold ${
+                votedCorrect
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-slate-50 border-slate-200 text-slate-700'
+              }`}
+            >
+              {votedCorrect ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <X className="w-4 h-4" />
+              )}
+              {votedCorrect ? 'Correct' : 'Incorrect'}
+            </div>
+          )}
+        </div>
 
         {closed && (
           <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2 text-amber-700 text-sm font-medium text-center">

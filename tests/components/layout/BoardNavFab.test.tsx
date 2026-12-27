@@ -167,17 +167,6 @@ describe('BoardNavFab', () => {
       ).toBeInTheDocument();
     });
 
-    it('is visible when collections.length is 2+', () => {
-      mockContext({
-        dashboards: [dashboard('d1', 'A'), dashboard('d2', 'B')],
-        collections: [collection('c1', 'Math'), collection('c2', 'Reading')],
-      });
-      render(<BoardNavFab />);
-      expect(
-        screen.getByRole('button', { name: /select folder/i })
-      ).toBeInTheDocument();
-    });
-
     it('opens the CollectionSwitcherMenu when clicked', async () => {
       mockContext({
         dashboards: [dashboard('d1', 'A'), dashboard('d2', 'B')],
@@ -211,20 +200,6 @@ describe('BoardNavFab', () => {
       );
       expect(screen.getByRole('menuitem', { name: 'A' })).toBeInTheDocument();
       expect(screen.getByRole('menuitem', { name: 'B' })).toBeInTheDocument();
-    });
-
-    it('no longer contains a "Switch Collection…" item', async () => {
-      mockContext({
-        dashboards: [dashboard('d1', 'A'), dashboard('d2', 'B')],
-        collections: [collection('c1', 'Math'), collection('c2', 'Reading')],
-      });
-      render(<BoardNavFab />);
-      await userEvent.click(
-        screen.getByRole('button', { name: /select board/i })
-      );
-      expect(
-        screen.queryByRole('menuitem', { name: /switch collection/i })
-      ).not.toBeInTheDocument();
     });
 
     it('loads the selected board on click', async () => {

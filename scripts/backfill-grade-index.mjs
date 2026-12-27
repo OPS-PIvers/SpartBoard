@@ -41,6 +41,7 @@ const SESSION_COLLECTION = {
   projects: 'project_runs',
   'mini-app': 'mini_app_sessions',
   'activity-wall': 'activity_wall_sessions',
+  writing: 'writing_assignment_sessions',
 };
 
 function isReviewSession(d) {

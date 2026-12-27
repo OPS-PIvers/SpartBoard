@@ -65,7 +65,7 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
         maxWidth="max-w-[90%]"
         ariaLabelledby="report-modal-title"
       >
-        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 text-center border border-slate-200">
+        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto p-8 text-center border border-slate-200">
           <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
             <CheckCircle2
               className="w-8 h-8 text-emerald-600"
@@ -128,7 +128,7 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
       maxWidth="max-w-[90%]"
       ariaLabelledby="report-modal-title"
     >
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-[90%] max-h-[90vh] overflow-y-auto border border-slate-200 animate-in zoom-in-95 duration-200 custom-scrollbar">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-[90%] mx-auto max-h-[90vh] overflow-y-auto border border-slate-200 animate-in zoom-in-95 duration-200 custom-scrollbar">
         <div className="p-6 bg-brand-blue-primary/90 backdrop-blur-xs text-white flex justify-between items-center sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-white/30 rounded-xl">
@@ -265,7 +265,7 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 sticky bottom-0 bg-white pt-2">
+          <div className="flex gap-3 sticky bottom-0 -mb-6 bg-white pt-2 pb-6">
             <Button
               onClick={handleClose}
               variant="secondary"

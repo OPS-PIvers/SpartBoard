@@ -1,3 +1,0 @@
-- [ ] **PT-467 🤖 Sign-in join link next to the no-sign-in one for Quiz, Video Activity and Guided Learning?** `docs/wide-distro-plan.md` Phase 3b: a share choice between the no-sign-in join link and a sign-in link, so the no-sign-in one can be limited by the `anonymous-join` permission. AB-557 builds the links; the share screens need new words and your OK. Decide whether to build it now, and for which activity first. Unblocks AB-558.
-
-  > Show me the current Quiz share and join screens and a mock of a two-link version (sign-in link and no-sign-in link), ask me whether to build it and what the two links should be called, and write the answer into AB-558.

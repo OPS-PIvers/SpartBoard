@@ -894,14 +894,3 @@ Option B: Require callers to pass `sheetUrl: ''` (empty string) for non-sheet ki
 **Risk 5: `useMiniAppSync` uses direct `setDoc`/`writeBatch` instead of a hook-level `saveApp` abstraction.** Attaching sync linkage requires an update to the `miniapps` collection doc. Currently there is no `updateApp` abstraction in `useMiniAppSync`. The share flow in `Widget.tsx` will need to call `updateDoc(doc(db, 'users', uid, 'miniapps', appId), { sync: ... })` directly, or `useMiniAppSync` needs to expose an `updateApp` mutator. **Mitigation**: add `updateApp(appId: string, patch: Partial<MiniAppItem>) => Promise<void>` to `useMiniAppSync` and expose it from the hook return. This avoids the widget holding a raw Firestore reference.
 
 **Risk 6: Assignment index `sheetUrl` required field.** Confirmed by reviewing the rule (line 2217): `sheetUrl` is in the `keys().hasOnly([...])` list and has the domain regex match constraint on both `create` and `update`. Mini-app and GL PLC assignments will not have a Google Sheet. The rule must be updated before any assignment index write with `kind: 'mini-app'` or `kind: 'guided-learning'` can succeed. This is a required change for Phases 7 and 8. The change must be deployed alongside the client code or the PLC index write will silently fail (fire-and-forget, logged via `logError`).
-
----
-
-## PLC Roadmap Doc Updates (post-implementation)
-
-After each phase ships, the implementing agent must:
-
-1. Check the phase box in `docs/PLC_ROADMAP.md`.
-2. Fill in "Notes from implementation" with: files changed, surprises, wildcard resolutions (did synced_mini_apps need to be stood up? Yes. GL editor modal status?).
-3. Update the "Last updated" timestamp.
-4. If either phase diverges from this spec, update the relevant later-phase section to reflect reality.

@@ -16,9 +16,10 @@ import { DashboardContext } from '@/context/DashboardContextValue';
 import { useAutosave, type AutosaveStatus } from '@/hooks/useAutosave';
 import { usePageHistoryEntry } from '@/hooks/usePageHistoryEntry';
 import { EditorAutosaveContext } from './editorAutosaveContext';
-import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { tourTypeAttr } from '@/config/tourAnchors';
 import { IconButton } from './IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import type { EditorWorkspaceProps } from '@/components/common/EditorWorkspace';
 
 export interface EditorAutosaveConfig {
   draftToken: unknown;
@@ -67,7 +68,7 @@ export const AutosaveIndicator: React.FC<{
   if (status === 'pending') {
     return (
       <div
-        className={`flex items-center gap-1.5 text-sm font-bold ${onAccent ? 'text-white/70' : 'text-slate-400'}`}
+        className={`flex items-center gap-1.5 text-sm font-bold ${onAccent ? 'text-white/70' : 'text-slate-500'}`}
       >
         <span role="status">Unsaved changes</span>
       </div>
@@ -86,37 +87,39 @@ export const AutosaveIndicator: React.FC<{
   return null;
 };
 
-interface EditorModalShellProps {
-  isOpen: boolean;
-  title: string;
-  subtitle?: React.ReactNode;
-  onTitleChange?: (next: string) => void;
-  titlePlaceholder?: string;
-  headerExtras?: React.ReactNode;
-  isDirty: boolean;
-  isSaving?: boolean;
-  saveLabel?: string;
-  saveDisabled?: boolean;
-  footerExtras?: React.ReactNode;
+interface EditorModalShellProps extends Pick<
+  EditorWorkspaceProps,
+  | 'isOpen'
+  | 'title'
+  | 'subtitle'
+  | 'onTitleChange'
+  | 'titlePlaceholder'
+  | 'headerExtras'
+  | 'isDirty'
+  | 'isSaving'
+  | 'saveLabel'
+  | 'saveDisabled'
+  | 'footerExtras'
+  | 'onSave'
+  | 'autosave'
+  | 'incompleteNotice'
+  | 'onClose'
+  | 'confirmDiscardMessage'
+  | 'confirmDiscardTitle'
+  | 'maxWidth'
+  | 'className'
+  | 'saveErrorMessage'
+  | 'tourScope'
+  | 'saveAnchor'
+  | 'headerAccent'
+  | 'asPage'
+> {
   hideSaveButton?: boolean;
   footerEnd?: React.ReactNode;
   hideHeaderClose?: boolean;
-  onSave: () => void | Promise<void>;
-  autosave?: EditorAutosaveConfig;
-  incompleteNotice?: string | null;
-  onClose: () => void;
-  confirmDiscardMessage?: string;
-  confirmDiscardTitle?: string;
-  maxWidth?: string;
-  className?: string;
   bodyClassName?: string;
-  saveErrorMessage?: string | false;
   allowFullscreen?: boolean;
   allowPopOut?: boolean;
-  tourScope?: string;
-  saveAnchor?: TourAnchorAttrs;
-  headerAccent?: string;
-  asPage?: { backLabel: string };
   children: React.ReactNode;
 }
 
@@ -431,10 +434,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   if (asPage) {
     if (!isOpen) return null;
     return (
-      <div
-        className="flex min-h-0 flex-1 flex-col bg-white"
-        aria-labelledby="editor-modal-shell-title"
-      >
+      <div className="flex min-h-0 flex-1 flex-col bg-white">
         {customHeader}
         <div
           className={`min-h-0 flex-1 overflow-y-auto custom-scrollbar ${bodyClassName}`}

@@ -1,3 +1,4 @@
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { imageOnlyPictures } from '@/utils/quizAnswerImages';
@@ -17,10 +18,12 @@ import type { UseQuizTranslations } from '@/hooks/useQuizTranslations';
 import { fibTranslationIssue } from '@/utils/quizFibTranslation';
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { singleChoiceOptions } from '@/utils/quizChoiceRows';
 import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import type { ArrayField } from '@/utils/quizLocalizedDisplay';
 
 export interface QuizLanguagesPaneProps {
   quiz: QuizData;
@@ -335,11 +338,7 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   const entry: QuestionTranslation | undefined = payload.questions[question.id];
   const edit = (patch: Partial<QuestionTranslation>) =>
     api.editQuestion(selectedLocale, question.id, patch);
-  const editArray = (
-    field: 'choices' | 'matchingLeft' | 'matchingRight' | 'orderingItems',
-    index: number,
-    value: string
-  ) => {
+  const editArray = (field: ArrayField, index: number, value: string) => {
     const next = [...(entry?.[field] ?? [])];
     next[index] = value;
     edit({ [field]: next });
@@ -348,7 +347,7 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   const englishChoices =
     question.type === 'MA'
       ? multiAnswerOptions(question)
-      : [question.correctAnswer, ...question.incorrectAnswers.filter(Boolean)];
+      : singleChoiceOptions(question);
 
   const pictures = imageOnlyPictures(question);
   const row = (
@@ -450,6 +449,26 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
               </React.Fragment>
             );
           })}
+        {question.type === 'Categorize' && (
+          <>
+            {categoriesOf(question).map((category, i) =>
+              row(
+                `category-${i}`,
+                category,
+                entry?.categories?.[i] ?? '',
+                (value) => editArray('categories', i, value)
+              )
+            )}
+            {parseCategorizeAnswer(question.correctAnswer).map((pair, i) =>
+              row(
+                `card-${i}`,
+                pair.card,
+                entry?.categoryCards?.[i] ?? '',
+                (value) => editArray('categoryCards', i, value)
+              )
+            )}
+          </>
+        )}
         {question.type === 'FIB' && (
           <>
             <SectionLabel

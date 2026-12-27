@@ -7,12 +7,13 @@ import {
 } from './glBuildingIndex';
 import './functionsInit';
 import { safeErr } from './safeLog';
+import { sortKeys } from './utils/sortKeys';
+import { claimUnlessBuilt } from './glClaimLock';
 
 export const GL_TOURS_COLLECTION = 'building_guided_learning_tours';
 export const GL_TOURS_META_ID = '_meta';
 export const GL_TOURS_LOCK_ID = '_lock';
 const CONTROL_IDS = new Set([GL_TOURS_META_ID, GL_TOURS_LOCK_ID]);
-export const GL_TOURS_LOCK_STALE_MS = 10 * 60 * 1000;
 const SEED_PAGE = 50;
 
 const NOT_PUBLISHED = new Set([
@@ -61,15 +62,6 @@ export function buildGlTourContent(
   out.id = setId;
   return out;
 }
-
-const sortKeys = (_key: string, value: unknown): unknown =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-          a < b ? -1 : a > b ? 1 : 0
-        )
-      )
-    : value;
 
 export function glTourFingerprint(
   setId: string,
@@ -132,19 +124,7 @@ export async function claimGlToursSeed(
   const tours = db.collection(GL_TOURS_COLLECTION);
   const metaRef = tours.doc(GL_TOURS_META_ID);
   const lockRef = tours.doc(GL_TOURS_LOCK_ID);
-  return db.runTransaction(async (tx) => {
-    const [meta, lock] = await Promise.all([tx.get(metaRef), tx.get(lockRef)]);
-    if (meta.exists) return false;
-    const startedAt: unknown = lock.exists ? lock.get('startedAt') : undefined;
-    if (
-      typeof startedAt === 'number' &&
-      now - startedAt < GL_TOURS_LOCK_STALE_MS
-    ) {
-      return false;
-    }
-    tx.set(lockRef, { startedAt: now });
-    return true;
-  });
+  return claimUnlessBuilt(db, metaRef, lockRef, now);
 }
 
 export async function seedGlTours(

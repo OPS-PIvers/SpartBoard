@@ -37,7 +37,6 @@ import { librarySharePath } from '@/utils/shareRoutes';
 import { RubricPlcShareDialog } from '@/components/import/RubricPlcShareDialog';
 
 export interface RubricBuilderPanelProps {
-  questionId: string;
   existingSnapshot?: Rubric;
   onAttach: (rubric: Rubric, rubricId?: string) => void | Promise<void>;
   onDetach: () => void;
@@ -338,7 +337,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
         </p>
       )}
       {shareUrl && (
-        <div className="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+        <div className="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg has-[input:focus-visible]:border-brand-blue-primary has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-blue-primary/40">
           <input
             type="text"
             readOnly

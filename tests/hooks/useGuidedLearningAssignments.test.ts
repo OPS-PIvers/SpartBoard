@@ -25,7 +25,9 @@ import type {
   GuidedLearningSet,
   GuidedLearningStep,
   GuidedLearningQuestion,
+  TurnInStamp,
 } from '@/types';
+import { glGradeDoc } from '@/utils/guidedLearningGradeDocs';
 
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 
@@ -109,6 +111,8 @@ function mcSet(steps: GuidedLearningStep[]): GuidedLearningSet {
 
 describe('useGuidedLearningAssignments — publish / unpublish', () => {
   const batchUpdate = vi.fn();
+  const batchSet = vi.fn();
+  const batchDelete = vi.fn();
   const batchCommit = vi.fn();
 
   beforeEach(() => {
@@ -129,6 +133,8 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: batchSet,
+      delete: batchDelete,
       commit: batchCommit,
     });
   });
@@ -190,6 +196,81 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
       await result.current.unpublishAssignmentScores(ASSIGNMENT_ID);
     });
     expect(batchCommit).toHaveBeenCalledTimes(2);
+  });
+
+  it('publishAssignmentScores writes the same score to each response and its grade doc', async () => {
+    const set = mcSet([
+      mcStep('s0', 'a', ['a', 'b']),
+      mcStep('s1', 'b', ['a', 'b']),
+    ]);
+    mockGetDocs.mockResolvedValueOnce({
+      docs: [
+        {
+          id: 'u1',
+          ref: 'response-u1',
+          data: () => ({
+            studentAnonymousId: 'u1',
+            startedAt: 1,
+            completedAt: 2,
+            score: null,
+            answers: [{ stepId: 's0', answer: 'a', isCorrect: null }],
+          }),
+        },
+      ],
+    });
+    const { result } = renderHook(() =>
+      useGuidedLearningAssignments(TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.publishAssignmentScores(
+        ASSIGNMENT_ID,
+        set,
+        'score-only'
+      );
+    });
+    expect(batchUpdate).toHaveBeenCalledWith(
+      'response-u1',
+      expect.objectContaining({ score: 50 })
+    );
+    expect(batchSet).toHaveBeenCalledWith(
+      `guided_learning_sessions/${ASSIGNMENT_ID}/grades/u1`,
+      { score: 50, attempt: 0, updatedAt: expect.any(Number) as number }
+    );
+  });
+
+  it('stamps the grade doc no earlier than the server turn-in time', () => {
+    const at = Date.now() + 3_600_000;
+    expect(
+      glGradeDoc({ completedAt: 1, turnIn: { at } as TurnInStamp }, 50, 10)
+        .updatedAt
+    ).toBe(at);
+  });
+
+  it('stamps a resubmitted response no earlier than its new completedAt', () => {
+    const completedAt = Date.now() + 3_600_000;
+    expect(
+      glGradeDoc({ completedAt, turnIn: { at: 1 } as TurnInStamp }, 50, 10)
+        .updatedAt
+    ).toBe(completedAt);
+  });
+
+  it('deleteAssignment deletes each response and its grade doc together', async () => {
+    mockGetDocs.mockResolvedValueOnce({
+      docs: [{ id: 'u1', ref: 'response-u1', data: () => ({}) }],
+    });
+    vi.mocked(getDoc).mockResolvedValueOnce({
+      data: () => undefined,
+    } as Awaited<ReturnType<typeof getDoc>>);
+    const { result } = renderHook(() =>
+      useGuidedLearningAssignments(TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.deleteAssignment(ASSIGNMENT_ID);
+    });
+    expect(batchDelete).toHaveBeenCalledWith('response-u1');
+    expect(batchDelete).toHaveBeenCalledWith(
+      `guided_learning_sessions/${ASSIGNMENT_ID}/grades/u1`
+    );
   });
 
   it("publishAssignmentScores rejects visibility 'none' at runtime", async () => {
@@ -703,6 +784,7 @@ describe('useGuidedLearningAssignments — archive', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
       commit: batchCommit,
     });
   });

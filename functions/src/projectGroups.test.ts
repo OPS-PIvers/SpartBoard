@@ -10,7 +10,7 @@
    firebase-admin types separately. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as CryptoJS from 'crypto-js';
+import { createHmac } from 'node:crypto';
 
 const h = vi.hoisted(() => ({
   hmacSecret: 'test-hmac-secret',
@@ -177,14 +177,10 @@ const call = (data: unknown, auth: unknown = TEACHER_AUTH) =>
 const TEST_CLASS_PATH = 'organizations/org-1/testClasses/mock-class';
 const ADMIN_AUTH = { uid: TEACHER, token: { email: 'paul@school.org' } };
 const expectedTestUid = (email: string) =>
-  CryptoJS.HmacSHA256(`sid:test:${email}`, h.hmacSecret).toString(
-    CryptoJS.enc.Hex
-  );
+  createHmac('sha256', h.hmacSecret).update(`sid:test:${email}`).digest('hex');
 
 const expectedUid = (sourcedId: string) =>
-  CryptoJS.HmacSHA256(`sid:${sourcedId}`, h.hmacSecret).toString(
-    CryptoJS.enc.Hex
-  );
+  createHmac('sha256', h.hmacSecret).update(`sid:${sourcedId}`).digest('hex');
 
 const groupEntry = (overrides: Record<string, unknown> = {}) => ({
   id: 'g1',

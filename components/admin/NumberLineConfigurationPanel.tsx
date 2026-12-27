@@ -2,16 +2,11 @@ import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useId, useState } from 'react';
 import { Plus, X, ArrowRightCircle } from 'lucide-react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
 import {
-  NumberLineGlobalConfig,
   BuildingNumberLineDefaults,
+  NumberLineGlobalConfig,
   NumberLineMarker,
   NumberLineJump,
   GlobalFontFamily,
@@ -31,7 +26,8 @@ const HexColorTextInput: React.FC<{
   placeholder: string;
   className: string;
   fieldKey: string;
-}> = ({ value, onCommit, placeholder, className, fieldKey }) => {
+  id: string;
+}> = ({ value, onCommit, placeholder, className, fieldKey, id }) => {
   const [draft, setDraft] = useState(value ?? '');
   const [prevValue, setPrevValue] = useState(value);
   if (prevValue !== value) {
@@ -41,6 +37,7 @@ const HexColorTextInput: React.FC<{
   return (
     <input
       {...tourFieldAttr('admin.widget-config.field', 'numberLine', fieldKey)}
+      id={id}
       type="text"
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
@@ -105,23 +102,21 @@ interface NumberLineConfigurationPanelProps {
 export const NumberLineConfigurationPanel: React.FC<
   NumberLineConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
+  const fieldId = useId();
 
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingNumberLineDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
+  const {
+    buildings: BUILDINGS,
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (): BuildingNumberLineDefaults => ({
     min: 0,
     max: 10,
     step: 1,
     displayMode: 'integers',
     showArrows: true,
-  };
+  }));
 
   const markers = currentBuildingConfig.markers ?? [];
   const jumps = currentBuildingConfig.jumps ?? [];
@@ -149,18 +144,6 @@ export const NumberLineConfigurationPanel: React.FC<
     setNewJumpEnd(5);
     setNewJumpLabel('+5');
   }
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingNumberLineDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: { ...currentBuildingConfig, ...updates },
-      },
-    });
-  };
 
   const handleAddMarker = () => {
     if (!Number.isFinite(newMarkerValue)) return;
@@ -211,10 +194,14 @@ export const NumberLineConfigurationPanel: React.FC<
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-default-minimum-value`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Minimum Value
             </label>
             <DraftNumberField
+              id={`${fieldId}-default-minimum-value`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
@@ -226,10 +213,14 @@ export const NumberLineConfigurationPanel: React.FC<
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-default-maximum-value`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Maximum Value
             </label>
             <DraftNumberField
+              id={`${fieldId}-default-maximum-value`}
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
@@ -243,10 +234,14 @@ export const NumberLineConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label
+            htmlFor={`${fieldId}-default-step-interval`}
+            className="block text-sm font-medium text-slate-700 mb-1"
+          >
             Default Step Interval
           </label>
           <DraftNumberField
+            id={`${fieldId}-default-step-interval`}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
@@ -263,10 +258,14 @@ export const NumberLineConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label
+            htmlFor={`${fieldId}-default-display-mode`}
+            className="block text-sm font-medium text-slate-700 mb-1"
+          >
             Default Display Mode
           </label>
           <Select
+            id={`${fieldId}-default-display-mode`}
             anchor={tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
@@ -374,7 +373,7 @@ export const NumberLineConfigurationPanel: React.FC<
 
           <div className="space-y-2 max-h-40 overflow-y-auto">
             {markers.length === 0 && (
-              <div className="text-center text-slate-400 text-xs py-1 italic">
+              <div className="text-center text-slate-500 text-xs py-1 italic">
                 No default markers.
               </div>
             )}
@@ -517,7 +516,7 @@ export const NumberLineConfigurationPanel: React.FC<
 
           <div className="space-y-2 max-h-40 overflow-y-auto">
             {jumps.length === 0 && (
-              <div className="text-center text-slate-400 text-xs py-1 italic">
+              <div className="text-center text-slate-500 text-xs py-1 italic">
                 No default jumps.
               </div>
             )}
@@ -561,10 +560,14 @@ export const NumberLineConfigurationPanel: React.FC<
           </h4>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-default-font-family`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Font Family
             </label>
             <Select
+              id={`${fieldId}-default-font-family`}
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
@@ -587,7 +590,10 @@ export const NumberLineConfigurationPanel: React.FC<
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-text-color`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Text Color
             </label>
             <div className="flex items-center gap-3">
@@ -610,6 +616,7 @@ export const NumberLineConfigurationPanel: React.FC<
                 aria-label="Pick default text color"
               />
               <HexColorTextInput
+                id={`${fieldId}-text-color`}
                 value={currentBuildingConfig.fontColor}
                 onCommit={(next) => handleUpdateBuilding({ fontColor: next })}
                 fieldKey="fontColorText"
@@ -633,7 +640,10 @@ export const NumberLineConfigurationPanel: React.FC<
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              htmlFor={`${fieldId}-surface-color`}
+              className="block text-sm font-medium text-slate-700 mb-1"
+            >
               Default Surface Color
             </label>
             <div className="flex items-center gap-3">
@@ -656,6 +666,7 @@ export const NumberLineConfigurationPanel: React.FC<
                 aria-label="Pick default surface color"
               />
               <HexColorTextInput
+                id={`${fieldId}-surface-color`}
                 value={currentBuildingConfig.cardColor}
                 onCommit={(next) => handleUpdateBuilding({ cardColor: next })}
                 fieldKey="cardColorText"

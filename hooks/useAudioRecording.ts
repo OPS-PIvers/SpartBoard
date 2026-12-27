@@ -9,6 +9,7 @@ import type { RecordingConfig, TakeMicState } from '@/types';
 import { wrapUpThresholdSeconds } from '@/config/quizRecordingDefaults';
 import type { TakeRecoveryStore } from '@/utils/takeRecoveryStore';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
+import { CANDIDATE_MIME_TYPES } from '@/utils/audioRecordingTypes';
 
 export type AudioRecordingPhase =
   | 'prep'
@@ -23,6 +24,7 @@ export interface AudioTake {
   mimeType: string;
   durationMs: number;
   micState: 'on';
+  takeId?: string;
 }
 
 export function micStateFromError(err: unknown): TakeMicState {
@@ -39,6 +41,7 @@ export interface UseAudioRecordingOptions {
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
   onCaptureUnavailable?: () => void;
   onTakeReady?: (take: AudioTake) => void;
+  holdTake?: boolean;
   deps?: AudioRecordingDeps;
   recovery?: { store: TakeRecoveryStore; key: string };
   audioBitsPerSecond?: number;
@@ -57,13 +60,6 @@ export interface AudioRecordingDeps {
   isTypeSupported: (mimeType: string) => boolean;
   now: () => number;
 }
-
-const CANDIDATE_MIME_TYPES = [
-  'audio/webm;codecs=opus',
-  'audio/webm',
-  'audio/mp4',
-  'audio/ogg;codecs=opus',
-];
 
 export const SPEECH_AUDIO_BITS_PER_SECOND = 32000;
 
@@ -111,7 +107,6 @@ export interface UseAudioRecordingResult {
   stop: () => void;
   discard: () => void;
   commit: (restored?: AudioTake) => AudioTake | null;
-  reset: () => void;
   restore: (take: AudioTake) => boolean;
 }
 
@@ -140,6 +135,7 @@ export function useAudioRecording(
   const isStartingRef = useRef(false);
   const mountedRef = useRef(true);
   const startedAtRef = useRef(0);
+  const takeIdRef = useRef<string | undefined>(undefined);
   const prepTimerRef = useRef<number | null>(null);
   const recordTimerRef = useRef<number | null>(null);
   const takeUrlRef = useRef<string | null>(null);
@@ -168,8 +164,10 @@ export function useAudioRecording(
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in timers/handlers
   onCaptureUnavailableRef.current = options.onCaptureUnavailable;
   const onTakeReadyRef = useRef(options.onTakeReady);
+  const holdTakeRef = useRef(options.holdTake === true);
   useLayoutEffect(() => {
     onTakeReadyRef.current = options.onTakeReady;
+    holdTakeRef.current = options.holdTake === true;
   });
 
   const clearPrepTimer = () => {
@@ -242,30 +240,34 @@ export function useAudioRecording(
         recorderRef.current = null;
         clearRecordTimer();
         setRecordSecondsLeft(null);
+        const captured: AudioTake = {
+          blob,
+          mimeType: effectiveMime,
+          durationMs,
+          micState: 'on',
+          ...(takeIdRef.current ? { takeId: takeIdRef.current } : {}),
+        };
         const onTakeReady = onTakeReadyRef.current;
-        if (onTakeReady) {
+        if (onTakeReady && !holdTakeRef.current) {
           setPhase('armed');
-          queueRecoveryWrite((store, key) => store.remove(key));
-          onTakeReady({
-            blob,
-            mimeType: effectiveMime,
-            durationMs,
-            micState: 'on',
-          });
+          onTakeReady(captured);
           return;
         }
-        setTake({ blob, mimeType: effectiveMime, durationMs, micState: 'on' });
+        setTake(captured);
         const url = URL.createObjectURL(blob);
         takeUrlRef.current = url;
         setTakeUrl(url);
         setPhase('reviewing');
+        onTakeReady?.(captured);
       };
 
       recorderRef.current = recorder;
       const startedAt = deps.now();
       startedAtRef.current = startedAt;
+      const takeId = recoveryRef.current ? crypto.randomUUID() : undefined;
+      takeIdRef.current = takeId;
       queueRecoveryWrite((store, key) =>
-        store.begin(key, effectiveMime, startedAt, { micState: 'on' })
+        store.begin(key, effectiveMime, startedAt, { micState: 'on', takeId })
       );
       if (recoveryRef.current) recorder.start(RECOVERY_CHUNK_MS);
       else recorder.start();
@@ -342,7 +344,8 @@ export function useAudioRecording(
   }, []);
 
   const wipeRecovery = useCallback(
-    () => queueRecoveryWrite((store, key) => store.remove(key)),
+    (onlyTakeId?: string) =>
+      queueRecoveryWrite((store, key) => store.remove(key, onlyTakeId)),
     [queueRecoveryWrite]
   );
 
@@ -356,7 +359,7 @@ export function useAudioRecording(
     (restored?: AudioTake): AudioTake | null => {
       const committed = restored ?? take;
       dropTake();
-      if (committed) wipeRecovery();
+      if (committed) wipeRecovery(committed.takeId);
       setPhase('armed');
       return committed;
     },
@@ -379,13 +382,6 @@ export function useAudioRecording(
     setPhase('reviewing');
     return true;
   }, []);
-
-  const reset = useCallback(() => {
-    dropTake();
-    setRecordSecondsLeft(null);
-    setPrepSecondsLeft(config.prepSeconds > 0 ? config.prepSeconds : null);
-    setPhase(config.prepSeconds > 0 ? 'prep' : 'armed');
-  }, [config.prepSeconds, dropTake]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -421,7 +417,6 @@ export function useAudioRecording(
     stop,
     discard,
     commit,
-    reset,
     restore,
   };
 }

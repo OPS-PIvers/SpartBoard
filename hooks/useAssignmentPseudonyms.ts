@@ -17,6 +17,7 @@ export interface AssignmentPseudonymMaps {
   targetRefKeyByAssignmentPseudonym: Map<string, string>;
   studentUidByAssignmentPseudonym?: Map<string, string>;
   formerStudentUids?: ReadonlySet<string>;
+  classIdByStudentUid?: ReadonlyMap<string, string>;
 }
 
 export interface AssignmentPseudonymsResult extends AssignmentPseudonymMaps {
@@ -77,6 +78,13 @@ function cacheKey(
   return `${assignmentId}::${classId}::${orgId}`;
 }
 
+interface PseudonymsPayload {
+  assignmentId: string;
+  classId?: string;
+  orgId?: string;
+  targetStudents?: readonly StudentTargetRef[];
+}
+
 function fetchPseudonymMaps(
   assignmentId: string,
   classId: string,
@@ -93,22 +101,12 @@ function fetchPseudonymMaps(
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const callable = httpsCallable<
-    {
-      assignmentId: string;
-      classId?: string;
-      orgId?: string;
-      targetStudents?: readonly StudentTargetRef[];
-    },
-    CallableResponse
-  >(functions, 'getPseudonymsForAssignmentV1');
+  const callable = httpsCallable<PseudonymsPayload, CallableResponse>(
+    functions,
+    'getPseudonymsForAssignmentV1'
+  );
 
-  const payload: {
-    assignmentId: string;
-    classId?: string;
-    orgId?: string;
-    targetStudents?: readonly StudentTargetRef[];
-  } = { assignmentId };
+  const payload: PseudonymsPayload = { assignmentId };
   if (classId) payload.classId = classId;
   if (orgId) payload.orgId = orgId;
   if (refsKey) payload.targetStudents = targetStudents;
@@ -275,6 +273,7 @@ export function useAssignmentPseudonymsMulti(
         const targetRefKeyByAssignmentPseudonym = new Map<string, string>();
         const studentUidByAssignmentPseudonym = new Map<string, string>();
         const formerStudentUids = new Set<string>();
+        const classIdByStudentUid = new Map<string, string>();
         let error: Error | null = null;
         results.forEach((res, i) => {
           if (res.status === 'fulfilled') {
@@ -286,6 +285,8 @@ export function useAssignmentPseudonymsMulti(
               } else {
                 formerStudentUids.delete(k);
                 byStudentUid.set(k, v);
+                if (cleanedInEffect[i] && !classIdByStudentUid.has(k))
+                  classIdByStudentUid.set(k, cleanedInEffect[i]);
               }
             }
             for (const [k, v] of res.value.byAssignmentPseudonym)
@@ -314,6 +315,7 @@ export function useAssignmentPseudonymsMulti(
             targetRefKeyByAssignmentPseudonym,
             studentUidByAssignmentPseudonym,
             formerStudentUids,
+            classIdByStudentUid,
           },
           error,
         });

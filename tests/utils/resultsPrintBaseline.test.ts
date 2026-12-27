@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { RESULTS_PRINT_PRESETS } from '@/utils/quizResultsPrintPresets';
 import { buildResultsPrintHtml } from '@/utils/quizStudentReportPrint';

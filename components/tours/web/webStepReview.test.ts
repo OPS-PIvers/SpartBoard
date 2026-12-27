@@ -21,7 +21,6 @@ import {
   setReviewField,
   startCheckRun,
   targetsSignature,
-  weakAccepted,
 } from './webStepReview';
 
 const roster = buildNameMatcher([{ firstName: 'Alice', lastName: 'Nguyen' }]);
@@ -385,7 +384,6 @@ describe('check signature', () => {
     expect(publishBlockers(weak, null)).toEqual([{ kind: 'unchecked' }]);
     expect(acceptWeakMatch(weak, 'a', true)).toBe(weak);
     const ok = acceptWeakMatch(weak, 'b', true);
-    expect(weakAccepted(ok, 'b')).toBe(true);
     expect(checkPasses(ok)).toBe(true);
     expect(publishBlockers(ok, null)).toEqual([]);
     expect(checkPasses(acceptWeakMatch(ok, 'b', false))).toBe(false);
@@ -442,7 +440,6 @@ describe('check signature', () => {
         locator: { role: 'button', name: 'Grades' },
       },
     }));
-    expect(weakAccepted(edited, 'a')).toBe(false);
     expect(
       startCheckRun(edited, 'u1').webTourChecked?.accepted
     ).toBeUndefined();

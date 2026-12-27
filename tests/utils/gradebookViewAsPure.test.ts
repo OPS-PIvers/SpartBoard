@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GuidedLearningResponse } from '@/types';
 import { guidedLearningLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { hasGradebookResultsView } from '@/utils/gradebook/resultsView';
-import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
+import { GRADEBOOK_KINDS } from '@/utils/gradebook/gradebookCore';
 import { formatLastActive } from '@/utils/viewAsFormat';
 import {
   buildDistribution,
@@ -46,18 +46,11 @@ describe('guidedLearningLiveRaw', () => {
 });
 
 describe('hasGradebookResultsView', () => {
-  it('is true only for the kinds with a Results view', () => {
-    for (const kind of ['quiz', 'video-activity', 'guided-learning']) {
-      expect(hasGradebookResultsView(kind as GradebookKind)).toBe(true);
-    }
-    for (const kind of [
-      'flashcards',
+  it('is false only for the kinds with no Results page', () => {
+    expect(GRADEBOOK_KINDS.filter((k) => !hasGradebookResultsView(k))).toEqual([
       'projects',
-      'mini-app',
       'activity-wall',
-    ]) {
-      expect(hasGradebookResultsView(kind as GradebookKind)).toBe(false);
-    }
+    ]);
   });
 });
 

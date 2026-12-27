@@ -1,12 +1,10 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   collection,
   query,
   where,
   limit,
   onSnapshot,
-  doc,
-  getDoc,
 } from 'firebase/firestore';
 import { db, isAuthBypass, isEmulatorBackend } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -29,24 +27,19 @@ import {
   parseMeetingCadence,
 } from '@/utils/plcMeetingCadence';
 import { writePlcActivityEvent } from '@/utils/plcActivity';
-import { callPlcMembership } from '@/utils/plcMembershipClient';
+import {
+  callPlcMembership,
+  type AdminMemberTarget,
+} from '@/utils/plcMembershipClient';
 import { callPlcSettings } from '@/utils/plcSettingsClient';
 import { parseNormingLevelLabels } from '@/utils/plcNorming';
 import { featuresForTeamLayout, parseTeamLayout } from '@/utils/teamLayout';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import i18n from '@/i18n/index';
+import { resolveActorName } from '@/utils/resolveActorName';
 
 const PLCS_COLLECTION = 'plcs';
 
-function resolveActorName(user: {
-  displayName?: string | null;
-  email?: string | null;
-  uid: string;
-}): string {
-  const displayName = user.displayName?.trim() ?? '';
-  const email = user.email?.trim() ?? '';
-  return displayName || email || user.uid;
-}
 const ADMIN_PLCS_LIMIT = 500;
 
 interface UsePlcsResult {
@@ -71,13 +64,12 @@ interface UsePlcsResult {
   adminReassignLead: (plcId: string, toUid: string) => Promise<void>;
   adminSetMember: (
     plcId: string,
-    target: { uid: string; email: string; displayName: string },
+    target: AdminMemberTarget,
     role: Exclude<PlcRole, 'lead'>
   ) => Promise<void>;
   adminRemoveMember: (plcId: string, uid: string) => Promise<void>;
   setPlcSharedSheetUrl: (plcId: string, url: string) => Promise<string>;
   clearPlcSharedSheetUrl: (plcId: string) => Promise<void>;
-  getPlcSharedSheetUrl: (plcId: string) => Promise<string | null>;
   updatePlcFeatures: (
     plcId: string,
     features: PlcFeatureSettings
@@ -217,10 +209,6 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
   const [plcs, setPlcs] = useState<Plc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-
-  const plcsRef = useRef<Plc[]>(plcs);
-  // eslint-disable-next-line react-hooks/refs
-  plcsRef.current = plcs;
 
   useEffect(() => {
     if (
@@ -417,7 +405,7 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
   const adminSetMember = useCallback(
     async (
       plcId: string,
-      target: { uid: string; email: string; displayName: string },
+      target: AdminMemberTarget,
       role: Exclude<PlcRole, 'lead'>
     ) => {
       if (!user) throw new Error(i18n.t('plc.errors.notSignedIn'));
@@ -466,21 +454,6 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
       await callPlcSettings({ action: 'clearSharedSheetUrl', plcId });
     },
     [user]
-  );
-
-  const getPlcSharedSheetUrl = useCallback(
-    async (plcId: string): Promise<string | null> => {
-      const cached = plcsRef.current.find((p) => p.id === plcId);
-      if (cached) {
-        const url = cached.sharedSheetUrl;
-        return typeof url === 'string' && url.length > 0 ? url : null;
-      }
-      const snap = await getDoc(doc(db, PLCS_COLLECTION, plcId));
-      if (!snap.exists()) return null;
-      const raw = (snap.data() as { sharedSheetUrl?: unknown }).sharedSheetUrl;
-      return typeof raw === 'string' && raw.length > 0 ? raw : null;
-    },
-    []
   );
 
   const updatePlcFeatures = useCallback(
@@ -545,7 +518,6 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
       adminRemoveMember,
       setPlcSharedSheetUrl,
       clearPlcSharedSheetUrl,
-      getPlcSharedSheetUrl,
       updatePlcFeatures,
       updatePlcDigestOptIn,
       updatePlcMeetingCadence,
@@ -567,7 +539,6 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
       adminRemoveMember,
       setPlcSharedSheetUrl,
       clearPlcSharedSheetUrl,
-      getPlcSharedSheetUrl,
       updatePlcFeatures,
       updatePlcDigestOptIn,
       updatePlcMeetingCadence,

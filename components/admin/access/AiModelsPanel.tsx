@@ -100,7 +100,7 @@ const LimitField: React.FC<{
 
 const UsageCell: React.FC<{ usage?: AiIntegrationUsage }> = ({ usage }) => {
   if (!usage || usage.calls === 0)
-    return <span className="text-sm text-slate-400">No calls</span>;
+    return <span className="text-sm text-slate-500">No calls</span>;
   const cost = claudeCost(usage);
   const models = Object.entries(usage.byModel)
     .map(([m, n]) => `${aiModelLabel(m)}: ${n}`)
@@ -379,7 +379,7 @@ export const AiModelsPanel: React.FC = () => {
           {...tourAttr('admin.gemini.save')}
           className={`rounded-lg p-2 transition-colors disabled:cursor-not-allowed ${
             hasUnsaved
-              ? 'bg-orange-600 text-white hover:bg-orange-700'
+              ? 'bg-orange-700 text-white hover:bg-orange-800'
               : 'text-slate-300'
           }`}
         >

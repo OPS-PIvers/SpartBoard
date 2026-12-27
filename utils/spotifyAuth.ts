@@ -222,21 +222,6 @@ export async function exchangeSpotifyCode(args: {
   }
 }
 
-/**
- * @deprecated Prefer {@link runSpotifyAuthPopup} + {@link exchangeSpotifyCode}
- * with a uid-stability check between them. Kept only for callers that don't
- * need uid-switch protection.
- */
-export async function connectSpotify(): Promise<ConnectOutcome> {
-  const popup = await runSpotifyAuthPopup();
-  if (popup.kind !== 'success') return popup;
-  return exchangeSpotifyCode({
-    code: popup.code,
-    codeVerifier: popup.codeVerifier,
-    redirectUri: popup.redirectUri,
-  });
-}
-
 interface CachedToken {
   token: string;
   expiresAt: number;
@@ -486,15 +471,25 @@ export function parseSpotifyResource(
   }
 }
 
+interface SpotifyApiTrack {
+  id: string;
+  name: string;
+  uri: string;
+  artists: Array<{ name: string }>;
+  album?: { images?: Array<{ url: string }> };
+}
+
+interface SpotifyApiPlaylist {
+  id: string;
+  name: string;
+  uri: string;
+  owner?: { display_name?: string };
+  images?: Array<{ url: string }>;
+}
+
 interface SpotifySearchApiResponse {
   tracks?: {
-    items: Array<{
-      id: string;
-      name: string;
-      uri: string;
-      artists: Array<{ name: string }>;
-      album?: { images?: Array<{ url: string }> };
-    } | null>;
+    items: Array<SpotifyApiTrack | null>;
   };
   albums?: {
     items: Array<{
@@ -506,13 +501,7 @@ interface SpotifySearchApiResponse {
     } | null>;
   };
   playlists?: {
-    items: Array<{
-      id: string;
-      name: string;
-      uri: string;
-      owner?: { display_name?: string };
-      images?: Array<{ url: string }>;
-    } | null>;
+    items: Array<SpotifyApiPlaylist | null>;
   };
 }
 
@@ -573,13 +562,7 @@ export async function searchSpotify(
 }
 
 interface SpotifyPlaylistsApiResponse {
-  items: Array<{
-    id: string;
-    name: string;
-    uri: string;
-    owner?: { display_name?: string };
-    images?: Array<{ url: string }>;
-  } | null>;
+  items: Array<SpotifyApiPlaylist | null>;
 }
 
 export async function fetchUserPlaylists(
@@ -623,13 +606,7 @@ export async function fetchUserPlaylists(
 
 interface SpotifyRecentlyPlayedApiResponse {
   items: Array<{
-    track: {
-      id: string;
-      name: string;
-      uri: string;
-      artists: Array<{ name: string }>;
-      album?: { images?: Array<{ url: string }> };
-    } | null;
+    track: SpotifyApiTrack | null;
   } | null>;
 }
 
@@ -827,8 +804,4 @@ export async function setShuffle(
   if (!res.ok && res.status !== 204) {
     throw new Error(`Spotify shuffle returned ${res.status}`);
   }
-}
-
-export function spotifyUriFromInput(input: string): string | null {
-  return parseSpotifyResource(input)?.uri ?? null;
 }

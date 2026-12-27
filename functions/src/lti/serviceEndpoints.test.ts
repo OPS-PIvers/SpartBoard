@@ -104,6 +104,24 @@ vi.mock('./ags', async (orig) => ({
   postScore: postScoreMock,
 }));
 
+const { featureGrantedMock, resolveUnlaunchedMock, readTeacherLinkMock } =
+  vi.hoisted(() => ({
+    featureGrantedMock: vi.fn(),
+    resolveUnlaunchedMock: vi.fn(),
+    readTeacherLinkMock: vi.fn(),
+  }));
+vi.mock('../featureGrant', () => ({
+  isGlobalFeatureGranted: featureGrantedMock,
+}));
+vi.mock('./unlaunchedScores', async (orig) => ({
+  ...(await orig<typeof import('./unlaunchedScores')>()),
+  resolveUnlaunchedTarget: resolveUnlaunchedMock,
+}));
+vi.mock('./courseLinkStore', async (orig) => ({
+  ...(await orig<typeof import('./courseLinkStore')>()),
+  readTeacherLink: readTeacherLinkMock,
+}));
+
 const { signToolJwtMock } = vi.hoisted(() => ({
   signToolJwtMock: vi.fn().mockResolvedValue('signed.jwt.value'),
 }));
@@ -157,6 +175,9 @@ const UNTRUSTED_TOKENS = [
 beforeEach(() => {
   vi.clearAllMocks();
   postScoreMock.mockResolvedValue({ ok: true, status: 200, isRedirect: false });
+  featureGrantedMock.mockResolvedValue(false);
+  resolveUnlaunchedMock.mockResolvedValue(null);
+  readTeacherLinkMock.mockResolvedValue(null);
   sessionDoc = { exists: true, data: () => ({ teacherUid: 'teacher-1' }) };
   contextDocs = [];
   gradeLinks = new Map();
@@ -592,6 +613,195 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
       isRedirect: false,
     });
     expect(postScoreMock).not.toHaveBeenCalled();
+  });
+
+  it('does not look for never-launched students when the preview is off', async () => {
+    await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 20,
+        grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+      },
+    });
+    expect(featureGrantedMock).toHaveBeenCalledWith(
+      expect.anything(),
+      'schoology-unopened-scores',
+      't@orono.k12.mn.us',
+      'teacher-1'
+    );
+    expect(resolveUnlaunchedMock).not.toHaveBeenCalled();
+  });
+
+  it('scores a matched never-launched student on the column Schoology made', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    readTeacherLinkMock.mockResolvedValue({ classlinkClassId: 'cl-1' });
+    gradeLinks.set('lti_grade_links/uid-A/resources/rl-1', {
+      teacherUid: 'teacher-1',
+      sub: 'sub-A',
+      ags: { lineitem: 'https://lms/lineitems/1' },
+    });
+    resolveUnlaunchedMock.mockResolvedValue({
+      lineitemUrl: 'https://lms/lineitems/1',
+      subByUid: new Map([
+        ['never', 'sub-N'],
+        ['alias-of-A', 'sub-A'],
+      ]),
+    });
+
+    const res = await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 20,
+        grades: [
+          { pseudonymUid: 'uid-A', pointsEarned: 15 },
+          { pseudonymUid: 'never', pointsEarned: 99 },
+          { pseudonymUid: 'alias-of-A', pointsEarned: 3 },
+          { pseudonymUid: 'stranger', pointsEarned: 7 },
+        ],
+      },
+    });
+
+    expect(resolveUnlaunchedMock).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        contextId: 'ctx-1',
+        resourceLinkId: 'rl-1',
+        callerEmail: 't@orono.k12.mn.us',
+        classlinkClassId: 'cl-1',
+        launchedLineitemUrls: ['https://lms/lineitems/1'],
+      },
+      'ags-access-token'
+    );
+    expect(res.pushed).toBe(2);
+    expect(postScoreMock).toHaveBeenCalledTimes(2);
+    const neverCall = postScoreMock.mock.calls
+      .map((c) => c[0] as { score: { userId: string; scoreGiven: number } })
+      .find((a) => a.score.userId === 'sub-N');
+    expect(neverCall?.score.scoreGiven).toBe(20);
+    expect(res.results[2]).toMatchObject({
+      ok: false,
+      reason: 'student never launched',
+    });
+    expect(res.results[3]).toMatchObject({
+      ok: false,
+      reason: 'student never launched',
+    });
+  });
+
+  it('keeps a never-launched student skipped when the score post fails', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    resolveUnlaunchedMock.mockResolvedValue({
+      lineitemUrl: 'https://lms/lineitems/1',
+      subByUid: new Map([['never', 'sub-N']]),
+    });
+    postScoreMock.mockResolvedValue({
+      ok: false,
+      status: 400,
+      isRedirect: false,
+    });
+    const res = await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 20,
+        grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+      },
+    });
+    expect(postScoreMock).toHaveBeenCalled();
+    expect(res.pushed).toBe(0);
+    expect(res.results[0]).toMatchObject({
+      ok: false,
+      reason: 'student never launched',
+    });
+  });
+
+  it('sends no never-launched score once the push is past its time budget', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    let clock = 1_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    resolveUnlaunchedMock.mockImplementation(async () => {
+      clock += 100_000;
+      return {
+        lineitemUrl: 'https://lms/lineitems/1',
+        subByUid: new Map([['never', 'sub-N']]),
+      };
+    });
+    try {
+      const res = await callPush({
+        auth: TEACHER,
+        data: {
+          sessionId: 's1',
+          maxPoints: 20,
+          grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+        },
+      });
+      expect(resolveUnlaunchedMock).toHaveBeenCalled();
+      expect(postScoreMock).not.toHaveBeenCalled();
+      expect(res.results[0]).toMatchObject({
+        reason: 'student never launched',
+      });
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('gives up on a never-launched lookup that hangs', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    resolveUnlaunchedMock.mockReturnValue(new Promise<never>(() => {}));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = callPush({
+        auth: TEACHER,
+        data: {
+          sessionId: 's1',
+          maxPoints: 20,
+          grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+        },
+      });
+      await vi.advanceTimersByTimeAsync(30_000);
+      const res = await pending;
+      expect(postScoreMock).not.toHaveBeenCalled();
+      expect(res.results[0]).toMatchObject({
+        reason: 'student never launched',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never scores a PIN student through the roster match', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    resolveUnlaunchedMock.mockResolvedValue({
+      lineitemUrl: 'https://lms/lineitems/1',
+      subByUid: new Map([['pin-1-1234', 'sub-P']]),
+    });
+    const res = await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 20,
+        grades: [{ pseudonymUid: 'pin-1-1234', pointsEarned: 10 }],
+      },
+    });
+    expect(postScoreMock).not.toHaveBeenCalled();
+    expect(res.results[0]).toMatchObject({ reason: 'student never launched' });
+  });
+
+  it('keeps the push working when the roster match fails', async () => {
+    featureGrantedMock.mockResolvedValue(true);
+    resolveUnlaunchedMock.mockRejectedValue(new Error('nrps down'));
+    const res = await callPush({
+      auth: TEACHER,
+      data: {
+        sessionId: 's1',
+        maxPoints: 20,
+        grades: [{ pseudonymUid: 'never', pointsEarned: 10 }],
+      },
+    });
+    expect(res.pushed).toBe(0);
+    expect(res.results[0]).toMatchObject({ reason: 'student never launched' });
   });
 
   it('sets isRedirect:false on an invalid grade entry (missing/non-numeric pointsEarned)', async () => {

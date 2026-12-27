@@ -1,17 +1,17 @@
 import { isLiveAdmin } from './authz';
 import './functionsInit';
-import { onRequest } from 'firebase-functions/v2/https';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
+import { isAiTeacherCaller } from './aiCallerGate';
+import { ALLOWED_ORIGINS } from './classlinkShared';
+import { assertViewAsAllowed } from './viewAsGuard';
 import * as admin from './firebaseAdmin';
 import { createHash } from 'node:crypto';
 import { isDistrictStaffEmail } from './districtStaff';
 import {
-  DISTRICT_DOMAIN,
   EXTENSION_OAUTH_CLIENTS,
   ExtensionCallError,
   bearerToken,
   fetchTokenInfo,
-  verifiedTokenEmail,
-  type TokenInfo,
 } from './extensionAuth';
 import { trustedUidForEmail } from './trustedSignIn';
 import {
@@ -66,6 +66,9 @@ import {
   type ImportFormOption,
   type ImportImage,
   type ImportReaderFailure,
+  LMS_EXPORT_FAILURE_REASONS,
+  LMS_EXPORT_PLATFORM,
+  type LmsExportFailureReason,
   type ImportSendReply,
   type ImportSendRequest,
   type ImportStatusReply,
@@ -73,10 +76,17 @@ import {
   type ImportVideoStop,
 } from './import/shared.gen';
 import { safeErr } from './safeLog';
+import {
+  checkImporterAccess,
+  type Importer,
+  type ImporterDeps,
+} from './importerAccess';
+
+export const checkImporter = (token: string, deps: ImporterDeps) =>
+  checkImporterAccess(token, deps, 'Import is not set up yet.');
 
 type Firestore = admin.firestore.Firestore;
 
-const SIGN_IN = 'Sign in to Chrome with your Orono account.';
 const MAX_DOC_BYTES = 900_000;
 
 const fail = (status: number, message: string) =>
@@ -260,7 +270,7 @@ function seconds(v: unknown, what: string): number {
 }
 
 function parseStop(v: unknown, i: number): ImportVideoStop {
-  const what = `video stop ${i + 1}`;
+  const what = `video question or note ${i + 1}`;
   if (!isObj(v)) throw malformed(what);
   const time = seconds(v.time, what);
   const body = text(v.text, IMPORT_MAX_VIDEO_TEXT_CHARS, what);
@@ -590,29 +600,6 @@ export function failureUrl(url: string): string {
   return `${u.origin}/${first}`;
 }
 
-export interface Importer {
-  email: string;
-  uid: string | null;
-  enabled: boolean;
-}
-
-export interface ImporterDeps {
-  clientId: string;
-  tokenInfo: (token: string) => Promise<TokenInfo | null>;
-  uidForEmail: (email: string) => Promise<string | null>;
-  allowed: (email: string, uid: string | null) => Promise<boolean>;
-}
-
-export async function checkImporter(
-  token: string,
-  deps: ImporterDeps
-): Promise<Importer> {
-  if (!deps.clientId) throw fail(503, 'Import is not set up yet.');
-  const email = await verifiedTokenEmail(token, deps, DISTRICT_DOMAIN, SIGN_IN);
-  const uid = await deps.uidForEmail(email);
-  return { email, uid, enabled: await deps.allowed(email, uid) };
-}
-
 export interface ReaderFailureLog {
   uid: string;
   platform: string;
@@ -631,7 +618,11 @@ export interface ImportStore {
     cap: number,
     now: number
   ) => Promise<boolean>;
-  logFailure: (doc: ReaderFailureLog, expireAt: number) => Promise<void>;
+  logFailure: (
+    doc: ReaderFailureLog,
+    expireAt: number,
+    idSuffix?: string
+  ) => Promise<void>;
 }
 
 export async function importStatus(
@@ -773,8 +764,11 @@ export function defaultStore(db: Firestore): ImportStore {
         });
         return true;
       }),
-    logFailure: async (doc, expireAt) => {
-      const id = `${doc.uid}_${doc.platform}_${Math.floor(doc.createdAt / 3_600_000)}`;
+    logFailure: async (doc, expireAt, idSuffix) => {
+      const hour = Math.floor(doc.createdAt / 3_600_000);
+      const id = [doc.uid, doc.platform, hour, idSuffix]
+        .filter((part) => part !== undefined)
+        .join('_');
       await db
         .collection(IMPORT_READER_FAILURES_COLLECTION)
         .doc(id)
@@ -819,6 +813,55 @@ const importerEndpoint = (handler: Handler) =>
       }
     }
   );
+
+const isLmsExportReason = (v: unknown): v is LmsExportFailureReason =>
+  typeof v === 'string' && Object.hasOwn(LMS_EXPORT_FAILURE_REASONS, v);
+
+export async function recordLmsExportFailure(
+  uid: string,
+  reason: unknown,
+  store: Pick<ImportStore, 'logFailure'>,
+  now = Date.now()
+): Promise<void> {
+  if (!isLmsExportReason(reason))
+    throw new HttpsError('invalid-argument', 'Unknown reason.');
+  await store.logFailure(
+    {
+      uid,
+      platform: LMS_EXPORT_PLATFORM,
+      reason: LMS_EXPORT_FAILURE_REASONS[reason],
+      url: '',
+      createdAt: now,
+    },
+    now + IMPORT_READER_FAILURE_TTL_MS,
+    reason
+  );
+}
+
+export const logLmsExportFailureV1 = onCall(
+  {
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    maxInstances: 20,
+    cors: ALLOWED_ORIGINS,
+  },
+  async (request) => {
+    if (await assertViewAsAllowed(request, { read: true }))
+      return { logged: false };
+    if (!request.auth)
+      throw new HttpsError('unauthenticated', 'Sign in required.');
+    const db = admin.firestore();
+    if (!(await isAiTeacherCaller(db, request.auth.token)))
+      throw new HttpsError('permission-denied', 'Teacher account required.');
+    const data = request.data as { reason?: unknown } | null;
+    await recordLmsExportFailure(
+      request.auth.uid,
+      data?.reason,
+      defaultStore(db)
+    );
+    return { logged: true };
+  }
+);
 
 export const importStatusV1 = importerEndpoint((_body, importer, db) =>
   importStatus(importer, defaultStore(db))

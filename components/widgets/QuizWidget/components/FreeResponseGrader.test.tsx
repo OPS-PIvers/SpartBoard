@@ -6,6 +6,7 @@ import {
   fireEvent,
   waitFor,
   act,
+  within,
 } from '@testing-library/react';
 import '@/i18n';
 
@@ -1011,5 +1012,33 @@ describe('FreeResponseGrader PLC norming flag', () => {
     );
     expect(await screen.findByText('Question 1 of 2')).toBeTruthy();
     expect(screen.queryByText('norming-flag')).toBeNull();
+  });
+});
+
+describe('FreeResponseGrader excusing scored rubric work', () => {
+  it('leaves the student excused when the teacher moves on', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FreeResponseGrader
+        quiz={typedQuiz}
+        responses={[gradedEssay('ada'), gradedEssay('grace')]}
+        displayNameByResponseKey={names}
+        teacherUid="teacher-1"
+        onSaveGrade={onSave}
+        onClose={vi.fn()}
+        autoAdvance={false}
+        allowExcuse
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Excuse' }));
+    fireEvent.click(
+      within(
+        screen.getByRole('navigation', { name: /students on this question/i })
+      ).getByRole('button', { name: /grace/i })
+    );
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][2]).toMatchObject({ excused: true });
   });
 });

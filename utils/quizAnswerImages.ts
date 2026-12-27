@@ -212,6 +212,8 @@ export function publicImageOnlyPictures(
     | 'matchingRightImages'
     | 'orderingItems'
     | 'orderingImages'
+    | 'categoryCards'
+    | 'categoryCardImages'
   >
 ): Map<string, AnswerPicture> {
   const map = new Map<string, AnswerPicture>();
@@ -221,6 +223,7 @@ export function publicImageOnlyPictures(
     [q.matchingLeft, q.matchingLeftImages],
     [q.matchingRight, q.matchingRightImages],
     [q.orderingItems, q.orderingImages],
+    [q.categoryCards, q.categoryCardImages],
   ];
   for (const entry of q.imageOnlyAnswers) {
     const label = entry.text.trim();

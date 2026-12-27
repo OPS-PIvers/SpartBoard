@@ -7,11 +7,14 @@ import {
   clearRecomputeFailures,
   recomputeOnePlcAssessment,
 } from './recomputePlcAssessments';
+import { asString } from './utils/guards';
+import { isDocId } from './utils/ids';
+import type { AssessmentKind } from './plcAssessmentMath';
 
 type Firestore = admin.firestore.Firestore;
 
 export interface LinkedSession {
-  kind: 'quiz' | 'video-activity' | 'flashcard-check';
+  kind: AssessmentKind;
   plcId: string;
   syncGroupId: string;
   quizId: string;
@@ -21,27 +24,12 @@ export interface LinkedSession {
   scorePublishedAt: number | null;
 }
 
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : '';
-}
-
-export function isSingleDocId(id: string): boolean {
-  return (
-    id.length > 0 &&
-    id.length <= 256 &&
-    !id.includes('/') &&
-    id !== '.' &&
-    id !== '..' &&
-    !/^__.*__$/.test(id)
-  );
-}
-
 export function parseLinkedSession(raw: unknown): LinkedSession | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   const plcId = asString(r.plcId);
   const syncGroupId = asString(r.syncGroupId);
-  if (!isSingleDocId(plcId) || !isSingleDocId(syncGroupId)) return null;
+  if (!isDocId(plcId) || !isDocId(syncGroupId)) return null;
   return {
     kind: 'quiz',
     plcId,
@@ -74,11 +62,7 @@ export function parseLinkedFlashcardSession(
   const r = raw as Record<string, unknown>;
   const plcId = asString(r.plcId);
   const syncGroupId = asString(r.syncGroupId);
-  if (
-    !isSingleDocId(plcId) ||
-    !isSingleDocId(syncGroupId) ||
-    r.kind !== 'check'
-  )
+  if (!isDocId(plcId) || !isDocId(syncGroupId) || r.kind !== 'check')
     return null;
   return {
     kind: 'flashcard-check',
@@ -256,6 +240,27 @@ export async function handleResponseWrite(
   video = false
 ): Promise<void> {
   if (!change || !responseNeedsRecheck(change, video)) return;
+  await markLinkedSessionDirty(db, sessionId, video);
+}
+
+export async function handleGradeDocWrite(
+  db: Firestore,
+  sessionId: string,
+  change: Change | undefined,
+  video = false
+): Promise<void> {
+  if (!change) return;
+  const b = change.before.exists ? change.before.data() : undefined;
+  const a = change.after.exists ? change.after.data() : undefined;
+  if (JSON.stringify(b) === JSON.stringify(a)) return;
+  await markLinkedSessionDirty(db, sessionId, video);
+}
+
+export async function markLinkedSessionDirty(
+  db: Firestore,
+  sessionId: string,
+  video: boolean
+): Promise<void> {
   try {
     const sessionSnap = await db
       .collection(video ? 'video_activity_sessions' : 'quiz_sessions')
@@ -439,17 +444,33 @@ export const markPlcAssessmentDirtyOnSession = onDocumentWritten(
   }
 );
 
-export const markPlcAssessmentDirtyOnResponse = onDocumentWritten(
+export const markPlcAssessmentDirtyOnQuizGrade = onDocumentWritten(
   {
-    document: 'quiz_sessions/{sessionId}/responses/{responseKey}',
+    document: 'quiz_sessions/{sessionId}/grades/{responseKey}',
     memory: '256MiB',
     maxInstances: 10,
   },
   async (event) => {
-    await handleResponseWrite(
+    await handleGradeDocWrite(
       admin.firestore(),
       event.params.sessionId,
       event.data
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnVideoGrade = onDocumentWritten(
+  {
+    document: 'video_activity_sessions/{sessionId}/grades/{responseKey}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleGradeDocWrite(
+      admin.firestore(),
+      event.params.sessionId,
+      event.data,
+      true
     );
   }
 );

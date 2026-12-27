@@ -26,19 +26,6 @@ export function gradingKey(questionId: string, slot: ArtifactSlot): string {
   return slot === 'primary' ? questionId : `${questionId}${SLOT_SEP}${slot}`;
 }
 
-export function parseGradingKey(key: string): {
-  questionId: string;
-  slot: ArtifactSlot;
-} {
-  const at = key.lastIndexOf(SLOT_SEP);
-  if (at < 0) return { questionId: key, slot: 'primary' };
-  const suffix = key.slice(at + SLOT_SEP.length);
-  if (suffix !== 'addendum' && suffix !== 'primary') {
-    return { questionId: key, slot: 'primary' };
-  }
-  return { questionId: key.slice(0, at), slot: suffix };
-}
-
 export function readSlotGrade(
   grading: Record<string, WrittenAnswerGrade> | undefined,
   questionId: string,

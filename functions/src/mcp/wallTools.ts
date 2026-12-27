@@ -3,7 +3,11 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE } from './config';
-import { effectiveWallClassIds } from '../activityWallClasses';
+import {
+  dropRefusedClassTargets,
+  effectiveWallClassIds,
+} from '../activityWallClasses';
+import { refusedAddedClassTargets } from '../verifiedClassList';
 import {
   REVIEW_MARK,
   ToolError,
@@ -57,6 +61,23 @@ type AllowedTypes = {
 const wallPath = (uid: string, id: string) =>
   `users/${uid}/${COLLECTION}/${id}`;
 
+const layoutOf = (wall: Record<string, unknown>): Layout =>
+  (wall.layout as Layout | undefined) ??
+  (wall.mode === 'photo' ? 'wall' : 'wordcloud');
+
+const showNamesOf = (wall: Record<string, unknown>): boolean =>
+  (wall.showNames as boolean | undefined) ??
+  (wall.identificationMode === 'name' ||
+    wall.identificationMode === 'name-pin');
+
+const allowedTypesOf = (wall: Record<string, unknown>): AllowedTypes =>
+  (wall.allowedTypes as AllowedTypes | undefined) ?? {
+    photo: wall.mode === 'photo',
+    link: false,
+    file: false,
+    video: false,
+  };
+
 export function defaultWall(id: string, now: number): Wall {
   return {
     id,
@@ -102,7 +123,7 @@ export function toSections(
 }
 
 export function finalizeWall(draft: Wall, now: number): Wall {
-  const layout = (draft.layout as Layout | undefined) ?? 'wall';
+  const layout = layoutOf(draft);
   const sections = (draft.sections as Section[] | undefined) ?? [];
   const rows = (draft.tableRows as Section[] | undefined) ?? [];
   const cols = (draft.tableCols as Section[] | undefined) ?? [];
@@ -115,7 +136,7 @@ export function finalizeWall(draft: Wall, now: number): Wall {
   const next: Wall = {
     ...draft,
     mode: layout === 'wordcloud' ? 'text' : 'photo',
-    identificationMode: draft.showNames ? 'name' : 'anonymous',
+    identificationMode: showNamesOf(draft) ? 'name' : 'anonymous',
     sections,
     tableRows: rows,
     tableCols: cols,
@@ -124,7 +145,7 @@ export function finalizeWall(draft: Wall, now: number): Wall {
   };
   const classIds = next.classIds as string[] | undefined;
   if (classIds?.[0]) next.classId = classIds[0];
-  else delete next.classId;
+  else if (classIds || !next.classId) delete next.classId;
   return next;
 }
 
@@ -145,19 +166,11 @@ export function sessionMirror(
     moderationEnabled: Boolean(entry.moderationEnabled),
     identificationMode: entry.identificationMode,
     updatedAt: now,
-    layout: entry.layout ?? (mode === 'photo' ? 'wall' : 'wordcloud'),
-    allowedTypes: entry.allowedTypes ?? {
-      photo: mode === 'photo',
-      link: false,
-      file: false,
-      video: false,
-    },
+    layout: layoutOf(entry),
+    allowedTypes: allowedTypesOf(entry),
     appearance: entry.appearance ?? DEFAULT_APPEARANCE,
     allowGuests,
-    showNames:
-      entry.showNames ??
-      (entry.identificationMode === 'name' ||
-        entry.identificationMode === 'name-pin'),
+    showNames: showNamesOf(entry),
     maxPostsPerStudent: entry.maxPostsPerStudent ?? 0,
     allowStudentEdit: entry.allowStudentEdit ?? false,
     allowStudentDelete: entry.allowStudentDelete ?? false,
@@ -193,15 +206,15 @@ function summarize(id: string, data: Record<string, unknown>) {
   return {
     wall_id: id,
     title: data.title,
-    layout: data.layout ?? (data.mode === 'photo' ? 'wall' : 'wordcloud'),
+    layout: layoutOf(data),
     updated_at: iso(data.updatedAt),
   };
 }
 
-function fullWall(wall: Wall) {
+export function fullWall(wall: Wall) {
   const labels = (v: unknown) =>
     Array.isArray(v) ? (v as Section[]).map((s) => s.label) : [];
-  const allowed = (wall.allowedTypes ?? {}) as Partial<AllowedTypes>;
+  const allowed = allowedTypesOf(wall);
   return {
     ...summarize(wall.id, wall),
     prompt: wall.prompt,
@@ -214,7 +227,7 @@ function fullWall(wall: Wall) {
         (t) => allowed[t]
       ),
     ],
-    show_names: Boolean(wall.showNames),
+    show_names: showNamesOf(wall),
     moderation: Boolean(wall.moderationEnabled),
     allow_likes: Boolean(wall.allowLikes),
     allow_comments: Boolean(wall.allowComments),
@@ -255,8 +268,16 @@ async function writeWall(
     [REVIEW_MARK]: now,
   });
   const sessionRef = ctx.db.doc(`activity_wall_sessions/${ctx.uid}_${wall.id}`);
-  if (opts.action !== 'create' && (await sessionRef.get()).exists) {
-    batch.set(sessionRef, sessionMirror(wall, ctx.uid, now), { merge: true });
+  const sessionSnap = opts.action === 'create' ? null : await sessionRef.get();
+  if (sessionSnap?.exists) {
+    const mirror = sessionMirror(wall, ctx.uid, now);
+    await dropRefusedClassTargets(
+      mirror,
+      sessionSnap.data(),
+      (next, previous) =>
+        refusedAddedClassTargets(ctx.db, ctx.uid, next, previous)
+    );
+    batch.set(sessionRef, mirror, { merge: true });
   }
   logActivity(ctx, batch, {
     action: opts.action,
@@ -286,6 +307,7 @@ export async function restoreWallRevision(
       id,
       acceptingResponses: current.acceptingResponses,
       studentsCanSeePosts: current.studentsCanSeePosts,
+      classId: current.classId,
       classIds: current.classIds,
       memberClassIds: current.memberClassIds,
       rosterIds: current.rosterIds,
@@ -293,6 +315,7 @@ export async function restoreWallRevision(
     Date.now()
   );
   if (current.classIds === undefined) delete restored.classIds;
+  if (restored.classId === undefined) delete restored.classId;
   if (current.rosterIds === undefined) delete restored.rosterIds;
   if (current.memberClassIds === undefined) delete restored.memberClassIds;
   return writeWall(ctx, restored, { previous: current, action: 'restore' });
@@ -383,12 +406,7 @@ export function applyFields(base: Wall, input: WallFieldInput): Wall {
   }
   if (input.text_posts !== undefined) {
     next.allowedTypes = {
-      ...(next.allowedTypes ?? {
-        photo: base.mode === 'photo',
-        link: false,
-        file: false,
-        video: false,
-      }),
+      ...allowedTypesOf(next),
       text: input.text_posts,
     };
   }

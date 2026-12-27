@@ -74,6 +74,7 @@ const TYPE_NAMES: Record<string, string> = {
   FIB: 'fill_in_blank',
   Matching: 'matching',
   Ordering: 'ordering',
+  Categorize: 'categorize',
   'free-response': 'free_response',
 };
 
@@ -128,12 +129,14 @@ export async function quizSessionSummary(
     { parseChooseSections },
     { sessionClassPredicate },
     gradeDocs,
+    { unshownQuizQuestionIds },
   ] = await Promise.all([
     import('../quizSessionContent'),
     import('../recomputePlcAssessments'),
     import('../quizSectionsChosen'),
     import('../sessionClassFilter'),
     import('../quizGradeDocs'),
+    import('../plcAssessmentMath'),
   ]);
   const sessionData: Data = sessionDoc.data() ?? {};
   const s = await withQuizSessionContent(sessionDoc.ref, sessionData);
@@ -200,6 +203,7 @@ export async function quizSessionSummary(
           s.paperWrittenQuestionIds
         ),
         extraPickScoring: s.extraPickScoring === true,
+        unshownQuestionIds: unshownQuizQuestionIds(s),
       }
     )),
   };
@@ -274,14 +278,18 @@ export async function videoSessionSummary(
   ctx: Pick<ToolContext, 'db' | 'uid'>,
   sessionDoc: admin.firestore.DocumentSnapshot
 ) {
-  const [recompute, { sessionClassPredicate }] = await Promise.all([
-    import('../recomputePlcAssessments'),
-    import('../sessionClassFilter'),
-  ]);
+  const [recompute, { sessionClassPredicate }, gradeDocs, videoGrades] =
+    await Promise.all([
+      import('../recomputePlcAssessments'),
+      import('../sessionClassFilter'),
+      import('../quizGradeDocs'),
+      import('../readVideoActivityGrade'),
+    ]);
   const s: Data = sessionDoc.data() ?? {};
-  const [responses, keySnap] = await Promise.all([
+  const [responses, keySnap, grades] = await Promise.all([
     sessionDoc.ref.collection('responses').get(),
     sessionDoc.ref.collection('key').doc('answers').get(),
+    gradeDocs.quizGradesOf(sessionDoc.ref),
   ]);
   const keepClass = sessionClassPredicate(s);
   const completed = responses.docs.filter(
@@ -324,7 +332,9 @@ export async function videoSessionSummary(
         publicQuestions:
           publicQuestions.length > 0 ? publicQuestions : keyQuestions,
         responses: completed.map((d) =>
-          recompute.parseCompletedResponse(d.data())
+          recompute.parseCompletedResponse(
+            videoGrades.readVideoGradeSnaps(d, grades.get(d.id))
+          )
         ),
         scorePublishedAt:
           typeof s.scorePublishedAt === 'number' ? s.scorePublishedAt : null,
@@ -477,11 +487,16 @@ export function registerResultsTools(
             .collection('quiz_sessions')
             .where('teacherUid', '==', ctx.uid)
             .where('quizId', '==', quiz_id)
-            .limit(50)
+            .select('endedAt', 'startedAt', 'createdAt')
             .get();
-          sessions = snap.docs
+          const newest = snap.docs
             .sort((a, b) => sessionTime(b) - sessionTime(a))
-            .slice(0, MAX_SESSIONS);
+            .slice(0, MAX_SESSIONS)
+            .map((d) => d.ref);
+          sessions =
+            newest.length > 0
+              ? (await ctx.db.getAll(...newest)).filter((d) => d.exists)
+              : [];
         }
         const keyCache = new Map<string, unknown[]>();
         const assignments = [];

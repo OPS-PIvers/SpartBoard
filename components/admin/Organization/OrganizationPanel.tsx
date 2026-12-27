@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, {
   useCallback,
   useEffect,
@@ -16,7 +17,6 @@ import {
   Users as UsersIcon,
   GraduationCap,
   ChevronLeft,
-  Loader2,
   FlaskConical,
   KeyRound,
   Copy,
@@ -57,7 +57,10 @@ import { BuildingsView } from './views/BuildingsView';
 import { RolesView } from './views/RolesView';
 import { UsersView } from './views/UsersView';
 import { StudentPageView } from './views/StudentPageView';
-import { TestClassesView } from './views/TestClassesView';
+import {
+  TestClassesView,
+  type AddTestClassInput,
+} from './views/TestClassesView';
 import { MediaReviewSection } from './views/MediaReviewView';
 import { AppSettingsView } from './views/AppSettingsView';
 import { Btn, Confirm, LocalModal, OrgLogoTile } from './components/primitives';
@@ -66,6 +69,7 @@ import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import type { InviteIntent } from '@/utils/csvImport';
 
 type SectionId =
   | 'orgs'
@@ -228,7 +232,12 @@ export const OrganizationPanel: React.FC = () => {
   const orgScopedOrgId = effectiveSection === 'orgs' ? null : activeOrgId;
   const isMembershipHydrating =
     !isSuperAdmin && Boolean(user) && authOrgId === null;
-  const { organizations, loading: orgsLoading, createOrg } = useOrganizations();
+  const {
+    organizations,
+    loading: orgsLoading,
+    createOrg,
+    archiveOrganization,
+  } = useOrganizations();
   const {
     organization: activeOrg,
     loading: orgLoadingRaw,
@@ -336,6 +345,14 @@ export const OrganizationPanel: React.FC = () => {
       return;
     }
     run('Archive organization', archiveOrg, 'Organization archived');
+  };
+  const handleArchiveListedOrg = (targetOrgId: string) => {
+    if (!writesEnabled) return comingSoon('Archive organization');
+    run(
+      'Archive organization',
+      () => archiveOrganization(targetOrgId),
+      'Organization archived'
+    );
   };
   const handleAddBuilding = (b: Partial<BuildingRecord>) => {
     run('Add building', () => addBuilding(b), `Added "${b.name ?? ''}"`);
@@ -522,14 +539,7 @@ export const OrganizationPanel: React.FC = () => {
       });
   };
 
-  const handleBulkInvite = (
-    intents: Array<{
-      email: string;
-      roleId: string;
-      buildingIds: string[];
-      name?: string;
-    }>
-  ) => {
+  const handleBulkInvite = (intents: Array<InviteIntent>) => {
     if (!writesEnabled) return comingSoon('Bulk import users');
     if (intents.length === 0) {
       showToast('No valid rows in the CSV.', 'info');
@@ -544,12 +554,7 @@ export const OrganizationPanel: React.FC = () => {
         showToast(`Bulk invite failed: ${msg}`, 'error');
       });
   };
-  const handleAddTestClass = (input: {
-    classId?: string;
-    title: string;
-    subject?: string;
-    memberEmails: string;
-  }) => {
+  const handleAddTestClass = (input: AddTestClassInput) => {
     if (!writesEnabled) return comingSoon('Create test class');
     run(
       'Create test class',
@@ -632,7 +637,6 @@ export const OrganizationPanel: React.FC = () => {
                 <OrgLogoTile
                   shortCode={activeOrg.shortCode}
                   seedColor={activeOrg.seedColor}
-                  size="md"
                 />
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-slate-900 break-words">
@@ -661,7 +665,6 @@ export const OrganizationPanel: React.FC = () => {
                   <OrgLogoTile
                     shortCode={activeOrg.shortCode}
                     seedColor={activeOrg.seedColor}
-                    size="md"
                   />
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-slate-900 break-words">
@@ -793,6 +796,7 @@ export const OrganizationPanel: React.FC = () => {
                     setSection('overview');
                   }}
                   onCreate={handleCreateOrg}
+                  onArchive={handleArchiveListedOrg}
                 />
               )}
               {effectiveSection === 'overview' &&
@@ -1108,10 +1112,13 @@ const ManualResetLinkModal: React.FC<{
 };
 
 const PanelLoading: React.FC = () => (
-  <div className="flex items-center justify-center h-64 text-slate-500 gap-2">
-    <Loader2 size={18} className="animate-spin" />
-    <span className="text-sm">Loading…</span>
-  </div>
+  <PageSkeleton
+    layout="list"
+    toolbar={false}
+    padded={false}
+    rows={4}
+    label="Loading…"
+  />
 );
 
 const PanelEmpty: React.FC<{ message: string }> = ({ message }) => (

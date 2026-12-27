@@ -25,6 +25,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/common/IconButton';
 
 const MAX_TIMER_MINUTES = 180;
@@ -82,6 +83,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
       transition,
       isDragging,
     } = useSortable({ id: item.id });
+    const { t } = useTranslation();
 
     const autoFocus = props.autoFocus ?? false;
     const taskInputRef = useRef<HTMLInputElement>(null);
@@ -123,6 +125,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
           <div
             {...attributes}
             {...listeners}
+            aria-label={t('widgetSettings.common.reorderRow')}
             className="cursor-grab active:cursor-grabbing p-1 text-slate-300 hover:text-slate-600 transition-colors shrink-0"
           >
             <GripVertical className="w-4 h-4" />
@@ -147,7 +150,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
             <span
               className={`text-xxs px-1.5 py-0.5 rounded-full font-bold shrink-0 ${
                 isExpiredOneOff
-                  ? 'bg-slate-100 text-slate-400'
+                  ? 'bg-slate-100 text-slate-600'
                   : isUpcomingOneOff
                     ? 'bg-blue-100 text-blue-700'
                     : 'bg-amber-100 text-amber-700'
@@ -253,7 +256,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                     data-tour-widget={widgetId}
                     className="w-14 min-w-0 px-1.5 py-1 text-xs text-center border border-slate-200 rounded-sm outline-hidden tabular-nums"
                   />
-                  <span className="text-xxs text-slate-400 uppercase tracking-wide ml-1">
+                  <span className="text-xxs text-slate-500 uppercase tracking-wide ml-1">
                     min:sec
                   </span>
                 </div>
@@ -272,6 +275,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                   : {})}
                 data-tour-widget={widgetId}
                 value={item.startTime ?? item.time ?? ''}
+                aria-label={t('widgetSettings.specialist-schedule.startTime')}
                 onChange={(e) =>
                   onUpdate(item.id, {
                     startTime: e.target.value,
@@ -291,6 +295,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                   : {})}
                 data-tour-widget={widgetId}
                 value={item.endTime ?? ''}
+                aria-label={t('widgetSettings.specialist-schedule.endTime')}
                 onChange={(e) => onUpdate(item.id, { endTime: e.target.value })}
                 className="flex-1 min-w-0 px-1.5 py-1 text-xs border border-slate-200 rounded-sm outline-hidden"
               />
@@ -494,7 +499,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
               })}
             </div>
             {hasLinked && (
-              <p className="text-xxs text-slate-400 mt-2">
+              <p className="text-xxs text-slate-500 mt-2">
                 Selected widgets launch automatically when this event starts.
               </p>
             )}

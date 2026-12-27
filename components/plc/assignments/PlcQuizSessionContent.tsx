@@ -9,6 +9,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
+import { useQuizGradedResponses } from '@/hooks/useQuizGradedResponses';
 import { logError } from '@/utils/logError';
 import {
   assignmentFrozenFileId,
@@ -18,16 +19,13 @@ import {
 import { QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/QuizLiveMonitor';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
 import { Spinner } from '@/components/common/Spinner';
-
-interface PlcQuizSessionContentProps {
-  assignmentId: string;
-  view: 'monitor' | 'results';
-  onClose: () => void;
-}
+import { firstUngradedAnswer } from '@/utils/gradebook/firstUngradedAnswer';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
+import type { PlcSessionContentProps } from './plcSessionContentProps';
 
 const buildConfig = (
   assignment: QuizAssignment,
-  view: 'monitor' | 'results'
+  view: AssignmentRowView
 ): QuizConfig => ({
   view,
   selectedQuizId: assignment.quizId,
@@ -44,9 +42,11 @@ const buildConfig = (
 
 const noBanks = () => Promise.resolve(new Map<string, BankContent>());
 
-export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
+export const PlcQuizSessionContent: React.FC<PlcSessionContentProps> = ({
   assignmentId,
   view,
+  gradeStudentUid,
+  initialClass,
   onClose,
 }) => {
   const { t } = useTranslation();
@@ -66,9 +66,14 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     hideResultsForStudents,
     clearResultsOverride,
   } = useQuizAssignments(user?.uid);
+  const assignment = useMemo(
+    () => assignments.find((a) => a.id === assignmentId) ?? null,
+    [assignments, assignmentId]
+  );
+
   const {
     session,
-    responses,
+    responses: ownResponses,
     responsesLoaded,
     advanceQuestion,
     endQuizSession,
@@ -80,12 +85,8 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     clearHandForStudent,
     revealAnswer,
     hideAnswer,
-  } = useQuizSessionTeacher(assignmentId);
-
-  const assignment = useMemo(
-    () => assignments.find((a) => a.id === assignmentId) ?? null,
-    [assignments, assignmentId]
-  );
+  } = useQuizSessionTeacher(assignmentId, assignment?.overridesByStudentUid);
+  const responses = useQuizGradedResponses(session?.id, ownResponses);
 
   const [quizData, setQuizData] = useState<QuizData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -222,7 +223,12 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   }, [assignment, resumeAssignment, addToast, t]);
 
   const notFound = !assignmentsLoading && !assignment;
-  const isLoading = !notFound && (!assignment || !config || !quizData);
+  const isLoading =
+    !notFound &&
+    (!assignment ||
+      !config ||
+      !quizData ||
+      (!!gradeStudentUid && !responsesLoaded));
 
   if (notFound) {
     return (
@@ -310,8 +316,29 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     );
   }
 
+  const className = initialClass
+    ? (session?.classPeriodByClassId?.[initialClass.key] ??
+      assignment.periodAccess?.[initialClass.key]?.label ??
+      initialClass.name)
+    : undefined;
+  const gradedElsewhere =
+    !!gradeStudentUid &&
+    responses.find((r) => r.studentUid === gradeStudentUid)?.classPeriod !==
+      className;
+
   return (
     <QuizResults
+      initialPeriod={gradedElsewhere ? undefined : className}
+      openGraderOnEnter={
+        gradeStudentUid
+          ? firstUngradedAnswer(
+              quizData,
+              responses,
+              gradeStudentUid,
+              session?.paperWrittenQuestionIds
+            )
+          : undefined
+      }
       quiz={quizData}
       responses={responses}
       config={config}

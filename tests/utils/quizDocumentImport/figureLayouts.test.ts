@@ -6,7 +6,6 @@ import {
 import {
   captionLabel,
   growPicturesToLabels,
-  imageBoxesFromOperatorList,
   mergeAcrossGaps,
   pageDrawings,
   placePictureLines,
@@ -110,7 +109,7 @@ const box = (x: number, y: number, width: number, height: number): PageBox => ({
 
 describe('pictures drawn under a clip', () => {
   it('keeps only the part of a cropped picture that shows', () => {
-    const [picture] = imageBoxesFromOperatorList(
+    const [picture] = pageDrawings(
       list(
         [ops.save, null],
         [ops.eoClip, null],
@@ -121,7 +120,7 @@ describe('pictures drawn under a clip', () => {
       ),
       ops,
       viewport
-    );
+    ).images;
     expect(picture.x).toBeCloseTo(0.5);
     expect(picture.width).toBeCloseTo(0.4);
     expect(picture.y).toBeCloseTo(0.3);
@@ -129,7 +128,7 @@ describe('pictures drawn under a clip', () => {
   });
 
   it('drops the clip again after the restore', () => {
-    const boxes = imageBoxesFromOperatorList(
+    const boxes = pageDrawings(
       list(
         [ops.save, null],
         [ops.eoClip, null],
@@ -140,7 +139,7 @@ describe('pictures drawn under a clip', () => {
       ),
       ops,
       viewport
-    );
+    ).images;
     expect(boxes).toHaveLength(1);
     expect(boxes[0].width).toBeCloseTo(0.5);
   });

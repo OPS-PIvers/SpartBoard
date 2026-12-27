@@ -52,7 +52,7 @@ const SwitchRow: React.FC<{
           className="flex items-center gap-3 min-w-0 flex-1 text-left"
         >
           <span
-            className={`min-w-0 flex-1 text-sm font-semibold ${permission.enabled ? 'text-slate-800' : 'text-slate-400'}`}
+            className={`min-w-0 flex-1 text-sm font-semibold ${permission.enabled ? 'text-slate-800' : 'text-slate-500'}`}
           >
             {name}
           </span>
@@ -62,7 +62,7 @@ const SwitchRow: React.FC<{
             </span>
           )}
           <span
-            className={`shrink-0 text-xs font-medium ${permission.enabled ? 'text-slate-600' : 'text-slate-400'}`}
+            className={`shrink-0 text-xs font-medium ${permission.enabled ? 'text-slate-600' : 'text-slate-500'}`}
           >
             {audienceSummary(permission)}
           </span>
@@ -110,7 +110,6 @@ const SwitchRow: React.FC<{
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => onUpdate({ betaUsers })}
               showMessage={editor.showMessage}
-              variant="expanded"
             />
           )}
           <BetaUsersPanel
@@ -118,7 +117,6 @@ const SwitchRow: React.FC<{
             betaUsers={permission.excludedUsers ?? []}
             onChange={(excludedUsers) => onUpdate({ excludedUsers })}
             showMessage={editor.showMessage}
-            variant="expanded"
           />
           {GEMINI_FEATURES.includes(featureId) && (
             <DailyLimitEditor

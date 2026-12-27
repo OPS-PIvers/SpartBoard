@@ -68,7 +68,6 @@ vi.mock('@/components/widgets/MaterialsWidget/constants', () => {
   ];
 
   return {
-    MATERIAL_ICON_FALLBACK: 'Package',
     BUILT_IN_MATERIALS: BUILT_IN,
     MATERIAL_ICON_OPTIONS: ['Backpack'],
     MATERIAL_COLOR_OPTIONS: ['#2563eb'],

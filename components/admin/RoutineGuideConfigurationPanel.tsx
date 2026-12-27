@@ -286,7 +286,7 @@ const RoutineEditor: React.FC<{
           {routine.steps.map((step, i) => (
             <li key={step.id} className="p-3 space-y-2">
               <div className="flex items-center gap-2">
-                <span className="w-5 text-sm font-black text-slate-400 tabular-nums">
+                <span className="w-5 text-sm font-black text-slate-500 tabular-nums">
                   {i + 1}
                 </span>
                 <StepImage

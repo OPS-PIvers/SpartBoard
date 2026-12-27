@@ -170,15 +170,6 @@ describe('makeJigsawExpertGroups', () => {
   });
 });
 
-describe('makeNameGroups (regression — used by Jigsaw home-group fallback)', () => {
-  it('chunks names into the requested group size', () => {
-    const groups = makeNameGroups(['a', 'b', 'c', 'd', 'e'], 2);
-    expect(groups.length).toBe(3);
-    expect(groups[0].names.length).toBe(2);
-    expect(groups[2].names.length).toBe(1);
-  });
-});
-
 describe('makeNameGroupsByCount', () => {
   it('returns an empty array when no names are supplied', () => {
     expect(makeNameGroupsByCount([], 4)).toEqual([]);

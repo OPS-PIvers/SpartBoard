@@ -2,6 +2,10 @@ import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { subShareContentId } from '@/utils/subShareContent';
+import { resolveQuizAssignContent } from '@/utils/quizAssignBankDraw';
+import type { BankContent } from '@/utils/questionBanks';
+import { subShareQuizTranslations } from '@/utils/subShareQuizTranslations';
+import { sessionSectionsFor } from '@/utils/quizSections';
 import { RUNS_COLLECTION, runIdFor } from '@/utils/projectRunWrites';
 import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
 import { normalizeGuidedLearningSet } from '@/components/widgets/GuidedLearning/utils/setMigration';
@@ -26,6 +30,8 @@ import type {
   ProjectsConfig,
   QuizConfig,
   QuizData,
+  QuizMetadata,
+  QuizTranslation,
   SmartNotebookConfig,
   SubShareActivityWallPayload,
   SubShareActivityWallView,
@@ -50,8 +56,10 @@ import type {
   VideoActivityData,
   VideoActivityMetadata,
   WidgetData,
+  WidgetType,
 } from '@/types';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 export interface SubShareBundleItem {
   id: string;
@@ -76,6 +84,12 @@ export interface SubShareBundleServices {
     timeMin: string,
     timeMax: string
   ) => Promise<CalendarEvent[]>;
+  loadQuiz?: (driveFileId: string) => Promise<QuizData>;
+  loadBankContentsForQuiz?: (
+    quiz: Pick<QuizData, 'bankSlots'>
+  ) => Promise<Map<string, BankContent>>;
+  saveDriveSnapshot?: (quiz: QuizData) => Promise<string>;
+  loadTranslation?: (fileId: string) => Promise<QuizTranslation>;
   loadVideoActivity?: (driveFileId: string) => Promise<VideoActivityData>;
   loadGuidedLearningSet?: (driveFileId: string) => Promise<GuidedLearningSet>;
 }
@@ -124,16 +138,24 @@ async function bundleDrawing(
   return { pages: bundled };
 }
 
-function openNotebookIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'smartNotebook') continue;
-    const id = (widget.config as SmartNotebookConfig | undefined)
-      ?.activeNotebookId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const configIds = <C extends object>(
+  board: Dashboard,
+  type: WidgetType,
+  idOf: (config: C) => string | null | undefined
+): string[] =>
+  (board.widgets ?? []).flatMap((widget) => {
+    if (widget.type !== type) return [];
+    const config = widget.config as unknown as C | undefined;
+    const id = config ? idOf(config) : null;
+    return id ? [id] : [];
+  });
+
+const openNotebookIds = (board: Dashboard): string[] =>
+  configIds<SmartNotebookConfig>(
+    board,
+    'smartNotebook',
+    (config) => config.activeNotebookId
+  );
 
 async function bundleNotebook(
   hostUid: string,
@@ -156,16 +178,12 @@ async function bundleNotebook(
   return { notebook };
 }
 
-function customWidgetIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'custom-widget') continue;
-    const id = (widget.config as CustomWidgetConfig | undefined)
-      ?.customWidgetId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const customWidgetIds = (board: Dashboard): string[] =>
+  configIds<CustomWidgetConfig>(
+    board,
+    'custom-widget',
+    (config) => config.customWidgetId
+  );
 
 async function bundleCustomWidget(
   id: string
@@ -185,15 +203,8 @@ async function bundleCustomWidget(
   };
 }
 
-function openProjectIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'projects') continue;
-    const id = (widget.config as ProjectsConfig | undefined)?.projectId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openProjectIds = (board: Dashboard): string[] =>
+  configIds<ProjectsConfig>(board, 'projects', (config) => config.projectId);
 
 async function bundleProject(
   hostUid: string,
@@ -240,16 +251,12 @@ export function projectShareView(
   };
 }
 
-function openActivityWallIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'activity-wall') continue;
-    const id = (widget.config as ActivityWallConfig | undefined)
-      ?.activeActivityId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openActivityWallIds = (board: Dashboard): string[] =>
+  configIds<ActivityWallConfig>(
+    board,
+    'activity-wall',
+    (config) => config.activeActivityId
+  );
 
 async function bundleActivityWall(
   hostUid: string,
@@ -308,15 +315,35 @@ export function subSharePersonalCalendarIds(boards: Dashboard[]): string[] {
   ];
 }
 
-function presentedFlashcardSetIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'flashcards') continue;
-    const id = (widget.config as FlashcardsConfig | undefined)?.presentSetId;
-    if (id) ids.push(id);
-  }
-  return ids;
+export function keepApprovedCalendars(
+  board: Dashboard,
+  approved: readonly string[] | undefined
+): Dashboard {
+  if (!approved || personalCalendarWidgets(board).length === 0) return board;
+  return {
+    ...board,
+    widgets: board.widgets.map((w) =>
+      personalIdsOf(w).length === 0
+        ? w
+        : {
+            ...w,
+            config: {
+              ...(w.config as CalendarConfig),
+              personalCalendarIds: personalIdsOf(w).filter((id) =>
+                approved.includes(id)
+              ),
+            },
+          }
+    ),
+  };
 }
+
+const presentedFlashcardSetIds = (board: Dashboard): string[] =>
+  configIds<FlashcardsConfig>(
+    board,
+    'flashcards',
+    (config) => config.presentSetId
+  );
 
 export function flashcardSetShareView(
   id: string,
@@ -355,6 +382,7 @@ export function subShareNeedsCalendar(
 export function subShareNeedsDrive(boards: Dashboard[]): boolean {
   return boards.some(
     (board) =>
+      openQuizIds(board).length > 0 ||
       openVideoActivityIds(board).length > 0 ||
       openGuidedLearningSetIds(board).length > 0
   );
@@ -380,45 +408,76 @@ async function bundleCalendar(
   return { events: perCalendar.flat() };
 }
 
-function openQuizIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'quiz') continue;
-    const id = (widget.config as QuizConfig | undefined)?.selectedQuizId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openQuizIds = (board: Dashboard): string[] =>
+  configIds<QuizConfig>(board, 'quiz', (config) => config.selectedQuizId);
+
+const MAX_BANK_QUIZ_BYTES = 900_000;
+const MAX_QUIZ_KEY_BYTES = 900_000;
+
+const noBankReader = (): Promise<never> =>
+  Promise.reject(new Error('no Drive reader for question banks'));
 
 async function bundleQuiz(
   hostUid: string,
-  quizId: string
+  quizId: string,
+  loadQuiz: NonNullable<SubShareBundleServices['loadQuiz']>,
+  services: SubShareBundleServices
 ): Promise<SubShareQuizPayload> {
   const snap = await getDoc(doc(db, 'users', hostUid, 'quizzes', quizId));
   if (!snap.exists()) throw new Error('quiz not found');
-  const data = snap.data() as Partial<QuizData>;
+  const meta = snap.data() as Partial<QuizMetadata>;
+  if (!meta.driveFileId) throw new Error('quiz has no Drive file');
+  const data = await loadQuiz(meta.driveFileId);
+  const { questions, stimuli, bankSlots, resolvedDriveFileId } =
+    await resolveQuizAssignContent(
+      { ...data, questions: data.questions ?? [] },
+      meta.driveFileId,
+      {
+        loadBankContentsForQuiz:
+          services.loadBankContentsForQuiz ?? noBankReader,
+        saveDriveSnapshot: services.saveDriveSnapshot ?? noBankReader,
+      }
+    );
+  const sessionSections = sessionSectionsFor(
+    { questions, order: data.order, sections: data.sections },
+    bankSlots
+  );
   const quiz: SubShareQuizView = {
     id: snap.id,
-    title: data.title ?? 'Quiz',
-    questions: data.questions ?? [],
-    createdAt: data.createdAt ?? 0,
-    updatedAt: data.updatedAt ?? 0,
-    ...(data.stimuli ? { stimuli: data.stimuli } : {}),
+    title: data.title ?? meta.title ?? 'Quiz',
+    questions,
+    createdAt: data.createdAt ?? meta.createdAt ?? 0,
+    updatedAt: data.updatedAt ?? meta.updatedAt ?? 0,
+    ...(stimuli ? { stimuli } : {}),
     ...(data.language ? { language: data.language } : {}),
+    ...(sessionSections.length ? { sessionSections } : {}),
+    ...(bankSlots?.length ? { sessionBankSlots: bankSlots } : {}),
+    ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
   };
-  return { quiz };
+  if (bankSlots?.length && jsonByteSize(quiz) > MAX_BANK_QUIZ_BYTES)
+    throw new Error('quiz and its question banks are too large to share');
+  if (bankSlots?.length || !services.loadTranslation) return { quiz };
+  const loadTranslation = services.loadTranslation;
+  const translations = await subShareQuizTranslations(
+    { loadTranslation },
+    meta.translations,
+    questions,
+    MAX_QUIZ_KEY_BYTES - jsonByteSize(quiz)
+  ).catch((err: unknown) => {
+    logError('bundleSubShareContent.quizTranslations', err, { quizId });
+    return {};
+  });
+  return Object.keys(translations).length > 0
+    ? { quiz: { ...quiz, translations } }
+    : { quiz };
 }
 
-function openVideoActivityIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'video-activity') continue;
-    const id = (widget.config as VideoActivityConfig | undefined)
-      ?.selectedActivityId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openVideoActivityIds = (board: Dashboard): string[] =>
+  configIds<VideoActivityConfig>(
+    board,
+    'video-activity',
+    (config) => config.selectedActivityId
+  );
 
 async function bundleVideoActivity(
   hostUid: string,
@@ -445,15 +504,12 @@ async function bundleVideoActivity(
   return { activity };
 }
 
-function openGuidedLearningSetIds(board: Dashboard): string[] {
-  const ids: string[] = [];
-  for (const widget of board.widgets ?? []) {
-    if (widget.type !== 'guided-learning') continue;
-    const id = (widget.config as GuidedLearningConfig | undefined)?.playerSetId;
-    if (id) ids.push(id);
-  }
-  return ids;
-}
+const openGuidedLearningSetIds = (board: Dashboard): string[] =>
+  configIds<GuidedLearningConfig>(
+    board,
+    'guided-learning',
+    (config) => config.playerSetId
+  );
 
 function stepForSub(step: GuidedLearningStep): SubShareGuidedLearningStep {
   const {
@@ -725,7 +781,13 @@ export async function bundleSubShareContent({
       if (done.has(contentId)) continue;
       done.add(contentId);
       try {
-        const payload = await bundleQuiz(hostUid, id);
+        if (!services?.loadQuiz) throw new Error('no Drive reader for quizzes');
+        const payload = await bundleQuiz(
+          hostUid,
+          id,
+          services.loadQuiz,
+          services
+        );
         keys.push({
           id: contentId,
           doc: { kind: 'quiz', itemId: id, bundledAt, payload },

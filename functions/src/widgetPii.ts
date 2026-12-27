@@ -1,5 +1,5 @@
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+import { isRecord } from './utils/guards';
+
 type Doc = Record<string, unknown>;
 
 export const PII_WIDGET_FIELDS = [

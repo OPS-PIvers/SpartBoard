@@ -1,7 +1,15 @@
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { Button } from '@/components/common/Button';
-import React, { useCallback, useId, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { flushSync } from 'react-dom';
 import {
   ChevronDown,
   FileText,
@@ -20,6 +28,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useFilesDrop } from '@/hooks/useFileDrop';
 import { extractGoogleFileId } from '@/utils/urlHelpers';
 import { copyDriveAsset, uploadDriveAsset } from '@/utils/driveAssetUpload';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import {
   FileSourceButtons,
   UrlAddRow,
@@ -65,6 +74,31 @@ const isHttpsUrl = (raw: string): boolean => {
   }
 };
 
+interface SupportDraft {
+  kind: DraftKind;
+  title: string;
+  body: string;
+}
+
+const supportFrom = (draft: SupportDraft | null): QuizSupport | null => {
+  const body = draft?.body.trim() ?? '';
+  if (!draft || draft.kind === 'file' || !body) return null;
+  const title = draft.title.trim();
+  if (draft.kind === 'text')
+    return {
+      kind: 'text',
+      title: title || body.split('\n')[0].slice(0, TITLE_MAX).trim(),
+      text: body,
+    };
+  return isHttpsUrl(body)
+    ? {
+        kind: 'link',
+        title: title || new URL(body).host.slice(0, TITLE_MAX),
+        url: body,
+      }
+    : null;
+};
+
 export const SupportsEditor: React.FC<{
   supports: QuizSupport[];
   onChange: (update: (prev: QuizSupport[]) => QuizSupport[]) => void;
@@ -77,12 +111,9 @@ export const SupportsEditor: React.FC<{
   const bodyId = useId();
   const { openPicker } = useGooglePicker();
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { ensureGoogleScope } = useAuth();
-  const [draft, setDraft] = useState<{
-    kind: DraftKind;
-    title: string;
-    body: string;
-  } | null>(null);
+  const [draft, setDraft] = useState<SupportDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const full = supports.length >= MAX_SUPPORTS;
@@ -170,9 +201,10 @@ export const SupportsEditor: React.FC<{
           continue;
         }
         try {
+          const upload = await compressImage(f);
           const up = await uploadDriveAsset(driveService, {
-            blob: f,
-            name: `support-${Date.now()}-${safeName(f.name)}`,
+            blob: upload,
+            name: `support-${Date.now()}-${safeName(upload.name)}`,
             folder: 'Assets/QuizSupports',
             audience: 'anyone',
           });
@@ -240,24 +272,28 @@ export const SupportsEditor: React.FC<{
     busy || !fileOpen
   );
 
-  const draftValid =
-    !!draft &&
-    draft.kind !== 'file' &&
-    draft.title.trim().length > 0 &&
-    (draft.kind === 'text'
-      ? draft.body.trim().length > 0
-      : isHttpsUrl(draft.body));
+  const typed = supportFrom(draft);
+  const draftValid = !!typed && !!draft?.title.trim();
 
   const save = () => {
-    if (!draft || !draftValid || draft.kind === 'file') return;
-    const title = draft.title.trim();
-    const added: QuizSupport =
-      draft.kind === 'text'
-        ? { kind: 'text', title, text: draft.body.trim() }
-        : { kind: 'link', title, url: draft.body.trim() };
-    onChange((prev) => [...prev, added]);
+    if (!typed) return;
+    onChange((prev) => [...prev, typed]);
     setDraft(null);
   };
+
+  const formRef = useRef<HTMLDivElement>(null);
+  const keepTyped = useEffectEvent((e: MouseEvent) => {
+    const button =
+      e.target instanceof Element ? e.target.closest('button') : null;
+    if (button && !formRef.current?.contains(button)) flushSync(save);
+  });
+  const hasTyped = !!typed;
+  useEffect(() => {
+    if (!hasTyped) return;
+    const listener = (e: MouseEvent) => keepTyped(e);
+    document.addEventListener('click', listener, true);
+    return () => document.removeEventListener('click', listener, true);
+  }, [hasTyped]);
 
   return (
     <div className="py-1.5">
@@ -417,7 +453,7 @@ export const SupportsEditor: React.FC<{
         </div>
       )}
       {draft && draft.kind !== 'file' && (
-        <div className="space-y-2 pt-2">
+        <div ref={formRef} className="space-y-2 pt-2">
           <label
             htmlFor={titleId}
             className="block text-xs font-medium text-slate-600"

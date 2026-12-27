@@ -15,10 +15,8 @@ import {
   doc,
   getDoc,
   onSnapshot,
-  orderBy,
   setDoc,
   updateDoc,
-  where,
   writeBatch,
 } from 'firebase/firestore';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
@@ -70,8 +68,6 @@ const mockSetDoc = setDoc as Mock;
 const mockUpdateDoc = updateDoc as Mock;
 const mockOnSnapshot = onSnapshot as Mock;
 const mockWriteBatch = writeBatch as Mock;
-const mockOrderBy = orderBy as Mock;
-const mockWhere = where as Mock;
 
 const ACTIVITY_ID = 'act-1';
 const TEACHER_UID = 'teacher-1';
@@ -102,6 +98,7 @@ const fakeDocSnap = (id: string, data: Record<string, unknown> | null) => ({
 
 let batchUpdate: Mock;
 let batchSet: Mock;
+let batchDelete: Mock;
 let batchCommit: Mock;
 
 const sessionWrite = (): unknown =>
@@ -123,10 +120,12 @@ beforeEach(() => {
   mockOnSnapshot.mockReturnValue(() => undefined);
   batchUpdate = vi.fn();
   batchSet = vi.fn();
+  batchDelete = vi.fn();
   batchCommit = vi.fn().mockResolvedValue(undefined);
   mockWriteBatch.mockReturnValue({
     update: batchUpdate,
     set: batchSet,
+    delete: batchDelete,
     commit: batchCommit,
   });
 });
@@ -158,6 +157,52 @@ describe('useVideoActivitySessionTeacher — createSession', () => {
         );
       });
       expect(sessionWrite()).toMatchObject({ allowAnonymousJoin: expected });
+    }
+  );
+
+  it.each([
+    [true, { plcId: 'plc-1', syncGroupId: 'grp-1', plcLinkedAt: 7 }],
+    [false, null],
+  ])(
+    'stamps the PLC link only with the group video results preview (%s)',
+    async (granted, expected) => {
+      const value = {
+        canAccessFeature: (id: string) =>
+          id === 'plc-video-results' ? granted : false,
+      } as unknown as AuthContextType;
+      const wrapper = ({ children }: { children: ReactNode }) =>
+        createElement(AuthContext.Provider, { value }, children);
+      const { result } = renderHook(() => useVideoActivitySessionTeacher(), {
+        wrapper,
+      });
+      await act(async () => {
+        await result.current.createSession(
+          baseActivity(),
+          TEACHER_UID,
+          [],
+          undefined,
+          undefined,
+          [],
+          [],
+          [],
+          'submissions',
+          undefined,
+          undefined,
+          undefined,
+          'student',
+          undefined,
+          undefined,
+          { plcId: 'plc-1', syncGroupId: 'grp-1', linkedAt: 7 }
+        );
+      });
+      const payload = sessionWrite() as Record<string, unknown>;
+      if (expected) {
+        expect(payload).toMatchObject(expected);
+      } else {
+        expect(payload).not.toHaveProperty('plcId');
+        expect(payload).not.toHaveProperty('syncGroupId');
+        expect(payload).not.toHaveProperty('plcLinkedAt');
+      }
     }
   );
 
@@ -508,195 +553,6 @@ describe('useVideoActivitySessionTeacher — createSession', () => {
   });
 });
 
-describe('useVideoActivitySessionTeacher — subscribeToActivitySessions', () => {
-  it('sets loading and wires the query with activityId/teacherUid filters ordered by createdAt desc', () => {
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    act(() => {
-      result.current.subscribeToActivitySessions(ACTIVITY_ID, TEACHER_UID);
-    });
-
-    expect(result.current.sessionsLoading).toBe(true);
-    expect(mockCollection).toHaveBeenCalledWith(
-      { __mock: 'db' },
-      'video_activity_sessions'
-    );
-    expect(mockWhere).toHaveBeenCalledWith('activityId', '==', ACTIVITY_ID);
-    expect(mockWhere).toHaveBeenCalledWith('teacherUid', '==', TEACHER_UID);
-    expect(mockOrderBy).toHaveBeenCalledWith('createdAt', 'desc');
-    expect(mockOnSnapshot).toHaveBeenCalledTimes(1);
-  });
-
-  it('maps snapshot docs through normalizeVideoActivitySession and clears loading', () => {
-    let cb: (snap: unknown) => void = () => undefined;
-    mockOnSnapshot.mockImplementation((_q, onNext) => {
-      cb = onNext;
-      return () => undefined;
-    });
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    act(() => {
-      result.current.subscribeToActivitySessions(ACTIVITY_ID, TEACHER_UID);
-    });
-    act(() => {
-      cb(
-        fakeSnap([
-          {
-            id: 'sess-a',
-            data: {
-              activityId: ACTIVITY_ID,
-              activityTitle: 'Full Activity',
-              teacherUid: TEACHER_UID,
-              assignmentName: 'Named',
-              status: 'active',
-              createdAt: 5,
-            },
-          },
-        ])
-      );
-    });
-
-    expect(result.current.sessionsLoading).toBe(false);
-    expect(result.current.sessions).toHaveLength(1);
-    expect(result.current.sessions[0]).toMatchObject({
-      id: 'sess-a',
-      activityId: ACTIVITY_ID,
-      activityTitle: 'Full Activity',
-      assignmentName: 'Named',
-      status: 'active',
-      createdAt: 5,
-    });
-    expect(result.current.sessions[0]?.allowedPins).toEqual([]);
-    expect(result.current.sessions[0]?.questions).toEqual([]);
-  });
-
-  it('uses the Firestore doc id over any stale id in the data', () => {
-    let cb: (snap: unknown) => void = () => undefined;
-    mockOnSnapshot.mockImplementation((_q, onNext) => {
-      cb = onNext;
-      return () => undefined;
-    });
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    act(() => {
-      result.current.subscribeToActivitySessions(ACTIVITY_ID, TEACHER_UID);
-    });
-    act(() => {
-      cb(fakeSnap([{ id: 'real-id', data: { id: 'stale-id' } }]));
-    });
-
-    expect(result.current.sessions[0]?.id).toBe('real-id');
-  });
-
-  it('logs, clears sessions, and clears loading on listener error', () => {
-    let errCb: ((e: unknown) => void) | undefined;
-    mockOnSnapshot.mockImplementation((_q, _onNext, onError) => {
-      errCb = onError;
-      return () => undefined;
-    });
-    const consoleSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    act(() => {
-      result.current.subscribeToActivitySessions(ACTIVITY_ID, TEACHER_UID);
-    });
-    act(() => {
-      errCb?.(new Error('boom'));
-    });
-
-    expect(result.current.sessions).toEqual([]);
-    expect(result.current.sessionsLoading).toBe(false);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      '[useVideoActivitySessionTeacher] Activity session list error:',
-      expect.any(Error)
-    );
-  });
-
-  it('tears down a previous listener when re-subscribing', () => {
-    const firstUnsub = vi.fn();
-    const secondUnsub = vi.fn();
-    mockOnSnapshot
-      .mockReturnValueOnce(firstUnsub)
-      .mockReturnValueOnce(secondUnsub);
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    act(() => {
-      result.current.subscribeToActivitySessions(ACTIVITY_ID, TEACHER_UID);
-    });
-    act(() => {
-      result.current.subscribeToActivitySessions('act-2', TEACHER_UID);
-    });
-
-    expect(firstUnsub).toHaveBeenCalledTimes(1);
-    expect(secondUnsub).not.toHaveBeenCalled();
-  });
-});
-
-describe('useVideoActivitySessionTeacher — unsubscribeFromActivitySessions', () => {
-  it('tears down the active listener and resets state', () => {
-    const unsub = vi.fn();
-    let cb: (snap: unknown) => void = () => undefined;
-    mockOnSnapshot.mockImplementation((_q, onNext) => {
-      cb = onNext;
-      return unsub;
-    });
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    act(() => {
-      result.current.subscribeToActivitySessions(ACTIVITY_ID, TEACHER_UID);
-    });
-    act(() => {
-      cb(fakeSnap([{ id: 'sess-a', data: {} }]));
-    });
-    expect(result.current.sessions).toHaveLength(1);
-
-    act(() => {
-      result.current.unsubscribeFromActivitySessions();
-    });
-
-    expect(unsub).toHaveBeenCalledTimes(1);
-    expect(result.current.sessions).toEqual([]);
-    expect(result.current.sessionsLoading).toBe(false);
-  });
-});
-
-describe('useVideoActivitySessionTeacher — renameSession', () => {
-  it('updates the session doc with a trimmed assignment name', async () => {
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    await act(async () => {
-      await result.current.renameSession('sess-9', '  New Name  ');
-    });
-
-    expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
-    const [path, payload] = mockUpdateDoc.mock.calls[0] ?? [];
-    expect(path).toBe('video_activity_sessions/sess-9');
-    expect(payload).toEqual({ assignmentName: 'New Name' });
-  });
-});
-
-describe('useVideoActivitySessionTeacher — endSession', () => {
-  it('marks the session ended with endedAt and expiresAt timestamps', async () => {
-    vi.spyOn(Date, 'now').mockReturnValue(1700000000123);
-    const { result } = renderHook(() => useVideoActivitySessionTeacher());
-
-    await act(async () => {
-      await result.current.endSession('sess-3');
-    });
-
-    expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
-    const [path, payload] = mockUpdateDoc.mock.calls[0] ?? [];
-    expect(path).toBe('video_activity_sessions/sess-3');
-    expect(payload).toEqual({
-      status: 'ended',
-      endedAt: 1700000000123,
-      expiresAt: 1700000000123,
-    });
-  });
-});
-
 describe('useVideoActivitySessionTeacher — subscribeToSession', () => {
   const renderSubscribed = (sessionId = 'sess-x') => {
     const calls: Array<{
@@ -887,6 +743,9 @@ describe('useVideoActivitySessionTeacher — unlockStudentAttempt', () => {
     });
 
     const responsePath = 'video_activity_sessions/sess-1/responses/rk';
+    expect(batchDelete).toHaveBeenCalledWith(
+      'video_activity_sessions/sess-1/grades/rk'
+    );
     expect(batchUpdate).toHaveBeenCalledWith(responsePath, {
       completedAt: null,
       score: null,
@@ -938,14 +797,11 @@ describe('useVideoActivitySessionTeacher — unmount cleanup', () => {
     );
 
     act(() => {
-      result.current.subscribeToActivitySessions(ACTIVITY_ID, TEACHER_UID);
-    });
-    act(() => {
       result.current.subscribeToSession('sess-1');
     });
 
     unmount();
-    expect(unsubs).toHaveLength(3);
+    expect(unsubs).toHaveLength(2);
     unsubs.forEach((u) => expect(u).toHaveBeenCalledTimes(1));
   });
 });

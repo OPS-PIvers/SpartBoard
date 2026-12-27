@@ -42,7 +42,7 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
       <WidgetLayout
         padding="p-0"
         content={
-          <div className="flex items-center justify-center h-full text-slate-400">
+          <div className="flex items-center justify-center h-full text-slate-500">
             <span
               style={{
                 fontSize:
@@ -78,6 +78,7 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
               style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin)' }}
             >
               <button
+                aria-label="Back"
                 {...tourAttr('catalyst.back', widget.id, widget.type)}
                 onClick={() => setActiveSetId(null)}
                 className="rounded-full hover:bg-slate-200 transition-colors text-slate-600"
@@ -204,7 +205,7 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                 </button>
               ))}
               {activeSet.routines.length === 0 && (
-                <div className="col-span-2 flex flex-col items-center justify-center text-slate-400 h-full min-h-[50cqmin]">
+                <div className="col-span-2 flex flex-col items-center justify-center text-slate-500 h-full min-h-[50cqmin]">
                   <span
                     style={{
                       fontSize:

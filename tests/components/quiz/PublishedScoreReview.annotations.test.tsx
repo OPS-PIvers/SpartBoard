@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { WrittenAnswerReview } from '@/components/quiz/QuizStudentApp';
 import type { Rubric, WrittenAnswerGrade } from '@/types';
+import { preloadStudentParts } from '@/components/quiz/onDemandStudentParts';
+
+beforeAll(() => preloadStudentParts());
 
 describe('WrittenAnswerReview', () => {
   it('renders nothing when showResponse is false', () => {

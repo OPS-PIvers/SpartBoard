@@ -370,6 +370,7 @@ export const MusicSyncField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => {
           }
           disabled={spotifySource}
           size="sm"
+          label={ctx.t('widgetSettings.music.syncWithTimeTool')}
           anchor={tourAttr(
             'widget-settings.music.sync-time-tool',
             ctx.widget.id,

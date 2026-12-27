@@ -95,6 +95,7 @@ const activityData = {
 describe('useVideoActivityAssignments — publishAssignmentScores duplicate question id (differing content)', () => {
   const batchUpdate = vi.fn();
   const batchCommit = vi.fn();
+  const batchSet = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -109,6 +110,7 @@ describe('useVideoActivityAssignments — publishAssignmentScores duplicate ques
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: batchSet,
       commit: batchCommit,
     });
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });

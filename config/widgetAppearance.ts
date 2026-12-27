@@ -1,4 +1,5 @@
 import { FONT_COLORS } from '@/config/fonts';
+import { pickReadableForeground } from '@/utils/collectionColor';
 import { STICKY_NOTE_COLORS } from '@/config/colors';
 import type { TextSizePreset, WidgetData } from '@/types';
 
@@ -114,6 +115,8 @@ export const WINDOW_BACKGROUND_OPTIONS = [
   { label: 'Emerald', value: 'bg-emerald-50', hex: '#ecfdf5' },
 ] as const;
 
+const SEE_THROUGH_WINDOW = 0.5;
+
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export const resolveWindowBackgroundHex = (
@@ -122,4 +125,14 @@ export const resolveWindowBackgroundHex = (
   if (!value) return undefined;
   if (HEX_RE.test(value)) return value;
   return WINDOW_BACKGROUND_OPTIONS.find((o) => o.value === value)?.hex;
+};
+
+export const isLightWindow = (
+  backgroundColor: string | undefined,
+  transparency: number
+): boolean => {
+  const hex = resolveWindowBackgroundHex(backgroundColor);
+  return hex
+    ? pickReadableForeground(hex) !== '#ffffff'
+    : transparency >= SEE_THROUGH_WINDOW;
 };

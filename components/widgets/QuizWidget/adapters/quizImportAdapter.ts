@@ -5,12 +5,14 @@ import { generateQuiz, type GeneratedQuestion } from '@/utils/ai';
 import {
   documentKind,
   extractedToQuizData,
+  readQuizDocument,
   reviewExtrasFor,
   readByLabel,
   type AiExtractFn,
   type ExtractedImage,
   type RemoteImageFetcher,
 } from '@/utils/quizDocumentImport';
+import { reportingLmsExportFailure } from '@/utils/import/logLmsExportFailure';
 import { readTestAndKey } from '@/utils/quizDocumentImport/readTestAndKey';
 import type { AiExtractVersionsFn } from '@/utils/quizDocumentImport/aiReader';
 import {
@@ -27,7 +29,7 @@ import {
 } from '@/utils/quizDocumentImport/versionPlan';
 import { QuizDocumentReview } from '../components/QuizDocumentReview';
 import { QuizVersionReview } from '../components/QuizVersionReview';
-import { QuizDriveService } from '@/utils/quizDriveService';
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import { flagMissingKeys, missingKeyNumbers } from '@/utils/quizNeedsKey';
 
 const AI_READABLE_KINDS = new Set<string | null>(['pdf', 'docx']);
@@ -47,6 +49,7 @@ export interface QuizImportAdapterDeps {
   pickSheet: () => Promise<{ url: string } | null>;
   pickDocument?: () => Promise<{ file: Blob; fileName: string } | null>;
   canImportDocuments?: boolean;
+  canImportLmsExport?: boolean;
   canUseAi?: boolean;
   loadStandardCodes?: () => Promise<ReadonlySet<string>>;
   attachDocumentImages?: (quiz: QuizData) => Promise<QuizData>;
@@ -55,6 +58,7 @@ export interface QuizImportAdapterDeps {
   documentImages?: () => readonly ExtractedImage[];
   aiExtract?: AiExtractFn;
   plainVersions?: boolean;
+  importStructure?: boolean;
   aiExtractVersions?: AiExtractVersionsFn;
   saveVersionImport?: (build: VersionImportBuild) => Promise<void>;
 }
@@ -63,6 +67,16 @@ const DRIVE_ACCESS_ERROR =
   'Google Drive access is required. Please sign in again and try again.';
 
 const PLACEHOLDER_TITLE = '__quiz_import__';
+
+const LMS_EXPORT_UPLOAD = {
+  accept: '.zip',
+  hint: 'LMS export (.zip)',
+  noun: 'an LMS export (.zip)',
+  withBulk: {
+    hint: 'LMS export (.zip or .imscc)',
+    noun: 'an LMS export (.zip or .imscc)',
+  },
+};
 
 const TEMPLATE_INSTRUCTIONS: React.ReactNode = React.createElement(
   'div',
@@ -257,7 +271,7 @@ function withKeysFlagged(data: QuizData): {
   data: QuizData;
   warnings: string[];
 } {
-  const missing = missingKeyNumbers(data.questions);
+  const missing = missingKeyNumbers(data.questions, notScoredQuestionIds(data));
   if (missing.length === 0) return { data, warnings: [] };
   return {
     data: flagMissingKeys(data),
@@ -284,6 +298,9 @@ export function createQuizImportAdapter(
       : {}),
     ...(deps.canImportDocuments && deps.pickDocument
       ? { pickDocument: deps.pickDocument }
+      : {}),
+    ...(deps.canImportDocuments || deps.canImportLmsExport
+      ? { extraUpload: LMS_EXPORT_UPLOAD }
       : {}),
     templateHelper: {
       createTemplate: async () => {
@@ -345,29 +362,51 @@ export function createQuizImportAdapter(
           warnings: extracted.warnings,
         };
       }
-      if (source.kind === 'document') {
-        const extracted = await readTestAndKey(
-          {
-            file: source.file,
-            fileName: source.fileName,
-            ...(source.pages ? { pages: source.pages } : {}),
-          },
-          {
-            aiExtract: deps.aiExtract,
-            ...(deps.aiExtractVersions
-              ? { aiExtractVersions: deps.aiExtractVersions }
-              : {}),
-            ...(deps.plainVersions ? { plainVersions: true } : {}),
-            key: source.keyFile,
-            ...(source.useAi === false ? { useAi: false } : {}),
+      if (
+        source.kind === 'file' &&
+        documentKind(source.file, source.file.name) === 'cartridge'
+      ) {
+        const extracted = await reportingLmsExportFailure(
+          readQuizDocument(source.file, {
+            fileName: source.file.name,
             multiAnswer: true,
-            passages: true,
-            pdfMarks: true,
-            answerPictures: true,
             ...(deps.fetchRemoteImage
               ? { fetchRemoteImage: deps.fetchRemoteImage }
               : {}),
-          }
+          })
+        );
+        deps.onDocumentImages?.(extracted.images);
+        return {
+          data: extractedToQuizData(extracted),
+          warnings: extracted.warnings,
+        };
+      }
+      if (source.kind === 'document') {
+        const extracted = await reportingLmsExportFailure(
+          readTestAndKey(
+            {
+              file: source.file,
+              fileName: source.fileName,
+              ...(source.pages ? { pages: source.pages } : {}),
+            },
+            {
+              aiExtract: deps.aiExtract,
+              ...(deps.aiExtractVersions
+                ? { aiExtractVersions: deps.aiExtractVersions }
+                : {}),
+              ...(deps.plainVersions ? { plainVersions: true } : {}),
+              key: source.keyFile,
+              ...(source.useAi === false ? { useAi: false } : {}),
+              multiAnswer: true,
+              passages: true,
+              ...(deps.importStructure ? { structure: true } : {}),
+              pdfMarks: true,
+              answerPictures: true,
+              ...(deps.fetchRemoteImage
+                ? { fetchRemoteImage: deps.fetchRemoteImage }
+                : {}),
+            }
+          )
         );
         deps.onDocumentImages?.(extracted.images);
         if (extracted.testSet) {
@@ -489,8 +528,4 @@ export function createQuizImportAdapter(
       });
     },
   };
-}
-
-export function getQuizTemplateTSV(): string {
-  return QuizDriveService.getQuizTemplateTSV();
 }

@@ -13,7 +13,10 @@ vi.mock('@/hooks/useGooglePicker', () => ({
   useGooglePicker: () => ({ openPicker: vi.fn() }),
 }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ ensureGoogleScope: vi.fn() }),
+  useAuth: () => ({
+    ensureGoogleScope: vi.fn(),
+    canAccessFeature: () => false,
+  }),
 }));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn(), showAlert: vi.fn() }),

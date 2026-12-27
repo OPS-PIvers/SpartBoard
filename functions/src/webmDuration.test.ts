@@ -3,11 +3,13 @@ import {
   computeDurationMs,
   injectDuration,
   opusPacketMs,
+  webmHeader,
   withDuration,
 } from './webmDuration';
 import {
   encodeSegmentIndex,
   spliceSegments,
+  withBorrowedHeader,
   withPlayableDuration,
 } from './plcRecordingCore';
 
@@ -152,5 +154,60 @@ describe('webm duration', () => {
       spliceSegments(null, [{ index: 1, data: c1 }])
     );
     expect(out.data.equals(c1)).toBe(true);
+  });
+});
+
+describe('late audio without its header', () => {
+  const late = (tc: number) =>
+    Buffer.concat([block(980), cluster(tc, 50), cluster(tc + 1000, 50)]);
+
+  it('reads the header up to the first Cluster', () => {
+    expect(webmHeader(Buffer.concat([HEAD, cluster(0, 5)]))?.equals(HEAD)).toBe(
+      true
+    );
+    expect(webmHeader(late(5000))).toBeNull();
+  });
+
+  it('gives late chunks a header and starts them at zero', () => {
+    const raw = [
+      { index: 6, data: late(32000) },
+      { index: 5, data: late(30000) },
+    ];
+    const borrowed = withBorrowedHeader(raw, null, HEAD);
+    expect(borrowed.timeBase).toBe(30000);
+    const out = withPlayableDuration(spliceSegments(null, borrowed.incoming));
+    expect(readDuration(out.data)).toBe(4000);
+    expect(out.index.map((e) => e.index)).toEqual([-1, 5, 6]);
+  });
+
+  it('keeps the same start when another chunk arrives later', () => {
+    const first = withBorrowedHeader(
+      [{ index: 5, data: late(30000) }],
+      null,
+      HEAD
+    );
+    const stored = withPlayableDuration(spliceSegments(null, first.incoming));
+    const existing = {
+      data: stored.data,
+      metadata: {
+        segments: encodeSegmentIndex(stored.index),
+        timeBase: String(first.timeBase),
+      },
+    };
+    const next = withBorrowedHeader(
+      [{ index: 6, data: late(32000) }],
+      existing,
+      null
+    );
+    const out = withPlayableDuration(spliceSegments(existing, next.incoming));
+    expect(readDuration(out.data)).toBe(4000);
+  });
+
+  it('leaves a part that still has its first chunk alone', () => {
+    const raw = [{ index: 0, data: Buffer.concat([HEAD, cluster(0, 50)]) }];
+    expect(withBorrowedHeader(raw, null, HEAD)).toEqual({
+      incoming: raw,
+      timeBase: null,
+    });
   });
 });

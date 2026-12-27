@@ -60,13 +60,6 @@ describe.each([
 ])(
   '$code locale — plcRoute / plc.errors parity with EN',
   ({ code, locale }) => {
-    it(`${code}: has a plcRoute section`, () => {
-      expect(
-        locale,
-        `${code}.plcRoute section is entirely missing`
-      ).toHaveProperty('plcRoute');
-    });
-
     it(`${code}: has all required plcRoute keys`, () => {
       const ns = (locale as Record<string, unknown>).plcRoute as
         Record<string, unknown> | undefined;

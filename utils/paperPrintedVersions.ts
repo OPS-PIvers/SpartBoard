@@ -10,7 +10,7 @@ import type {
 } from '@/types';
 import { toOverrideEditorQuestions } from '@/components/common/library/toOverrideEditorQuestions';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
-import { withoutIncorrect } from '@/utils/quizChoiceRows';
+import { singleChoiceOptions, withoutIncorrect } from '@/utils/quizChoiceRows';
 import { matchingPairs } from '@/utils/paperSheetPlan';
 import type { ResolvedQuizAssignment } from '@/utils/questionBanks';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
@@ -346,17 +346,19 @@ export function recordPick(
   };
 }
 
-export function printedReprintGroups(
-  quiz: QuizData,
-  batches: readonly PaperBatch[],
-  translations: readonly (PrintedTranslation | undefined)[] = []
-): {
+export interface PaperReprintGroup {
   label: string;
   quiz: QuizData;
   batch: PaperBatch;
   translation?: PrintedTranslation;
   language?: string;
-}[] {
+}
+
+export function printedReprintGroups(
+  quiz: QuizData,
+  batches: readonly PaperBatch[],
+  translations: readonly (PrintedTranslation | undefined)[] = []
+): PaperReprintGroup[] {
   return printedStackOrder(batches).map((batch, i) => {
     const record = batch.printedGroup;
     const translation = translations[i];
@@ -433,8 +435,7 @@ const groupWords = (
 };
 
 const englishChoices = (q: QuizQuestion): string[] | null => {
-  if (q.type === 'MC')
-    return [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];
+  if (q.type === 'MC') return singleChoiceOptions(q);
   if (q.type === 'MA') return multiAnswerOptions(q);
   return null;
 };

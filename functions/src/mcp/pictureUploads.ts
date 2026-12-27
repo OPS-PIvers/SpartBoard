@@ -13,7 +13,6 @@ import { grantRef } from './grants';
 import { isDeactivatedOperatorMember } from './eligibility';
 import {
   assetFolder,
-  claudePictureFolder,
   copyPictureShared,
   driveTokenFor,
   readDriveBytes,
@@ -280,7 +279,7 @@ export async function savePictureUpload(
   const token = await driveTokenFor(ctx.uid);
   const driveId = await uploadPrivateImage(
     token,
-    await claudePictureFolder(token),
+    await assetFolder(token, 'Claude pictures'),
     bytes,
     type,
     name

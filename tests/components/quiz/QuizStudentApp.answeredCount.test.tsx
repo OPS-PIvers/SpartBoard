@@ -62,6 +62,7 @@ vi.mock('@/hooks/useQuizSession', () => ({
     reportTabSwitch: vi.fn(),
     setServedQuestionIds: vi.fn(),
     warningCount: 0,
+    periodKeys: ['A'],
   }),
   normalizeAnswer: (s: string) => s,
 }));
@@ -138,6 +139,31 @@ describe('QuizStudentApp — submitted summary answered count', () => {
       expect(screen.getByText('of 3 questions answered')).toBeInTheDocument()
     );
     expect(screen.getByText('2')).toBeInTheDocument();
+  });
+
+  it('leaves a question the teacher scores out of the count', async () => {
+    hookState.session = buildSession({
+      publicQuestions: [
+        ...QUESTIONS.slice(0, 2),
+        {
+          id: 'q3',
+          type: 'free-response',
+          text: 'Read to your teacher',
+          timeLimit: 0,
+          teacherScored: true,
+        },
+      ],
+    });
+    hookState.myResponse = buildResponse({
+      answers: [{ questionId: 'q1', answer: 'a', answeredAt: Date.now() }],
+    });
+
+    render(<QuizStudentApp />);
+
+    expect(
+      await screen.findByText('of 2 questions answered')
+    ).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
   });
 
   it('excludes an idle-swept abandoned entry from the count', async () => {
@@ -219,5 +245,73 @@ describe('QuizStudentApp — submitted summary answered count', () => {
       expect(screen.getByText('of 1 questions answered')).toBeInTheDocument()
     );
     expect(screen.getByText('1')).toBeInTheDocument();
+  });
+});
+
+describe('QuizStudentApp — New attempt on the submitted screen', () => {
+  const openWith = async (over: Partial<QuizSession>) => {
+    hookState.session = buildSession({
+      attemptLimit: 2,
+      classIds: ['A'],
+      ...over,
+    });
+    hookState.myResponse = buildResponse({ classId: 'A' });
+    render(<QuizStudentApp />);
+    await screen.findByText('of 3 questions answered');
+  };
+  const row = (state: 'open' | 'closed') => ({
+    A: {
+      state,
+      openAt: null,
+      closeAt: null,
+      label: 'P1',
+      verified: true,
+      bellPeriodId: null,
+    },
+  });
+  const later = Date.now() + 86_400_000;
+
+  it('offers a new attempt while the class is open', async () => {
+    await openWith({ periodAccess: row('open') });
+    expect(screen.getByText('You have 1 attempt left.')).toBeInTheDocument();
+  });
+
+  it('offers none once the class is closed', async () => {
+    await openWith({ periodAccess: row('closed') });
+    expect(screen.queryByText('You have 1 attempt left.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New attempt' })).toBeNull();
+  });
+
+  it('offers one to a student with a Let in pass', async () => {
+    await openWith({
+      periodAccess: row('closed'),
+      studentAccess: { 'sso-uid-1': later },
+    });
+    expect(screen.getByText('You have 1 attempt left.')).toBeInTheDocument();
+  });
+});
+
+describe('QuizStudentApp — a quiz that ended', () => {
+  const title = () => screen.findByRole('heading', { level: 1 });
+
+  it.each([
+    ['never joined', () => null],
+    ['answered nothing', () => buildResponse({ status: 'in-progress' })],
+    ['was submitted with nothing answered', () => buildResponse()],
+  ])('says it is closed to a student who %s', async (_name, response) => {
+    hookState.session = buildSession({ status: 'ended' });
+    hookState.myResponse = response();
+    render(<QuizStudentApp />);
+    expect(await title()).toHaveTextContent('This quiz is closed.');
+    expect(screen.queryByText(/Great job/)).not.toBeInTheDocument();
+  });
+
+  it('still thanks a student who answered', async () => {
+    hookState.session = buildSession({ status: 'ended' });
+    hookState.myResponse = buildResponse({
+      answers: [{ questionId: 'q1', answer: 'a', answeredAt: Date.now() }],
+    });
+    render(<QuizStudentApp />);
+    expect(await title()).toHaveTextContent('Quiz Complete!');
   });
 });

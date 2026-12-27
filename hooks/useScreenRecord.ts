@@ -14,7 +14,6 @@ interface ScreenRecordOptions {
 export const useScreenRecord = (options: ScreenRecordOptions = {}) => {
   const [isRecording, setIsRecording] = useState(false);
   const [duration, setDuration] = useState(0);
-  const [error, setError] = useState<Error | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const isStartingRef = useRef(false);
   const mountedRef = useRef(true);
@@ -51,8 +50,6 @@ export const useScreenRecord = (options: ScreenRecordOptions = {}) => {
       return;
     isStartingRef.current = true;
     try {
-      setError(null);
-
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
           displaySurface: 'browser',
@@ -113,7 +110,6 @@ export const useScreenRecord = (options: ScreenRecordOptions = {}) => {
     } catch (err) {
       const error =
         err instanceof Error ? err : new Error('Failed to start recording');
-      setError(error);
       onErrorRef.current?.(error);
       console.error('Screen recording failed:', error);
     } finally {
@@ -143,7 +139,6 @@ export const useScreenRecord = (options: ScreenRecordOptions = {}) => {
   return {
     isRecording,
     duration,
-    error,
     startRecording,
     stopRecording,
   };

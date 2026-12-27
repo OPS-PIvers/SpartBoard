@@ -11,10 +11,12 @@ import { Spinner } from '@/components/common/Spinner';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { fieldClass } from '@/components/common/fieldStyles';
 import { logError } from '@/utils/logError';
-import type { LearningConfig } from '@/config/professionalLearning';
+import {
+  staffEmailOf,
+  type LearningConfig,
+} from '@/config/professionalLearning';
 import type { LearningModule } from '@/config/professionalLearningModules';
 import {
-  dateText,
   dueAtFromDate,
   REPEAT_AFTER_YEARS,
   repeatText,
@@ -29,8 +31,9 @@ import {
   removeAssignment,
   watchModuleAssignments,
 } from '../data/learningDelivery';
+import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 
-const FULL_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NOT_STAFF = 'Enter an orono.k12.mn.us email address.';
 const MAX_PEOPLE = 200;
 
 const toggleId = (list: string[], id: string, on: boolean) =>
@@ -40,7 +43,6 @@ interface Props {
   module: Pick<LearningModule, 'id' | 'ownerEmail' | 'title'>;
   kind?: 'module' | 'path';
   config: LearningConfig;
-  onClose: () => void;
 }
 
 export const ModuleAssignments: React.FC<Props> = ({
@@ -75,17 +77,16 @@ export const ModuleAssignments: React.FC<Props> = ({
 
   const listed = useMemo(() => new Set(emails), [emails]);
   const addPerson = (raw: string) => {
-    const email = raw.trim().toLowerCase();
-    if (!FULL_EMAIL.test(email) || emails.length >= MAX_PEOPLE) return false;
+    if (!raw.trim() || emails.length >= MAX_PEOPLE) return false;
+    const email = staffEmailOf(raw);
+    setError(email ? null : NOT_STAFF);
+    if (!email) return false;
     setEmails((prev) => (prev.includes(email) ? prev : [...prev, email]));
     return true;
   };
 
-  const typed = draft.trim().toLowerCase();
-  const people =
-    typed && FULL_EMAIL.test(typed) && !emails.includes(typed)
-      ? [...emails, typed]
-      : emails;
+  const typed = staffEmailOf(draft);
+  const people = typed && !emails.includes(typed) ? [...emails, typed] : emails;
   const nothing =
     positionIds.length === 0 && buildingIds.length === 0 && people.length === 0;
 
@@ -99,8 +100,8 @@ export const ModuleAssignments: React.FC<Props> = ({
   };
 
   const assign = async () => {
-    if (typed && !FULL_EMAIL.test(typed)) {
-      setError('Enter a full email address.');
+    if (draft.trim() && !typed) {
+      setError(NOT_STAFF);
       return;
     }
     if (people.length > MAX_PEOPLE) {

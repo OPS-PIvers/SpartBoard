@@ -1,1 +1,0 @@
-export { DrawingWidget } from './Widget';

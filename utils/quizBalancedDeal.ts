@@ -1,8 +1,5 @@
-import type { QuizResponse, QuizSessionBankSlot } from '@/types';
-import { drawServedQuestionIds, isValidDraw } from '@/utils/questionBanks';
-import { encodeResponseKeySegment } from '@/utils/quizResponseKey';
-
-export const BANK_DEALS_COLLECTION = 'bank_deals';
+import type { QuizSessionBankSlot } from '@/types';
+import { letterLabel } from '@/utils/letterLabel';
 
 export const DEALT_HISTORY_CAP = 150;
 
@@ -12,30 +9,6 @@ export function isBalancedSlot(slot: QuizSessionBankSlot): boolean {
     slot.count > 0 &&
     slot.poolQuestionIds.length > 0
   );
-}
-
-export function hasBalancedSlots(
-  slots: readonly QuizSessionBankSlot[] | undefined
-): boolean {
-  return !!slots && slots.some(isBalancedSlot);
-}
-
-export function balancedPeriodKey(
-  response: Pick<QuizResponse, 'classId'>,
-  responseKey: string,
-  classPeriodByClassId?: Record<string, string>
-): string {
-  const pin = /^pin-([a-z0-9_]+)-[a-z0-9_]+$/.exec(responseKey);
-  if (pin) return pin[1];
-  if (typeof response.classId !== 'string')
-    return encodeResponseKeySegment(undefined);
-  return encodeResponseKeySegment(
-    classPeriodByClassId?.[response.classId] ?? response.classId
-  );
-}
-
-export function bankDealDocId(slotId: string, periodKey: string): string {
-  return `${slotId}__${periodKey}`;
 }
 
 export function dealFromRotation(
@@ -53,52 +26,6 @@ export function dealFromRotation(
   return [...unseen, ...fill].slice(0, Math.min(count, n));
 }
 
-export interface BalancedDealPlan {
-  ids: string[];
-  counters: { slotId: string; dealt: number }[];
-  history: string[];
-}
-
-export function planBalancedDeal(
-  publicQuestionIds: readonly string[],
-  slots: readonly QuizSessionBankSlot[],
-  response: Pick<QuizResponse, 'servedQuestionIds' | 'dealtQuestionIds'>,
-  dealtCounts: ReadonlyMap<string, number>
-): BalancedDealPlan | null {
-  const existing = response.servedQuestionIds;
-  if (
-    existing &&
-    existing.length > 0 &&
-    isValidDraw(publicQuestionIds, slots, existing)
-  ) {
-    return null;
-  }
-  const history = [...(response.dealtQuestionIds ?? [])];
-  const seen = new Set(history);
-  const dealtBySlot = new Map<string, string[]>();
-  const counters: BalancedDealPlan['counters'] = [];
-  for (const slot of slots) {
-    if (!isBalancedSlot(slot)) continue;
-    const dealt = dealtCounts.get(slot.id) ?? 0;
-    const ids = dealFromRotation(slot.poolQuestionIds, slot.count, dealt, seen);
-    dealtBySlot.set(slot.id, ids);
-    counters.push({ slotId: slot.id, dealt: dealt + 1 });
-    for (const id of ids) {
-      if (!seen.has(id)) {
-        seen.add(id);
-        history.push(id);
-      }
-    }
-  }
-  const ids = drawServedQuestionIds(
-    publicQuestionIds,
-    slots,
-    undefined,
-    dealtBySlot
-  );
-  return { ids, counters, history: history.slice(-DEALT_HISTORY_CAP) };
-}
-
 export function servedVersionLabels(
   slots: readonly QuizSessionBankSlot[] | undefined,
   servedQuestionIds: readonly string[] | undefined
@@ -109,18 +36,8 @@ export function servedVersionLabels(
   for (const slot of slots) {
     if (!isBalancedSlot(slot)) continue;
     slot.poolQuestionIds.forEach((id, index) => {
-      if (served.has(id)) labels.push(`Version ${versionLetter(index)}`);
+      if (served.has(id)) labels.push(`Version ${letterLabel(index)}`);
     });
   }
   return labels;
-}
-
-function versionLetter(index: number): string {
-  let n = index;
-  let out = '';
-  do {
-    out = String.fromCharCode(65 + (n % 26)) + out;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return out;
 }

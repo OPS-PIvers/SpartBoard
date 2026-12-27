@@ -407,6 +407,37 @@ describe('VideoActivityStudentApp: teacher-paced', () => {
     );
   });
 
+  const publishedRun = (answeredAt: number) => {
+    hookState.session = buildSession({
+      status: 'ended',
+      scoreVisibility: 'score-only',
+      scorePublishedAt: 3,
+      live: live({ askedQuestionIds: ['q1', 'q2'] }),
+    });
+    hookState.myResponse = buildResponse({
+      completedAt: 3,
+      score: 20,
+      answers: [
+        { questionId: 'q1', answer: 'Blue', answeredAt, isCorrect: true },
+      ],
+    });
+  };
+
+  it('shows the published score for an ended run', async () => {
+    publishedRun(2);
+    render(<VideoActivityStudentApp />);
+    expect(await screen.findByText('20%')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 correct')).toBeInTheDocument();
+    expect(screen.queryByText('50%')).toBeNull();
+  });
+
+  it('drops the published score after a later answer', async () => {
+    publishedRun(20000);
+    render(<VideoActivityStudentApp />);
+    expect(await screen.findByText('50%')).toBeInTheDocument();
+    expect(screen.queryByText('20%')).toBeNull();
+  });
+
   it('retries the end-of-run completion after a failed write', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

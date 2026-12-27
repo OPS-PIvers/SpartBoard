@@ -15,7 +15,6 @@ export type FieldRendererProps = {
   widget: WidgetData;
   ctx: FieldCtx;
   updateConfig: UpdateConfig;
-  defaults?: Record<string, unknown>;
   forceDisabled?: boolean;
   tourKey?: string;
 };
@@ -37,25 +36,11 @@ const LABELLEDBY_TYPES = new Set<Field['type']>([
   'partnerWidget',
 ]);
 
-const sameValue = (a: unknown, b: unknown): boolean => {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const ao = a as Record<string, unknown>;
-  const bo = b as Record<string, unknown>;
-  const keys = Object.keys(ao);
-  return (
-    keys.length === Object.keys(bo).length &&
-    keys.every((k) => k in bo && sameValue(ao[k], bo[k]))
-  );
-};
-
 export const FieldRenderer: React.FC<FieldRendererProps> = ({
   field,
   widget,
   ctx,
   updateConfig,
-  defaults,
   forceDisabled = false,
   tourKey,
 }) => {
@@ -84,15 +69,6 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
   const disabled =
     forceDisabled || (field.disabledWhen ? field.disabledWhen(ctx) : false);
   const value = field.readValue ? field.readValue(ctx) : ctx.config[field.key];
-
-  const defaultValue = defaults ? defaults[field.key] : undefined;
-  const canReset =
-    field.type !== 'custom' &&
-    field.type !== 'partnerWidget' &&
-    defaults !== undefined &&
-    defaultValue !== undefined &&
-    value !== undefined &&
-    !sameValue(value, defaultValue);
 
   const usesLabelledBy = LABELLEDBY_TYPES.has(field.type);
 
@@ -135,7 +111,6 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
             widget={widget}
             ctx={ctx}
             updateConfig={updateConfig}
-            defaults={defaults}
             forceDisabled={innerForceDisabled}
           />
         )
@@ -172,15 +147,6 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
         <label htmlFor={id} id={labelId} className={labelClass}>
           {label}
         </label>
-      )}
-      {canReset && (
-        <button // no-tour-anchor: reset link inside a settings row, covered by the settings.field row anchor
-          type="button"
-          onClick={() => onChange(defaultValue)}
-          className="text-xxs text-slate-600 hover:text-slate-800 underline"
-        >
-          {resolveLabel(ctx.t, widget.type, 'reset')}
-        </button>
       )}
     </div>
   );

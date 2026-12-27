@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
 import { SidebarClasses } from '@/components/layout/sidebar/SidebarClasses';
+import { SidebarClassRow } from '@/components/layout/sidebar/SidebarClassRow';
+import type { ClassRoster } from '@/types';
 
 const { ensureGis, requestAccessToken } = vi.hoisted(() => ({
   ensureGis: vi.fn(() => Promise.resolve()),
@@ -121,5 +123,33 @@ describe('SidebarClasses — Link to Google Classroom course list', () => {
     expect(
       screen.getByRole('button', { name: 'Try Again' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('SidebarClassRow class actions tooltip', () => {
+  it('says the class is not linked to ClassLink when it needs linking', () => {
+    render(
+      <SidebarClassRow
+        roster={
+          {
+            id: 'r2',
+            name: 'Period 2',
+            students: [{ id: 's1', classLinkSourcedId: 'sourced-1' }],
+          } as unknown as ClassRoster
+        }
+        classLinkEnabled
+        rowKey="r2"
+        onEdit={vi.fn()}
+        onSyncClassLink={vi.fn()}
+        onLinkClassroom={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Class actions for Period 2 (not linked to ClassLink)',
+      })
+    ).toHaveAttribute('title', 'Class actions (not linked to ClassLink)');
   });
 });

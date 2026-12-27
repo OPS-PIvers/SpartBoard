@@ -201,6 +201,26 @@ describe('restoreSharedQuizContent', () => {
   });
 });
 
+describe('restoreSharedQuizContent across one import', () => {
+  it('saves one copy of a bank that two quizzes draw from', async () => {
+    const shared = await buildSharedQuizContent(bankOnlyQuiz, () =>
+      Promise.resolve(banks)
+    );
+    const saveBank = vi.fn(() => Promise.resolve());
+    const saved = new Map<string, BankContent>();
+    let n = 0;
+    const restore = () =>
+      restoreSharedQuizContent(shared, saveBank, () => `copy-${++n}`, 1, saved);
+    const first = await restore();
+    const writes = saveBank.mock.calls.length;
+    const second = await restore();
+    expect(writes).toBeGreaterThan(0);
+    expect(saveBank).toHaveBeenCalledTimes(writes);
+    expect(second.content.bankSlots).toEqual(first.content.bankSlots);
+    expect([...second.banks.keys()]).toEqual([...first.banks.keys()]);
+  });
+});
+
 describe('restoreSharedQuizContent rubric snapshots', () => {
   const rubricQuestion = (points: unknown): QuizQuestion =>
     ({

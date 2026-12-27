@@ -182,7 +182,7 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
             })}{' '}
             <span className="font-bold text-slate-800">{modeLabel}</span>.
           </p>
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 has-[input:focus-visible]:border-brand-blue-primary has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-blue-primary/40">
             <input
               type="text"
               readOnly
@@ -290,7 +290,7 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
                 {t('shareLinkCreatorModal.plcScope.label', {
                   defaultValue: 'Also share with a PLC',
                 })}{' '}
-                <span className="text-slate-400 font-normal">
+                <span className="text-slate-500 font-normal">
                   {t('shareLinkCreatorModal.plcScope.optional', {
                     defaultValue: '(optional)',
                   })}

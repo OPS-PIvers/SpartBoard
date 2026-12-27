@@ -86,8 +86,3 @@ export interface PaidDictation {
 export interface SpeechToTextAccessRequest {
   assignmentId: string;
 }
-
-export interface SpeechToTextAccessResponse {
-  transcription: boolean;
-  tidyUp: boolean;
-}

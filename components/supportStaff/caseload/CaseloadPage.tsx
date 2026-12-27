@@ -140,6 +140,7 @@ export const CaseloadPage: React.FC<{
         source={source}
         student={student}
         now={now}
+        onRan={live.refresh}
       />
     );
   } else if (student && tab === 'accommodations') {

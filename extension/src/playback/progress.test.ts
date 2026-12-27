@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  missedSteps,
   reducePlayback,
   startPlayback,
   type PlaybackState,
@@ -74,10 +73,10 @@ describe('playback progress', () => {
     let s = startPlayback(tour, 'https://a.example/home', 0);
     s = reducePlayback(s, { type: 'timeout' });
     expect(s.status).toBe('fallback');
-    expect(missedSteps(s)).toEqual(['s1']);
+    expect(s.matched.s1).toBe('picture');
     s = reducePlayback(s, { type: 'found', match: 'role' });
     expect(s.status).toBe('shown');
-    expect(missedSteps(s)).toEqual([]);
+    expect(s.matched.s1).toBe('role');
   });
 
   it('records how every step was found, however long the tour', () => {

@@ -1,0 +1,1 @@
+- **AB-282 Offline saves, touch alignment guides and nudge-note languages** Offline saves keep retrying, touch has no way past an alignment guide, and nudge notes stay in four languages. (Paul, 2026-12-22.)

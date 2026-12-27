@@ -10,6 +10,8 @@ import {
   buildLiveDeps,
   type DelegatedPrintCaller,
   type TeammatePrintDeps,
+  type TeammatePrintStudent,
+  type TeammatePrintQuiz,
 } from './getTeammatePrintContext';
 import {
   analyzePaperQuiz,
@@ -39,6 +41,10 @@ import {
 } from './secrets';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { DRIVE_APP_FOLDER } from './devDriveWriteGuard';
+import { isRecord } from './utils/guards';
+import { invalid, parseId } from './utils/invalid';
+import { mapLimited } from './utils/mapLimited';
+import { studentsFromRosterFile } from './rosterFile';
 
 const OFFLINE_GRANT_SECRETS = [
   GOOGLE_OAUTH_CLIENT_ID,
@@ -52,7 +58,6 @@ const DRIVE_TIMEOUT_MS = 20000;
 const APP_DRIVE_FOLDER = DRIVE_APP_FOLDER;
 const QUIZ_DRIVE_FOLDER = 'Quizzes';
 
-const MAX_ID_LENGTH = 128;
 const MAX_ROSTERS = 40;
 const MAX_STUDENTS_PER_ROSTER = 300;
 const MAX_SPARES = 20;
@@ -93,6 +98,8 @@ export interface TeammateTestPaperRow {
   choices: string[];
   written?: true;
   group?: PaperRowGroup;
+  part?: string;
+  selectCount?: number;
   terms?: string[];
   choicePictures?: ({ url: string; alt?: string; only?: true } | null)[];
 }
@@ -138,6 +145,23 @@ const testPaperRow = (
   };
 };
 
+const PART_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+export function withPartLabels(
+  rows: TeammateTestPaperRow[],
+  questionsById: ReadonlyMap<string, PaperQuestion>
+): TeammateTestPaperRow[] {
+  const groupOf = (row: TeammateTestPaperRow) =>
+    questionsById.get(row.questionId)?.partGroup;
+  return rows.map((row) => {
+    const group = groupOf(row);
+    const members = group ? rows.filter((r) => groupOf(r) === group) : [];
+    return members.length > 1
+      ? { ...row, part: PART_LETTERS[members.indexOf(row)] }
+      : row;
+  });
+}
+
 export interface PendingQuizCopy {
   groupId: string;
   plcId: string;
@@ -177,21 +201,6 @@ export interface TeammatePrintWriteDeps extends TeammatePrintDeps {
     uid: string
   ) => Promise<boolean>;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-function invalid(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
-
-const parseId = (value: unknown, label: string): string =>
-  typeof value === 'string' &&
-  value.length > 0 &&
-  value.length <= MAX_ID_LENGTH &&
-  !value.includes('/')
-    ? value
-    : invalid(`${label} is required.`);
 
 function parseSelection(raw: unknown): TeammatePrintSelectionInput {
   if (!isRecord(raw)) return invalid('Malformed class selection.');
@@ -246,41 +255,20 @@ export function parseWithdrawTeammatePaperBatchInput(
   };
 }
 
-async function mapLimited<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = [];
-  for (let i = 0; i < items.length; i += limit) {
-    out.push(...(await Promise.all(items.slice(i, i + limit).map(fn))));
-  }
-  return out;
-}
-
 interface ResolvedRoster {
   id: string;
   name: string;
   studentCount: number;
-  students: Array<{ id: string; firstName: string; lastName: string }>;
+  students: Array<TeammatePrintStudent>;
 }
 
-function toPrintStudent(
-  raw: unknown
-): { id: string; firstName: string; lastName: string } | null {
+function toPrintStudent(raw: unknown): TeammatePrintStudent | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   return {
     id: raw.id,
     firstName: typeof raw.firstName === 'string' ? raw.firstName : '',
     lastName: typeof raw.lastName === 'string' ? raw.lastName : '',
   };
-}
-
-function studentsFromRosterFile(parsed: unknown): unknown[] {
-  if (Array.isArray(parsed)) return parsed;
-  if (isRecord(parsed) && Array.isArray(parsed.students))
-    return parsed.students;
-  throw new Error('Roster Drive file is not a recognized roster payload');
 }
 
 async function readTargetRosters(
@@ -336,6 +324,12 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
       : {}),
     ...(raw.paperOwnTest === true ? { paperOwnTest: true } : {}),
     ...(raw.keepOptionOrder === true ? { keepOptionOrder: true } : {}),
+    ...(typeof raw.partGroup === 'string' && raw.partGroup
+      ? { partGroup: raw.partGroup }
+      : {}),
+    ...(typeof raw.selectCount === 'number' && raw.selectCount >= 1
+      ? { selectCount: raw.selectCount }
+      : {}),
     ...(Array.isArray(raw.matchingDistractors)
       ? {
           matchingDistractors: raw.matchingDistractors.filter(
@@ -344,6 +338,7 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
         }
       : {}),
     ...(raw.recording ? { recording: true } : {}),
+    ...(raw.teacherScored === true ? { teacherScored: true } : {}),
     ...(Array.isArray(raw.answerImages)
       ? {
           answerImages: raw.answerImages.flatMap((a) =>
@@ -400,14 +395,7 @@ function paperBoxImageOf(img: Record<string, unknown>): {
   };
 }
 
-interface QuizContent {
-  title: string;
-  questions: unknown[];
-  stimuli?: unknown[];
-  paperSheetStimuli?: unknown[];
-  sections?: unknown[];
-  order?: unknown[];
-  language?: string;
+interface QuizContent extends Omit<TeammatePrintQuiz, 'id'> {
   version?: number;
 }
 
@@ -824,6 +812,11 @@ export async function handleCreateTeammatePaperBatch(
               text,
               choices: choicesOf(q),
               group: e.group,
+              ...(e.group === 'all' &&
+              q.selectCount &&
+              q.selectCount <= choicesOf(q).length
+                ? { selectCount: q.selectCount }
+                : {}),
               ...(e.group === 'match'
                 ? { terms: matchingPairs(q.correctAnswer).map(([l]) => l) }
                 : {}),
@@ -849,7 +842,7 @@ export async function handleCreateTeammatePaperBatch(
     sheets: planned.sheets,
     quizTitle: content.title,
     printedForTeacherName: targetName,
-    testPaper,
+    testPaper: withPartLabels(testPaper, questionsById),
     ...(Object.keys(blankAnswers).length > 0 ? { blankAnswers } : {}),
     ...(pageMaps && analysis.rubrics.length > 0
       ? {

@@ -654,16 +654,3 @@ export const setHelpCenterFlag = (
     helpCenter,
     updatedAt: Date.now(),
   });
-
-export const markHelpCenterSets = async (
-  setIds: readonly string[]
-): Promise<void> => {
-  await Promise.all(
-    setIds.map((setId) =>
-      updateDoc(doc(db, BUILDING_GL_COLLECTION, setId), {
-        helpCenter: true,
-        updatedAt: Date.now(),
-      })
-    )
-  );
-};

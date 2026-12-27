@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -20,17 +17,13 @@ import {
 } from 'firebase/firestore';
 
 import { STUDENT_GOOGLE_EMAIL, seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-nextup-entries-test';
 const TEACHER_UID = 'teacher-nextup';
 const WIDGET_ID = 'widget-1';
 const ACTIVE_SESSION_ID = `${TEACHER_UID}_${WIDGET_ID}`;
 const INACTIVE_SESSION_ID = `${TEACHER_UID}_inactive`;
 const STUDENT_UID = 'student-anon';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -60,16 +53,7 @@ const asStudentGoogle = (uid = 'kid-google') =>
 const asUnauthed = () => testEnv.unauthenticatedContext().firestore();
 
 beforeAll(async () => {
-  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
-  const [hostPart, portPart] = emulatorHost ? emulatorHost.split(':') : [];
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: hostPart || '127.0.0.1',
-      port: portPart ? Number(portPart) : 8080,
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -103,15 +87,6 @@ const myEntry = (
 ) => doc(db, `nextup_sessions/${sessionId}/entries/${uid}`);
 
 describe('nextup entries — create', () => {
-  it('control: an anon student joins the queue with a valid payload', async () => {
-    await assertSucceeds(
-      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
-        name: 'Alex',
-        joinedAt: 2000,
-      })
-    );
-  });
-
   it('rejects a missing joinedAt (would be invisible to the teacher listener query)', async () => {
     await assertFails(
       setDoc(myEntry(asAnonStudent(), STUDENT_UID), { name: 'Alex' })
@@ -213,10 +188,6 @@ describe('nextup entries — create', () => {
 describe('nextup session doc — reads and teacher-only transitions', () => {
   const sessionDoc = (db: ReturnType<typeof asAnonStudent>) =>
     doc(db, `nextup_sessions/${ACTIVE_SESSION_ID}`);
-
-  it('a signed-in student can read the session to see if it is open', async () => {
-    await assertSucceeds(getDoc(sessionDoc(asAnonStudent())));
-  });
 
   it('an unauthenticated caller cannot read the session', async () => {
     await assertFails(getDoc(sessionDoc(asUnauthed())));

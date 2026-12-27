@@ -7,7 +7,6 @@ import {
   decodeUpdate,
   encodeDocSnapshot,
   encodeUpdate,
-  isNoteDocEmpty,
   MAX_UPDATE_PAYLOAD_CHARS,
   noteActionItems,
   noteBody,
@@ -357,13 +356,6 @@ describe('applyActionItems', () => {
 });
 
 describe('seeding and encoding', () => {
-  it('reports an untouched doc as empty', () => {
-    const doc = new Y.Doc();
-    expect(isNoteDocEmpty(doc)).toBe(true);
-    seedNoteDoc(doc, { title: 'T', body: '', actionItems: [] });
-    expect(isNoteDocEmpty(doc)).toBe(false);
-  });
-
   it('round-trips a seeded note through base64', () => {
     const source = new Y.Doc();
     seedNoteDoc(source, {
@@ -387,5 +379,26 @@ describe('seeding and encoding', () => {
     const target = new Y.Doc();
     captured.forEach((u) => Y.applyUpdate(target, decodeUpdate(u)));
     expect(noteBody(target).toJSON()).toBe('hello');
+  });
+});
+
+describe('replacing text that touches an emoji', () => {
+  it.each([
+    ['a😀', 'b😀'],
+    ['teh😀', 'the😀'],
+    ['ab 🎉 end', 'abc🎉 end'],
+    ['😀a', '😀b'],
+    ['x😀', 'x😁'],
+    ['😀', '😀😀'],
+    ['a😀b', 'a🎉b'],
+    ['😀😁', '😁'],
+  ])('%s to %s arrives intact for a teammate', (before, after) => {
+    const { a, b, sync } = peers();
+    applyTextEdit(noteBody(a), before);
+    sync();
+    applyTextEdit(noteBody(a), after);
+    sync();
+    expect(noteBody(a).toJSON()).toBe(after);
+    expect(noteBody(b).toJSON()).toBe(after);
   });
 });

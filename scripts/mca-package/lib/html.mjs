@@ -79,10 +79,6 @@ export const oneLine = (html) => text(html).replace(/\n/g, ' ');
 export const imageIds = (html) =>
   [...html.matchAll(/itemresource\?TableID=([0-9a-f-]+)/gi)].map((m) => m[1]);
 
-/** Alt text of each `<img>`, in order, decoded. */
-export const imageAlts = (html) =>
-  [...html.matchAll(/<img[^>]*alt="([^"]*)"/g)].map((m) => decode(m[1]).trim());
-
 /** Each `<img>` as `{ id, alt }`, in order. */
 export const imagesOf = (html) =>
   [...html.matchAll(/<img[^>]*>/g)].map((m) => ({

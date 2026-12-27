@@ -152,6 +152,50 @@ describe('VideoActivityStudentApp: score-only completion', () => {
     expect(await screen.findByText('1 of 1 correct')).toBeInTheDocument();
   });
 
+  it('shows the published score over the right-answer share', async () => {
+    published({
+      score: 20,
+      answers: [
+        { questionId: 'q1', answer: 'a', answeredAt: 2, isCorrect: true },
+        { questionId: 'q2', answer: 'b', answeredAt: 2, isCorrect: false },
+      ],
+    });
+    hookState.session = {
+      ...(hookState.session as VideoActivitySession),
+      publicQuestions: [
+        ...QUESTIONS,
+        { ...QUESTIONS[0], id: 'q2', timestamp: 10 },
+      ],
+    };
+    render(<VideoActivityStudentApp />);
+    expect(await screen.findByText('20%')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 correct')).toBeInTheDocument();
+    expect(screen.queryByText('50%')).toBeNull();
+  });
+
+  it('keeps the right-answer share while a short answer waits for marking', async () => {
+    published({
+      score: null,
+      answers: [
+        { questionId: 'q1', answer: 'a', answeredAt: 2, isCorrect: true },
+        { questionId: 'q2', answer: 'because', answeredAt: 2 },
+      ],
+    });
+    hookState.session = {
+      ...(hookState.session as VideoActivitySession),
+      publicQuestions: [
+        ...QUESTIONS,
+        { id: 'q2', timestamp: 10, text: 'Explain', type: 'SA' },
+      ],
+    };
+    render(<VideoActivityStudentApp />);
+    expect(await screen.findByText('100%')).toBeInTheDocument();
+    expect(screen.getByText('1 of 1 correct')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your teacher is still marking/)
+    ).toBeInTheDocument();
+  });
+
   it('shows only the published score when verdicts were withheld', async () => {
     published({ score: 80, verdictsWithheld: true });
     render(<VideoActivityStudentApp />);

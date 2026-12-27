@@ -6,6 +6,9 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { PageList, PageTitleRow } from '@/components/common/PageFrame';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { usePageFrame } from '@/hooks/usePageFrame';
 import { logError } from '@/utils/logError';
 import {
   EMPTY_LEARNING_CONFIG,
@@ -45,6 +48,15 @@ export type ManageView =
   | { kind: 'codes'; module: LearningModule }
   | null;
 
+const ManageList: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+  usePageFrame() ? (
+    <PageList>{children}</PageList>
+  ) : (
+    <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+      {children}
+    </ul>
+  );
+
 export const ManageModules: React.FC<{
   role: LearningRole;
   show: 'module' | 'path';
@@ -52,6 +64,7 @@ export const ManageModules: React.FC<{
   setView: (view: ManageView) => void;
 }> = ({ role, show, view, setView }) => {
   const auth = useContext(AuthContext);
+  const framed = usePageFrame();
   const email = auth?.user?.email?.toLowerCase() ?? null;
   const { showConfirm } = useDialog();
   const { modules, paths, error } = useModules(role, email);
@@ -81,23 +94,11 @@ export const ManageModules: React.FC<{
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   if (presenting) {
-    return (
-      <EventCodes
-        key={presenting.id}
-        module={presenting}
-        onClose={() => setPresenting(null)}
-      />
-    );
+    return <EventCodes key={presenting.id} module={presenting} />;
   }
 
   if (reporting) {
-    return (
-      <ModuleReport
-        key={reporting.id}
-        module={reporting}
-        onClose={() => setReporting(null)}
-      />
-    );
+    return <ModuleReport key={reporting.id} module={reporting} />;
   }
 
   if (reportingPath) {
@@ -107,7 +108,6 @@ export const ManageModules: React.FC<{
         path={reportingPath}
         modules={modules ?? []}
         config={config ?? EMPTY_LEARNING_CONFIG}
-        onClose={() => setReportingPath(null)}
       />
     );
   }
@@ -119,7 +119,6 @@ export const ManageModules: React.FC<{
         module={assigning.item}
         kind={assigning.itemKind}
         config={config ?? EMPTY_LEARNING_CONFIG}
-        onClose={() => setAssigning(null)}
       />
     );
   }
@@ -223,7 +222,33 @@ export const ManageModules: React.FC<{
     </p>
   );
 
-  return (
+  const newModuleButton = (
+    <Button
+      textCase="sentence"
+      icon={<Plus className="h-4 w-4" />}
+      onClick={create}
+      disabled={!email}
+      {...tourAttr('learning.module-new')}
+    >
+      New module
+    </Button>
+  );
+  const newPathButton = (
+    <Button
+      textCase="sentence"
+      icon={<Route className="h-4 w-4" />}
+      onClick={createPath}
+      disabled={!email}
+      {...tourAttr('learning.path-new')}
+    >
+      New path
+    </Button>
+  );
+  const loadingRows = (
+    <PageSkeleton layout="list" toolbar={false} padded={false} plain />
+  );
+
+  const lists = (
     <div className="flex flex-col gap-4">
       <ListFilterBar
         search={search}
@@ -258,20 +283,14 @@ export const ManageModules: React.FC<{
       />
       {show === 'module' && (
         <>
-          <div className="flex items-center gap-3">
-            <h2 className="flex-1 text-base font-semibold text-slate-900">
-              Modules
-            </h2>
-            <Button
-              textCase="sentence"
-              icon={<Plus className="h-4 w-4" />}
-              onClick={create}
-              disabled={!email}
-              {...tourAttr('learning.module-new')}
-            >
-              New module
-            </Button>
-          </div>
+          {!framed && (
+            <div className="flex items-center gap-3">
+              <h2 className="flex-1 text-base font-semibold text-slate-900">
+                Modules
+              </h2>
+              {newModuleButton}
+            </div>
+          )}
           {(error || removeError) && (
             <p
               role="alert"
@@ -281,9 +300,13 @@ export const ManageModules: React.FC<{
             </p>
           )}
           {modules === null ? (
-            <div className="flex justify-center py-12">
-              <Spinner />
-            </div>
+            framed ? (
+              loadingRows
+            ) : (
+              <div className="flex justify-center py-12">
+                <Spinner />
+              </div>
+            )
           ) : modules.length === 0 ? (
             <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
               <p className="text-base font-semibold text-slate-900">
@@ -296,7 +319,7 @@ export const ManageModules: React.FC<{
           ) : shownModules.length === 0 ? (
             noMatch
           ) : (
-            <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+            <ManageList>
               {shownModules.map((m) => {
                 const byOther = m.ownerEmail !== email;
                 const meta = [
@@ -306,7 +329,10 @@ export const ManageModules: React.FC<{
                   byOther ? m.ownerName || m.ownerEmail : '',
                 ].filter(Boolean);
                 return (
-                  <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+                  <li
+                    key={m.id}
+                    className={`flex items-center gap-3 py-3 ${framed ? 'px-3' : 'px-4'}`}
+                  >
                     <button
                       type="button"
                       className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
@@ -388,7 +414,7 @@ export const ManageModules: React.FC<{
                   </li>
                 );
               })}
-            </ul>
+            </ManageList>
           )}
         </>
       )}
@@ -399,21 +425,19 @@ export const ManageModules: React.FC<{
       )}
       {show === 'path' && (
         <>
-          <div className="flex items-center gap-3">
-            <h2 className="flex-1 text-base font-semibold text-slate-900">
-              Paths
-            </h2>
-            <Button
-              textCase="sentence"
-              icon={<Route className="h-4 w-4" />}
-              onClick={createPath}
-              disabled={!email}
-              {...tourAttr('learning.path-new')}
-            >
-              New path
-            </Button>
-          </div>
-          {paths === null ? null : paths.length === 0 ? (
+          {!framed && (
+            <div className="flex items-center gap-3">
+              <h2 className="flex-1 text-base font-semibold text-slate-900">
+                Paths
+              </h2>
+              {newPathButton}
+            </div>
+          )}
+          {paths === null ? (
+            framed && !error ? (
+              loadingRows
+            ) : null
+          ) : paths.length === 0 ? (
             <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
               <p className="text-base font-semibold text-slate-900">
                 No paths yet
@@ -425,7 +449,7 @@ export const ManageModules: React.FC<{
           ) : shownPaths.length === 0 ? (
             noMatch
           ) : (
-            <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+            <ManageList>
               {shownPaths.map((path) => {
                 const title = path.title || 'Untitled path';
                 const meta = [
@@ -438,7 +462,7 @@ export const ManageModules: React.FC<{
                 return (
                   <li
                     key={path.id}
-                    className="flex items-center gap-3 px-4 py-3"
+                    className={`flex items-center gap-3 py-3 ${framed ? 'px-3' : 'px-4'}`}
                   >
                     <button
                       type="button"
@@ -507,10 +531,20 @@ export const ManageModules: React.FC<{
                   </li>
                 );
               })}
-            </ul>
+            </ManageList>
           )}
         </>
       )}
     </div>
+  );
+  if (!framed) return lists;
+  return (
+    <>
+      <PageTitleRow
+        title={show === 'path' ? 'Paths' : 'Modules'}
+        actions={show === 'path' ? newPathButton : newModuleButton}
+      />
+      {lists}
+    </>
   );
 };

@@ -1,6 +1,11 @@
+import {
+  emptyCatalystSets,
+  loadInitialCatalystSets,
+} from '@/utils/initialCatalystSets';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useId, useState, useEffect, useCallback, useRef } from 'react';
 import {
   X,
   Save,
@@ -13,14 +18,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { getLucideIconNames, useLucideIconMap } from '@/utils/lucideIconMap';
-import {
-  collection,
-  onSnapshot,
-  query,
-  setDoc,
-  doc,
-  getDocs,
-} from 'firebase/firestore';
+import { collection, onSnapshot, query, setDoc, doc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import {
   CatalystGlobalConfig,
@@ -42,25 +40,20 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 interface CatalystConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission?: FeaturePermission;
   onSave?: (updates: Partial<FeaturePermission>) => void;
 }
 
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
-
 const COLLECTION_PATH = [
   'artifacts',
-  appId,
+  FIREBASE_APP_ID,
   'public',
   'data',
   'catalystSets',
@@ -106,7 +99,8 @@ const EMPTY_ROUTINE_EDITOR: RoutineEditorState = {
 
 export const CatalystConfigurationModal: React.FC<
   CatalystConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
+  const fieldId = useId();
   const { activeDashboard, addToast } = useDashboard();
   const { uploadCatalystImage, uploading } = useStorage();
   const { showConfirm } = useDialog();
@@ -134,29 +128,23 @@ export const CatalystConfigurationModal: React.FC<
   }, [iconSearch, lucideIconNames]);
 
   const showMessage = useCallback(
-    (type: 'success' | 'error', text: string) => {
+    (type: 'success' | 'error' | 'info', text: string) => {
       addToast(text, type);
     },
     [addToast]
   );
 
   useEffect(() => {
-    if (isOpen && permission?.config) {
+    if (permission?.config) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setGlobalConfig(permission.config);
     }
-  }, [isOpen, permission?.config]);
+  }, [permission?.config]);
 
   useEffect(() => {
-    if (!isOpen) return;
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setSets([
-        { id: 'set-1', title: 'Set 1', routines: [], createdAt: Date.now() },
-        { id: 'set-2', title: 'Set 2', routines: [], createdAt: Date.now() },
-        { id: 'set-3', title: 'Set 3', routines: [], createdAt: Date.now() },
-        { id: 'set-4', title: 'Set 4', routines: [], createdAt: Date.now() },
-      ]);
+      setSets(emptyCatalystSets());
       setLoading(false);
       return;
     }
@@ -175,65 +163,14 @@ export const CatalystConfigurationModal: React.FC<
           setSets(items);
           setLoading(false);
         } else {
-          const initialSets: CatalystSet[] = [
-            {
-              id: 'set-1',
-              title: 'Set 1',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-2',
-              title: 'Set 2',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-3',
-              title: 'Set 3',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-4',
-              title: 'Set 4',
-              routines: [],
-              createdAt: Date.now(),
-            },
-          ];
-
-          try {
-            const oldRef = collection(
-              db,
-              'artifacts',
-              appId,
-              'public',
-              'data',
-              'catalystRoutines'
-            );
-            const oldSnap = await getDocs(oldRef);
-            const oldRoutines: CatalystRoutine[] = [];
-            oldSnap.forEach((d) =>
-              oldRoutines.push({ ...d.data(), id: d.id } as CatalystRoutine)
-            );
-            oldRoutines.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-
-            if (oldRoutines.length > 0) {
-              initialSets[0].title = 'Legacy Routines';
-              initialSets[0].routines = oldRoutines;
-            }
-          } catch (err) {
-            console.error('Migration fetch failed', err);
-          } finally {
-            setSets(initialSets);
-            setLoading(false);
-          }
+          setSets(await loadInitialCatalystSets());
+          setLoading(false);
         }
       },
       () => setLoading(false)
     );
     return () => unsub();
-  }, [isOpen]);
+  }, []);
 
   const revokePreview = () => {
     if (imagePreviewUrlRef.current) {
@@ -242,15 +179,13 @@ export const CatalystConfigurationModal: React.FC<
     }
   };
 
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
-      setView('sets-list');
-      setSetEditor(null);
-      setRoutineEditor(EMPTY_ROUTINE_EDITOR);
-      revokePreview();
-    }
-  }, [isOpen]);
+  useEffect(
+    () => () => {
+      if (imagePreviewUrlRef.current)
+        URL.revokeObjectURL(imagePreviewUrlRef.current);
+    },
+    []
+  );
 
   const handleImageChange = (file: File, isRoutine: boolean) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -324,6 +259,7 @@ export const CatalystConfigurationModal: React.FC<
         imageUrl: finalImageUrl.length > 0 ? finalImageUrl : undefined,
         routines: setEditor.routines,
         createdAt:
+          // eslint-disable-next-line react-hooks/purity -- runs when the teacher saves, not during render
           sets.find((s) => s.id === setEditor.id)?.createdAt ?? Date.now(),
       };
       await setDoc(doc(db, ...COLLECTION_PATH, setEditor.id), dataToSave, {
@@ -472,8 +408,6 @@ export const CatalystConfigurationModal: React.FC<
     setView('routine-editor');
   };
 
-  if (!isOpen) return null;
-
   return (
     <Modal
       isOpen
@@ -545,9 +479,8 @@ export const CatalystConfigurationModal: React.FC<
       {/* Body */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-slate-400">
-            <Spinner size="ml" className="mr-2" />
-            Loading…
+          <div className="p-6">
+            <PageSkeleton layout="dialog" label="Loading…" />
           </div>
         ) : view === 'sets-list' ? (
           <div className="p-6 space-y-6">
@@ -637,10 +570,14 @@ export const CatalystConfigurationModal: React.FC<
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                    <label
+                      htmlFor={`${fieldId}-set-title`}
+                      className="block text-sm font-bold text-slate-700 mb-1.5"
+                    >
                       Set Title
                     </label>
                     <TextField
+                      id={`${fieldId}-set-title`}
                       anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
@@ -654,10 +591,14 @@ export const CatalystConfigurationModal: React.FC<
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                    <label
+                      htmlFor={`${fieldId}-description-optional`}
+                      className="block text-sm font-bold text-slate-700 mb-1.5"
+                    >
                       Description (Optional)
                     </label>
                     <TextAreaField
+                      id={`${fieldId}-description-optional`}
                       anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
@@ -712,7 +653,7 @@ export const CatalystConfigurationModal: React.FC<
               </div>
 
               {setEditor.routines.length === 0 ? (
-                <div className="text-center py-8 text-slate-400 border-2 border-dashed border-slate-100 rounded-xl">
+                <div className="text-center py-8 text-slate-500 border-2 border-dashed border-slate-100 rounded-xl">
                   <p className="font-medium">No routines in this set yet.</p>
                 </div>
               ) : (
@@ -761,6 +702,7 @@ export const CatalystConfigurationModal: React.FC<
                           onClick={() => openRoutineEditor(routine)}
                         />
                         <button
+                          aria-label={`Delete ${routine.title}`}
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'catalyst',
@@ -783,10 +725,14 @@ export const CatalystConfigurationModal: React.FC<
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor={`${fieldId}-routine-title`}
+                    className="block text-sm font-bold text-slate-700 mb-1.5"
+                  >
                     Routine Title
                   </label>
                   <TextField
+                    id={`${fieldId}-routine-title`}
                     anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
@@ -803,10 +749,14 @@ export const CatalystConfigurationModal: React.FC<
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor={`${fieldId}-description-optional-2`}
+                    className="block text-sm font-bold text-slate-700 mb-1.5"
+                  >
                     Description (Optional)
                   </label>
                   <TextAreaField
+                    id={`${fieldId}-description-optional-2`}
                     anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
@@ -861,6 +811,7 @@ export const CatalystConfigurationModal: React.FC<
                             title={name}
                             aria-label={name}
                             type="button"
+                            aria-pressed={isSelected}
                             className={`w-8 h-8 rounded-lg border transition-colors flex items-center justify-center ${
                               isSelected
                                 ? 'border-indigo-500 ring-2 ring-indigo-200'
@@ -925,10 +876,17 @@ export const CatalystConfigurationModal: React.FC<
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <span
+                id={`${fieldId}-widget-layout`}
+                className="block text-sm font-bold text-slate-700 mb-1.5"
+              >
                 Widget Layout
-              </label>
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              </span>
+              <div
+                role="group"
+                aria-labelledby={`${fieldId}-widget-layout`}
+                className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-slate-700">
@@ -936,7 +894,7 @@ export const CatalystConfigurationModal: React.FC<
                         ? `${routineEditor.widgets.length} widget(s) captured`
                         : 'No widgets captured yet'}
                     </p>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Set up your board, then click &ldquo;Capture&rdquo; to
                       save that layout.
                     </p>
@@ -993,7 +951,10 @@ export const CatalystConfigurationModal: React.FC<
               onSave({
                 config: globalConfig as unknown as Record<string, unknown>,
               });
-              showMessage('success', 'Defaults saved');
+              showMessage(
+                'info',
+                'Not saved yet. Select Save on the Catalyst row.'
+              );
             }}
             className="flex items-center gap-2 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors"
           >

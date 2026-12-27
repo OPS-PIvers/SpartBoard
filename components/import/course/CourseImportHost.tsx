@@ -1,4 +1,12 @@
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useFolders } from '@/hooks/useFolders';
@@ -27,9 +35,14 @@ import {
   extractedToQuizData,
   type CartridgeBank,
 } from '@/utils/quizDocumentImport';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { ensureFolderPath } from '@/utils/cartridgeBankImport';
 import { UNIVERSAL_IMPORT_FEATURE } from '@/utils/import/contract';
-import { isDuplicate, type CourseRow } from '@/utils/import/coursePlan';
+import {
+  hasSourceKey,
+  isDuplicate,
+  type CourseRow,
+} from '@/utils/import/coursePlan';
 import type { CourseImportApi } from './courseImportApi';
 import { CourseImportScreen } from './CourseImportScreen';
 import { importTypeOn } from '../importTargets';
@@ -41,9 +54,37 @@ const nextFrame = () =>
 
 type FolderLibrary = 'quiz' | 'question_bank' | 'flashcards';
 
+const usePdfSourceKeys = (uid: string | undefined) => {
+  const [pdfs, setPdfs] = useState<{ sourceKey?: string }[]>([]);
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(
+      collection(db, 'users', uid, 'pdfs'),
+      (snap) => {
+        setPdfs(
+          snap.docs.map((d) => {
+            const sourceKey: unknown = d.get('sourceKey');
+            return typeof sourceKey === 'string' ? { sourceKey } : {};
+          })
+        );
+      },
+      (err) => {
+        console.error('[CourseImport] PDF library read failed', err);
+      }
+    );
+  }, [uid]);
+  return pdfs;
+};
+
 const quizFromBank = (bank: CartridgeBank): QuizData =>
   extractedToQuizData(
-    { title: bank.title, questions: bank.questions, images: [], warnings: [] },
+    {
+      title: bank.title,
+      questions: bank.questions,
+      images: [],
+      warnings: [],
+      ...(bank.texts ? { texts: bank.texts } : {}),
+    },
     { title: bank.title }
   );
 
@@ -61,10 +102,12 @@ export const CourseImportHost: React.FC<{
   const dashboard = useDashboard();
   const uid = user?.uid;
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { quizzes, saveQuiz } = useQuiz(uid);
   const { banks, saveBank } = useQuestionBanks(uid);
-  const { saveSet } = useFlashcardSets(uid);
-  const { saveActivity } = useActivityWallLibrary(uid);
+  const { sets, saveSet } = useFlashcardSets(uid);
+  const { activities: walls, saveActivity } = useActivityWallLibrary(uid);
+  const pdfs = usePdfSourceKeys(uid);
   const { uploadAndRegisterPdf } = useStorage();
   const outward = useViewAsOutward();
   const conversion = useImportConversionSettings();
@@ -127,8 +170,11 @@ export const CourseImportHost: React.FC<{
       courseName,
       ...row.path.slice(1),
     ];
-    const uploader = driveStimulusUploader(driveService);
-    const flashcardAdapter = (folderPath: readonly string[]) =>
+    const uploader = driveStimulusUploader(driveService, compressImage);
+    const flashcardAdapter = (
+      folderPath: readonly string[],
+      sourceKey: string | undefined
+    ) =>
       createFlashcardImportAdapter({
         loadSheet: () => Promise.resolve([]),
         pickSheet: () => Promise.resolve(null),
@@ -145,6 +191,7 @@ export const CourseImportHost: React.FC<{
             folderId,
             createdAt: now,
             updatedAt: now,
+            ...(sourceKey ? { sourceKey } : {}),
           });
         },
       });
@@ -197,19 +244,20 @@ export const CourseImportHost: React.FC<{
         if (target === 'activityWall') {
           const text = row.material?.text?.trim() ?? '';
           const prompt = text.length > 0 ? text : row.title;
+          const wall = buildImportedWall(
+            { title: row.title, prompt, layout: 'wall', sections: [] },
+            row.title,
+            wallDefaults
+          );
           await saveActivity(
-            buildImportedWall(
-              { title: row.title, prompt, layout: 'wall', sections: [] },
-              row.title,
-              wallDefaults
-            )
+            row.sourceKey ? { ...wall, sourceKey: row.sourceKey } : wall
           );
           return;
         }
         if (target === 'pdf') {
           if (!uid || !row.material) throw new Error('Nothing to save.');
           const pdf = await readFile(row.material, MAX_PDF_SIZE_BYTES);
-          await uploadAndRegisterPdf(uid, pdf);
+          await uploadAndRegisterPdf(uid, pdf, row.sourceKey);
           return;
         }
         throw new Error(`Can’t save to ${target} yet.`);
@@ -217,10 +265,16 @@ export const CourseImportHost: React.FC<{
       reviewAdapter: (row, target, courseName) => {
         const path = pathFor(row, courseName);
         if (target === 'flashcards')
-          return flashcardAdapter(path) as ImportAdapter<unknown>;
+          return flashcardAdapter(
+            path,
+            row.sourceKey
+          ) as ImportAdapter<unknown>;
         return createActivityWallImportAdapter({
           defaults: wallDefaults,
-          save: saveActivity,
+          save: (entry) =>
+            saveActivity(
+              row.sourceKey ? { ...entry, sourceKey: row.sourceKey } : entry
+            ),
         }) as ImportAdapter<unknown>;
       },
       confirm: (label) =>
@@ -288,6 +342,10 @@ export const CourseImportHost: React.FC<{
             banks,
             libraryFolders('question_bank')
           );
+        if (target === 'flashcards') return hasSourceKey(row.sourceKey, sets);
+        if (target === 'activityWall')
+          return hasSourceKey(row.sourceKey, walls);
+        if (target === 'pdf') return hasSourceKey(row.sourceKey, pdfs);
         return false;
       },
       canUploadPictures: !!driveService,
@@ -322,6 +380,9 @@ export const CourseImportHost: React.FC<{
     driveService,
     quizzes,
     banks,
+    sets,
+    walls,
+    pdfs,
     saveQuiz,
     saveBank,
     saveSet,
@@ -333,6 +394,7 @@ export const CourseImportHost: React.FC<{
     canAccessWidget,
     canAccessFeature,
     readFile,
+    compressImage,
   ]);
 
   return <CourseImportScreen file={file} api={api} onClose={onClose} />;

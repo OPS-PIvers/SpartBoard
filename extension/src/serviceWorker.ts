@@ -2,6 +2,7 @@ import {
   EXTENSION_PROTOCOL_VERSION,
   type ExtensionUpdateStatus,
   parseWebTourPortMessage,
+  FIX_PICTURE_PROTOCOL,
   progressForPage,
   WEB_TOUR_PORT,
   type WebTourPortPost,
@@ -32,6 +33,7 @@ import {
   handleIntakePort,
   arrive,
   fixHere,
+  setRunHooks,
   handleRecorderPort,
   installRecorder,
   setSiteTab,
@@ -131,9 +133,17 @@ const post = (setId: string, msg: WebTourPortPost) => {
 };
 
 const playback = createPlaybackController({
-  ...chromeHost(post),
+  ...chromeHost(post, (setId) =>
+    [...(watchers.get(setId) ?? [])].some(
+      (port) => (watcherProtocols.get(port) ?? 0) >= FIX_PICTURE_PROTOCOL
+    )
+  ),
   pickHere: fixHere,
   arrived: arrive,
+});
+setRunHooks({
+  carryOn: (tabId, fixed) => void playback.carryOn(tabId, fixed),
+  release: (tabId) => void playback.release(tabId),
 });
 const tourLoads = createTourLoadCache(() => Date.now());
 

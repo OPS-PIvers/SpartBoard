@@ -75,3 +75,9 @@ export function requestOpenHelpCenter(req: HelpCenterOpenRequest = {}): void {
     })
   );
 }
+
+export const TOUR_DOCK_EVENT = 'spart-tour-dock';
+
+export interface TourDockRequest {
+  expanded: boolean;
+}

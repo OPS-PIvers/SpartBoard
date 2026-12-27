@@ -1,3 +1,4 @@
+import { joinCategorizeAnswer } from '@/utils/quizCategorize';
 import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type {
   ClassRoster,
@@ -38,6 +39,7 @@ function printQuestion(q: QuizPublicQuestion): QuizQuestion {
     text: q.text,
     timeLimit: q.timeLimit,
     ...(q.stimulusIds ? { stimulusIds: q.stimulusIds } : {}),
+    ...(q.passageRef ? { passageRef: q.passageRef } : {}),
     ...(q.keepOptionOrder ? { keepOptionOrder: true } : {}),
     ...(q.imageOnlyAnswers ? { imageOnlyAnswers: q.imageOnlyAnswers } : {}),
     ...(typeof q.points === 'number' ? { points: q.points } : {}),
@@ -47,6 +49,8 @@ function printQuestion(q: QuizPublicQuestion): QuizQuestion {
     ...(q.blankChoices ? { blankChoices: q.blankChoices } : {}),
     ...(q.wordBank ? { wordBank: q.wordBank } : {}),
     ...(q.wordBankReuse ? { wordBankReuse: true } : {}),
+    ...(q.partGroup ? { partGroup: q.partGroup } : {}),
+    ...(q.selectCount ? { selectCount: q.selectCount } : {}),
   };
   if (q.type === 'Matching') {
     const left = q.matchingLeft ?? [];
@@ -59,6 +63,19 @@ function printQuestion(q: QuizPublicQuestion): QuizQuestion {
       incorrectAnswers: [],
       matchingDistractors: right.slice(left.length),
       ...(termImages.length ? { matchingTermImages: termImages } : {}),
+      ...(answerImages.length ? { answerImages } : {}),
+    };
+  }
+  if (q.type === 'Categorize') {
+    const cards = q.categoryCards ?? [];
+    const answerImages = pictures(cards, q.categoryCardImages);
+    return {
+      ...base,
+      categories: q.categories ?? [],
+      correctAnswer: joinCategorizeAnswer(
+        cards.map((card) => ({ card, category: '' }))
+      ),
+      incorrectAnswers: [],
       ...(answerImages.length ? { answerImages } : {}),
     };
   }

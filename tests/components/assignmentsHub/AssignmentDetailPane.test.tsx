@@ -111,7 +111,6 @@ describe('AssignmentDetailPane — D3 edit-in-place', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -144,6 +143,78 @@ describe('AssignmentDetailPane — D3 edit-in-place', () => {
       screen.queryByRole('button', { name: 'Save' })
     ).not.toBeInTheDocument();
     expect(mockSaveEdit).not.toHaveBeenCalled();
+  });
+
+  it('opens on the editor alone when another page hosts it, and reports when done', async () => {
+    const onEditDone = vi.fn();
+    render(
+      <AssignmentDetailPane
+        row={makeRow({ kind: 'writing' })}
+        onEditDone={onEditDone}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Close now' })).toBeNull();
+    expect(
+      screen.getByText('Availability & Due Date').closest('.space-y-2\\.5')
+    ).not.toHaveClass('border-t');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onEditDone).toHaveBeenCalledTimes(1));
+    expect(mockSaveEdit).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onEditDone).toHaveBeenCalledTimes(2);
+  });
+
+  it('changes one Writing class closing time and leaves the other alone', async () => {
+    const second: ClassRoster = { ...roster, id: 'roster-2', name: 'Period 3' };
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      rosters: [
+        { ...roster, classlinkClassId: 'c1' },
+        { ...second, classlinkClassId: 'c2' },
+      ],
+    });
+    const opens = new Date(2030, 0, 7, 8, 0).getTime();
+    const first = new Date(2030, 0, 7, 14, 0).getTime();
+    const later = new Date(2030, 0, 8, 14, 0).getTime();
+    const period = (rosterId: string, closeAt: number) => ({
+      state: 'open' as const,
+      openAt: opens,
+      closeAt,
+      bellPeriodId: null,
+      verified: true,
+      label: rosterId,
+      rosterId,
+    });
+    render(
+      <AssignmentDetailPane
+        row={makeRow({
+          kind: 'writing',
+          targetMode: 'class',
+          targetStudents: [],
+          rosterIds: ['roster-1', 'roster-2'],
+          accessMode: 'assignment',
+          openAt: opens,
+          closeAt: later,
+          dueAt: later,
+          dueAtByClassId: { c1: first, c2: later },
+          periodAccess: {
+            c1: period('roster-1', first),
+            c2: period('roster-2', later),
+          },
+        })}
+        onEditDone={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Period 2')).toBeInTheDocument();
+    expect(screen.getByText('Period 3')).toBeInTheDocument();
+    const [firstClose] = screen.getAllByLabelText('Closes time');
+    fireEvent.change(firstClose, { target: { value: '15:30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockSaveEdit).toHaveBeenCalledTimes(1));
+    const moved = new Date(2030, 0, 7, 15, 30).getTime();
+    const call = mockSaveEdit.mock.calls[0] as unknown[];
+    expect(call[2]).toMatchObject({ closeAt: later, dueAt: later });
+    expect(call[5]).toEqual({ c1: { closeAt: moved } });
+    expect(call[6]).toEqual({ c1: moved, c2: later });
   });
 
   it('closes the assignment early via Close now', async () => {
@@ -265,7 +336,6 @@ describe('AssignmentDetailPane — row switch mid-save', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -399,7 +469,6 @@ describe('AssignmentDetailPane — Schoology section resolution', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -477,7 +546,6 @@ describe('AssignmentDetailPane — PLC results sharing (D12)', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -561,7 +629,6 @@ describe('AssignmentDetailPane — pseudonym loading state', () => {
     ).mockReturnValue({
       saveEdit: mockSaveEdit,
       closeNow: mockCloseNow,
-      toTargetingValue: vi.fn(),
     });
   });
 
@@ -578,6 +645,9 @@ describe('AssignmentDetailPane — pseudonym loading state', () => {
     const { container } = render(<AssignmentDetailPane row={makeRow()} />);
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByText('Not started')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: makeRow().title })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Student')).not.toBeInTheDocument();
   });
 

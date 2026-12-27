@@ -118,8 +118,8 @@ import {
   buildGlTourContent,
   claimGlToursSeed,
   glTourSnapshots,
-  GL_TOURS_LOCK_STALE_MS,
 } from './glTours';
+import { GL_LOCK_STALE_MS } from './glClaimLock';
 
 type TriggerHandler = (event: {
   params: { setId: string };
@@ -268,7 +268,7 @@ describe('one-time publish of existing tours', () => {
     const now = 1_000_000_000;
     h.store.set(LOCK, { startedAt: now - 60_000 });
     expect(await claimGlToursSeed(db, now)).toBe(false);
-    h.store.set(LOCK, { startedAt: now - GL_TOURS_LOCK_STALE_MS - 1 });
+    h.store.set(LOCK, { startedAt: now - GL_LOCK_STALE_MS - 1 });
     expect(await claimGlToursSeed(db, now)).toBe(true);
   });
 });

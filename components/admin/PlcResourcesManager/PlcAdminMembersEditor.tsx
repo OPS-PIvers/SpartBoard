@@ -7,14 +7,11 @@ import { getPlcMembers } from '@/utils/plc';
 import type { Plc, PlcMember, PlcRole } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
+import type { AdminMemberTarget } from '@/utils/plcMembershipClient';
 
 export type AdminMemberRole = Exclude<PlcRole, 'lead'>;
 
-export interface AdminMemberTarget {
-  uid: string;
-  email: string;
-  displayName: string;
-}
+export type { AdminMemberTarget };
 
 interface PlcAdminMembersEditorProps {
   plc: Plc;
@@ -88,7 +85,7 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
       </p>
 
       {nonLead.length === 0 ? (
-        <p className="text-xs text-slate-400 italic">
+        <p className="text-xs text-slate-500 italic">
           {t('admin.plc.recovery.noOtherMembers', {
             defaultValue: 'No members besides the lead.',
           })}
@@ -207,7 +204,7 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
         </Button>
       </div>
       {!loading && addable.length === 0 && (
-        <p className="text-xs text-slate-400 italic">
+        <p className="text-xs text-slate-500 italic">
           {t('admin.plc.recovery.noAddableTeachers', {
             defaultValue:
               'Every signed-in teacher in your organization is already a member.',

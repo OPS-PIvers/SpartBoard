@@ -43,15 +43,6 @@ const EXPECTED_COGNATE_MATCHES: Record<string, string[]> = {
 };
 
 describe('EN locale — plcDashboard.resources namespace exists', () => {
-  it('the namespace itself is present (was entirely absent pre-fix)', () => {
-    expect(
-      (en.plcDashboard as Record<string, unknown>).resources,
-      'en.plcDashboard.resources is missing — the whole PLC Resources ' +
-        'feature has no real translation namespace, only inline defaultValue ' +
-        'strings baked into component source'
-    ).toBeDefined();
-  });
-
   const leafPaths = collectLeafPaths(
     (en.plcDashboard as Record<string, unknown>).resources
   );
@@ -75,11 +66,6 @@ describe.each([
     (en.plcDashboard as Record<string, unknown>).resources
   );
   const cognateAllowlist = new Set(EXPECTED_COGNATE_MATCHES[code] ?? []);
-
-  it.each(enLeafPaths)(`${code}: %s key is present`, (leaf) => {
-    const value = getLeaf(locale, `${NAMESPACE}.${leaf}`);
-    expect(value, `${code}.${NAMESPACE}.${leaf} is missing`).toBeDefined();
-  });
 
   it.each(enLeafPaths)(
     `${code}: %s preserves EN interpolation variables`,

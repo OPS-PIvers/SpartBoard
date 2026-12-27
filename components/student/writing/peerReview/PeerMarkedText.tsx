@@ -63,6 +63,7 @@ export const PeerMarkedText = forwardRef<HTMLDivElement, PeerMarkedTextProps>(
                 {p.removed}
               </del>
             )}
+            {p.removed && p.added && <span {...skip}> </span>}
             {p.added && (
               <ins
                 {...skip}

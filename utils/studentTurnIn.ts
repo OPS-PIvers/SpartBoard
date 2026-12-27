@@ -67,24 +67,6 @@ export function isMissingStillOpen(
   );
 }
 
-export function compareByDueDate(
-  a: DueFields & { createdAt?: number; title: string },
-  b: DueFields & { createdAt?: number; title: string },
-  turnInOf: (x: DueFields) => TurnInState,
-  nowMs: number
-): number {
-  const am = isMissingStillOpen(a, turnInOf(a), nowMs);
-  const bm = isMissingStillOpen(b, turnInOf(b), nowMs);
-  if (am !== bm) return am ? -1 : 1;
-  const ad = a.dueAt ?? Infinity;
-  const bd = b.dueAt ?? Infinity;
-  if (ad !== bd) return ad < bd ? -1 : 1;
-  const ac = a.createdAt ?? 0;
-  const bc = b.createdAt ?? 0;
-  if (ac !== bc) return bc - ac;
-  return a.title.localeCompare(b.title);
-}
-
 const sameDay = (a: Date, b: Date): boolean =>
   a.getFullYear() === b.getFullYear() &&
   a.getMonth() === b.getMonth() &&

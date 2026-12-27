@@ -37,7 +37,9 @@ import { SupportsEditor } from './SupportsEditor';
 
 let latest: QuizSupport[] = [];
 
-const Harness: React.FC = () => {
+const Harness: React.FC<{ onSave?: (s: QuizSupport[]) => void }> = ({
+  onSave,
+}) => {
   const [supports, setSupports] = useState<QuizSupport[]>([]);
   return (
     <div role="dialog">
@@ -50,6 +52,9 @@ const Harness: React.FC = () => {
           })
         }
       />
+      <button type="button" onClick={() => onSave?.(supports)}>
+        Save
+      </button>
     </div>
   );
 };
@@ -77,6 +82,55 @@ beforeEach(() => {
   mocks.makePublic.mockResolvedValue(undefined);
   mocks.getFileMetadata.mockResolvedValue({ name: 'Notes.pdf' });
   mocks.ensureGoogleScope.mockResolvedValue('token');
+});
+
+describe('SupportsEditor typed supports', () => {
+  const type = async (kind: 'Text' | 'Link', title: string, body: string) => {
+    await userEvent.click(screen.getByRole('button', { name: /Add/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: kind }));
+    if (title) await userEvent.type(screen.getByLabelText('Title'), title);
+    await userEvent.type(screen.getByLabelText(kind), body);
+  };
+
+  it.each([
+    [
+      'Text',
+      'Word bank',
+      'cell, nucleus',
+      { kind: 'text', title: 'Word bank', text: 'cell, nucleus' },
+    ],
+    [
+      'Text',
+      '',
+      'cell, nucleus',
+      { kind: 'text', title: 'cell, nucleus', text: 'cell, nucleus' },
+    ],
+    [
+      'Link',
+      '',
+      'https://example.org/a',
+      { kind: 'link', title: 'example.org', url: 'https://example.org/a' },
+    ],
+  ] as const)(
+    'saves a typed %s titled "%s" without Add',
+    async (kind, title, body, saved) => {
+      const onSave = vi.fn();
+      render(<Harness onSave={onSave} />);
+      await type(kind, title, body);
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSave).toHaveBeenCalledExactlyOnceWith([saved]);
+    }
+  );
+
+  it('drops a typed support on Cancel and never saves half a link', async () => {
+    const onSave = vi.fn();
+    render(<Harness onSave={onSave} />);
+    await type('Text', 'Word bank', 'cell');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await type('Link', 'Notes', 'example');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith([]);
+  });
 });
 
 describe('SupportsEditor file support', () => {

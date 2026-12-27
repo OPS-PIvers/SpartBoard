@@ -4,6 +4,7 @@ import type {
   QuizSession,
   QuizSessionSection,
 } from '@/types';
+import { groupPartUnits } from '@/utils/quizPartGroups';
 import { seededShuffle } from '@/utils/quizShuffle';
 import { sectionOfQuestion } from '@/utils/quizSections';
 
@@ -91,13 +92,21 @@ export function buildRepeatCycle(
   order: readonly string[],
   game: Pick<QuizGameState, 'lastCorrect'>,
   lastId: string | null,
-  seed: string
+  seed: string,
+  partGroupOf?: ReadonlyMap<string, string>
 ): string[] {
   const missed = order.filter((id) => game.lastCorrect[id] === false);
   return avoidBackToBack(
     [
       ...seededShuffle(missed, `${seed}:missed`),
-      ...seededShuffle(order, `${seed}:all`),
+      ...seededShuffle(
+        groupPartUnits(
+          order.map((id) => ({ id, partGroup: partGroupOf?.get(id) }))
+        ),
+        `${seed}:all`
+      )
+        .flat()
+        .map((q) => q.id),
     ],
     lastId
   );
@@ -114,7 +123,8 @@ export function nextGameQuestion(
   game: Pick<QuizGameState, 'firstTry' | 'lastCorrect' | 'last'>,
   queue: readonly string[],
   cycles: number,
-  seed: string
+  seed: string,
+  partGroupOf?: ReadonlyMap<string, string>
 ): GameStep {
   const unseen = order.find((id) => !(id in game.firstTry));
   if (unseen) return { questionId: unseen, queue: [...queue], cycles };
@@ -127,7 +137,13 @@ export function nextGameQuestion(
   let built = cycles;
   if (pending.length === 0) {
     built += 1;
-    pending = buildRepeatCycle(order, game, lastId, `${seed}:cycle-${built}`);
+    pending = buildRepeatCycle(
+      order,
+      game,
+      lastId,
+      `${seed}:cycle-${built}`,
+      partGroupOf
+    );
   }
   const [questionId, ...rest] = pending;
   return { questionId: questionId ?? null, queue: rest, cycles: built };

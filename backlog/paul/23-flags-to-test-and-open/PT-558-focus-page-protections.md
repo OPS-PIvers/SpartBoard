@@ -1,0 +1,1 @@
+| PT-558 | Focus: page protections (`focus-sessions`) | Assign a quiz to yourself with copy, paste and print blocked and fullscreen required, and take it as a student on a Chromebook. Live sites and the student pilot wait on PT-80. | "Focus page protections is Public: graduate `focus-sessions` and add the changelog entry." |

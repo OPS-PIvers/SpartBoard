@@ -12,7 +12,7 @@ const field: ColorField<string> = {
 
 describe('Color field', () => {
   it('renders default text-color presets and marks the current value checked', () => {
-    const ctx = makeCtx({ fontColor: '#334155' });
+    const ctx = makeCtx({ fontColor: '#2563eb' });
     render(
       <FieldRenderer
         field={field}
@@ -21,7 +21,7 @@ describe('Color field', () => {
         updateConfig={vi.fn()}
       />
     );
-    expect(screen.getByRole('radio', { name: /Slate/i })).toHaveAttribute(
+    expect(screen.getByRole('radio', { name: /Blue/i })).toHaveAttribute(
       'aria-checked',
       'true'
     );

@@ -63,18 +63,6 @@ describe('applyStepEvent', () => {
     expect(p.completed).toBe(true);
   });
 
-  it('no longer records a mode or mode switches', () => {
-    let p = applyStepEvent(
-      emptyProgress(),
-      ev({ type: 'enter', mode: 'watch' }),
-      0,
-      2
-    );
-    p = applyStepEvent(p, ev({ type: 'enter', mode: 'try' }), 0, 2);
-    expect(p).not.toHaveProperty('mode');
-    expect(p).not.toHaveProperty('modeSwitches');
-  });
-
   it('completes a structured run on reaching the last step, whatever its type', () => {
     let p = applyStepEvent(
       emptyProgress(),

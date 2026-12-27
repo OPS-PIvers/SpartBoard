@@ -265,3 +265,32 @@ describe('ManageTargetsModal', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+describe('AssessmentHeroView item analysis', () => {
+  it('explains hidden questions when too few students submitted', () => {
+    const { featured } = buildDataOverviewModel({
+      aggregates: AGGREGATES.map((a) => ({
+        ...a,
+        perQuestion: a.perQuestion.map((q) => ({ ...q, servedCount: 2 })),
+      })),
+      assessments: ASSESSMENTS,
+      targets: LEARNING_TARGETS,
+      teacherUids: ['t1'],
+      heroRef: { kind: 'assessment', assessmentId: 'u3' },
+    });
+    if (!featured) throw new Error('no featured assessment');
+    render(
+      <AssessmentHeroView
+        featured={featured}
+        newer={null}
+        isLead={false}
+        onOpenResults={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'Results for each question show after 5 students submit.'
+      )
+    ).toBeInTheDocument();
+  });
+});

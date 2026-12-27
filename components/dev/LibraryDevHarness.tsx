@@ -140,7 +140,6 @@ const Panel: React.FC<{
           filterSidebarSlot={
             tab === 'library' ? (
               <FolderSidebar
-                widget="quiz"
                 folders={folders}
                 selectedFolderId={selectedFolderId}
                 onSelectFolder={setSelectedFolderId}
@@ -242,6 +241,7 @@ const Panel: React.FC<{
                 tourWidgetType="quiz"
                 status={{ label: 'Live', tone: 'success', dot: true }}
                 title="Fractions Review"
+                onOpen={noop}
                 subtitle="Period 3 — Mathematics (Room 214)"
                 meta={<span>18/24 submitted · Assigned Jun 9</span>}
                 primaryAction={{
@@ -268,6 +268,7 @@ const Panel: React.FC<{
                 tourWidgetType="quiz"
                 status={{ label: 'Paused', tone: 'warn', dot: true }}
                 title="Westward Expansion — Unit 4 Checkpoint with a Long Title"
+                onOpen={noop}
                 subtitle="Period 5 — American History"
                 meta={<span>9/26 submitted · Assigned Jun 8</span>}
                 primaryAction={{
@@ -305,6 +306,7 @@ const Panel: React.FC<{
                 tourWidgetType="quiz"
                 status={{ label: 'Ended', tone: 'neutral' }}
                 title="Cell Structure"
+                onOpen={noop}
                 subtitle="Period 1 — Biology"
                 meta={<span>22/22 submitted · Ended Jun 2</span>}
                 primaryAction={{
@@ -329,6 +331,7 @@ const Panel: React.FC<{
                 tourWidgetType="quiz"
                 status={{ label: 'Closed', tone: 'neutral' }}
                 title="Exit Ticket 5/28"
+                onOpen={noop}
                 subtitle="Period 3 — Mathematics"
                 meta={<span>Ended May 30</span>}
                 primaryAction={{

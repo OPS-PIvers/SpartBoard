@@ -40,7 +40,8 @@ import {
   resetAiModelConfigCache,
   vertexClientOptions,
 } from './aiModelConfig';
-import { generateAi, type AiPart } from './aiRouter';
+import { generateAi, type AiPart, type AiRequest } from './aiRouter';
+import { aiAccessMessages, aiCallFailed, aiLimitMessage } from './aiMessages';
 import { isAiIntegrationId } from './aiIntegrations';
 import {
   buildFlashcardsPrompt,
@@ -229,8 +230,6 @@ export {
   isVerifiedBetaMember as __isVerifiedBetaMember,
 };
 
-export { vertexClientOptions, getGeminiModelConfig };
-
 export function specificFeatureIdFor(
   genType: string,
   source: unknown
@@ -381,14 +380,7 @@ async function enforceAiFeatureAccess(
       geminiPerm,
       token,
       uid,
-      {
-        disabled:
-          'Gemini functions are currently disabled by an administrator.',
-        adminOnly:
-          'Gemini functions are currently restricted to administrators.',
-        notBeta: 'You do not have access to Gemini beta functions.',
-        noAccess: 'You do not have access to Gemini functions.',
-      }
+      aiAccessMessages('gemini-functions')
     );
   } else {
     await assertMissingDocAllows(
@@ -396,23 +388,25 @@ async function enforceAiFeatureAccess(
       'gemini-functions',
       token,
       uid,
-      'You do not have access to Gemini functions.'
+      aiAccessMessages('gemini-functions').noAccess
     );
   }
   const specPerm = specDoc.exists
     ? (specDoc.data() as GlobalPermission)
     : undefined;
   if (specPerm && !featureGranted) {
-    await assertPermissionAllows(db, featureId, specPerm, token, uid, {
-      disabled: `${featureId} is currently disabled by an administrator.`,
-      adminOnly: `${featureId} is currently restricted to administrators.`,
-      notBeta: `You do not have access to the ${featureId} beta feature.`,
-      noAccess: `You do not have access to ${featureId}.`,
-    });
+    await assertPermissionAllows(
+      db,
+      featureId,
+      specPerm,
+      token,
+      uid,
+      aiAccessMessages(featureId)
+    );
   } else if (!specPerm && !missingDocAllowed) {
     throw new HttpsError(
       'permission-denied',
-      'Admin access required to use AI generation.'
+      aiAccessMessages(featureId).adminOnly
     );
   } else if (!specPerm && !featureGranted) {
     await assertMissingDocAllows(
@@ -420,7 +414,7 @@ async function enforceAiFeatureAccess(
       featureId,
       token,
       uid,
-      `You do not have access to ${featureId}.`
+      aiAccessMessages(featureId).noAccess
     );
   }
 
@@ -448,7 +442,7 @@ async function enforceAiFeatureAccess(
       ) {
         throw new HttpsError(
           'resource-exhausted',
-          `Daily AI usage limit reached (${overallLimit} generations). Please try again tomorrow.`
+          aiLimitMessage('gemini-functions', overallLimit)
         );
       }
       const specificUsage = (specUsageDoc.data()?.count as number) || 0;
@@ -461,7 +455,7 @@ async function enforceAiFeatureAccess(
         if (specificUsage >= specificLimit) {
           throw new HttpsError(
             'resource-exhausted',
-            `Daily limit for ${featureId} reached (${specificLimit} per day). Please try again tomorrow.`
+            aiLimitMessage(featureId, specificLimit)
           );
         }
       }
@@ -569,6 +563,26 @@ async function refundAiUsage(
         transaction.set(refs[i], { count: count - 1 }, { merge: true });
     });
   });
+}
+
+function chargedAi(db: admin.firestore.Firestore, charge: AiUsageCharge) {
+  let replied = false;
+  const refund = async () => {
+    await refundAiUsage(db, charge).catch((error: unknown) => {
+      console.error('AI usage refund failed:', safeErr(error));
+    });
+  };
+  return {
+    generate: async (req: AiRequest) => {
+      const result = await generateAi(db, req);
+      replied = true;
+      return result;
+    },
+    refund,
+    refundIfUnanswered: async () => {
+      if (!replied) await refund();
+    },
+  };
 }
 
 export {
@@ -680,14 +694,7 @@ export const generateWithAI = onCall(
               globalPerm,
               callerToken,
               uid,
-              {
-                disabled:
-                  'Gemini functions are currently disabled by an administrator.',
-                adminOnly:
-                  'Gemini functions are currently restricted to administrators.',
-                notBeta: 'You do not have access to Gemini beta functions.',
-                noAccess: 'You do not have access to Gemini functions.',
-              }
+              aiAccessMessages('gemini-functions')
             );
           } else {
             await assertMissingDocAllows(
@@ -695,7 +702,7 @@ export const generateWithAI = onCall(
               'gemini-functions',
               callerToken,
               uid,
-              'You do not have access to Gemini functions.'
+              aiAccessMessages('gemini-functions').noAccess
             );
           }
 
@@ -706,7 +713,7 @@ export const generateWithAI = onCall(
           if (overallLimitEnabled && currentOverallUsage >= overallLimit) {
             throw new HttpsError(
               'resource-exhausted',
-              `Daily AI usage limit reached (${overallLimit} generations). Please try again tomorrow.`
+              aiLimitMessage('gemini-functions', overallLimit)
             );
           }
 
@@ -723,12 +730,7 @@ export const generateWithAI = onCall(
                 specPerm,
                 callerToken,
                 uid,
-                {
-                  disabled: `${specificFeatureId} is currently disabled by an administrator.`,
-                  adminOnly: `${specificFeatureId} is currently restricted to administrators.`,
-                  notBeta: `You do not have access to the ${specificFeatureId} beta feature.`,
-                  noAccess: `You do not have access to ${specificFeatureId}.`,
-                }
+                aiAccessMessages(specificFeatureId)
               );
 
               const specLimitEnabled =
@@ -741,7 +743,7 @@ export const generateWithAI = onCall(
               if (specLimitEnabled && currentSpecificUsage >= specificLimit) {
                 throw new HttpsError(
                   'resource-exhausted',
-                  `Daily limit for ${specificFeatureId} reached (${specificLimit} per day). Please try again tomorrow.`
+                  aiLimitMessage(specificFeatureId, specificLimit)
                 );
               }
             } else {
@@ -750,7 +752,7 @@ export const generateWithAI = onCall(
                 specificFeatureId,
                 callerToken,
                 uid,
-                `${specificFeatureId} is currently restricted to administrators.`
+                aiAccessMessages(specificFeatureId).adminOnly
               );
             }
           }
@@ -788,6 +790,13 @@ export const generateWithAI = onCall(
       throw new HttpsError('internal', 'Failed to verify AI usage limits.');
     }
 
+    const ai = chargedAi(db, {
+      docIds: [
+        `${uid}_${today}`,
+        ...(specificFeatureId ? [`${uid}_${specificFeatureId}_${today}`] : []),
+      ],
+      id: randomUUID(),
+    });
     const aiConfig = await getAiModelConfig(db);
     const geminiConfig = aiConfig;
 
@@ -1134,7 +1143,7 @@ Output JSON ONLY in this exact shape:
           ? buildQuizResponseSchema(Number(data?.typeCounts?.MA) >= 1)
           : undefined;
 
-      const result = await generateAi(db, {
+      const result = await ai.generate({
         integration: genType as AIData['type'],
         claudeTimeoutMs: 180_000,
         parts,
@@ -1164,7 +1173,7 @@ Output JSON ONLY in this exact shape:
         if (validatedQuestions.length === 0) {
           throw new HttpsError(
             'internal',
-            'The AI did not produce any usable questions. Try adjusting the topic or the question mix.'
+            "AI couldn't make any questions. Try again in a few minutes."
           );
         }
         return {
@@ -1185,7 +1194,7 @@ Output JSON ONLY in this exact shape:
         if (cards.length === 0) {
           throw new HttpsError(
             'internal',
-            'The AI did not produce any usable cards. Try a more specific topic.'
+            "AI couldn't make any cards. Try again in a few minutes."
           );
         }
         return {
@@ -1226,11 +1235,12 @@ Output JSON ONLY in this exact shape:
       return { ...parsed, _modelConfigUsedFallback: geminiConfig.usedFallback };
     } catch (error: unknown) {
       console.error('AI Generation Error Details:', safeErr(error));
+      await ai.refundIfUnanswered();
 
-      if (error instanceof HttpsError) throw error;
-
-      const detail = error instanceof Error ? error.message : 'unknown error';
-      throw new HttpsError('internal', `AI generation failed: ${detail}`);
+      throw aiCallFailed(
+        error,
+        "AI couldn't finish your request. Try again in a few minutes."
+      );
     }
   })
 );
@@ -1264,7 +1274,7 @@ export async function videoImportExtraCap(
   return {
     key: VIDEO_IMPORT_AI_FEATURE_ID,
     limit,
-    message: `Daily limit for ${VIDEO_IMPORT_AI_FEATURE_ID} reached (${limit} per day). Please try again tomorrow.`,
+    message: aiLimitMessage(VIDEO_IMPORT_AI_FEATURE_ID, limit),
   };
 }
 
@@ -1539,6 +1549,28 @@ function buildQuizResponseSchema(includeMultiAnswer = false): Schema {
   };
 }
 
+function parseAnswers(q: Record<string, unknown>, type: QuizGenType) {
+  const correctAnswer =
+    typeof q.correctAnswer === 'string' ? q.correctAnswer.trim() : '';
+  if (!correctAnswer) return null;
+  const incorrectAnswers = Array.isArray(q.incorrectAnswers)
+    ? q.incorrectAnswers.filter(
+        (a): a is string => typeof a === 'string' && a.trim().length > 0
+      )
+    : [];
+  if (type === 'MC' && incorrectAnswers.length < 3) return null;
+  if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) return null;
+  if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
+    return null;
+  }
+  if (type === 'MA' && incorrectAnswers.length < 2) return null;
+  const timeLimitRaw =
+    typeof q.timeLimit === 'number' ? Math.floor(q.timeLimit) : 30;
+  const timeLimit =
+    Number.isFinite(timeLimitRaw) && timeLimitRaw > 0 ? timeLimitRaw : 30;
+  return { correctAnswer, incorrectAnswers, timeLimit };
+}
+
 export function validateAndBucketVideoQuestions(
   raw: unknown,
   counts: Record<VideoQuestionType, number>,
@@ -1570,24 +1602,9 @@ export function validateAndBucketVideoQuestions(
     if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp > maxTs) {
       continue;
     }
-    const correctAnswer =
-      typeof q.correctAnswer === 'string' ? q.correctAnswer.trim() : '';
-    if (!correctAnswer) continue;
-    const incorrectAnswers = Array.isArray(q.incorrectAnswers)
-      ? q.incorrectAnswers.filter(
-          (a): a is string => typeof a === 'string' && a.trim().length > 0
-        )
-      : [];
-    if (type === 'MC' && incorrectAnswers.length < 3) continue;
-    if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) continue;
-    if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
-      continue;
-    }
-    if (type === 'MA' && incorrectAnswers.length < 2) continue;
-    const timeLimitRaw =
-      typeof q.timeLimit === 'number' ? Math.floor(q.timeLimit) : 30;
-    const timeLimit =
-      Number.isFinite(timeLimitRaw) && timeLimitRaw > 0 ? timeLimitRaw : 30;
+    const answers = parseAnswers(q, type);
+    if (!answers) continue;
+    const { correctAnswer, incorrectAnswers, timeLimit } = answers;
     const acceptableVariants =
       type === 'FIB' && Array.isArray(q.acceptableVariants)
         ? q.acceptableVariants.filter(
@@ -1672,30 +1689,15 @@ export function validateAndBucketQuizQuestions(
     if (filled[type] >= (counts[type] ?? 0)) continue;
     const text = typeof q.text === 'string' ? q.text.trim() : '';
     if (!text) continue;
-    const correctAnswer =
-      typeof q.correctAnswer === 'string' ? q.correctAnswer.trim() : '';
-    if (!correctAnswer) continue;
-    const incorrectAnswers = Array.isArray(q.incorrectAnswers)
-      ? q.incorrectAnswers.filter(
-          (a): a is string => typeof a === 'string' && a.trim().length > 0
-        )
-      : [];
-    if (type === 'MC' && incorrectAnswers.length < 3) continue;
+    const answers = parseAnswers(q, type);
+    if (!answers) continue;
+    const { correctAnswer, incorrectAnswers, timeLimit } = answers;
     if (type === 'Matching' && !isValidMatchingList(correctAnswer, 3)) {
       continue;
     }
     if (type === 'Ordering' && !isValidOrderingList(correctAnswer, 3)) {
       continue;
     }
-    if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) continue;
-    if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
-      continue;
-    }
-    if (type === 'MA' && incorrectAnswers.length < 2) continue;
-    const timeLimitRaw =
-      typeof q.timeLimit === 'number' ? Math.floor(q.timeLimit) : 30;
-    const timeLimit =
-      Number.isFinite(timeLimitRaw) && timeLimitRaw > 0 ? timeLimitRaw : 30;
 
     accepted.push({
       text,
@@ -1718,6 +1720,38 @@ export function extractYouTubeVideoId(url: unknown): string | undefined {
   if (typeof url !== 'string' || url.length > MAX_YOUTUBE_URL_LENGTH)
     return undefined;
   return YOUTUBE_ID_RE.exec(url)?.[1];
+}
+
+function parseVideoQuestions(
+  text: string | undefined,
+  counts: Record<VideoQuestionType, number>,
+  durationSeconds: number | undefined
+): { title: string; questions: GeneratedVideoQuestion[] } {
+  if (!text) throw new Error('Empty response from AI');
+
+  const parsed = parseGeminiJson<{
+    title?: unknown;
+    questions?: unknown;
+  }>(text);
+
+  if (!parsed.title || typeof parsed.title !== 'string') {
+    throw new Error('Invalid response structure from AI (missing title).');
+  }
+
+  const validatedQuestions = validateAndBucketVideoQuestions(
+    parsed.questions,
+    counts,
+    durationSeconds
+  );
+
+  if (validatedQuestions.length === 0) {
+    throw new HttpsError(
+      'internal',
+      "AI couldn't make questions from this video. Try again or use a different video."
+    );
+  }
+
+  return { title: parsed.title, questions: validatedQuestions };
 }
 
 export const generateVideoActivity = onCall(
@@ -1804,24 +1838,23 @@ export const generateVideoActivity = onCall(
           uid,
           data.source
         );
-    if (!isAdmin) {
-      await enforceAiFeatureAccess(
-        db,
-        request.auth.token,
-        uid,
-        'video-activity-ai',
-        true,
-        fromImport ? await videoImportExtraCap(db) : undefined
-      );
-    } else {
-      await recordAiUsage(
-        db,
-        request.auth.token,
-        uid,
-        'video-activity-ai',
-        fromImport ? VIDEO_IMPORT_AI_FEATURE_ID : undefined
-      );
-    }
+    const charge = isAdmin
+      ? await recordAiUsage(
+          db,
+          request.auth.token,
+          uid,
+          'video-activity-ai',
+          fromImport ? VIDEO_IMPORT_AI_FEATURE_ID : undefined
+        )
+      : await enforceAiFeatureAccess(
+          db,
+          request.auth.token,
+          uid,
+          'video-activity-ai',
+          true,
+          fromImport ? await videoImportExtraCap(db) : undefined
+        );
+    const ai = chargedAi(db, charge);
 
     const systemPrompt = buildVideoActivityPrompt(
       counts,
@@ -1831,7 +1864,7 @@ export const generateVideoActivity = onCall(
     );
 
     try {
-      const result = await generateAi(db, {
+      const result = await ai.generate({
         integration: 'video-activity',
         parts: [
           { text: systemPrompt },
@@ -1846,65 +1879,20 @@ export const generateVideoActivity = onCall(
         responseSchema: buildVideoActivityResponseSchema(),
       });
 
-      const text = result.text;
-      if (!text) throw new Error('Empty response from AI');
-
-      const parsed = parseGeminiJson<{
-        title?: unknown;
-        questions?: unknown;
-      }>(text);
-
-      if (!parsed.title || typeof parsed.title !== 'string') {
-        throw new Error('Invalid response structure from AI (missing title).');
-      }
-
-      const validatedQuestions = validateAndBucketVideoQuestions(
-        parsed.questions,
-        counts,
-        cleanDuration
-      );
-
-      if (validatedQuestions.length === 0) {
-        throw new Error(
-          'The AI did not produce any usable questions for this video. Try a different video or adjust the question mix.'
-        );
-      }
-
       return {
-        title: parsed.title,
-        questions: validatedQuestions,
+        ...parseVideoQuestions(result.text, counts, cleanDuration),
         _modelConfigUsedFallback: result.usedFallbackConfig,
       };
     } catch (error: unknown) {
       console.error('[generateVideoActivity] Gemini error:', safeErr(error));
-      if (error instanceof HttpsError) throw error;
-      const detail = error instanceof Error ? error.message : 'unknown error';
-      throw new HttpsError('internal', `AI generation failed: ${detail}`);
+      await ai.refundIfUnanswered();
+      throw aiCallFailed(
+        error,
+        "AI couldn't make questions from this video. Try again or use a different video."
+      );
     }
   })
 );
-
-interface AudioTranscriptionRequestData {
-  url: string;
-  typeCounts?: Partial<Record<VideoQuestionType, number>>;
-  questionCount?: number;
-  durationSeconds?: number;
-}
-
-interface AudioTranscriptionPermConfig {
-  dailyLimit?: number;
-  dailyLimitEnabled?: boolean;
-  model?: string;
-}
-
-interface AudioTranscriptionPerm {
-  enabled: boolean;
-  accessLevel: 'admin' | 'beta' | 'public';
-  betaUsers?: string[];
-  minTier?: unknown;
-  buildings?: unknown;
-  config?: AudioTranscriptionPermConfig;
-}
 
 export const transcribeVideoWithGemini = onCall(
   {
@@ -1914,7 +1902,7 @@ export const transcribeVideoWithGemini = onCall(
   },
   withDistrictCaller(async (request): Promise<GeneratedVideoActivity> => {
     await assertViewAsAllowed(request, { outward: true });
-    const data = request.data as AudioTranscriptionRequestData;
+    const data = request.data as VideoActivityRequestData;
     if (!request.auth) {
       throw new HttpsError(
         'unauthenticated',
@@ -1943,16 +1931,18 @@ export const transcribeVideoWithGemini = onCall(
     if (!permDoc.exists) {
       throw new HttpsError(
         'permission-denied',
-        'Gemini audio transcription is not enabled. An administrator must enable it in Feature Permissions.'
+        aiAccessMessages('video-activity-audio-transcription').disabled
       );
     }
 
-    const perm = permDoc.data() as AudioTranscriptionPerm;
+    const perm = permDoc.data() as GlobalPermission & {
+      config?: { model?: string };
+    };
 
     if (!perm.enabled) {
       throw new HttpsError(
         'permission-denied',
-        'Gemini audio transcription is currently disabled.'
+        aiAccessMessages('video-activity-audio-transcription').disabled
       );
     }
 
@@ -1963,7 +1953,7 @@ export const transcribeVideoWithGemini = onCall(
     if (geminiDoc.data()?.enabled === false) {
       throw new HttpsError(
         'permission-denied',
-        'Gemini functions are currently disabled by an administrator.'
+        aiAccessMessages('gemini-functions').disabled
       );
     }
 
@@ -1980,14 +1970,7 @@ export const transcribeVideoWithGemini = onCall(
           geminiDoc.data() as GlobalPermission,
           request.auth.token,
           uid,
-          {
-            disabled:
-              'Gemini functions are currently disabled by an administrator.',
-            adminOnly:
-              'Gemini functions are currently restricted to administrators.',
-            notBeta: 'You do not have access to Gemini beta functions.',
-            noAccess: 'You do not have access to Gemini functions.',
-          }
+          aiAccessMessages('gemini-functions')
         );
       }
       await assertPermissionAllows(
@@ -1996,96 +1979,7 @@ export const transcribeVideoWithGemini = onCall(
         perm,
         request.auth.token,
         uid,
-        {
-          disabled: 'Gemini audio transcription is currently disabled.',
-          adminOnly:
-            'Gemini audio transcription is restricted to administrators.',
-          notBeta: 'You do not have access to Gemini audio transcription.',
-          noAccess: 'You do not have access to Gemini audio transcription.',
-        }
-      );
-    }
-
-    if (!isAdmin) {
-      const today = new Date().toISOString().split('T')[0];
-      const overallUsageRef = db.collection('ai_usage').doc(`${uid}_${today}`);
-      const specificUsageRef = db
-        .collection('ai_usage')
-        .doc(`${uid}_video-activity-audio-transcription_${today}`);
-
-      const isExternal = await isExternalCaller(db, request.auth.token);
-
-      try {
-        await db.runTransaction(async (transaction) => {
-          const globalPermDoc = await transaction.get(
-            db.collection('global_permissions').doc('gemini-functions')
-          );
-          const globalPerm = globalPermDoc.data() as
-            GlobalPermission | undefined;
-          const overallLimitEnabled =
-            globalPerm?.config?.dailyLimitEnabled !== false;
-          const overallLimit = pickOverallLimit(globalPerm?.config, isExternal);
-
-          const overallUsageDoc = await transaction.get(overallUsageRef);
-          const currentOverallUsage =
-            (overallUsageDoc.data()?.count as number) || 0;
-
-          if (overallLimitEnabled && currentOverallUsage >= overallLimit) {
-            throw new HttpsError(
-              'resource-exhausted',
-              `Daily AI usage limit reached (${overallLimit} generations). Please try again tomorrow.`
-            );
-          }
-
-          const specLimitEnabled = perm.config?.dailyLimitEnabled !== false;
-          const specLimit = perm.config?.dailyLimit ?? 5;
-
-          const specUsageDoc = await transaction.get(specificUsageRef);
-          const currentSpecUsage = (specUsageDoc.data()?.count as number) || 0;
-
-          if (specLimitEnabled && currentSpecUsage >= specLimit) {
-            throw new HttpsError(
-              'resource-exhausted',
-              `Daily audio transcription limit reached (${specLimit} per day). Please try again tomorrow.`
-            );
-          }
-
-          transaction.set(
-            overallUsageRef,
-            {
-              count: currentOverallUsage + 1,
-              email,
-              lastUsed: admin.firestore.FieldValue.serverTimestamp(),
-              ...usageDistrict(request.auth?.token ?? {}),
-            },
-            { merge: true }
-          );
-
-          transaction.set(
-            specificUsageRef,
-            {
-              count: currentSpecUsage + 1,
-              email,
-              lastUsed: admin.firestore.FieldValue.serverTimestamp(),
-              ...usageDistrict(request.auth?.token ?? {}),
-            },
-            { merge: true }
-          );
-        });
-      } catch (error) {
-        if (error instanceof HttpsError) throw error;
-        console.error('Transcription usage check error:', safeErr(error));
-        throw new HttpsError(
-          'internal',
-          'Failed to verify audio transcription usage limits.'
-        );
-      }
-    } else {
-      await recordAiUsage(
-        db,
-        request.auth.token,
-        uid,
-        'video-activity-audio-transcription'
+        aiAccessMessages('video-activity-audio-transcription')
       );
     }
 
@@ -2119,6 +2013,95 @@ export const transcribeVideoWithGemini = onCall(
         ? Math.floor(durationSeconds)
         : undefined;
 
+    let charge: AiUsageCharge;
+    if (!isAdmin) {
+      const today = new Date().toISOString().split('T')[0];
+      const overallUsageRef = db.collection('ai_usage').doc(`${uid}_${today}`);
+      const specificUsageRef = db
+        .collection('ai_usage')
+        .doc(`${uid}_video-activity-audio-transcription_${today}`);
+
+      const isExternal = await isExternalCaller(db, request.auth.token);
+
+      try {
+        await db.runTransaction(async (transaction) => {
+          const globalPermDoc = await transaction.get(
+            db.collection('global_permissions').doc('gemini-functions')
+          );
+          const globalPerm = globalPermDoc.data() as
+            GlobalPermission | undefined;
+          const overallLimitEnabled =
+            globalPerm?.config?.dailyLimitEnabled !== false;
+          const overallLimit = pickOverallLimit(globalPerm?.config, isExternal);
+
+          const overallUsageDoc = await transaction.get(overallUsageRef);
+          const currentOverallUsage =
+            (overallUsageDoc.data()?.count as number) || 0;
+
+          if (overallLimitEnabled && currentOverallUsage >= overallLimit) {
+            throw new HttpsError(
+              'resource-exhausted',
+              aiLimitMessage('gemini-functions', overallLimit)
+            );
+          }
+
+          const specLimitEnabled = perm.config?.dailyLimitEnabled !== false;
+          const specLimit = perm.config?.dailyLimit ?? 5;
+
+          const specUsageDoc = await transaction.get(specificUsageRef);
+          const currentSpecUsage = (specUsageDoc.data()?.count as number) || 0;
+
+          if (specLimitEnabled && currentSpecUsage >= specLimit) {
+            throw new HttpsError(
+              'resource-exhausted',
+              aiLimitMessage('video-activity-audio-transcription', specLimit)
+            );
+          }
+
+          transaction.set(
+            overallUsageRef,
+            {
+              count: currentOverallUsage + 1,
+              email,
+              lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(request.auth?.token ?? {}),
+            },
+            { merge: true }
+          );
+
+          transaction.set(
+            specificUsageRef,
+            {
+              count: currentSpecUsage + 1,
+              email,
+              lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(request.auth?.token ?? {}),
+            },
+            { merge: true }
+          );
+        });
+        charge = {
+          docIds: [overallUsageRef.id, specificUsageRef.id],
+          id: randomUUID(),
+        };
+      } catch (error) {
+        if (error instanceof HttpsError) throw error;
+        console.error('Transcription usage check error:', safeErr(error));
+        throw new HttpsError(
+          'internal',
+          'Failed to verify audio transcription usage limits.'
+        );
+      }
+    } else {
+      charge = await recordAiUsage(
+        db,
+        request.auth.token,
+        uid,
+        'video-activity-audio-transcription'
+      );
+    }
+
+    const ai = chargedAi(db, charge);
     const systemPrompt = buildVideoActivityPrompt(
       counts,
       total,
@@ -2127,7 +2110,7 @@ export const transcribeVideoWithGemini = onCall(
     );
 
     try {
-      const result = await generateAi(db, {
+      const result = await ai.generate({
         integration: 'video-transcription',
         legacyModel: perm.config?.model,
         parts: [
@@ -2143,43 +2126,19 @@ export const transcribeVideoWithGemini = onCall(
         responseSchema: buildVideoActivityResponseSchema(),
       });
 
-      const text = result.text;
-      if (!text) throw new Error('Empty response from AI');
-
-      const parsed = parseGeminiJson<{
-        title?: unknown;
-        questions?: unknown;
-      }>(text);
-
-      if (!parsed.title || typeof parsed.title !== 'string') {
-        throw new Error('Invalid response structure from AI (missing title).');
-      }
-
-      const validatedQuestions = validateAndBucketVideoQuestions(
-        parsed.questions,
-        counts,
-        cleanDuration
-      );
-
-      if (validatedQuestions.length === 0) {
-        throw new Error(
-          'The AI did not produce any usable questions for this video. Try a different video or adjust the question mix.'
-        );
-      }
-
       return {
-        title: parsed.title,
-        questions: validatedQuestions,
+        ...parseVideoQuestions(result.text, counts, cleanDuration),
       };
     } catch (error: unknown) {
       console.error(
         '[transcribeVideoWithGemini] Gemini error:',
         safeErr(error)
       );
-      if (error instanceof HttpsError) throw error;
-      const detail = error instanceof Error ? error.message : 'unknown error';
-      const msg = `AI generation failed: ${detail}`;
-      throw new HttpsError('internal', msg);
+      await ai.refundIfUnanswered();
+      throw aiCallFailed(
+        error,
+        "AI couldn't make questions from this video. Try again or use a different video."
+      );
     }
   })
 );
@@ -2299,16 +2258,19 @@ export const generateGuidedLearning = onCall(
     }
 
     const token = request.auth?.token ?? {};
-    if (
-      !(await resolveCallerIsAdminFor(db, token, [
-        'gemini-functions',
-        'guided-learning-ai',
-      ]))
-    ) {
-      await enforceAiFeatureAccess(db, token, uid, 'guided-learning-ai', false);
-    } else {
-      await recordAiUsage(db, token, uid, 'guided-learning-ai');
-    }
+    const charge = (await resolveCallerIsAdminFor(db, token, [
+      'gemini-functions',
+      'guided-learning-ai',
+    ]))
+      ? await recordAiUsage(db, token, uid, 'guided-learning-ai')
+      : await enforceAiFeatureAccess(
+          db,
+          token,
+          uid,
+          'guided-learning-ai',
+          false
+        );
+    const ai = chargedAi(db, charge);
 
     try {
       const imageCount = images.length;
@@ -2400,7 +2362,7 @@ Writing:
         });
       });
 
-      const response = await generateAi(db, {
+      const response = await ai.generate({
         integration: 'guided-learning',
         parts,
         systemInstruction,
@@ -2434,10 +2396,12 @@ Writing:
         _modelConfigUsedFallback: response.usedFallbackConfig,
       };
     } catch (error: unknown) {
-      if (error instanceof HttpsError) throw error;
+      await ai.refund();
       console.error('[generateGuidedLearning] Gemini error:', safeErr(error));
-      const detail = error instanceof Error ? error.message : 'unknown error';
-      throw new HttpsError('internal', `AI generation failed: ${detail}`);
+      throw aiCallFailed(
+        error,
+        "AI couldn't draft these steps. Try again in a few minutes."
+      );
     }
   })
 );
@@ -2460,29 +2424,22 @@ export const draftGuidedLearningStepTextV1 = onCall(
     const db = admin.firestore();
     await assertAiTeacherCaller(db, request.auth.token);
     const parsedRequest = parseStepTextRequest(request.data);
-    if (
-      !(await resolveCallerIsAdminFor(db, request.auth.token, [
-        'gemini-functions',
-        'guided-learning-ai',
-      ]))
-    ) {
-      await enforceAiFeatureAccess(
-        db,
-        request.auth.token,
-        request.auth.uid,
-        'guided-learning-ai',
-        false
-      );
-    } else {
-      await recordAiUsage(
-        db,
-        request.auth.token,
-        request.auth.uid,
-        'guided-learning-ai'
-      );
-    }
+    const { uid, token } = request.auth;
+    const charge = (await resolveCallerIsAdminFor(db, token, [
+      'gemini-functions',
+      'guided-learning-ai',
+    ]))
+      ? await recordAiUsage(db, token, uid, 'guided-learning-ai')
+      : await enforceAiFeatureAccess(
+          db,
+          token,
+          uid,
+          'guided-learning-ai',
+          false
+        );
+    const ai = chargedAi(db, charge);
     try {
-      const response = await generateAi(db, {
+      const response = await ai.generate({
         integration: 'guided-learning-step-text',
         parts: buildStepTextParts(parsedRequest),
         systemInstruction: STEP_TEXT_SYSTEM_INSTRUCTION,
@@ -2495,13 +2452,15 @@ export const draftGuidedLearningStepTextV1 = onCall(
         ),
       };
     } catch (error: unknown) {
-      if (error instanceof HttpsError) throw error;
+      await ai.refund();
       console.error(
         '[draftGuidedLearningStepTextV1] Gemini error:',
         safeErr(error)
       );
-      const detail = error instanceof Error ? error.message : 'unknown error';
-      throw new HttpsError('internal', `AI drafting failed: ${detail}`);
+      throw aiCallFailed(
+        error,
+        "AI couldn't draft this text. Try again in a few minutes."
+      );
     }
   })
 );

@@ -18,7 +18,6 @@ export interface ActiveClassChipGroupSelection {
 
 interface ActiveClassChipProps {
   className?: string;
-  compact?: boolean;
   groupSelection?: ActiveClassChipGroupSelection;
   anchor?: TourAnchorAttrs;
   rosterId: string | null;
@@ -30,7 +29,6 @@ const GROUP_SEP = '|';
 
 export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
   className,
-  compact = false,
   groupSelection,
   anchor,
   rosterId,
@@ -65,33 +63,17 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
     );
   }
 
-  const iconSizeStyle = compact
-    ? {
-        width: 'clamp(14px, 4cqmin, 22px)',
-        height: 'clamp(14px, 4cqmin, 22px)',
-      }
-    : {
-        width: 'clamp(14px, 3.6cqmin, 28px)',
-        height: 'clamp(14px, 3.6cqmin, 28px)',
-      };
-  const labelFontStyle = compact
-    ? {
-        fontSize:
-          'calc(clamp(13px, 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
-      }
-    : {
-        fontSize:
-          'calc(clamp(12px, 3cqmin, 20px) * var(--widget-text-scale, 1))',
-      };
-  const chevronSizeStyle = compact
-    ? {
-        width: 'clamp(12px, 3.5cqmin, 18px)',
-        height: 'clamp(12px, 3.5cqmin, 18px)',
-      }
-    : {
-        width: 'clamp(12px, 3cqmin, 22px)',
-        height: 'clamp(12px, 3cqmin, 22px)',
-      };
+  const iconSizeStyle = {
+    width: 'clamp(14px, 4cqmin, 22px)',
+    height: 'clamp(14px, 4cqmin, 22px)',
+  };
+  const labelFontStyle = {
+    fontSize: 'calc(clamp(13px, 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
+  };
+  const chevronSizeStyle = {
+    width: 'clamp(12px, 3.5cqmin, 18px)',
+    height: 'clamp(12px, 3.5cqmin, 18px)',
+  };
 
   const faceLabel =
     selectedGroupSize === null
@@ -118,7 +100,7 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
         size="inherit"
         weight="black"
         tone="brand"
-        tracking={compact ? 'widest' : 'wider'}
+        tracking="widest"
         block={false}
         className="truncate min-w-0"
         style={labelFontStyle}
@@ -137,29 +119,16 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
     </>
   );
 
-  const chipClass = compact
-    ? 'flex items-center rounded-xl bg-white border border-slate-200'
-    : 'flex items-center bg-brand-blue-lighter rounded-full border border-brand-blue-light';
-  const chipStyle: React.CSSProperties = compact
-    ? {
-        gap: 'clamp(6px, 1.5cqmin, 10px)',
-        padding: 'clamp(6px, 1.5cqmin, 10px) clamp(10px, 2.5cqmin, 18px)',
-        minHeight: 'clamp(32px, 8cqmin, 48px)',
-      }
-    : {
-        gap: 'clamp(6px, 2cqmin, 14px)',
-        padding: 'clamp(6px, 1.6cqmin, 12px) clamp(12px, 3cqmin, 22px)',
-        minHeight: 'clamp(32px, 8cqmin, 48px)',
-      };
-
-  const interactiveHoverClass = compact
-    ? 'hover:bg-slate-50 transition-colors cursor-pointer'
-    : 'hover:bg-brand-blue-light/40 transition-colors cursor-pointer';
+  const chipStyle: React.CSSProperties = {
+    gap: 'clamp(6px, 1.5cqmin, 10px)',
+    padding: 'clamp(6px, 1.5cqmin, 10px) clamp(10px, 2.5cqmin, 18px)',
+    minHeight: 'clamp(32px, 8cqmin, 48px)',
+  };
 
   if (!interactive) {
     return (
       <div
-        className={`${chipClass} ${className ?? ''}`.trim()}
+        className={`flex items-center rounded-xl bg-white border border-slate-200 ${className ?? ''}`.trim()}
         style={chipStyle}
         aria-label={`Active class: ${faceLabel}`}
       >
@@ -191,7 +160,7 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
         if (nextId !== rosterId) selectRoster(nextId);
         groupSelection?.onSelectGroup(groupId);
       }}
-      className={`${chipClass} ${interactiveHoverClass} ${className ?? ''}`.trim()}
+      className={`flex items-center rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer ${className ?? ''}`.trim()}
       style={chipStyle}
     >
       {rosters.map((r) => {

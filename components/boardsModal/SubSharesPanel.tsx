@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { SharedCollection } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { formatWeekdayMonthDay } from '@/utils/formatDates';
 
 interface SubSharesPanelProps {
   shares: SharedCollection[];
@@ -32,13 +33,6 @@ const endsAtLabel = (expiresAt: number | undefined): string =>
         minute: '2-digit',
       })
     : '';
-
-const opensLabel = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
 
 export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
   shares,
@@ -94,19 +88,18 @@ export const SubSharesPanel: React.FC<SubSharesPanelProps> = ({
               <span className="text-xs text-slate-500">
                 {share.availableFrom && share.availableFrom > now
                   ? t('subShare.panel.summaryLater', {
-                      boards: boardCount,
+                      boards: t('counts.boards', { count: boardCount }),
                       subs: subsLabel,
-                      from: opensLabel(share.availableFrom),
+                      from: formatWeekdayMonthDay(share.availableFrom),
                       date: endsAtLabel(share.expiresAt),
                       defaultValue:
-                        '{{boards}} boards · {{subs}} · opens {{from}} · until {{date}}',
+                        '{{boards}} · {{subs}} · opens {{from}} · until {{date}}',
                     })
                   : t('subShare.panel.summary', {
-                      boards: boardCount,
+                      boards: t('counts.boards', { count: boardCount }),
                       subs: subsLabel,
                       date: endsAtLabel(share.expiresAt),
-                      defaultValue:
-                        '{{boards}} boards · {{subs}} · until {{date}}',
+                      defaultValue: '{{boards}} · {{subs}} · until {{date}}',
                     })}
               </span>
               <div className="ml-auto flex items-center gap-1">

@@ -14,8 +14,11 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/components/tours/anchorQueueStore', () => ({
   useTourAnchorQueue: () => ({ items: h.items, loading: false, error: false }),
-  rebindQueueItem: h.rebind,
   dismissQueueItem: h.dismiss,
+}));
+
+vi.mock('@/components/tours/anchorQueueRebind', () => ({
+  rebindQueueItem: h.rebind,
 }));
 
 vi.mock('@/hooks/useGuidedLearning', () => ({

@@ -1,9 +1,7 @@
 import type * as admin from './firebaseAdmin';
+import { isRecord } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const isMemberDocId = (id: string): boolean =>
   id.length > 0 &&

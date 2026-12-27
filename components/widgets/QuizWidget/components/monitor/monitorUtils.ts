@@ -1,5 +1,7 @@
-import { QuizResponse } from '@/types';
+import { QuizConfig, QuizResponse, QuizSession } from '@/types';
 import { compareNameText } from '@/utils/studentName';
+import type { MonitorStudent } from './useMonitorData';
+import type { BucketKey } from './StatusBuckets';
 
 export const STUCK_THRESHOLD_MS = 120_000;
 
@@ -124,6 +126,46 @@ export function orderRoster<T>(
     .sort((a, b) =>
       compareStudents(sortable(a), sortable(b), applyToolbar ? sortBy : 'first')
     );
+}
+
+export function rosterListOrder(
+  students: readonly MonitorStudent[],
+  bucket: BucketKey,
+  config: Pick<
+    QuizConfig,
+    'monitorSortBy' | 'monitorFilterBy' | 'monitorBoardView'
+  >,
+  session: Pick<QuizSession, 'handRaiseEnabled'>,
+  keepKey?: string | null
+): { hands: MonitorStudent[]; rest: MonitorStudent[] } {
+  const handsFirst =
+    bucket === 'inProgress' &&
+    !(config.monitorBoardView ?? true) &&
+    session.handRaiseEnabled === true;
+  const hands = handsFirst ? students.filter((s) => s.hand != null) : [];
+  const handKeys = new Set(hands.map((s) => s.key));
+  const applyToolbar = bucket !== 'notStarted';
+  const sortable = (s: MonitorStudent): SortableStudent => ({
+    name: s.name,
+    sortName: s.sortName,
+    status: s.response.status,
+    score: s.bandScore,
+    tabWarnings: s.tabWarnings,
+  });
+  const filterBy = config.monitorFilterBy ?? 'all';
+  const sorted = orderRoster(
+    students.filter((s) => !handKeys.has(s.key)),
+    sortable,
+    config.monitorSortBy ?? 'first',
+    'all',
+    applyToolbar
+  );
+  const rest = applyToolbar
+    ? sorted.filter(
+        (s) => s.key === keepKey || matchesFilter(sortable(s), filterBy)
+      )
+    : sorted;
+  return { hands, rest };
 }
 
 export const isClaimedPaperRow = (

@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -16,8 +13,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-
-const PROJECT_ID = 'spartboard-lti-collections-test';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const STATE_ID = 'oidc-state-1';
 const LAUNCH_CODE = 'launch-code-1';
@@ -38,10 +34,6 @@ const GRADE_LINK_PATH = `lti_grade_links/${PSEUDONYM_UID}/resources/${RESOURCE_L
 const TOOL_COLUMN_PATH = `lti_tool_columns/session-1/sections/${CONTEXT_ID}`;
 const TOOL_COLUMN_PREFS_PATH = `lti_tool_columns_prefs/${TEACHER_UID}_${CONTEXT_ID}`;
 const SEEN_SECTION_PATH = `users/${TEACHER_UID}/lti_seen_sections/${CONTEXT_ID}`;
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -78,16 +70,7 @@ const asOtherTeacher = () =>
 const asUnauth = () => testEnv.unauthenticatedContext().firestore();
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {

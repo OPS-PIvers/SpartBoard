@@ -42,11 +42,6 @@ export const DEFAULT_MASTERY_CUTOFFS: MasteryCutoffs = {
   approaching: 60,
 };
 
-export const EMPTY_LEARNING_TARGET_LIST: LearningTargetList = {
-  targets: [],
-  updatedAt: 0,
-};
-
 export function parsePastedTargets(
   text: string
 ): { code?: string; label: string }[] {
@@ -191,21 +186,6 @@ function assertUnderCap(count: number): void {
       `A learning target list can hold at most ${LEARNING_TARGET_LIST_CAP} targets`
     );
   }
-}
-
-export function upsertTarget(
-  list: LearningTargetList,
-  target: LearningTarget
-): LearningTargetList {
-  const idx = list.targets.findIndex((t) => t.id === target.id);
-  const targets = list.targets.slice();
-  if (idx === -1) {
-    assertUnderCap(targets.length + 1);
-    targets.push(target);
-  } else {
-    targets[idx] = target;
-  }
-  return { ...list, targets, updatedAt: target.updatedAt };
 }
 
 export function archiveTarget(

@@ -22,14 +22,6 @@ export interface ShuffleConstraints {
 const sortByOrder = (stations: Station[]): Station[] =>
   [...stations].sort((a, b) => a.order - b.order);
 
-const stationCount = (assignments: Assignments, stationId: string): number => {
-  let count = 0;
-  for (const value of Object.values(assignments)) {
-    if (value === stationId) count++;
-  }
-  return count;
-};
-
 const findFirstUnderCapStation = (
   ordered: Station[],
   startIdx: number,
@@ -236,5 +228,3 @@ export function resetStation(
   }
   return next;
 }
-
-export { stationCount };

@@ -5,14 +5,7 @@ import { FlashcardsSpeakConfigurationPanel } from './FlashcardsSpeakConfiguratio
 import { FlashcardsSpeakWordsToCheck } from './FlashcardsSpeakWordsToCheck';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-interface FlashcardsConfigurationPanelProps {
-  config: Record<string, unknown>;
-  onChange: (newConfig: Record<string, unknown>) => void;
-}
-
-export const FlashcardsConfigurationPanel: React.FC<
-  FlashcardsConfigurationPanelProps
-> = () => {
+export const FlashcardsConfigurationPanel: React.FC = () => {
   const { canAccessFeature } = useAuth();
   return (
     <div className="space-y-6">

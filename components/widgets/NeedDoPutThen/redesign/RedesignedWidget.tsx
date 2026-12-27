@@ -13,6 +13,7 @@ import {
   useIsActiveBoardReadOnly,
   useIsWidgetSelected,
 } from '@/context/dashboardCanvasStore';
+import { useInSubShare } from '@/hooks/useShareContent';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { tourAttr } from '@/config/tourAnchors';
 import { getFontClass, hexToRgba } from '@/utils/styles';
@@ -40,12 +41,13 @@ import {
 } from './layout';
 import { ColumnShell, StepList, TileList } from './SectionColumn';
 import { TileGrid } from './TileGrid';
-import { FloatingControls } from './FloatingControls';
+import { FloatingControls } from '@/components/widgets/faceEdit/FloatingControls';
 import { MaterialsTray } from './MaterialsTray';
 import {
   useMaterialCatalogTiles,
   useMaterialsNeedItems,
 } from './useMaterialsNeedItems';
+import type { TileKey } from '@/components/widgets/NeedDoPutThen/settingsFields';
 
 const MAX_STEPS = 12;
 
@@ -60,8 +62,6 @@ const showAnchor = (
     put: tourAttr('need-do-put-then.show-put', widgetId, widgetType),
     then: tourAttr('need-do-put-then.show-then', widgetId, widgetType),
   })[id];
-
-type TileKey = 'needItems' | 'putItems' | 'thenItems';
 const TILE_KEY: Record<Exclude<NeedDoPutThenSectionId, 'do'>, TileKey> = {
   need: 'needItems',
   put: 'putItems',
@@ -75,12 +75,13 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
   const globalStyle = useGlobalStyle();
   const isSelected = useIsWidgetSelected(widget.id);
   const readOnly = useIsActiveBoardReadOnly();
+  const inSubShare = useInSubShare();
   const config = widget.config as NeedDoPutThenConfig;
   const materials = useMaterialsNeedItems(widget);
   const catalog = useMaterialCatalogTiles();
   const rowRef = useRef<HTMLDivElement>(null);
   const [draftWeights, setDraftWeights] = useState<ColumnWeights | null>(null);
-  const editing = isSelected && !readOnly;
+  const editing = isSelected && !readOnly && !inSubShare && !widget.isLocked;
 
   const {
     doItems = DEFAULT_DO_ITEMS,
@@ -136,8 +137,8 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
     });
   };
 
-  const setTitle = (id: NeedDoPutThenSectionId, title: string) => {
-    const next = { ...config.sections?.[id], title: title || undefined };
+  const setTitle = (id: NeedDoPutThenSectionId, title: string | undefined) => {
+    const next = { ...config.sections?.[id], title };
     if (next.title === undefined) delete next.title;
     updateWidget(widget.id, {
       config: { sections: { ...config.sections, [id]: next } },
@@ -287,7 +288,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
         sectionId={id}
         items={shownTiles(id)}
         editing={editing}
-        readOnlyItems={false}
         textColor={fontColor}
         maxItems={MAX_TILE_ITEMS - hiddenTiles(key).length}
         onChange={(next) =>
@@ -377,7 +377,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                         : undefined
                     }
                     rowCount={rowsFor(id)}
-                    divider={false}
                     last={index === visible.length - 1}
                     surface={{ padding: 0 }}
                     headerSurface={headerSurface(id)}

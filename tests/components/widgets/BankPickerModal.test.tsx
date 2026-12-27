@@ -117,3 +117,29 @@ describe('BankPickerModal random mode', () => {
     expect(copies[0].id).not.toBe('b2');
   });
 });
+
+describe('BankPickerModal bank loading', () => {
+  it('shows loading again, not the last error, when a bank is reopened', async () => {
+    const api = makeApi();
+    loadBankContent.mockReset();
+    loadBankContent.mockRejectedValueOnce(new Error('Bank is offline.'));
+    loadBankContent.mockReturnValueOnce(new Promise(() => undefined));
+    render(
+      <BankPickerModal
+        bankApi={api}
+        onClose={vi.fn()}
+        onInsertQuestions={vi.fn()}
+        onAddSlot={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /fractions bank/i }));
+    expect(await screen.findByText('Bank is offline.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /back to banks/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fractions bank/i }));
+
+    expect(screen.getByText('Loading bank…')).toBeInTheDocument();
+    expect(screen.queryByText('Bank is offline.')).not.toBeInTheDocument();
+    expect(loadBankContent).toHaveBeenCalledTimes(2);
+  });
+});

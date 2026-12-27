@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 333 entries.
+Status: accepted. 327 entries.
 
 ## `components/widgets/ActivityWall/ShareModal.tsx`
 
@@ -292,12 +292,6 @@ Status: accepted. 333 entries.
 
 - **guided-learning-ai-image-order**: Snapshot the image order at kickoff so a late reorder or remove can't desync the `imageIndex` values Gemini sees from the final `imageUrls`.
 
-## `components/widgets/GuidedLearning/components/GuidedLearningEditor.tsx`
-
-- **gl-spotlight-radius-preview**: Live-renders the selected step's player visuals on the editor canvas: the spotlight overlay (image-relative radius once the load-time v2 conversion has run, legacy container-relative until/unless it does — so the preview always matches what save will persist) and a dashed outline approximating what a pan-zoom step will frame — exact only when the player container matches this canvas's aspect ratio.
-- **gl-paste-order**: preventDefault + capture phase: Dock's global smart-paste handler respects `e.defaultPrevented`, and capture guarantees this listener runs first — otherwise a single paste would both add a slide here and open Dock's image-paste modal.
-- **guided-learning-context-pane-memo**: Slice comparator for the context pane. The controller object from `useGuidedLearningEditorState` is rebuilt on every render (and the modal hosts the hook, so it re-renders on every editor state change), so the pane memoizes on the slices it actually consumes. The setters / step callbacks it uses are referentially stable. The upload callbacks are intentionally NOT compared: `useStorage` returns fresh function identities on every render, so they never compare equal, but they are functionally equivalent for the lifetime of the signed-in session — comparing them would defeat the memo entirely. If the pane starts consuming a new controller field, add it here or the pane will render stale data.
-
 ## `components/widgets/GuidedLearning/components/GuidedLearningManager.tsx`
 
 - **gl-building-set-filing**: Building sets are filed privately (D22); own sets never go into a source folder.
@@ -311,19 +305,7 @@ Status: accepted. 333 entries.
 
 - **gl-results-class-scope**: A class removed from the assignment drops out of Results; its docs stay.
 
-## `components/widgets/GuidedLearning/components/GuidedLearningStepEditor.tsx`
-
-- **gl-av-upload-storage**: Inline file-upload row for a step's audio/video media. Uploads to the user's media path in Firebase Storage (Drive image links can't stream AV files) and hands back the download URL + storage path.
-
 ## `components/widgets/GuidedLearning/components/editorShared/CaptureMenuButton.tsx`
-
-- **gl-popover-keydown-propagation**: Also stop React's synthetic bubble: this popover renders in the widget settings panel wrapped by DraggableWindow's onKeyDown, whose flipped-close branch would otherwise fire and close the whole settings panel along with this popover.
-
-## `components/widgets/GuidedLearning/components/editorShared/SettingChip.tsx`
-
-- **gl-popover-keydown-propagation**: Also stop React's synthetic bubble: this popover renders in the widget settings panel wrapped by DraggableWindow's onKeyDown, whose flipped-close branch would otherwise fire and close the whole settings panel along with this popover.
-
-## `components/widgets/GuidedLearning/components/editorShared/WelcomeChip.tsx`
 
 - **gl-popover-keydown-propagation**: Also stop React's synthetic bubble: this popover renders in the widget settings panel wrapped by DraggableWindow's onKeyDown, whose flipped-close branch would otherwise fire and close the whole settings panel along with this popover.
 
@@ -695,13 +677,13 @@ Status: accepted. 333 entries.
 - **smart-text-in-group**: Open the text editor for any object that carries editable text runs — SMART often wraps a text block in a <g>, which classifies as a group, so gating on kind === 'text' would miss it. getTextLeaves finds the runs wherever they live, matching what read/writeTextLines operate on.
 - **pageeditor-pointer-capture-dblclick**: Pointer capture (set on pointer-down to enable dragging) retargets this dblclick to the container, so e.target points outside the SVG. Hit-test by coordinates instead to find the object actually under the cursor.
 - **pageeditor-focus-race**: Defer focus by one animation frame. When the editor opens via the text-tool drop, the SAME pointerdown event is still in flight — calling focus() synchronously can race with the pointer-up landing on the canvas (which steals focus back to document.body in some browsers). One rAF lets the pointer event settle before we grab focus; the textarea is already in the DOM by render-commit time.
-- **pageeditor-paste-priority**: In-app clipboard wins. Cross-page object copy/paste is the dominant editor workflow; falling through to the OS clipboard first meant a stale screenshot in the OS clipboard would silently override the teacher's just-issued Cmd+C in the notebook.
+- **pageeditor-paste-priority**: The object copied last wins, wherever it was copied. Ctrl+C in the notebook also marks the OS clipboard with a private type, so a paste can tell whether anything was copied elsewhere since. When the mark could not be written, the in-app clipboard wins, because cross-page object copy and paste is the dominant editor workflow.
 - **pageeditor-keydown-capture**: Capture phase: the window listener fires before React's root onKeyDown, so we can stop a selection-delete from also deleting the host widget.
 - **smart-notebook-keyboard-scope**: Same window-capture reach as the paste handler below, so the same engagement gate: undo/redo consume the event whether or not anything is selected, which let a notebook on a background board swallow the active board's Ctrl+Z — and Delete, once that notebook held a selection, remove objects the teacher could not see.
 - **svg-image-href-both**: Both the xlink:href and href attrs are recognized by SVG 2 / SVG 1.1 viewers respectively. Setting both keeps older renderers happy (e.g. some Firefox versions still favor xlink).
 - **pageeditor-escape-cancel-blur**: Synchronous cancel flag: set to true in the Escape keyDown handler BEFORE setEditing(null) so that the stale onBlur={applyTextEdit} closure can see it and bail out without persisting the discarded text. A ref is used (not state) because the write must be visible to the blur handler that fires in the same synchronous event-processing microtask — a queued state update would not be committed in time. Identical pattern to RandomGroups.GroupDropZone (PR #1965).
 - **text-edit-blur-pointerdown-race**: Timestamp of the last text-edit commit (blur or Enter). The pointerdown that triggered the blur ALSO fires this component's onPointerDown a moment later — by then React has flushed the setEditing(null) from the blur handler, so the text-tool branch sees a stale `editing=null` and would happily drop a second text at the click point. This timestamp lets that branch recognize "we just closed an editor; this click is the same click that did it" and bail out.
-- **smart-notebook-editor-ref-scope**: Per-editor-instance clipboard. Scoped to this PageEditor so two notebook widgets don't share state and copied content can't leak across sign-out within the SPA. Survives page-navigation remounts because PageEditor's host keys on currentPage and re-creates this ref fresh per page.
+- **smart-notebook-editor-ref-scope**: Per-overlay clipboard. PageEditorOverlay owns it because PageEditor remounts on every page turn. Two notebook widgets don't share it, and copied content can't leak across sign-out within the SPA.
 - **smart-notebook-svg-echo-skip**: The exact SVG string we last emitted upstream via onChange. When the host's autosave round-trips that same content back to us (as the new `svg` prop) we recognize it and skip resetting the DOM — otherwise the mid-flight drag would be wiped when its own resize's autosave lands a moment later. Reference equality is enough because the host stores and returns the same string instance via editedSvgsRef.
 
 ## `components/widgets/SmartNotebook/components/PageEditorOverlay.tsx`

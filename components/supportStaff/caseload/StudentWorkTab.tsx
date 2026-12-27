@@ -103,6 +103,7 @@ export const StudentWorkTab: React.FC<{
         }}
         students={[student]}
         only={student.sourcedId}
+        onRan={now.refresh}
         classlinkClassId={row.classlinkClassId}
       />
     </div>

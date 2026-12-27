@@ -123,7 +123,6 @@ const harnessRenders = { count: 0 };
 const Harness: React.FC = () => {
   const state = useGuidedLearningEditorState({
     existingSet: buildSet(),
-    existingMeta: null,
   });
   const tools = useCanvasTools(state, BOARD);
   useStudioShortcuts(tools.rows);

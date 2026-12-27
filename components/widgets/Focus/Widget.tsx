@@ -330,8 +330,15 @@ const FocusSubView: React.FC<{ widget: WidgetData; shareId: string }> = ({
       <ScaledEmptyState
         {...EMPTY_TONE}
         icon={Crosshair}
-        title="No focus session running"
-        subtitle={`When ${config.className ?? 'this class'} is in a focus session, you can release it or end it here.`}
+        title={
+          opener.error
+            ? "Couldn't check for a focus session"
+            : 'No focus session running'
+        }
+        subtitle={
+          opener.error ??
+          `When ${config.className ?? 'this class'} is in a focus session, you can release it or end it here.`
+        }
         action={
           <FocusButton
             size="sm"

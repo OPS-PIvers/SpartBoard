@@ -30,6 +30,7 @@ import {
   type PickedStudents,
 } from '@/utils/assignedStudents';
 import { PANEL_GRID } from './assignedGrid';
+import { ExcludedStudentCount } from '../ExcludedStudentCount';
 import { StudentNameList } from '@/components/common/StudentNameList';
 import type { PeriodAccess } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -48,10 +49,11 @@ export interface AssignedRowProps {
   classCounts?: boolean;
   canPause?: boolean;
   onClassAction: (kind: ClassActionKind, classKey: string | null) => void;
-  onResults?: () => void;
+  onResults?: (classKey?: string | null) => void;
   bellLabel?: (c: AssignedClass) => string | null;
   footer?: string[];
   meta?: React.ReactNode;
+  assignment?: unknown;
   menuActions: LibraryMenuAction[];
   busy?: boolean;
   tourIndex: number;
@@ -120,7 +122,7 @@ const BTN_STYLE: React.CSSProperties = {
 const GREY_TEXT: React.CSSProperties = {
   fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
 };
-const ROW_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)]`;
+const ROW_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(calc(100px*var(--widget-text-scale,1)),1fr)_minmax(0,1.4fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)]`;
 const STATUS_CELLS = `contents [@container(max-width:600px)]:col-span-full [@container(max-width:600px)]:row-start-2 [@container(max-width:600px)]:flex [@container(max-width:600px)]:flex-wrap [@container(max-width:600px)]:items-center`;
 
 const StatusWord: React.FC<{ badge: AccessBadge }> = ({ badge }) => {
@@ -173,6 +175,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   bellLabel,
   footer,
   meta,
+  assignment,
   menuActions,
   busy = false,
   tourIndex,
@@ -406,6 +409,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 </span>
               )}
               {meta}
+              <ExcludedStudentCount assignment={assignment} />
             </div>
           </div>
           <div
@@ -659,7 +663,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
               {onResults && !mainIsResults && (
                 <button
                   type="button"
-                  onClick={onResults}
+                  onClick={() => onResults(focus?.key ?? null)}
                   {...tourFieldAttr(
                     'library-shell.assigned-results',
                     tourWidgetType,

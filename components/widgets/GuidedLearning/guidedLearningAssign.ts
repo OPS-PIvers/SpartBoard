@@ -1,4 +1,4 @@
-import { doc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
@@ -6,10 +6,13 @@ import type {
   AssignmentMode,
   ClassRoster,
   GuidedLearningSet,
-  StudentOverride,
-  StudentTargetRef,
 } from '@/types';
 import { audienceSessionFields } from '@/utils/staffAudience';
+import {
+  GL_CONTENT_COLLECTION,
+  GL_CONTENT_DOC,
+} from '@/utils/guidedLearningSessionContent';
+import { GL_SESSIONS_COLLECTION } from '@/utils/studentResultsPublish';
 import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import { buildPeriodGate, DEFAULT_PERIOD_PLAN } from '@/utils/periodPlan';
 import {
@@ -34,29 +37,10 @@ import {
   answerKeysForSteps,
   stepTargetsForSteps,
 } from './utils/resultsScoring';
-
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'guided-learning';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
+import type {
+  SetAssignmentTargetsCallInput,
+  SetAssignmentTargetsCallResult,
+} from '@/hooks/useSetAssignmentTargets';
 
 export interface GuidedLearningAssignDeps {
   uid: string;
@@ -79,6 +63,29 @@ export interface GuidedLearningAssignOptions {
   dueAtByRosterId?: Record<string, number>;
   onSessionCreated?: (sessionId: string) => void;
   onAssigned?: () => void;
+}
+
+async function discardSession(
+  sessionId: string,
+  hasContent: boolean
+): Promise<void> {
+  if (isSandboxId(sessionId)) return;
+  try {
+    if (hasContent) {
+      await deleteDoc(
+        doc(
+          db,
+          GL_SESSIONS_COLLECTION,
+          sessionId,
+          GL_CONTENT_COLLECTION,
+          GL_CONTENT_DOC
+        )
+      );
+    }
+    await deleteDoc(doc(db, GL_SESSIONS_COLLECTION, sessionId));
+  } catch (err) {
+    console.warn('[GuidedLearning] Failed to remove the session:', err);
+  }
 }
 
 export async function assignGuidedLearning(
@@ -131,7 +138,6 @@ export async function assignGuidedLearning(
     periodGate
   );
   const sessionId = url.split('/').pop() ?? '';
-  options?.onSessionCreated?.(sessionId);
   if (!sessionId) return { url, sessionId };
   try {
     await deps.createAssignment({
@@ -151,18 +157,21 @@ export async function assignGuidedLearning(
       answerKeys: answerKeysForSteps(data.steps),
       stepTargets: stepTargetsForSteps(data.steps),
     });
-    options?.onAssigned?.();
   } catch (err) {
     console.warn('[GuidedLearning] Failed to record assignment:', err);
+    await discardSession(sessionId, !!periodGate?.periodAccess);
+    throw err;
   }
+  options?.onSessionCreated?.(sessionId);
+  options?.onAssigned?.();
   const payload = mixed
     ? buildMixedTargetsPayload(undefined, mixed)
     : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);
   if (!isSandboxId(sessionId) && payloadRequiresCall(payload)) {
     try {
       const callable = httpsCallable<
-        SetAssignmentTargetsCallableInput,
-        SetAssignmentTargetsCallableResult
+        SetAssignmentTargetsCallInput,
+        SetAssignmentTargetsCallResult
       >(functions, 'setAssignmentTargetsV1');
       const res = await callable({
         assignmentId: sessionId,

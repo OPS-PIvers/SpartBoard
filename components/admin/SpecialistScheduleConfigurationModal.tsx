@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { TextField } from '@/components/common/TextField';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
+import { permissionIdentityFields } from '@/utils/featurePermissionRecord';
 import {
   canonicalBuildingId,
   canonicalizeBuildingKeyedRecord,
@@ -22,6 +24,7 @@ import {
   SpecialistScheduleGlobalConfig,
   SpecialistScheduleBuildingConfig,
   FeaturePermission,
+  SpecialistScheduleRotationMode,
 } from '@/types';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -47,18 +50,12 @@ import {
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { toDateStr } from '@/components/widgets/SpecialistSchedule/toDateStr';
 
 interface SpecialistScheduleConfigurationModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const toDateStr = (d: Date): string => {
-  const year = d.getFullYear();
-  const month = (d.getMonth() + 1).toString().padStart(2, '0');
-  const day = d.getDate().toString().padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
 
 const SCHUMANN_DEFAULT_OPTIONS = [
   '🎵 Music',
@@ -132,10 +129,14 @@ export const SpecialistScheduleConfigurationModal: React.FC<
         ...source,
         buildingDefaults: trimBuildingBlocks(source.buildingDefaults ?? {}),
       };
+      const snap = await getDoc(docRef);
+      const existing = snap.exists()
+        ? (snap.data() as Partial<FeaturePermission>)
+        : undefined;
       await setDoc(
         docRef,
         {
-          type: 'specialist-schedule',
+          ...permissionIdentityFields('specialist-schedule', existing),
           config: toSave,
           updatedAt: Date.now(),
         },
@@ -205,7 +206,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     updateBuilding({ blocks: newBlocks });
   };
 
-  const setRotationMode = (mode: 'calendar' | 'blocks') => {
+  const setRotationMode = (mode: SpecialistScheduleRotationMode) => {
     if (mode === 'calendar') {
       updateBuilding({ rotationMode: 'calendar', dayLabel: 'Day', blocks: [] });
       return;
@@ -395,7 +396,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
           onClick={() => void handleSave()}
           {...tourTypeAttr('admin.widget-config.save', 'specialist-schedule')}
           disabled={saving || loadFailed || loading}
-          className="px-8 py-2.5 bg-teal-600 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-700 transition-all flex items-center gap-2 disabled:opacity-50"
+          className="px-8 py-2.5 bg-teal-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-800 transition-all flex items-center gap-2 disabled:opacity-50"
         >
           {saving ? (
             <>
@@ -424,12 +425,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     >
       <div className="p-6 space-y-8">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Spinner size="xl" className="text-teal-500" />
-            <SectionLabel as="p" size="sm" tone="faint" space="none">
-              Loading Configuration...
-            </SectionLabel>
-          </div>
+          <PageSkeleton layout="dialog" label="Loading Configuration..." />
         ) : loadFailed ? (
           <div
             role="alert"
@@ -499,7 +495,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                             'rotationMode-calendar'
                           )}
                           aria-pressed={!isBlockMode}
-                          className={`px-3 py-1 text-xs font-bold rounded-sm ${!isBlockMode ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
+                          className={`px-3 py-1 text-xs font-bold rounded-sm ${!isBlockMode ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
                         >
                           Day Cycle
                         </button>
@@ -511,7 +507,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                             'rotationMode-blocks'
                           )}
                           aria-pressed={isBlockMode}
-                          className={`px-3 py-1 text-xs font-bold rounded-sm ${isBlockMode ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
+                          className={`px-3 py-1 text-xs font-bold rounded-sm ${isBlockMode ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-50'}`}
                         >
                           Date Blocks
                         </button>
@@ -565,6 +561,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           Start Date
                         </span>
                         <input
+                          aria-label="Start Date"
                           type="date"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
@@ -631,7 +628,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           key={num}
                           className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-100"
                         >
-                          <span className="text-xxs font-black text-slate-400 w-4">
+                          <span className="text-xxs font-black text-slate-500 w-4">
                             {num}
                           </span>
                           <input
@@ -668,7 +665,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                       <Settings2 className="w-4 h-4 text-teal-500" /> Specialist
                       Classes
                     </SectionLabel>
-                    <p className="text-xxs text-slate-400 font-bold uppercase">
+                    <p className="text-xxs text-slate-500 font-bold uppercase">
                       Predefined options for teachers
                     </p>
 
@@ -687,12 +684,13 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                         className="flex-1 font-bold"
                       />
                       <button
+                        aria-label="Add option"
                         onClick={addOption}
                         {...tourTypeAttr(
                           'admin.widget-config.add',
                           'specialist-schedule'
                         )}
-                        className="p-1.5 bg-teal-600 text-white rounded-lg hover:bg-teal-700"
+                        className="p-1.5 bg-teal-700 text-white rounded-lg hover:bg-teal-800"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -709,6 +707,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                               {option}
                             </span>
                             <button
+                              aria-label={`Remove ${option}`}
                               onClick={() => removeOption(option)}
                               {...tourFieldAttr(
                                 'admin.widget-config.field',
@@ -800,7 +799,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                               <div className="space-y-1">
                                 <label
                                   htmlFor={`specialist-block-start-date-${i}`}
-                                  className="text-xxxs font-black text-slate-400 uppercase tracking-widest"
+                                  className="text-xxxs font-black text-slate-500 uppercase tracking-widest"
                                 >
                                   Start Date
                                 </label>
@@ -825,7 +824,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                               <div className="space-y-1">
                                 <label
                                   htmlFor={`specialist-block-end-date-${i}`}
-                                  className="text-xxxs font-black text-slate-400 uppercase tracking-widest"
+                                  className="text-xxxs font-black text-slate-500 uppercase tracking-widest"
                                 >
                                   End Date
                                 </label>
@@ -860,6 +859,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                     >
                       <div className="bg-slate-50 p-3 flex items-center justify-between border-b border-slate-200">
                         <button
+                          aria-label="Previous month"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'specialist-schedule',
@@ -885,6 +885,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           })}
                         </h4>
                         <button
+                          aria-label="Next month"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'specialist-schedule',
@@ -910,7 +911,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                           {['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'].map((d) => (
                             <div
                               key={d}
-                              className="text-center text-xxs font-black text-slate-400 uppercase"
+                              className="text-center text-xxs font-black text-slate-500 uppercase"
                             >
                               {d}
                             </div>
@@ -937,7 +938,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                                 onClick={() => toggleSchoolDay(date)}
                                 className={`
                                   aspect-square flex items-center justify-center text-xs rounded-lg font-bold transition-all
-                                  ${isSelected ? 'bg-teal-600 text-white shadow-xs scale-105' : 'hover:bg-slate-100 text-slate-600'}
+                                  ${isSelected ? 'bg-teal-700 text-white shadow-xs scale-105' : 'hover:bg-slate-100 text-slate-600'}
                                   ${isToday ? 'ring-2 ring-teal-200' : ''}
                                 `}
                               >
@@ -979,7 +980,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                     </div>
                   )}
 
-                  <p className="text-xs text-slate-400 italic text-center px-4 leading-tight">
+                  <p className="text-xs text-slate-500 italic text-center px-4 leading-tight">
                     {isBlockMode
                       ? `Set explicit date ranges for each of the ${currentBuildingConfig.cycleLength} rotation blocks.`
                       : 'Click dates to mark them as school days. The rotation only advances on marked days.'}

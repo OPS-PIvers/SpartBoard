@@ -21,6 +21,7 @@ import { Popover } from './Popover';
 import { Modal } from './Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { formatClockTime } from '@/utils/formatDates';
 
 const SPEEDS = [1, 2, 5, 10] as const;
 const LONG_PAUSE_MS = 10_000;
@@ -37,12 +38,6 @@ const formatWhen = (ms: number): string =>
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
-const formatTime = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, {
     hour: 'numeric',
     minute: '2-digit',
   });
@@ -205,7 +200,7 @@ export const WritingPlayer: React.FC<{
           {sessions.map((x, i) => (
             <li key={x.at}>
               <span className="font-semibold">Session {i + 1}:</span>{' '}
-              {formatWhen(x.start)} to {formatTime(x.end)}
+              {formatWhen(x.start)} to {formatClockTime(x.end)}
             </li>
           ))}
         </ol>

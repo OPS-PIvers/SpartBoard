@@ -58,6 +58,21 @@ beforeEach(() => {
 });
 
 describe('useMiniAppAssignments — createAssignment targeting fields', () => {
+  it('saves staff on the record, and nothing for students', async () => {
+    const { result } = renderHook(() => useMiniAppAssignments(TEACHER_UID));
+    for (const audience of ['staff', 'students'] as const)
+      await act(async () => {
+        await result.current.createAssignment({
+          sessionId: 'sess-1',
+          app: { id: 'app-1', title: 'App' },
+          assignmentName: 'A',
+          audience,
+        });
+      });
+    expect(mockSetDoc.mock.calls[0]?.[1]).toMatchObject({ audience: 'staff' });
+    expect(mockSetDoc.mock.calls[1]?.[1]).not.toHaveProperty('audience');
+  });
+
   it('omits all targeting/window fields for a default class-wide assignment', async () => {
     const { result } = renderHook(() => useMiniAppAssignments(TEACHER_UID));
 

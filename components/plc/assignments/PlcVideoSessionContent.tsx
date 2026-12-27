@@ -14,24 +14,24 @@ import { useAuth } from '@/context/useAuth';
 import { markVideoRunClosed } from '@/components/widgets/VideoActivityWidget/videoActivityLifecycle';
 import { useDashboard } from '@/context/useDashboard';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
+import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
 import { logError } from '@/utils/logError';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import { VideoActivityLiveMonitor } from '@/components/widgets/VideoActivityWidget/components/VideoActivityLiveMonitor';
 import { Results } from '@/components/widgets/VideoActivityWidget/components/Results';
 import { Spinner } from '@/components/common/Spinner';
+import { resultsClassName } from '@/components/common/library/assigned/resultsClass';
+import type { PlcSessionContentProps } from './plcSessionContentProps';
 
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 
-interface PlcVideoSessionContentProps {
-  assignmentId: string;
-  view: 'monitor' | 'results';
-  onClose: () => void;
-}
-
-export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
+export const PlcVideoSessionContent: React.FC<PlcSessionContentProps> = ({
   assignmentId,
   view,
+  gradeStudentUid,
+  initialClass,
   onClose,
 }) => {
   const { t } = useTranslation();
@@ -46,13 +46,17 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
     deactivateAssignment,
   } = useVideoActivityAssignments(user?.uid);
   const {
-    responses,
+    responses: ownResponses,
     liveSession,
     subscribeToSession,
     unsubscribeFromSession,
     unlockStudentAttempt,
     error: listenerError,
   } = useVideoActivitySessionTeacher();
+  const responses = useVideoActivityGradedResponses(
+    liveSession?.id,
+    ownResponses
+  );
 
   const assignment = useMemo(
     () => assignments.find((a) => a.id === assignmentId) ?? null,
@@ -265,8 +269,10 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
   return (
     <Results
       session={sessionForView}
+      title={videoAssignmentTitles(assignments).get(assignmentId)}
       responses={responses}
-      plc={assignment?.plc}
+      gradeStudentUid={gradeStudentUid}
+      initialClass={resultsClassName(initialClass?.key ?? null, sessionForView)}
       onBack={onClose}
     />
   );

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { collection, onSnapshot, query, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot, query } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import {
   CatalystRoutine,
@@ -7,11 +7,8 @@ import {
   WidgetType,
   AddWidgetOverrides,
 } from '@/types';
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
+import { loadInitialCatalystSets } from '@/utils/initialCatalystSets';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 export function useCatalystSets() {
   const [sets, setSets] = useState<CatalystSet[]>([]);
@@ -30,7 +27,7 @@ export function useCatalystSets() {
     const ref = collection(
       db,
       'artifacts',
-      appId,
+      FIREBASE_APP_ID,
       'public',
       'data',
       'catalystSets'
@@ -48,62 +45,8 @@ export function useCatalystSets() {
           setSets(items);
           setLoading(false);
         } else {
-          const initialSets: CatalystSet[] = [
-            {
-              id: 'set-1',
-              title: 'Set 1',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-2',
-              title: 'Set 2',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-3',
-              title: 'Set 3',
-              routines: [],
-              createdAt: Date.now(),
-            },
-            {
-              id: 'set-4',
-              title: 'Set 4',
-              routines: [],
-              createdAt: Date.now(),
-            },
-          ];
-
-          try {
-            const oldRef = collection(
-              db,
-              'artifacts',
-              appId,
-              'public',
-              'data',
-              'catalystRoutines'
-            );
-            const oldSnap = await getDocs(oldRef);
-            const oldRoutines: CatalystRoutine[] = [];
-            oldSnap.forEach((doc) => {
-              oldRoutines.push({
-                ...doc.data(),
-                id: doc.id,
-              } as CatalystRoutine);
-            });
-            oldRoutines.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-
-            if (oldRoutines.length > 0) {
-              initialSets[0].title = 'Legacy Routines';
-              initialSets[0].routines = oldRoutines;
-            }
-          } catch (err) {
-            console.error('Failed to fetch legacy catalyst routines:', err);
-          } finally {
-            setSets(initialSets);
-            setLoading(false);
-          }
+          setSets(await loadInitialCatalystSets());
+          setLoading(false);
         }
       },
       (err) => {

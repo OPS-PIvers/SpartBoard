@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDashboardActions } from '@/context/dashboardCanvasStore';
 import { WidgetData, TrafficConfig } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -9,6 +10,7 @@ export const TrafficLightWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { updateWidget } = useDashboardActions();
+  const { t } = useTranslation();
   const config = widget.config as TrafficConfig;
 
   const current = config.active ?? 'none';
@@ -33,6 +35,8 @@ export const TrafficLightWidget: React.FC<{ widget: WidgetData }> = ({
               onClick={() => {
                 toggle('red');
               }}
+              aria-label={t('quizWhiteboard.canvas.color.red')}
+              aria-pressed={current === 'red'}
               className={`rounded-full border-4 border-black/20 traffic-light light-red ${current === 'red' ? 'active bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.5)]' : 'bg-red-950/50'}`}
               style={{
                 width: 'min(28cqh, 80cqw)',
@@ -46,6 +50,8 @@ export const TrafficLightWidget: React.FC<{ widget: WidgetData }> = ({
               onClick={() => {
                 toggle('yellow');
               }}
+              aria-label={t('quizWhiteboard.canvas.color.yellow')}
+              aria-pressed={current === 'yellow'}
               className={`rounded-full border-4 border-black/20 traffic-light light-yellow ${current === 'yellow' ? 'active bg-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)]' : 'bg-yellow-950/50'}`}
               style={{
                 width: 'min(28cqh, 80cqw)',
@@ -59,6 +65,8 @@ export const TrafficLightWidget: React.FC<{ widget: WidgetData }> = ({
               onClick={() => {
                 toggle('green');
               }}
+              aria-label={t('quizWhiteboard.canvas.color.green')}
+              aria-pressed={current === 'green'}
               className={`rounded-full border-4 border-black/20 traffic-light light-green ${current === 'green' ? 'active bg-green-500 shadow-[0_0_20px_rgba(34,197,94,0.5)]' : 'bg-green-950/50'}`}
               style={{
                 width: 'min(28cqh, 80cqw)',

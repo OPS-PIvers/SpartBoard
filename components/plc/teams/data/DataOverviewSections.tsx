@@ -1,4 +1,3 @@
-
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { SCORE_DISTRIBUTION_BANDS } from '@/utils/scoreColor';
-import { MASTERY_BAR_CLASS } from '@/components/plc/home/tiles/resultsSelectors';
+
 import type { ParticipationRow, TeamTrendPoint } from '@/utils/plcDataOverview';
 import { BarRows } from '@/components/plc/redesignMockup/charts/BarRows';
 import { ColumnChart } from '@/components/plc/redesignMockup/charts/ColumnChart';
@@ -38,6 +37,7 @@ import { ITEM_COLUMNS, buildItemRows, itemLegend } from './itemAnalysisRows';
 import { useBandLabel, useDateFormat } from './format';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 const COMPACT_QUESTIONS = 8;
 
@@ -46,13 +46,20 @@ const useToggle = () => {
   return [on, () => setOn((v) => !v)] as const;
 };
 
-export const NoResults: React.FC = () => {
+export const NoResults: React.FC<{ tooFew?: boolean }> = ({
+  tooFew = false,
+}) => {
   const { t } = useTranslation();
   return (
     <p className="text-sm text-slate-500">
-      {t('plcDashboard.assessmentDetail.noQuestions', {
-        defaultValue: 'No results yet.',
-      })}
+      {tooFew
+        ? t('plcDashboard.assessmentDetail.tooFewStudents', {
+            defaultValue:
+              'Results for each question show after 5 students submit.',
+          })
+        : t('plcDashboard.assessmentDetail.noQuestions', {
+            defaultValue: 'No results yet.',
+          })}
     </p>
   );
 };
@@ -204,7 +211,7 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
             value={
               <>
                 {p.scoredStudents}{' '}
-                <span className="text-lg font-semibold text-slate-400">
+                <span className="text-lg font-semibold text-slate-500">
                   {t('plcDataOverview.ofTotal', {
                     total: p.totalStudents,
                     defaultValue: 'of {{total}}',
@@ -272,7 +279,7 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
           )}
         </SectionHead>
         {ordered.length === 0 ? (
-          <NoResults />
+          <NoResults tooFew={ia.hiddenLowSampleCount > 0} />
         ) : table ? (
           <DataTable
             caption={t('plcDataOverview.itemAnalysis', {
@@ -853,4 +860,3 @@ export const MeetingStripView: React.FC<MeetingStripProps> = ({
   );
 };
 
-export { Section };

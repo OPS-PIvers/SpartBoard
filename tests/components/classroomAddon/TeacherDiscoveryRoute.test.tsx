@@ -163,6 +163,16 @@ vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),
 }));
 
+const autoTranslate = vi.fn(
+  (meta: { translations?: unknown }, ..._rest: unknown[]) =>
+    Promise.resolve(meta.translations)
+);
+vi.mock('@/hooks/useAssignAutoTranslate', () => ({
+  useAssignAutoTranslate: () => ({
+    autoTranslateTargetedLocales: autoTranslate,
+  }),
+}));
+
 import { ClassroomAddonTeacherSpike } from '@/components/classroomAddon/TeacherDiscoveryRoute';
 
 describe('ClassroomAddonTeacherSpike attach flow — maxPoints dedup', () => {
@@ -208,6 +218,26 @@ describe('ClassroomAddonTeacherSpike attach flow — maxPoints dedup', () => {
     expect(JSON.stringify(createAssignment.mock.calls.at(-1))).toContain(
       '"classIds":["classroom:course-1"]'
     );
+  });
+
+  it('assigns with the translations auto-translate returns', async () => {
+    const ready = { es: { driveFileId: 'es-1' } };
+    autoTranslate.mockClear();
+    autoTranslate.mockResolvedValueOnce(ready);
+    createAssignment.mockClear();
+    render(<ClassroomAddonTeacherSpike />);
+    fireEvent.click(screen.getByRole('button', { name: 'Quiz' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'My Quiz' }));
+    fireEvent.click(screen.getByRole('button', { name: /attach quiz/i }));
+    await waitFor(() => expect(createAssignment).toHaveBeenCalled());
+    expect(autoTranslate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'quiz-1' }),
+      expect.objectContaining({ id: 'quiz-1' }),
+      {},
+      expect.any(Function)
+    );
+    const options = (createAssignment.mock.calls.at(-1) as unknown[])[2];
+    expect(options).toMatchObject({ translationIndex: ready });
   });
 
   it('dedupes duplicate question ids when computing the attached video activity maxPoints', async () => {

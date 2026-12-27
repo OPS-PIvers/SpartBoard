@@ -6,8 +6,12 @@ import type {
   Student,
   StudentOverride,
   StudentTargetRef,
+  AssignmentWindowFields,
 } from '@/types';
-import { isEmptyStudentOverride } from '@/utils/rosterDefaultOverrides';
+import {
+  isEmptyStudentOverride,
+  withoutWindowShift,
+} from '@/utils/rosterDefaultOverrides';
 import { stableStringify } from '@/utils/stableStringify';
 import { lastFirst } from '@/utils/studentName';
 
@@ -52,13 +56,6 @@ export function studentTargetRefKey(ref: StudentTargetRef): string {
     : `test:${ref.email.toLowerCase()}`;
 }
 
-export function studentTargetRefEquals(
-  a: StudentTargetRef,
-  b: StudentTargetRef
-): boolean {
-  return studentTargetRefKey(a) === studentTargetRefKey(b);
-}
-
 export interface ClassTargetingContext {
   rosters: ClassRoster[];
   selectedRosterIds: string[];
@@ -88,7 +85,8 @@ export function classStudentRows(
       const ref = resolveStudentTargetRef(student, roster);
       if (!ref) continue;
       const key = studentTargetRefKey(ref);
-      const raw = roster.defaultOverridesByStudentId?.[student.id];
+      const stored = roster.defaultOverridesByStudentId?.[student.id];
+      const raw = stored && withoutWindowShift(stored);
       const defaultOverride =
         raw && !isEmptyStudentOverride(raw) ? raw : undefined;
       const existing = seen.get(key);
@@ -205,11 +203,7 @@ export interface SetAssignmentTargetsPayload {
   excludedTargets?: StudentTargetRef[];
   unskipped?: StudentTargetRef[];
   studentTargetClassIds?: string[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
+  window: AssignmentWindowFields;
 }
 
 const WINDOW_FIELDS = ['openAt', 'closeAt', 'dueAt'] as const;

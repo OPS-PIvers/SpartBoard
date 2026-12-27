@@ -51,11 +51,11 @@ describe('withDerivedUserCounts', () => {
     expect(result[0]?.users).toBe(1);
   });
 
-  it('counts invited members alongside active members', () => {
+  it('excludes invited members from counts, matching the server totals', () => {
     const buildings = [building('a')];
     const users = [member('active', ['a']), member('invited', ['a'])];
     const result = withDerivedUserCounts(buildings, users);
-    expect(result[0]?.users).toBe(2);
+    expect(result[0]?.users).toBe(1);
   });
 
   it('ignores buildingIds on members that do not match any building', () => {

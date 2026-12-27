@@ -6,6 +6,14 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 
 export type PlcImportMode = 'sync' | 'copy';
 
+export interface PlcQuizCopyImportProps {
+  quizTitle: string;
+  sharedByName?: string;
+  onPick: (mode: PlcImportMode) => void;
+  onClose: () => void;
+  canSync?: boolean;
+}
+
 interface ModeOptionProps {
   mode: PlcImportMode;
   title: string;

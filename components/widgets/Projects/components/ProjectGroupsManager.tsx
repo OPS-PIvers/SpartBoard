@@ -1,6 +1,13 @@
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
-import React, { useMemo, useRef, useState } from 'react';
+import React, {
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useDialog } from '@/context/useDialog';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -80,6 +87,25 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
   onSave,
   onClose,
 }) => {
+  const { showConfirm } = useDialog();
+  const dirtyRef = useRef(false);
+  const busyRef = useRef(false);
+  const requestClose = async (): Promise<void> => {
+    if (busyRef.current) return;
+    if (dirtyRef.current) {
+      const discard = await showConfirm(
+        'You have unsaved changes. Discard them?',
+        {
+          title: 'Discard changes?',
+          variant: 'warning',
+          confirmLabel: 'Discard',
+          cancelLabel: 'Keep editing',
+        }
+      );
+      if (!discard) return;
+    }
+    onClose();
+  };
   const [rosterId, setRosterId] = useState<string>(() => {
     const preferred = rosters.find((r) => r.id === initialRosterId);
     return preferred?.id ?? rosters[0]?.id ?? '';
@@ -104,7 +130,7 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
     <Modal
       accent={LIBRARY_HEADER_ACCENTS.projects}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => void requestClose()}
       title={`Groups — ${projectTitle}`}
       allowFullscreen
       maxWidth="max-w-5xl"
@@ -167,6 +193,12 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
               onSave(classId, entries, deleteGroupIds)
             }
             onClose={onClose}
+            onDirtyChange={(dirty) => {
+              dirtyRef.current = dirty;
+            }}
+            onBusyChange={(saving) => {
+              busyRef.current = saving;
+            }}
           />
         ) : (
           <p className="text-sm text-slate-500">
@@ -190,6 +222,8 @@ interface ClassGroupsEditorProps {
     deleteGroupIds: string[]
   ) => Promise<void>;
   onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+  onBusyChange: (busy: boolean) => void;
 }
 
 const GroupColorPicker: React.FC<{
@@ -263,6 +297,8 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
   classPicker,
   onSave,
   onClose,
+  onDirtyChange,
+  onBusyChange,
 }) => {
   const [original] = useState<DraftGroup[]>(() => draftFromGroups(classGroups));
   const [draft, setDraft] = useState<DraftGroup[]>(original);
@@ -307,6 +343,11 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
   );
   const changeCount = commit.entries.length + commit.deleteGroupIds.length;
   const isDirty = changeCount > 0;
+  const reportDirty = useEffectEvent(onDirtyChange);
+  useLayoutEffect(() => {
+    reportDirty(isDirty);
+    return () => reportDirty(false);
+  }, [isDirty]);
 
   const unassigned = namesPending
     ? []
@@ -373,6 +414,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
 
   const handleSave = async (): Promise<void> => {
     setBusy(true);
+    onBusyChange(true);
     setError(null);
     try {
       await onSave(commit.entries, commit.deleteGroupIds);
@@ -385,6 +427,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
       );
     } finally {
       setBusy(false);
+      onBusyChange(false);
     }
   };
 
@@ -428,7 +471,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
           disabled={namesPending}
           aria-pressed={isSelected}
           className="min-w-0 flex-1 truncate text-left font-medium text-slate-800 disabled:cursor-default"
-          title={isSelected ? 'Selected — choose where to move' : 'Move'}
+          title={isSelected ? 'Select where to move' : 'Move'}
         >
           {label}
           {isSelected && (
@@ -508,7 +551,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
         <div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {draft.length === 0 && (
             <div className="col-span-full rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-              No groups in this class yet. Choose Add group to make one.
+              No groups in this class yet. Select Add group to make one.
             </div>
           )}
           {draft.map((group, index) => {
@@ -594,7 +637,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
                   {group.members.map((m) => memberChip(m, name))}
                 </ul>
                 {group.members.length === 0 && !canReceive && (
-                  <p className="text-xs text-slate-400">No students yet.</p>
+                  <p className="text-xs text-slate-500">No students yet.</p>
                 )}
                 {group.members.length > MAX_MEMBERS && (
                   <p className="text-xs font-semibold text-brand-red-primary">
@@ -645,7 +688,7 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
               {unassigned.map((s) => memberChip({ studentId: s.id }, null))}
             </ul>
             {!namesPending && unassigned.length === 0 && (
-              <p className="text-xs text-slate-400">Everyone is in a group.</p>
+              <p className="text-xs text-slate-500">Everyone is in a group.</p>
             )}
             {noSignIn.length > 0 && (
               <p className="text-xs text-slate-500">

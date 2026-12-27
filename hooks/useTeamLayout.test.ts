@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import {
-  resetTeamLayout,
   saveTeamLayout,
   useTeamTypeDefaults,
   useTeamTypeDefaultsState,
@@ -126,15 +125,6 @@ describe('saveTeamLayout / resetTeamLayout', () => {
         hero: { mode: 'default' },
       },
       features: {},
-    });
-  });
-
-  it('reset clears the layout', async () => {
-    await resetTeamLayout('p1');
-    expect(callPlcSettings).toHaveBeenCalledWith({
-      action: 'setLayout',
-      plcId: 'p1',
-      layout: null,
     });
   });
 });

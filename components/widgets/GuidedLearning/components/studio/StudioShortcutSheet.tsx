@@ -2,14 +2,11 @@ import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { modShortcutLabel } from './useStudioShortcuts';
-import {
-  useReturnFocusOnClose,
-  useStudioFocusTrap,
-} from './useStudioFocusTrap';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
 
 interface ShortcutRow {
   id: string;
@@ -81,8 +78,7 @@ export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
 }) => {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
-  useStudioFocusTrap(rootRef);
-  useReturnFocusOnClose();
+  useDialogFocus({ open: true, rootRef });
   const groups = useShortcutGroups();
 
   return (

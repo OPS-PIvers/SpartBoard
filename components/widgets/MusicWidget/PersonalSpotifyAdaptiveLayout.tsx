@@ -92,10 +92,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     );
   };
 
-  if (!isActive) {
-    return <div className="w-full h-full">{renderPlayer()}</div>;
-  }
-
   const tabBar = (
     <PersonalSpotifyDefaultTabBar
       activeView={activeView}
@@ -136,7 +132,7 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     </div>
   );
 
-  if (isBrowsing) {
+  if (isActive && isBrowsing) {
     return (
       <div className="w-full h-full flex flex-col bg-slate-900/60 backdrop-blur-xs">
         <div className="shrink-0">{tabBar}</div>
@@ -149,18 +145,23 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     return (
       <div className="w-full h-full relative">
         {renderPlayer()}
-        {/* Pills float over the art with a subtle top scrim for legibility. */}
-        <div className="absolute top-0 left-0 right-0 z-10 pointer-events-none">
-          <div className="absolute inset-x-0 top-0 h-full bg-linear-to-b from-black/50 to-transparent" />
-          <div className="relative pointer-events-auto">{tabBar}</div>
-        </div>
+        {isActive && (
+          <div className="absolute top-0 left-0 right-0 z-10 pointer-events-none">
+            <div className="absolute inset-x-0 top-0 h-full bg-linear-to-b from-black/50 to-transparent" />
+            <div className="relative pointer-events-auto">{tabBar}</div>
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="w-full h-full flex flex-col bg-slate-900/60 backdrop-blur-xs">
-      <div className="shrink-0">{tabBar}</div>
+    <div
+      className={`w-full h-full flex flex-col ${
+        isActive ? 'bg-slate-900/60 backdrop-blur-xs' : ''
+      }`}
+    >
+      {isActive && <div className="shrink-0">{tabBar}</div>}
       <div className="flex-1 min-h-0">{renderPlayer()}</div>
     </div>
   );

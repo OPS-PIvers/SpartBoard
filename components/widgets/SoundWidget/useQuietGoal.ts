@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { usePageVisible } from './usePageVisible';
+import { usePageVisible } from '@/hooks/usePageVisible';
 
 const TICK_MS = 250;
 

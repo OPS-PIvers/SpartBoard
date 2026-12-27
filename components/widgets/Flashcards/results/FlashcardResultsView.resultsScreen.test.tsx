@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { FlashcardAssignment, FlashcardSession } from '@/types';
 
-const state = vi.hoisted((): { session: unknown } => ({ session: null }));
+const state = vi.hoisted((): { session: unknown; results: object[] } => ({
+  session: null,
+  results: [],
+}));
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -23,7 +26,7 @@ vi.mock('@/context/useDialog', () => ({
 vi.mock('@/hooks/useFlashcardResults', () => ({
   useFlashcardResults: () => ({
     session: state.session,
-    results: [],
+    results: state.results,
     loading: false,
     error: null,
     resetStudent: vi.fn(),
@@ -31,7 +34,10 @@ vi.mock('@/hooks/useFlashcardResults', () => ({
   }),
 }));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
-  useAssignmentPseudonymsMulti: () => ({ byStudentUid: new Map() }),
+  useAssignmentPseudonymsMulti: () => ({
+    byStudentUid: new Map(),
+    targetRefKeyByStudentUid: new Map(),
+  }),
   formatStudentName: () => '',
 }));
 vi.mock('@/hooks/useMinuteClock', () => ({ useMinuteClock: () => 0 }));
@@ -83,6 +89,7 @@ const show = (screenName?: 'monitor' | 'results') =>
 describe('FlashcardResultsView screens', () => {
   beforeEach(() => {
     state.session = session();
+    state.results = [];
   });
 
   it('opens the Results screen for a Check', () => {
@@ -100,5 +107,50 @@ describe('FlashcardResultsView screens', () => {
     state.session = session({ kind: 'study' });
     show('results');
     expect(screen.queryByText('No data available yet')).toBeNull();
+  });
+
+  it('opens Students on the class of the row Monitor was selected on', () => {
+    state.session = session({ classIds: ['c1', 'c2'] });
+    state.results = ['c1', 'c2'].map((classId, i) => ({
+      studentUid: `u${i}`,
+      classId,
+      submittedAt: 1,
+      score: 1,
+      total: 1,
+    }));
+    render(
+      <FlashcardResultsView
+        assignment={assignment}
+        onBack={vi.fn()}
+        screen="monitor"
+        initialClass="c2"
+      />
+    );
+    expect(screen.getByLabelText('Class')).toHaveValue('c2');
+  });
+
+  it('opens Results on the class picked on the row and keeps it after a look at Students', () => {
+    state.session = session({ classIds: ['c1', 'c2'] });
+    state.results = ['c1', 'c2'].map((classId, i) => ({
+      studentUid: `u${i}`,
+      classId,
+      submittedAt: 1,
+      score: 1,
+      total: 1,
+    }));
+    const view = (screenName: 'monitor' | 'results') => (
+      <FlashcardResultsView
+        assignment={assignment}
+        onBack={vi.fn()}
+        screen={screenName}
+        initialClass="c2"
+      />
+    );
+    const { rerender } = render(view('results'));
+    expect(screen.getByLabelText('Class')).toHaveValue('c2');
+    rerender(view('monitor'));
+    expect(screen.getByLabelText('Class')).toHaveValue('');
+    rerender(view('results'));
+    expect(screen.getByLabelText('Class')).toHaveValue('c2');
   });
 });

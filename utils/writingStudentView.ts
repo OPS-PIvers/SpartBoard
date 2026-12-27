@@ -1,4 +1,5 @@
 import type { WritingAssignmentSession, WritingResponse } from '@/types';
+import { studentAccess } from '@/utils/studentAccess';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitBounds } from '@/utils/wordLimit';
 import {
@@ -57,7 +58,7 @@ export type WritingSessionFacts = Pick<
   | 'enforceWordLimit'
   | 'timeLimitMinutes'
   | 'endedAt'
->;
+> & { studentWindows?: unknown };
 
 export type WritingResponseFacts = Pick<
   WritingResponse,
@@ -74,6 +75,7 @@ export interface WritingPageView {
   turnInBlockedBy: 'empty' | 'too-short' | 'too-long' | 'offline' | null;
   wordGap: number;
   showTakeBack: boolean;
+  submitIsFinal: boolean;
   saveState: WritingSaveState | null;
 }
 
@@ -86,11 +88,7 @@ export function writingClosed(
   now: number
 ): boolean {
   if (session.status === 'ended') return true;
-  const own = isNum(pointer?.closeAt)
-    ? pointer.closeAt
-    : isNum(session.closeAt)
-      ? session.closeAt
-      : null;
+  const own = resolveWritingCloseAt(session, pointer?.closeAt);
   const row =
     session.accessMode === 'assignment' && pointer?.classId
       ? session.periodAccess?.[pointer.classId]
@@ -106,14 +104,48 @@ export function writingClosed(
   return closeAt !== null && now > closeAt + WRITING_CLOSE_GRACE_MS;
 }
 
+const HELD_REASONS = new Set([
+  'student-paused',
+  'class-paused',
+  'class-not-open',
+]);
+
+export function writingPaused(
+  session: Pick<
+    WritingAssignmentSession,
+    'periodAccess' | 'studentAccess' | 'studentAccessFrom' | 'pausedStudents'
+  >,
+  studentUid: string,
+  classId: string | null,
+  now: number
+): boolean {
+  const { reason } = studentAccess({
+    session: {
+      periodAccess: session.periodAccess,
+      studentAccess: session.studentAccess,
+      studentAccessFrom: session.studentAccessFrom,
+      pausedStudents: session.pausedStudents,
+    },
+    uid: studentUid,
+    classKeys: classId ? [classId] : [],
+    now,
+  });
+  return (
+    HELD_REASONS.has(reason) ||
+    (reason === 'class-closed' &&
+      session.periodAccess?.[classId ?? '']?.state === 'closed')
+  );
+}
+
 export function deriveWritingView(args: {
   session: WritingSessionFacts | null;
   response: WritingResponseFacts | null | undefined;
   pointer: WritingPointerFacts | null;
   tab: WritingTabFacts;
   now: number;
+  paused?: boolean;
 }): WritingPageView {
-  const { session, response, pointer, tab, now } = args;
+  const { session, response, pointer, tab, now, paused = false } = args;
   const wordCount = countWords(tab.html);
   const base: WritingPageView = {
     mode: 'loading',
@@ -124,6 +156,7 @@ export function deriveWritingView(args: {
     turnInBlockedBy: null,
     wordGap: 0,
     showTakeBack: false,
+    submitIsFinal: false,
     saveState: null,
   };
   if (!session || response === undefined) return base;
@@ -131,21 +164,31 @@ export function deriveWritingView(args: {
   if (response === null)
     return { ...base, mode: closed ? 'closed' : 'not-started' };
   const status = deriveWritingStatus(response);
-  if (status === 'turned-in') {
-    const block = takeBackBlock(status, {
+  const takeBackBlocked =
+    takeBackBlock('turned-in', {
       now,
       dueAt: resolveWritingDueAt(session, response.classId, pointer?.dueAt),
       hasFeedback: false,
       timed: isNum(response.deadlineAt),
       closeAt: resolveWritingCloseAt(session, pointer?.closeAt),
-    });
-    return { ...base, mode: 'turned-in', status, showTakeBack: block === null };
+    }) !== null;
+  if (status === 'turned-in') {
+    return {
+      ...base,
+      mode: 'turned-in',
+      status,
+      showTakeBack: !takeBackBlocked,
+    };
   }
   if (status === 'returned') return { ...base, mode: 'returned', status };
   if (closed) return { ...base, mode: 'closed', status };
   const mine = response.tabId === tab.myTabId || tab.claiming;
   if (!isWritingUnlocked(status) || !(tab.holding && mine))
-    return { ...base, mode: mine ? 'loading' : 'taken-over', status };
+    return {
+      ...base,
+      mode: mine || paused ? 'loading' : 'taken-over',
+      status,
+    };
   const { min, max } = wordLimitBounds(session);
   const tooShort =
     session.enforceWordLimit === true && min !== undefined && wordCount < min;
@@ -155,8 +198,9 @@ export function deriveWritingView(args: {
     ...base,
     mode: 'writing',
     status,
-    editable: !tab.turningIn,
+    editable: !tab.turningIn && !paused,
     showTurnIn: true,
+    submitIsFinal: takeBackBlocked,
     turnInBlockedBy:
       wordCount === 0
         ? 'empty'

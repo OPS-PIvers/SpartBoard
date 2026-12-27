@@ -279,4 +279,128 @@ describe('useVideoActivitySessionStudent — per-period joins', () => {
     );
     await waitFor(() => expect(result.current.retakePending).toBe(false));
   });
+
+  it('keeps a submitted attempt whose results are published, even when the class reopens', async () => {
+    signInAs('sso-1', false, ['A']);
+    const published = { scoreVisibility: 'score-only', scorePublishedAt: 9 };
+    docs['video_activity_sessions/s1'] = buildSession(
+      published as Partial<VideoActivitySession>
+    );
+    docs['video_activity_sessions/s1/responses/sso-1'] = {
+      studentUid: 'sso-1',
+      joinedAt: 1,
+      answers: [{ questionId: 'q1', answer: 'a', answeredAt: 2 }],
+      completedAt: 3,
+      score: 80,
+      completedAttempts: 1,
+      classId: 'A',
+      classPeriod: 'P1',
+    };
+    const { result } = await join();
+    expect(result.current.retakePending).toBe(false);
+    await act(async () => {
+      snapCbs['video_activity_sessions/s1']({
+        exists: () => true,
+        data: () =>
+          buildSession({
+            ...(published as Partial<VideoActivitySession>),
+            periodAccess: { A: period('open', 'P1'), B: period('open', 'P3') },
+          }),
+      });
+      await Promise.resolve();
+    });
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+
+  const submitted = {
+    studentUid: 'sso-1',
+    joinedAt: 1,
+    answers: [{ questionId: 'q1', answer: 'a', answeredAt: 2 }],
+    completedAt: 3,
+    score: 80,
+    completedAttempts: 1,
+    classId: 'A',
+    classPeriod: 'P1',
+  };
+
+  it('keeps a waiting attempt when results are published before the class opens', async () => {
+    signInAs('sso-1', false, ['A']);
+    docs['video_activity_sessions/s1'] = buildSession();
+    docs['video_activity_sessions/s1/responses/sso-1'] = submitted;
+    const { result } = await join();
+    expect(result.current.retakePending).toBe(true);
+    await act(async () => {
+      snapCbs['video_activity_sessions/s1']({
+        exists: () => true,
+        data: () =>
+          buildSession({
+            ...({
+              scoreVisibility: 'score-only',
+              scorePublishedAt: 9,
+            } as Partial<VideoActivitySession>),
+            periodAccess: { A: period('open', 'P1'), B: period('open', 'P3') },
+          }),
+      });
+      await Promise.resolve();
+    });
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps the submitted attempt on screen when a new attempt is refused', async () => {
+    signInAs('sso-1', false, ['A']);
+    docs['video_activity_sessions/s1'] = buildSession({
+      periodAccess: { A: period('open', 'P1'), B: period('open', 'P3') },
+    });
+    docs['video_activity_sessions/s1/responses/sso-1'] = submitted;
+    (updateDoc as Mock).mockRejectedValueOnce(
+      Object.assign(new Error('denied'), { code: 'permission-denied' })
+    );
+    const { result } = await join();
+    expect(updateDoc).toHaveBeenCalled();
+    expect(result.current.joinStatus).toBe('joined');
+    expect(result.current.error).toBeNull();
+  });
+});
+
+describe('useVideoActivitySessionStudent — view-only link', () => {
+  const viewOnly = () =>
+    buildSession({
+      mode: 'view-only',
+      questionsInContent: undefined,
+      periodAccess: undefined,
+      classIds: undefined,
+      publicQuestions: QUESTIONS,
+    });
+
+  it.each([
+    ['a signed-in student', false, undefined],
+    ['an anonymous viewer', true, '1234'],
+  ])('opens for %s and never writes a response', async (_n, anon, pin) => {
+    signInAs('viewer-1', anon, []);
+    docs['video_activity_sessions/s1'] = viewOnly();
+    const refused = Object.assign(new Error('denied'), {
+      code: 'permission-denied',
+    });
+    (setDoc as Mock).mockRejectedValue(refused);
+    const { result } = await join(pin);
+
+    expect(result.current.joinStatus).toBe('joined');
+    expect(result.current.error).toBeNull();
+    expect(result.current.session?.publicQuestions).toHaveLength(1);
+    expect(result.current.myResponse).toBeNull();
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(updateDoc).not.toHaveBeenCalled();
+    expect(batchCommit).not.toHaveBeenCalled();
+  });
+
+  it('still turns viewers away once the teacher closes the link', async () => {
+    signInAs('viewer-1', false, []);
+    docs['video_activity_sessions/s1'] = {
+      ...viewOnly(),
+      status: 'ended',
+    };
+    const { result } = await join();
+    expect(result.current.joinStatus).toBe('error');
+    expect(result.current.error).toMatch(/closed by your teacher/);
+  });
 });

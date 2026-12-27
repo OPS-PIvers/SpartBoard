@@ -62,7 +62,6 @@ const view = (
       facts={facts}
       dueAt={null}
       now={5}
-      onClose={vi.fn()}
       onOpenModule={onOpenModule}
     />
   );

@@ -56,14 +56,11 @@ let changelogPromise: Promise<ChangelogFile> | null = null;
 const fetchChangelog = (): Promise<ChangelogFile> => {
   if (changelogPromise) return changelogPromise;
 
-  const url = new URL(CHANGELOG_ENDPOINT, window.location.origin);
-  url.searchParams.set('t', Date.now().toString());
-
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-  changelogPromise = fetch(url, {
-    cache: 'no-store',
+  changelogPromise = fetch(CHANGELOG_ENDPOINT, {
+    cache: 'no-cache',
     signal: controller.signal,
   })
     .then((res) => {

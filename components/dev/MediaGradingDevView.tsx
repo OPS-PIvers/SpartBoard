@@ -632,5 +632,3 @@ export const MediaGradingDevView: React.FC<{ state: MediaGradingStateKey }> = ({
     </AuthContext.Provider>
   );
 };
-
-export default MediaGradingDevView;

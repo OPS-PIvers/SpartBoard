@@ -19,7 +19,6 @@ describe('FolderTree — aria-expanded only on expandable nodes', () => {
   it('omits aria-expanded on a leaf folder but sets it on a folder with children', () => {
     render(
       <FolderSidebar
-        widget="quiz"
         folders={[
           makeFolder('parent', 'Unit 2'),
           makeFolder('child', 'Lesson 1', 'parent'),

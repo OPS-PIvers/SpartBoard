@@ -32,16 +32,12 @@ import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { localInputValueToMs } from '@/components/common/library/assignWindowUtils';
 
 const msToLocalInputValue = (ms: number | undefined): string => {
   if (!ms) return '';
   const tzOffsetMs = new Date(ms).getTimezoneOffset() * 60_000;
   return new Date(ms - tzOffsetMs).toISOString().slice(0, 16);
-};
-const localInputValueToMs = (value: string): number | undefined => {
-  if (!value) return undefined;
-  const parsed = new Date(value).getTime();
-  return Number.isFinite(parsed) ? parsed : undefined;
 };
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -430,12 +426,12 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                   aria-label={`Edit ${step.title || `step ${index + 1}`}`}
                   className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2 text-left"
                 >
-                  <span className="w-5 shrink-0 text-center font-mono text-xs text-slate-400">
+                  <span className="w-5 shrink-0 text-center font-mono text-xs text-slate-500">
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
                     {step.title || (
-                      <span className="italic text-slate-400">
+                      <span className="italic text-slate-500">
                         Untitled step
                       </span>
                     )}
@@ -598,7 +594,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
         rubricBuilderOpen && (
           <RubricBuilderPanel
             key={draft.id}
-            questionId={draft.id}
             existingSnapshot={draft.rubric}
             attachLabel="Use for project"
             onAttach={(rubric) => {

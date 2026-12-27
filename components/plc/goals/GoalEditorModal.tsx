@@ -307,7 +307,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
               </SectionLabel>
               <p
                 aria-live="polite"
-                className={`text-base leading-relaxed ${title ? 'text-slate-800' : 'text-slate-400'}`}
+                className={`text-base leading-relaxed ${title ? 'text-slate-800' : 'text-slate-500'}`}
               >
                 {title ||
                   t('plcGoals.sentenceFrame', {

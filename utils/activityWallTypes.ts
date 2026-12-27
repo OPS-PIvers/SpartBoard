@@ -1,7 +1,17 @@
 import type {
   ActivityWallAllowedTypes,
+  ActivityWallLayout,
+  ActivityWallMode,
   ActivityWallSubmissionType,
 } from '@/types';
+
+export const isPhotoWall = (wall: {
+  layout?: ActivityWallLayout;
+  mode?: ActivityWallMode;
+}): boolean =>
+  wall.mode
+    ? wall.mode === 'photo'
+    : wall.layout !== undefined && wall.layout !== 'wordcloud';
 
 export type WallPostType = Exclude<ActivityWallSubmissionType, 'word'>;
 

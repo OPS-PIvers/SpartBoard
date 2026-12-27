@@ -24,19 +24,12 @@ import {
   type PlPath,
   type WalkLearnerFacts,
 } from './plPathLogic';
+import { stringsIn } from './utils/guards';
+import type { PlLearner } from './plProgress';
 
 type Db = admin.firestore.Firestore;
 
 export type PlLearnerFacts = PlMember & WalkLearnerFacts;
-
-interface Person {
-  email: string;
-  uid: string;
-  name: string;
-}
-
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
 export async function learnerFacts(
   db: Db,
@@ -45,7 +38,7 @@ export async function learnerFacts(
   const member = (
     await db.doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`).get()
   ).data();
-  const buildingIds = strings(member?.buildingIds);
+  const buildingIds = stringsIn(member?.buildingIds);
   const buildings =
     buildingIds.length > 0
       ? await db.getAll(
@@ -107,7 +100,7 @@ export async function pathModuleAccess(
   const curationData = curation.data();
   const curated = new Set(
     owner !== '' && lowerText(curationData?.ownerEmail) === owner
-      ? strings(curationData?.moduleIds)
+      ? stringsIn(curationData?.moduleIds)
       : []
   );
   const broad = role === 'admin' || role === 'manager';
@@ -191,7 +184,7 @@ export type PathOutcome = 'completed' | 'open' | 'already';
 
 export async function finishPath(
   db: Db,
-  who: Person,
+  who: PlLearner,
   me: WalkLearnerFacts,
   target: ReachingPath,
   now = Date.now()
@@ -257,7 +250,7 @@ export async function finishPath(
 
 export async function completePathsWith(
   db: Db,
-  who: Person,
+  who: PlLearner,
   moduleId: string
 ): Promise<void> {
   try {

@@ -107,13 +107,17 @@ export const SmartNotebookConfigurationPanel: React.FC<Props> = ({
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-4">
               <div className="flex justify-between items-center">
                 <div>
-                  <label className="text-sm font-bold text-slate-700 block mb-1">
+                  <label
+                    htmlFor="notebook-upload-limit"
+                    className="text-sm font-bold text-slate-700 block mb-1"
+                  >
                     File Upload Size Limit (MB)
                   </label>
                   <p className="text-xs text-slate-500">0 = no limit.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <DraftNumberField
+                    id="notebook-upload-limit"
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'smartNotebook',

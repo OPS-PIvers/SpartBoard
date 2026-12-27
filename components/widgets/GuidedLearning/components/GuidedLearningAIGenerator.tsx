@@ -200,6 +200,8 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const imageCountRef = useRef(0);
+  const uploadingBatchesRef = useRef(0);
   useEffect(() => {
     overlayRef.current?.focus();
   }, []);
@@ -223,7 +225,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         return;
       }
 
-      const remaining = MAX_IMAGES - images.length;
+      const remaining = MAX_IMAGES - imageCountRef.current;
       if (remaining <= 0) {
         setError(
           `You can attach at most ${MAX_IMAGES} images. Remove one before adding more.`
@@ -240,6 +242,8 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         setError('');
       }
 
+      imageCountRef.current += accepted.length;
+      uploadingBatchesRef.current += 1;
       setUploadingImages(true);
       try {
         const uploads = await Promise.all(
@@ -268,16 +272,18 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         );
         setImages((prev) => [...prev, ...uploads]);
       } catch (err) {
+        imageCountRef.current -= accepted.length;
         const msg =
           err instanceof Error
             ? err.message
             : 'Image upload failed. Please check your connection and try again.';
         setError(msg);
       } finally {
-        setUploadingImages(false);
+        uploadingBatchesRef.current -= 1;
+        setUploadingImages(uploadingBatchesRef.current > 0);
       }
     },
-    [user, uploadGuidedLearningImage, images.length, mediaHome]
+    [user, uploadGuidedLearningImage, mediaHome]
   );
 
   const takeImages = useCallback(
@@ -307,6 +313,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   }, []);
 
   const handleRemove = useCallback((id: string) => {
+    imageCountRef.current -= 1;
     setImages((prev) => prev.filter((img) => img.id !== id));
   }, []);
 
@@ -521,29 +528,30 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
             resize="none"
           />
         </div>
-
-        {error && (
-          <div
-            className="bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl flex items-start text-brand-red-dark font-bold"
-            style={{
-              padding: 'min(12px, 3cqmin)',
-              gap: 'min(8px, 2cqmin)',
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            <AlertTriangle
-              className="shrink-0"
-              style={{
-                width: 'min(16px, 4.5cqmin)',
-                height: 'min(16px, 4.5cqmin)',
-                marginTop: 'min(2px, 0.5cqmin)',
-              }}
-            />
-            <span className="whitespace-pre-wrap">{error}</span>
-          </div>
-        )}
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="shrink-0 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl flex items-start text-brand-red-dark font-bold"
+          style={{
+            marginTop: 'min(12px, 3cqmin)',
+            padding: 'min(12px, 3cqmin)',
+            gap: 'min(8px, 2cqmin)',
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          <AlertTriangle
+            className="shrink-0"
+            style={{
+              width: 'min(16px, 4.5cqmin)',
+              height: 'min(16px, 4.5cqmin)',
+              marginTop: 'min(2px, 0.5cqmin)',
+            }}
+          />
+          <span className="whitespace-pre-wrap">{error}</span>
+        </div>
+      )}
 
       <div
         className="flex justify-center"

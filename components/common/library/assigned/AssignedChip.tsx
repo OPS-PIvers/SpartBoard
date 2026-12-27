@@ -198,7 +198,7 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
             style={ICON_SIZE}
           />
         )}
-        <span className="min-w-0 text-left [overflow-wrap:anywhere]">
+        <span className="min-w-0 text-left [overflow-wrap:break-word]">
           {label}
         </span>
         <ChevronDown

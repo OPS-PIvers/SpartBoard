@@ -1,3 +1,5 @@
+import type { TakeMicState } from '@/types';
+
 const DB_NAME = 'spartboard-take-recovery';
 const STORE = 'takes';
 
@@ -9,10 +11,9 @@ export interface TakeRecoveryKey {
   questionId: string;
 }
 
-export type RecoveredMicState = 'on' | 'denied' | 'unavailable';
-
 export interface TakeRecoveryBeginOptions {
-  micState?: RecoveredMicState;
+  micState?: TakeMicState;
+  takeId?: string;
 }
 
 export interface RecoveredTake {
@@ -22,7 +23,8 @@ export interface RecoveredTake {
   updatedAt: number;
   chunks: Blob[];
   log?: string;
-  micState?: RecoveredMicState;
+  micState?: TakeMicState;
+  takeId?: string;
 }
 
 export interface TakeRecoveryStore {
@@ -35,7 +37,7 @@ export interface TakeRecoveryStore {
   appendChunk: (key: string, chunk: Blob, at: number) => Promise<void>;
   setLog: (key: string, log: string, at: number) => Promise<void>;
   load: (key: string, now: number) => Promise<RecoveredTake | null>;
-  remove: (key: string) => Promise<void>;
+  remove: (key: string, onlyTakeId?: string) => Promise<void>;
   removeForResponse: (sessionId: string, responseKey: string) => Promise<void>;
   removeExpired: (now: number) => Promise<void>;
 }
@@ -68,12 +70,20 @@ export function parseRecoveredTake(raw: unknown): RecoveredTake | null {
     updatedAt: Math.max(r.startedAt, r.updatedAt),
     chunks,
     ...(typeof r.log === 'string' ? { log: r.log } : {}),
+    ...(typeof r.takeId === 'string' && r.takeId ? { takeId: r.takeId } : {}),
     ...(r.micState === 'on' ||
     r.micState === 'denied' ||
     r.micState === 'unavailable'
       ? { micState: r.micState }
       : {}),
   };
+}
+
+function isAnotherTake(
+  take: RecoveredTake | null,
+  takeId: string | undefined
+): boolean {
+  return !!takeId && !!take?.takeId && take.takeId !== takeId;
 }
 
 export function hasRecoverableContent(take: RecoveredTake): boolean {
@@ -130,6 +140,7 @@ function freshTake(
     updatedAt: startedAt,
     chunks: [],
     ...(options?.micState ? { micState: options.micState } : {}),
+    ...(options?.takeId ? { takeId: options.takeId } : {}),
   };
 }
 
@@ -173,9 +184,17 @@ export const indexedDbTakeRecoveryStore: TakeRecoveryStore = {
         done(take && !isRecoveryExpired(take, now) ? take : null);
       };
     }).then((v) => (v as RecoveredTake | null) ?? null),
-  remove: (key) =>
+  remove: (key, onlyTakeId) =>
     withStore('readwrite', (store) => {
-      store.delete(key);
+      if (!onlyTakeId) {
+        store.delete(key);
+        return;
+      }
+      const get = store.get(key);
+      get.onsuccess = () => {
+        if (isAnotherTake(parseRecoveredTake(get.result), onlyTakeId)) return;
+        store.delete(key);
+      };
     }).then(() => undefined),
   removeForResponse: (sessionId, responseKey) => {
     const prefix = responseKeyPrefix(sessionId, responseKey);
@@ -231,8 +250,8 @@ export const memoryTakeRecoveryStore = (): TakeRecoveryStore => {
       }
       return Promise.resolve(take);
     },
-    remove: (key) => {
-      byKey.delete(key);
+    remove: (key, onlyTakeId) => {
+      if (!isAnotherTake(byKey.get(key) ?? null, onlyTakeId)) byKey.delete(key);
       return Promise.resolve();
     },
     removeForResponse: (sessionId, responseKey) => {

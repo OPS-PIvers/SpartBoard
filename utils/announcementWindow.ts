@@ -1,7 +1,7 @@
 import type { Announcement } from '@/types';
 import { combineDateAndTime } from '@/utils/localDate';
 
-function timeToMinutes(hhmm: string): number {
+export function timeToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 }

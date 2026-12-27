@@ -1,3 +1,4 @@
+import { studentAnsweredCount } from '@/utils/quizTeacherScored';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, Minus, Plus, RotateCcw, X } from 'lucide-react';
@@ -34,7 +35,6 @@ import {
 import { RecordingNoticeDrawingContext } from './recording/recordingNoticeDrawing';
 import { Toggle } from '@/components/common/Toggle';
 import { Z_INDEX } from '@/config/zIndex';
-import { countAnsweredQuestions } from '@/utils/quizCompleteness';
 import {
   DEFAULT_TAB_WARNING_THRESHOLD,
   TAB_WARNING_THRESHOLD_MAX,
@@ -55,6 +55,7 @@ import {
 } from '@/utils/quizStudentViewSession';
 import { ActiveQuiz, QuizSubmittedWaitScreen } from './QuizStudentApp';
 import { Select } from '@/components/common/Select';
+import { FullPageDialog } from '@/components/common/FullPageDialog';
 
 interface LibraryStudentViewProps {
   quiz: QuizData;
@@ -186,9 +187,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
     : version?.override;
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <FullPageDialog
       aria-label="Student view"
       className="fixed inset-0 flex flex-col bg-white"
       style={{ zIndex: Z_INDEX.modalDeep }}
@@ -218,7 +217,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
           override={override}
         />
       </div>
-    </div>,
+    </FullPageDialog>,
     document.body
   );
 };
@@ -368,17 +367,14 @@ const StudentViewAttempt: React.FC<{
       drawIds ??
       override?.questionIds ??
       session.publicQuestions.map((q) => q.id);
+    const counted = studentAnsweredCount(session, response.answers, servedIds);
     return (
       <QuizSubmittedWaitScreen
         session={session}
         myResponse={response}
         pin=""
-        answeredCount={countAnsweredQuestions(
-          response.answers,
-          servedIds,
-          session.paperWrittenQuestionIds
-        )}
-        totalQuestions={servedIds.length}
+        answeredCount={counted.answered}
+        totalQuestions={counted.total}
         hideReturnButton
       />
     );

@@ -376,7 +376,7 @@ export const AdminTeamDefaultsMock: React.FC = () => {
                   <ul className="divide-y divide-slate-200 border-y border-slate-200 bg-white px-3">
                     {RUBRIC.map((r, i) => (
                       <li key={r} className="flex items-center gap-2 py-2">
-                        <span className="w-5 shrink-0 text-xs font-bold tabular-nums text-slate-400">
+                        <span className="w-5 shrink-0 text-xs font-bold tabular-nums text-slate-500">
                           {i + 1}
                         </span>
                         <input // no-tour-anchor: dev-only redesign mockup, never on the board

@@ -116,20 +116,4 @@ describe('InlineTitle (via PageStrip) — Escape-cancel does not dismiss the pop
       screen.queryByRole('textbox', { name: /page title/i })
     ).not.toBeInTheDocument();
   });
-
-  it('still dismisses the popover on Escape when no rename is in progress', () => {
-    render(
-      <PageStrip pages={multiPages} onRenamePage={vi.fn()} {...baseProps} />
-    );
-    fireEvent.click(screen.getByRole('button', { name: /manage pages/i }));
-    const popover = screen.getByTestId('drawing-page-popover');
-
-    act(() => {
-      fireEvent.keyDown(popover, { key: 'Escape' });
-    });
-
-    expect(
-      screen.queryByTestId('drawing-page-popover')
-    ).not.toBeInTheDocument();
-  });
 });

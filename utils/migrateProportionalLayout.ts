@@ -1,9 +1,10 @@
-import type { Dashboard, WidgetData } from '@/types';
+import type { WidgetData } from '@/types';
 import {
   REFERENCE_VIEWPORT,
   computeWidgetPixelRect,
   getSafeViewport,
   pixelToProp,
+  type StretchBehavior,
 } from './proportionalLayout';
 
 export const widgetNeedsProportionalMigration = (w: WidgetData): boolean => {
@@ -35,9 +36,6 @@ export const widgetNeedsProportionalMigration = (w: WidgetData): boolean => {
   }
   return false;
 };
-
-export const dashboardNeedsProportionalMigration = (d: Dashboard): boolean =>
-  d.widgets.some(widgetNeedsProportionalMigration);
 
 export const migrateWidgetToProportional = (
   widget: WidgetData,
@@ -116,7 +114,7 @@ export const hydrateWidgetPixels = (
   widget: WidgetData,
   vpW: number,
   vpH: number,
-  stretchBehavior: 'fill' | 'preserve-aspect' = 'preserve-aspect'
+  stretchBehavior: StretchBehavior = 'preserve-aspect'
 ): WidgetData => {
   if (
     typeof widget.xProp !== 'number' ||

@@ -54,7 +54,7 @@ describe('flashcardsFromCardSet', () => {
     });
     expect(read.cards).toHaveLength(1);
     expect(read.warnings).toEqual(['1 incomplete row was skipped.']);
-    expect(read.note).toBe('Left out: 3 pictures and 1 diagram card.');
+    expect(read.note).toBe('Skipped: 3 pictures and 1 diagram card.');
     expect(read).not.toHaveProperty('termLanguage');
   });
 });

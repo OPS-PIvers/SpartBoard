@@ -31,17 +31,10 @@ import {
   type AssignTargetingValue,
 } from '@/utils/studentTargetRef';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import type { AssignmentTargetKind } from '@/hooks/useSetAssignmentTargets';
 
 export type { AssignTargetingValue } from '@/utils/studentTargetRef';
 export { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
-
-export type AssignTargetingKind =
-  | 'quiz'
-  | 'video-activity'
-  | 'guided-learning'
-  | 'mini-app'
-  | 'flashcards'
-  | 'writing';
 
 export interface AssignTargetingQuizContext {
   questions: OverrideEditorQuestion[];
@@ -54,7 +47,7 @@ export interface AssignTargetingSectionProps {
   selectedRosterIds?: string[];
   value: AssignTargetingValue;
   onChange: (next: AssignTargetingValue) => void;
-  kind: AssignTargetingKind;
+  kind: AssignmentTargetKind;
   quizContext?: AssignTargetingQuizContext;
   readAloudAvailable?: boolean;
   speechToTextAvailable?: boolean;
@@ -67,6 +60,7 @@ export interface AssignTargetingSectionProps {
   availabilityEachClass?: boolean;
   workKind?: WorkKindSetting;
   scheduleHidden?: boolean;
+  noTopRule?: boolean;
 }
 
 const scaledIcon = (
@@ -115,6 +109,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
   availabilityEachClass = true,
   workKind: workKindSetting,
   scheduleHidden = false,
+  noTopRule = false,
 }) => {
   const { t } = useTranslation();
   const speechToTextOn =
@@ -421,8 +416,8 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
                   )}
                   className={
                     cqScaled
-                      ? 'font-medium text-slate-400 hover:text-brand-red-primary transition-colors'
-                      : 'mt-1 text-xs font-medium text-slate-400 hover:text-brand-red-primary transition-colors'
+                      ? 'font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
+                      : 'mt-1 text-xs font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
                   }
                   style={
                     cqScaled
@@ -488,6 +483,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
           periodAccess={periodAccess}
           eachClass={availabilityEachClass}
           cqScaled={cqScaled}
+          noTopRule={noTopRule}
           workKind={workKind}
           onWorkKindChange={
             workKindSetting && !workKindSetting.locked

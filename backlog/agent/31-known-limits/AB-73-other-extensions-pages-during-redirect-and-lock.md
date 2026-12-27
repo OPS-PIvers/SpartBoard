@@ -1,0 +1,1 @@
+- **AB-73 Other extensions' pages during Redirect and Lock** Focus Redirect and Lock keep blocking other extensions' own pages. Allow one by id only if the pilot needs it (`isBlockedTopLevel`, `extension/src/focus/focusState.ts`). (Paul, 2026-12-22.)

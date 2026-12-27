@@ -262,21 +262,6 @@ const useKnownBuildings = (): KnownBuildingLookup => {
     };
   }, [buildings]);
 };
-const _CHART_COLORS = [
-  '#2d3f89',
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#6366f1',
-  '#8b5cf6',
-  '#ec4899',
-  '#ef4444',
-  '#06b6d4',
-  '#84cc16',
-  '#f97316',
-  '#64748b',
-];
-
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
 const formatRate = (value: number) =>
@@ -852,7 +837,7 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
                   onClick={() => setOpenWidget(row.type)}
                   className="hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  <td className="px-4 py-3 text-sm text-slate-400 text-right">
+                  <td className="px-4 py-3 text-sm text-slate-500 text-right">
                     {index + 1}
                   </td>
                   <td className="px-4 py-3 text-sm font-medium text-slate-900">
@@ -918,7 +903,7 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
                 <tr>
                   <td
                     colSpan={colCount}
-                    className="px-4 py-8 text-center text-slate-400 text-sm"
+                    className="px-4 py-8 text-center text-slate-500 text-sm"
                   >
                     No widgets found.
                   </td>
@@ -1219,11 +1204,10 @@ const UsersPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
 type KpiSortKey = 'email' | 'building' | 'lastActive';
 
 const KpiUserModal: React.FC<{
-  isOpen: boolean;
   onClose: () => void;
   category: KpiCategory;
   users: KpiUser[];
-}> = ({ isOpen, onClose, category, users }) => {
+}> = ({ onClose, category, users }) => {
   const KNOWN_BUILDINGS = useKnownBuildings();
   const [emailSearch, setEmailSearch] = useState('');
   const [buildingFilter, setBuildingFilter] = useState('all');
@@ -1323,7 +1307,7 @@ const KpiUserModal: React.FC<{
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={true}
       onClose={onClose}
       title={KPI_TITLES[category]}
       maxWidth="max-w-3xl"
@@ -1412,7 +1396,7 @@ const KpiUserModal: React.FC<{
                 <tr>
                   <td
                     colSpan={3}
-                    className="text-center py-8 text-slate-400 text-sm"
+                    className="text-center py-8 text-slate-500 text-sm"
                   >
                     No users match the current filters.
                   </td>
@@ -1555,7 +1539,7 @@ const DataTable: React.FC<{
               <tr>
                 <td
                   colSpan={6}
-                  className="px-4 py-8 text-center text-slate-400 text-sm"
+                  className="px-4 py-8 text-center text-slate-500 text-sm"
                 >
                   No data available.
                 </td>
@@ -2069,7 +2053,6 @@ export const AnalyticsManager: React.FC = () => {
 
       {kpiModal && (
         <KpiUserModal
-          isOpen={!!kpiModal}
           onClose={() => setKpiModal(null)}
           category={kpiModal}
           users={filteredUserList}

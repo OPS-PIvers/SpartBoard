@@ -34,6 +34,9 @@ import {
   type ProjectMemberAuthority,
 } from './gradeIndex';
 import {
+  gradeIndexGuidedLearningGrade,
+  gradeIndexQuizGrade,
+  gradeIndexVideoGrade,
   gradeIndexQuizResponse,
   runGradeIndexRecompute,
 } from './gradeIndexTriggers';
@@ -1286,8 +1289,6 @@ describe('quiz grade docs', () => {
         [RESPONSE]: completed(),
         [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
       });
-      newShape.updateTimes.set(GRADE, NOW - 1);
-      newShape.updateTimes.set(RESPONSE, NOW - 1);
       const oldRow = await rowOf(oldShape, via);
       expect(oldRow).toMatchObject({ rawPct: 50, points: 1 });
       expect(await rowOf(newShape, via)).toMatchObject({
@@ -1309,8 +1310,6 @@ describe('quiz grade docs', () => {
         [RESPONSE]: completed({ score: 50 }),
         [GRADE]: { score: 90, attempt: 1, updatedAt: NOW - 5 },
       });
-      stub.updateTimes.set(GRADE, NOW - 5);
-      stub.updateTimes.set(RESPONSE, NOW - 1);
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
     });
 
@@ -1319,17 +1318,281 @@ describe('quiz grade docs', () => {
         [RESPONSE]: completed({ score: 50 }),
         [GRADE]: { score: 90, attempt: 1, updatedAt: NOW - 5 },
       });
-      stub.updateTimes.set(GRADE, NOW - 1);
-      stub.updateTimes.set(RESPONSE, NOW - 1);
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
     });
 
-    it(`reads the response when write times are unknown (${via})`, async () => {
+    it(`keeps the grade doc's score after a write to the response alone (${via})`, async () => {
       const stub = seed({
-        [RESPONSE]: completed(),
-        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+        [RESPONSE]: completed({ lastWriteAt: NOW, classId: 'c1' }),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - DAY },
+      });
+      stub.updateTimes.set(GRADE, NOW - DAY);
+      stub.updateTimes.set(RESPONSE, NOW);
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
+    });
+
+    it(`reads the response when the grade doc predates its submission (${via})`, async () => {
+      const stub = seed({
+        [RESPONSE]: completed({ submittedAt: NOW - 2 }),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 60_000 },
       });
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 100 });
+      const stamped = seed({
+        [RESPONSE]: completed({ turnIn: { at: NOW - 2, claimed: NOW - DAY } }),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 60_000 },
+      });
+      expect(await rowOf(stamped, via)).toMatchObject({ rawPct: 100 });
     });
   }
+
+  it('updates the row when only the grade doc is written', async () => {
+    const stub = seed({
+      [RESPONSE]: completed(),
+      [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    expect(await rowOf(stub, 'trigger')).toMatchObject({ rawPct: 50 });
+    const regraded = { score: 25, attempt: 1, updatedAt: NOW - 1 };
+    await stub.db.doc(GRADE).set(regraded);
+    await (gradeIndexQuizGrade as unknown as Handler)({
+      params: { sessionId: 'qs1', docId: 'u1' },
+      data: {
+        before: {
+          exists: true,
+          data: () => ({ score: 50, attempt: 1, updatedAt: NOW - 5 }),
+        },
+        after: { exists: true, data: () => regraded },
+      },
+    });
+    expect(stub.get('grade_index/quiz__qs1__u1')).toMatchObject({
+      rawPct: 25,
+    });
+  });
+
+  it('skips a grade doc whose response is gone', async () => {
+    const stub = seed({
+      [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    await (gradeIndexQuizGrade as unknown as Handler)({
+      params: { sessionId: 'qs1', docId: 'u1' },
+      data: {
+        before: { exists: false, data: () => undefined },
+        after: {
+          exists: true,
+          data: () => ({ score: 50, attempt: 1, updatedAt: NOW - 5 }),
+        },
+      },
+    });
+    expect(stub.has('grade_index/quiz__qs1__u1')).toBe(false);
+  });
+});
+
+describe('guided learning grade docs', () => {
+  const SESSION = 'guided_learning_sessions/gl1';
+  const GRADE = `${SESSION}/grades/u1`;
+  const RESPONSE = `${SESSION}/responses/u1`;
+  const ROW = 'grade_index/guided-learning__gl1__u1';
+  const glSeed = (extra: Record<string, StubData>) =>
+    seed({
+      [SESSION]: {
+        teacherUid: 't1',
+        title: 'Cells',
+        workKind: 'work',
+        classIds: ['c1'],
+        publicSteps: [{ id: 'q1', question: { type: 'multiple-choice' } }],
+      },
+      ...extra,
+    });
+  const finished = (extra: StubData = {}): StubData => ({
+    completedAt: NOW - 1000,
+    score: null,
+    answers: [{ stepId: 'q1', answer: 'A' }],
+    ...extra,
+  });
+  const grade = { score: 50, attempt: 0, updatedAt: NOW - 5 };
+  const rowOf = async (
+    stub: ReturnType<typeof makeStubFirestore>,
+    via: 'trigger' | 'recompute'
+  ) => {
+    if (via === 'trigger')
+      await applyDocWrite(
+        stub.db as unknown as Db,
+        {
+          kind: 'guided-learning',
+          sessionId: 'gl1',
+          docId: 'u1',
+          before: undefined,
+          after: stub.get(RESPONSE),
+        },
+        NOW
+      );
+    else
+      await recomputeSession(
+        stub.db as unknown as Db,
+        'guided-learning',
+        'gl1',
+        NOW
+      );
+    return stub.get(ROW);
+  };
+
+  for (const via of ['trigger', 'recompute'] as const) {
+    it(`gives old-shape and new-shape responses the same row (${via})`, async () => {
+      const oldRow = await rowOf(
+        glSeed({ [RESPONSE]: finished({ score: 50 }) }),
+        via
+      );
+      expect(oldRow).toMatchObject({ rawPct: 50 });
+      const newRow = await rowOf(
+        glSeed({ [RESPONSE]: finished(), [GRADE]: grade }),
+        via
+      );
+      expect(newRow).toMatchObject({
+        rawPct: oldRow?.rawPct,
+        points: oldRow?.points,
+      });
+    });
+
+    it(`keeps the response's own score over the grade doc (${via})`, async () => {
+      const stub = glSeed({
+        [RESPONSE]: finished({ score: 75 }),
+        [GRADE]: grade,
+      });
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 75 });
+    });
+
+    it(`ignores a grade doc older than the submission (${via})`, async () => {
+      const stub = glSeed({
+        [RESPONSE]: finished(),
+        [GRADE]: { ...grade, updatedAt: NOW - DAY },
+      });
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: null });
+    });
+  }
+
+  it('updates the row when only the grade doc is written', async () => {
+    const stub = glSeed({ [RESPONSE]: finished(), [GRADE]: grade });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    expect(await rowOf(stub, 'trigger')).toMatchObject({ rawPct: 50 });
+    const regraded = { ...grade, score: 25, updatedAt: NOW - 1 };
+    await stub.db.doc(GRADE).set(regraded);
+    await (gradeIndexGuidedLearningGrade as unknown as Handler)({
+      params: { sessionId: 'gl1', docId: 'u1' },
+      data: {
+        before: { exists: true, data: () => grade },
+        after: { exists: true, data: () => regraded },
+      },
+    });
+    expect(stub.get(ROW)).toMatchObject({ rawPct: 25 });
+  });
+});
+
+describe('video activity grade docs', () => {
+  const RESPONSE = 'video_activity_sessions/va1/responses/u1';
+  const GRADE = 'video_activity_sessions/va1/grades/u1';
+  const ROW = 'grade_index/video-activity__va1__u1';
+  const mark = (pointsAwarded: number) => ({
+    pointsAwarded,
+    gradedBy: 't1',
+    gradedAt: NOW - 5,
+    answeredAt: 1,
+  });
+  const completed = (extra: StubData = {}): StubData => ({
+    studentUid: 'u1',
+    completedAt: NOW - 10,
+    completedAttempts: 1,
+    score: null,
+    answers: [{ questionId: 'v1', answer: 'because', answeredAt: 1 }],
+    ...extra,
+  });
+  const graded = (points: number, extra: StubData = {}): StubData => ({
+    grading: { v1: mark(points) },
+    attempt: 1,
+    updatedAt: NOW - 5,
+    ...extra,
+  });
+  const seedVideo = (extra: Record<string, StubData>) =>
+    makeStubFirestore({
+      'admin_settings/gradebook_index': { enabled: true },
+      'video_activity_sessions/va1': {
+        teacherUid: 't1',
+        classIds: ['c1'],
+        publicQuestions: [{ id: 'v1', type: 'SA', text: 'Why?', points: 4 }],
+      },
+      'video_activity_sessions/va1/key/answers': {
+        questions: [{ id: 'v1', type: 'SA', text: 'Why?', points: 4 }],
+      },
+      ...extra,
+    });
+  const rowOf = async (
+    stub: ReturnType<typeof makeStubFirestore>,
+    via: 'trigger' | 'recompute'
+  ) => {
+    const db = stub.db as unknown as Db;
+    if (via === 'trigger')
+      await applyDocWrite(
+        db,
+        {
+          kind: 'video-activity',
+          sessionId: 'va1',
+          docId: 'u1',
+          before: undefined,
+          after: stub.get(RESPONSE),
+        },
+        NOW
+      );
+    else await recomputeSession(db, 'video-activity', 'va1', NOW);
+    return stub.get(ROW);
+  };
+
+  for (const via of ['trigger', 'recompute'] as const) {
+    it(`gives old-shape and new-shape responses the same row (${via})`, async () => {
+      const oldShape = seedVideo({
+        [RESPONSE]: completed({ grading: { v1: mark(3) } }),
+      });
+      const newShape = seedVideo({
+        [RESPONSE]: completed(),
+        [GRADE]: graded(3),
+      });
+      const oldRow = await rowOf(oldShape, via);
+      expect(oldRow).toMatchObject({ rawPct: 75 });
+      expect(await rowOf(newShape, via)).toMatchObject({
+        rawPct: oldRow?.rawPct,
+        points: oldRow?.points,
+      });
+    });
+
+    it(`prefers the response over a grade doc it disagrees with (${via})`, async () => {
+      const stub = seedVideo({
+        [RESPONSE]: completed({ grading: { v1: mark(3) } }),
+        [GRADE]: graded(1),
+      });
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 75 });
+    });
+
+    it(`ignores a grade doc from before a retake (${via})`, async () => {
+      const stub = seedVideo({
+        [RESPONSE]: completed({ completedAttempts: 2 }),
+        [GRADE]: graded(3),
+      });
+      expect((await rowOf(stub, via))?.rawPct ?? null).toBeNull();
+    });
+  }
+
+  it('updates the row when only the grade doc is written', async () => {
+    const stub = seedVideo({
+      [RESPONSE]: completed(),
+      [GRADE]: graded(3),
+    });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    await (gradeIndexVideoGrade as unknown as Handler)({
+      params: { sessionId: 'va1', docId: 'u1' },
+      data: {
+        before: { exists: false, data: () => undefined },
+        after: { exists: true, data: () => graded(3) },
+      },
+    });
+    expect(stub.get(ROW)).toMatchObject({ rawPct: 75 });
+  });
 });

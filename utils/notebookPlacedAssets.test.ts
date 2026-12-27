@@ -1,12 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  assetsForPage,
   createPlacedAsset,
   updatePlacedAsset,
   removePlacedAsset,
   remapPlacedAssetPages,
   clampWidthFrac,
-  clamp01,
   DEFAULT_PLACED_ASSET_WIDTH_FRAC,
   MIN_PLACED_ASSET_WIDTH_FRAC,
 } from './notebookPlacedAssets';
@@ -23,27 +21,9 @@ const make = (over: Partial<PlacedNotebookAsset>): PlacedNotebookAsset => ({
 });
 
 describe('clamp helpers', () => {
-  it('clamp01 bounds to [0,1]', () => {
-    expect(clamp01(-0.5)).toBe(0);
-    expect(clamp01(1.5)).toBe(1);
-    expect(clamp01(0.3)).toBe(0.3);
-  });
-
   it('clampWidthFrac enforces the minimum', () => {
     expect(clampWidthFrac(0.001)).toBe(MIN_PLACED_ASSET_WIDTH_FRAC);
     expect(clampWidthFrac(5)).toBe(1);
-  });
-});
-
-describe('assetsForPage', () => {
-  it('filters by notebook and page, preserving order', () => {
-    const all = [
-      make({ id: 'a', notebookId: 'nb1', page: 0 }),
-      make({ id: 'b', notebookId: 'nb1', page: 1 }),
-      make({ id: 'c', notebookId: 'nb2', page: 0 }),
-      make({ id: 'd', notebookId: 'nb1', page: 0 }),
-    ];
-    expect(assetsForPage(all, 'nb1', 0).map((a) => a.id)).toEqual(['a', 'd']);
   });
 });
 

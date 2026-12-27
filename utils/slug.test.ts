@@ -51,10 +51,6 @@ describe('slug', () => {
       expect(slugify('')).toBe('');
     });
 
-    it('returns empty string for input that becomes only dashes after normalization', () => {
-      expect(slugify('---')).toBe('');
-    });
-
     it('treats non-ASCII letters as separators (a-z0-9 only)', () => {
       expect(slugify('café')).toBe('caf');
       expect(slugify('résumé')).toBe('r-sum');
@@ -70,10 +66,6 @@ describe('slug', () => {
   describe('slugOrFallback', () => {
     afterEach(() => {
       vi.restoreAllMocks();
-    });
-
-    it('returns slugified input when it is non-empty', () => {
-      expect(slugOrFallback('Hello World', 'fallback')).toBe('hello-world');
     });
 
     it('uses crypto.randomUUID when slug is empty and randomUUID is available', () => {

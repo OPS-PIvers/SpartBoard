@@ -102,6 +102,7 @@ const mockAuthContext = (
   },
   profileLoaded: true,
   setupCompleted: true,
+  returningTeacherChecked: true,
   completeSetup: async () => {
     /* mock */
   },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   classPreviewAssignments,
+  previewClassIds,
   studentPageListsSession,
 } from '@/hooks/useClassStudentPagePreview';
 
@@ -114,5 +115,38 @@ describe('classPreviewAssignments', () => {
       CLASS
     );
     expect(rows.map((r) => r.sessionId)).toEqual(['ended']);
+  });
+});
+
+describe('district-qualified class ids', () => {
+  const quiz = (id: string, classIds: string[]) => ({
+    kind: 'quiz' as const,
+    id,
+    data: { status: 'active', classIds, quizTitle: id },
+  });
+
+  it('reads both forms outside Orono and only the raw id in Orono', () => {
+    expect(previewClassIds(CLASS, 'lakeview')).toEqual([
+      CLASS,
+      `lakeview:${CLASS}`,
+    ]);
+    expect(previewClassIds(CLASS, 'orono')).toEqual([CLASS]);
+    expect(previewClassIds(CLASS, null)).toEqual([CLASS]);
+  });
+
+  it('lists a session stored with the qualified id as one stored raw', () => {
+    const docs = [
+      quiz('raw', [CLASS]),
+      quiz('qualified', [`lakeview:${CLASS}`]),
+      quiz('elsewhere', [`other:${CLASS}`]),
+    ];
+    expect(
+      classPreviewAssignments(docs, CLASS, 'lakeview')
+        .map((r) => r.sessionId)
+        .sort()
+    ).toEqual(['qualified', 'raw']);
+    expect(
+      classPreviewAssignments(docs, CLASS, 'orono').map((r) => r.sessionId)
+    ).toEqual(['raw']);
   });
 });

@@ -17,6 +17,24 @@ interface Snapshot {
   links: ProjectWorkLink[];
 }
 
+const isText = (value: unknown): value is string => typeof value === 'string';
+
+export function readableWorkLinks(raw: unknown): ProjectWorkLink[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as unknown[]).flatMap((entry) => {
+    if (typeof entry !== 'object' || entry === null) return [];
+    const { label, stepId, ...rest } = entry as Record<string, unknown>;
+    if (!isText(rest.id) || !isText(rest.url)) return [];
+    return [
+      {
+        ...rest,
+        ...(isText(label) ? { label } : {}),
+        ...(isText(stepId) ? { stepId } : {}),
+      } as ProjectWorkLink,
+    ];
+  });
+}
+
 export function useProjectGroupWork(
   runId: string | null | undefined,
   groupId: string | null | undefined,
@@ -37,7 +55,7 @@ export function useProjectGroupWork(
         setSnapshot({
           key: current,
           exists: snap.exists(),
-          links: Array.isArray(data?.workLinks) ? data.workLinks : [],
+          links: readableWorkLinks(data?.workLinks),
         });
       },
       (error) => {

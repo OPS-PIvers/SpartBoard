@@ -3,9 +3,6 @@ import { getRandomInt, shuffleArray } from '@/utils/randomHelpers';
 
 const ATTEMPTS = 200;
 
-export const isSeat = (f: FurnitureItem): boolean =>
-  f.type === 'desk' || f.type.startsWith('table');
-
 const center = (f: FurnitureItem) => ({
   x: f.x + f.width / 2,
   y: f.y + f.height / 2,

@@ -1,12 +1,15 @@
+import { MonitorClose } from '@/components/common/library/assigned/MonitorClose';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { VIDEO_ACTIVITY_CLASS_COLLECTIONS } from './videoActivityLifecycle';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 
-import {
-  AssignmentPageViews,
-  type AssignmentPageView,
-} from '@/components/common/library/assigned/AssignmentPageViews';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
+import {
+  resultsClassName,
+  useResultsClass,
+} from '@/components/common/library/assigned/resultsClass';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import React, {
   useState,
@@ -77,8 +80,10 @@ import {
   type SharedBoardVideoActivityPayload,
 } from '@/utils/sharedBoardItems';
 import { useAuth } from '@/context/useAuth';
+import { useVideoActivityPlcSync } from '@/hooks/useVideoActivityPlcSync';
 import { useVideoActivity } from '@/hooks/useVideoActivity';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
+import { useVideoActivityGradedResponses } from '@/hooks/useVideoActivityGradedResponses';
 import {
   PartialSettingsSaveError,
   useVideoActivityAssignments,
@@ -94,7 +99,9 @@ import { useFolders } from '@/hooks/useFolders';
 import { usePlcs } from '@/hooks/usePlcs';
 import { shareVideoActivityWithPlc } from '@/hooks/videoActivityPlcShare';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
+import { linkVideoAssignmentToPlc } from './videoAssignmentPlcLink';
 import { logError } from '@/utils/logError';
+import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import {
   VideoActivityManager,
   type VideoActivityPendingAssign,
@@ -119,18 +126,23 @@ import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { isSandboxed } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import {
+  cancelImportHandoff,
   completeImportHandoff,
-  takeImportHandoff,
   useImportHandoff,
   type ImportHandoff,
 } from '@/components/import/importHandoff';
 import { attributionFor } from '@/components/import/attribution';
 import { videoContentFromLesson } from '@/utils/videoActivityImport';
-import { copyLessonPictures } from '@/utils/videoActivityImportPictures';
+import {
+  copyLessonPictures,
+  removedPictureIds,
+} from '@/utils/videoActivityImportPictures';
 import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
 import { driveStimulusUploader } from '@/utils/quizDocumentImport/driveStimulusUploader';
+import { useImageCompression } from '@/hooks/useImageCompression';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSync';
+import { useFlushPublishedScores } from '@/hooks/useFlushPublishedScores';
 import { videoActivityPublishedSource } from '@/hooks/videoActivityPublishedSync';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -158,6 +170,7 @@ const TeacherVideoActivityWidget: React.FC<{
 }> = ({ widget, local }) => {
   const { updateWidget, addToast, rosters, updateRoster } = useDashboard();
   const { driveService } = useGoogleDrive();
+  const compressImage = useImageCompression();
   const { showConfirm } = useDialog();
   const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const {
@@ -190,6 +203,10 @@ const TeacherVideoActivityWidget: React.FC<{
     isDriveConnected,
     reorderActivities,
   } = useVideoActivity(user?.uid);
+  const plcSync = useVideoActivityPlcSync({
+    attachSyncLinkage,
+    detachSyncLinkage,
+  });
   const boardActivity =
     !local && videoActivityItemView(config)
       ? activities.find((a) => a.id === config.selectedActivityId)
@@ -214,12 +231,16 @@ const TeacherVideoActivityWidget: React.FC<{
 
   const {
     createSession,
-    responses,
+    responses: rawResponses,
     liveSession,
     subscribeToSession,
     unsubscribeFromSession,
     unlockStudentAttempt,
   } = useVideoActivitySessionTeacher();
+  const responses = useVideoActivityGradedResponses(
+    liveSession?.id,
+    rawResponses
+  );
 
   const {
     assignments,
@@ -332,12 +353,12 @@ const TeacherVideoActivityWidget: React.FC<{
     }),
     [syncedVisibility, syncedPublishedAt, syncedContentAt]
   );
-  usePublishedScoreSync({
+  const publishedSync = {
     assignmentId:
       uid && !editingActivity && syncedVisibility && syncedVisibility !== 'none'
         ? syncedAssignment?.id
         : undefined,
-    responses,
+    responses: rawResponses,
     loadSource: async () => {
       if (!uid || !syncedAssignment) return null;
       const data = await loadActivityData(syncedAssignment.activityDriveFileId);
@@ -345,8 +366,9 @@ const TeacherVideoActivityWidget: React.FC<{
         ? videoActivityPublishedSource(uid, syncedAssignment.id, data.questions)
         : null;
     },
-    version: publishedSyncVersion,
-  });
+  };
+  usePublishedScoreSync({ ...publishedSync, version: publishedSyncVersion });
+  useFlushPublishedScores(publishedSync);
   const [importedActivityId, setImportedActivityId] = useState<string | null>(
     null
   );
@@ -357,6 +379,18 @@ const TeacherVideoActivityWidget: React.FC<{
   const [importLeftOut, setImportLeftOut] = useState<string | null>(null);
   const openingHandoffRef = useRef<ImportHandoff | null>(null);
   const savedActivityIdRef = useRef<string | null>(null);
+  const savedActivityRef = useRef<VideoActivityData | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const deletePictures = (ids: readonly string[]) => {
+    for (const id of ids)
+      void driveService?.deleteFile(id).catch(() => undefined);
+  };
   const openVaHandoff = useEffectEvent(async (handoff: ImportHandoff) => {
     if (openingHandoffRef.current === handoff) return;
     openingHandoffRef.current = handoff;
@@ -369,10 +403,14 @@ const TeacherVideoActivityWidget: React.FC<{
         const copied = driveService
           ? await copyLessonPictures(lesson, {
               fetchImage: fetchImageThroughServer,
-              uploader: driveStimulusUploader(driveService),
+              uploader: driveStimulusUploader(driveService, compressImage),
             })
           : { byUrl: new Map<string, string>(), failed: -1 };
         pictures = copied.byUrl;
+        if (!mountedRef.current) {
+          deletePictures([...pictures.values()]);
+          return;
+        }
         if (copied.failed !== 0)
           addToast(
             copied.failed < 0
@@ -418,9 +456,6 @@ const TeacherVideoActivityWidget: React.FC<{
   const canUseAi =
     canAccessFeature('gemini-functions') &&
     canAccessFeature('video-activity-ai');
-
-  const audioTranscriptionEnabled =
-    isAdmin === true && canAccessFeature('video-activity-audio-transcription');
 
   const setView = useCallback(
     (view: VideoActivityConfig['view']) => {
@@ -531,9 +566,12 @@ const TeacherVideoActivityWidget: React.FC<{
     [plcs, handleShareWithPlc]
   );
 
+  const { classOf, setClass } = useResultsClass();
   const openArchiveResults = async (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey: string | null = null
   ): Promise<void> => {
+    setClass(assignment.id, classKey);
     subscribeToSession(assignment.id);
     try {
       const snap = await getDoc(
@@ -587,8 +625,10 @@ const TeacherVideoActivityWidget: React.FC<{
   };
 
   const openArchiveMonitor = async (
-    assignment: VideoActivityAssignment
+    assignment: VideoActivityAssignment,
+    classKey: string | null = null
   ): Promise<void> => {
+    setClass(assignment.id, classKey);
     const myAttempt = ++sessionLoadAttemptRef.current;
     let sessionDoc: VideoActivitySession;
     try {
@@ -689,7 +729,7 @@ const TeacherVideoActivityWidget: React.FC<{
   if (loadingActivity || restoringSessionId) {
     return (
       <div
-        className="flex flex-col items-center justify-center h-full text-slate-400"
+        className="flex flex-col items-center justify-center h-full text-slate-500"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
         <Spinner
@@ -722,7 +762,6 @@ const TeacherVideoActivityWidget: React.FC<{
       <Creator
         onBack={() => setView('manager')}
         aiEnabled={canUseAi}
-        audioTranscriptionEnabled={audioTranscriptionEnabled}
         createTemplateSheet={createTemplateSheet}
         onSave={async (activity) => {
           try {
@@ -739,30 +778,6 @@ const TeacherVideoActivityWidget: React.FC<{
       />
     );
   }
-
-  const pageAssignment = selectedSession
-    ? assignments.find((a) => a.id === selectedSession.id)
-    : undefined;
-  const pageViews = (current: AssignmentPageView) =>
-    canAccessFeature('assignment-page') &&
-    pageAssignment &&
-    pageAssignment.status !== 'inactive' &&
-    pageAssignment.mode !== 'view-only' &&
-    pageAssignment.sessionMode !== 'teacher' ? (
-      <AssignmentPageViews
-        view={current}
-        onView={(next) => {
-          if (next === current) return;
-          updateWidget(widget.id, {
-            config: {
-              ...config,
-              view: next === 'students' ? 'monitor' : 'results',
-            },
-          });
-        }}
-        tourWidgetType="video-activity"
-      />
-    ) : undefined;
 
   if (view === 'results' && selectedSession) {
     const resultsAssignment = assignments.find(
@@ -781,11 +796,17 @@ const TeacherVideoActivityWidget: React.FC<{
     };
     return (
       <Results
-        session={selectedSession}
+        session={
+          liveSession?.id === selectedSession.id ? liveSession : selectedSession
+        }
+        title={videoAssignmentTitles(assignments).get(selectedSession.id)}
         responses={responses}
-        plc={resultsAssignment?.plc}
+        initialClass={resultsClassName(
+          classOf(selectedSession.id),
+          selectedSession
+        )}
+        onClassChange={(name) => setClass(selectedSession.id, name || null)}
         onBack={exitResults}
-        pageViews={pageViews('results')}
         onAssignMakeUp={(targetStudents) => {
           const meta = activities.find(
             (a) =>
@@ -813,6 +834,33 @@ const TeacherVideoActivityWidget: React.FC<{
     <VideoAssignmentSettingsModal
       rosters={rosters}
       assignment={editingSettings}
+      plcs={plcs}
+      onLinkPlc={
+        plcSync
+          ? async (plc) => {
+              try {
+                await linkVideoAssignmentToPlc(
+                  {
+                    user,
+                    activities,
+                    loadActivityData,
+                    plcSync,
+                    updateAssignmentSettings,
+                  },
+                  editingSettings,
+                  plc
+                );
+              } catch (err) {
+                logError('VideoActivityWidget.linkPlc', err, {
+                  assignmentId: editingSettings.id,
+                  plcId: plc.id,
+                });
+                addToast("Couldn't save settings.", 'error');
+                throw err;
+              }
+            }
+          : undefined
+      }
       onClose={() => setEditingSettings(null)}
       onSave={async (patch) => {
         try {
@@ -868,73 +916,102 @@ const TeacherVideoActivityWidget: React.FC<{
     );
     return (
       <>
-        <VideoActivityLiveMonitor
-          session={sessionForMonitor}
-          pageViews={pageViews('students')}
-          onEditSettings={
-            monitorAssignment &&
-            monitorAssignment.mode !== 'view-only' &&
-            monitorAssignment.sessionMode !== 'teacher'
-              ? () => setEditingSettings(monitorAssignment)
-              : undefined
+        <MonitorClose
+          kind="video-activity"
+          run={
+            monitorAssignment?.mode === 'view-only' ? null : monitorAssignment
           }
-          responses={responses}
-          onEnd={async () => {
-            try {
-              await endFromMonitor(selectedSession.id);
-              addToast('Assignment ended.', 'success');
-            } catch (err) {
-              addToast(
-                err instanceof Error ? err.message : 'Failed to end assignment',
-                'error'
-              );
-              return;
+          title={sessionForMonitor.assignmentName}
+          accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+          collections={VIDEO_ACTIVITY_CLASS_COLLECTIONS}
+          lifecycle={assignedTabLifecycle}
+          onClosed={exitToManager}
+        >
+          <VideoActivityLiveMonitor
+            session={sessionForMonitor}
+            initialClass={resultsClassName(
+              classOf(selectedSession.id),
+              sessionForMonitor
+            )}
+            onEditSettings={
+              monitorAssignment &&
+              monitorAssignment.mode !== 'view-only' &&
+              monitorAssignment.sessionMode !== 'teacher'
+                ? () => setEditingSettings(monitorAssignment)
+                : undefined
             }
-            unsubscribeFromSession();
-            setSelectedSession(null);
-            updateWidget(widget.id, {
-              config: {
-                ...config,
-                view: 'manager',
-                resultsSessionId: null,
-              },
-            });
-          }}
-          onPause={async () => {
-            try {
-              await pauseAssignment(selectedSession.id);
-              addToast('Assignment paused.', 'success');
-            } catch (err) {
-              addToast(
-                err instanceof Error ? err.message : 'Failed to pause',
-                'error'
-              );
+            responses={responses}
+            makeUp={
+              monitorAssignment &&
+              canAccessFeature('assignment-page') &&
+              monitorAssignment.mode !== 'view-only' &&
+              Object.keys(monitorAssignment.periodAccess ?? {}).length > 0
+                ? {
+                    run: monitorAssignment,
+                    lifecycle: assignedTabLifecycle,
+                    onClosed: exitToManager,
+                  }
+                : undefined
             }
-          }}
-          onResume={async () => {
-            try {
-              await resumeAssignment(selectedSession.id);
-              addToast('Assignment resumed.', 'success');
-            } catch (err) {
-              addToast(
-                err instanceof Error ? err.message : 'Failed to resume',
-                'error'
-              );
-            }
-          }}
-          onUnlockStudent={unlockStudentAttempt}
-          onBack={() => {
-            unsubscribeFromSession();
-            setSelectedSession(null);
-            updateWidget(widget.id, {
-              config: {
-                ...config,
-                view: 'manager',
-                resultsSessionId: null,
-              },
-            });
-          }}
-        />
+            onEnd={async () => {
+              try {
+                await endFromMonitor(selectedSession.id);
+                addToast('Assignment ended.', 'success');
+              } catch (err) {
+                addToast(
+                  err instanceof Error
+                    ? err.message
+                    : 'Failed to end assignment',
+                  'error'
+                );
+                return;
+              }
+              unsubscribeFromSession();
+              setSelectedSession(null);
+              updateWidget(widget.id, {
+                config: {
+                  ...config,
+                  view: 'manager',
+                  resultsSessionId: null,
+                },
+              });
+            }}
+            onPause={async () => {
+              try {
+                await pauseAssignment(selectedSession.id);
+                addToast('Assignment paused.', 'success');
+              } catch (err) {
+                addToast(
+                  err instanceof Error ? err.message : 'Failed to pause',
+                  'error'
+                );
+              }
+            }}
+            onResume={async () => {
+              try {
+                await resumeAssignment(selectedSession.id);
+                addToast('Assignment resumed.', 'success');
+              } catch (err) {
+                addToast(
+                  err instanceof Error ? err.message : 'Failed to resume',
+                  'error'
+                );
+              }
+            }}
+            onUnlockStudent={unlockStudentAttempt}
+            onBack={() => {
+              unsubscribeFromSession();
+              setSelectedSession(null);
+              updateWidget(widget.id, {
+                config: {
+                  ...config,
+                  view: 'manager',
+                  resultsSessionId: null,
+                },
+              });
+            }}
+          />
+        </MonitorClose>
         {settingsModal}
       </>
     );
@@ -1068,6 +1145,7 @@ const TeacherVideoActivityWidget: React.FC<{
               vaAssignmentMode,
               defaultSessionSettings,
               addToast,
+              plcSync,
             },
             meta,
             rosterIds,
@@ -1318,7 +1396,8 @@ const TeacherVideoActivityWidget: React.FC<{
         <PublishScoresModal
           assignmentTitle={
             publishTargets.length === 1
-              ? (publishTargets[0].className ?? publishTargets[0].activityTitle)
+              ? (videoAssignmentTitles(assignments).get(publishTargets[0].id) ??
+                publishTargets[0].activityTitle)
               : `${publishTargets.length} assignments`
           }
           currentVisibility={sharedVisibility(publishTargets)}
@@ -1439,12 +1518,14 @@ const TeacherVideoActivityWidget: React.FC<{
             if (
               editingMeta ||
               savedActivityIdRef.current === importedActivityId
-            )
+            ) {
               completeImportHandoff(widget.id);
-            else {
-              takeImportHandoff(widget.id);
-              for (const id of importedPictureIds)
-                void driveService?.deleteFile(id).catch(() => undefined);
+              const saved = savedActivityRef.current;
+              if (saved?.id === importedActivityId)
+                deletePictures(removedPictureIds(importedPictureIds, saved));
+            } else {
+              cancelImportHandoff(widget.id);
+              deletePictures(importedPictureIds);
             }
             setImportedActivityId(null);
             setImportedPictureIds([]);
@@ -1462,6 +1543,7 @@ const TeacherVideoActivityWidget: React.FC<{
           );
           setEditingMeta(saved);
           savedActivityIdRef.current = updated.id;
+          savedActivityRef.current = updated;
           if (isNew) addToast('Activity created!', 'success');
           else if (editingMeta?.sync)
             addToast('Update published to your PLC.', 'success');

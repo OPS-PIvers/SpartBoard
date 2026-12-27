@@ -962,6 +962,81 @@ describe('recorder worker Page bar', () => {
     expect(chromeFake.tabs.update).not.toHaveBeenCalled();
   });
 
+  const onTheWay = async () => {
+    panel.open = false;
+    const made = await setup();
+    const calls: unknown[][] = [];
+    made.worker.setRunHooks({
+      carryOn: (...args) => calls.push(['carryOn', ...args]),
+      release: (...args) => calls.push(['release', ...args]),
+    });
+    const editor = await attach(made.worker);
+    made.chromeFake.tabs.get.mockResolvedValue({
+      id: 21,
+      windowId: 3,
+      active: true,
+      url: TAB_URL,
+    });
+    editor.post({ ...fix, play: true });
+    await vi.waitFor(() =>
+      expect(made.store['recorder.waiting']).toBeDefined()
+    );
+    expect(await made.worker.fixHere(21, 't1', 's1', 7, true)).toBe(true);
+    return { ...made, ...editor, calls, site: { tab: SITE, frameId: 0 } };
+  };
+
+  it('keeps the waiting fix through a pick on the way and carries the run on', async () => {
+    const { worker, store, posted, send, site, calls } = await onTheWay();
+    await send(click, site);
+    await vi.waitFor(() => expect(calls).toEqual([['carryOn', 21, true]]));
+    expect(posted.at(-1)).toMatchObject({
+      type: 'recorder/repicked',
+      step: { id: 's1' },
+    });
+    expect(posted.map((m) => m.type)).not.toContain('recorder/recheck');
+    await worker.arrive(21, 't1');
+    expect(store['recorder.bar']).toMatchObject({ stepId: 's2', armed: false });
+    expect(store['recorder.pick']).toEqual({ setId: 't1', stepId: 's2' });
+  });
+
+  it('takes only one of two clicks on the pick', async () => {
+    const { posted, send, site, calls } = await onTheWay();
+    await Promise.all([send(click, site), send(click, site)]);
+    await vi.waitFor(() => expect(calls).toEqual([['carryOn', 21, true]]));
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(posted.filter((m) => m.type === 'recorder/repicked')).toHaveLength(
+      1
+    );
+    expect(posted.map((m) => m.type)).not.toContain('recorder/fix-ended');
+  });
+
+  it('shows no bar on arrival once the waiting pick is cancelled', async () => {
+    const { worker, store, send } = await setup();
+    const { post } = await attach(worker);
+    post({ ...fix, play: true });
+    await vi.waitFor(() => expect(store['recorder.waiting']).toBeDefined());
+    await send({ type: 'rec/cancelPick' }, { url: PANEL_URL });
+    await worker.arrive(33, 't1');
+    expect(store['recorder.bar']).toBeUndefined();
+    expect(store['recorder.pick']).toBeUndefined();
+  });
+
+  it('goes back to the run when the pick on the way is cancelled', async () => {
+    const { store, posted, send, site, calls } = await onTheWay();
+    await send({ type: 'rec/barCancel' }, site);
+    await vi.waitFor(() => expect(calls).toEqual([['carryOn', 21, false]]));
+    expect(store['recorder.bar']).toBeUndefined();
+    expect(store['recorder.waiting']).toBeDefined();
+    expect(posted.map((m) => m.type)).not.toContain('recorder/fix-ended');
+  });
+
+  it('lets the paused run go when the tour closes', async () => {
+    const { close, calls } = await onTheWay();
+    close();
+    await vi.waitFor(() => expect(calls).toEqual([['release', 21]]));
+  });
+
   it('leaves a site tab alone once it is on a site the tour never visits', async () => {
     panel.open = false;
     const { worker, chromeFake } = await setup();
@@ -1076,5 +1151,43 @@ describe('recorder worker Page bar', () => {
     expect(chromeFake.tabs.sendMessage).toHaveBeenCalledWith(21, {
       type: 'rec/stopFrame',
     });
+  });
+
+  it('keeps a step queued while an acknowledgement for another lands', async () => {
+    const { worker, send, store, chromeFake } = await setup();
+    const step = (id: string) => ({
+      id,
+      urlPattern: 'https://orono.schoology.com/home',
+      action: 'click',
+      locator: { name: id },
+    });
+    const handlers: Listener[] = [];
+    const port = {
+      postMessage: vi.fn(),
+      disconnect: vi.fn(),
+      onMessage: { addListener: (fn: Listener) => handlers.push(fn) },
+      onDisconnect: { addListener: vi.fn() },
+    };
+    worker.handleRecorderPort(port as unknown as chrome.runtime.Port);
+    handlers[0]({ type: 'recorder/attach', setId: 't1', title: 'Tour' });
+    await flush();
+    await send(
+      { type: 'rec/send', setId: 't1', steps: [step('a')] },
+      { url: PANEL_URL }
+    );
+    const get = chromeFake.storage.session.get;
+    chromeFake.storage.session.get = async (key: string) => {
+      const got = structuredClone(await get(key));
+      await flush();
+      return got;
+    };
+    handlers[0]({ type: 'recorder/ack', setId: 't1', stepId: 'a' });
+    await send(
+      { type: 'rec/send', setId: 't1', steps: [step('b')] },
+      { url: PANEL_URL }
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    const box = store['recorder.outbox'] as Record<string, { id: string }[]>;
+    expect(box.t1?.map((s) => s.id)).toEqual(['b']);
   });
 });

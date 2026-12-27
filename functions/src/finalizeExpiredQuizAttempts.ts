@@ -1,6 +1,9 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
+import { runEndHeldRuns } from './endHeldRuns';
+import { runExpireActivityWallShares } from './expireActivityWallShares';
+import { runFinalizeIdleQuizAttempts } from './finalizeIdleQuizAttempts';
 import { isPeriodFrozen, withQuizSessionContent } from './quizSessionContent';
 import { handedBack } from './studentAccess';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
@@ -10,6 +13,7 @@ import {
   overTimeDeadline,
   withServerTurnIn,
 } from './quizTurnIn';
+import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -262,14 +266,61 @@ export async function runFinalizeExpiredQuizAttempts(
   return { candidates: docs.length, finalized, failed };
 }
 
+const TICK_MS = 5 * 60_000;
+const TICKS_PER_HOUR = 12;
+const HALF_PAST_TICK = 6;
+
+export function isHourlyTick(scheduleTime: string): boolean {
+  const tick = Math.round(Date.parse(scheduleTime) / TICK_MS);
+  return tick % TICKS_PER_HOUR === HALF_PAST_TICK;
+}
+
+async function relockLapsedWallShares(db: Firestore): Promise<void> {
+  const { lapsedShares, sessionsRelocked } =
+    await runExpireActivityWallShares(db);
+  logger.info(
+    `[expireActivityWallShares] found ${lapsedShares} lapsed share(s); relocked ${sessionsRelocked} session(s)`
+  );
+}
+
+export async function runQuizAttemptTick(
+  db: Firestore,
+  scheduleTime: string
+): Promise<void> {
+  const steps: [string, () => Promise<unknown>][] = [
+    ['expired attempts', () => runFinalizeExpiredQuizAttempts(db)],
+  ];
+  if (isHourlyTick(scheduleTime))
+    steps.push(
+      ['held runs', () => runEndHeldRuns(db)],
+      ['idle attempts', () => runFinalizeIdleQuizAttempts(db)],
+      ['lapsed wall shares', () => relockLapsedWallShares(db)]
+    );
+  const failedSteps: string[] = [];
+  for (const [name, run] of steps) {
+    try {
+      await run();
+    } catch (err) {
+      failedSteps.push(name);
+      logger.error(`[finalizeExpiredQuizAttempts] ${name} failed`, {
+        err: safeErr(err),
+      });
+    }
+  }
+  if (failedSteps.length > 0)
+    throw new Error(
+      `[finalizeExpiredQuizAttempts] failed steps: ${failedSteps.join(', ')}`
+    );
+}
+
 export const finalizeExpiredQuizAttempts = onSchedule(
   {
-    schedule: 'every 5 minutes',
-    timeoutSeconds: 300,
+    schedule: '*/5 * * * *',
+    timeoutSeconds: 540,
     memory: '512MiB',
     region: 'us-central1',
   },
-  async () => {
-    await runFinalizeExpiredQuizAttempts(admin.firestore());
+  async (event) => {
+    await runQuizAttemptTick(admin.firestore(), event.scheduleTime);
   }
 );

@@ -8,12 +8,12 @@ export interface ScoreColorClasses {
 
 const TONE_CLASSES: Record<ScoreTone, ScoreColorClasses> = {
   success: {
-    text: 'text-emerald-600',
+    text: 'text-emerald-700',
     bar: 'bg-emerald-500',
     band: 'bg-emerald-50 border-emerald-200',
   },
   warn: {
-    text: 'text-amber-600',
+    text: 'text-amber-700',
     bar: 'bg-amber-500',
     band: 'bg-amber-50 border-amber-200',
   },

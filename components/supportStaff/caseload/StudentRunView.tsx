@@ -21,18 +21,18 @@ import {
   type CaseloadRunLive,
   type CaseloadRunSource,
   type CaseloadRunWriting,
+  type CaseloadSource,
   type CaseloadStudent,
 } from '@/utils/supportStaff/caseload';
 import type { QuizResponse } from '@/types';
 import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
+import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
-const small = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-};
 const body = {
   fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
 };
@@ -96,11 +96,18 @@ const WritingPiece: React.FC<{ piece: CaseloadRunWriting | null }> = ({
   );
 };
 
-export const StudentRunView: React.FC<{
+interface RunViewProps {
+  source: CaseloadSource;
   run: CaseloadRunSource;
   input: CaseloadRunInput;
   student: CaseloadStudent;
-}> = ({ run, input, student }) => {
+  classlinkClassId: string;
+}
+
+export const StudentRunView: React.FC<
+  RunViewProps & { onRan?: () => void }
+> = ({ onRan, ...props }) => {
+  const { run, input } = props;
   const { state, reload, refresh } = useCaseloadLive(run, input);
 
   if (state.status === 'loading') return <PageSkeleton layout="list" />;
@@ -117,22 +124,19 @@ export const StudentRunView: React.FC<{
     );
   return (
     <LiveRow
-      run={run}
-      input={input}
-      student={student}
+      {...props}
       live={state.data}
-      refresh={refresh}
+      refresh={() => {
+        refresh();
+        onRan?.();
+      }}
     />
   );
 };
 
-const LiveRow: React.FC<{
-  run: CaseloadRunSource;
-  input: CaseloadRunInput;
-  student: CaseloadStudent;
-  live: CaseloadRunLive;
-  refresh: () => void;
-}> = ({ run, input, student, live, refresh }) => {
+const LiveRow: React.FC<
+  RunViewProps & { live: CaseloadRunLive; refresh: () => void }
+> = ({ source, run, input, student, classlinkClassId, live, refresh }) => {
   const name = caseloadStudentName(student);
   const { status } = live.row;
   const working = status === 'inProgress';
@@ -195,6 +199,18 @@ const LiveRow: React.FC<{
                 {error}
               </p>
             )}
+            {live.kind === 'quiz' && status === 'notStarted' && (
+              <div>
+                <ModifyQuestionsButton
+                  student={student}
+                  teacherUid={input.teacherUid}
+                  classlinkClassId={classlinkClassId}
+                  sessionId={input.sessionId}
+                  source={source}
+                  index={0}
+                />
+              </div>
+            )}
             {live.kind === 'quiz' ? (
               <QuizAnswers live={live} />
             ) : (
@@ -208,14 +224,14 @@ const LiveRow: React.FC<{
         {live.handRaised && (
           <span
             className="inline-flex items-center font-sans font-semibold text-amber-700"
-            style={{ ...small, gap: 'min(2px, 0.5cqmin)' }}
+            style={{ ...SMALL_TEXT, gap: 'min(2px, 0.5cqmin)' }}
           >
             <Hand aria-hidden className="h-3 w-3" />
             Hand raised
           </span>
         )}
         {live.paused && (
-          <span className="font-sans text-amber-800" style={small}>
+          <span className="font-sans text-amber-800" style={SMALL_TEXT}>
             Paused
           </span>
         )}
@@ -223,18 +239,21 @@ const LiveRow: React.FC<{
           <RosterTimeLeft deadline={live.deadline} />
         )}
         {working && live.row.answered !== null && (
-          <span className="text-brand-gray-primary tabular-nums" style={small}>
+          <span
+            className="text-brand-gray-primary tabular-nums"
+            style={SMALL_TEXT}
+          >
             {live.row.answered} answered
           </span>
         )}
         {status === 'notStarted' && !live.waitingForStart && (
-          <span className="text-brand-gray-primary" style={small}>
+          <span className="text-brand-gray-primary" style={SMALL_TEXT}>
             Not started
           </span>
         )}
         {live.waitingForStart && (
           <>
-            <span className="font-sans text-amber-800" style={small}>
+            <span className="font-sans text-amber-800" style={SMALL_TEXT}>
               Waiting to start
             </span>
             <Button

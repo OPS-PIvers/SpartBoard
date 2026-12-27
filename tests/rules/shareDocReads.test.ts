@@ -1,19 +1,13 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
   type TokenOptions,
 } from '@firebase/rules-unit-testing';
 import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-share-doc-reads';
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 const AUTHOR = 'author-uid';
 const STAFF_EMAIL = 'colleague@orono.k12.mn.us';
 const ADMIN_EMAIL = 'boss@orono.k12.mn.us';
@@ -31,10 +25,7 @@ const COLLECTIONS = [
 let testEnv: RulesTestEnvironment;
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: { rules: readFileSync(RULES_PATH, 'utf8') },
-  });
+  testEnv = await startFirestoreRulesEnv();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     for (const coll of COLLECTIONS) {

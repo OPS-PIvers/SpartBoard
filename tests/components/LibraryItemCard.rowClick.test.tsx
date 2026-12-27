@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import { Pencil } from 'lucide-react';
@@ -76,5 +77,40 @@ describe('LibraryItemCard row click', () => {
     fireEvent.click(title, { detail: 1 });
     fireEvent.click(title, { detail: 2 });
     expect(onSelectionToggle).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('LibraryItemCard outside a sortable list', () => {
+  it('opens from the keyboard with Enter on the title', async () => {
+    const onClick = vi.fn();
+    renderCard({ onClick });
+    const title = screen.getByRole('button', { name: 'Test card' });
+    title.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an inner button on its own action from the keyboard', async () => {
+    const onClick = vi.fn();
+    const onAction = vi.fn();
+    renderCard({ onClick, onAction });
+    screen.getByRole('button', { name: /Assign/ }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('has no title button in select mode, where the checkbox toggles', () => {
+    renderCard({
+      onClick: vi.fn(),
+      selectionMode: true,
+      onSelectionToggle: vi.fn(),
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Test card' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Select Test card' })
+    ).toBeInTheDocument();
   });
 });

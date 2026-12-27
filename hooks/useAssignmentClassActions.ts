@@ -15,9 +15,10 @@ import {
   usePeriodAccess,
   type PeriodAccessPatch,
 } from '@/hooks/usePeriodAccess';
-import { isClassClosed, runStatus } from '@/utils/assignedStatus';
+import { runStatus } from '@/utils/assignedStatus';
 import {
   effectivePeriodState,
+  isClassClosed,
   pendingPasses,
   rowsKeepingRunWindow,
 } from '@/utils/periodAccess';

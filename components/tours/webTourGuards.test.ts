@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
-import {
-  isWebTourSet,
-  webTourStepsOf,
-} from '@/components/widgets/GuidedLearning/utils/liveTour';
+import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { liveTourStepsOf, tourStepsOf } from './tourSession';
 import { tourHealthOf } from './tourHealth';
 import { parsePublishedTour } from './tourSnapshot';
@@ -50,12 +47,6 @@ describe('web tour guards', () => {
     expect(isWebTourSet(set({ surface: 'spartboard' }))).toBe(false);
     expect(isWebTourSet(set({}))).toBe(false);
     expect(isWebTourSet(null)).toBe(false);
-  });
-
-  it('lists web steps only for a web tour', () => {
-    const web = set({ surface: 'web', steps: [webStep, boardStep] });
-    expect(webTourStepsOf(web).map((s) => s.id)).toEqual(['w1']);
-    expect(webTourStepsOf(set({ steps: [webStep] }))).toEqual([]);
   });
 
   it('gives the board runner, offers and health no steps for a web tour', () => {

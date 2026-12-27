@@ -143,6 +143,7 @@ export const PlayerTopBar: React.FC<PlayerTopBarProps> = ({
                   key={`image-${imageIndex}`}
                   {...tourAttr('gl-player.slide-thumb')}
                   onClick={() => onSelectImage?.(imageIndex)}
+                  aria-pressed={imageIndex === currentImageIndex}
                   className={`rounded border font-bold transition-colors ${
                     imageIndex === currentImageIndex
                       ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary'

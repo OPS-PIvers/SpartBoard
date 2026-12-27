@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { PaperScoreRow } from '@/types';
 import {
   SCORE_BUBBLE_MM,
-  isValidPaperScore,
   placeScoreRow,
   readScoreRow,
   scoreBubbles,
@@ -199,18 +198,5 @@ describe('readScoreRow', () => {
     ).toEqual({
       score: 11.5,
     });
-  });
-});
-
-describe('isValidPaperScore', () => {
-  it('accepts halves within the points only', () => {
-    expect(isValidPaperScore(0, 4)).toBe(true);
-    expect(isValidPaperScore(3.5, 4)).toBe(true);
-    expect(isValidPaperScore(4, 4)).toBe(true);
-    expect(isValidPaperScore(4.5, 4)).toBe(false);
-    expect(isValidPaperScore(-0.5, 4)).toBe(false);
-    expect(isValidPaperScore(1.25, 4)).toBe(false);
-    expect(isValidPaperScore('3', 4)).toBe(false);
-    expect(isValidPaperScore(NaN, 4)).toBe(false);
   });
 });

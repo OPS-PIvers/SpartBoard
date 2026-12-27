@@ -86,12 +86,14 @@ export interface RemoteSyncPlan {
   renames: { boardId: string; name: string }[];
 }
 
-export function planRemoteSync(input: {
+export interface LinkedSyncInput {
   link: LinkedCollection;
   root: Collection;
   collections: Collection[];
   dashboards: Dashboard[];
-}): RemoteSyncPlan {
+}
+
+export function planRemoteSync(input: LinkedSyncInput): RemoteSyncPlan {
   const { link, root, collections, dashboards } = input;
   const tree = collectionTreeIds(root.id, collections);
   const local = collections.filter((c) => tree.has(c.id) && c.id !== root.id);
@@ -316,12 +318,7 @@ export interface LocalSyncPlan {
   boardsToShare: { board: Dashboard; sectionId?: string }[];
 }
 
-export function planLocalSync(input: {
-  link: LinkedCollection;
-  root: Collection;
-  collections: Collection[];
-  dashboards: Dashboard[];
-}): LocalSyncPlan {
+export function planLocalSync(input: LinkedSyncInput): LocalSyncPlan {
   const { link, root, collections, dashboards } = input;
   const tree = collectionTreeIds(root.id, collections);
   const byId = new Map(collections.map((c) => [c.id, c]));

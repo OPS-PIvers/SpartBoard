@@ -19,8 +19,7 @@ import {
   RUBRIC_ROW_SCHEMA,
   type AiRubricCriterion,
 } from './rubricRows';
-
-export { MAX_CRITERIA, type AiRubricCriterion } from './rubricRows';
+import { withDeadline } from './utils/withDeadline';
 
 export const QUIZ_DOCUMENT_IMPORT_FEATURE_ID = 'quiz-document-import';
 export const GEMINI_FEATURE_ID = 'gemini-functions';
@@ -437,24 +436,6 @@ export function normalizeAiQuiz(
 
   const title = asString(root.title).trim() || fallbackTitle;
   return { title, questions, warnings };
-}
-
-async function withDeadline<T>(
-  work: Promise<T>,
-  ms: number
-): Promise<{ timedOut: false; value: T } | { timedOut: true }> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<{ timedOut: true }>((resolve) => {
-    timer = setTimeout(() => resolve({ timedOut: true }), ms);
-  });
-  try {
-    return await Promise.race([
-      work.then((value) => ({ timedOut: false as const, value })),
-      timeout,
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
 }
 
 export type DocumentSectionKind = 'version' | 'rubric' | 'answer-key' | 'other';
@@ -1265,7 +1246,7 @@ export async function chargeQuizQuota(
     if (!isAdmin && config.dailyLimitEnabled !== false && used >= limit)
       throw new HttpsError(
         'resource-exhausted',
-        `Daily limit for AI quiz import reached (${limit} per day). Please try again tomorrow.`
+        `Quiz import AI limit reached (${limit} per day). Try again tomorrow.`
       );
     const inc = (n: number) => admin.firestore.FieldValue.increment(n);
     const stamp = admin.firestore.FieldValue.serverTimestamp();

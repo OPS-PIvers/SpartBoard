@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useId } from 'react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
 interface PlottedPoint {
@@ -34,12 +34,12 @@ const POINT_COLORS = [
 ];
 
 export const CoordinatePlaneTool: React.FC = () => {
+  const markerId = useId();
   const [points, setPoints] = useState<PlottedPoint[]>([]);
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(
     null
   );
   const svgRef = useRef<SVGSVGElement>(null);
-  const colorIdx = useRef(0);
 
   const getSvgCoords = useCallback(
     (e: React.MouseEvent): { x: number; y: number } | null => {
@@ -80,7 +80,6 @@ export const CoordinatePlaneTool: React.FC = () => {
       const id = crypto.randomUUID();
       const label = String.fromCharCode(65 + (points.length % 26));
       setPoints((prev) => [...prev, { id, x: ux, y: uy, label }]);
-      colorIdx.current = (colorIdx.current + 1) % POINT_COLORS.length;
     },
     [getSvgCoords, points]
   );
@@ -92,7 +91,6 @@ export const CoordinatePlaneTool: React.FC = () => {
 
   const clearAll = () => {
     setPoints([]);
-    colorIdx.current = 0;
   };
 
   const svgW = CANVAS_PX;
@@ -157,7 +155,7 @@ export const CoordinatePlaneTool: React.FC = () => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <span className="text-xxs text-slate-400">
+        <span className="text-xxs text-slate-500">
           Click to plot. Click a point to remove it.
         </span>
         {points.length > 0 && (
@@ -196,7 +194,7 @@ export const CoordinatePlaneTool: React.FC = () => {
           {/* Axes */}
           <defs>
             <marker
-              id="axArrow"
+              id={`${markerId}-axArrow`}
               markerWidth="6"
               markerHeight="6"
               refX="6"
@@ -214,7 +212,7 @@ export const CoordinatePlaneTool: React.FC = () => {
             y2={originY}
             stroke="#475569"
             strokeWidth={1.5}
-            markerEnd="url(#axArrow)"
+            markerEnd={`url(#${markerId}-axArrow)`}
           />
           {/* Y axis */}
           <line
@@ -224,7 +222,7 @@ export const CoordinatePlaneTool: React.FC = () => {
             y2={PAD - 4}
             stroke="#475569"
             strokeWidth={1.5}
-            markerEnd="url(#axArrow)"
+            markerEnd={`url(#${markerId}-axArrow)`}
           />
           {/* Axis labels */}
           <text
@@ -334,7 +332,7 @@ export const CoordinatePlaneTool: React.FC = () => {
       </div>
 
       {hoverPos && (
-        <p className="text-xxs text-slate-400 text-center">
+        <p className="text-xxs text-slate-500 text-center">
           ({hoverPos.x}, {hoverPos.y})
         </p>
       )}

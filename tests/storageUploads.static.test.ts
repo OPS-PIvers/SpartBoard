@@ -16,10 +16,10 @@ const CLIENT_SDK_WRITES: Record<string, number> = {
   'components/activityWall/submission/submitPost.ts': 1,
   'components/admin/MusicManager.tsx': 1,
   'components/tours/webTours.ts': 1,
-  'components/widgets/QuizWidget/Widget.tsx': 1,
+  'components/widgets/QuizWidget/utils/uploadPaperCrop.ts': 1,
   'hooks/useDistrictLibraryAdmin.ts': 1,
   'hooks/useProjectUploads.ts': 1,
-  'hooks/useStorage.ts': 3,
+  'hooks/useStorage.ts': 2,
   'utils/meetingRecording/backend.ts': 1,
   'utils/quizMediaUpload.ts': 1,
   'utils/sketchPicture.ts': 1,
@@ -28,13 +28,12 @@ const CLIENT_SDK_WRITES: Record<string, number> = {
 const STORAGE_HELPER_CALLS: Record<string, number> = {
   'components/layout/DashboardView.tsx': 4,
   'components/widgets/GuidedLearning/Widget.tsx': 2,
-  'components/widgets/GuidedLearning/components/GuidedLearningStepEditor.tsx': 2,
   'components/widgets/GuidedLearning/components/studio/StudioStepFields.tsx': 2,
   'components/widgets/GuidedLearning/components/useGuidedLearningEditorState.ts': 5,
   'components/widgets/SmartNotebook/Widget.tsx': 8,
   'hooks/useNotebookSharing.ts': 3,
   'utils/notebookUpload.ts': 3,
-  'hooks/useStorage.ts': 17,
+  'hooks/useStorage.ts': 20,
 };
 
 const SERVER_WRITES: Record<string, number> = {
@@ -80,7 +79,7 @@ const WRITABLE_RULE_PATHS = [
 const CLIENT_SDK_WRITE =
   /\b(?:uploadBytes|uploadBytesResumable|uploadString)\(/g;
 const STORAGE_HELPER_CALL =
-  /(?<![Dd]rive\w*\??\.|async\s)\b(?:uploadFile|uploadFileWithProgress|uploadGuidedLearningMedia|uploadParsedNotebook)\b/g;
+  /(?<![Dd]rive\w*\??\.|async\s)\b(?:uploadFile|uploadFileWithProgress|uploadImageFile|uploadGuidedLearningMedia|uploadParsedNotebook)\b/g;
 const SERVER_WRITE = /\.save\(|\.upload\(|createWriteStream\(/g;
 
 const sourceFiles = (pathspecs: string[]): string[] =>

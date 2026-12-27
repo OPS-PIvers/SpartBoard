@@ -17,6 +17,7 @@ import {
   PLC_DETACHED_SUBCOLLECTION,
   plcHeaderMarkerId,
 } from './plcSyncJoinGuards';
+import { invalid } from './utils/invalid';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -29,10 +30,6 @@ export interface PlcContentWriteRequest {
 
 export const MAX_WRITES = 100;
 const DOC_ID = /^[^/]{1,700}$/;
-
-function bad(message: string): never {
-  throw new HttpsError('invalid-argument', message);
-}
 
 function denied(): never {
   throw new HttpsError(
@@ -57,34 +54,34 @@ export function parsePlcContentWriteRequest(
   raw: unknown
 ): PlcContentWriteRequest {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Data;
-  if (!validId(r.plcId)) bad('plcId is required.');
+  if (!validId(r.plcId)) invalid('plcId is required.');
   if (
     !Array.isArray(r.writes) ||
     r.writes.length === 0 ||
     r.writes.length > MAX_WRITES
   )
-    bad(`writes must hold 1 to ${MAX_WRITES} entries.`);
+    invalid(`writes must hold 1 to ${MAX_WRITES} entries.`);
   const seen = new Set<string>();
   const writes = r.writes.map((w): PlcContentWrite => {
     const x = (w && typeof w === 'object' ? w : {}) as Data;
     if (x.op !== 'set' && x.op !== 'update' && x.op !== 'delete')
-      bad('Unknown op.');
-    if (!isPlcContentCollection(x.coll)) bad('Unknown collection.');
-    if (!validId(x.id)) bad('id is required.');
+      invalid('Unknown op.');
+    if (!isPlcContentCollection(x.coll)) invalid('Unknown collection.');
+    if (!validId(x.id)) invalid('id is required.');
     const key = `${x.coll}/${x.id}`;
-    if (seen.has(key)) bad('Each doc may be written once per call.');
+    if (seen.has(key)) invalid('Each doc may be written once per call.');
     seen.add(key);
     if (x.op === 'delete') return { op: 'delete', coll: x.coll, id: x.id };
     const data = x.data;
     if (!data || typeof data !== 'object' || Array.isArray(data))
-      bad('data is required.');
+      invalid('data is required.');
     for (const [k, v] of Object.entries(data as Data)) {
       if (k === '' || k.includes('.') || k.startsWith('__'))
-        bad('Bad field name.');
+        invalid('Bad field name.');
       if (sentinelOf(v) === 'deleteField' && x.op !== 'update')
-        bad('deleteField works only in an update.');
+        invalid('deleteField works only in an update.');
       if (sentinelOf(v) === null && hasNestedSentinel(v))
-        bad('Server values work only at the top level.');
+        invalid('Server values work only at the top level.');
     }
     return { op: x.op, coll: x.coll, id: x.id, data: data as Data };
   });

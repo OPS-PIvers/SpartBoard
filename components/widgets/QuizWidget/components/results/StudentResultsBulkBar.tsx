@@ -53,7 +53,6 @@ interface StudentResultsBulkBarProps {
   reopenBlockedReason?: string | null;
   onSubmit?: (responseKeys: string[]) => Promise<boolean>;
   anchors?: StudentResultsBulkBarAnchors;
-  variant?: 'banner' | 'inline';
   leading?: React.ReactNode;
   levels?: ShowResultsLevel[];
   allowProtection?: boolean;
@@ -73,7 +72,6 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
   reopenBlockedReason = null,
   onSubmit,
   anchors,
-  variant = 'banner',
   leading,
   levels,
   allowProtection,
@@ -173,51 +171,35 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
     else addToast('Could not copy names.', 'error');
   };
 
-  const inline = variant === 'inline';
-  const buttonCls = inline
-    ? 'inline-flex items-center rounded-md font-sans font-semibold text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-gray-darkest disabled:opacity-50 transition-colors'
-    : 'inline-flex items-center rounded-md bg-white/15 hover:bg-white/25 font-sans font-semibold text-white disabled:opacity-50 transition-colors';
+  const buttonCls =
+    'inline-flex items-center rounded-md font-sans font-semibold text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-gray-darkest disabled:opacity-50 transition-colors';
   const buttonStyle = {
     gap: 'min(4px, 1cqmin)',
-    padding: inline
-      ? 'min(5px, 1.25cqmin)'
-      : 'min(4px, 1cqmin) min(8px, 2cqmin)',
+    padding: 'min(5px, 1.25cqmin)',
     fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
   };
-  const iconStyle = inline
-    ? { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' }
-    : { width: 'min(12px, 4cqmin)', height: 'min(12px, 4cqmin)' };
-  const label = (text: string) =>
-    inline ? <span className="@max-[560px]:hidden">{text}</span> : text;
-  const named = (text: string) =>
-    inline ? { 'aria-label': text, title: text } : {};
+  const iconStyle = {
+    width: 'min(14px, 4.5cqmin)',
+    height: 'min(14px, 4.5cqmin)',
+  };
+  const label = (text: string) => (
+    <span className="@max-[800px]:hidden">{text}</span>
+  );
+  const named = (text: string) => ({ 'aria-label': text, title: text });
 
   return (
     <div
       role="toolbar"
       aria-label="Selected students"
-      className={
-        inline
-          ? 'sticky top-0 z-10 flex items-center bg-white'
-          : 'sticky top-0 z-10 flex flex-wrap items-center rounded-lg bg-brand-blue-primary text-white shadow-xs'
-      }
-      style={
-        inline
-          ? { gap: 'min(2px, 0.5cqmin)', paddingLeft: 'min(10px, 2.5cqmin)' }
-          : {
-              gap: 'min(6px, 1.5cqmin)',
-              padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-            }
-      }
+      className="flex flex-wrap items-center"
+      style={{ gap: 'min(2px, 0.5cqmin)', paddingLeft: 'min(10px, 2.5cqmin)' }}
     >
-      {inline && leading}
+      {leading}
       <span
-        className={`font-sans font-bold whitespace-nowrap ${inline ? 'text-brand-gray-darkest' : ''}`}
+        className="font-sans font-bold whitespace-nowrap text-brand-gray-darkest"
         style={{
-          fontSize: inline
-            ? 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))'
-            : 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-          ...(inline ? { marginLeft: 'min(6px, 1.5cqmin)' } : {}),
+          fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          marginLeft: 'min(6px, 1.5cqmin)',
         }}
       >
         {selected.length} selected
@@ -232,9 +214,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
         title={
           completedKeys.length === 0
             ? 'None of the selected students have finished yet'
-            : inline
-              ? 'Show results'
-              : undefined
+            : 'Show results'
         }
         className={buttonCls}
         style={buttonStyle}
@@ -355,8 +335,9 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
         type="button"
         onClick={selection.clearSelection}
         aria-label="Clear selection"
+        title="Clear selection"
         {...(anchors?.clear ?? tourTypeAttr('quiz-results.bulk-clear', 'quiz'))}
-        className="rounded-md hover:bg-white/15 transition-colors"
+        className="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-gray-darkest transition-colors"
         style={{ padding: 'min(4px, 1cqmin)' }}
       >
         <X style={iconStyle} />

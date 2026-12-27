@@ -196,11 +196,4 @@ describe('QuizEditorModal Format row', () => {
     );
     expect(detail().queryByText('Format')).toBeNull();
   });
-
-  it('shows no advisory banner for a spoken question', () => {
-    gate.mockReturnValue(true);
-    open();
-    fireEvent.click(spokenTab());
-    expect(context().queryByText('Heads up')).toBeNull();
-  });
 });

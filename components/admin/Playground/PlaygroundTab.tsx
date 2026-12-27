@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -174,10 +175,15 @@ export const PlaygroundTab: React.FC = () => {
       )}
 
       {sketches === null && !error ? (
-        <div className="mt-4 flex items-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" />
-          Loading…
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={3}
+          label="Loading…"
+          className="mt-4"
+        />
       ) : shown.length === 0 ? (
         <div className="mt-6">
           <p className="text-sm font-semibold text-slate-900">

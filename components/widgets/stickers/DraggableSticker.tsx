@@ -13,6 +13,7 @@ import { useDialog } from '@/context/useDialog';
 import { FloatingPanel } from '@/components/common/FloatingPanel';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
+import type { KeyboardActionDetail } from '@/components/common/DraggableWindow';
 
 interface DraggableStickerProps {
   widget: WidgetData;
@@ -69,7 +70,7 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
 
     const handleCustomKeyboard = (e: Event) => {
       const { widgetId, key, shiftKey } = (
-        e as CustomEvent<{ widgetId: string; key: string; shiftKey: boolean }>
+        e as CustomEvent<KeyboardActionDetail>
       ).detail;
       if (widgetId !== widget.id || shiftKey) return;
 
@@ -419,7 +420,7 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
                     overflow="hidden"
                     className="absolute top-full right-0 mt-2 w-40 origin-top-right py-1"
                   >
-                    <div className="px-3 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-50 mb-1">
+                    <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-50 mb-1">
                       Layers
                     </div>
                     {/* Locked stickers keep these menu items visible but inert

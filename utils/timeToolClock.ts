@@ -73,6 +73,16 @@ export const secondsAt = (
     : state.baseSeconds + delta;
 };
 
+export const rendersSameTimerDigits = (
+  shown: number,
+  next: number,
+  duration: number
+): boolean =>
+  Math.floor(shown) === Math.floor(next) &&
+  shown <= 0 === next <= 0 &&
+  shown <= 60 === next <= 60 &&
+  shown / duration <= 0.25 === next / duration <= 0.25;
+
 export const timeToolClockPatch = (
   config: TimeToolClockFields,
   event: TimeToolClockEvent

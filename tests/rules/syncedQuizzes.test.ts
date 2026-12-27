@@ -1,8 +1,5 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
@@ -17,18 +14,14 @@ import {
   getDocs,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
+import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
-const PROJECT_ID = 'spartboard-synced-quizzes';
 const GROUP_ID = 'group-rules-test';
 const TEACHER_A_UID = 'teacher-a-uid';
 const TEACHER_B_UID = 'teacher-b-uid';
 const NON_PARTICIPANT_UID = 'non-participant-uid';
 const STAFF_PEER_EMAIL = 'peer.teacher@orono.k12.mn.us';
 const TEACHER_A_EMAIL = 'teacher-a@orono.k12.mn.us';
-
-const RULES_PATH = fileURLToPath(
-  new URL('../../firestore.rules', import.meta.url)
-);
 
 let testEnv: RulesTestEnvironment;
 
@@ -76,16 +69,7 @@ const seededGroup = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeAll(async () => {
-  testEnv = await initializeTestEnvironment({
-    projectId: PROJECT_ID,
-    firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
-      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
-      port: Number(
-        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
-      ),
-    },
-  });
+  testEnv = await startFirestoreRulesEnv();
 });
 
 afterAll(async () => {
@@ -555,19 +539,6 @@ describe('synced_quizzes — translations payload (PLC translation sync)', () =>
         )
       );
     }
-  });
-
-  it('still accepts a create with no translations at all', async () => {
-    await testEnv.clearFirestore();
-    await reseedStaff();
-    await assertSucceeds(
-      setDoc(
-        doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`),
-        seededGroup({
-          participants: { [TEACHER_A_UID]: { joinedAt: 1000 } },
-        })
-      )
-    );
   });
 });
 

@@ -92,10 +92,33 @@ describe('check-mode.mjs', () => {
     ).toBe(false);
   });
 
+  it('asks only for the unit tests when the PR ran just the affected ones', async () => {
+    const partial = passedJobs.map((job) =>
+      job.name === 'Unit Tests (count guard)'
+        ? { ...job, conclusion: 'skipped' }
+        : job
+    );
+    const jobsOf = (jobs: typeof partial) =>
+      decideMode(input({ jobsOf: () => Promise.resolve(jobs) }));
+    expect(await jobsOf(partial)).toBe('units');
+    expect(
+      await jobsOf(
+        partial.map((job) =>
+          job.name === 'Build' ? { ...job, conclusion: 'failure' } : job
+        )
+      )
+    ).toBe('full');
+    expect(await jobsOf(partial.filter((job) => job.name !== 'Build'))).toBe(
+      'full'
+    );
+  });
+
   it('never reuses a PR run that skipped a required check', async () => {
     const mustRun = REQUIRED_PR_JOBS.filter(
       (prefix) => prefix !== 'Firestore Rules Tests (shard '
     );
+    const expected = (prefix: string) =>
+      prefix === 'Unit Tests (count guard)' ? 'units' : 'full';
     for (const prefix of mustRun) {
       const jobs = passedJobs.map((job) =>
         job.name.startsWith(prefix) ? { ...job, conclusion: 'skipped' } : job
@@ -103,7 +126,7 @@ describe('check-mode.mjs', () => {
       expect(prChecksRan(jobs)).toBe(false);
       expect(
         await decideMode(input({ jobsOf: () => Promise.resolve(jobs) }))
-      ).toBe('full');
+      ).toBe(expected(prefix));
     }
     expect(prChecksRan([{ name: 'E2E Tests', conclusion: 'success' }])).toBe(
       false
@@ -164,30 +187,42 @@ describe('firebase-dev-deploy.yml check modes', () => {
     const deploy = job('deploy');
     expect(deploy).toContain("needs.build.result == 'success'");
     expect(deploy).toContain(
-      "(needs.rules.result == 'success' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules != 'true'))"
+      "(needs.rules.result == 'success' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules != 'true'))"
     );
     expect(deploy).toContain(
-      "(needs.plan.outputs.mode == 'reuse' || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success'))"
+      "(needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success'))"
     );
   });
 
   it('still tests the minified rules in reuse mode when rules changed', () => {
     expect(job('rules')).toContain(
-      "if: needs.plan.outputs.mode == 'full' || (needs.plan.outputs.mode == 'reuse' && needs.plan.outputs.release_rules == 'true')"
+      "if: needs.plan.outputs.mode == 'full' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules == 'true')"
     );
   });
 
   it('keeps format and unit tests in docs mode', () => {
-    expect(job('lint')).toContain("if: needs.plan.outputs.mode != 'reuse'");
+    expect(job('lint')).toContain(
+      "if: needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'"
+    );
     expect(job('test')).toContain("if: needs.plan.outputs.mode != 'reuse'");
     expect(job('functions-test')).toContain(
       "if: needs.plan.outputs.mode != 'reuse'"
     );
   });
 
-  it('lets a newer push deploy instead of an older run landing last', () => {
+  it('lets a started run finish and never drops a waiting push', () => {
+    expect(yaml).toMatch(
+      /^concurrency:\n {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false\n {2}queue: max\n/m
+    );
+    expect(yaml).not.toContain('cancel-in-progress: true');
+  });
+
+  it('stops a re-run of an older commit from landing last', () => {
     for (const name of ['deploy', 'deploy-hosting']) {
       const body = job(name);
+      expect(body).toContain(
+        '- name: Stop if a newer push superseded this one\n        if: github.run_attempt > 1\n'
+      );
       const guard = body.indexOf(
         '- name: Stop if a newer push superseded this one'
       );
@@ -218,8 +253,52 @@ describe('firebase-dev-deploy.yml check modes', () => {
     }
   });
 
+  it('starts plan by cancelling a superseded run', () => {
+    const plan = job('plan');
+    const guard = plan.split('\n      - ')[1];
+    expect(guard).toContain('name: Stop if a newer push superseded this one');
+    expect(guard).toContain('[[ "$status" == ahead ]]');
+    expect(guard).toContain(
+      'gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"'
+    );
+    expect(guard).toContain('exit 1');
+    expect(plan).toContain('actions: write');
+  });
+
+  it('lets a superseded backend job cancel only after hosting has finished', () => {
+    const deploy = job('deploy');
+    const wait = deploy.indexOf('select(.name == "deploy-hosting")');
+    expect(wait).toBeGreaterThan(-1);
+    expect(deploy).toContain(
+      '[[ "$hosting_status" == in_progress || "$hosting_status" == unknown ]] || break'
+    );
+    expect(deploy.indexOf('gh run cancel')).toBeGreaterThan(wait);
+  });
+
+  it('never pairs queue: max with cancel-in-progress, which GitHub rejects', () => {
+    const groups = yaml.match(/^ +concurrency:\n(?: {6,}\S.*\n)+/gm) ?? [];
+    expect(groups.length).toBeGreaterThan(0);
+    expect(
+      groups.filter(
+        (group) =>
+          group.includes('queue: max') &&
+          group.includes('cancel-in-progress: true')
+      )
+    ).toEqual([]);
+  });
+
+  it('never lets a late older run evict a pending deploy', () => {
+    for (const name of ['deploy', 'deploy-hosting']) {
+      expect(job(name)).toContain(
+        '      cancel-in-progress: false\n      queue: max\n'
+      );
+    }
+  });
+
   it('treats an unexpected mode as full', () => {
-    expect(yaml).toContain('[[ "$mode" =~ ^(full|reuse|docs)$ ]] || mode=full');
+    expect(yaml).toContain(
+      '[[ "$mode" =~ ^(full|reuse|units|docs)$ ]] || mode=full'
+    );
   });
 });
 
@@ -287,7 +366,7 @@ describe('pr-validation.yml merge queue', () => {
 
   it('never comments on a queue group, which has no PR to comment on', () => {
     expect(
-      workflow.match(/github\.event_name == 'pull_request' && /g)
+      workflow.match(/if: \$\{\{ github\.event_name == 'pull_request' && /g)
     ).toHaveLength(2);
   });
 });

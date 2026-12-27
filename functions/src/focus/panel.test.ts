@@ -14,7 +14,6 @@ const teacher = (over: Partial<FocusCaller> = {}): FocusCaller => ({
   emailVerified: true,
   anonymous: false,
   studentRole: false,
-  name: 'Ms. Teacher',
   ...over,
 });
 const other = teacher({ uid: 'teacher-3', email: 'other@orono.k12.mn.us' });

@@ -1,16 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  createLeadingTrailingThrottle,
-  RESPONSES_THROTTLE_MS,
-} from '@/utils/snapshotThrottle';
+import { createLeadingTrailingThrottle } from '@/utils/snapshotThrottle';
 
 describe('createLeadingTrailingThrottle', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-
-  it('exposes the shared 200ms responses window constant', () => {
-    expect(RESPONSES_THROTTLE_MS).toBe(200);
-  });
 
   it('applies the first push immediately (leading edge)', () => {
     const apply = vi.fn();

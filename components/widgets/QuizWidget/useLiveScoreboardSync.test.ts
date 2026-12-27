@@ -44,7 +44,7 @@ const setup = (over: Partial<Args> = {}) => {
     connectionsOn: false,
     takenScoreboardIds: new Set(),
     byStudentUid: new Map(),
-    fibGrading: {},
+    fibGrading: { questions: undefined },
     updateWidget,
     addWidget,
   };

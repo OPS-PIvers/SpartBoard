@@ -6,8 +6,6 @@ import {
 } from '@/hooks/useAppVersion';
 import { vi, Mock } from 'vitest';
 
-declare let __APP_BUILD_ID__: string;
-
 const versionPayload = (buildId?: string) => ({
   ok: true,
   json: () =>
@@ -58,19 +56,6 @@ describe('useAppVersion', () => {
 
     expect(result.current.updateAvailable).toBe(true);
     expect(globalFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('should detect a new build even when the changelog version is unchanged', async () => {
-    const { result } = renderHook(() => useAppVersion(1000));
-
-    globalFetch.mockResolvedValueOnce(versionPayload('999fedcba321'));
-
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-      await Promise.resolve();
-    });
-
-    expect(result.current.updateAvailable).toBe(true);
   });
 
   it('should not indicate update available if the build id is the same', async () => {

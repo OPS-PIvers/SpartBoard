@@ -132,11 +132,16 @@ describe('syncGroupFolderAdapter', () => {
       shareOne: () => Promise.resolve(),
       logScope: 'test',
     });
-    expect([...(await adapter.loadShared(plc, false)).keys()]).toEqual(['v1']);
-    expect([...(await adapter.loadShared(plc, true)).keys()]).toEqual([
-      'v1',
-      'v3',
-    ]);
+    expect([
+      ...(
+        await adapter.loadShared(plc, false, new Set(['v1', 'v2', 'v3']))
+      ).keys(),
+    ]).toEqual(['v1']);
+    expect([
+      ...(
+        await adapter.loadShared(plc, true, new Set(['v1', 'v2', 'v3']))
+      ).keys(),
+    ]).toEqual(['v1', 'v3']);
     expect(adapter.update).toBeUndefined();
   });
 });
@@ -157,8 +162,10 @@ describe('copyEntryFolderAdapter', () => {
       updateOne,
       logScope: 'test',
     });
-    expect(await adapter.loadShared(plc, false)).toEqual(new Map([['s1', 4]]));
-    expect(await adapter.loadShared(plc, true)).toEqual(
+    expect(await adapter.loadShared(plc, false, new Set(['s1']))).toEqual(
+      new Map([['s1', 4]])
+    );
+    expect(await adapter.loadShared(plc, true, new Set(['s1']))).toEqual(
       new Map([
         ['s1', 4],
         ['s2', Infinity],

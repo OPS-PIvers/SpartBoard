@@ -11,7 +11,10 @@ import {
   localCheckSuggestion,
   recordCheckSuggestion,
   runSuggestions,
+  sharedCheckSuggestion,
   suggestionFor,
+  withCheckPicture,
+  withStoredPicture,
 } from './webTourFixes';
 import {
   checkPasses,
@@ -265,6 +268,126 @@ describe('suggestionFor, applyFix and dismissFix', () => {
     s = recordCheckResult(startCheckRun(s, 'admin', sig), sig, 'b', 'found');
     expect(suggestionFor(s, s.steps[1], new Map())).toBeNull();
     expect(clearFoundSuggestion(s, 'b').webSuggestions).toEqual({});
+  });
+
+  it("keeps a check run's fresh picture with its fix and swaps it in when the fix is used (C15)", () => {
+    const s = set();
+    const sig = targetsSignature(s);
+    const seen = { ...fix, name: 'Post', css: 'main > button.post' };
+    const shared = sharedCheckSuggestion(s, sig, 'b', seen, 4);
+    if (!shared) throw new Error('expected a fix');
+    const saved = recordCheckSuggestion(s, sig, 'b', seen, 4);
+    const picture = { path: 'web_tour_pictures/t1/new.jpg', w: 400, h: 200 };
+    const key = fixKey(shared.locator);
+    const withPicture = withCheckPicture(saved, 'b', key, picture);
+    expect(withPicture.webSuggestions?.b?.picture).toEqual(picture);
+    expect(withCheckPicture(saved, 'b', 'other-key', picture)).toBe(saved);
+    expect(withCheckPicture(saved, 'a', key, picture)).toBe(saved);
+    const again = recordCheckSuggestion(withPicture, sig, 'b', seen, 9);
+    expect(again.webSuggestions?.b?.picture).toEqual(picture);
+    const shown = suggestionFor(again, again.steps[1], new Map());
+    if (!shown) throw new Error('expected a shown fix');
+    const used = applyFix(again, 'b', shown);
+    expect(used.steps[1].web?.picture).toEqual(picture);
+    expect(
+      applyFix(saved, 'b', { ...shown, picture: undefined }).steps[1].web
+    ).not.toHaveProperty('picture');
+  });
+
+  it('keeps any picture not known to be unblurred when the fix is used, so a new capture never undoes a blur', () => {
+    const fresh = { path: 'web_tour_pictures/t1/new.jpg', w: 400, h: 200 };
+    const shown = {
+      locator: { ...fix, name: 'Post' },
+      source: 'check' as const,
+      count: 1,
+      at: 1,
+      base: 'x',
+      picture: fresh,
+    };
+    const withPicture = (picture: Record<string, unknown>) => {
+      const b = step('b', 'Post');
+      if (!b.web) throw new Error('expected a web step');
+      return set([
+        step('a', 'Save'),
+        {
+          ...b,
+          web: {
+            ...b.web,
+            picture: {
+              path: 'web_tour_pictures/t1/old.jpg',
+              w: 1,
+              h: 1,
+              ...picture,
+            },
+          },
+        },
+      ]);
+    };
+    const blurred = withPicture({ handBlurred: true });
+    expect(applyFix(blurred, 'b', shown).steps[1].web?.picture?.path).toBe(
+      'web_tour_pictures/t1/old.jpg'
+    );
+    const marked = withPicture({
+      markup: [{ id: 'm', kind: 'box', x: 0, y: 0, w: 0.5, h: 0.5 }],
+    });
+    expect(applyFix(marked, 'b', shown).steps[1].web?.picture?.path).toBe(
+      'web_tour_pictures/t1/old.jpg'
+    );
+    expect(
+      applyFix(withPicture({}), 'b', shown).steps[1].web?.picture?.path
+    ).toBe('web_tour_pictures/t1/old.jpg');
+    const unblurredMarked = withPicture({
+      handBlurred: false,
+      markup: [{ id: 'm', kind: 'box', x: 0, y: 0, w: 0.5, h: 0.5 }],
+    });
+    expect(
+      applyFix(unblurredMarked, 'b', shown).steps[1].web?.picture?.path
+    ).toBe('web_tour_pictures/t1/old.jpg');
+    expect(
+      applyFix(withPicture({ handBlurred: false }), 'b', shown).steps[1].web
+        ?.picture?.path
+    ).toBe('web_tour_pictures/t1/new.jpg');
+  });
+
+  it("keeps a stored fix's picture when the same fix comes again without one", () => {
+    const picture = { path: 'web_tour_pictures/t1/new.jpg', w: 1, h: 1 };
+    const stored = {
+      locator: { ...fix, name: 'Post' },
+      source: 'check' as const,
+      count: 1,
+      at: 1,
+      base: 'x',
+      picture,
+    };
+    const { picture: _none, ...replayed } = { ...stored, at: 2 };
+    expect(withStoredPicture(stored, replayed)).toEqual({
+      ...replayed,
+      picture,
+    });
+    const other = { ...replayed, locator: { ...fix, name: 'Other' } };
+    expect(withStoredPicture(stored, other)).toBe(other);
+    const moved = { ...replayed, base: 'y' };
+    expect(withStoredPicture(stored, moved)).toBe(moved);
+    const fresh = { ...replayed, picture: { ...picture, path: 'p/2.jpg' } };
+    expect(withStoredPicture(stored, fresh)).toBe(fresh);
+    expect(withStoredPicture(undefined, replayed)).toBe(replayed);
+  });
+
+  it("never attaches a picture to a teacher run's fix", () => {
+    const teacher = {
+      ...set(),
+      webSuggestions: {
+        b: {
+          locator: fix,
+          source: 'teacher' as const,
+          count: 2,
+          at: 1,
+          base: 'x',
+        },
+      },
+    };
+    const picture = { path: 'web_tour_pictures/t1/new.jpg', w: 1, h: 1 };
+    expect(withCheckPicture(teacher, 'b', fixKey(fix), picture)).toBe(teacher);
   });
 
   it('never publishes suggestions or dismissals', () => {

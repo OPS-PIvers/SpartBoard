@@ -9,6 +9,7 @@ import {
   MAX_VERIFIED_CLASS_IDS,
   isLmsClassId,
   mergeVerifiedClasses,
+  refusedAddedClassTargets,
   refusedClassTargets,
   staffEmailFromToken,
   unverifiedClassIds,
@@ -258,6 +259,30 @@ describe('refusedClassTargets', () => {
     expect(await refusedClassTargets(db, 'u', ['schoology:1', 'a'])).toEqual([
       'schoology:1',
     ]);
+  });
+});
+
+describe('refusedAddedClassTargets', () => {
+  const listed = { ids: ['a'], classlinkAt: 1 };
+
+  it('checks only ids the write adds, as classTargetsWriteOk does', async () => {
+    const db = stubDb({ 'verified_classes/u': listed });
+    expect(
+      await refusedAddedClassTargets(db, 'u', ['a', 'kept', 'new'], ['kept'])
+    ).toEqual(['new']);
+    expect(
+      await refusedAddedClassTargets(db, 'u', ['kept'], ['kept', 'gone'])
+    ).toEqual([]);
+  });
+
+  it('passes an unlisted LMS id only when it leads the whole list', async () => {
+    const db = stubDb({ 'verified_classes/u': listed });
+    expect(
+      await refusedAddedClassTargets(db, 'u', ['schoology:1', 'kept'], ['kept'])
+    ).toEqual([]);
+    expect(
+      await refusedAddedClassTargets(db, 'u', ['kept', 'schoology:1'], ['kept'])
+    ).toEqual(['schoology:1']);
   });
 });
 

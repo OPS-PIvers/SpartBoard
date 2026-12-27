@@ -10,6 +10,7 @@ import {
   openQuizPart,
   type OpenPartScope,
 } from './openPart';
+import { closeMenuOnEscape } from './closeMenuOnEscape';
 import {
   nextPartToOpen,
   openedPartFor,
@@ -78,6 +79,7 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
   return (
     <div
       ref={menuRef}
+      onKeyDown={closeMenuOnEscape(menuOpen, () => setMenuOpen(false))}
       className="relative flex items-center justify-between border-b border-brand-gray-lightest font-sans text-brand-gray-dark"
       style={{
         gap: 'min(8px, 2cqmin)',

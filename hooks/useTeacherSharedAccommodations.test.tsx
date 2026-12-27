@@ -16,17 +16,20 @@ vi.mock('firebase/functions', () => ({
 import { AuthContext } from '@/context/AuthContextValue';
 import { saveSharedAccommodations } from '@/utils/supportStaff/sharedAccommodations';
 import {
+  SHARED_SETS_POLL_MS,
   SHARED_SETS_STALE_MS,
   resetTeacherSharedSetsForTest,
+  useFreshSharedAccommodations,
   useTeacherSharedAccommodations,
 } from './useTeacherSharedAccommodations';
 
 const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AuthContext.Provider
     value={
-      { canAccessFeature: () => true } as unknown as React.ContextType<
-        typeof AuthContext
-      >
+      {
+        user: { uid: 'teacher' },
+        canAccessFeature: () => true,
+      } as unknown as React.ContextType<typeof AuthContext>
     }
   >
     {children}
@@ -144,5 +147,48 @@ describe('useTeacherSharedAccommodations', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await waitFor(() => expect(language(result.current)).toBe('fr'));
+  });
+
+  it('reloads once when Assign opens in a tab that has been open a while', async () => {
+    calls.get.mockResolvedValueOnce(setsWith('es'));
+    const board = renderHook(() => useTeacherSharedAccommodations('teacher'), {
+      wrapper,
+    });
+    await waitFor(() => expect(language(board.result.current)).toBe('es'));
+
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+    calls.get.mockResolvedValueOnce(setsWith('fr'));
+    const assign = renderHook(
+      ({ open }: { open: boolean }) => useFreshSharedAccommodations(open),
+      { wrapper, initialProps: { open: false } }
+    );
+    expect(calls.get).toHaveBeenCalledTimes(1);
+    assign.rerender({ open: true });
+    await waitFor(() => expect(language(board.result.current)).toBe('fr'));
+    assign.rerender({ open: false });
+    assign.rerender({ open: true });
+    expect(calls.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps checking while a monitor waits for students, only when the teacher has support staff', async () => {
+    vi.useFakeTimers();
+    try {
+      calls.get.mockResolvedValueOnce(setsWith('es'));
+      const { result, unmount } = renderHook(
+        () => useTeacherSharedAccommodations('teacher', { watch: true }),
+        { wrapper }
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(language(result.current)).toBe('es');
+      calls.get.mockResolvedValueOnce({ data: { classes: {} } });
+      await act(() => vi.advanceTimersByTimeAsync(SHARED_SETS_POLL_MS));
+      expect(result.current).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(SHARED_SETS_POLL_MS * 3));
+      expect(calls.get).toHaveBeenCalledTimes(2);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

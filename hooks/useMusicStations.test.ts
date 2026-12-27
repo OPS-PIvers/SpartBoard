@@ -143,20 +143,6 @@ describe('useMusicStations – building filter', () => {
     expect(ids).not.toContain('station-b2');
   });
 
-  it('handles stations with an empty buildingIds array as visible to all', () => {
-    setupMocks(['building-1']);
-    const { result } = renderHook(() => useMusicStations());
-    const ids = result.current.stations.map((s) => s.id);
-    expect(ids).toContain('station-empty');
-  });
-
-  it('handles stations with no buildingIds field as visible to all', () => {
-    setupMocks(['building-2']);
-    const { result } = renderHook(() => useMusicStations());
-    const ids = result.current.stations.map((s) => s.id);
-    expect(ids).toContain('station-all');
-  });
-
   it('matches a station stored with a legacy long-form building id against the canonical selection', () => {
     setupMocks(['high'], [stationLegacyBuildingId]);
     const { result } = renderHook(() => useMusicStations());

@@ -166,9 +166,6 @@ describe('Response sheet items with the shared picker', () => {
         busy={false}
       />
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: /Add to the response sheet/ })
-    );
     expect(screen.queryByText('Upload or PDF')).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Upload' }).getAttribute('data-tour')

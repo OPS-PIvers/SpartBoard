@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizResponse, QuizSessionSection } from '@/types';
 import { NOT_CHOSEN } from '@/types';
 import {
-  isCountedFor,
   notChosenQuestionIds,
   sectionAwareMaxPoints,
   withNotChosen,
@@ -78,8 +78,6 @@ describe('not chosen', () => {
     expect(notChosenQuestionIds(r, [pickTwo])).toEqual(['q3']);
     const [stamped] = withNotChosen([r], [pickTwo]);
     expect(stamped[NOT_CHOSEN]).toEqual(['q3']);
-    expect(isCountedFor(stamped, 'q3')).toBe(false);
-    expect(isCountedFor(stamped, 'q2')).toBe(true);
   });
 
   it('marks nothing mid-quiz while a section is short of N, and marks the rest once N are in', () => {
@@ -216,9 +214,6 @@ describe('a stored _notChosen field', () => {
       );
       expect(questions.map((q) => questionPointsFor(q, b))).toEqual(
         questions.map((q) => questionPointsFor(q, a))
-      );
-      expect(questions.map((q) => isCountedFor(b, q.id))).toEqual(
-        questions.map((q) => isCountedFor(a, q.id))
       );
       expect(exportRow(b)).toEqual(exportRow(a));
     }

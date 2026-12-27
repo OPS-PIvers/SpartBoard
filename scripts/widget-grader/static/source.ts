@@ -1,13 +1,20 @@
 import ts from 'typescript';
 
-export const parseSource = (path: string, text: string): ts.SourceFile =>
-  ts.createSourceFile(
+const parsedByPath = new Map<string, ts.SourceFile>();
+
+export const parseSource = (path: string, text: string): ts.SourceFile => {
+  const cached = parsedByPath.get(path);
+  if (cached?.text === text) return cached;
+  const parsed = ts.createSourceFile(
     path,
     text,
     ts.ScriptTarget.Latest,
     true,
     path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   );
+  parsedByPath.set(path, parsed);
+  return parsed;
+};
 
 export const walk = (node: ts.Node, visit: (n: ts.Node) => void): void => {
   visit(node);

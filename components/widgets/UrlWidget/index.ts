@@ -1,1 +1,0 @@
-export { UrlWidget } from './Widget';

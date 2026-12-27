@@ -79,4 +79,36 @@ describe('buildReopenOptions', () => {
     );
     expect(out.map((o) => o.status)).toEqual(['on-paper', 'absent']);
   });
+
+  it('lists only the class picked in the Reopen dialog', () => {
+    const args = [
+      [
+        {
+          key: 'u1',
+          name: 'Ada',
+          response: response({ studentUid: 'u1', classId: 'cl-1' }),
+        },
+        {
+          key: 'u3',
+          name: 'Cy',
+          response: response({ studentUid: 'u3', classPeriod: 'Period 3' }),
+        },
+      ],
+      [
+        notJoined({}),
+        notJoined({
+          studentUid: 'n2',
+          key: 'k2',
+          period: 'Period 1',
+          periodKey: 'cl-1',
+        }),
+      ],
+      { classPeriodByClassId: { 'cl-1': 'Period 1', 'cl-3': 'Period 3' } },
+    ] as const;
+    expect(buildReopenOptions(...args, 'cl-3').map((o) => o.uid)).toEqual([
+      'u3',
+      'n1',
+    ]);
+    expect(buildReopenOptions(...args, null)).toHaveLength(4);
+  });
 });

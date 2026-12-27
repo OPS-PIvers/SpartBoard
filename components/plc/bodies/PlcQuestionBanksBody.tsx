@@ -19,21 +19,10 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcQuestionBanksBodyProps {
   plc: Plc;
-}
-
-function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '';
-  }
 }
 
 export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
@@ -184,7 +173,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
     return (
       <div
         role="status"
-        className="flex items-center justify-center py-10 text-slate-400"
+        className="flex items-center justify-center py-10 text-slate-500"
       >
         <Spinner size="md" />
         <span className="sr-only">
@@ -228,7 +217,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
         </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
-            <span className="text-xxs text-slate-400">
+            <span className="text-xxs text-slate-500">
               {t('plcDashboard.bankLibrary.count', {
                 count: entries.length,
                 defaultValue: '{{count}} bank',
@@ -313,7 +302,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
                       })}
                     </span>
                     <span className="text-slate-300">•</span>
-                    <span>{formatDate(entry.sharedAt)}</span>
+                    <span>{formatMonthDayYear(entry.sharedAt)}</span>
                   </div>
                   {targets.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1">

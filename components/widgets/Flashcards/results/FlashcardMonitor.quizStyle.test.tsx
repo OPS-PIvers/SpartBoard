@@ -196,7 +196,9 @@ describe('FlashcardMonitor quiz style', () => {
     expect(bucket('In progress')).toHaveTextContent('1 hand');
     fireEvent.click(bucket('In progress'));
     expect(screen.getByLabelText('Raised hand')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Clear raised hand for / })
+    );
     expect(onClearHand).toHaveBeenCalledWith('cy');
 
     fireEvent.click(bucket('Done'));
@@ -205,16 +207,6 @@ describe('FlashcardMonitor quiz style', () => {
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Unlock attempt' }));
     expect(unlock).toHaveBeenCalled();
-  });
-
-  it('drops Publish scores from the footer', () => {
-    show();
-    expect(
-      screen.queryByRole('button', { name: /Publish scores/ })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Close all/ })
-    ).toBeInTheDocument();
   });
 
   it('lists cards in order and opens what students answered', () => {

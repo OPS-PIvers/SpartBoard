@@ -23,6 +23,10 @@ import {
   type RosterStudentRow,
 } from './assignStepper/useRosterStudentRows';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  isEmptyStudentOverride,
+  withoutWindowShift,
+} from '@/utils/rosterDefaultOverrides';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
@@ -109,8 +113,10 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
     studentId: string
   ) => {
     const key = studentTargetRefKey(ref);
-    const defaultOverride = roster.defaultOverridesByStudentId?.[studentId];
-    if (!defaultOverride) return;
+    const stored = roster.defaultOverridesByStudentId?.[studentId];
+    if (!stored) return;
+    const defaultOverride = withoutWindowShift(stored);
+    if (isEmptyStudentOverride(defaultOverride)) return;
     const draft = draftOverrides[key];
     if (draft) {
       if (draft.language || !defaultOverride.language) return;
@@ -391,6 +397,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                   'assign',
                   `row-${rowIndex + 1}`
                 )}
+                aria-pressed={roster.id === activeRosterId}
                 className={`w-full text-left px-4 py-2 text-sm font-bold transition-colors ${
                   roster.id === activeRosterId
                     ? 'bg-brand-blue-lighter/30 text-brand-blue-dark'
@@ -398,7 +405,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                 }`}
               >
                 {roster.name}
-                <span className="block text-xxs font-medium text-slate-400">
+                <span className="block text-xxs font-medium text-slate-500">
                   {roster.studentCount}{' '}
                   {t('assignStudentPicker.students', {
                     defaultValue: 'students',
@@ -453,7 +460,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                             ` (${targetableMembers.length}/${members.length})`}
                         </Button>
                         {hasSkipped && (
-                          <span className="text-xxs text-slate-400 pl-1 max-w-44">
+                          <span className="text-xxs text-slate-500 pl-1 max-w-44">
                             {t('assignStudentPicker.groupSkippedNote', {
                               names: skippedMembers
                                 .map(studentDisplayName)
@@ -471,7 +478,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
             </div>
           ))}
           {rosters.length === 0 && (
-            <p className="text-xs text-slate-400 italic px-4 py-3">
+            <p className="text-xs text-slate-500 italic px-4 py-3">
               {t('assignStudentPicker.noRosters', {
                 defaultValue: 'No rosters available.',
               })}
@@ -533,7 +540,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                     <span className="text-sm text-slate-800">{row.name}</span>
                   </span>
                   {disabled && (
-                    <span className="text-xxs text-slate-400 pl-6">
+                    <span className="text-xxs text-slate-500 pl-6">
                       {t('assignStudentPicker.needsSso', {
                         defaultValue:
                           'Individual assignment requires ClassLink sign-in',

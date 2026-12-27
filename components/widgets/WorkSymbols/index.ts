@@ -1,1 +1,0 @@
-export { WorkSymbolsWidget } from './Widget';

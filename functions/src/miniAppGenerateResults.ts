@@ -1,11 +1,11 @@
 import {
   checkMiniAppSource,
-  isRecord,
   readAnswerKey,
   readManifest,
   type AnswerKeyEntry,
   type ManifestQuestion,
 } from './miniAppGrading';
+import { isRecord } from './utils/guards';
 
 /** What the widget's AI generator returns for an app built with results on. */
 export interface GeneratedMiniAppResults {

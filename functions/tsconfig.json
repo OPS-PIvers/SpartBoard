@@ -7,6 +7,8 @@
     "removeComments": true,
     "sourceMap": true,
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "moduleResolution": "bundler",
     "target": "es2022",
     "esModuleInterop": true,

@@ -19,12 +19,6 @@ describe('useStudentTokenFirstName', () => {
     await waitFor(() => expect(result.current).toBe('Ada'));
   });
 
-  it('returns undefined for a student token minted before the claim', async () => {
-    const user = userWith('s2', { studentRole: true });
-    const { result } = renderHook(() => useStudentTokenFirstName(user));
-    await waitFor(() => expect(result.current).toBeUndefined());
-  });
-
   it('ignores the claim on a non-student token', async () => {
     const user = userWith('t1', { firstName: 'Ada' });
     const { result } = renderHook(() => useStudentTokenFirstName(user));

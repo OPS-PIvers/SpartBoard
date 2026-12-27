@@ -240,6 +240,25 @@ describe('scoreQuizResponse', () => {
     ]);
   });
 
+  it('keeps a quiz of only not-scored questions out of points and percents', () => {
+    const session = {
+      sections: [{ id: 's', questionIds: ['q1', 'q2', 'q3'], notScored: true }],
+    };
+    for (const extra of [{}, { score: 0 }, { score: 50 }])
+      expect(
+        scoreQuizResponse(
+          session,
+          { status: 'completed', studentUid: 's1', answers, ...extra },
+          quizCtx()
+        )
+      ).toMatchObject({
+        state: 'scored',
+        rawPct: null,
+        points: null,
+        max: null,
+      });
+  });
+
   it('trusts a stored score from publish or score-on-submit', () => {
     const r = scoreQuizResponse(
       {},
@@ -590,6 +609,73 @@ describe('scoreVideoResponse short answer', () => {
   });
 });
 
+describe('scores saved only as a rounded percent', () => {
+  it('gives the points the student earned, not the percent rounded back', () => {
+    const questions = keyQuestions(
+      ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
+        id,
+        type: 'MC',
+        text: id,
+        correctAnswer: 'A',
+        incorrectAnswers: ['B'],
+        points: 1,
+      }))
+    );
+    const r = scoreVideoResponse(
+      {},
+      { completedAt: 9, score: 67, answers: [] },
+      questions
+    );
+    expect(r).toMatchObject({ points: 4, max: 6 });
+  });
+});
+
+describe('scoreVideoResponse after publish', () => {
+  const questions = keyQuestions([
+    { id: 'v1', type: 'MC', text: 'x', correctAnswer: 'A', points: 1 },
+    { id: 'sa', type: 'SA', text: 'Why?', correctAnswer: '', points: 3 },
+  ]);
+  const response = {
+    completedAt: 9,
+    answers: [
+      { questionId: 'v1', answer: 'B', answeredAt: 1 },
+      { questionId: 'sa', answer: 'Because light', answeredAt: 2 },
+    ],
+    grading: {
+      sa: { pointsAwarded: 3, gradedBy: 't', gradedAt: 5, answeredAt: 2 },
+    },
+  };
+
+  it('keeps the stored score when the key snapshot disagrees', () => {
+    const r = scoreVideoResponse({}, { ...response, score: 100 }, questions);
+    expect(r).toMatchObject({ rawPct: 100, points: 4, state: 'scored' });
+  });
+
+  it('follows the stored score rewritten after a re-mark', () => {
+    const r = scoreVideoResponse(
+      {},
+      {
+        ...response,
+        score: 25,
+        grading: {
+          sa: { pointsAwarded: 1, gradedBy: 't', gradedAt: 6, answeredAt: 2 },
+        },
+      },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: 25, points: 1 });
+  });
+
+  it('awaits a grade again once a cleared mark has removed the score', () => {
+    const r = scoreVideoResponse(
+      {},
+      { ...response, score: null, grading: {} },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: null, state: 'awaiting-grade' });
+  });
+});
+
 describe('video publish state', () => {
   it('stays unpublished after Unpublish leaves the score behind', () => {
     const r = scoreVideoResponse(
@@ -772,6 +858,45 @@ describe('scoreFlashcardProgress', () => {
   });
 });
 
+describe('scoreFlashcardProgress release', () => {
+  const done = { submittedAt: 4, score: 9, total: 12 };
+  it('is published when students see their score as soon as they submit', () => {
+    for (const scoreVisibility of ['score', 'score-only', 'score-and-answers'])
+      expect(scoreFlashcardProgress({ scoreVisibility }, done).published).toBe(
+        true
+      );
+    for (const scoreVisibility of [undefined, 'none'])
+      expect(scoreFlashcardProgress({ scoreVisibility }, done).published).toBe(
+        false
+      );
+  });
+
+  it('keeps the submitted check while another try is open', () => {
+    const meta = parseSessionMeta('flashcards', 's', { teacherUid: 't' });
+    const base = {
+      meta,
+      studentUid: 'u',
+      assigned: true,
+      pointerDueAt: null,
+      now: 99,
+    };
+    const first = assembleRow({
+      ...base,
+      previousAttempts: [],
+      score: scoreFlashcardProgress({}, { ...done, completedAttempts: 1 }),
+    });
+    const reopened = assembleRow({
+      ...base,
+      previousAttempts: first.attempts,
+      score: scoreFlashcardProgress(
+        {},
+        { completedAttempts: 1, lastActiveAt: 5 }
+      ),
+    });
+    expect(reopened).toMatchObject({ state: 'scored', points: 9, max: 12 });
+  });
+});
+
 describe('scoreProjectMember', () => {
   it('uses a member override over the group points', () => {
     const grade = {
@@ -944,6 +1069,71 @@ describe('retakes', () => {
       rawPct: 70,
       submittedAt: 50,
     });
+  });
+});
+
+describe('a retake that was opened but not started', () => {
+  it('keeps the submitted score and its target results', () => {
+    const evidence = [
+      { targetId: 't1', kind: 'standard' as const, earned: 1, possible: 2 },
+    ];
+    const row = assembleRow({
+      meta: parseSessionMeta('quiz', 's', { teacherUid: 't' }),
+      studentUid: 'u',
+      score: scoreQuizResponse(
+        {},
+        { status: 'joined', studentUid: 'u', completedAttempts: 1 },
+        quizCtx()
+      ),
+      previousAttempts: [{ n: 1, at: 50, points: 4, max: 6, state: 'scored' }],
+      previousEvidence: evidence,
+      assigned: true,
+      pointerDueAt: null,
+      now: 99,
+    });
+    expect(row).toMatchObject({
+      state: 'scored',
+      points: 4,
+      submittedAt: 50,
+      targetEvidence: evidence,
+    });
+  });
+
+  it('drops the target results of a submitted attempt the teacher reopened', () => {
+    const reopened = {
+      meta: parseSessionMeta('quiz', 's', { teacherUid: 't' }),
+      studentUid: 'u',
+      score: scoreQuizResponse(
+        {},
+        { status: 'in-progress', studentUid: 'u', completedAttempts: 1 },
+        quizCtx()
+      ),
+      assigned: true,
+      pointerDueAt: null,
+      now: 99,
+    };
+    const row = assembleRow({
+      ...reopened,
+      previousAttempts: [
+        { n: 1, at: 50, points: 4, max: 6, state: 'scored' },
+        { n: 2, at: 70, points: 6, max: 6, state: 'scored' },
+      ],
+      previousEvidence: [
+        { targetId: 't1', kind: 'standard', earned: 2, possible: 2 },
+      ],
+    });
+    expect(row).toMatchObject({
+      points: 4,
+      submittedAt: 50,
+      targetEvidence: [],
+    });
+    expect(
+      assembleRow({
+        ...reopened,
+        previousAttempts: row.attempts,
+        previousEvidence: row.targetEvidence,
+      })
+    ).toMatchObject({ points: 4, targetEvidence: [] });
   });
 });
 
@@ -1169,5 +1359,22 @@ describe('scoreWritingResponse', () => {
     expect(
       scoreWritingResponse(20, { status: 'revising', turnedInAt: 5 })
     ).toMatchObject({ state: 'in-progress' });
+  });
+});
+
+describe('titles', () => {
+  it("keeps the assignment name for the teacher and the material's own title for the student", () => {
+    const meta = parseSessionMeta('video-activity', 's', {
+      teacherUid: 't',
+      assignmentName: 'Phase Changes - Dec 24, 7:14 AM',
+      activityTitle: 'Phase Changes',
+    });
+    expect(meta).toMatchObject({
+      title: 'Phase Changes - Dec 24, 7:14 AM',
+      studentTitle: 'Phase Changes',
+    });
+    expect(
+      parseSessionMeta('quiz', 's', { teacherUid: 't', quizTitle: 'Unit 1' })
+    ).not.toHaveProperty('studentTitle');
   });
 });

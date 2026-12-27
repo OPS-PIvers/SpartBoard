@@ -164,7 +164,7 @@ export const QRWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             }}
           >
             <div
-              className="font-mono text-slate-400 break-all text-center max-w-full overflow-hidden bg-slate-50/50 rounded-lg border border-slate-100/50"
+              className="font-mono text-slate-500 break-all text-center max-w-full overflow-hidden bg-slate-50/50 rounded-lg border border-slate-100/50"
               style={{
                 fontSize:
                   'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',

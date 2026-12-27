@@ -27,6 +27,7 @@ import {
 import {
   DEFAULT_SPEAK_PRESET,
   clampSpeakAttempts,
+  SPEAK_GROUP_SETTINGS,
 } from '@/config/flashcardsSpeakAdmin';
 import type { CreateFlashcardAssignmentInput } from '@/hooks/useFlashcardAssignments';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
@@ -239,11 +240,6 @@ export type FlashcardSpeakStamp = FlashcardSpeakStudentSettings & {
 };
 
 const SPEAK_PRESETS: readonly SpeakPreset[] = [...SPEAK_PRESET_IDS, 'custom'];
-const SPEAK_GROUP_SETTINGS: readonly SpeakGroupSetting[] = [
-  'follow',
-  'forgive',
-  'require',
-];
 
 const knownGroups = (
   ids: readonly string[],

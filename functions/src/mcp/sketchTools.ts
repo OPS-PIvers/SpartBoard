@@ -3,6 +3,7 @@ import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { staffNameForUid } from '../staffName';
 import {
   ToolError,
   logActivity,
@@ -212,11 +213,7 @@ async function assertSketchAccess(ctx: ToolContext): Promise<void> {
 }
 
 async function personOf(ctx: ToolContext): Promise<SketchPerson> {
-  const name = await admin
-    .auth()
-    .getUser(ctx.uid)
-    .then((u) => u.displayName ?? '')
-    .catch(() => '');
+  const name = await staffNameForUid(ctx.db, admin.auth(), ctx.uid);
   return { uid: ctx.uid, email: ctx.email, name: name || ctx.email };
 }
 

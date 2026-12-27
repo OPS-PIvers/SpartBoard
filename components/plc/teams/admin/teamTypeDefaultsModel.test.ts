@@ -6,7 +6,6 @@ import { normalizeTeamTypeDefaults } from '@/utils/teamLayout';
 import { isTeamHeroRule } from '@/config/teamTypePresets';
 import {
   CARD_ROWS,
-  HERO_RULE_LABELS,
   HERO_RULE_OPTIONS,
   builtInDraft,
   draftFromPreset,
@@ -16,6 +15,7 @@ import {
   rubricDraftFrom,
   rubricFromDraft,
 } from './teamTypeDefaultsModel';
+import { HERO_RULE_LABELS } from '@/components/plc/teams/teamLabels';
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
