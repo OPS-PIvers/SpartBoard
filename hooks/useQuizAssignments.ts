@@ -169,7 +169,10 @@ import {
   deriveRunState,
   type AssignmentLifecycleEvent,
 } from '@/utils/sessionLifecycle';
-import { reopenSessionPatch } from '@/utils/quizSessionPhase';
+import {
+  furthestQuestionIndex,
+  reopenSessionPatch,
+} from '@/utils/quizSessionPhase';
 import { liftExpiredQuizClose } from './quizAssignments/liftExpiredClose';
 import { isReviewGame } from '@/utils/quizWidgetKind';
 import {
@@ -2108,6 +2111,12 @@ export const useQuizAssignments = (
                 ? {
                     currentQuestionIndex: sessionMode === 'student' ? 0 : -1,
                     questionPhase: 'answering',
+                    ...(rawSessionData
+                      ? {
+                          reachedQuestionIndex:
+                            furthestQuestionIndex(rawSessionData),
+                        }
+                      : {}),
                   }
                 : {}),
             }
