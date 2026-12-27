@@ -373,7 +373,7 @@ export function planSystemRolePerms(
   perms: Data
 ): Data {
   if (!t.superAdmin || !existing || existing.system !== true) deny();
-  return { ...existing, perms };
+  return { ...existing, perms, permsEdited: true };
 }
 
 export function planRoleDelete(t: CallerTier, existing: Data): void {
@@ -777,9 +777,12 @@ export async function runOrgAdminAction(
           writes.push(() => tx.set(db.doc(`${base}/${role.id}`), next));
         }
         for (const p of action.systemPerms) {
-          planSystemRolePerms(tier, byId.get(p.id), p.perms);
+          const next = planSystemRolePerms(tier, byId.get(p.id), p.perms);
           writes.push(() =>
-            tx.update(db.doc(`${base}/${p.id}`), { perms: p.perms })
+            tx.update(db.doc(`${base}/${p.id}`), {
+              perms: next.perms,
+              permsEdited: next.permsEdited,
+            })
           );
         }
         for (const id of action.deletes) {
