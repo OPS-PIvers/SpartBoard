@@ -94,4 +94,26 @@ describe('DashboardTemplatesManager live updates', () => {
       expect(screen.getByTitle('No changes to save')).toBeTruthy()
     );
   });
+
+  it('keeps an edit made while a save is in flight', async () => {
+    let finish: () => void = () => undefined;
+    setDocMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+    );
+    render(<DashboardTemplatesManager />);
+    const description = screen.getByPlaceholderText('Add description…');
+    fireEvent.change(description, { target: { value: 'First' } });
+    fireEvent.click(screen.getByTitle('Save changes'));
+    fireEvent.change(description, { target: { value: 'Second' } });
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByDisplayValue('Second')).toBeTruthy();
+    expect(screen.getByTitle('Save changes')).toBeTruthy();
+  });
 });

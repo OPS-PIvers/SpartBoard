@@ -30,6 +30,7 @@ import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { Button } from '@/components/common/Button';
 import { useDialog } from '@/context/useDialog';
+import { useDashboard } from '@/context/useDashboard';
 import { extractYouTubeId } from '@/utils/youtube';
 import { useImageCompression } from '@/hooks/useImageCompression';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -132,6 +133,19 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
   );
 };
 
+const blankStation = (id: string, order: number): MusicStation => ({
+  id,
+  title: 'New Station',
+  channel: 'Channel / Artist',
+  url: '',
+  thumbnail: '',
+  color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  isActive: true,
+  order,
+  genre: undefined,
+  buildingIds: [],
+});
+
 export const MusicManager: React.FC = () => {
   const BUILDINGS = useAdminBuildings();
   const [stations, setStations] = useState<MusicStation[]>([]);
@@ -140,6 +154,7 @@ export const MusicManager: React.FC = () => {
   const [editForm, setEditForm] = useState<Partial<MusicStation>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
   const { showConfirm } = useDialog();
+  const { addToast } = useDashboard();
   const stationsRef = useRef(stations);
   useLayoutEffect(() => {
     stationsRef.current = stations;
@@ -208,7 +223,14 @@ export const MusicManager: React.FC = () => {
 
   const listedStations =
     isNewStation && editingId && !stations.some((s) => s.id === editingId)
-      ? [...stations, editForm as MusicStation]
+      ? [
+          ...stations,
+          {
+            ...blankStation(editingId, stations.length),
+            ...editForm,
+            id: editingId,
+          },
+        ]
       : stations;
 
   const savedStations = () =>
@@ -216,18 +238,7 @@ export const MusicManager: React.FC = () => {
 
   const handleAddStation = () => {
     const saved = savedStations();
-    const newStation: MusicStation = {
-      id: crypto.randomUUID(),
-      title: 'New Station',
-      channel: 'Channel / Artist',
-      url: '',
-      thumbnail: '',
-      color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-      isActive: true,
-      order: saved.length,
-      genre: undefined,
-      buildingIds: [],
-    };
+    const newStation = blankStation(crypto.randomUUID(), saved.length);
     setStations([...saved, newStation]);
     setEditingId(newStation.id);
     setEditForm(newStation);
@@ -265,11 +276,14 @@ export const MusicManager: React.FC = () => {
     const attempt = { id: editingId, form: editForm, isNew: isNewStation };
     setStations(updated);
     void saveToFirestore(updated).then((saved) => {
-      if (saved || editingIdRef.current !== null) return;
+      if (saved) return;
+      addToast('Save failed', 'error');
+      const openId = editingIdRef.current;
+      if (openId !== null && openId !== attempt.id) return;
       setEditingId(attempt.id);
       setEditForm(attempt.form);
       setIsNewStation(attempt.isNew);
-      setValidationError('Save failed');
+      setValidationError(null);
     });
     setEditingId(null);
     setEditForm({});

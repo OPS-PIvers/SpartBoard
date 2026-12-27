@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { setDoc } from 'firebase/firestore';
 import { PdfLibraryModal } from '@/components/admin/PdfLibraryModal';
 
 const mocks = vi.hoisted(() => ({
@@ -62,24 +63,44 @@ vi.mock('firebase/firestore', () => ({
   ),
 }));
 
+const setDocMock = setDoc as unknown as Mock;
+
+const replaceFile = async () => {
+  const { container } = render(<PdfLibraryModal onClose={vi.fn()} />);
+  fireEvent.click(await screen.findByTitle('Edit'));
+  const input =
+    container.ownerDocument.querySelector<HTMLInputElement>(
+      'input[type="file"]'
+    );
+  if (!input) throw new Error('no file input');
+  fireEvent.change(input, {
+    target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] },
+  });
+  fireEvent.click(screen.getByText('Update PDF'));
+};
+
 describe('PdfLibraryModal replacing a file', () => {
   it('keeps the old file and drops the new one when the save fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { container } = render(<PdfLibraryModal onClose={vi.fn()} />);
-    fireEvent.click(await screen.findByTitle('Edit'));
-    const input = (container.ownerDocument.querySelector(
-      'input[type="file"]'
-    ) ?? null) as HTMLInputElement;
-    fireEvent.change(input, {
-      target: {
-        files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })],
-      },
-    });
-    fireEvent.click(screen.getByText('Update PDF'));
+    await replaceFile();
 
     await waitFor(() =>
       expect(mocks.addToast).toHaveBeenCalledWith('Save failed', 'error')
     );
     expect(mocks.storage.deleteAdminAsset.mock.calls).toEqual([['new-path']]);
+  });
+
+  it('deletes the old file only after the save succeeds', async () => {
+    mocks.storage.deleteAdminAsset.mockClear();
+    setDocMock.mockClear();
+    setDocMock.mockResolvedValueOnce(undefined);
+    await replaceFile();
+
+    await waitFor(() =>
+      expect(mocks.storage.deleteAdminAsset.mock.calls).toEqual([['old-path']])
+    );
+    expect(setDocMock.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.storage.deleteAdminAsset.mock.invocationCallOrder[0]
+    );
   });
 });
