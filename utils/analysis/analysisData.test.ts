@@ -14,6 +14,7 @@ import {
   mean,
   median,
   proficiencyTable,
+  countTopOnEveryTarget,
   type AnalysisColumn,
   type AnalysisData,
 } from '@/utils/analysis/analysisData';
@@ -258,5 +259,28 @@ describe('buildInsights', () => {
   it('only counts the assessment category for drops', () => {
     const out = buildInsights({ ...input, assessmentCategoryId: 'b' });
     expect(out.some((i) => i.kind === 'drop')).toBe(false);
+  });
+});
+
+describe('countTopOnEveryTarget', () => {
+  const students = [{ uid: 'a' }, { uid: 'b' }, { uid: 'c' }];
+  const targets = [{ id: 't1' }, { id: 't2' }];
+  const proficiency = new Map([
+    [
+      'a',
+      new Map([
+        ['t1', 95],
+        ['t2', 92],
+      ]),
+    ],
+    ['b', new Map([['t1', 95]])],
+  ]);
+
+  it('leaves out students with no score on any target', () => {
+    expect(countTopOnEveryTarget(students, targets, proficiency, 90)).toBe(2);
+  });
+
+  it('counts nobody when no targets are tagged', () => {
+    expect(countTopOnEveryTarget(students, [], proficiency, 90)).toBe(0);
   });
 });

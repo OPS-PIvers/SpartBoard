@@ -472,3 +472,18 @@ export function summarizeColumn(
       })),
   };
 }
+
+export function countTopOnEveryTarget(
+  students: readonly { uid: string }[],
+  targets: readonly { id: string }[],
+  proficiency: ReadonlyMap<string, ReadonlyMap<string, number | null>>,
+  cutoff: number
+): number {
+  return students.filter((s) => {
+    const scores = targets.flatMap((t) => {
+      const p = proficiency.get(s.uid)?.get(t.id);
+      return p === undefined || p === null ? [] : [p];
+    });
+    return scores.length > 0 && scores.every((p) => p >= cutoff);
+  }).length;
+}

@@ -19,13 +19,19 @@ vi.mock('@/components/plc/bodies/NotesBody', () => ({
   NotesBody: ({
     selectNoteId,
     selectDocId,
+    selectNoteRequest,
     actionItemsHeading,
   }: {
+    selectNoteRequest?: number;
     selectNoteId?: string | null;
     selectDocId?: string | null;
     actionItemsHeading?: React.ReactNode;
   }) => (
-    <div data-testid="notes-body" data-doc={selectDocId ?? 'none'}>
+    <div
+      data-testid="notes-body"
+      data-doc={selectDocId ?? 'none'}
+      data-note-request={selectNoteRequest}
+    >
       {selectNoteId ?? 'none'}
       {actionItemsHeading}
     </div>
@@ -180,5 +186,18 @@ describe('NotesDocsBody', () => {
     render(<NotesDocsBody plc={fakePlc} docId="d1" />);
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.getByTestId('notes-body')).toHaveAttribute('data-doc', 'd1');
+  });
+});
+
+describe('NotesDocsBody rollup', () => {
+  it('sends a new request each time the same note is picked', () => {
+    render(<NotesDocsBody plc={{ id: 'p1' } as Plc} />);
+    const pick = () => {
+      fireEvent.click(screen.getByText('Open action items (1)'));
+      fireEvent.click(screen.getByRole('button', { name: /Meeting notes/ }));
+      return screen.getByTestId('notes-body').getAttribute('data-note-request');
+    };
+    const first = pick();
+    expect(pick()).not.toBe(first);
   });
 });

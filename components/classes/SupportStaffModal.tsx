@@ -56,6 +56,22 @@ interface Row {
   name: string;
 }
 
+function withSaved(
+  drafts: Record<string, Set<string>>,
+  list: SupportStaffListEntry[]
+): Record<string, Set<string>> {
+  const next = { ...drafts };
+  for (const e of list) {
+    const draft = next[e.staffEmail];
+    if (!draft) continue;
+    const saved = e.students
+      .filter((s) => s.approval === 'approved')
+      .map((s) => s.studentSourcedId);
+    next[e.staffEmail] = new Set([...saved, ...draft]);
+  }
+  return next;
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SEARCH_AFTER = 12;
 const NONE: ReadonlySet<string> = new Set();
@@ -112,6 +128,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       (list) => {
         if (!live) return;
         setEntries(list);
+        if (entries === null) setDrafts((prev) => withSaved(prev, list));
         setLoadError(null);
       },
       (err: unknown) => {
