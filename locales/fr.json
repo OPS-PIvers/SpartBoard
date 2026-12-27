@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "Impossible de quitter l'équipe. Réessayez.",
+      "deleteFailed": "Impossible de supprimer l'équipe. Réessayez."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Synchro",
@@ -1738,6 +1742,8 @@
     "bulkMoveSuccess": "{{count}} tableau(x) déplacé(s)",
     "bulkPartialFailure": "{{succeeded}} élément(s) mis à jour — {{failed}} en échec",
     "bulkAllFailed": "Aucun élément n'a pu être mis à jour — veuillez réessayer",
+    "bulkDeletePartialFailure": "{{succeeded}} élément(s) supprimé(s). {{failed}} en échec.",
+    "bulkDeleteAllFailed": "Aucun élément n'a pu être supprimé. Réessayez.",
     "noBoardsInSelection": "Sélectionnez au moins un tableau. Les dossiers ne peuvent pas être utilisés ici.",
     "createCollectionFailed": "Impossible de créer le dossier",
     "renameCollectionFailed": "Impossible de renommer le dossier",
@@ -1832,6 +1838,8 @@
     "loading": "Chargement des modèles…",
     "loadError": "Impossible de charger les modèles. Actualisez pour réessayer.",
     "empty": "Aucun modèle disponible pour l'instant.",
+    "folderFailed": "Impossible de créer le dossier. Réessayez.",
+    "boardFailed": "Impossible de créer le tableau. Réessayez.",
     "kindBoard": "Tableau",
     "kindCollection": "Dossier · {{count}} tableau(x)"
   },
@@ -3835,6 +3843,12 @@
     "csvUnknownSubjects": "Les matières inconnues seront ignorées : {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "Impossible de vérifier si Claude est connecté. Actualisez pour réessayer.",
+      "googleTasks": {
+        "statusFailed": "Impossible de vérifier la synchronisation Google Tasks. Actualisez pour réessayer."
+      }
+    },
     "profileAndSettings": "Profil et paramètres",
     "profile": {
       "title": "Profil",
@@ -4338,6 +4352,9 @@
     "reopened": "Rouvert par ton enseignant"
   },
   "widgetSettings": {
+    "starter-pack": {
+      "saveFailed": "Impossible d'enregistrer le pack de démarrage. Réessayez."
+    },
     "random": {
       "lockedGroups": "Garder les groupes ensemble",
       "saveAsClassGroups": "Enregistrer comme groupes de classe",

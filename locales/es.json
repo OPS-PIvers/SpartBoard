@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "No se pudo salir del equipo. Inténtalo de nuevo.",
+      "deleteFailed": "No se pudo eliminar el equipo. Inténtalo de nuevo."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Sincronizando",
@@ -1740,6 +1744,8 @@
     "bulkMoveSuccess": "{{count}} tablero(s) movido(s)",
     "bulkPartialFailure": "{{succeeded}} elemento(s) actualizados — {{failed}} fallido(s)",
     "bulkAllFailed": "No se pudo actualizar ningún elemento — inténtalo de nuevo",
+    "bulkDeletePartialFailure": "{{succeeded}} elemento(s) eliminado(s). {{failed}} fallido(s).",
+    "bulkDeleteAllFailed": "No se pudo eliminar ningún elemento. Inténtalo de nuevo.",
     "noBoardsInSelection": "Selecciona al menos un tablero. Las carpetas no se pueden usar aquí.",
     "createCollectionFailed": "No se pudo crear la carpeta",
     "renameCollectionFailed": "No se pudo cambiar el nombre de la carpeta",
@@ -1834,6 +1840,8 @@
     "loading": "Cargando plantillas…",
     "loadError": "No se pudieron cargar las plantillas. Actualiza para intentarlo de nuevo.",
     "empty": "Aún no hay plantillas disponibles.",
+    "folderFailed": "No se pudo crear la carpeta. Inténtalo de nuevo.",
+    "boardFailed": "No se pudo crear el tablero. Inténtalo de nuevo.",
     "kindBoard": "Tablero",
     "kindCollection": "Carpeta · {{count}} tablero(s)"
   },
@@ -3837,6 +3845,12 @@
     "csvUnknownSubjects": "Las materias desconocidas se omitirán: {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "No se pudo comprobar si Claude está conectado. Actualiza para intentarlo de nuevo.",
+      "googleTasks": {
+        "statusFailed": "No se pudo comprobar la sincronización con Google Tasks. Actualiza para intentarlo de nuevo."
+      }
+    },
     "profileAndSettings": "Perfil y ajustes",
     "profile": {
       "title": "Perfil",
@@ -4340,6 +4354,9 @@
     "reopened": "Reabierto por tu maestro"
   },
   "widgetSettings": {
+    "starter-pack": {
+      "saveFailed": "No se pudo guardar el paquete inicial. Inténtalo de nuevo."
+    },
     "random": {
       "lockedGroups": "Mantener grupos juntos",
       "saveAsClassGroups": "Guardar como grupos de clase",
