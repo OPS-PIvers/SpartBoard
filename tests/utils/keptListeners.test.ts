@@ -124,4 +124,29 @@ describe('keptListeners', () => {
     subscribe('a', vi.fn());
     expect(opened).toHaveLength(2);
   });
+
+  it('does not tell a reader that already left about a failure', () => {
+    const { opened, subscribe } = feed();
+    const gone = vi.fn();
+    const lingering = vi.fn();
+    const stays = vi.fn();
+    subscribe('a', vi.fn(), gone)();
+    subscribe('b', vi.fn(), lingering)('linger');
+    subscribe('b', vi.fn(), stays);
+    opened[0].fail();
+    opened[1].fail();
+    expect(gone).not.toHaveBeenCalled();
+    expect(lingering).not.toHaveBeenCalled();
+    expect(stays).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the fallback instead of a failure when one is given', () => {
+    const { opened, subscribe } = feed();
+    const seen = vi.fn();
+    const failed = vi.fn();
+    subscribe('a', seen, failed);
+    opened[0].fail(0);
+    expect(seen.mock.calls).toEqual([[0]]);
+    expect(failed).not.toHaveBeenCalled();
+  });
 });
