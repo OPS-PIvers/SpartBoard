@@ -6497,13 +6497,13 @@ service cloud.firestore {
         return liveStaffSignedIn() &&
                (u in s.get('teacherUids', []) || (isSubMonitor(s, u) && focusSubShareLive(s, u)));
       }
-      // A sub's stamp holds only while substitute sharing is on and the share it names is live and names them; stamps without one are pre-AB-97.
+      // A sub's stamp holds only while substitute sharing is on and the share subMonitorShares names for them is live and names them.
       function focusSubShareLive(s, u) {
         let m = s.get('subMonitorShares', {});
         let sh = !(u in m) ? null : dbGet('shared_collections', m[u]).data;
-        return subSharingOn() && (sh == null ||
-               (sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid in s.teacherUids &&
-                request.auth.token.get('email', '').lower() in sh.get('subEmails', [])));
+        return subSharingOn() && sh != null &&
+               sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid in s.teacherUids &&
+               request.auth.token.get('email', '').lower() in sh.get('subEmails', []);
       }
       allow get: if focusReader(existing());
       // Only the teacher query where('teacherUids', 'array-contains', uid) is provable; a sub reads by id.
