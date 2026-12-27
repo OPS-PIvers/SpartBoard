@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PathEditor } from '@/components/professionalLearning/manage/PathEditor';
 import { newModule } from '@/config/professionalLearningModules';
-import { newPath } from '@/config/professionalLearningPaths';
+import { FINISH, newPath } from '@/config/professionalLearningPaths';
 
 vi.mock('@/components/professionalLearning/data/learningModules', () => ({
   savePath: vi.fn(() => Promise.resolve()),
@@ -77,6 +77,43 @@ describe('PathEditor', () => {
     ]);
     fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
     expect(order()).toEqual(['Module 1: Pretest', 'Module 2: Wrap up']);
+  });
+
+  it('names every module lost when the first one keeps the Finish route', () => {
+    render(
+      <PathEditor
+        initial={{
+          ...newPath('p', 'a@orono.k12.mn.us', 'A', 1),
+          title: 'Path',
+          nodes: [
+            {
+              id: 'a',
+              moduleId: 'pre',
+              next: {
+                kind: 'score',
+                partId: 'q',
+                minPercent: 80,
+                pass: FINISH,
+                otherwise: 'b',
+              },
+            },
+            { id: 'b', moduleId: 'full', next: { kind: 'go', to: FINISH } },
+          ],
+        }}
+        isNew
+        config={{ positions: [], tags: [] }}
+        modules={modules}
+        onClose={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Module 1: Pretest' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove module 1' }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: /Also removes Full course/ })
+    );
+    expect(
+      screen.getByText('Removed Full course from the path.')
+    ).toBeInTheDocument();
   });
 
   it('builds a split on the map and keeps one route when the split goes', () => {

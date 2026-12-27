@@ -21,11 +21,10 @@ import {
   FINISH,
   MAX_BRANCHES,
   changeKind,
-  removeHealing,
+  droppedByRemoving,
   routeLines,
   routeTargets,
   scoredParts,
-  tidyPath,
   type PathNext,
   type PathNextKind,
   type PathNode,
@@ -120,7 +119,7 @@ export const PathNodeEditor: React.FC<Props> = ({
           key
         )}
         items={keepChoices.map((l, i) => {
-          const dropped = tidyPath(removeHealing(nodes, node.id, l.to)).dropped;
+          const dropped = droppedByRemoving(nodes, node.id, l.to);
           return {
             id: `keep-${i + 1}`,
             label: `Keep ${l.label}`,

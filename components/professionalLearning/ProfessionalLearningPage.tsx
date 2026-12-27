@@ -118,7 +118,14 @@ const LearnerArea: React.FC<{
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  if (data.error && !data.modules) {
+  if (
+    data.error &&
+    (!data.modules ||
+      !data.paths ||
+      !data.progress ||
+      !data.mine ||
+      !data.facts)
+  ) {
     return (
       <p role="alert" className="text-sm font-medium text-brand-red-primary">
         Professional Learning couldn&apos;t load. Refresh the page to try again.

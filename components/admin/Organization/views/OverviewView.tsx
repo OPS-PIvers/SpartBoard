@@ -13,8 +13,8 @@ import {
   ViewHeader,
   Btn,
   Badge,
-  Confirm,
 } from '@/components/admin/Organization/components/primitives';
+import { ArchiveOrgConfirm } from '@/components/admin/Organization/components/ArchiveOrgConfirm';
 import { Toggle } from '@/components/common/Toggle';
 import { ClaudeSignInCard } from './ClaudeSignInCard';
 import { useAuth } from '@/context/useAuth';
@@ -278,8 +278,7 @@ export const OverviewView: React.FC<Props> = ({
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Archive this organization. Users will be signed out and boards
-                  will be frozen.
+                  Mark this organization inactive.
                 </p>
               </div>
               <Btn
@@ -295,22 +294,12 @@ export const OverviewView: React.FC<Props> = ({
         </div>
       )}
 
-      <Confirm
-        isOpen={confirmArchive}
-        title="Archive organization"
-        message={
-          <>
-            This will deactivate <strong>{org.name}</strong>. All users will be
-            signed out and boards frozen. Type the district code to confirm.
-          </>
-        }
-        requireTyping={org.shortCode}
-        confirmLabel="Archive"
-        destructive
+      <ArchiveOrgConfirm
+        org={confirmArchive ? org : null}
         onCancel={() => setConfirmArchive(false)}
-        onConfirm={() => {
+        onConfirm={(id) => {
           setConfirmArchive(false);
-          onArchive(org.id);
+          onArchive(id);
         }}
       />
     </div>

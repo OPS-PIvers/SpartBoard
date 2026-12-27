@@ -75,10 +75,19 @@ export const useOrganizations = () => {
     await callOrgAdmin({ action: 'createOrg', record });
   };
 
+  const archiveOrganization = async (orgId: string): Promise<void> => {
+    await callOrgAdmin({
+      action: 'updateOrg',
+      orgId,
+      patch: { status: 'archived' },
+    });
+  };
+
   return {
     organizations,
     loading,
     error,
     createOrg,
+    archiveOrganization,
   };
 };
