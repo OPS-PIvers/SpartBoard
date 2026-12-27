@@ -1939,7 +1939,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           });
         }
       } finally {
-        setReturningCheckedUid(probeUid);
+        if (firestoreProbedForUidRef.current === probeUid) {
+          setReturningCheckedUid(probeUid);
+        }
       }
     })();
   }, [user, profileLoaded, setupCompleted]);

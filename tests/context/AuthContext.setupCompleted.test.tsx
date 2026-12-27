@@ -323,6 +323,46 @@ describe('AuthContext — setupCompleted resolution', () => {
       });
     });
 
+    it('ignores a check that ends after another account signed in', async () => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const mounted = mountWithFakes({
+        profile: null,
+        rootUser: null,
+        hasDashboard: false,
+      });
+      vi.mocked(firestore.getDocs).mockImplementation(async (ref) => {
+        const path = (ref as unknown as DocRef).__path;
+        if (path.startsWith('users/test-uid/')) await held;
+        return { empty: true, size: 0, docs: [] } as unknown as QuerySnap;
+      });
+      await mounted;
+
+      const second = buildFakeUser('second-uid', 'second@example.com');
+      const listener = vi
+        .mocked(firebaseAuth.onAuthStateChanged)
+        .mock.calls.at(-1)?.[1] as (u: User | null) => void;
+      Object.defineProperty(auth, 'currentUser', {
+        configurable: true,
+        writable: true,
+        value: second,
+      });
+      act(() => listener(null));
+      act(() => listener(second));
+      await waitFor(() => {
+        expect(getCtx().returningTeacherChecked).toBe(true);
+      });
+
+      await act(async () => {
+        release();
+        await held;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(getCtx().returningTeacherChecked).toBe(true);
+    });
+
     it('does not wait for the profile write before finishing the check', async () => {
       vi.mocked(firestore.setDoc).mockImplementation(
         () => new Promise<void>(() => undefined)
