@@ -88,6 +88,7 @@ export interface AuthContextType {
   savePenColors: (colors: string[] | null) => void;
   profileLoaded: boolean;
   setupCompleted: boolean;
+  returningTeacherChecked: boolean;
   completeSetup: () => Promise<void>;
   disableCloseConfirmation: boolean;
   remoteControlEnabled: boolean;
