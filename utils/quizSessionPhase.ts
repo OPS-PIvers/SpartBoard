@@ -155,11 +155,16 @@ function advanceWrite(
   };
 }
 
+type ReopenFields = Pick<
+  QuizSession,
+  | 'currentQuestionIndex'
+  | 'totalQuestions'
+  | 'sessionMode'
+  | 'reachedQuestionIndex'
+>;
+
 export function reopenIndexPatch(
-  session: Pick<
-    QuizSession,
-    'currentQuestionIndex' | 'totalQuestions' | 'sessionMode'
-  >
+  session: ReopenFields
 ): Record<string, unknown> {
   if (
     typeof session.totalQuestions !== 'number' ||
@@ -171,14 +176,18 @@ export function reopenIndexPatch(
   return {
     currentQuestionIndex: session.sessionMode === 'student' ? 0 : -1,
     questionPhase: 'answering',
+    reachedQuestionIndex: Math.max(
+      session.currentQuestionIndex,
+      typeof session.reachedQuestionIndex === 'number' &&
+        Number.isFinite(session.reachedQuestionIndex)
+        ? session.reachedQuestionIndex
+        : -1
+    ),
   };
 }
 
 export function reopenSessionPatch(
-  session: Pick<
-    QuizSession,
-    'currentQuestionIndex' | 'totalQuestions' | 'sessionMode'
-  >
+  session: ReopenFields
 ): Record<string, unknown> {
   return { ...reopenIndexPatch(session), revealedAnswers: deleteField() };
 }
