@@ -146,6 +146,10 @@ export const MusicManager: React.FC = () => {
   }, [stations]);
   const [isNewStation, setIsNewStation] = useState(false);
   const [isThumbnailUploading, setIsThumbnailUploading] = useState(false);
+  const editingIdRef = useRef(editingId);
+  useLayoutEffect(() => {
+    editingIdRef.current = editingId;
+  }, [editingId]);
 
   useEffect(() => {
     const docRef = doc(db, 'global_music_stations', 'library');
@@ -195,10 +199,17 @@ export const MusicManager: React.FC = () => {
         { stations: updated },
         { merge: true }
       );
+      return true;
     } catch (err) {
       console.error('Failed to save music stations', err);
+      return false;
     }
   };
+
+  const listedStations =
+    isNewStation && editingId && !stations.some((s) => s.id === editingId)
+      ? [...stations, editForm as MusicStation]
+      : stations;
 
   const savedStations = () =>
     isNewStation ? stations.filter((s) => s.id !== editingId) : stations;
@@ -248,11 +259,18 @@ export const MusicManager: React.FC = () => {
       return;
     }
     setValidationError(null);
-    const updated = stations.map((s) =>
+    const updated = listedStations.map((s) =>
       s.id === editingId ? { ...s, ...editForm } : s
     );
+    const attempt = { id: editingId, form: editForm, isNew: isNewStation };
     setStations(updated);
-    void saveToFirestore(updated);
+    void saveToFirestore(updated).then((saved) => {
+      if (saved || editingIdRef.current !== null) return;
+      setEditingId(attempt.id);
+      setEditForm(attempt.form);
+      setIsNewStation(attempt.isNew);
+      setValidationError('Save failed');
+    });
     setEditingId(null);
     setEditForm({});
     setIsNewStation(false);
@@ -310,7 +328,7 @@ export const MusicManager: React.FC = () => {
           <p className="text-sm text-slate-500 animate-pulse">
             Loading stations...
           </p>
-        ) : stations.length === 0 ? (
+        ) : listedStations.length === 0 ? (
           <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
             <Music className="w-8 h-8 text-slate-300 mx-auto mb-2" />
             <p className="text-sm text-slate-500">No stations added yet.</p>
@@ -319,7 +337,7 @@ export const MusicManager: React.FC = () => {
             </p>
           </div>
         ) : (
-          stations.map((station) => (
+          listedStations.map((station) => (
             <div
               key={station.id}
               className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden"

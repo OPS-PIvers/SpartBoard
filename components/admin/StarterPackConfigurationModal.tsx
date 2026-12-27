@@ -221,6 +221,7 @@ export const StarterPackConfigurationModal: React.FC<
   const [view, setView] = useState<'list' | 'editor'>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<PackFormData>(INITIAL_FORM);
+  const [openedForm, setOpenedForm] = useState<PackFormData>(INITIAL_FORM);
 
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [showManualPositioning, setShowManualPositioning] = useState(false);
@@ -261,7 +262,7 @@ export const StarterPackConfigurationModal: React.FC<
   }, []);
 
   const handleBack = useCallback(async () => {
-    if (formData.name || formData.description || formData.widgets.length > 0) {
+    if (JSON.stringify(formData) !== JSON.stringify(openedForm)) {
       const confirmed = await showConfirm(
         'Discard unsaved changes to this pack?',
         {
@@ -276,13 +277,7 @@ export const StarterPackConfigurationModal: React.FC<
     setEditingId(null);
     setFormData(INITIAL_FORM);
     resetSnapState();
-  }, [
-    formData.name,
-    formData.description,
-    formData.widgets.length,
-    resetSnapState,
-    showConfirm,
-  ]);
+  }, [formData, openedForm, resetSnapState, showConfirm]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -402,7 +397,7 @@ export const StarterPackConfigurationModal: React.FC<
 
   const handleEdit = (pack: StarterPack) => {
     setEditingId(pack.id);
-    setFormData({
+    const opened: PackFormData = {
       name: pack.name,
       description: pack.description ?? '',
       icon: pack.icon,
@@ -410,7 +405,9 @@ export const StarterPackConfigurationModal: React.FC<
       gradeLevels: [...pack.gradeLevels],
       isLocked: pack.isLocked,
       widgets: pack.widgets,
-    });
+    };
+    setFormData(opened);
+    setOpenedForm(opened);
     resetSnapState();
     setView('editor');
   };
@@ -418,6 +415,7 @@ export const StarterPackConfigurationModal: React.FC<
   const handleNewPack = () => {
     setEditingId(null);
     setFormData(INITIAL_FORM);
+    setOpenedForm(INITIAL_FORM);
     resetSnapState();
     setView('editor');
   };

@@ -167,6 +167,7 @@ export const CalendarConfigurationModal: React.FC<
         config.buildingDefaults ?? {}
       );
 
+      let anyFailed = false;
       for (const building of BUILDINGS) {
         const canonicalId = canonicalBuildingId(building.id);
         const bConfig = nextBuildingDefaults[canonicalId];
@@ -199,6 +200,7 @@ export const CalendarConfigurationModal: React.FC<
             lastProxySync: Date.now(),
           };
         } catch (err) {
+          anyFailed = true;
           console.error(`Failed to sync building ${building.name}:`, err);
         }
       }
@@ -209,7 +211,8 @@ export const CalendarConfigurationModal: React.FC<
       };
       setConfig(nextConfig);
       if (await handleSave(nextConfig)) {
-        addToast('All building calendars synced!', 'success');
+        if (anyFailed) addToast('Failed to sync all calendars.', 'error');
+        else addToast('All building calendars synced!', 'success');
       }
     } catch (err) {
       console.error('Global sync failed:', err);
