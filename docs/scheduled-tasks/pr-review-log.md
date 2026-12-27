@@ -5529,3 +5529,11 @@ rather than "no data") is also still open.
   - #8316: the client SAML URL check lacks the server's 2000-character cap.
   - #8317: the `useFocusData` `error` field could be required.
   - #8315: the `as keyof` merge in `LibraryManager`.
+
+## 2026-12-27
+- PRs checked: 14 open PRs, all into `dev-paul`: #8319, #8318, #8317, #8316, #8315, #8308, #8301, #8299, #8250, #8227, #8226, #8225, #8224, #7203.
+- Comments processed: 0. No new reviewer comments since the 2026-12-26 run. The only inline thread (#7203) was answered and resolved earlier.
+- Fixes pushed: none.
+- Reviews posted: 1
+  - #8319 (AB-830) was the only PR with new commits: a dev-paul merge for a conflict, and a1695df8, which keeps the last quiz grades when the grades listener fails. CI is green. Ready with minor notes: it waits on Paul's OK for the reorder-toast screenshot.
+  - The other 13 heads are unchanged since the 2026-12-26 reviews, so this run posted no new reviews on them. Their verdicts stand.
