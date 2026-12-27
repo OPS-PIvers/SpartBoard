@@ -337,6 +337,9 @@ def _optimize_image(raw: bytes, opts: OptimizeOptions) -> tuple[bytes, str]:
     except Exception:
         return raw, ""  # not a decodable image; leave untouched
 
+    if getattr(img, "is_animated", False):
+        return raw, ""
+
     fmt = (img.format or "").lower()
 
     # Resize (preserve aspect ratio, never upscale).

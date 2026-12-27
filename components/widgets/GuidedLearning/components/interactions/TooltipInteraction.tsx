@@ -238,7 +238,7 @@ export const TooltipInteraction: React.FC<Props> = ({
                 padding:
                   'calc(min(12px, 2.8cqmin) * var(--gl-callout-scale)) calc(min(16px, 3.6cqmin) * var(--gl-callout-scale))',
                 fontSize:
-                  'calc(calc(var(--gl-text-body, calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale)) * var(--widget-text-scale, 1))',
+                  'calc(var(--gl-text-body, calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale))',
               } as React.CSSProperties)
         }
       >
@@ -253,7 +253,7 @@ export const TooltipInteraction: React.FC<Props> = ({
                     : 'calc(min(4px, 1cqmin) * var(--gl-callout-scale))',
                   fontSize: boxRect
                     ? `${CALLOUT_TITLE_RATIO}em`
-                    : 'calc(calc(var(--gl-text-title, calc(min(18px, 4.2cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale)) * var(--widget-text-scale, 1))',
+                    : 'calc(var(--gl-text-title, calc(min(18px, 4.2cqmin) * var(--widget-text-scale, 1))) * var(--gl-callout-scale))',
                 }}
               >
                 {renderStepText(step.label)}

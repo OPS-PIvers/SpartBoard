@@ -663,3 +663,61 @@ describe('TourRecorder', () => {
     });
   });
 });
+
+describe('TourRecorder after tab sharing is stopped', () => {
+  const stopSharing = async () => {
+    const stream = (await getDisplayMedia.mock.results[0].value) as MediaStream;
+    await act(async () => {
+      (stream.getVideoTracks()[0].onended as () => void)();
+      await Promise.resolve();
+    });
+  };
+
+  it('shares again on Resume and keeps the recorded steps', async () => {
+    renderRecorder();
+    await startRecording();
+    fireEvent.pointerDown(screen.getByText('Boards'), { button: 0 });
+    await settle();
+    await stopSharing();
+    expect(screen.getByText('Paused · 1 step')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    await settle();
+    expect(getDisplayMedia).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Recording · 1 step')).toBeInTheDocument();
+  });
+
+  it('stays paused with a message when sharing again is cancelled', async () => {
+    renderRecorder();
+    await startRecording();
+    await stopSharing();
+    getDisplayMedia.mockRejectedValue(new Error('denied'));
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    await settle();
+    expect(screen.getByText('Paused · 0 steps')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Screen sharing was cancelled. Choose this tab to record.'
+      )
+    ).toBeInTheDocument();
+  });
+});
+
+describe('TourRecorder closed while the share picker is open', () => {
+  it('stops the stream that arrives afterwards', async () => {
+    let pick: (stream: MediaStream) => void = () => undefined;
+    getDisplayMedia.mockReturnValue(
+      new Promise<MediaStream>((resolve) => {
+        pick = resolve;
+      })
+    );
+    const { unmount } = render(
+      <TourRecorder matcher={null} onFinish={vi.fn()} onDiscard={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    unmount();
+    pick(mockStream('browser'));
+    await settle();
+    expect(stopTrack).toHaveBeenCalled();
+  });
+});

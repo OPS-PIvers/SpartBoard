@@ -1,3 +1,5 @@
+import { isAnimatedImage } from './animatedImage';
+
 export type GuidedLearningMediaKind = 'image' | 'video';
 
 export const GL_MEDIA_ACCEPT =
@@ -94,6 +96,7 @@ export async function prepareImageForUpload(file: File): Promise<File> {
 
   const needsResize = Math.max(w, h) > MAX_IMAGE_DIMENSION;
   if (!needsResize && file.size <= REENCODE_THRESHOLD_BYTES) return file;
+  if (await isAnimatedImage(file).catch(() => false)) return file;
 
   const scale = needsResize ? MAX_IMAGE_DIMENSION / Math.max(w, h) : 1;
   const canvas = document.createElement('canvas');

@@ -763,7 +763,7 @@ const StageBody: React.FC<
         >
           {dialogTitle}
           <QuestionInteraction
-            key={priorAnswers ? activeStep.id : undefined}
+            key={activeStep.id}
             step={activeStep}
             onAnswer={(answer, isCorrect) =>
               onAnswer?.(activeStep.id, answer, isCorrect)

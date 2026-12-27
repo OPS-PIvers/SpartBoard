@@ -125,4 +125,29 @@ describe('SpecialistScheduleCycleDaysField', () => {
 
     expect(screen.getByRole('radio', { name: '🎨 Art' })).toBeInTheDocument();
   });
+
+  it('keeps the days past a shortened cycle when an item is edited', () => {
+    const later = {
+      dayNumber: 8,
+      items: [{ id: 'late', startTime: '10:00', task: '🎨 Art' }],
+    };
+    const ctx = makeCtx();
+    render(
+      <SpecialistScheduleCycleDaysField
+        ctx={{ ...ctx, config: { cycleDays: [later] } }}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+    fireEvent.click(screen.getByRole('radio', { name: '🎵 Music' }));
+    fireEvent.change(screen.getByLabelText(/startTime/), {
+      target: { value: '09:00' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /saveItem/ }));
+
+    const [{ cycleDays }] = updateConfig.mock.calls[0] as [
+      { cycleDays: { dayNumber: number }[] },
+    ];
+    expect(cycleDays).toHaveLength(7);
+    expect(cycleDays[6]).toEqual(later);
+  });
 });

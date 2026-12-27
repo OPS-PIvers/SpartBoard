@@ -32,7 +32,7 @@ export const BackgroundsCustomColorPicker: React.FC<
     activeBackground && isCustomBackground(activeBackground)
       ? activeBackground.slice('custom:'.length)
       : '';
-  const [prev, setPrev] = useState(activeCustomValue);
+  const [prev, setPrev] = useState<string | null>(null);
   if (activeCustomValue !== prev) {
     setPrev(activeCustomValue);
     if (activeCustomValue.startsWith('#')) {

@@ -134,3 +134,16 @@ describe('TextPopoverInteraction explicit box', () => {
     spy.mockRestore();
   });
 });
+
+describe('TextPopoverInteraction widget text size', () => {
+  it('applies the widget text scale once', () => {
+    render(<TextPopoverInteraction step={step} onClose={() => undefined} />);
+    const sizes = [
+      screen.getByText('Title').style.fontSize,
+      (card().querySelector('p') as HTMLElement).style.fontSize,
+    ];
+    for (const size of sizes) {
+      expect(size.match(/--widget-text-scale/g)).toHaveLength(1);
+    }
+  });
+});

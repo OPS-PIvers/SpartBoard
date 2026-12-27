@@ -30,6 +30,7 @@ import {
   routeHours,
   scoredParts,
   tidyPath,
+  droppedByRemoving,
   FINISH,
   type LearningPath,
   type Outlet,
@@ -133,8 +134,10 @@ export const PathEditor: React.FC<Props> = ({
     (byId.get(node.moduleId)?.title ?? '') || 'Untitled module';
   const numberOf = (id: string) => p.nodes.findIndex((n) => n.id === id) + 1;
 
-  const commit = (raw: PathNode[]) => {
-    const { nodes, dropped } = tidyPath(raw);
+  const commit = (raw: PathNode[], lost?: PathNode[]) => {
+    const tidied = tidyPath(raw);
+    const { nodes } = tidied;
+    const dropped = lost ?? tidied.dropped;
     setPast((prev) => [...prev.slice(1 - HISTORY), p.nodes]);
     setFuture([]);
     set({ nodes });
@@ -211,7 +214,10 @@ export const PathEditor: React.FC<Props> = ({
   };
 
   const removeNode = (node: PathNode, keep?: PathTarget) => {
-    commit(removeHealing(p.nodes, node.id, keep));
+    commit(
+      removeHealing(p.nodes, node.id, keep),
+      droppedByRemoving(p.nodes, node.id, keep)
+    );
     setSelectedId('');
   };
 

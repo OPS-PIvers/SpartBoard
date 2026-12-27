@@ -44,6 +44,20 @@ describe('refreshVerifiedClassesIfStale', () => {
   });
 });
 
+describe('refreshVerifiedClassesIfStale in-flight entry', () => {
+  it('is cleared when the call throws at once', async () => {
+    call.mockReset();
+    localStorage.clear();
+    call.mockImplementationOnce(() => {
+      throw new Error('no app');
+    });
+    call.mockResolvedValue({ data: { count: 1, classlinkAt: 1 } });
+    await refreshVerifiedClassesIfStale('thrown', T);
+    await refreshVerifiedClassesIfStale('thrown', T + 1);
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('withVerifiedClassesRetry', () => {
   const denied = Object.assign(new Error('denied'), {
     code: 'permission-denied',
@@ -66,6 +80,23 @@ describe('withVerifiedClassesRetry', () => {
     ).resolves.toBe('ok');
     expect(write).toHaveBeenCalledTimes(2);
     expect(call).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for a refresh already under way before retrying', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    call.mockReturnValue(new Promise((r) => (answer = r)));
+    const running = refreshVerifiedClassesIfStale('busy', T);
+    let listed = false;
+    const write = vi.fn(() =>
+      listed ? Promise.resolve('ok') : Promise.reject(denied)
+    );
+    const result = withVerifiedClassesRetry('busy', true, write, T + 1);
+    await new Promise((r) => setTimeout(r, 0));
+    listed = true;
+    answer({ data: { count: 2, classlinkAt: 1 } });
+    await expect(result).resolves.toBe('ok');
+    await running;
+    expect(call).toHaveBeenCalledTimes(1);
   });
 
   it('explains a second refusal', async () => {

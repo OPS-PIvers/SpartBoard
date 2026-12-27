@@ -761,6 +761,45 @@ describe('runCaseloadSync orphan sweep paging', () => {
 });
 
 describe('readCaseloadPage', () => {
+  const building = { kind: 'building', buildingIds: ['b1'] } as never;
+  const two = () =>
+    makeStubFirestore({
+      'support_staff_caseload/e1': { ...entry, studentSourcedId: 's1' },
+      'support_staff_caseload/e2': { ...entry, studentSourcedId: 's2' },
+    }).db;
+
+  it('asks ClassLink once more after a failed student lookup', async () => {
+    let calls = 0;
+    const d = fakeDeps({
+      fetchStudent: () => {
+        calls += 1;
+        return calls === 1
+          ? Promise.reject(new Error('timeout'))
+          : Promise.resolve(null);
+      },
+    });
+    const page = await readCaseloadPage(asDb(two()), d, building, YEAR, null);
+    expect(calls).toBe(3);
+    expect(page.partial).toBeUndefined();
+  });
+
+  it('marks a building list partial when a lookup keeps failing', async () => {
+    const d = fakeDeps({
+      fetchStudent: () => Promise.reject(new Error('timeout')),
+    });
+    const page = await readCaseloadPage(asDb(two()), d, building, YEAR, null);
+    expect(page).toMatchObject({ items: [], partial: true });
+    const district = await readCaseloadPage(
+      asDb(two()),
+      d,
+      { kind: 'district' },
+      YEAR,
+      null
+    );
+    expect(district.items).toHaveLength(2);
+    expect(district.partial).toBeUndefined();
+  });
+
   const many = (n: number, grade: (i: number) => string) => {
     const data: Record<string, Record<string, unknown>> = {};
     const grades = new Map<string, string>();

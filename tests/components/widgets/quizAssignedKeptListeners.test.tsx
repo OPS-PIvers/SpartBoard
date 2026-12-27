@@ -5,6 +5,7 @@ import { endKeptListeners } from '@/utils/keptListeners';
 import { useQuizAssignedRows } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
 
 const listeners = vi.hoisted(() => new Map<string, (snap: unknown) => void>());
+const failures = vi.hoisted(() => new Map<string, (err: Error) => void>());
 const opened = vi.hoisted((): string[] => []);
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ featurePermissions: [], canAccessFeature: () => false }),
@@ -13,6 +14,7 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn() }),
 }));
 vi.mock('@/config/firebase', () => ({ db: {} }));
+vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('firebase/firestore', () => {
   const path = (_db: unknown, ...parts: string[]) => parts.join('/');
   return {
@@ -21,11 +23,21 @@ vi.mock('firebase/firestore', () => {
     updateDoc: vi.fn(),
     writeBatch: vi.fn(),
     FieldPath: vi.fn(),
-    onSnapshot: vi.fn((ref: string, next: (snap: unknown) => void) => {
-      opened.push(ref);
-      listeners.set(ref, next);
-      return () => listeners.delete(ref);
-    }),
+    onSnapshot: vi.fn(
+      (
+        ref: string,
+        next: (snap: unknown) => void,
+        error: (err: Error) => void
+      ) => {
+        opened.push(ref);
+        listeners.set(ref, next);
+        failures.set(ref, error);
+        return () => {
+          listeners.delete(ref);
+          failures.delete(ref);
+        };
+      }
+    ),
   };
 });
 
@@ -54,6 +66,7 @@ describe('Assigned rows opened again soon after', () => {
   beforeEach(() => {
     endKeptListeners();
     listeners.clear();
+    failures.clear();
     opened.length = 0;
   });
 
@@ -87,5 +100,45 @@ describe('Assigned rows opened again soon after', () => {
     expect(after.responseCount).toBe(before.responseCount);
     expect(after.status).toEqual(before.status);
     expect(opened).toEqual([RESPONSES, GRADES]);
+  });
+
+  it('keeps the last grades when the grades listener fails', async () => {
+    const view = rows();
+    act(() =>
+      listeners.get(RESPONSES)?.({
+        docs: [
+          {
+            id: 's1',
+            data: () => ({
+              studentUid: 's1',
+              status: 'completed',
+              answers: [{ questionId: 'q1', answer: 'B', answeredAt: 1 }],
+            }),
+          },
+        ],
+      })
+    );
+    await waitFor(() =>
+      expect(view.result.current.rows[0].needsGrading).toBe(1)
+    );
+    act(() =>
+      listeners.get(GRADES)?.({
+        docs: [
+          {
+            id: 's1',
+            data: () => ({
+              attempt: 0,
+              grading: { q1: { pointsAwarded: 1, gradedBy: 't', gradedAt: 2 } },
+              updatedAt: 2,
+            }),
+          },
+        ],
+      })
+    );
+    await waitFor(() =>
+      expect(view.result.current.rows[0].needsGrading).toBe(0)
+    );
+    act(() => failures.get(GRADES)?.(new Error('denied')));
+    expect(view.result.current.rows[0].needsGrading).toBe(0);
   });
 });

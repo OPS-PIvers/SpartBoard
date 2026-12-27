@@ -326,14 +326,26 @@ function processEventConnections(
       conn.actionValue
     );
 
-    nextState = { ...nextState, [conn.targetBlockId]: newTargetState };
-
     const thresholds = getThresholdEvents(
       conn.targetBlockId,
       prevTargetState,
       newTargetState
     );
     pendingEvents.push(...thresholds);
+
+    nextState = {
+      ...nextState,
+      [conn.targetBlockId]:
+        thresholds.length > 0
+          ? {
+              ...newTargetState,
+              reached: [
+                ...(newTargetState.reached ?? []),
+                { value: newTargetState.value },
+              ],
+            }
+          : newTargetState,
+    };
   }
 
   for (const evt of pendingEvents) {

@@ -61,6 +61,7 @@ export const ConnectedAppsSection: React.FC = () => {
   const showClaude = canAccessFeature('claude-connector');
   const uid = showClaude ? user?.uid : undefined;
   const [grants, setGrants] = React.useState<GrantRow[] | null>(null);
+  const [grantsFailed, setGrantsFailed] = React.useState(false);
   const [activity, setActivity] = React.useState<ActivityRow[]>([]);
   const [revoking, setRevoking] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -73,7 +74,8 @@ export const ConnectedAppsSection: React.FC = () => {
     );
     return onSnapshot(
       grantsQuery,
-      (snap) =>
+      (snap) => {
+        setGrantsFailed(false);
         setGrants(
           snap.docs
             .map((d) => ({
@@ -83,10 +85,11 @@ export const ConnectedAppsSection: React.FC = () => {
               lastRefreshedAt: Number(d.get('lastRefreshedAt') ?? 0),
             }))
             .sort((a, b) => b.createdAt - a.createdAt)
-        ),
+        );
+      },
       (err) => {
         logError('ConnectedAppsSection.grants', err, { uid });
-        setGrants([]);
+        setGrantsFailed(true);
       }
     );
   }, [uid]);
@@ -145,7 +148,14 @@ export const ConnectedAppsSection: React.FC = () => {
 
       {showClaude && (
         <>
-          {grants === null ? (
+          {grantsFailed ? (
+            <p className="text-sm text-brand-red-primary" role="alert">
+              {t('settings.connectedApps.checkFailed', {
+                defaultValue:
+                  "Couldn't check whether Claude is connected. Refresh to try again.",
+              })}
+            </p>
+          ) : grants === null ? (
             <Spinner size="md" tone="muted" />
           ) : grants.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { User } from 'firebase/auth';
 import { setDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { assignVideoActivity } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
 import {
@@ -200,5 +201,30 @@ describe('assignVideoActivity to a group with an unsynced activity', () => {
       expect.any(String)
     );
     expect(callLeaveSyncedVideoActivityGroup).toHaveBeenCalled();
+  });
+});
+
+describe('assignVideoActivity targeting retry', () => {
+  it('shows the message again when Retry also fails', async () => {
+    vi.mocked(httpsCallable).mockReturnValue(
+      vi.fn(() => Promise.reject(new Error('offline'))) as never
+    );
+    const d = deps();
+    await assignVideoActivity(
+      d,
+      meta,
+      [],
+      null,
+      {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        targetMode: 'students',
+        targetStudents: [{ kind: 'classlink', sourcedId: 'stu-1' }],
+      } as never,
+      'student',
+      undefined
+    );
+    const retry = d.addToast.mock.calls[0]?.[2] as { onClick: () => void };
+    retry.onClick();
+    await vi.waitFor(() => expect(d.addToast).toHaveBeenCalledTimes(2));
   });
 });

@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "Couldn't leave the team. Try again.",
+      "deleteFailed": "Couldn't delete the team. Try again."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Syncing",
@@ -1906,6 +1910,7 @@
       "savePersonalHint": "Only you",
       "saveGlobal": "Save globally",
       "saveGlobalHint": "All teachers in your building",
+      "saveFailed": "Couldn't save the starter pack. Try again.",
       "savedPersonal": "Saved to your personal collection!",
       "savedGlobal": "Saved to building-wide starter packs!"
     },
@@ -3093,6 +3098,8 @@
     "bulkMoveSuccess": "Moved {{count}} board(s)",
     "bulkPartialFailure": "Updated {{succeeded}} item(s) — {{failed}} failed",
     "bulkAllFailed": "No items could be updated — please retry",
+    "bulkDeletePartialFailure": "Deleted {{succeeded}} item(s). {{failed}} failed.",
+    "bulkDeleteAllFailed": "No items could be deleted. Try again.",
     "noBoardsInSelection": "Select at least one board. Folders can't be used here.",
     "createCollectionFailed": "Failed to create folder",
     "renameCollectionFailed": "Failed to rename folder",
@@ -3187,6 +3194,8 @@
     "loading": "Loading templates…",
     "loadError": "Couldn't load templates. Refresh to try again.",
     "empty": "No templates available yet.",
+    "folderFailed": "Couldn't create the folder. Try again.",
+    "boardFailed": "Couldn't create the board. Try again.",
     "kindBoard": "Board",
     "kindCollection": "Folder · {{count}} board(s)"
   },
@@ -5226,6 +5235,12 @@
     "csvUnknownSubjects": "Unknown subjects will be skipped: {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "Couldn't check whether Claude is connected. Refresh to try again.",
+      "googleTasks": {
+        "statusFailed": "Couldn't check Google Tasks sync. Refresh to try again."
+      }
+    },
     "profileAndSettings": "Profile & Settings",
     "profile": {
       "title": "Profile",

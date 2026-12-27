@@ -37,6 +37,9 @@ export const useOrgDomains = (orgId: string | null) => {
       orgId,
       domain: domain.domain,
       authMethod: (domain.authMethod as AuthMethod) ?? 'google',
+      ...(domain.samlMetadataUrl
+        ? { samlMetadataUrl: domain.samlMetadataUrl }
+        : {}),
       status: 'pending',
       role: (domain.role as DomainRole) ?? 'staff',
       users: 0,

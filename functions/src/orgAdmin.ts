@@ -118,6 +118,7 @@ const DOMAIN_KEYS = [
   'orgId',
   'domain',
   'authMethod',
+  'samlMetadataUrl',
   'status',
   'role',
   'users',
@@ -326,6 +327,17 @@ export function planBuildingUpdate(
   return deny();
 }
 
+function isValidSamlUrl(record: Data): boolean {
+  const v = record.samlMetadataUrl;
+  return (
+    v === undefined ||
+    (record.authMethod === 'saml' &&
+      typeof v === 'string' &&
+      v.length <= 2000 &&
+      /^https:\/\/\S+$/i.test(v))
+  );
+}
+
 export function planDomainCreate(
   t: CallerTier,
   orgId: string,
@@ -339,6 +351,7 @@ export function planDomainCreate(
     record.users === 0 &&
     typeof record.domain === 'string' &&
     DOMAIN_PATTERN.test(record.domain) &&
+    isValidSamlUrl(record) &&
     hasOnly(record, DOMAIN_KEYS)
   ) {
     return record;

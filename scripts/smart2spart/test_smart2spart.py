@@ -153,6 +153,22 @@ class Smart2SpartTest(unittest.TestCase):
             if name.endswith(".svg"):
                 self.assertIn(b'xmlns="http://www.w3.org/2000/svg"', data)
 
+    def test_animated_gif_keeps_its_frames(self):
+        frames = [
+            Image.new("RGB", (200, 200), colour) for colour in ("red", "blue", "green")
+        ]
+        buf = io.BytesIO()
+        frames[0].save(
+            buf, format="GIF", save_all=True, append_images=frames[1:], duration=100
+        )
+        raw = buf.getvalue()
+
+        data, subtype = s2s._optimize_image(
+            raw, s2s.OptimizeOptions(max_edge=100, quality=80, lossless=False)
+        )
+
+        self.assertEqual((data, subtype), (raw, ""))
+
     def test_lossless_mode_keeps_png(self):
         self._convert(lossless=True)
         joined = b"".join(v for k, v in self.bundle.items() if k.endswith(".svg"))

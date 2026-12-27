@@ -1,23 +1,8 @@
 import type { ChecklistConfig } from '@/types';
+import { checklistStudents } from '@/components/widgets/Checklist/checklistStudents';
 
 export type ChecklistCurrent =
   { kind: 'item'; id: string } | { kind: 'name'; id: string };
-
-const customNames = (c: ChecklistConfig): string[] => {
-  const split = (s?: string) =>
-    (s ?? '')
-      .split('\n')
-      .map((n) => n.trim())
-      .filter(Boolean);
-  const firsts = split(c.firstNames);
-  const lasts = split(c.lastNames);
-  const out: string[] = [];
-  for (let i = 0; i < Math.max(firsts.length, lasts.length); i++) {
-    const name = `${firsts[i] ?? ''} ${lasts[i] ?? ''}`.trim();
-    if (name) out.push(name);
-  }
-  return out;
-};
 
 export const checklistUsesClassRoster = (c: ChecklistConfig): boolean =>
   c.mode === 'roster' && (c.rosterMode ?? 'class') === 'class';
@@ -38,7 +23,9 @@ export const currentChecklistRow = (
 ): ChecklistCurrent | null => {
   if (c.mode === 'roster') {
     const done = new Set(c.completedNames ?? []);
-    const rows = checklistUsesClassRoster(c) ? rosterOrder(c) : customNames(c);
+    const rows = checklistUsesClassRoster(c)
+      ? rosterOrder(c)
+      : checklistStudents(c, null, null).map((s) => s.id);
     const name = rows.find((n) => !done.has(n));
     return name ? { kind: 'name', id: name } : null;
   }

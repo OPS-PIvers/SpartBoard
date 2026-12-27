@@ -18,6 +18,23 @@ function fractionLabel(num: number, denom: number): string {
   return `${whole} ${rem}/${denom}`;
 }
 
+function useNumberDraft(value: number, commit: (next: number) => void) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const isStale = draft !== null && draft !== '' && Number(draft) !== value;
+  return {
+    value: draft === null || isStale ? value : draft,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const text = e.target.value;
+      setDraft(text);
+      if (text !== '') commit(Number(text));
+    },
+    onBlur: () => setDraft(null),
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') setDraft(null);
+    },
+  };
+}
+
 export const NumberLineTool: React.FC<NumberLineToolProps> = ({
   mode = 'integers',
   min = -10,
@@ -27,6 +44,8 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
 }) => {
   const markerId = useId();
   const [hoveredTick, setHoveredTick] = useState<number | null>(null);
+  const minInput = useNumberDraft(min, (next) => onRangeChange?.(next, max));
+  const maxInput = useNumberDraft(max, (next) => onRangeChange?.(min, next));
 
   const svgH = 80;
   const padL = 32;
@@ -201,9 +220,8 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
               Min:
               <input
                 type="number"
-                value={min}
                 {...tourTypeAttr('math-tool.number-line-min', 'mathTool')}
-                onChange={(e) => onRangeChange(Number(e.target.value), max)}
+                {...minInput}
                 className="px-1 py-0.5 bg-slate-100 border border-slate-200 rounded-sm text-center"
                 style={{ width: 'min(56px, 15cqw)' }}
               />
@@ -212,9 +230,8 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
               Max:
               <input
                 type="number"
-                value={max}
                 {...tourTypeAttr('math-tool.number-line-max', 'mathTool')}
-                onChange={(e) => onRangeChange(min, Number(e.target.value))}
+                {...maxInput}
                 className="px-1 py-0.5 bg-slate-100 border border-slate-200 rounded-sm text-center"
                 style={{ width: 'min(56px, 15cqw)' }}
               />

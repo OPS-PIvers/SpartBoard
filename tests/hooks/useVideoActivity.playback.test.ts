@@ -175,3 +175,17 @@ describe('saveActivity — removed from the synced group', () => {
     expect(payloads[0]).not.toHaveProperty('sync');
   });
 });
+
+describe('pullSyncedVideoActivity — library order', () => {
+  it('keeps the hand-set order', async () => {
+    canonical({});
+    const { result } = renderHook(() => useVideoActivity(UID));
+    await act(async () => {
+      await result.current.pullSyncedVideoActivity({ ...META, order: 4 });
+    });
+    expect(firestore.setDoc).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ order: 4 })
+    );
+  });
+});
