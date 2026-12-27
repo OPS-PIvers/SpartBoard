@@ -5,6 +5,7 @@ import { useAuth } from '@/context/useAuth';
 import { useStorage } from '@/hooks/useStorage';
 import { NotebookItem, SharedNotebook } from '@/types';
 import { storageObjectPath } from '@/utils/storageObjectPath';
+import { settleAll } from '@/utils/settleAll';
 
 const extForBlob = (blob: Blob, fallback: string): string => {
   const subtype = blob.type.split('/')[1] ?? '';
@@ -78,7 +79,7 @@ export const useNotebookSharing = () => {
           sub: string,
           fallbackExt: string
         ) =>
-          Promise.all(
+          settleAll(
             urls.map(async (url, i) => {
               if (!isAppStorageUrl(url)) {
                 throw new Error('This shared notebook could not be imported.');
@@ -99,7 +100,7 @@ export const useNotebookSharing = () => {
             })
           );
 
-        const [pages, assets] = await Promise.all([
+        const [pages, assets] = await settleAll([
           copyBlobs(shared.pageUrls ?? [], 'page', '', 'svg'),
           copyBlobs(shared.assetUrls ?? [], 'asset', '/assets', 'webp'),
         ]);

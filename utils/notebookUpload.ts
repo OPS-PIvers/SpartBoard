@@ -2,6 +2,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { NotebookItem } from '@/types';
 import type { ParsedNotebook } from './notebookParser';
+import { settleAll } from './settleAll';
 
 export interface NotebookStorage {
   uploadFile: (path: string, file: File) => Promise<string>;
@@ -12,9 +13,10 @@ const uploadBatch = async (
   storage: NotebookStorage,
   items: { blob: Blob; extension: string }[],
   basePath: string,
-  namePrefix: string
+  namePrefix: string,
+  uploadedPaths: string[]
 ): Promise<{ url: string; path: string }[]> =>
-  Promise.all(
+  settleAll(
     items.map(async (item, index) => {
       const fileName = `${namePrefix}${index}.${item.extension}`;
       const path = `${basePath}/${fileName}`;
@@ -22,6 +24,7 @@ const uploadBatch = async (
         path,
         new File([item.blob], fileName, { type: item.blob.type })
       );
+      uploadedPaths.push(path);
       return { url, path };
     })
   );
@@ -34,19 +37,19 @@ export const uploadParsedNotebook = async (
   const { title, pages, assets, sections, objectLinks, hiddenPages } = parsed;
   const notebookId = crypto.randomUUID();
   const notebookPath = `users/${userId}/notebooks/${notebookId}`;
-  let uploadedStoragePaths: string[] = [];
+  const uploadedStoragePaths: string[] = [];
 
   try {
-    const [uploadedPages, uploadedAssets] = await Promise.all([
-      uploadBatch(storage, pages, notebookPath, 'page'),
-      assets
-        ? uploadBatch(storage, assets, `${notebookPath}/assets`, 'asset')
-        : [],
+    const [uploadedPages, uploadedAssets] = await settleAll([
+      uploadBatch(storage, pages, notebookPath, 'page', uploadedStoragePaths),
+      uploadBatch(
+        storage,
+        assets ?? [],
+        `${notebookPath}/assets`,
+        'asset',
+        uploadedStoragePaths
+      ),
     ]);
-    uploadedStoragePaths = [
-      ...uploadedPages.map((p) => p.path),
-      ...uploadedAssets.map((a) => a.path),
-    ];
 
     const notebook: NotebookItem = {
       id: notebookId,
