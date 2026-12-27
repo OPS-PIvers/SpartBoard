@@ -59,7 +59,7 @@
       "note": "At 1400×900 the slide scales up proportionally and fills the card with readable lines, but it only zooms and shows no extra items or detail.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-16T23:42:24.746Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 2,
@@ -274,7 +274,7 @@
       "note": "A clean, restrained header with a white slide and lucide icons, with no ban-list hits.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-16T23:42:24.746Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -311,7 +311,7 @@
       "note": "The slide's date and bullets dominate, while the course title and icons step down in size and weight.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-16T23:42:24.746Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -363,7 +363,7 @@
       "note": "The copy is short and plain (Select a course, No agenda yet, Fix in My Classes) with one lucide style, but the unlabeled swap icon for switching course is not self-explanatory.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-16T23:42:24.746Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,
@@ -381,7 +381,7 @@
       "note": "The course and its deck are chosen on the face, but the drawer offers nothing widget-specific (no title toggle, fit or slide scale, or day selection).",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-16T23:42:24.746Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

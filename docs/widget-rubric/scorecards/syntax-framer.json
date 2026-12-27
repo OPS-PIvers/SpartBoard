@@ -51,7 +51,7 @@
       "note": "At 1400x900 the token tiles grow proportionally and fill the card with large, readable words, but the layout only zooms and shows no extra detail.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T16:36:38.445Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -395,7 +395,7 @@
       "note": "Content, mode and alignment can be set, but plausible choices such as font size, a no-wrap single line and default token color are hardcoded.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T16:36:38.445Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

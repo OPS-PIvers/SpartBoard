@@ -51,7 +51,7 @@
       "note": "At 1400×900 the roster changes to a four-column grid and the allowed-sites list and 'Add a site' appear, so the extra space shows more students and detail instead of zooming, though some empty space is left above the buttons.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:50.950Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -287,7 +287,7 @@
       "note": "A clean glass card with restrained status colours, consistent radii and no ban-list hits.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:50.950Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 2,
@@ -324,7 +324,7 @@
       "note": "The large '22' countdown is clearly primary, student names and coloured statuses step down, and the bottom buttons stay small.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:50.950Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -376,7 +376,7 @@
       "note": "Labels are short and plain (Release, Release class, +10 min, End, Add a site) with only lucide icons, though the mode label 'Redirect' is a little unclear.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:50.950Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 3,
@@ -394,7 +394,7 @@
       "note": "Session choices (allowed sites, time added, releases) are made on the face, and the drawer adds a projector-friendly 'Hide student names' setting without bloat.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:50.950Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 4,

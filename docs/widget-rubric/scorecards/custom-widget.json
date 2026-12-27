@@ -50,7 +50,7 @@
       },
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T16:03:28.379Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -391,7 +391,7 @@
       "note": "The teacher builds the whole face from configurable blocks, so content and structure are not hardcoded.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T16:03:28.379Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 1,

@@ -50,7 +50,7 @@
       "note": "At 1400×900 the nodes and arrows scale up, but the web sits left of center with a wide empty right margin, the arrowheads are oversized, and the node boxes are mostly blank under their labels.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:22.387Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -287,7 +287,7 @@
       "note": "It is clean, but every node is a bordered box with its label centered at the top, the arrowheads are heavy and clumsy, and the large blank node bodies make it look dated.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:22.387Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -324,7 +324,7 @@
       "note": "The node web is clearly the primary element, and the small Add Node button in the corner steps down.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:22.387Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -376,7 +376,7 @@
       "note": "It uses lucide only and has no copy violations, but the drawer title 'Concept-web' is the raw type id, the 'Canvas actions' panel shows an unlabeled yellow pill, and 'Node' is jargon to a teacher.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:22.387Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,
@@ -394,7 +394,7 @@
       "note": "Node size is configurable, but plausible choices such as node colors, edge style, label font size and layout templates are not in settings.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:22.387Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 1,

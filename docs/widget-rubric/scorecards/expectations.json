@@ -51,7 +51,7 @@
       "note": "At 1400×900 the three cards stretch to fill the card but the text grows only 1.46× and sits at the left, leaving each card mostly empty.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.210Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -285,7 +285,7 @@
       "note": "Clean type and flat fills, but every row is boxed in a coloured border with a second boxed icon tile inside it, and the Group row uses a purple fill and border.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.210Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -322,7 +322,7 @@
       "note": "The coloured value word is clearly the primary element in each row, with the gray category label and icon tile stepping down.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.210Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -392,7 +392,7 @@
       "note": "The three categories and their options are fixed on the face and the settings tab offers nothing beyond 'Standard settings available.'",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.210Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 3,

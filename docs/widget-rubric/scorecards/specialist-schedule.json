@@ -51,7 +51,7 @@
       "note": "At 1400×900 the rows stretch full width with a giant gap between the label and the timer icon, text only reaches 28 px, and five rows leave over half the card empty.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:42.876Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -286,7 +286,7 @@
       "note": "Every row is boxed in its own white shadowed card on a gray panel and the date is tiny, which reads clean but card-heavy and a little dated.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:42.876Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -323,7 +323,7 @@
       "note": "Class names are the heaviest text, times step down above them, the date is smallest, and the thin teal icons do not compete.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:42.876Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -375,7 +375,7 @@
       "note": "Labels are short and plain (times, class names, \"Non-School Day\"), with one lucide icon style and no copy guard violations.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:42.876Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 3,
@@ -393,7 +393,7 @@
       "note": "The times, names, rotation days, every-day and weekday items are all teacher-set, with a separate Style tab, and nothing a teacher would vary looks hardcoded on the face.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:42.876Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,
