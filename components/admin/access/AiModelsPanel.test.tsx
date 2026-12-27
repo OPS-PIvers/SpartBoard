@@ -220,7 +220,7 @@ describe('AiModelsPanel limit blur', () => {
 });
 
 describe('claudeCost', () => {
-  it('prices Claude tokens and ignores Gemini', () => {
+  it('prices Claude tokens, retired models included, and ignores Gemini', () => {
     expect(
       claudeCost({
         calls: 2,
@@ -231,9 +231,10 @@ describe('claudeCost', () => {
         byModel: {},
         tokensByModel: {
           'claude-sonnet-5-6': { input: 1_000_000, output: 100_000 },
+          'claude-opus-5-5': { input: 1_000_000, output: 100_000 },
           'gemini-3.8-flash': { input: 5_000_000, output: 5_000_000 },
         },
       })
-    ).toBeCloseTo(3);
+    ).toBeCloseTo(9);
   });
 });

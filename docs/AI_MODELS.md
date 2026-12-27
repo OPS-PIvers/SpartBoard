@@ -34,7 +34,7 @@ Moved from the retired GEMINI.md. Code comments in `config/geminiModels.ts` and 
   the Gemini response schema. The AI tab offers Sonnet 5.6, Opus 5.6, Haiku 5.5 and Fable 5.1. Sonnet 5.5 and
   Opus 5.5 were retired on 2026-12-27: `normalizeAiModelId` (and `currentModelId` on the AI tab) runs a saved pick
   of either as its 5.6 version, so no saved config had to change. Opus 5.6 needs an Anthropic organization with
-  30-day data retention; without it each Opus call fails and falls back to Gemini. A missing or placeholder key (anything not starting `sk-ant-`), an
+  30-day data retention; without it each Opus call fails like any other Claude failure. A missing or placeholder key (anything not starting `sk-ant-`), an
   input Claude can't read (audio, video, YouTube links, Word files), or any Claude failure runs the
   call on the tier's Gemini model instead.
 - **Limits.** The AI tab also stores `integrationLimits` (`maxInputChars`, `maxOutputTokens` per
