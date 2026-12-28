@@ -365,26 +365,83 @@ describe('useLiveScoreboardSync settings changes', () => {
     ]);
   });
 
+  const inPeriod = (uid: string, classPeriod: string, points: number) => ({
+    ...response(uid, '11', points),
+    classPeriod,
+  });
+  const twoPeriods = { ...named, periodNames: ['P1', 'P2'] };
+  const bothRosters = [
+    roster('P1', [['Ada', 'Byron', '11']]),
+    roster('P2', [['Alan', 'Turing', '11']]),
+  ];
+  const sharedPin = [inPeriod('u1', 'P1', 1), inPeriod('u2', 'P2', 2)];
+
   it('keeps each score with its own name when two periods share a PIN', () => {
-    const inPeriod = (uid: string, classPeriod: string, points: number) => ({
-      ...response(uid, '11', points),
-      classPeriod,
-    });
-    const rosters = [
-      roster('P1', [['Ada', 'Byron', '11']]),
-      roster('P2', [['Alan', 'Turing', '11']]),
-    ];
-    const config = { ...named, periodNames: ['P1', 'P2'] };
     const { change, adjusted, updateWidget } = syncedBoard({
-      config: { ...config, liveScoreboardMode: 'pin' },
-      rosters,
-      responses: [inPeriod('u1', 'P1', 1), inPeriod('u2', 'P2', 2)],
+      config: twoPeriods,
+      rosters: bothRosters,
+      responses: sharedPin,
     });
-    change({ config });
+    change({
+      rosters: [roster('P1', [['Ada', 'King', '11']]), bothRosters[1]],
+    });
     expect(nameAndScore(teamsFrom(updateWidget))).toEqual([
       ['Alan Turing', adjusted[0].score],
-      ['Ada Byron', adjusted[1].score],
+      ['Ada King', adjusted[1].score],
     ]);
+  });
+
+  it('shows PINs on two teams that share a PIN', () => {
+    const { change, adjusted, updateWidget } = syncedBoard({
+      config: twoPeriods,
+      rosters: bothRosters,
+      responses: sharedPin,
+    });
+    change({ config: { ...twoPeriods, liveScoreboardMode: 'pin' } });
+    expect(nameAndScore(teamsFrom(updateWidget))).toEqual([
+      ['PIN 11', adjusted[0].score],
+      ['PIN 11', adjusted[1].score],
+    ]);
+  });
+
+  it('leaves two PIN teams alone when it cannot tell which name is whose', () => {
+    const { change, updateWidget } = syncedBoard({
+      config: { ...twoPeriods, liveScoreboardMode: 'pin' },
+      rosters: bothRosters,
+      responses: sharedPin,
+    });
+    change({ config: twoPeriods });
+    expect(updateWidget).not.toHaveBeenCalled();
+  });
+
+  it('never gives a PIN the name from another period', () => {
+    const { change, updateWidget } = syncedBoard({
+      config: twoPeriods,
+      rosters: [bothRosters[0]],
+      responses: [sharedPin[0]],
+    });
+    change({ responses: sharedPin });
+    expect(teamsFrom(updateWidget)?.map((t) => t.name)).toEqual([
+      'PIN 11',
+      'Ada Byron',
+    ]);
+  });
+
+  it('forgets the names it wrote when the live session changes', () => {
+    const { change, updateWidget } = syncedBoard({
+      config: twoPeriods,
+      rosters: [bothRosters[0]],
+      responses: [inPeriod('u1', 'P1', 1)],
+    });
+    change({
+      liveSession: {
+        id: 's2',
+        status: 'active',
+        sessionMode: 'game',
+      } as unknown as Args['liveSession'],
+      responses: [inPeriod('u1', 'P2', 3)],
+    });
+    expect(teamsFrom(updateWidget)?.map((t) => t.name)).toEqual(['PIN 11']);
   });
 
   it('rescores the teams when the teacher changes the scoring', () => {

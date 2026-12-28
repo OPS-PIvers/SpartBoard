@@ -30,31 +30,32 @@ export function renameTeams(
   written: readonly WrittenTeam[],
   labelFor: (responseKey: string, shown: string) => string | undefined
 ): { teams: ScoreboardTeam[] | null; written: WrittenTeam[] } {
-  const unmatched = [...written];
-  const nextWritten: WrittenTeam[] = [];
+  const relabeled = new Map<WrittenTeam, string>();
   let renamed = false;
+  const ownersOf = (team: ScoreboardTeam): WrittenTeam[] => {
+    const sharing = written.filter((w) => w.teamId === team.id);
+    const twins = teams.filter((t) => t.id === team.id);
+    if (twins.length === 1 && sharing.length === 1) return sharing;
+    const sameName = sharing.filter((w) => w.label === team.name);
+    const isOnlyOne =
+      sameName.length === 1 &&
+      twins.filter((t) => t.name === team.name).length === 1;
+    return isOnlyOne ? sameName : sharing;
+  };
   const nextTeams = teams.map((team) => {
-    const sameName = unmatched.findIndex(
-      (w) => w.teamId === team.id && w.label === team.name
-    );
-    const at =
-      sameName >= 0
-        ? sameName
-        : unmatched.findIndex((w) => w.teamId === team.id);
-    if (at < 0) return team;
-    const [entry] = unmatched.splice(at, 1);
-    const label = labelFor(entry.responseKey, team.name);
-    if (label === undefined || label === entry.label) {
-      nextWritten.push(entry);
+    const owners = ownersOf(team);
+    const labels = owners.map((w) => labelFor(w.responseKey, team.name));
+    const [label] = labels;
+    if (label === undefined || labels.some((other) => other !== label)) {
       return team;
     }
-    nextWritten.push({ ...entry, label });
+    owners.forEach((w) => relabeled.set(w, label));
     if (label === team.name) return team;
     renamed = true;
     return { ...team, name: label };
   });
   return {
     teams: renamed ? nextTeams : null,
-    written: [...nextWritten, ...unmatched],
+    written: written.map((w) => ({ ...w, label: relabeled.get(w) ?? w.label })),
   };
 }

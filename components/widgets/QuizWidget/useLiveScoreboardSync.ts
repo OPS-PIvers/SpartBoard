@@ -100,6 +100,7 @@ export function useLiveScoreboardSync({
   const prevScoringRef = useRef<string>('');
   const prevNamingJsonRef = useRef<string>('');
   const writtenTeamsRef = useRef<WrittenTeam[]>([]);
+  const writtenSessionRef = useRef<string | undefined>(undefined);
   const pendingRewriteRef = useRef(false);
   const pendingSyncDueRef = useRef<number | null>(null);
   const creatingScoreboardRef = useRef(false);
@@ -110,6 +111,12 @@ export function useLiveScoreboardSync({
       pendingSyncDueRef.current = null;
       pendingRewriteRef.current = false;
       return;
+    }
+
+    if (writtenSessionRef.current !== liveSession.id) {
+      writtenSessionRef.current = liveSession.id;
+      writtenTeamsRef.current = [];
+      prevResponsesJsonRef.current = '';
     }
 
     const fingerprint = responses
@@ -168,9 +175,12 @@ export function useLiveScoreboardSync({
       const displayMode =
         currentConfig.liveScoreboardMode ??
         (connectedId && Object.keys(pinToName).length > 0 ? 'name' : 'pin');
-      const keepsNames =
+      const keepsNameOf = (response: QuizResponse) =>
         currentConfig.liveScoreboardMode !== 'pin' &&
-        isRosterMissing(rosters, periods);
+        isRosterMissing(
+          rosters,
+          response.classPeriod ? [response.classPeriod] : periods
+        );
       const ssoNames = byStudentUidRef.current;
       const labelOf = (response: QuizResponse) => {
         const resolvedName = resolveResponseDisplayName(
@@ -205,7 +215,7 @@ export function useLiveScoreboardSync({
             );
             if (!response) return undefined;
             const label = labelOf(response);
-            return keepsNames && losesName(response, label, shown)
+            return keepsNameOf(response) && losesName(response, label, shown)
               ? undefined
               : label;
           }
@@ -270,16 +280,9 @@ export function useLiveScoreboardSync({
       const lastLabels = new Map(
         writtenTeamsRef.current.map((w) => [w.responseKey, w.label])
       );
-      const linkedTeams =
-        existingConfig?.liveQuizWidgetId === widgetId
-          ? (existingConfig.teams ?? [])
-          : [];
       const newTeams = rows.map(({ response, team }) => {
-        const sameId = linkedTeams.filter((t) => t.id === team.id);
-        const shown =
-          lastLabels.get(teamResponseKey(response)) ??
-          (sameId.length === 1 ? sameId[0].name : undefined);
-        return keepsNames && losesName(response, team.name, shown)
+        const shown = lastLabels.get(teamResponseKey(response));
+        return keepsNameOf(response) && losesName(response, team.name, shown)
           ? { ...team, name: shown }
           : team;
       });
