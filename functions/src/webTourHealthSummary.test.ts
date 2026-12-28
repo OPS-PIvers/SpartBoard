@@ -33,8 +33,23 @@ const fake = vi.hoisted(() => {
       return query;
     },
   });
+  const masked = (path: string, fieldMask: string[]) => ({
+    data: () => {
+      const full = docs.get(path);
+      if (!full) return undefined;
+      const out: Record<string, unknown> = {};
+      for (const field of fieldMask) {
+        const [key, sub] = field.split('.');
+        const value = full[key] as Record<string, unknown> | undefined;
+        if (value === undefined) continue;
+        out[key] = sub ? { ...(out[key] as object), [sub]: value[sub] } : value;
+      }
+      return out;
+    },
+  });
   const tx = {
-    getAll: (target: Ref) => Promise.resolve([snap(target.path)]),
+    getAll: (target: Ref, options: { fieldMask: string[] }) =>
+      Promise.resolve([masked(target.path, options.fieldMask)]),
     get: (target: Ref | { run: () => unknown }) =>
       Promise.resolve('run' in target ? target.run() : snap(target.path)),
     set: (target: Ref, data: Record<string, unknown>) => {
@@ -75,6 +90,12 @@ const TOUR = 'building_guided_learning_tours/set-1';
 const HEALTH = `${TOUR}/stats/health`;
 const COUNTS = `${TOUR}/stats/counts`;
 
+const published = (publishedAt: number, surface = 'web') => ({
+  publishedAt,
+  surface,
+  set: { surface },
+});
+
 const run = (over: Run = {}): Run => ({
   v: 100,
   startedAt: 1,
@@ -105,7 +126,7 @@ beforeEach(() => {
   fake.docs.clear();
   fake.state.transactions = 0;
   fake.state.failTransaction = false;
-  fake.docs.set(TOUR, { publishedAt: 100 });
+  fake.docs.set(TOUR, published(100));
 });
 
 describe('tour health summary', () => {
@@ -138,7 +159,7 @@ describe('tour health summary', () => {
     await write('a', run({ misses: ['s1'] }));
     await write('b', run({ misses: ['s1'] }));
     fake.docs.set(HEALTH, { ...health(), alerted: ['s1'] });
-    fake.docs.set(TOUR, { publishedAt: 200 });
+    fake.docs.set(TOUR, published(200));
     await write('a', run({ v: 200, startedAt: 2 }));
     expect(health()).toMatchObject({
       v: 200,
@@ -149,7 +170,7 @@ describe('tour health summary', () => {
   });
 
   it('never moves back to an older version', async () => {
-    fake.docs.set(TOUR, { publishedAt: 200 });
+    fake.docs.set(TOUR, published(200));
     await write('a', run({ v: 200, misses: ['s2'] }));
     await write('b', run({ v: 100, misses: ['s1'] }));
     expect(health()).toMatchObject({
@@ -198,6 +219,12 @@ describe('tour health summary', () => {
     await write('a', run({ surface: undefined, misses: ['s1'] }));
     expect(health()).toBeUndefined();
     expect(fake.state.transactions).toBe(0);
+  });
+
+  it('writes no summary for a live tour whose run claims to be web', async () => {
+    fake.docs.set(TOUR, published(100, 'spartboard'));
+    await write('a', run({ misses: ['s1'] }));
+    expect(health()).toBeUndefined();
   });
 
   it('writes no summary for a tour that is no longer published', async () => {
