@@ -1,0 +1,5 @@
+- Release 2026.12.28 review (#8350), left as they are:
+  - In a custom Checklist list with two identical names, a saved tick now shows on the first name only. The teacher ticks the second one again.
+  - The support staff caseload retries a failed ClassLink lookup once, so a long list can time out with a general error when ClassLink hangs (`functions/src/supportStaff/adminRouteCallables.ts`).
+  - If refreshing a web tour's health summary fails, the summary stays old until the next run that changes a count (`functions/src/tourCounts.ts`).
+  - An admin tab left open from before the release gets an error when it creates a district with a long short code, until the tab is refreshed.
