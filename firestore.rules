@@ -1777,14 +1777,14 @@ service cloud.firestore {
                 || (sbItemMember(existing().get('ownerUid', ''))
                     && sbItemNonceOk(sbItemShare())));
         }
-        // A first copy needs the owner's own pick, so a co-editor's config edit never publishes it.
-        allow create: if signedIn() && sbItemCreateOk(authUid());
-        function sbItemCreateOk(u) {
-          return sbItemWriteOk(u)
-            && (incoming().kind + '_' + incoming().itemId) in get(/databases/$(database)/documents/users/$(u)/board_item_picks/$(shareId)).data.get('items', []);
+        // A first copy, or one left by an older share at this id, needs the owner's own pick, so a
+        // co-editor's config edit never publishes it. sbItemWriteOk ties the incoming nonce to the share.
+        allow create, update: if signedIn() && sbItemPutOk(authUid());
+        function sbItemPutOk(u) {
+          return (noDoc() || existing().ownerUid == u) && sbItemWriteOk(u)
+            && ((!noDoc() && existing().get('shareNonce', null) == incoming().get('shareNonce', null))
+                || (incoming().kind + '_' + incoming().itemId) in get(/databases/$(database)/documents/users/$(u)/board_item_picks/$(shareId)).data.get('items', []));
         }
-        allow update: if signedIn() && sbItemUpdateOk(authUid());
-        function sbItemUpdateOk(u) { return existing().ownerUid == u && sbItemWriteOk(u); }
         allow delete: if signedIn() && sbItemDeleteOk(authUid());
         function sbItemDeleteOk(u) {
           return existing().get('ownerUid', null) == u || sbItemShare().originalAuthor == u;
