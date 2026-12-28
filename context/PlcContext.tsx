@@ -59,6 +59,7 @@ import {
   type PlcActions,
   type PlcSlice,
   type PlcStoreState,
+  type PlcAssessmentPatch,
 } from '@/context/usePlcContext';
 import { sortAggregates } from '@/utils/sortAggregates';
 
@@ -511,16 +512,7 @@ function useStableActions(
   };
 
   const updateAssessment = useCallback(
-    async (
-      assessmentId: string,
-      patch: {
-        title?: string;
-        unitLabel?: string;
-        opensAt?: number | null;
-        dueAt?: number | null;
-        status?: PlcCommonAssessment['status'];
-      }
-    ): Promise<void> => {
+    async (assessmentId: string, patch: PlcAssessmentPatch): Promise<void> => {
       requireUser();
       const fields: Record<string, unknown> = {
         updatedAt: PLC_SERVER_TIME,

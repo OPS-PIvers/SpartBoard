@@ -3,7 +3,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
-import { CLAUDE_MODELS } from '@/config/aiModels';
+import { CLAUDE_MODELS, RETIRED_CLAUDE_MODELS } from '@/config/aiModels';
 
 export interface AiIntegrationUsage {
   calls: number;
@@ -17,10 +17,12 @@ export interface AiIntegrationUsage {
 
 export const USAGE_WINDOW_DAYS = 30;
 
+const PRICED_CLAUDE_MODELS = [...CLAUDE_MODELS, ...RETIRED_CLAUDE_MODELS];
+
 export const claudeCost = (usage: AiIntegrationUsage | undefined): number => {
   if (!usage) return 0;
   return Object.entries(usage.tokensByModel).reduce((sum, [model, t]) => {
-    const price = CLAUDE_MODELS.find((m) => m.id === model)?.price;
+    const price = PRICED_CLAUDE_MODELS.find((m) => m.id === model)?.price;
     return price
       ? sum + (t.input * price.input + t.output * price.output) / 1_000_000
       : sum;

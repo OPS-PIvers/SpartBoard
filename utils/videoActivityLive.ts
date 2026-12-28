@@ -6,6 +6,7 @@ import type {
   VideoActivityLiveState,
   VideoActivityQuestion,
   VideoActivitySession,
+  Student,
 } from '@/types';
 import { classStudentRows } from '@/utils/studentTargetRef';
 import { staffResultsLabel } from '@/utils/staffAudience';
@@ -166,13 +167,10 @@ export function liveQuestionState(
   return 'upcoming';
 }
 
-interface RosterStudentName {
-  firstName: string;
-  lastName: string;
-  pin: string;
-  formerPins?: string[];
-  formerPinsAt?: number;
-}
+type RosterStudentName = Pick<
+  Student,
+  'firstName' | 'lastName' | 'pin' | 'formerPins' | 'formerPinsAt'
+>;
 
 interface LiveResponseLike extends StaffResponseFields {
   pin?: string;

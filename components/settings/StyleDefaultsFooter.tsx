@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
-import type { TranslateFn } from './schema/types';
+import type { TranslateFn, SettingsTab } from './schema/types';
 import type { StyleDefaultsState } from './styleDefaults';
 
 export type StyleDefaultsFooterProps = {
@@ -10,7 +10,7 @@ export type StyleDefaultsFooterProps = {
   onReset: () => void;
   t: TranslateFn;
   widget: { id: string; type: string };
-  tab?: 'style' | 'settings';
+  tab?: SettingsTab;
 };
 
 export const StyleDefaultsFooter: React.FC<StyleDefaultsFooterProps> = ({

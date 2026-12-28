@@ -119,11 +119,17 @@ export function peerLinksFor(
   };
 }
 
+export interface PeerStudent {
+  uid: string;
+  name: string;
+  classId?: string;
+}
+
 export function peerStudentList(
   uids: readonly string[],
   names: ReadonlyMap<string, { givenName: string; familyName: string }>,
   classIdOf: (uid: string) => string | undefined = () => undefined
-): { uid: string; name: string; classId?: string }[] {
+): PeerStudent[] {
   return [...new Set(uids)]
     .map((uid) => {
       const n = names.get(uid);

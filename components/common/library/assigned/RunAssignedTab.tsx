@@ -151,7 +151,11 @@ function useRunResponses<A extends RunAssignment>(
             })),
           (err) => {
             logError('RunAssignedTab.responses', err, { assignmentId: id });
-            setRaw((prev) => ({ ...prev, [id]: [] }));
+            setRaw((prev) =>
+              Object.fromEntries(
+                Object.entries(prev).filter(([key]) => key !== id)
+              )
+            );
           }
         )
       );

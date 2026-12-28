@@ -2,7 +2,7 @@ import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Plus, Trash2 } from 'lucide-react';
-import type { FlashcardCard } from '@/types';
+import type { FlashcardCard, FlashcardSide } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SpeakCardRow } from './speak/SpeakCardStatus';
 import { ipaDraftFor } from './speak/speakEditorState';
@@ -72,7 +72,7 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
     onChange(card.id, { definitionImageUrl: url })
   );
 
-  const sideCell = (side: 'term' | 'definition'): React.ReactNode => {
+  const sideCell = (side: FlashcardSide): React.ReactNode => {
     const isTerm = side === 'term';
     const label = `${isTerm ? 'Term' : 'Definition'} ${index + 1}`;
     const answers = isTerm ? termRows : definitionRows;
@@ -135,7 +135,7 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
     );
   };
 
-  const failedCell = (side: 'term' | 'definition'): React.ReactNode => {
+  const failedCell = (side: FlashcardSide): React.ReactNode => {
     const isTerm = side === 'term';
     if (!(isTerm ? termImage : definitionImage).failed) return null;
     return (

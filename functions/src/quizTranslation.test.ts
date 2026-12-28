@@ -364,7 +364,7 @@ describe('translateQuiz', () => {
       Promise.resolve({
         text: JSON.stringify({ questions: [{ id: 'q1', ...goodMc() }] }),
         outputTokens: 10,
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
       })
     );
     const result = await translateQuiz(
@@ -373,7 +373,7 @@ describe('translateQuiz', () => {
       deps({ generate })
     );
     expect(generate.mock.calls[0][0].integration).toBe('quiz-translation');
-    expect(result.model).toBe('claude-sonnet-5-5');
+    expect(result.model).toBe('claude-sonnet-5-6');
   });
 
   it('omits the title when only a stale subset is regenerated', async () => {

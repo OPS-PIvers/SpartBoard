@@ -26,7 +26,11 @@ type Item = {
   publishedAt?: number;
 };
 
-function fakeDb(items: Item[], current?: Record<string, unknown>) {
+function fakeDb(
+  items: Item[],
+  current?: Record<string, unknown>,
+  currentInTransaction = current
+) {
   const picksDeleted: string[] = [];
   const store = new Map(items.map((i) => [i.id, i]));
   const docs = (list: Item[]) =>
@@ -60,7 +64,14 @@ function fakeDb(items: Item[], current?: Record<string, unknown>) {
         get: vi.fn(() => Promise.resolve({ data: () => current })),
       })),
     })),
+    runTransaction: vi.fn((run: (tx: unknown) => Promise<void>) =>
+      run({
+        get: () => Promise.resolve({ data: () => currentInTransaction }),
+        delete: (ref: { path: string }) => picksDeleted.push(ref.path),
+      })
+    ),
     doc: vi.fn((path: string) => ({
+      path,
       delete: vi.fn(() => {
         picksDeleted.push(path);
         return Promise.resolve();
@@ -153,15 +164,49 @@ describe('cleanupSharedBoardItems', () => {
     expect(picksDeleted).toEqual(['users/a/board_item_picks/s1']);
   });
 
-  it('keeps picks when a share is re-created at the same id or a member rejoined', async () => {
-    const recreated = fakeDb(items, share({ a: {} }));
+  it('deletes only the picks of old members missing from a share re-created at the same id', async () => {
+    const { db, picksDeleted } = fakeDb(items, {
+      originalAuthor: 'c',
+      participants: { a: {} },
+    });
     await cleanupSharedBoardItems(
-      recreated.db as never,
+      db as never,
       's1',
       share({ a: {}, b: {} }),
       undefined
     );
-    expect(recreated.picksDeleted).toEqual([]);
+    expect(picksDeleted.sort()).toEqual([
+      'users/b/board_item_picks/s1',
+      'users/host/board_item_picks/s1',
+    ]);
+  });
+
+  it('keeps the picks of an old member who becomes the new host', async () => {
+    const { db, picksDeleted } = fakeDb(items, {
+      originalAuthor: 'a',
+      participants: {},
+    });
+    await cleanupSharedBoardItems(
+      db as never,
+      's1',
+      share({ a: {} }),
+      undefined
+    );
+    expect(picksDeleted).toEqual(['users/host/board_item_picks/s1']);
+  });
+
+  it('keeps the picks of an old member who joins the re-created share while cleanup runs', async () => {
+    const { db, picksDeleted } = fakeDb(items, share({}), share({ a: {} }));
+    await cleanupSharedBoardItems(
+      db as never,
+      's1',
+      share({ a: {}, b: {} }),
+      undefined
+    );
+    expect(picksDeleted).toEqual(['users/b/board_item_picks/s1']);
+  });
+
+  it('keeps the picks of a member who rejoined', async () => {
     const rejoined = fakeDb(items, share({ a: {}, b: {} }));
     await cleanupSharedBoardItems(
       rejoined.db as never,

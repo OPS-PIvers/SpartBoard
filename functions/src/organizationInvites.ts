@@ -9,6 +9,7 @@ import {
   type InviteEmailConfig,
 } from './inviteEmailConfig';
 import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent, MailDoc } from './mailDoc';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -93,16 +94,7 @@ export interface OrgLite {
   name: string;
 }
 
-export interface MailDoc {
-  to: string[];
-  from?: string;
-  replyTo?: string;
-  message: {
-    subject: string;
-    text: string;
-    html: string;
-  };
-}
+export type { MailDoc };
 
 export const CLAIM_URL_ORIGIN = 'https://spartboard.web.app';
 
@@ -260,7 +252,7 @@ export function buildInvitationEmail(opts: {
   claimUrl: string;
   expiresAt: string;
   personalMessage?: string;
-}): { subject: string; text: string; html: string } {
+}): MailContent {
   const { orgName, roleId, claimUrl, expiresAt, personalMessage } = opts;
   const roleLabel = formatRoleLabel(roleId);
   const expiryDate = new Date(expiresAt);

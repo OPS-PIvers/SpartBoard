@@ -154,6 +154,20 @@ function postDeepLinkResponse(returnUrl: string, jwt: string): void {
   form.submit();
 }
 
+interface CreatedQuizRun {
+  kind: 'quiz';
+  quizCode: string;
+  maxPoints: number;
+  dueAt: number | null;
+}
+
+interface CreatedVideoRun {
+  kind: 'va';
+  sessionId: string;
+  maxPoints: number;
+  dueAt: number | null;
+}
+
 const LtiDeepLinkFlow: React.FC = () => {
   const code =
     typeof window === 'undefined'
@@ -182,23 +196,9 @@ const LtiDeepLinkFlow: React.FC = () => {
   const vaSelectId = useId();
   const teacherNameId = useId();
   const ranRef = useRef(false);
-  const createdRef = useRef<
-    Map<
-      string,
-      | {
-          kind: 'quiz';
-          quizCode: string;
-          maxPoints: number;
-          dueAt: number | null;
-        }
-      | {
-          kind: 'va';
-          sessionId: string;
-          maxPoints: number;
-          dueAt: number | null;
-        }
-    >
-  >(new Map());
+  const createdRef = useRef<Map<string, CreatedQuizRun | CreatedVideoRun>>(
+    new Map()
+  );
 
   const { user, signInWithGoogle, googleAccessToken } = useAuth();
   const lastVaRules = useLastVideoAssignSettings(user?.uid, true);
@@ -430,19 +430,7 @@ const LtiDeepLinkFlow: React.FC = () => {
 
   const signAndReturn = useCallback(
     async (
-      created:
-        | {
-            kind: 'quiz';
-            quizCode: string;
-            maxPoints: number;
-            dueAt: number | null;
-          }
-        | {
-            kind: 'va';
-            sessionId: string;
-            maxPoints: number;
-            dueAt: number | null;
-          },
+      created: CreatedQuizRun | CreatedVideoRun,
       title: string,
       returnUrl: string
     ): Promise<void> => {

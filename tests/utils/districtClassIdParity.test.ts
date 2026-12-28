@@ -35,8 +35,8 @@ describe.each([
     expect(mod.rawClassId('other:sec-123', 'acme')).toBe('other:sec-123');
   });
 
-  it('never qualifies schoology: or classroom: ids', () => {
-    for (const id of ['schoology:42', 'classroom:7']) {
+  it('never qualifies schoology:, classroom:, local: or roster: ids', () => {
+    for (const id of ['schoology:42', 'classroom:7', 'local:3', 'roster:9']) {
       expect(mod.qualifyClassId('acme', id)).toBe(id);
       expect(mod.rawClassId(id, 'acme')).toBe(id);
     }

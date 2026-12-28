@@ -19,20 +19,13 @@ import {
 import { QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/QuizLiveMonitor';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
 import { Spinner } from '@/components/common/Spinner';
-import type { ResultsClass } from '@/utils/gradebook/resultsView';
 import { firstUngradedAnswer } from '@/utils/gradebook/firstUngradedAnswer';
-
-interface PlcQuizSessionContentProps {
-  assignmentId: string;
-  view: 'monitor' | 'results';
-  gradeStudentUid?: string;
-  initialClass?: ResultsClass | null;
-  onClose: () => void;
-}
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
+import type { PlcSessionContentProps } from './plcSessionContentProps';
 
 const buildConfig = (
   assignment: QuizAssignment,
-  view: 'monitor' | 'results'
+  view: AssignmentRowView
 ): QuizConfig => ({
   view,
   selectedQuizId: assignment.quizId,
@@ -49,7 +42,7 @@ const buildConfig = (
 
 const noBanks = () => Promise.resolve(new Map<string, BankContent>());
 
-export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
+export const PlcQuizSessionContent: React.FC<PlcSessionContentProps> = ({
   assignmentId,
   view,
   gradeStudentUid,

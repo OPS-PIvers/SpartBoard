@@ -11,6 +11,7 @@ import {
   isDetachMarkerFor,
   plcJoinSeat,
 } from './plcSyncJoinGuards';
+import type { JoinSyncGroupResponse } from './syncGroupJoin';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -21,18 +22,12 @@ export interface JoinPlcQuizSyncGroupRequest {
   plcQuizId?: unknown;
 }
 
-export interface JoinPlcQuizSyncGroupResponse {
-  groupId: string;
-  version: number;
-  alreadyJoined: boolean;
-}
-
 export async function handleJoinPlcQuizSyncGroup(
   db: admin.firestore.Firestore,
   uid: string,
   plcId: string,
   plcQuizId: string
-): Promise<JoinPlcQuizSyncGroupResponse> {
+): Promise<JoinSyncGroupResponse> {
   const plcRef = db.collection('plcs').doc(plcId);
   const plcQuizRef = plcRef.collection('quizzes').doc(plcQuizId);
 

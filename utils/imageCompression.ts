@@ -1,3 +1,4 @@
+import { isAnimatedImage } from './animatedImage';
 import { canvasToBlob, loadImageFromFile } from './guidedLearningMedia';
 
 export const MAX_IMAGE_DIMENSION = 2560;
@@ -39,31 +40,6 @@ function sourceKind(file: File): SourceKind | null {
   return KIND_BY_TYPE[type] ?? KIND_BY_EXTENSION[extension] ?? null;
 }
 
-const ascii = (bytes: Uint8Array, offset: number, text: string): boolean =>
-  [...text].every((char, i) => bytes[offset + i] === char.charCodeAt(0));
-
-function isAnimatedPng(bytes: Uint8Array): boolean {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let offset = 8;
-  while (offset + 8 <= bytes.length) {
-    if (ascii(bytes, offset + 4, 'acTL')) return true;
-    if (ascii(bytes, offset + 4, 'IDAT')) return false;
-    offset += view.getUint32(offset) + 12;
-  }
-  return false;
-}
-
-const isAnimatedWebp = (bytes: Uint8Array): boolean =>
-  ascii(bytes, 8, 'WEBP') &&
-  ascii(bytes, 12, 'VP8X') &&
-  (bytes[20] & 0x02) !== 0;
-
-async function isAnimated(file: File): Promise<boolean> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (ascii(bytes, 1, 'PNG')) return isAnimatedPng(bytes);
-  return ascii(bytes, 0, 'RIFF') && isAnimatedWebp(bytes);
-}
-
 async function encode(
   img: HTMLImageElement,
   scale: number,
@@ -96,7 +72,7 @@ export async function compressImageForUpload(
   const kind = sourceKind(file);
   if (!kind || file.size <= REENCODE_THRESHOLD_BYTES) return file;
   try {
-    if (await isAnimated(file)) return file;
+    if (await isAnimatedImage(file)) return file;
     const img = await loadImageFromFile(file);
     const longSide = Math.max(img.naturalWidth, img.naturalHeight);
     const needsResize = longSide > maxDimension;

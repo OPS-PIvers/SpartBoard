@@ -10,28 +10,24 @@ import {
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { callShareMembership } from '@/utils/shareMembershipClient';
-import type {
-  LinkedCollection,
-  LinkedCollectionBoard,
-  LinkedCollectionMode,
-  LinkedCollectionParticipant,
-  LinkedCollectionSection,
-} from '@/types';
+import type { LinkedCollection, LinkedCollectionParticipant } from '@/types';
 
 export const LINKED_COLLECTIONS_PATH = 'linked_collections';
 export const LINKED_COLLECTION_MAX_BOARDS = 200;
 export const LINKED_COLLECTION_MAX_SECTIONS = 200;
 
-export interface CreateLinkedCollectionInput {
+export interface CreateLinkedCollectionInput extends Pick<
+  LinkedCollection,
+  | 'hostUid'
+  | 'hostName'
+  | 'mode'
+  | 'name'
+  | 'color'
+  | 'icon'
+  | 'boards'
+  | 'sections'
+> {
   linkId?: string;
-  hostUid: string;
-  hostName: string | null;
-  mode: LinkedCollectionMode;
-  name: string;
-  color?: string;
-  icon?: string;
-  boards: LinkedCollectionBoard[];
-  sections?: LinkedCollectionSection[];
 }
 
 export type LinkedCollectionPatch = Partial<

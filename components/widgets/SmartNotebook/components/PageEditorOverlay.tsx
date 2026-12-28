@@ -709,9 +709,7 @@ const Toolbar: React.FC<{
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  const handleToolClick = (
-    key: 'select' | 'pen' | 'highlighter' | 'eraser' | 'text' | 'shapes'
-  ) => {
+  const handleToolClick = (key: ToolButtonKey) => {
     if (key === 'select') {
       onToolChange(key);
       setPopover(null);

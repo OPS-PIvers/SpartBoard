@@ -1,6 +1,7 @@
 import * as admin from '../firebaseAdmin';
 import { STUDENT_SUBCOLLECTION } from '../gradebook/gradeIndex';
 import { testMemberName } from '../testClassNames';
+import type { WorkState } from './data';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -36,8 +37,6 @@ export interface FillStudent {
 }
 
 export type FillPhase = 'scheduled' | 'live' | 'paused' | 'ended';
-
-export type WorkState = 'none' | 'progress' | 'late' | 'done';
 
 const COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_sessions',

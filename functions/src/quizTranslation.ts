@@ -21,6 +21,7 @@ import { generateAi } from './aiRouter';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
 import { normalizeAnswerText } from './utils/normalizeAnswerText';
+import type { QuestionStrings } from './subLaunchTranslations';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -116,17 +117,7 @@ export function restoreImageOnlyLabels(
   };
 }
 
-export interface QuestionTranslation {
-  text: string;
-  answer?: string;
-  choices?: string[];
-  matchingLeft?: string[];
-  matchingRight?: string[];
-  matchingDistractors?: string[];
-  orderingItems?: string[];
-  categories?: string[];
-  categoryCards?: string[];
-  placeholder?: string;
+export interface QuestionTranslation extends QuestionStrings {
   rubricSnapshot?: TranslatableRubric;
 }
 

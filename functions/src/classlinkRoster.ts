@@ -23,6 +23,7 @@ import {
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 import * as admin from './firebaseAdmin';
+import { requireIssuerOrg } from './issuerClassId';
 import { writeVerifiedClasses } from './verifiedClassList';
 import { fetchOneRosterPages, ONEROSTER_BUDGET_ERROR } from './oneRosterPages';
 
@@ -119,7 +120,9 @@ export const getClassLinkRosterV1 = onCall(
       );
       if (!classes) throw new Error('class list truncated');
       try {
-        await writeVerifiedClasses(admin.firestore(), request.auth.uid, {
+        const db = admin.firestore();
+        await writeVerifiedClasses(db, request.auth.uid, {
+          issuerOrgId: await requireIssuerOrg(db, userEmail),
           classlink: null,
           test: null,
           addClasslink: classes

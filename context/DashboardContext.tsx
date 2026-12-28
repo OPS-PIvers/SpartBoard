@@ -22,15 +22,12 @@ import {
   DEFAULT_GLOBAL_STYLE,
   AddWidgetOverrides,
   TourWidgetLayout,
-  GridPosition,
-  WidgetPlacement,
   FeaturePermission,
   DrawableObject,
   DrawingConfig,
   DrawingPage,
   UserProfile,
   SharedCollection,
-  SubstituteShareRoster,
   ROOT_COLLECTION_KEY,
   Collection,
   LinkedCollectionMode,
@@ -109,7 +106,13 @@ import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
 import { markFirstRun } from '@/utils/gettingStartedProgress';
 import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
-import { hasSavedDock } from '@/utils/savedDock';
+import {
+  editedOnSavedCopy,
+  hasSavedDock,
+  readCachedDock,
+  readProfileUntilReachable,
+  unconfirmedProfileError,
+} from '@/utils/savedDock';
 import {
   defaultBackgroundFor,
   firstBoardOnDefault,
@@ -212,7 +215,6 @@ import {
   type CopyShareTree,
   type SubShareRosterCopyWriter,
 } from '@/hooks/useSharedCollection';
-import type { SubShareBundle } from '@/utils/bundleSubShareContent';
 import { authError, setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
 import { setGlobalPermissionsErrorHandler } from '@/utils/globalPermissionsErrors';
 import { setPointerWindowSyncFailureHandler } from '@/utils/pointerWindowSync';
@@ -227,6 +229,11 @@ import {
   SharedBoardImportMode,
   SubstituteShareInput,
   SubstituteShareResult,
+  type UpdateSubstituteCollectionShareInput,
+  type ShareSubstituteCollectionInput,
+  type ShareLinkedCollectionInput,
+  type AddWidgetsEntry,
+  type UpdateWidgetOptions,
 } from './DashboardContextValue';
 import {
   createDashboardCanvasStore,
@@ -1129,8 +1136,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const dockCacheMatchesUser = user
     ? dockCacheUidRaw === null || dockCacheUidRaw === user.uid
     : dockCacheUidRaw === null;
-  const dockCacheBelongsToOtherUser =
-    !!user && dockCacheUidRaw !== null && dockCacheUidRaw !== user.uid;
 
   const [isDockInitialized, setIsDockInitialized] = useState<boolean>(() => {
     if (!dockCacheMatchesUser) return false;
@@ -1212,8 +1217,24 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const [firstBoardRetryCount, setFirstBoardRetryCount] = useState(0);
 
   const [dockHydrated, setDockHydrated] = useState(isAuthBypass);
-  const [dockHydrationOk, setDockHydrationOk] = useState(isAuthBypass);
+  const [dockReadUid, setDockReadUid] = useState<string | null>(null);
+  const [dockOwnerUid, setDockOwnerUid] = useState(user?.uid);
   const dockHydratedForUidRef = useRef<string | null>(null);
+  const dockBaselineRef = useRef<
+    (ReturnType<typeof readCachedDock> & { uid: string }) | null
+  >(null);
+  if (dockReadUid !== null && dockReadUid !== user?.uid) setDockReadUid(null);
+  if (user && user.uid !== dockOwnerUid) {
+    setDockOwnerUid(user.uid);
+    if (dockOwnerUid) {
+      setDockHydrated(false);
+      setIsDockInitialized(false);
+      setDockItems([]);
+      setVisibleTools([]);
+      setHiddenTools([]);
+      setLibraryOrder(TOOLS.map((t) => t.type));
+    }
+  }
   const dockPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -1557,95 +1578,116 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setDockHydrated(true);
-      setDockHydrationOk(true);
       return;
+    }
+    if (dockHydratedForUidRef.current !== user?.uid) {
+      dockHydratedForUidRef.current = null;
     }
     if (!user || !profileLoaded) return;
     if (dockHydratedForUidRef.current === user.uid) return;
     dockHydratedForUidRef.current = user.uid;
+    if (dockBaselineRef.current?.uid !== user.uid) {
+      dockBaselineRef.current = {
+        uid: user.uid,
+        ...readCachedDock(user.uid),
+      };
+    }
+    const cached = dockBaselineRef.current;
 
     let cancelled = false;
-    let settled = false;
+    let succeeded = false;
     const hydrationTimer = setTimeout(() => {
-      if (!cancelled && !settled) setDockHydrated(true);
+      if (!cancelled) setDockHydrated(true);
     }, DOCK_HYDRATION_TIMEOUT_MS);
-    void (async () => {
-      let succeeded = false;
-      try {
-        const profileRef = doc(db, 'users', user.uid, 'userProfile', 'profile');
-        const snap = await getDoc(profileRef);
-        if (cancelled) return;
-        const data = snap.exists()
-          ? (snap.data() as Partial<UserProfile>)
-          : null;
+    const settle = () => {
+      clearTimeout(hydrationTimer);
+      setDockHydrated(true);
+    };
+    const readDock = async () => {
+      const profileRef = doc(db, 'users', user.uid, 'userProfile', 'profile');
+      const snap = await getDoc(profileRef);
+      if (cancelled) return;
+      if (snap.metadata?.fromCache === true) throw unconfirmedProfileError();
+      const data = snap.exists() ? (snap.data() as Partial<UserProfile>) : null;
 
-        const cloudDock =
-          data && Array.isArray(data.dockItems) ? data.dockItems : null;
-        const cloudLibrary =
-          data && Array.isArray(data.libraryOrder) ? data.libraryOrder : null;
+      const cloudDock =
+        data && Array.isArray(data.dockItems) ? data.dockItems : null;
+      const cloudLibrary =
+        data && Array.isArray(data.libraryOrder) ? data.libraryOrder : null;
 
-        if (cloudDock !== null) {
-          setDockItems(cloudDock);
-          localStorage.setItem(
-            'classroom_dock_items',
-            JSON.stringify(cloudDock)
-          );
+      if (
+        cloudDock !== null &&
+        !(
+          cloudDock.length > 0 &&
+          editedOnSavedCopy('classroom_dock_items', cached.dockItems, cloudDock)
+        )
+      ) {
+        setDockItems(cloudDock);
+        localStorage.setItem('classroom_dock_items', JSON.stringify(cloudDock));
 
-          const derivedVisible = cloudDock.flatMap((item) =>
-            item.type === 'tool' ? item.toolType : item.folder.items
-          );
-          setVisibleTools(derivedVisible);
-          localStorage.setItem(
-            'classroom_visible_tools',
-            JSON.stringify(derivedVisible)
-          );
-        }
-        if (cloudLibrary !== null) {
-          setLibraryOrder(cloudLibrary);
-          localStorage.setItem(
-            'spartboard_library_order',
-            JSON.stringify(cloudLibrary)
-          );
-        }
-        const cloudHidden =
-          data && Array.isArray(data.hiddenTools) ? data.hiddenTools : null;
-        if (cloudHidden !== null) {
-          setHiddenTools(cloudHidden);
-          localStorage.setItem(
-            'spartboard_hidden_tools',
-            JSON.stringify(cloudHidden)
-          );
-        }
-        if (hasSavedDock(data)) {
-          setIsDockInitialized(true);
-          localStorage.setItem('classroom_dock_initialized', 'true');
-        }
-        localStorage.setItem('classroom_dock_cache_uid', user.uid);
-        lastSavedDockDataRef.current = JSON.stringify({
-          dockItems: cloudDock ?? null,
-          libraryOrder: cloudLibrary ?? null,
-          hiddenTools: cloudHidden ?? null,
-        });
-        succeeded = true;
-      } catch (err) {
-        console.error('[DashboardContext] Failed to hydrate dock state:', err);
-        if (dockHydratedForUidRef.current === user.uid) {
-          dockHydratedForUidRef.current = null;
-        }
-      } finally {
-        settled = true;
-        clearTimeout(hydrationTimer);
-        if (!cancelled) {
-          setDockHydrated(true);
-          if (succeeded) setDockHydrationOk(true);
-        }
+        const derivedVisible = cloudDock.flatMap((item) =>
+          item.type === 'tool' ? item.toolType : item.folder.items
+        );
+        setVisibleTools(derivedVisible);
+        localStorage.setItem(
+          'classroom_visible_tools',
+          JSON.stringify(derivedVisible)
+        );
       }
-    })();
+      if (
+        cloudLibrary !== null &&
+        !editedOnSavedCopy(
+          'spartboard_library_order',
+          cached.libraryOrder,
+          cloudLibrary
+        )
+      ) {
+        setLibraryOrder(cloudLibrary);
+        localStorage.setItem(
+          'spartboard_library_order',
+          JSON.stringify(cloudLibrary)
+        );
+      }
+      const cloudHidden =
+        data && Array.isArray(data.hiddenTools) ? data.hiddenTools : null;
+      if (
+        cloudHidden !== null &&
+        !editedOnSavedCopy(
+          'spartboard_hidden_tools',
+          cached.hiddenTools,
+          cloudHidden
+        )
+      ) {
+        setHiddenTools(cloudHidden);
+        localStorage.setItem(
+          'spartboard_hidden_tools',
+          JSON.stringify(cloudHidden)
+        );
+      }
+      if (hasSavedDock(data)) {
+        setIsDockInitialized(true);
+        localStorage.setItem('classroom_dock_initialized', 'true');
+      }
+      localStorage.setItem('classroom_dock_cache_uid', user.uid);
+      lastSavedDockDataRef.current = JSON.stringify({
+        dockItems: cloudDock ?? null,
+        libraryOrder: cloudLibrary ?? null,
+        hiddenTools: cloudHidden ?? null,
+      });
+      succeeded = true;
+      settle();
+      setDockReadUid(user.uid);
+    };
+    const stopReading = readProfileUntilReachable(readDock, (err) => {
+      console.error('[DashboardContext] Failed to hydrate dock state:', err);
+      settle();
+    });
 
     return () => {
       cancelled = true;
+      stopReading();
       clearTimeout(hydrationTimer);
-      if (!settled && dockHydratedForUidRef.current === user.uid) {
+      if (!succeeded && dockHydratedForUidRef.current === user.uid) {
         dockHydratedForUidRef.current = null;
       }
     };
@@ -1653,7 +1695,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (isAuthBypass || viewAsSuppressesBackgroundWrites()) return;
-    if (!user || !dockHydrationOk) return;
+    if (!user || dockReadUid !== user.uid) return;
     if (!isDockInitialized) return;
 
     const serialized = JSON.stringify({ dockItems, libraryOrder, hiddenTools });
@@ -1693,20 +1735,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [
     user,
-    dockHydrationOk,
+    dockReadUid,
     isDockInitialized,
     dockItems,
     libraryOrder,
     hiddenTools,
   ]);
 
-  const dockCacheCleanedRef = useRef(false);
   useEffect(() => {
-    if (isAuthBypass) return;
-    if (dockCacheCleanedRef.current) return;
-    dockCacheCleanedRef.current = true;
-    if (!user) return;
-    if (dockCacheBelongsToOtherUser) {
+    if (isAuthBypass || !user) return;
+    const cachedUid = localStorage.getItem('classroom_dock_cache_uid');
+    if (cachedUid !== null && cachedUid !== user.uid) {
       localStorage.removeItem('classroom_dock_items');
       localStorage.removeItem('classroom_visible_tools');
       localStorage.removeItem('classroom_dock_initialized');
@@ -1714,7 +1753,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       localStorage.removeItem('spartboard_hidden_tools');
     }
     localStorage.setItem('classroom_dock_cache_uid', user.uid);
-  }, [dockCacheBelongsToOtherUser, user]);
+  }, [user]);
 
   const {
     rosters,
@@ -3847,6 +3886,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     localStorage.setItem('classroom_dock_items', JSON.stringify(items));
   }, []);
 
+  const applySavedDock = useCallback(
+    (items: DockItem[]) => {
+      reorderDockItems(items);
+      const tools = items.flatMap((item) =>
+        item.type === 'tool' ? item.toolType : item.folder.items
+      );
+      setVisibleTools(tools);
+      localStorage.setItem('classroom_visible_tools', JSON.stringify(tools));
+      setIsDockInitialized(true);
+      localStorage.setItem('classroom_dock_initialized', 'true');
+      if (dockBaselineRef.current) {
+        dockBaselineRef.current.dockItems = JSON.stringify(items);
+      }
+    },
+    [reorderDockItems]
+  );
+
   const processingRef = useRef<string | null>(null);
 
   const [pendingShareImport, setPendingShareImport] =
@@ -4969,12 +5025,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const shareLinkedCollection = useCallback(
-    async (input: {
-      collection: Collection;
-      boards: Dashboard[];
-      tree: CopyShareTree;
-      mode: LinkedCollectionMode;
-    }): Promise<string> => {
+    async (input: ShareLinkedCollectionInput): Promise<string> => {
       if (!user) throw new Error('Not authenticated');
       if (input.boards.some((b) => b.linkedShareId && !b.linkedShareEnded)) {
         throw new Error('A board in this folder is already shared live');
@@ -5105,13 +5156,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const shareSubstituteCollection = useCallback(
     async (
       input: CollectionSubstituteShareInput &
-        SubShareTree & {
-          collection: Collection;
-          boards: Dashboard[];
-          sourceId: string;
-          onBundle?: (bundle: SubShareBundle) => void;
-          onWarnings?: (messages: string[]) => void;
-        }
+        SubShareTree &
+        ShareSubstituteCollectionInput
     ): Promise<string> => {
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
@@ -5189,14 +5235,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           new Set(failedPairs.map((p) => p.email))
         );
         warn(
-          `Share created, but roster access could not be granted to: ${missedEmails.join(
+          `Share created. These subs can't open the class list: ${missedEmails.join(
             ', '
-          )}. Reconnect Google Drive and create a new share, or share the roster file manually.`,
+          )}. Reconnect Google Drive. Then update the share.`,
           'error'
         );
       } else if (subEmails.length > 0 && fileIds.length === 0) {
         warn(
-          'Share created, but your active roster has no linked Drive file — sub(s) will not get roster access. Share the roster file manually if they need it.',
+          'Share created without a class list. Check Classes to include. Then update the share.',
           'warning'
         );
       }
@@ -5217,18 +5263,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateSubstituteCollectionShare = useCallback(
     async (
-      input: SubShareTree & {
-        shareId: string;
-        collection: Collection;
-        boards: Dashboard[];
-        expiresAt?: number;
-        availableFrom?: number;
-        availableThrough?: number;
-        subEmails?: string[];
-        sharedRosters?: SubstituteShareRoster[];
-        onBundle?: (bundle: SubShareBundle) => void;
-        onWarnings?: (messages: string[]) => void;
-      }
+      input: SubShareTree & UpdateSubstituteCollectionShareInput
     ): Promise<void> => {
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
@@ -6945,14 +6980,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const addWidgets = useCallback(
-    (
-      widgetsToAdd: {
-        type: WidgetType;
-        config?: WidgetConfig;
-        gridConfig?: GridPosition;
-        placement?: WidgetPlacement;
-      }[]
-    ) => {
+    (widgetsToAdd: AddWidgetsEntry[]) => {
       if (!activeId) return;
       if (isActiveBoardReadOnlyRef.current) return;
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
@@ -7348,16 +7376,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [activeId, addToast, recordHistory, undoWidgets]);
 
   const updateWidget = useCallback(
-    (
-      id: string,
-      updates: Partial<WidgetData>,
-      opts?: {
-        immediate?: boolean;
-        skipHistory?: boolean;
-        joinHistory?: boolean;
-        pickItem?: boolean;
-      }
-    ) => {
+    (id: string, updates: Partial<WidgetData>, opts?: UpdateWidgetOptions) => {
       if (!activeIdRef.current) return;
       if (isActiveBoardReadOnlyRef.current) return;
       if (updates.minimized === true) releaseTourRestore(id);
@@ -8686,6 +8705,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleToolVisibility,
       reorderLibrary,
       reorderDockItems,
+      applySavedDock,
       resetDockToDefaults,
       addFolder,
       renameFolder,
@@ -8703,6 +8723,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleToolVisibility,
       reorderLibrary,
       reorderDockItems,
+      applySavedDock,
       resetDockToDefaults,
       addFolder,
       renameFolder,

@@ -4,6 +4,7 @@ import {
   computeWidgetPixelRect,
   getSafeViewport,
   pixelToProp,
+  type StretchBehavior,
 } from './proportionalLayout';
 
 export const widgetNeedsProportionalMigration = (w: WidgetData): boolean => {
@@ -113,7 +114,7 @@ export const hydrateWidgetPixels = (
   widget: WidgetData,
   vpW: number,
   vpH: number,
-  stretchBehavior: 'fill' | 'preserve-aspect' = 'preserve-aspect'
+  stretchBehavior: StretchBehavior = 'preserve-aspect'
 ): WidgetData => {
   if (
     typeof widget.xProp !== 'number' ||

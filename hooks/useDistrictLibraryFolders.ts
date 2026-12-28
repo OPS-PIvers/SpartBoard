@@ -262,16 +262,18 @@ async function applyFolderAudiences(
   }
 }
 
+export interface DistrictFolderContext {
+  folders: FolderMap;
+  audiences: DistrictLibraryFolderAudiences['folders'];
+  items: readonly DistrictLibraryItem[];
+  uid: string;
+}
+
 export async function saveDistrictFolderAudience(
   folderId: string,
   targeting: DistrictLibraryTargeting,
   buildings: readonly TargetingBuilding[],
-  ctx: {
-    folders: FolderMap;
-    audiences: DistrictLibraryFolderAudiences['folders'];
-    items: readonly DistrictLibraryItem[];
-    uid: string;
-  }
+  ctx: DistrictFolderContext
 ): Promise<void> {
   const clean = normalizeTargeting(targeting, buildings);
   await setDoc(
@@ -290,12 +292,7 @@ export async function saveDistrictFolderAudience(
 
 export async function repairDistrictFolderAudiences(
   itemIds: readonly string[],
-  ctx: {
-    folders: FolderMap;
-    audiences: DistrictLibraryFolderAudiences['folders'];
-    items: readonly DistrictLibraryItem[];
-    uid: string;
-  }
+  ctx: DistrictFolderContext
 ): Promise<void> {
   const ids = new Set(itemIds);
   await applyFolderAudiences(
@@ -310,12 +307,7 @@ export async function repairDistrictFolderAudiences(
 export async function moveDistrictItems(
   itemIds: readonly string[],
   folderId: string | null,
-  ctx: {
-    folders: FolderMap;
-    audiences: DistrictLibraryFolderAudiences['folders'];
-    items: readonly DistrictLibraryItem[];
-    uid: string;
-  }
+  ctx: DistrictFolderContext
 ): Promise<void> {
   const audience =
     folderAudienceFor(ctx.folders, ctx.audiences, folderId)?.audience ??
@@ -334,12 +326,7 @@ export async function moveDistrictItems(
 export async function moveDistrictFolder(
   folderId: string,
   parentId: string | null,
-  ctx: {
-    folders: FolderMap;
-    audiences: DistrictLibraryFolderAudiences['folders'];
-    items: readonly DistrictLibraryItem[];
-    uid: string;
-  }
+  ctx: DistrictFolderContext
 ): Promise<void> {
   if (folderId === parentId)
     throw new Error('A folder cannot go inside itself.');

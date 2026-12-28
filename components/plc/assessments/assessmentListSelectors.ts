@@ -5,6 +5,7 @@ import type {
   PlcQuizEntry,
   PlcVideoActivityEntry,
   QuestionTargetTag,
+  PlcAssessmentKind,
 } from '@/types';
 import {
   countItemsByFolder,
@@ -20,7 +21,7 @@ export interface AssessmentListRow {
   id: string;
   assessmentId: string | null;
   title: string;
-  kind: 'quiz' | 'video-activity' | 'flashcard-check';
+  kind: PlcAssessmentKind;
   status: AssessmentRowStatus;
   archived: boolean;
   questionCount: number | null;

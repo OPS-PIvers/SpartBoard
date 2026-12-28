@@ -2,15 +2,17 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import type { QuizResponseAnswer } from '@/types';
 
-export interface PreviousAnswer {
-  questionId: string;
-  answer: string;
-  isCorrect?: boolean;
-  earnedPoints?: number;
-  possiblePoints?: number;
-  rightPicks?: string[];
-}
+export type PreviousAnswer = Pick<
+  QuizResponseAnswer,
+  | 'questionId'
+  | 'answer'
+  | 'isCorrect'
+  | 'earnedPoints'
+  | 'possiblePoints'
+  | 'rightPicks'
+>;
 
 export interface PreviousAnswersResult {
   attempt?: number;

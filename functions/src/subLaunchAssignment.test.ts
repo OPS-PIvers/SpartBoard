@@ -426,6 +426,23 @@ describe('handleLaunchSubAssignment', () => {
     }
   });
 
+  it('writes raw class ids for Orono and qualified ones outside it', async () => {
+    for (const [orgId, id] of [
+      ['', 'class-A'],
+      ['orono', 'class-A'],
+      ['lakev', 'lakev:class-A'],
+    ] as const) {
+      const withOrg = { ...deps, hostOrgId: () => Promise.resolve(orgId) };
+      const { run, written } = launch({}, SUB, input(), withOrg);
+      await run();
+      expect(written[0].data).toMatchObject({
+        classIds: [id],
+        classId: id,
+        classPeriodByClassId: { [id]: 'Period 3' },
+      });
+    }
+  });
+
   it('stamps who launched it and how long they may watch', async () => {
     const { run, written } = launch();
 
@@ -2225,6 +2242,63 @@ describe('liveSubLaunchDeps.hostAllowsAnonymousJoin', () => {
         []
       )
     ).rejects.toMatchObject({ code: 'unavailable' });
+  });
+});
+
+describe('liveSubLaunchDeps.hostOrgId', () => {
+  const orgOf = (getUser: unknown, members: Record<string, string> = {}) => {
+    vi.mocked(admin.auth).mockReturnValue({ getUser } as never);
+    const db = {
+      collection: () => ({
+        where: () => ({
+          get: () =>
+            Promise.resolve({
+              docs: Object.entries(members).map(([id, status]) => ({
+                id,
+                get: () => status,
+              })),
+            }),
+        }),
+      }),
+    } as never;
+    return liveSubLaunchDeps.hostOrgId?.(HOST, db);
+  };
+  const user = (data: Record<string, unknown>) =>
+    vi.fn().mockResolvedValue(data);
+  const down = () => vi.fn().mockRejectedValue(new Error('auth down'));
+
+  it('reads the district claim', async () => {
+    await expect(
+      orgOf(user({ customClaims: { orgId: 'lakev' } }))
+    ).resolves.toBe('lakev');
+  });
+
+  it('carries on for an Orono host with no claim', async () => {
+    await expect(orgOf(user({ email: 't@orono.k12.mn.us' }))).resolves.toBe('');
+  });
+
+  it('refuses a host whose district is unknown', async () => {
+    await expect(
+      orgOf(user({ email: 't@elsewhere.org' }))
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('carries on for an active Orono member when the account lookup fails', async () => {
+    await expect(
+      orgOf(down(), { 't@orono.k12.mn.us': 'active' })
+    ).resolves.toBe('');
+  });
+
+  it('asks for a retry when the lookup fails and no active Orono member matches', async () => {
+    const cases: Record<string, string>[] = [
+      {},
+      { 't@orono.k12.mn.us': 'inactive' },
+      { 't@elsewhere.org': 'active' },
+    ];
+    for (const members of cases)
+      await expect(orgOf(down(), members)).rejects.toMatchObject({
+        code: 'unavailable',
+      });
   });
 });
 

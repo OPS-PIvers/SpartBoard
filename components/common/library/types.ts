@@ -51,14 +51,16 @@ export interface LibraryActionMenuItem {
   onClick: () => void;
 }
 
+export interface LibraryIconProps {
+  size?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
 export interface LibraryPrimaryAction {
   label: string;
   menuItems?: LibraryActionMenuItem[];
-  icon?: React.ComponentType<{
-    size?: number;
-    className?: string;
-    style?: React.CSSProperties;
-  }>;
+  icon?: React.ComponentType<LibraryIconProps>;
   onClick: () => void;
   disabled?: boolean;
   disabledReason?: string;
@@ -70,11 +72,7 @@ export interface LibraryPrimaryAction {
 export interface LibraryIconAction {
   id: string;
   label: string;
-  icon: React.ComponentType<{
-    size?: number;
-    className?: string;
-    style?: React.CSSProperties;
-  }>;
+  icon: React.ComponentType<LibraryIconProps>;
   onClick: () => void;
   tone?: 'primary' | 'secondary';
   disabled?: boolean;
@@ -88,11 +86,7 @@ export interface LibraryBadge {
   dot?: boolean;
   onClick?: () => void;
   actionLabel?: string;
-  icon?: React.ComponentType<{
-    size?: number;
-    className?: string;
-    style?: React.CSSProperties;
-  }>;
+  icon?: React.ComponentType<LibraryIconProps>;
   disabled?: boolean;
 }
 
@@ -260,11 +254,7 @@ export interface AssignModeOption {
   id: string;
   label: string;
   description?: string;
-  icon?: React.ComponentType<{
-    size?: number;
-    className?: string;
-    style?: React.CSSProperties;
-  }>;
+  icon?: React.ComponentType<LibraryIconProps>;
   disabled?: boolean;
   tourAttrs?: Record<string, string>;
 }

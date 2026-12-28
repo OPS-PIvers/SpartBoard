@@ -21,15 +21,15 @@ export interface AiModelOption {
 
 export const CLAUDE_MODELS: readonly AiModelOption[] = [
   {
-    id: 'claude-sonnet-5-5',
-    label: 'Claude Sonnet 5.5',
+    id: 'claude-sonnet-5-6',
+    label: 'Claude Sonnet 5.6',
     provider: 'claude',
     price: { input: 2, output: 10 },
     note: 'Fast, strong all-rounder',
   },
   {
-    id: 'claude-opus-5-5',
-    label: 'Claude Opus 5.5',
+    id: 'claude-opus-5-6',
+    label: 'Claude Opus 5.6',
     provider: 'claude',
     price: { input: 4, output: 20 },
     note: 'Smartest everyday Claude; slower',
@@ -47,6 +47,25 @@ export const CLAUDE_MODELS: readonly AiModelOption[] = [
     provider: 'claude',
     price: { input: 10, output: 50 },
     note: 'Most capable; slowest and priciest',
+  },
+];
+
+export const RETIRED_CLAUDE_MODELS: readonly (AiModelOption & {
+  replacement: string;
+})[] = [
+  {
+    id: 'claude-sonnet-5-5',
+    label: 'Claude Sonnet 5.5',
+    provider: 'claude',
+    price: { input: 2, output: 10 },
+    replacement: 'claude-sonnet-5-6',
+  },
+  {
+    id: 'claude-opus-5-5',
+    label: 'Claude Opus 5.5',
+    provider: 'claude',
+    price: { input: 4, output: 20 },
+    replacement: 'claude-opus-5-6',
   },
 ];
 
@@ -103,13 +122,21 @@ export const AI_MODEL_OPTIONS: readonly AiModelOption[] = [
   ...CLAUDE_MODELS,
 ];
 
-const RETIRED_MODEL_OPTIONS: readonly AiModelOption[] =
-  RETIRED_GEMINI_MODELS.map((m) => ({
+const RETIRED_MODEL_OPTIONS: readonly (AiModelOption & {
+  replacement: string;
+})[] = [
+  ...RETIRED_GEMINI_MODELS.map((m) => ({
     id: m.value,
     label: m.label,
     provider: 'gemini' as const,
     ...GEMINI_PRICES[m.value],
-  }));
+    replacement: m.replacement,
+  })),
+  ...RETIRED_CLAUDE_MODELS,
+];
+
+export const currentModelId = (model: string): string =>
+  RETIRED_MODEL_OPTIONS.find((m) => m.id === model)?.replacement ?? model;
 
 const findModel = (model: string): AiModelOption | undefined =>
   AI_MODEL_OPTIONS.find((m) => m.id === model) ??

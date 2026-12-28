@@ -41,6 +41,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 import { QUESTION_TYPE_LABEL } from '@/components/widgets/QuizWidget/components/importTypeLabels';
 import { countOf } from '@/utils/countOf';
+import type { DistrictLibraryKind } from '@/types/districtLibrary';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -51,7 +52,7 @@ export interface CartridgeImportSummary {
 
 interface CartridgeBankImportModalProps {
   file: File;
-  kind?: 'bank' | 'quiz';
+  kind?: DistrictLibraryKind;
   onClose: (summary: CartridgeImportSummary | null) => void;
   existing: readonly LibraryItemPlacement[];
   folders: readonly LibraryFolder[];

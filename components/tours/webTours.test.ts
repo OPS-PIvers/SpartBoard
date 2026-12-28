@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   files: [] as string[],
   created: new Map<string, number>(),
   readFails: false,
+  stamp: {},
 }));
 
 vi.mock('@/config/firebase', () => ({
@@ -41,6 +42,10 @@ vi.mock('firebase/firestore', () => ({
     h.afterWrite?.();
     return Promise.resolve();
   },
+}));
+vi.mock('@/utils/sessionDistrict', () => ({
+  sessionDistrictStamp: () => Promise.resolve(h.stamp),
+  uploadDistrictMetadata: () => Promise.resolve({}),
 }));
 vi.mock('firebase/storage', () => ({
   ref: (_s: unknown, path: string) => ({ path }),
@@ -92,6 +97,7 @@ beforeEach(() => {
   h.afterWrite = null;
   h.files = [];
   h.created.clear();
+  h.stamp = {};
 });
 
 describe('web tour picture paths', () => {
@@ -181,6 +187,25 @@ describe('publishWebTour', () => {
       steps: 2,
       crossSite: false,
     });
+  });
+
+  it("stamps a first publish with the publisher's district, and a republish keeps the tour's", async () => {
+    const TOUR = 'building_guided_learning_tours/w1';
+    const target = { web: { urlPattern: 'https://app.example.com/' } };
+    h.docs.set('building_web_tours/w1', draft([target, pic('a.png')]));
+    h.stamp = { orgId: 'wayzata' };
+    await publishWebTour('w1', 'admin-uid');
+    expect(h.docs.get(TOUR)?.orgId).toBe('wayzata');
+    h.stamp = {};
+    await publishWebTour('w1', 'admin-uid');
+    expect(h.docs.get(TOUR)?.orgId).toBe('wayzata');
+    h.docs.delete(TOUR);
+    await publishWebTour('w1', 'admin-uid');
+    expect(h.docs.get(TOUR)?.orgId).toBe('orono');
+    h.docs.set(TOUR, { surface: 'web', set: { steps: [] } });
+    h.stamp = { orgId: 'wayzata' };
+    await publishWebTour('w1', 'admin-uid');
+    expect(h.docs.get(TOUR)?.orgId).toBe('orono');
   });
 
   it('deletes only pictures the previous snapshot used that the draft dropped', async () => {

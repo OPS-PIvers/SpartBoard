@@ -25,6 +25,7 @@ import {
   type ScoreDistribution,
   type TeamTrendPoint,
 } from '@/utils/plcDataOverview';
+import type { NewerHeroData } from '@/components/plc/teams/heroes/heroStaleness';
 
 export const TREND_LIMIT = 8;
 export const PARTICIPATION_LIMIT = 6;
@@ -64,7 +65,7 @@ export interface RecentAssessmentRow {
 export interface DataOverviewModel {
   featured: FeaturedAssessment | null;
   mastery: MasteryLayer | null;
-  newer: { assessmentId: string; title: string; date: number } | null;
+  newer: NewerHeroData | null;
   trend: TeamTrendPoint[];
   participation: ParticipationRow[];
   recent: RecentAssessmentRow[];
@@ -319,14 +320,18 @@ export function lowestTargetId(
   return lowest?.targetId ?? null;
 }
 
+export interface TagQuestion { questionId: string; text: string; targetId: string | null }
+
+export interface TagQuestionSet {
+  assessmentId: string;
+  title: string;
+  questions: TagQuestion[];
+}
+
 export function buildTagQuestionSets(
   aggregates: readonly PlcAssessmentAggregate[],
   assessments: readonly PlcCommonAssessment[]
-): {
-  assessmentId: string;
-  title: string;
-  questions: { questionId: string; text: string; targetId: string | null }[];
-}[] {
+): TagQuestionSet[] {
   const byId = new Map(aggregates.map((a) => [a.assessmentId, a]));
   return [...buildTeamTrend(aggregates, assessments)].reverse().flatMap((p) => {
     const aggregate = byId.get(p.assessmentId);

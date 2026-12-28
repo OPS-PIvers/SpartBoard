@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
+import { OPERATOR_ORG_ID } from '../authz';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
@@ -31,6 +32,7 @@ import {
   type GlSet,
   type Step,
   type StepInput,
+  type Source,
 } from './glTools';
 import {
   planAnchorRequests,
@@ -68,7 +70,7 @@ export type CreateStepInput = Omit<StepInput, SlideStepField> &
 
 export interface CreateInput {
   kind: 'live_tour' | 'standard';
-  source?: 'mine' | 'building';
+  source?: Source;
   title: string;
   description?: string;
   mode?: 'structured' | 'guided' | 'explore';
@@ -92,7 +94,7 @@ export interface HelpCenterPlacement {
   scope?: string;
 }
 
-export function createSource(input: CreateInput): 'mine' | 'building' {
+export function createSource(input: CreateInput): Source {
   if (input.kind === 'live_tour') {
     if (input.source === 'mine')
       throw new ToolError(
@@ -154,7 +156,7 @@ export function validateCreate(input: CreateInput): Step[] {
 export function buildNewSet(
   input: CreateInput,
   ids: { id: string; uid: string; now: number },
-  source: 'mine' | 'building',
+  source: Source,
   steps: Step[],
   slides: { urls: string[]; paths: string[] }
 ): GlSet {
@@ -271,7 +273,7 @@ const WHERE = {
 
 export interface SavedSet {
   set: GlSet;
-  source: 'mine' | 'building';
+  source: Source;
   anchorsRequested: number;
 }
 
@@ -306,7 +308,9 @@ export async function saveNewSet(
   }
   const token = source === 'mine' ? await driveTokenFor(ctx.uid) : null;
   const district =
-    source === 'building' ? await buildingDistrict(ctx) : undefined;
+    source === 'building'
+      ? ((await buildingDistrict(ctx)) ?? OPERATOR_ORG_ID)
+      : undefined;
   await reserveWrite(ctx);
   const slides = await uploadSlides(ctx, input.slide_urls ?? [], token);
   const setId = randomUUID();

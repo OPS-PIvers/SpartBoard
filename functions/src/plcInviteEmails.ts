@@ -8,6 +8,7 @@ import {
 } from './mailRecipients';
 import { loadInviteEmailConfig } from './inviteEmailConfig';
 import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent, MailDoc } from './mailDoc';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -24,17 +25,6 @@ export interface PlcInvitationDoc {
   invitedAt: number;
   status: PlcInviteStatus;
   respondedAt?: number;
-}
-
-export interface MailDoc {
-  to: string[];
-  from?: string;
-  replyTo?: string;
-  message: {
-    subject: string;
-    text: string;
-    html: string;
-  };
 }
 
 export const CLAIM_URL_ORIGIN = 'https://spartboard.web.app';
@@ -90,7 +80,7 @@ export function buildPlcInvitationEmail(opts: {
   plcName: string;
   invitedByName: string;
   acceptUrl: string;
-}): { subject: string; text: string; html: string } {
+}): MailContent {
   const { plcName, invitedByName, acceptUrl } = opts;
 
   const subject = `${invitedByName} invited you to join "${plcName}" on SpartBoard`;

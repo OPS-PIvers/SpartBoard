@@ -12,7 +12,11 @@ import {
   Check,
 } from 'lucide-react';
 import { VideoActivityData } from '@/types';
-import { generateVideoActivity, recommendVideoForActivity } from '@/utils/ai';
+import {
+  generateVideoActivity,
+  recommendVideoForActivity,
+  type VideoActivityRecommendation,
+} from '@/utils/ai';
 import {
   searchYouTube,
   formatDuration,
@@ -63,11 +67,8 @@ export const Creator: React.FC<CreatorProps> = ({
   const [recommendTopic, setRecommendTopic] = useState('');
   const [recommending, setRecommending] = useState(false);
   const [recommendError, setRecommendError] = useState<string | null>(null);
-  const [recommendation, setRecommendation] = useState<{
-    videoId: string;
-    title: string;
-    rationale: string;
-  } | null>(null);
+  const [recommendation, setRecommendation] =
+    useState<VideoActivityRecommendation | null>(null);
 
   const handleNextFromInfo = () => {
     if (!url.trim() || !title.trim()) {
@@ -843,7 +844,7 @@ interface RecommendTabProps {
   onSubmit: () => void;
   recommending: boolean;
   error: string | null;
-  recommendation: { videoId: string; title: string; rationale: string } | null;
+  recommendation: VideoActivityRecommendation | null;
   onAccept: () => void;
   pickedUrl: string;
 }

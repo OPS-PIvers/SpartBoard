@@ -5,6 +5,7 @@ import {
   joinAnswerRows,
   splitAnswerRows,
 } from '@/utils/flashcardAnswerRows';
+import type { FlashcardSide } from '@/types';
 
 export const ANSWER_FIELD_CLASS =
   'block w-full resize-none rounded-xl border border-slate-200 bg-white leading-snug [field-sizing:content] text-slate-800 outline-hidden focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20';
@@ -39,7 +40,7 @@ const focusRow = (cardId: string, side: string, row: number): void => {
 
 export const useAnswerRows = (
   cardId: string,
-  side: 'term' | 'definition',
+  side: FlashcardSide,
   text: string,
   language: string,
   onText: (text: string) => void

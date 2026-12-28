@@ -12,6 +12,7 @@ import {
   type EmailAlertDoc,
 } from './groupReminderSchedule';
 import { escapeHtml } from './utils/escapeHtml';
+import type { MailContent } from './mailDoc';
 
 const PAGE_SIZE = 500;
 
@@ -33,7 +34,7 @@ export function formatTime12(time: string): string {
 export function buildGroupAlertEmail(
   doc: EmailAlertDoc,
   time: string
-): { subject: string; text: string; html: string } {
+): MailContent {
   const when = formatTime12(time);
   const name = doc.groupName.trim();
   const subject = name ? `${name} at ${when}` : `Group reminder at ${when}`;

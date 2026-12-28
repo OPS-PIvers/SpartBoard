@@ -1,6 +1,12 @@
 import * as admin from './firebaseAdmin';
-import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
+import {
+  DEFAULT_CLASSLINK_ORG_ID as OPERATOR_ORG_ID,
+  normalizeEmailDomain,
+  resolveOrgIdForDomain,
+} from './classlinkShared';
 import { rawClassId } from './districtClassId';
+
+const OPERATOR_EMAIL_DOMAIN = '@orono.k12.mn.us';
 
 const NEVER_QUALIFIED = ['schoology:', 'classroom:', 'local:', 'roster:'];
 
@@ -14,6 +20,19 @@ export async function issuerOrgForEmail(
 ): Promise<string | null> {
   const domain = normalizeEmailDomain(email);
   return domain ? resolveOrgIdForDomain(db, domain) : null;
+}
+
+export const isOperatorEmail = (email: string): boolean =>
+  normalizeEmailDomain(email) === OPERATOR_EMAIL_DOMAIN;
+
+export async function requireIssuerOrg(
+  db: admin.firestore.Firestore,
+  email: string
+): Promise<string> {
+  if (isOperatorEmail(email)) return OPERATOR_ORG_ID;
+  const orgId = await issuerOrgForEmail(db, email);
+  if (!orgId) throw new Error('The district of a class id is unknown');
+  return orgId;
 }
 
 export async function issuerOrgForUid(
@@ -32,6 +51,16 @@ export async function issuerOrgForUid(
   } catch {
     return null;
   }
+}
+
+export async function rawClassIdForUid(
+  db: admin.firestore.Firestore,
+  id: string,
+  uid: string
+): Promise<string> {
+  if (!mayCarryDistrictPrefix(id)) return id;
+  const orgId = await issuerOrgForUid(db, uid);
+  return orgId ? rawClassId(id, orgId) : id;
 }
 
 export async function rawClassIdForEmail(

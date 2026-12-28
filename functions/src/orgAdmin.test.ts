@@ -202,6 +202,24 @@ describe('planDomainCreate', () => {
     users: 0,
     addedAt: 't',
   };
+  it('accepts only an https SAML metadata URL on a SAML domain', () => {
+    const saml = {
+      ...rec,
+      authMethod: 'saml',
+      samlMetadataUrl: 'https://idp.x.edu/meta.xml',
+    };
+    expect(planDomainCreate(domainT, 'o', saml)).toEqual(saml);
+    for (const bad of [
+      { ...saml, samlMetadataUrl: 5 },
+      { ...saml, samlMetadataUrl: '' },
+      { ...saml, samlMetadataUrl: 'http://idp.x.edu/meta.xml' },
+      { ...saml, authMethod: 'google' },
+    ]) {
+      expect(() => planDomainCreate(domainT, 'o', bad)).toThrow(
+        expect.objectContaining(notAllowed)
+      );
+    }
+  });
   it('requires pending, users 0 and a normalized domain', () => {
     expect(planDomainCreate(domainT, 'o', rec)).toEqual(rec);
     expect(() =>
@@ -739,6 +757,22 @@ describe('runOrgAdminAction', () => {
         record: { id: 'x', name: 'X' },
       })
     ).rejects.toMatchObject(notAllowed);
+  });
+
+  it('refuses an org whose id is not a code of 5 characters or fewer', async () => {
+    const { db, store } = makeStubFirestore(seed());
+    for (const id of ['lakeview', 'la-ke', 'LAKE', 'a:b', '', 'local', 'probe'])
+      await expect(
+        run(db, caller('sa@x.edu'), {
+          action: 'createOrg',
+          record: { id, name: 'Lakeview' },
+        })
+      ).rejects.toMatchObject({ reason: 'invalidArgument' });
+    await run(db, caller('sa@x.edu'), {
+      action: 'createOrg',
+      record: { id: 'lakev', name: 'Lakeview' },
+    });
+    expect(store.get('organizations/lakev')?.name).toBe('Lakeview');
   });
 
   it('marks a system role whose perms a super admin saved', async () => {

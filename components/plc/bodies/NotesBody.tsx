@@ -35,7 +35,7 @@ import { useAuth } from '@/context/useAuth';
 import { useCanEditPlcContent } from '@/context/usePlcContext';
 import { PlcNoteVersionConflictError, usePlcNotes } from '@/hooks/usePlcNotes';
 import { usePlcNoteCrdt } from '@/hooks/usePlcNoteCrdt';
-import { noteTitle } from '@/utils/plcNoteCrdt';
+import { noteTitle, type PlcNoteCrdtContent } from '@/utils/plcNoteCrdt';
 import {
   captureCaret,
   restoreCaret,
@@ -124,6 +124,13 @@ export const NotesBody: React.FC<NotesBodyProps> = (props) => {
   return <NotesBodyInner {...props} recorder={recorder} />;
 };
 
+interface PendingNotePatch {
+  title?: string;
+  body?: string;
+  actionItems?: PlcActionItem[];
+  kind?: 'meeting';
+}
+
 const NotesBodyInner: React.FC<
   NotesBodyProps & { recorder: UseMeetingRecorderResult }
 > = ({
@@ -176,23 +183,18 @@ const NotesBodyInner: React.FC<
   const [draftBody, setDraftBody] = useState('');
   const [draftActionItems, setDraftActionItems] = useState<PlcActionItem[]>([]);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingPatchRef = useRef<{
-    title?: string;
-    body?: string;
-    actionItems?: PlcActionItem[];
-    kind?: 'meeting';
-  }>({});
+  const pendingPatchRef = useRef<PendingNotePatch>({});
   const pendingNoteIdRef = useRef<string | null>(null);
   const pendingVersionRef = useRef<number | undefined>(undefined);
   const [pendingNoteId, setPendingNoteId] = useState<string | null>(null);
   const ownVersionRef = useRef<{ id: string; version: number } | null>(null);
   const inFlightSaveRef = useRef<Promise<void> | null>(null);
 
-  const cleanBaselineRef = useRef<{
-    title: string;
-    body: string;
-    actionItems: PlcActionItem[];
-  }>({ title: '', body: '', actionItems: [] });
+  const cleanBaselineRef = useRef<PlcNoteCrdtContent>({
+    title: '',
+    body: '',
+    actionItems: [],
+  });
 
   const seedDraft = (content: {
     title: string;
@@ -457,12 +459,7 @@ const NotesBodyInner: React.FC<
   const scheduleSave = useCallback(
     (
       id: string,
-      patch: {
-        title?: string;
-        body?: string;
-        actionItems?: PlcActionItem[];
-        kind?: 'meeting';
-      },
+      patch: PendingNotePatch,
       expectedVersion: number | undefined
     ) => {
       if (pendingNoteIdRef.current && pendingNoteIdRef.current !== id) {

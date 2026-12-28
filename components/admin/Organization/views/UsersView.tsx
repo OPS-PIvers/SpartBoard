@@ -51,12 +51,13 @@ import {
 } from '@/config/buildings';
 import { SearchField } from '@/components/common/SearchField';
 import { Select } from '@/components/common/Select';
+import type { ActorRole } from '@/types/organization';
 
 interface Props {
   users: UserRecord[];
   roles: RoleRecord[];
   buildings: BuildingRecord[];
-  actorRole: 'super_admin' | 'domain_admin' | 'building_admin';
+  actorRole: ActorRole;
   actorBuildingIds: string[];
   activityPartial: boolean;
   onUpdate: (id: string, patch: Partial<UserRecord>) => void;
@@ -1148,11 +1149,22 @@ const InviteModal: React.FC<{
   ) => void;
 }> = ({ isOpen, onClose, roles, buildings, onInvite }) => {
   const [raw, setRaw] = useState('');
-  const [role, setRole] = useState(
-    roles.find((r) => r.id === 'teacher')?.id ?? roles[0]?.id ?? 'teacher'
-  );
+  const defaultRole =
+    roles.find((r) => r.id === 'teacher')?.id ?? roles[0]?.id ?? 'teacher';
+  const [role, setRole] = useState(defaultRole);
   const [bids, setBids] = useState<string[]>([]);
   const [message, setMessage] = useState('');
+
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setRaw('');
+      setRole(defaultRole);
+      setBids([]);
+      setMessage('');
+    }
+  }
 
   const parsed = useMemo(() => {
     const tokens = raw.split(/[\s,;]+/).filter(Boolean);

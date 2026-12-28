@@ -26,14 +26,10 @@ import type {
 import type { SupportNotesSource } from '@/utils/supportStaff/notes';
 import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
 import { MONTH_DAY_FORMAT } from '@/utils/formatDates';
+import type { FlashcardBucketCounts } from '@/utils/flashcardResults';
+import type { AssignmentTargetKind } from '@/hooks/useSetAssignmentTargets';
 
-export type CaseloadKind =
-  | 'quiz'
-  | 'video-activity'
-  | 'guided-learning'
-  | 'mini-app'
-  | 'flashcards'
-  | 'writing';
+export type CaseloadKind = AssignmentTargetKind;
 
 export interface CaseloadStudent {
   sourcedId: string;
@@ -131,12 +127,7 @@ export interface CaseloadProgress {
   unit: 'answered' | 'mastered' | 'slides' | 'words';
   done: number;
   total: number | null;
-  buckets?: {
-    new: number;
-    learning: number;
-    familiar: number;
-    mastered: number;
-  };
+  buckets?: FlashcardBucketCounts;
 }
 
 export interface CaseloadDetailItem {

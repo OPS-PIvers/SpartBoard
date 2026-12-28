@@ -1,0 +1,2 @@
+- [ ] **PT-636 🤖 Web tour health backfill** (AB-743 slice 1). Once slice 1 is on `main`, run this from your own cloud environment. It writes one `stats/health` summary for each published web tour. The dry run comes first, and your typed OK covers the exact script and arguments:
+  > Run `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-web-tour-health.mjs --project prod`, show me the dry run, then after I say go run `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-web-tour-health.mjs --project prod --apply`. Then delete PT-636.

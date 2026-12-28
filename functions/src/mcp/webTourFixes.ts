@@ -1,5 +1,6 @@
 import { webTourTextHits } from './webTourStudentData';
 import { isAllowedLocatorCss } from '../webTourLocatorCss';
+import { parseWeak } from '../webTourHealthRule.gen';
 
 export const MIN_TEACHER_RUNS = 2;
 
@@ -86,19 +87,12 @@ interface FixGroup {
   at: number;
 }
 
-const weakStepId = (entry: string): string | null => {
-  const at = entry.lastIndexOf(':');
-  if (at <= 0) return null;
-  const clue = entry.slice(at + 1);
-  return clue === 'text' || clue === 'css' || clue === 'score'
-    ? entry.slice(0, at)
-    : null;
-};
-
 const struggled = (run: FixRun, stepId: string): boolean =>
   (Array.isArray(run.misses) && run.misses.includes(stepId)) ||
   (Array.isArray(run.weak) &&
-    run.weak.some((w) => typeof w === 'string' && weakStepId(w) === stepId));
+    run.weak.some(
+      (w) => typeof w === 'string' && parseWeak(w)?.stepId === stepId
+    ));
 
 interface DraftStep {
   id: string;

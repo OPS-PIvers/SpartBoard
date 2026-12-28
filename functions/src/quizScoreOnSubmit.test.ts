@@ -442,6 +442,17 @@ describe('handleScoreQuizOnSubmit', () => {
       await expect(score(docs)).resolves.toEqual({ score: null });
     });
 
+    it('finds the period of a district-qualified class outside Orono', async () => {
+      const docs = seatWorld({
+        orgId: 'lakev',
+        rosterIds: ['ro1', 'ro2'],
+        classIds: ['lakev:c1'],
+        classPeriodByClassId: { 'lakev:c1': 'Period 1' },
+      });
+      docs[`${ROSTERS}/ro2`] = { name: 'Local' };
+      await expect(score(docs)).resolves.toEqual({ score: null });
+    });
+
     it('scores a uid-keyed seat without a roster lookup', async () => {
       const docs = world({ session: rostered });
       docs[`${SESSION}/responses/stu`] = docs[RESPONSE];

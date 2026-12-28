@@ -95,12 +95,16 @@ export interface AgsScore {
   comment?: string;
 }
 
-export async function postScore(opts: {
+export interface PostScoreInput {
   lineitemUrl: string;
   accessToken: string;
   score: AgsScore;
   timestamp: string;
-}): Promise<{ ok: boolean; status: number; isRedirect: boolean }> {
+}
+
+export async function postScore(
+  opts: PostScoreInput
+): Promise<{ ok: boolean; status: number; isRedirect: boolean }> {
   const { scoreGiven } = opts.score;
   const payload = {
     userId: opts.score.userId,

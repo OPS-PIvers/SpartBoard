@@ -100,7 +100,11 @@ import { CurrentQuestionCard } from './CurrentQuestionCard';
 import { useGameClockControls } from './useGameClockControls';
 import { GameBoard } from '@/components/widgets/QuizWidget/components/game/GameBoard';
 import { useServerNow } from '@/hooks/useServerNow';
-import { readGameClock, summarizeGameBoard } from '@/utils/quizGame';
+import {
+  readGameClock,
+  summarizeGameBoard,
+  type GameClockPhase,
+} from '@/utils/quizGame';
 import { StatusBuckets, BucketKey } from './StatusBuckets';
 import { rosterListOrder } from './monitorUtils';
 import { StudentNamesList } from './StudentNamesList';
@@ -2315,7 +2319,7 @@ const FooterNavButton: React.FC<{
 );
 
 const GameControls: React.FC<{
-  phase: 'waiting' | 'running' | 'paused' | 'over';
+  phase: GameClockPhase;
   busy: boolean;
   showNames: boolean;
   onStart: () => void;

@@ -31,6 +31,7 @@ interface CaseloadPage {
   notice: SupportStaffTeacherNotice;
   district: boolean;
   nextCursor?: string | null;
+  partial?: boolean;
 }
 
 const MAX_CASELOAD_PAGES = 40;
@@ -43,6 +44,7 @@ export const listCaseload = async () => {
   const entries = [...first.entries];
   let after = first.nextCursor ?? null;
   let truncated = false;
+  let partial = first.partial === true;
   for (let i = 1; after; i += 1) {
     if (i >= MAX_CASELOAD_PAGES) {
       truncated = true;
@@ -52,6 +54,7 @@ export const listCaseload = async () => {
       const next = (await page({ after })).data;
       entries.push(...next.entries);
       after = next.nextCursor ?? null;
+      partial = partial || next.partial === true;
     } catch {
       truncated = true;
       break;
@@ -62,6 +65,7 @@ export const listCaseload = async () => {
     notice: first.notice,
     district: first.district,
     truncated,
+    partial,
   };
 };
 

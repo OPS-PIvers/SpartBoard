@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions, isAuthBypass } from '@/config/firebase';
-import type { PlcNormingCopy, PlcNormingLevel } from '@/types';
+import type { PlcNormingCopy, PlcNormingLevel, ArtifactSlot } from '@/types';
 import {
   isNormingLevel,
   normingFlagKey,
@@ -13,7 +13,7 @@ export interface NormingFlagRequest {
   sessionId: string;
   responseKey: string;
   questionId: string;
-  slot: 'primary' | 'addendum';
+  slot: ArtifactSlot;
   level: PlcNormingLevel | null;
 }
 

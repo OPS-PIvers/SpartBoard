@@ -3,17 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Cloud } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { PlcImportModal } from './PlcImportModal';
-import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
+import type { PlcQuizCopyImportProps } from './PlcImportModeOptions';
 
-interface PlcQuizImportModalProps {
-  quizTitle: string;
-  sharedByName?: string;
-  onPick: (mode: SharedAssignmentImportMode) => void;
-  onClose: () => void;
-  canSync?: boolean;
-}
-
-export const PlcQuizImportModal: React.FC<PlcQuizImportModalProps> = ({
+export const PlcQuizImportModal: React.FC<PlcQuizCopyImportProps> = ({
   quizTitle,
   sharedByName,
   onPick,

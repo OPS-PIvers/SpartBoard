@@ -1,6 +1,6 @@
 import type { LocalizedQuestionStrings, QuizPublicQuestion } from '@/types';
 
-type ArrayField =
+export type ArrayField =
   | 'choices'
   | 'matchingLeft'
   | 'matchingRight'

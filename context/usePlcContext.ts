@@ -64,16 +64,16 @@ export interface PlcStoreState {
   activity: PlcActivityEntry[];
 }
 
+export interface PlcAssessmentPatch extends Partial<
+  Pick<PlcCommonAssessment, 'title' | 'unitLabel' | 'opensAt' | 'dueAt'>
+> {
+  status?: PlcCommonAssessment['status'];
+}
+
 export interface PlcActions {
   updateAssessment: (
     assessmentId: string,
-    patch: {
-      title?: string;
-      unitLabel?: string;
-      opensAt?: number | null;
-      dueAt?: number | null;
-      status?: PlcCommonAssessment['status'];
-    }
+    patch: PlcAssessmentPatch
   ) => Promise<void>;
   archiveQuiz: (target: {
     plcQuizId: string | null;

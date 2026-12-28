@@ -1,3 +1,4 @@
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { doc, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { User } from 'firebase/auth';
@@ -248,7 +249,7 @@ export async function assignVideoActivity(
   if (!sandboxed)
     await setDoc(
       doc(db, 'users', user.uid, 'video_activity_assignments', sessionId),
-      assignmentDoc
+      await withIssuedClassIds(assignmentDoc)
     );
 
   const targetsPayload = mixed
@@ -299,20 +300,23 @@ export async function assignVideoActivity(
         );
       }
     };
-    try {
-      await runSetAssignmentTargets();
-    } catch (err) {
-      addToast(
-        `Assignment created, but individual student targeting failed${
-          err instanceof Error ? `: ${err.message}` : '.'
-        } Retry targeting?`,
-        'error',
-        {
-          label: 'Retry',
-          onClick: () => void runSetAssignmentTargets(),
-        }
-      );
-    }
+    const attemptTargeting = async (): Promise<void> => {
+      try {
+        await runSetAssignmentTargets();
+      } catch (err) {
+        addToast(
+          `Assignment created, but individual student targeting failed${
+            err instanceof Error ? `: ${err.message}` : '.'
+          } Retry targeting?`,
+          'error',
+          {
+            label: 'Retry',
+            onClick: () => void attemptTargeting(),
+          }
+        );
+      }
+    };
+    await attemptTargeting();
   }
 
   return sessionId;

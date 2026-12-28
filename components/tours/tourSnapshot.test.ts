@@ -65,6 +65,17 @@ describe('tourPublishStatus', () => {
     expect(content).not.toHaveProperty('updatedByAt');
   });
 
+  it('stays Published when the set or the tour gains a district stamp', () => {
+    const stamped = { ...set(), orgId: 'orono' } as GuidedLearningSet;
+    expect(tourPublishStatus(stamped, stored(set()))).toBe('published');
+    expect(buildTourContent(stamped)).not.toHaveProperty('orgId');
+    const older = parsePublishedTour('set-1', {
+      set: { ...buildTourContent(set()), orgId: 'orono' },
+      publishedAt: 5,
+    });
+    expect(tourPublishStatus(set(), older)).toBe('published');
+  });
+
   it('stays Published after a web tour check run, which is never published', () => {
     const published = stored(set());
     const checkedSet = set({

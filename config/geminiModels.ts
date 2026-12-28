@@ -58,6 +58,3 @@ export const RETIRED_GEMINI_MODELS = [
     replacement: 'gemini-4-neon',
   },
 ] as const;
-
-export const currentModelId = (model: string): string =>
-  RETIRED_GEMINI_MODELS.find((m) => m.value === model)?.replacement ?? model;

@@ -21,6 +21,7 @@ import type {
   VideoActivityQuestion,
   WritingAssignmentDefinition,
   WritingAssignmentRecord,
+  AssignmentKind,
 } from '@/types';
 import {
   EMPTY_ASSIGN_TARGETING_VALUE,
@@ -28,14 +29,7 @@ import {
 } from '@/utils/studentTargetRef';
 import { buildDefaultWall } from '@/utils/activityWallNormalize';
 
-export type SampleKind =
-  | 'quiz'
-  | 'video-activity'
-  | 'guided-learning'
-  | 'flashcards'
-  | 'mini-app'
-  | 'writing'
-  | 'activity-wall';
+export type SampleKind = AssignmentKind;
 
 export interface SampleClass {
   slug: string;

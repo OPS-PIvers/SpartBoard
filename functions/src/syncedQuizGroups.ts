@@ -12,6 +12,7 @@ import {
   findLeaverPlcHeaders,
   writeLeaverHeaderMarkers,
 } from './plcHeaderDetachMarkers';
+import type { JoinSyncGroupResponse } from './syncGroupJoin';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -21,12 +22,6 @@ export type SyncedParticipant = SyncSeat;
 
 export interface JoinSyncedQuizGroupRequest {
   shareId?: unknown;
-}
-
-export interface JoinSyncedQuizGroupResponse {
-  groupId: string;
-  version: number;
-  alreadyJoined: boolean;
 }
 
 export interface LeaveSyncedQuizGroupRequest {
@@ -41,7 +36,7 @@ export async function handleJoinSyncedQuizGroup(
   db: admin.firestore.Firestore,
   uid: string,
   shareId: string
-): Promise<JoinSyncedQuizGroupResponse> {
+): Promise<JoinSyncGroupResponse> {
   const shareRef = db.collection('shared_assignments').doc(shareId);
   const shareSnap = await shareRef.get();
   if (!shareSnap.exists) {

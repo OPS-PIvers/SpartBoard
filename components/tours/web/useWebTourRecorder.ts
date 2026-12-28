@@ -29,7 +29,7 @@ const settledWithin = (work: Promise<unknown>, ms: number) =>
 
 export type RecorderLink = 'off' | 'connecting' | 'connected' | 'unavailable';
 
-interface ChromePort {
+export interface ChromePort {
   postMessage: (msg: unknown) => void;
   disconnect: () => void;
   onMessage: { addListener: (fn: (msg: unknown) => void) => void };

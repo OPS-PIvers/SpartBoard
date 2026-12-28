@@ -16,7 +16,6 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { QuizPublicQuestion } from '@/types';
 import { useResetOnChange } from '@/hooks/useResetOnChange';
 import {
   parseCategorizeAnswer,
@@ -28,21 +27,10 @@ import { BANK_ID, BankDropZone, DraggableChip } from './answerTiles';
 import { pictureOnlyName } from './pictureOnlyName';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
-import type { ReadAloudItemControls } from './readAloud/useQuizReadAloud';
 import { SIDE_BANK_WRAPPER, hasSideBank } from './structuredLayout';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-interface CategorizeResponseInputProps {
-  question: QuizPublicQuestion;
-  savedAnswer: string | null;
-  onChange: (answer: string) => void;
-  disabled?: boolean;
-  light?: boolean;
-  readAloud?: ReadAloudItemControls;
-  sideBank?: boolean;
-  shuffleSeed?: string;
-}
+import type { StructuredResponseInputProps } from './structuredResponseInputProps';
 
 type Placements = (number | null)[];
 
@@ -160,7 +148,7 @@ const CategoryColumn: React.FC<{
 };
 
 export const CategorizeResponseInput: React.FC<
-  CategorizeResponseInputProps
+  StructuredResponseInputProps
 > = ({
   question,
   savedAnswer,

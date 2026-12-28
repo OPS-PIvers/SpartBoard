@@ -1,4 +1,5 @@
 import { stringsIn } from './utils/guards';
+import type { PlLearner } from './plProgress';
 
 export interface PlPart {
   id: string;
@@ -711,7 +712,7 @@ export function moduleScore(progress: PlProgress): number | null {
 export function completionDocs(
   info: PlModuleInfo,
   progress: PlProgress,
-  person: { email: string; uid: string; name: string },
+  person: PlLearner,
   code: string
 ): {
   record: Record<string, unknown>;

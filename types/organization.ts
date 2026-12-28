@@ -76,6 +76,7 @@ export interface DomainRecord {
   orgId: string;
   domain: string;
   authMethod: AuthMethod;
+  samlMetadataUrl?: string;
   status: DomainStatus;
   role: DomainRole;
   users: number;

@@ -16,6 +16,7 @@ import type {
   LibraryTab,
   LibraryPrimaryAction,
   LibraryFolderPanelSetting,
+  LibraryIconProps,
 } from './types';
 import {
   LibraryFolderPanelContext,
@@ -58,11 +59,7 @@ const lightVariantClass = (
 interface TabDef {
   key: LibraryTab;
   label: string;
-  icon: React.ComponentType<{
-    size?: number;
-    className?: string;
-    style?: React.CSSProperties;
-  }>;
+  icon: React.ComponentType<LibraryIconProps>;
   count: number | undefined;
 }
 

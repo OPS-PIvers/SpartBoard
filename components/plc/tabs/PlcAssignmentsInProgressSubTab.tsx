@@ -7,8 +7,6 @@ import type {
   PlcAssignmentTemplate,
   QuizBehaviorSettings,
   QuizData,
-  QuizSessionMode,
-  QuizSessionOptions,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -44,20 +42,23 @@ import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 interface PlcAssignmentsInProgressSubTabProps {
   plc: Plc;
   kindFilter?: PlcAssignmentIndexEntry['kind'];
 }
 
-interface InProgressImportTarget {
+interface InProgressImportTarget extends Pick<
+  PlcAssignmentTemplate,
+  | 'quizTitle'
+  | 'syncGroupId'
+  | 'sessionMode'
+  | 'sessionOptions'
+  | 'attemptLimit'
+  | 'sharedByName'
+> {
   plcAssignmentId: string;
-  syncGroupId: string;
-  quizTitle: string;
-  sharedByName: string;
-  sessionMode: QuizSessionMode;
-  sessionOptions: QuizSessionOptions;
-  attemptLimit: number | null;
   sheetUrl: string;
 }
 
@@ -85,7 +86,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   const [sessionModal, setSessionModal] = useState<{
     assignmentId: string;
     kind: PlcAssignmentIndexEntry['kind'];
-    view: 'monitor' | 'results';
+    view: AssignmentRowView;
   } | null>(null);
 
   const [importTarget, setImportTarget] =
@@ -225,7 +226,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
             plc.id,
             target.plcAssignmentId
           );
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           liveVersion = Math.max(canonical.version, joinResult.version);
           await attachSyncLinkage(savedMeta.id, {
             groupId: target.syncGroupId,

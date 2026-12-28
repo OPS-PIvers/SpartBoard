@@ -14,29 +14,25 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
-import { SyncedGroupNotParticipantError } from '@/hooks/useSyncedQuizGroups';
+import {
+  SyncedGroupNotParticipantError,
+  type JoinResponse,
+} from '@/hooks/useSyncedQuizGroups';
 import type {
   PlcVideoActivityVersionContent,
   SyncedVideoActivityGroup,
   SyncedVideoActivityVersionSnapshot,
   VideoActivityBehaviorSettings,
-  VideoActivityClip,
-  VideoActivityNote,
-  VideoActivityQuestion,
+  VideoActivityContent,
 } from '@/types';
 import { syncedPlaybackFields } from '@/utils/videoActivityClip';
 
 const SYNCED_COLLECTION = 'synced_video_activities';
 
-export interface PublishSyncedVideoActivityInput {
-  title: string;
-  youtubeUrl: string;
-  questions: VideoActivityQuestion[];
+export interface PublishSyncedVideoActivityInput extends VideoActivityContent {
   expectedVersion: number;
   uid: string;
   behavior?: VideoActivityBehaviorSettings;
-  clip?: VideoActivityClip;
-  notes?: VideoActivityNote[];
   keepPlayback?: boolean;
 }
 
@@ -66,29 +62,17 @@ export const useSyncedVideoActivityGroupsByIds = (
     'useSyncedVideoActivityGroups'
   );
 
-export async function pullSyncedVideoActivityContent(groupId: string): Promise<{
-  title: string;
-  youtubeUrl: string;
-  questions: VideoActivityQuestion[];
-  behavior?: VideoActivityBehaviorSettings;
-  clip?: VideoActivityClip;
-  notes?: VideoActivityNote[];
-  version: number;
-}> {
+export async function pullSyncedVideoActivityContent(
+  groupId: string
+): Promise<
+  VideoActivityContent & Pick<SyncedVideoActivityGroup, 'behavior' | 'version'>
+> {
   const snap = await getDoc(doc(db, SYNCED_COLLECTION, groupId));
   if (!snap.exists()) {
     throw new Error('Synced video activity group not found.');
   }
-  const data = snap.data() as Pick<
-    SyncedVideoActivityGroup,
-    | 'title'
-    | 'youtubeUrl'
-    | 'questions'
-    | 'behavior'
-    | 'clip'
-    | 'notes'
-    | 'version'
-  >;
+  const data = snap.data() as VideoActivityContent &
+    Pick<SyncedVideoActivityGroup, 'behavior' | 'version'>;
   return {
     title: data.title,
     youtubeUrl: data.youtubeUrl ?? '',
@@ -118,17 +102,17 @@ export async function isSyncedVideoActivityGroupParticipant(
   );
 }
 
-export async function createSyncedVideoActivityGroup(input: {
+export interface CreateSyncedVideoActivityGroupInput
+  extends
+    VideoActivityContent,
+    Pick<SyncedVideoActivityGroup, 'plcId' | 'behavior'> {
   groupId: string;
   uid: string;
-  title: string;
-  youtubeUrl: string;
-  questions: VideoActivityQuestion[];
-  plcId?: string;
-  behavior?: VideoActivityBehaviorSettings;
-  clip?: VideoActivityClip;
-  notes?: VideoActivityNote[];
-}): Promise<void> {
+}
+
+export async function createSyncedVideoActivityGroup(
+  input: CreateSyncedVideoActivityGroupInput
+): Promise<void> {
   const now = Date.now();
   const payload: SyncedVideoActivityGroup = {
     id: input.groupId,
@@ -267,12 +251,6 @@ export async function restoreSyncedVideoActivityVersion(
         }
       : { keepPlayback: true }),
   });
-}
-
-interface JoinResponse {
-  groupId: string;
-  version: number;
-  alreadyJoined: boolean;
 }
 interface LeaveResponse {
   remainingParticipants: number;

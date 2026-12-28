@@ -47,6 +47,7 @@ import {
   FlashcardPlayer,
   MemoryFlashcardAdapter,
 } from '@/components/flashcards';
+import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -77,7 +78,7 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   const { classOf, setClass } = useResultsClass();
   const showResults = (
     assignment: FlashcardAssignment,
-    resultsScreen: 'monitor' | 'results' = 'monitor',
+    resultsScreen: AssignmentRowView = 'monitor',
     classKey: string | null = null
   ): void => {
     setClass(assignment.id, classKey);

@@ -37,6 +37,7 @@ import {
 import {
   useImageInsertion,
   INSERT_MAX_BYTES,
+  type ImageInsertionResult,
 } from '@/components/widgets/DrawingWidget/useImageInsertion';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { useSelection } from '@/components/widgets/DrawingWidget/useSelection';
@@ -291,19 +292,7 @@ export const AnnotationOverlay: React.FC = () => {
   }, []);
 
   const handleImageReady = useCallback(
-    ({
-      src,
-      x,
-      y,
-      w,
-      h,
-    }: {
-      src: string;
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-    }) => {
+    ({ src, x, y, w, h }: ImageInsertionResult) => {
       const obj: ImageObject = {
         id: crypto.randomUUID(),
         kind: 'image',

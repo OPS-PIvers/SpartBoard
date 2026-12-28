@@ -1,7 +1,6 @@
 import { doc, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
-import type { StudentOverride, StudentTargetRef } from '@/types';
 import type { CreateFlashcardAssignmentInput } from '@/hooks/useFlashcardAssignments';
 import {
   buildSetAssignmentTargetsPayload,
@@ -12,29 +11,10 @@ import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast'
 import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import type { FlashcardAssignSubmission } from './flashcardAssign';
 import { isSandboxId } from '@/utils/tourSandbox';
-
-export interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'flashcards';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-export interface SetAssignmentTargetsCallableResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
+import type {
+  SetAssignmentTargetsCallInput,
+  SetAssignmentTargetsCallResult,
+} from '@/hooks/useSetAssignmentTargets';
 
 export interface FlashcardAssignSubmitDeps {
   uid: string | undefined;
@@ -58,8 +38,8 @@ export async function submitFlashcardAssignment(
   if (payloadRequiresCall(payload) && !isSandboxId(sessionId)) {
     try {
       const callable = httpsCallable<
-        SetAssignmentTargetsCallableInput,
-        SetAssignmentTargetsCallableResult
+        SetAssignmentTargetsCallInput,
+        SetAssignmentTargetsCallResult
       >(functions, 'setAssignmentTargetsV1');
       const res = await callable({
         assignmentId: sessionId,

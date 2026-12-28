@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import {
   collection,
@@ -27,6 +28,7 @@ import { isSpeakableCard } from '@/utils/flashcardSchedule';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import {
   externalClassIds,
+  issuedClassEdit,
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
@@ -45,20 +47,15 @@ import {
 } from '@/utils/flashcardSessionContent';
 import type {
   AudienceSessionFields,
-  FlashcardSpeakChoice,
-  FlashcardStudySettings,
   FlashcardAssignment,
-  FlashcardAssignmentKind,
-  FlashcardCardSelection,
   FlashcardCheckRules,
-  FlashcardMasteryThreshold,
-  FlashcardMode,
-  FlashcardModeSettings,
   FlashcardPublishedVisibility,
   FlashcardSession,
   FlashcardSet,
   ResultsProtection,
-  StudentOverride,
+  FlashcardRunSettings,
+  AssignmentWindowFields,
+  AssignmentTargetingFields,
 } from '@/types';
 
 export const FLASHCARD_ASSIGNMENTS_COLLECTION = 'flashcard_assignments';
@@ -68,39 +65,31 @@ export const FLASHCARD_PROGRESS_SUBCOLLECTION = 'progress';
 const assignmentDoc = (userId: string, id: string) =>
   doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id);
 
-export interface CreateFlashcardAssignmentInput extends AudienceSessionFields {
+export interface CreateFlashcardAssignmentInput
+  extends
+    AudienceSessionFields,
+    FlashcardRunSettings,
+    AssignmentWindowFields,
+    Pick<
+      FlashcardSession,
+      'lockedSettings' | 'masteryThreshold' | 'speakChoice' | 'studySettings'
+    >,
+    Pick<AssignmentTargetingFields, 'targetGroupIds' | 'overridesBySourcedId'> {
   set: FlashcardSet;
-  kind: FlashcardAssignmentKind;
-  checkMode?: FlashcardMode;
-  lockedSettings?: FlashcardModeSettings;
-  masteryThreshold?: FlashcardMasteryThreshold;
-  scoreVisibility?: FlashcardPublishedVisibility;
   classIds: string[];
   periodNames: string[];
   rosterIds: string[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
   dueAtByClassId?: Record<string, number>;
   workKind?: WorkKind;
   periodGate?: Pick<FlashcardSession, 'accessMode' | 'periodAccess'>;
   speakLocked?: boolean;
   speakOff?: boolean;
-  speakChoice?: FlashcardSpeakChoice;
-  studySettings?: FlashcardStudySettings;
-  cardSelection?: FlashcardCardSelection;
-  rules?: FlashcardCheckRules;
   plcLink?: { plcId: string; syncGroupId: string };
 }
 
-export interface FlashcardAssignmentSettingsPatch {
+export interface FlashcardAssignmentSettingsPatch extends AssignmentWindowFields {
   classEdit?: AssignmentClassEdit;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
   dueAtByClassId?: Record<string, number>;
   periodAccessEdits?: PeriodAccessWindowEdits;
@@ -338,11 +327,13 @@ export const useFlashcardAssignments = (
         ...audienceSessionFields(input.audience),
       };
 
+      const issuedSession = await withIssuedClassIds(session);
+      const issuedAssignment = await withIssuedClassIds(assignment);
       const district = await sessionDistrictStamp();
       await withVerifiedClassesRetry(userId, classIds.length > 0, () => {
         const batch = writeBatch(db);
         batch.set(doc(db, FLASHCARD_SESSIONS_COLLECTION, id), {
-          ...session,
+          ...issuedSession,
           ...district,
         });
         if (periodGate) {
@@ -358,7 +349,7 @@ export const useFlashcardAssignments = (
             content
           );
         }
-        batch.set(assignmentDoc(userId, id), assignment);
+        batch.set(assignmentDoc(userId, id), issuedAssignment);
         return batch.commit();
       });
       return id;
@@ -493,7 +484,12 @@ export const useFlashcardAssignments = (
       const session = (await getDoc(sessionRef)).data() as
         FlashcardSession | undefined;
       if (!session) throw new Error('Assignment session not found');
-      const { classEdit } = patch;
+      const classEdit = patch.classEdit
+        ? await issuedClassEdit(patch.classEdit, session)
+        : undefined;
+      const { dueAtByClassId } = await withIssuedClassIds({
+        dueAtByClassId: patch.dueAtByClassId,
+      });
       const commitEdit = () => {
         const batch = writeBatch(db);
         if (classEdit) {
@@ -534,7 +530,7 @@ export const useFlashcardAssignments = (
           shared.scoreVisibility = patch.scoreVisibility;
         const sessionPatch: Record<string, unknown> = { ...shared };
         if ('dueAtByClassId' in patch)
-          sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
+          sessionPatch.dueAtByClassId = dueAtByClassId ?? deleteField();
         if (patch.rules && session.lockedSettings) {
           sessionPatch['lockedSettings.shuffle'] =
             patch.rules.sessionOptions.shuffleQuestions === true;

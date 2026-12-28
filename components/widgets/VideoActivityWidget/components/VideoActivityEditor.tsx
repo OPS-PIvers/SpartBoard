@@ -3,13 +3,14 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { AIGeneratorOverlay } from '@/components/common/AIGeneratorOverlay';
 import type { VideoActivityEditorController } from './useVideoActivityEditorState';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import type { VideoQuestionGenType } from '@/utils/ai';
 
 interface AiOverlayProps {
   state: VideoActivityEditorController;
 }
 
 const VIDEO_TYPE_STEPPER_ROWS: ReadonlyArray<{
-  type: 'MC' | 'FIB' | 'MA';
+  type: VideoQuestionGenType;
   label: string;
   hint: string;
 }> = [

@@ -29,8 +29,9 @@ import type { AssignClassesValue } from '@/utils/assignTargets';
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { type QuizFolderShare } from './quizFolderShare';
+import type { LibraryTab } from '@/components/common/library/types';
 
-export type QuizManagerTab = 'library' | 'banks' | 'active' | 'archive';
+export type QuizManagerTab = LibraryTab;
 
 export interface PlcOptions {
   plcMode: boolean;

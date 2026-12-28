@@ -214,11 +214,22 @@ describe('one-time publish of existing tours', () => {
     expect(tour('live')).toMatchObject({
       set: { id: 'live', title: 'Boards', mode: 'guided' },
       publishedBy: 'auto',
+      orgId: 'orono',
     });
     expect(tour('unstamped')).toBeDefined();
     expect(tour('plain')).toBeUndefined();
     expect(typeof h.store.get(META)?.seededAt).toBe('number');
     expect(h.store.has(LOCK)).toBe(false);
+  });
+
+  it("carries the set's own district to the tour's top level only", async () => {
+    h.store.set(
+      'building_guided_learning/d2',
+      tourSet({ id: 'd2', orgId: 'district2' })
+    );
+    await trigger({ params: { setId: 'd2' } });
+    expect(tour('d2')).toMatchObject({ orgId: 'district2' });
+    expect(tour('d2')?.set).not.toHaveProperty('orgId');
   });
 
   it('never replaces a snapshot an admin already published', async () => {

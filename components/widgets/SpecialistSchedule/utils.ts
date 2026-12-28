@@ -7,6 +7,8 @@ import type {
   SpecialistScheduleConfig,
   SpecialistScheduleGlobalConfig,
   SpecialistScheduleItem,
+  SpecialistScheduleRotationMode,
+  SpecialistScheduleRotationBlock,
 } from '@/types';
 
 export const resolveBuildingConfig = (
@@ -40,18 +42,12 @@ export const computeIsPast = (
   return effectiveMinutes < nowMinutes;
 };
 
-export interface RotationBlock {
-  dayNumber: number;
-  startDate: string;
-  endDate: string;
-}
-
 export interface RotationConfigInput {
   cycleLength: number;
-  rotationMode?: 'calendar' | 'blocks';
+  rotationMode?: SpecialistScheduleRotationMode;
   startDate?: string;
   schoolDays?: string[];
-  blocks?: RotationBlock[];
+  blocks?: SpecialistScheduleRotationBlock[];
 }
 
 export const MIN_CYCLE_LENGTH = 1;
@@ -67,13 +63,13 @@ export const clampCycleLength = (value: number): number => {
 
 export const resolveRotationMode = (
   config: Pick<RotationConfigInput, 'cycleLength' | 'rotationMode'>
-): 'calendar' | 'blocks' =>
+): SpecialistScheduleRotationMode =>
   config.rotationMode ?? (config.cycleLength === 10 ? 'blocks' : 'calendar');
 
 export const padBlocks = (
-  blocks: RotationBlock[] | undefined,
+  blocks: SpecialistScheduleRotationBlock[] | undefined,
   length: number
-): RotationBlock[] =>
+): SpecialistScheduleRotationBlock[] =>
   normalizeBlocks(blocks, Math.max(length, blocks?.length ?? 0));
 
 export const trimBuildingBlocks = <
@@ -91,9 +87,9 @@ export const trimBuildingBlocks = <
   );
 
 export const normalizeBlocks = (
-  blocks: RotationBlock[] | undefined,
+  blocks: SpecialistScheduleRotationBlock[] | undefined,
   length: number
-): RotationBlock[] =>
+): SpecialistScheduleRotationBlock[] =>
   Array.from({ length }, (_, i) => ({
     dayNumber: i + 1,
     startDate: blocks?.[i]?.startDate ?? '',

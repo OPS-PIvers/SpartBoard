@@ -2551,6 +2551,23 @@ describe('pinLoginV1', () => {
         data: { kind: 'video-activity', sessionId: 'vs1', pin, period: '1' },
       });
 
+    it('carries the qualified class id a session outside Orono stores', async () => {
+      seedSession();
+      expect(await login('100001')).toMatchObject({ matched: true });
+      expect(h.lastCustomToken).toMatchObject({
+        claims: { orgId: 'orono', classIds: ['CL2'], pinSessionId: 'vs1' },
+      });
+      h.docStore.set('video_activity_sessions/vs1', {
+        teacherUid: 'teacher1',
+        rosterIds: ['r1'],
+        orgId: 'lakev',
+      });
+      expect(await login('100001')).toMatchObject({ matched: true });
+      expect(h.lastCustomToken).toMatchObject({
+        claims: { classIds: ['CL2', 'lakev:CL2'], pinLogin: true },
+      });
+    });
+
     it('stops bridging after repeated misses from one caller', async () => {
       seedSession();
       for (let i = 0; i < 10; i++) {

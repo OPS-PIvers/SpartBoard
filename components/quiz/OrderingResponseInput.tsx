@@ -11,7 +11,6 @@ import {
 } from '@dnd-kit/core';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { QuizPublicQuestion } from '@/types';
 import { useResetOnChange } from '@/hooks/useResetOnChange';
 import {
   AnswerImageZoomButton,
@@ -28,21 +27,10 @@ import {
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import { SIDE_BANK_WRAPPER, hasSideBank } from './structuredLayout';
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
-import type { ReadAloudItemControls } from './readAloud/useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { BankDropZone, DraggableChip } from '@/components/quiz/answerTiles';
-
-interface OrderingResponseInputProps {
-  question: QuizPublicQuestion;
-  savedAnswer: string | null;
-  onChange: (answer: string) => void;
-  disabled?: boolean;
-  light?: boolean;
-  readAloud?: ReadAloudItemControls;
-  sideBank?: boolean;
-  shuffleSeed?: string;
-}
+import type { StructuredResponseInputProps } from './structuredResponseInputProps';
 
 const BANK_ID = '__bank__';
 
@@ -201,7 +189,7 @@ const Slot: React.FC<{
   );
 };
 
-export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
+export const OrderingResponseInput: React.FC<StructuredResponseInputProps> = ({
   question,
   savedAnswer,
   onChange,

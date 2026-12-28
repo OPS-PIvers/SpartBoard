@@ -141,7 +141,7 @@ import {
 } from '@/components/common/sessionViews';
 import { scoreColorClasses } from '@/utils/scoreColor';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
-import { FreeResponseGrader } from './FreeResponseGrader';
+import { FreeResponseGrader, type GraderTarget } from './FreeResponseGrader';
 import {
   subtotalSections,
   type SectionSubtotal,
@@ -453,12 +453,6 @@ const writeHideNames = (uid: string | undefined, on: boolean): void => {
 };
 
 const responseDocKeyString = (r: QuizResponse): string => getResponseDocKey(r);
-
-export type GraderTarget = {
-  questionId: string;
-  responseKey: string;
-  attempt?: number;
-};
 
 export const QuizResults: React.FC<QuizResultsProps> = (props) => {
   const selection = useStudentResultsSelectionState();

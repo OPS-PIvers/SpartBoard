@@ -95,21 +95,23 @@ import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayYear } from '@/utils/formatDates';
 import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
-interface LibraryEntry {
-  id: string;
+interface LibraryEntry extends Pick<
+  GuidedLearningSetMetadata,
+  | 'id'
+  | 'title'
+  | 'description'
+  | 'mode'
+  | 'stepCount'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'order'
+  | 'folderId'
+  | 'claudeReviewPendingAt'
+> {
   source: 'personal' | 'building';
-  title: string;
-  description?: string;
-  stepCount: number;
-  mode: GuidedLearningSet['mode'];
   imageUrl?: string;
-  updatedAt: number;
-  createdAt: number;
-  order?: number;
   driveFileId?: string;
   buildingEntry?: GuidedLearningBuildingSetIndex;
-  folderId?: string | null;
-  claudeReviewPendingAt?: number;
   movedToHelpCenter?: boolean;
 }
 

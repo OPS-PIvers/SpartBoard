@@ -39,6 +39,7 @@ import {
 import { getLocalIsoDate } from '@/utils/localDate';
 import { sessionQuestionAt } from '@/utils/quizSessionPhase';
 import { lastFirst } from '@/utils/studentName';
+import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/bucketLabels';
 
 export interface MonitorStudent {
   response: QuizResponse;
@@ -59,8 +60,8 @@ export interface MonitorStudent {
 
 export interface MonitorData {
   students: MonitorStudent[];
-  byBucket: Record<'notStarted' | 'inProgress' | 'done', MonitorStudent[]>;
-  counts: { notStarted: number; inProgress: number; done: number };
+  byBucket: Record<BucketKey, MonitorStudent[]>;
+  counts: Record<BucketKey, number>;
   notJoined: NotJoinedStudent[];
   allNotJoined: NotJoinedStudent[];
   allNames: { key: string; name: string; response: QuizResponse }[];

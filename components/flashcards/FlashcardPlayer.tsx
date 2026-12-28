@@ -46,7 +46,7 @@ import {
   SPEAK_ATTEMPTS_MIN,
   clampSpeakAttempts,
 } from '@/config/flashcardsSpeakAdmin';
-import type { FlashcardProgressAdapter } from './adapters';
+import type { FlashcardProgressAdapter, FlashcardTestRecord } from './adapters';
 import type { SpeakModeProps } from './SpeakMode';
 import { FlashcardsMode } from './FlashcardsMode';
 import { WriteMode } from './WriteMode';
@@ -575,11 +575,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
     );
   };
 
-  const recordTest = (test: {
-    types: FlashcardTestType[];
-    count: number;
-    score: number;
-  }): void => {
+  const recordTest = (test: FlashcardTestRecord): void => {
     adapter.recordTest?.(test);
   };
 

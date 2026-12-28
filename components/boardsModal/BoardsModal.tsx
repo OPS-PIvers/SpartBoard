@@ -350,10 +350,10 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       results,
       'boardsModal.bulkDeleteSuccess',
       'Deleted {{count}} item(s)',
-      'boardsModal.bulkPartialFailure',
-      'Deleted {{succeeded}} item(s) — {{failed}} failed',
-      'boardsModal.bulkAllFailed',
-      'No items could be deleted — please retry'
+      'boardsModal.bulkDeletePartialFailure',
+      'Deleted {{succeeded}} item(s). {{failed}} failed.',
+      'boardsModal.bulkDeleteAllFailed',
+      'No items could be deleted. Try again.'
     );
   }, [
     showConfirm,

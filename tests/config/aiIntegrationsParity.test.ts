@@ -6,7 +6,16 @@ import {
   CLAUDE_MODELS,
   DEFAULT_ADVANCED_MODEL,
   DEFAULT_STANDARD_MODEL,
+  RETIRED_CLAUDE_MODELS,
+  aiModelLabel,
+  currentModelId,
+  estimateAiCost,
 } from '@/config/aiModels';
+import {
+  RETIRED_CLAUDE_REPLACEMENTS,
+  normalizeAiModelId,
+} from '@/functions/src/aiModels';
+import { AI_LIST_PRICES } from '@/functions/src/districtUsage';
 import * as clientLimits from '@/config/aiLimits';
 
 const serverSource = (file: string): string =>
@@ -98,6 +107,28 @@ describe('Claude model list', () => {
       (m) => m[1]
     );
     expect(CLAUDE_MODELS.map((m) => m.id).sort()).toEqual(server.sort());
+  });
+
+  it('replaces each retired model with one still offered, as the server does', () => {
+    expect(
+      Object.fromEntries(
+        RETIRED_CLAUDE_MODELS.map((m) => [m.id, m.replacement])
+      )
+    ).toEqual(RETIRED_CLAUDE_REPLACEMENTS);
+    const offered = CLAUDE_MODELS.map((m) => m.id);
+    for (const m of RETIRED_CLAUDE_MODELS) {
+      expect(offered).not.toContain(m.id);
+      expect(offered).toContain(m.replacement);
+      expect(currentModelId(m.id)).toBe(m.replacement);
+      expect(normalizeAiModelId(m.id)).toBe(m.replacement);
+    }
+  });
+
+  it('prices current and past models the same as the server', () => {
+    for (const m of [...CLAUDE_MODELS, ...RETIRED_CLAUDE_MODELS])
+      expect(AI_LIST_PRICES[m.id]).toEqual(m.price);
+    expect(aiModelLabel('claude-sonnet-5-5')).toBe('Claude Sonnet 5.5');
+    expect(estimateAiCost('claude-opus-5-5', '2026-12-27', 1e6, 1e6)).toBe(24);
   });
 });
 

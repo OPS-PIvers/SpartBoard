@@ -6,18 +6,14 @@ import {
 } from './messages';
 import { isSchoologyHost, schoologyPage } from './page';
 import { MAX_FETCH_BYTES, toBase64, type InboxRequest } from './payload';
+import type { SendBoardTab } from '../send/worker';
 
 export const STATUS_KEY = 'schoologyImportStatus';
 const BLOCKED_MESSAGE = 'Your district turned off sending from this page.';
 const STATUS_MINUTES = 30;
 const FAILED_STATUS_MINUTES = 5;
 
-export interface BoardTab {
-  id: number;
-  windowId: number;
-  origin: string;
-  path?: string;
-  ready: boolean;
+export interface BoardTab extends SendBoardTab {
   reviewing?: boolean;
 }
 

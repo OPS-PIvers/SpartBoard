@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Play } from 'lucide-react';
 import { useSubLaunch } from '@/hooks/useSubLaunch';
-import { useSubControl } from '@/hooks/useSubControl';
+import { useSubControl, type SubRunAction } from '@/hooks/useSubControl';
 import { useSubLaunchAsTeacherSettings } from '@/hooks/useSubLaunchAsTeacherSettings';
 import { useSubShareRosters } from '@/hooks/useShareContent';
 import type { SubShareContentKind } from '@/types';
@@ -43,7 +43,7 @@ const RunControls: React.FC<{
     );
   }
 
-  const act = (action: 'pause' | 'resume' | 'end') => {
+  const act = (action: SubRunAction) => {
     setConfirming(false);
     void control(action);
   };

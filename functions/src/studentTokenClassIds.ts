@@ -27,16 +27,14 @@ export function expandTokenClassIds(
 ): string[] {
   if (!issuesQualifiedIds(orgId)) return [...ids];
   const raws = rawTokenClassIds(orgId, ids);
-  const claimed = [...raws];
-  for (const raw of raws) {
-    const qualified = qualifyClassId(orgId, raw);
-    if (qualified === raw) continue;
-    const next = [...claimed, qualified];
-    if (
-      claimBytes({ ...otherClaims, classIds: next }) > STUDENT_CLAIMS_MAX_BYTES
-    )
-      continue;
-    claimed.push(qualified);
+  const issued = raws.map((raw) => qualifyClassId(orgId, raw));
+  const kept = new Set<string>();
+  for (const id of [...issued, ...raws]) {
+    const classIds = [...new Set([...kept, id])];
+    if (claimBytes({ ...otherClaims, classIds }) <= STUDENT_CLAIMS_MAX_BYTES)
+      kept.add(id);
   }
-  return claimed;
+  if (issued.some((id) => !kept.has(id)))
+    console.warn('[studentTokenClassIds] a class id did not fit the claims');
+  return [...new Set([...raws, ...issued])].filter((id) => kept.has(id));
 }

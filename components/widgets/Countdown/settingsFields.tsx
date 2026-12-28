@@ -3,7 +3,7 @@ import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type { CountdownConfig } from '@/types';
 import { formatStoredDate, parseLocalDateInput } from './utils';
 
-type CountdownDateKey = 'startDate' | 'eventDate';
+export type CountdownDateKey = 'startDate' | 'eventDate';
 
 export const CountdownDateField: React.FC<{
   ctx: CustomRenderCtx;

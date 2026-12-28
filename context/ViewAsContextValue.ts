@@ -1,11 +1,10 @@
 import { createContext } from 'react';
+import type { StartViewAsSessionResponse } from '@/types/viewAs';
 
-export interface ViewAsContextValue {
-  sid: string;
-  targetUid: string;
-  targetEmail: string;
-  adminTarget: boolean;
-  expiresAt: number;
+export interface ViewAsContextValue extends Pick<
+  StartViewAsSessionResponse,
+  'sid' | 'targetUid' | 'targetEmail' | 'adminTarget' | 'expiresAt'
+> {
   readOnly: boolean;
   canUnlock: boolean;
   renew: () => Promise<void>;

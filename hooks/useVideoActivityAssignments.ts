@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import {
@@ -17,6 +18,7 @@ import {
 import { auth, db } from '@/config/firebase';
 import {
   externalClassIds,
+  issuedClassEdit,
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
@@ -72,6 +74,7 @@ import type {
   VideoActivityScoreVisibility,
   VideoActivitySession,
   VideoActivitySessionOptions,
+  AssignmentWindowFields,
 } from '@/types';
 import {
   VA_KEY_DOC_ID,
@@ -150,12 +153,9 @@ const VIDEO_ACTIVITY_METADATA_COLLECTION = 'video_activities';
 const SHARED_VA_ASSIGNMENTS_COLLECTION = 'shared_video_activity_assignments';
 const RESPONSES_COLLECTION = 'responses';
 
-export type VideoAssignmentSettingsPatch =
+export type VideoAssignmentSettingsPatch = AssignmentWindowFields &
   Partial<VideoActivityAssignmentSettings> & {
     sessionOptionEdits?: Partial<VideoActivitySessionOptions>;
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
     dueAtByRosterId?: Record<string, number>;
     dueAtByClassId?: Record<string, number>;
     periodAccessEdits?: PeriodAccessWindowEdits;
@@ -394,6 +394,10 @@ export const useVideoActivityAssignments = (
           : undefined,
       });
 
+      const issued = {
+        ...sessionDocs,
+        session: await withIssuedClassIds(sessionDocs.session),
+      };
       const district = await sessionDistrictStamp();
       await withVerifiedClassesRetry(userId, targetClassIds.length > 0, () => {
         const batch = writeBatch(db);
@@ -407,7 +411,7 @@ export const useVideoActivityAssignments = (
           ),
           assignment
         );
-        setVideoActivitySessionDocs(batch, db, sessionDocs, district);
+        setVideoActivitySessionDocs(batch, db, issued, district);
         return batch.commit();
       });
 
@@ -658,7 +662,10 @@ export const useVideoActivityAssignments = (
       if ('closeAt' in patch) sessionPatch.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) sessionPatch.dueAt = patch.dueAt ?? null;
       if ('dueAtByClassId' in patch)
-        sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
+        sessionPatch.dueAtByClassId = patch.dueAtByClassId
+          ? (await withIssuedClassIds({ dueAtByClassId: patch.dueAtByClassId }))
+              .dueAtByClassId
+          : deleteField();
       if (Object.keys(sessionPatch).length > 0 || rowWrites.length > 0) {
         sessionPatch.updatedBy = userId;
         batchUpdateWithPaths(
@@ -678,11 +685,7 @@ export const useVideoActivityAssignments = (
         ],
         () => batch.commit()
       );
-      const pointerWindow: {
-        openAt?: number | null;
-        closeAt?: number | null;
-        dueAt?: number | null;
-      } = {};
+      const pointerWindow: AssignmentWindowFields = {};
       if ('openAt' in patch) pointerWindow.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) pointerWindow.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) pointerWindow.dueAt = patch.dueAt ?? null;
@@ -729,6 +732,7 @@ export const useVideoActivityAssignments = (
         assignmentId
       );
       const session = await getDoc(sessionRef);
+      const issuedEdit = await issuedClassEdit(classEdit, session.data());
       const commitEdit = () => {
         const batch = writeBatch(db);
         stageAssignmentClassEdit(batch, {
@@ -736,7 +740,7 @@ export const useVideoActivityAssignments = (
           sessionRef,
           keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
           currentSession: session.data(),
-          edit: classEdit,
+          edit: issuedEdit,
           now: Date.now(),
           assignmentPeriodNames: true,
           sessionFields: ['classId', 'periodNames', 'classPeriodByClassId'],
@@ -917,9 +921,11 @@ export const useVideoActivityAssignments = (
         questions: typeof sharedDoc.questions;
         playback: ReturnType<typeof syncedPlayback>;
       } | null = null;
+      let joinedGroupId: string | undefined;
       if (options.mode === 'sync' && sharedDoc.syncGroupId) {
         try {
           const joinResult = await callJoinSyncedVideoActivityGroup(shareId);
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const canonical = await pullSyncedVideoActivityContent(
             joinResult.groupId
           );
@@ -934,15 +940,14 @@ export const useVideoActivityAssignments = (
             syncedVersion: canonical.version,
           };
         } catch (err) {
-          if (sharedDoc.syncGroupId) {
-            await callLeaveSyncedVideoActivityGroup(
-              sharedDoc.syncGroupId
-            ).catch((leaveErr) =>
-              logError(
-                'useVideoActivityAssignments.importSharedAssignment.rollbackJoin',
-                leaveErr,
-                { shareId }
-              )
+          if (joinedGroupId) {
+            await callLeaveSyncedVideoActivityGroup(joinedGroupId).catch(
+              (leaveErr) =>
+                logError(
+                  'useVideoActivityAssignments.importSharedAssignment.rollbackJoin',
+                  leaveErr,
+                  { shareId }
+                )
             );
           }
           throw err;
@@ -960,10 +965,10 @@ export const useVideoActivityAssignments = (
       };
 
       const rollbackLeave = async (rollbackErrCtx: string): Promise<void> => {
-        if (!syncedFromLinkage) return;
-        await callLeaveSyncedVideoActivityGroup(
-          syncedFromLinkage.groupId
-        ).catch((leaveErr) => logError(rollbackErrCtx, leaveErr, { shareId }));
+        if (!joinedGroupId) return;
+        await callLeaveSyncedVideoActivityGroup(joinedGroupId).catch(
+          (leaveErr) => logError(rollbackErrCtx, leaveErr, { shareId })
+        );
       };
 
       try {

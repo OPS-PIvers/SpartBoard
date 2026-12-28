@@ -13,6 +13,7 @@ import { safeErr } from './safeLog';
 import { loadInviteEmailConfig } from './inviteEmailConfig';
 import { escapeHtml } from './utils/escapeHtml';
 import { normalizeEmailDomain } from './classlinkShared';
+import type { MailContent } from './mailDoc';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -116,11 +117,10 @@ async function assertTargetOnOrgDomain(
   );
 }
 
-function buildResetEmail(opts: { resetUrl: string; targetEmail: string }): {
-  subject: string;
-  text: string;
-  html: string;
-} {
+function buildResetEmail(opts: {
+  resetUrl: string;
+  targetEmail: string;
+}): MailContent {
   const { resetUrl, targetEmail } = opts;
   const subject = 'Reset your SpartBoard password';
   const text = [

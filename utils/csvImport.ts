@@ -1,4 +1,4 @@
-import { parseCsvLines } from '@/utils/csv';
+import { parseCsvLines, type CsvLine } from '@/utils/csv';
 
 export interface InviteIntent {
   name?: string;
@@ -121,9 +121,7 @@ export function parseInvitesCsv(
       ],
     };
   }
-
-  type DataRow = { line: number; raw: string; cells: string[] };
-  const dataRows: DataRow[] = [];
+  const dataRows: CsvLine[] = [];
   for (let i = 1; i < logicalRows.length; i++) {
     const { raw, line, cells } = logicalRows[i];
     if (!raw.trim()) continue;

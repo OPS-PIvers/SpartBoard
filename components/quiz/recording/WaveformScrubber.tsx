@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
+import type { ReplayMarker } from '@/components/quiz/whiteboard/replayFrame';
 
 export interface WaveformScrubberProps {
   peaks: Float32Array;
   silent: boolean[];
   durationMs: number;
   currentMs: number;
-  markers: { ms: number; id: string; active?: boolean }[];
+  markers: ReplayMarker[];
   onSeek: (ms: number) => void;
   ariaLabel?: string;
   ariaValueText?: string;

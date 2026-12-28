@@ -23,19 +23,13 @@ import {
 } from './intakeSave';
 import { useTourAuthor } from './useTourAuthor';
 import { PageLoading } from '@/components/layout/PageLoading';
+import type { ChromePort } from '@/components/tours/web/useWebTourRecorder';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
     default: m.SignInPage,
   }))
 );
-
-interface ChromePort {
-  postMessage: (msg: unknown) => void;
-  disconnect: () => void;
-  onMessage: { addListener: (fn: (msg: unknown) => void) => void };
-  onDisconnect: { addListener: (fn: () => void) => void };
-}
 
 const connectExtension = (): ChromePort | null => {
   const id: unknown = import.meta.env.VITE_SPART_EXTENSION_ID;

@@ -76,14 +76,7 @@ export function deriveUnreadCount(
   return count;
 }
 
-export interface PlcActivityEventInput {
-  type: PlcActivityType;
-  actorUid: string;
-  actorName: string;
-  targetType?: string;
-  targetId?: string;
-  targetTitle?: string;
-}
+export type PlcActivityEventInput = Omit<PlcActivityEvent, 'id' | 'createdAt'>;
 
 const MAX_ACTIVITY_TITLE = 200;
 

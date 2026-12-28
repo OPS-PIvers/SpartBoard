@@ -76,6 +76,7 @@ import {
   AuthContext,
   type AuthContextType,
   UserPreferenceKey,
+  type AccountPreferenceUpdates,
 } from './AuthContextValue';
 import {
   buildingRecordToBuilding,
@@ -145,6 +146,7 @@ import { inRollout } from '@/utils/rolloutBucket';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { normalizePenColors } from '@/utils/penColors';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
+import type { GraderMode } from '@/utils/gradeTraversal';
 
 const RESOLVED_ORG_CACHE_PREFIX = 'spart_resolved_org:v2:';
 
@@ -429,9 +431,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [quizMonitorScoreDisplay, setQuizMonitorScoreDisplayState] = useState<
     'percent' | 'count' | 'hidden'
   >('percent');
-  const [quizGraderMode, setQuizGraderModeState] = useState<
-    'question' | 'student'
-  >('question');
+  const [quizGraderMode, setQuizGraderModeState] =
+    useState<GraderMode>('question');
   const [quizGraderAutoAdvance, setQuizGraderAutoAdvanceState] = useState(true);
   const [rubricLevelOrder, setRubricLevelOrderState] =
     useState<RubricLevelOrder>('high-first');
@@ -1588,7 +1589,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setSavedWidgetConfigs({});
       setSavedWidgetPresets({});
       setCustomMaterials([]);
+      setMaterialsPreferences({});
       setPenColors(null);
+      setQuizMonitorColorsEnabledState(true);
+      setQuizMonitorScoreDisplayState('percent');
+      setQuizGraderModeState('question');
+      setQuizGraderAutoAdvanceState(true);
+      setRubricLevelOrderState('high-first');
+      setRubricAutoAdvanceState(false);
+      setRubricOpenNextState(true);
+      setSpartyEnabledState(true);
+      setAlignmentGuidesEnabledState(false);
       setDisableCloseConfirmationState(false);
       setRemoteControlEnabledState(true);
       setSpellCheckEnabledState(true);
@@ -2171,21 +2182,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const updateAccountPreferences = useCallback(
-    async (updates: {
-      disableCloseConfirmation?: boolean;
-      remoteControlEnabled?: boolean;
-      dockPosition?: DockPosition;
-      quizMonitorColorsEnabled?: boolean;
-      quizMonitorScoreDisplay?: 'percent' | 'count' | 'hidden';
-      quizGraderMode?: 'question' | 'student';
-      quizGraderAutoAdvance?: boolean;
-      rubricLevelOrder?: RubricLevelOrder;
-      rubricAutoAdvance?: boolean;
-      rubricOpenNext?: boolean;
-      spartyEnabled?: boolean;
-      alignmentGuidesEnabled?: boolean;
-      spellCheckEnabled?: boolean;
-    }) => {
+    async (updates: AccountPreferenceUpdates) => {
       if (updates.disableCloseConfirmation !== undefined) {
         setDisableCloseConfirmationState(updates.disableCloseConfirmation);
       }
@@ -2226,21 +2223,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         setSpellCheckEnabledState(updates.spellCheckEnabled);
       }
 
-      const sanitizedUpdates: {
-        disableCloseConfirmation?: boolean;
-        remoteControlEnabled?: boolean;
-        dockPosition?: DockPosition;
-        quizMonitorColorsEnabled?: boolean;
-        quizMonitorScoreDisplay?: 'percent' | 'count' | 'hidden';
-        quizGraderMode?: 'question' | 'student';
-        quizGraderAutoAdvance?: boolean;
-        rubricLevelOrder?: RubricLevelOrder;
-        rubricAutoAdvance?: boolean;
-        rubricOpenNext?: boolean;
-        spartyEnabled?: boolean;
-        alignmentGuidesEnabled?: boolean;
-        spellCheckEnabled?: boolean;
-      } = {};
+      const sanitizedUpdates: AccountPreferenceUpdates = {};
       if (typeof updates.disableCloseConfirmation === 'boolean') {
         sanitizedUpdates.disableCloseConfirmation =
           updates.disableCloseConfirmation;

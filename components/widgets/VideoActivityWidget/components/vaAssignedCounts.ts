@@ -92,7 +92,7 @@ const subscribeResponses = keptListeners<VideoActivityResponse[]>(
         logError('VideoActivityAssignedTab.responses', err, {
           assignmentId: id,
         });
-        fail([]);
+        fail();
       }
     )
 );
@@ -113,8 +113,15 @@ function useResponsesById(ids: readonly string[]) {
       if (subs.has(id)) continue;
       subs.set(
         id,
-        subscribeResponses(id, (list) =>
-          setById((prev) => ({ ...prev, [id]: list }))
+        subscribeResponses(
+          id,
+          (list) => setById((prev) => ({ ...prev, [id]: list })),
+          () =>
+            setById((prev) =>
+              Object.fromEntries(
+                Object.entries(prev).filter(([entry]) => entry !== id)
+              )
+            )
         )
       );
     }

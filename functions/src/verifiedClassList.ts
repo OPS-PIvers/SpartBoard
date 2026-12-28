@@ -1,5 +1,5 @@
 import * as admin from './firebaseAdmin';
-import { rawClassId } from './districtClassId';
+import { qualifyClassId, rawClassId } from './districtClassId';
 import { issuerOrgForUid, mayCarryDistrictPrefix } from './issuerClassId';
 
 export const VERIFIED_CLASSES_COLLECTION = 'verified_classes';
@@ -23,6 +23,7 @@ export interface VerifiedClassesDoc {
 }
 
 export interface VerifiedClassesSources {
+  issuerOrgId?: string;
   classlink: readonly string[] | null;
   addClasslink?: readonly string[];
   test: readonly string[] | null;
@@ -52,14 +53,25 @@ export function mergeVerifiedClasses(
   sources: VerifiedClassesSources,
   now: number
 ): VerifiedClassesDoc {
-  const allClasslink = cleanIds([
+  const { issuerOrgId } = sources;
+  if (
+    !issuerOrgId &&
+    [sources.addClasslink, sources.classlink, sources.test].some(
+      (ids) => cleanIds(ids).length > 0
+    )
+  )
+    throw new Error('The district of a class id is unknown');
+  const issued = (ids: readonly string[]): string[] =>
+    cleanIds(ids.map((id) => qualifyClassId(issuerOrgId, id)));
+  const allClasslink = issued([
     ...cleanIds(sources.addClasslink),
     ...(sources.classlink === null
       ? cleanIds(stored?.classlink)
       : cleanIds(sources.classlink)),
   ]);
-  const allTest =
-    sources.test === null ? cleanIds(stored?.test) : cleanIds(sources.test);
+  const allTest = issued(
+    sources.test === null ? cleanIds(stored?.test) : cleanIds(sources.test)
+  );
   const added = cleanIds(sources.addLms).filter(isLmsClassId);
   const allLms = [
     ...cleanIds(stored?.lms).filter((id) => !added.includes(id)),
@@ -178,10 +190,12 @@ export async function missingFromVerified(
   ids: readonly string[]
 ): Promise<string[]> {
   const missing = ids.filter((id) => !verified.has(id));
-  if (!missing.some(mayCarryDistrictPrefix)) return missing;
+  if (missing.length === 0) return missing;
+  if (![...missing, ...verified].some(mayCarryDistrictPrefix)) return missing;
   const orgId = await issuerOrgForUid(db, uid);
   if (!orgId) return missing;
-  return missing.filter((id) => !verified.has(rawClassId(id, orgId)));
+  const verifiedRaw = new Set([...verified].map((id) => rawClassId(id, orgId)));
+  return missing.filter((id) => !verifiedRaw.has(rawClassId(id, orgId)));
 }
 
 const RULE_LMS_ID = /^(?:schoology|classroom):[^\n]+$/;

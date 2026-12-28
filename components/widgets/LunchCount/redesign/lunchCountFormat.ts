@@ -1,4 +1,5 @@
 import type { LunchZoneId } from './useLunchCountModel';
+import type { LunchCountSubmittedDetails } from '../../../../types';
 
 export function formatGradeLabel(grade: string): string {
   if (!grade) return '';
@@ -87,11 +88,7 @@ interface SubmittedMarker {
   lastSubmittedSends?: Record<string, SentRecord>;
 }
 
-export interface SentDetails {
-  notes: string;
-  extraPizza: number;
-  sentAt?: number;
-}
+export type SentDetails = LunchCountSubmittedDetails;
 
 export interface SentRecord {
   sentAt: number;

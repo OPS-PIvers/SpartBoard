@@ -1,10 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type {
-  QuestionTargetTag,
-  StudentOverride,
-  StudentTargetRef,
-} from '@/types';
+import type { QuestionTargetTag } from '@/types';
 import { buildMixedTargetsPayload } from '@/utils/assignTargets';
 import { payloadRequiresCall } from '@/utils/studentTargetRef';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
@@ -14,27 +10,10 @@ import type {
   WritingAssignSubmission,
 } from '@/utils/writingAssign';
 import { isSandboxId } from '@/utils/tourSandbox';
-
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'writing';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  skipped?: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
+import type {
+  SetAssignmentTargetsCallInput,
+  SetAssignmentTargetsCallResult,
+} from '@/hooks/useSetAssignmentTargets';
 
 export interface WritingAssignSubmitDeps {
   uid: string | undefined;
@@ -61,8 +40,8 @@ export async function submitWritingAssignment(
   if (payloadRequiresCall(payload) && !isSandboxId(sessionId)) {
     try {
       const res = await httpsCallable<
-        SetAssignmentTargetsCallableInput,
-        SetAssignmentTargetsCallableResult
+        SetAssignmentTargetsCallInput,
+        SetAssignmentTargetsCallResult
       >(
         functions,
         'setAssignmentTargetsV1'

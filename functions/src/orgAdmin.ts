@@ -20,6 +20,9 @@ if (!admin.apps.length) {
 
 type Data = Record<string, unknown>;
 
+export const DISTRICT_CODE = /^[a-z0-9]{1,5}$/;
+const RESERVED_DISTRICT_CODES: readonly string[] = ['local', 'probe'];
+
 export type OrgAdminReason =
   'notAllowed' | 'notFound' | 'alreadyExists' | 'invalidArgument';
 
@@ -118,6 +121,7 @@ const DOMAIN_KEYS = [
   'orgId',
   'domain',
   'authMethod',
+  'samlMetadataUrl',
   'status',
   'role',
   'users',
@@ -277,6 +281,12 @@ export function planOrgCreate(t: CallerTier, record: Data): Data {
   if (!t.superAdmin) deny();
   if (!hasOnly(record, ORG_KEYS)) throw new OrgAdminError('invalidArgument');
   if (
+    typeof record.id !== 'string' ||
+    !DISTRICT_CODE.test(record.id) ||
+    RESERVED_DISTRICT_CODES.includes(record.id)
+  )
+    throw new OrgAdminError('invalidArgument');
+  if (
     record.claudeManagedAuth !== undefined &&
     !managedAuthShape(record.claudeManagedAuth)
   ) {
@@ -326,6 +336,17 @@ export function planBuildingUpdate(
   return deny();
 }
 
+function isValidSamlUrl(record: Data): boolean {
+  const v = record.samlMetadataUrl;
+  return (
+    v === undefined ||
+    (record.authMethod === 'saml' &&
+      typeof v === 'string' &&
+      v.length <= 2000 &&
+      /^https:\/\/\S+$/i.test(v))
+  );
+}
+
 export function planDomainCreate(
   t: CallerTier,
   orgId: string,
@@ -339,6 +360,7 @@ export function planDomainCreate(
     record.users === 0 &&
     typeof record.domain === 'string' &&
     DOMAIN_PATTERN.test(record.domain) &&
+    isValidSamlUrl(record) &&
     hasOnly(record, DOMAIN_KEYS)
   ) {
     return record;

@@ -56,6 +56,7 @@ import {
   monitorFooterIcon,
 } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
 import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import type { StudentSort } from '@/components/widgets/QuizWidget/components/results/studentViewPrefs';
 
 const ACCENT = LIBRARY_HEADER_ACCENTS.writing ?? '#854d0e';
 
@@ -109,7 +110,6 @@ const bulkResponse = (r: WritingResultRow): QuizResponse => ({
 });
 
 type Screen = 'home' | 'students';
-type StudentSort = 'lastName' | 'score';
 
 const headerIcon = { width: 'min(16px, 5cqmin)', height: 'min(16px, 5cqmin)' };
 const footerButtonClass =
