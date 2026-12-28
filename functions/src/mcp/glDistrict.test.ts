@@ -182,13 +182,11 @@ beforeEach(() => {
 });
 
 describe('building Guided Learning sets by district', () => {
-  it("stamps a district-2 admin's new set and leaves Orono's unstamped", async () => {
+  it("stamps a district-2 admin's new set 'district2' and Orono's 'orono'", async () => {
     const d2 = await saveNewSet(district2, tourInput);
     expect(h.store.get(`${BUILDING}/${d2.set.id}`)?.orgId).toBe('district2');
     const own = await saveNewSet(orono, tourInput);
-    expect(h.store.get(`${BUILDING}/${own.set.id}`)).not.toHaveProperty(
-      'orgId'
-    );
+    expect(h.store.get(`${BUILDING}/${own.set.id}`)?.orgId).toBe('orono');
   });
 
   it('lists only the caller district, with unstamped sets as Orono', async () => {

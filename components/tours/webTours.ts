@@ -33,7 +33,11 @@ import { webTourListing } from './webTourListing';
 import { newWebTour } from './web/recordedSteps';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
-import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
+import {
+  sessionDistrictStamp,
+  uploadDistrictMetadata,
+} from '@/utils/sessionDistrict';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 
 export const WEB_TOURS_COLLECTION = 'building_web_tours';
 export const WEB_TOUR_PICTURES_PREFIX = 'web_tour_pictures';
@@ -396,8 +400,12 @@ export async function publishWebTour(
     throw new Error('A SpartBoard tour already uses this id');
   }
   const content = buildTourContent(draft);
+  const district = previous.exists()
+    ? (previous.get('orgId') as string | undefined)
+    : (await sessionDistrictStamp()).orgId;
   const publishedAt = Date.now();
   const data = {
+    orgId: district ?? OPERATOR_ORG_ID,
     set: { ...content, surface: 'web' },
     surface: 'web',
     publishedAt,

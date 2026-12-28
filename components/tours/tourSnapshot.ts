@@ -33,6 +33,7 @@ const NOT_PUBLISHED = new Set([
   'updatedByUid',
   'updatedByName',
   'updatedByAt',
+  'orgId',
 ]);
 
 const withoutAnswers = (step: GuidedLearningStep): GuidedLearningStep => {
