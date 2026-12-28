@@ -2,7 +2,9 @@ import './functionsInit';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
+import { safeErr } from './safeLog';
 import { GL_TOURS_COLLECTION } from './glTours';
+import { healthChanged, refreshTourHealth } from './webTourHealthSummary';
 
 export const TOUR_COUNTS_PATH = (setId: string) =>
   `${GL_TOURS_COLLECTION}/${setId}/stats/counts`;
@@ -39,21 +41,31 @@ export const tourRunCounter = onDocumentWritten(
     maxInstances: 10,
   },
   async (event) => {
-    const delta = runCountDelta(
-      event.data?.before.data(),
-      event.data?.after.data()
-    );
-    if (!delta.plays && !delta.finished) return;
-    await admin
-      .firestore()
-      .doc(TOUR_COUNTS_PATH(event.params.setId))
-      .set(
-        {
-          ...(delta.plays ? { plays: inc(delta.plays) } : {}),
-          ...(delta.finished ? { finished: inc(delta.finished) } : {}),
-        },
-        { merge: true }
-      );
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    const { setId } = event.params;
+    const delta = runCountDelta(before, after);
+    if (delta.plays || delta.finished) {
+      await admin
+        .firestore()
+        .doc(TOUR_COUNTS_PATH(setId))
+        .set(
+          {
+            ...(delta.plays ? { plays: inc(delta.plays) } : {}),
+            ...(delta.finished ? { finished: inc(delta.finished) } : {}),
+          },
+          { merge: true }
+        );
+    }
+    if (!healthChanged(before, after)) return;
+    try {
+      await refreshTourHealth(admin.firestore(), setId);
+    } catch (err) {
+      logger.warn('[tourCounts] tour health not saved', {
+        setId,
+        err: safeErr(err),
+      });
+    }
   }
 );
 
