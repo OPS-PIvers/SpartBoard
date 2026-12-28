@@ -12,15 +12,20 @@ function participantUids(data: ShareData): string[] {
   return p && typeof p === 'object' && !Array.isArray(p) ? Object.keys(p) : [];
 }
 
+function memberUids(data: ShareData): Set<string> {
+  const members = new Set(participantUids(data));
+  const author = data?.originalAuthor;
+  if (typeof author === 'string') members.add(author);
+  return members;
+}
+
 export function orphanedCopies(
   before: ShareData,
   after: ShareData
 ): { all: true } | { all: false; ownerUids: string[] } {
   if (!after) return { all: true };
   if (!before) return { all: false, ownerUids: [] };
-  const stay = new Set(participantUids(after));
-  const author = after.originalAuthor;
-  if (typeof author === 'string') stay.add(author);
+  const stay = memberUids(after);
   return {
     all: false,
     ownerUids: participantUids(before).filter((uid) => !stay.has(uid)),
@@ -35,16 +40,30 @@ function isThisInstanceCopy(
   return (nonce ?? null) === (share.createdNonce ?? null);
 }
 
+const picksRef = (
+  db: admin.firestore.Firestore,
+  shareId: string,
+  uid: string
+) => db.doc(`users/${uid}/board_item_picks/${shareId}`);
+
 const picksDocs = (
   db: admin.firestore.Firestore,
   shareId: string,
   uids: string[]
+) => Promise.all(uids.map((uid) => picksRef(db, shareId, uid).delete()));
+
+const deletePicksOfNonMembers = (
+  db: admin.firestore.Firestore,
+  shareId: string,
+  uids: Set<string>
 ) =>
-  Promise.all(
-    uids.map((uid) =>
-      db.doc(`users/${uid}/board_item_picks/${shareId}`).delete()
-    )
-  );
+  db.runTransaction(async (tx) => {
+    const share = await tx.get(db.collection('shared_boards').doc(shareId));
+    const members = memberUids(share.data());
+    for (const uid of uids) {
+      if (!members.has(uid)) tx.delete(picksRef(db, shareId, uid));
+    }
+  });
 
 export async function cleanupSharedBoardItems(
   db: admin.firestore.Firestore,
@@ -59,8 +78,8 @@ export async function cleanupSharedBoardItems(
     .collection(SHARED_BOARD_ITEMS);
   const now = (await db.collection('shared_boards').doc(shareId).get()).data();
   if (plan.all && now) {
-    const keep = new Set(participantUids(now));
-    if (typeof now.originalAuthor === 'string') keep.add(now.originalAuthor);
+    await deletePicksOfNonMembers(db, shareId, memberUids(before));
+    const keep = memberUids(now);
     const snap = await items.get();
     const gone = snap.docs.filter(
       (d) => !keep.has(String(d.get('ownerUid'))) || !isThisInstanceCopy(d, now)
@@ -69,13 +88,7 @@ export async function cleanupSharedBoardItems(
     return gone.length;
   }
   if (plan.all) {
-    const author = before?.originalAuthor;
-    await picksDocs(db, shareId, [
-      ...new Set([
-        ...participantUids(before),
-        ...(typeof author === 'string' ? [author] : []),
-      ]),
-    ]);
+    await picksDocs(db, shareId, [...memberUids(before)]);
     let removed = 0;
     const writer = db.bulkWriter();
     writer.onWriteResult(() => {
