@@ -1,9 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export const expectDrawerFieldsLoaded = async (drawer: Locator) => {
+  await expect(drawer.locator('[data-field-key]').first()).toBeVisible();
+};
+
 export const expectTabOrderStaysInDrawer = async (
   page: Page,
   drawer: Locator
 ): Promise<string[]> => {
+  await expectDrawerFieldsLoaded(drawer);
   await drawer.getByRole('heading').first().focus();
   const tabbable = await drawer.evaluate(
     (root) =>
