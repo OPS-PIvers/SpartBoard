@@ -13,6 +13,8 @@ import type { HelpAudience } from '@/types/helpCenter';
 import { loadBuildingSet } from '@/hooks/useGuidedLearning';
 import { assertGuidedLearningDocFits } from '@/utils/firestoreDocSize';
 import { logError } from '@/utils/logError';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 import {
   buildTourContent,
   GL_TOURS_COLLECTION,
@@ -34,7 +36,12 @@ export async function publishTour(
   uid: string,
   audience: HelpAudience = 'teachers'
 ): Promise<void> {
+  const orgId =
+    (set as { orgId?: string }).orgId ??
+    (await sessionDistrictStamp()).orgId ??
+    OPERATOR_ORG_ID;
   const data = {
+    orgId,
     set: buildTourContent(set),
     publishedAt: Date.now(),
     publishedBy: uid,

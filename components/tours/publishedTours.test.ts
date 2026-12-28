@@ -4,6 +4,7 @@ import type { GuidedLearningSet } from '@/types';
 const h = vi.hoisted(() => ({
   docs: new Map<string, unknown>(),
   loadBuildingSet: vi.fn(),
+  stamp: {},
 }));
 
 const snapOf = (id: string) => ({
@@ -30,6 +31,9 @@ vi.mock('firebase/firestore', () => ({
   },
   deleteField: () => 'DELETE',
   onSnapshot: vi.fn(),
+}));
+vi.mock('@/utils/sessionDistrict', () => ({
+  sessionDistrictStamp: () => Promise.resolve(h.stamp),
 }));
 vi.mock('@/hooks/useGuidedLearning', () => ({
   loadBuildingSet: h.loadBuildingSet,
@@ -79,6 +83,7 @@ beforeEach(() => {
   h.docs.clear();
   h.docs.set('_meta', { seededAt: 1 });
   h.loadBuildingSet.mockReset();
+  h.stamp = {};
 });
 
 describe('publishTour', () => {
@@ -101,6 +106,28 @@ describe('publishTour', () => {
     expect(written.set).not.toHaveProperty('imagePaths');
     expect(written.set).not.toHaveProperty('authorUid');
     expect(written.set).not.toHaveProperty('updatedAt');
+  });
+});
+
+describe('publishTour district', () => {
+  it("stamps an Orono publish 'orono', at the top level only", async () => {
+    await publishTour(tourSet('Open boards'), 'admin-uid');
+    expect(h.docs.get('set-1')).toMatchObject({ orgId: 'orono' });
+  });
+
+  it("stamps the publisher's district on an unstamped set", async () => {
+    h.stamp = { orgId: 'wayzata' };
+    await publishTour(tourSet('Open boards'), 'admin-uid');
+    expect(h.docs.get('set-1')).toMatchObject({ orgId: 'wayzata' });
+  });
+
+  it("keeps the set's own district when another district's admin publishes it", async () => {
+    const set = { ...tourSet('Open boards'), orgId: 'wayzata' };
+    await publishTour(set, 'admin-uid');
+    expect(h.docs.get('set-1')).toMatchObject({ orgId: 'wayzata' });
+    expect((h.docs.get('set-1') as { set: object }).set).not.toHaveProperty(
+      'orgId'
+    );
   });
 });
 

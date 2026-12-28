@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
+import { OPERATOR_ORG_ID } from '../authz';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
@@ -307,7 +308,9 @@ export async function saveNewSet(
   }
   const token = source === 'mine' ? await driveTokenFor(ctx.uid) : null;
   const district =
-    source === 'building' ? await buildingDistrict(ctx) : undefined;
+    source === 'building'
+      ? ((await buildingDistrict(ctx)) ?? OPERATOR_ORG_ID)
+      : undefined;
   await reserveWrite(ctx);
   const slides = await uploadSlides(ctx, input.slide_urls ?? [], token);
   const setId = randomUUID();

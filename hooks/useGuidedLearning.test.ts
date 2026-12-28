@@ -356,7 +356,7 @@ describe('useGuidedLearning revision guard', () => {
         expectedUpdatedAt: 100,
       });
     });
-    expect(store.docs.get(BUILDING_PATH)).not.toHaveProperty('orgId');
+    expect(store.docs.get(BUILDING_PATH)?.orgId).toBe('orono');
   });
 
   it('overwrites when the guard carries no expected revision', async () => {

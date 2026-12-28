@@ -220,6 +220,9 @@ describe('get_live_tour and update_live_tour', () => {
     expect(
       tourPublishState({ ...set, updatedAt: 99, description: 'b' }, 10, snap)
     ).toBe('published');
+    expect(tourPublishState({ ...set, orgId: 'orono' }, 10, snap)).toBe(
+      'published'
+    );
     expect(
       tourPublishState(
         { ...set, steps: [{ ...step, text: 'Changed' }] },

@@ -268,7 +268,7 @@ describe('useGuidedLearning building-set index', () => {
     expect(fs.setDoc.mock.calls[0]?.[1]).toMatchObject({ orgId: 'wayzata' });
   });
 
-  it('keeps the stored district on save, and leaves Orono sets unstamped', async () => {
+  it("keeps the stored district on save, and stamps an unstamped set as Orono's", async () => {
     fs.stamp = { orgId: 'wayzata' };
     fs.getDoc.mockResolvedValue({
       exists: () => true,
@@ -291,7 +291,17 @@ describe('useGuidedLearning building-set index', () => {
         orgId: 'wayzata',
       } as GuidedLearningSet)
     );
-    expect(fs.setDoc.mock.calls[1]?.[1]).not.toHaveProperty('orgId');
+    expect(fs.setDoc.mock.calls[1]?.[1]).toMatchObject({ orgId: 'orono' });
+  });
+
+  it("stamps a new Orono set 'orono'", async () => {
+    fs.getDoc.mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    const { result } = renderHook(() => useGuidedLearning(undefined));
+    await act(() => result.current.saveBuildingSet(fullSet()));
+    expect(fs.setDoc.mock.calls[0]?.[1]).toMatchObject({ orgId: 'orono' });
   });
 
   it("stamps a duplicate with the caller's district, not the source's", async () => {
@@ -305,17 +315,17 @@ describe('useGuidedLearning building-set index', () => {
     expect(fs.setDoc.mock.calls[0]?.[1]).toMatchObject({ orgId: 'wayzata' });
   });
 
-  it('writes no district on an Orono duplicate', async () => {
+  it("stamps an Orono duplicate 'orono'", async () => {
     fs.getDoc.mockResolvedValue({
       exists: () => true,
       data: () => fullSet(),
     });
     const { result } = renderHook(() => useGuidedLearning('admin-1'));
     await act(() => result.current.duplicateBuildingSet('b-1'));
-    expect(fs.setDoc.mock.calls[0]?.[1]).not.toHaveProperty('orgId');
+    expect(fs.setDoc.mock.calls[0]?.[1]).toMatchObject({ orgId: 'orono' });
   });
 
-  it('leaves the district as sent when the stored set cannot be read', async () => {
+  it("keeps the district as sent when the stored set cannot be read, and a missing one is Orono's", async () => {
     fs.stamp = { orgId: 'wayzata' };
     fs.getDoc.mockRejectedValue(new Error('permission-denied'));
     const { result } = renderHook(() => useGuidedLearning(undefined));
@@ -330,7 +340,7 @@ describe('useGuidedLearning building-set index', () => {
     });
 
     await act(() => result.current.saveBuildingSet(fullSet()));
-    expect(fs.setDoc.mock.calls[1]?.[1]).not.toHaveProperty('orgId');
+    expect(fs.setDoc.mock.calls[1]?.[1]).toMatchObject({ orgId: 'orono' });
   });
 
   it("hides another district's sets from Orono's index and fallback lists", async () => {
