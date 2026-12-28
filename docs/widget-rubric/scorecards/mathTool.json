@@ -360,7 +360,7 @@
       "note": "Tool type, units shown, number-line range and mode, rotation and true-scale calibration are all configurable, with no extra settings nobody would use.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T16:26:07.464Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

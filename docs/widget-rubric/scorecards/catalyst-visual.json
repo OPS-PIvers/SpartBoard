@@ -83,7 +83,7 @@
       "note": "At 1400x900 the icon stops at its 220px cap in the middle of the card, so content fills only 7% and most of the card is empty tint.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T16:04:33.857Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,

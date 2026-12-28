@@ -58,7 +58,7 @@
       "note": "At 1400×900 the desk grid stays the same size in the top-left (1× growth), leaving most of the card empty.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:07.822Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -255,7 +255,7 @@
       "note": "Layout is clean, but there are two ban-list hits: the empty state is near-invisible gray-on-gray, and the title sits boxed in its own bordered pill with heavy wide-tracked caps.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:07.822Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -292,7 +292,7 @@
       "note": "The heavy display-font class title outweighs the small student names, which should be the primary content.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:07.822Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -344,7 +344,7 @@
       "note": "Labels are short and plain (Interact, Assign, Setup, Pick Random, Clear assignments only), with Lucide icons only and no copy-guard violations.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:07.822Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 3,
@@ -362,7 +362,7 @@
       "note": "The room layout is built on the face in Setup and the roster can be Auto or Custom; the drawer's Style tab is not in the screenshots, so I can't confirm whether appearance options like desk or name size are there.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:07.822Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 3,

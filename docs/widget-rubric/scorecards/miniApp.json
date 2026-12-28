@@ -51,7 +51,7 @@
       "note": "The app frame fills the whole 1400×900 card and the stress app shows 24 rows instead of 18 at readable line lengths, though the typical app's title and button stay small in the top-left corner.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.593Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 2,
@@ -259,7 +259,7 @@
       "note": "The typical face is a bare white card with a default browser button and plain system type, which is clean but dated.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.593Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -296,7 +296,7 @@
       "note": "The bold app title is the one clear primary element and the small \"Add a tile\" button steps down below it.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.593Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -348,7 +348,7 @@
       "note": "Labels are short and plain (Library, In Progress, Completed, Import, Export, New App, Select) with one icon library and no copy violations.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.593Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,
@@ -366,7 +366,7 @@
       "note": "The app itself is fully teacher-authored, but the drawer's Settings tab holds only the line \"Manage apps in the main view\" with no choices for how the app runs or shows.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-30T05:06:43.593Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 1,

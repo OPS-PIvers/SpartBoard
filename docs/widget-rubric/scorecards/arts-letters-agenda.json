@@ -59,7 +59,7 @@
       "note": "At 1400×900 the title, names, descriptions and checkboxes all scale and fill the card with readable line lengths, though each row card keeps empty space under its text.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-07T20:14:31.900Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -381,7 +381,7 @@
       "note": "Step names and descriptions look editable, but nothing visible shows control over the number of steps, the title, the Reset button or other plausible variants.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-07T20:14:31.900Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

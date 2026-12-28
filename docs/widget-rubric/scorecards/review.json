@@ -50,7 +50,7 @@
       },
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T15:11:52.653Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -392,7 +392,7 @@
       "note": "Sort order, direction, folders, search and tabs cover how a teacher organizes the library, and the face shows no hardcoded choice that obviously needs a setting.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-18T15:11:52.653Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

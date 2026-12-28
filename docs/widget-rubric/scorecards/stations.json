@@ -51,7 +51,7 @@
       "note": "At 1400×900 the card is 99% filled but the station icons balloon to about 270 px while student names stay around 13 px in mostly empty member panels.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:15:00.010Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 2,
@@ -283,7 +283,7 @@
       "note": "Every station is boxed in a dashed border with a second inner box, the description text is tiny, and the header title is cut to \"STATIO…\".",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:15:00.010Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 2,
@@ -320,7 +320,7 @@
       "note": "Station icons and titles lead, but the bold class chip and toolbar buttons are just as heavy, and the unassigned chips are larger than the assigned names.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:15:00.010Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -372,7 +372,7 @@
       "note": "Labels are short and plain (Shuffle, Rotate, Unassigned) with a single lucide icon set and no copy guard violations.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:15:00.010Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 3,
@@ -390,7 +390,7 @@
       "note": "The drawer exposes each station's title, description, max students, color, icon or image and order, plus a Style tab.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:15:00.010Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

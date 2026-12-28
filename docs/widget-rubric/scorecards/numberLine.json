@@ -59,7 +59,7 @@
       "note": "At 1400×900 the line stretches the full width but stays a thin strip in the middle, leaving big empty bands above and below.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:20.109Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -313,7 +313,7 @@
       "note": "The line and jump arc are clearly primary, with smaller marker labels and tick numbers below them.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:20.109Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 1,
@@ -383,7 +383,7 @@
       "note": "Range, step, display mode (integers, decimals, fractions), markers with labels and colors, and jumps are all configurable.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:20.109Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 3,

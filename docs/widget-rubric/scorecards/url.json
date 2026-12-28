@@ -220,7 +220,7 @@
       "note": "At 1400×900 the five tiles regrid to three over two and fill 98% of the card with larger icons and labels, and the stress set stays readable in a 6×4 grid.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:14:59.083Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -407,7 +407,7 @@
       "note": "Each link's URL, title, shape, icon, background colour and background image can be set, with a separate Style tab, and nothing a teacher would plausibly vary looks hardcoded.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:14:59.083Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,
