@@ -307,6 +307,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
           <button
             onClick={() => {
               reset();
+              setPicks(({ [question.id]: _cleared, ...rest }) => rest);
               setWritten(({ [question.id]: _cleared, ...rest }) => rest);
               setResetCount((n) => n + 1);
             }}

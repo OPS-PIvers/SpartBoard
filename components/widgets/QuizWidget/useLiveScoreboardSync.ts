@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type {
   ClassRoster,
   QuizConfig,
+  QuizResponse,
   ScoreboardConfig,
   ScoreboardTeam,
   WidgetData,
@@ -26,16 +27,21 @@ import {
   responseTeamId,
   responseColorIndex,
 } from './utils/resolveDisplayName';
+import {
+  isRosterMissing,
+  losesName,
+  renameTeams,
+  teamResponseKey,
+  type WrittenTeam,
+} from './utils/scoreboardNames';
 
 type TeacherSession = ReturnType<typeof useQuizSessionTeacher>;
 type Dashboard = ReturnType<typeof useDashboard>;
 
-const pinNamesFor = (
-  rosters: ClassRoster[],
+const periodsFor = (
   periodNames: QuizConfig['periodNames'],
   periodName: QuizConfig['periodName']
-) =>
-  buildPinToNameMap(rosters, periodNames ?? (periodName ? [periodName] : []));
+) => periodNames ?? (periodName ? [periodName] : []);
 
 interface LiveScoreboardSyncArgs {
   enabled: boolean;
@@ -91,7 +97,10 @@ export function useLiveScoreboardSync({
     null
   );
   const prevResponsesJsonRef = useRef<string>('');
-  const prevSettingsJsonRef = useRef<string>('');
+  const prevScoringRef = useRef<string>('');
+  const prevNamingJsonRef = useRef<string>('');
+  const writtenTeamsRef = useRef<WrittenTeam[]>([]);
+  const pendingRewriteRef = useRef(false);
   const pendingSyncDueRef = useRef<number | null>(null);
   const creatingScoreboardRef = useRef(false);
 
@@ -99,6 +108,7 @@ export function useLiveScoreboardSync({
     if (!scoreboardSyncOn || !liveQuizData || !liveSession) {
       prevResponsesJsonRef.current = '';
       pendingSyncDueRef.current = null;
+      pendingRewriteRef.current = false;
       return;
     }
 
@@ -112,21 +122,28 @@ export function useLiveScoreboardSync({
 
     const targetMoved = lastSyncTargetRef.current !== connectedScoreboardId;
     lastSyncTargetRef.current = connectedScoreboardId;
-    const settings = JSON.stringify([
-      config.liveScoreboardScoring,
+    const scoring = config.liveScoreboardScoring ?? 'per-question';
+    const rescored = prevScoringRef.current !== scoring;
+    prevScoringRef.current = scoring;
+    const naming = JSON.stringify([
       config.liveScoreboardMode,
-      pinNamesFor(rosters, config.periodNames, config.periodName),
+      buildPinToNameMap(
+        rosters,
+        periodsFor(config.periodNames, config.periodName)
+      ),
     ]);
-    const settingsChanged = prevSettingsJsonRef.current !== settings;
-    prevSettingsJsonRef.current = settings;
-    const isFirstRun =
-      prevResponsesJsonRef.current === '' || targetMoved || settingsChanged;
-    const changed = isFirstRun || fingerprint !== prevResponsesJsonRef.current;
+    const renamed = prevNamingJsonRef.current !== naming;
+    prevNamingJsonRef.current = naming;
+    const isFirstRun = prevResponsesJsonRef.current === '' || targetMoved;
+    const rewrites =
+      isFirstRun || rescored || fingerprint !== prevResponsesJsonRef.current;
+    const changed = rewrites || renamed;
     const pendingDue = pendingSyncDueRef.current;
     if (!changed && pendingDue === null) return;
     prevResponsesJsonRef.current = fingerprint;
+    if (rewrites) pendingRewriteRef.current = true;
     const delay = changed
-      ? isFirstRun
+      ? isFirstRun || rescored || renamed
         ? 500
         : 2000
       : Math.max(0, (pendingDue ?? 0) - Date.now());
@@ -138,72 +155,33 @@ export function useLiveScoreboardSync({
 
     liveScoreboardTimerRef.current = setTimeout(() => {
       pendingSyncDueRef.current = null;
+      const rewriting = pendingRewriteRef.current;
+      pendingRewriteRef.current = false;
       const currentConfig = configRef.current;
       const scoringMode = currentConfig.liveScoreboardScoring ?? 'per-question';
-      const pinToName = pinNamesFor(
-        rosters,
+      const periods = periodsFor(
         currentConfig.periodNames,
         currentConfig.periodName
       );
+      const pinToName = buildPinToNameMap(rosters, periods);
       const connectedId = connectedScoreboardRef.current;
       const displayMode =
         currentConfig.liveScoreboardMode ??
         (connectedId && Object.keys(pinToName).length > 0 ? 'name' : 'pin');
-
-      const allResponses = responses;
-
-      let newTeams: ScoreboardTeam[];
-      if (scoringMode === 'per-question' && !isGameSession(liveSession)) {
-        const questions = liveQuizData.questions;
-        const gamified = isGamificationActive(liveSession);
-        const ssoNames = byStudentUidRef.current;
-        newTeams = allResponses
-          .map((r) => {
-            const maxAnsweredPoints = getMaxAnsweredPoints(r, questions);
-            const earned = getEarnedPoints(
-              r,
-              questions,
-              liveSession,
-              fibGradingRef.current
-            );
-            const score = gamified
-              ? earned
-              : maxAnsweredPoints > 0
-                ? Math.round((earned / maxAnsweredPoints) * 100)
-                : 0;
-            return { response: r, score };
-          })
-          .sort((a, b) => b.score - a.score)
-          .map(({ response, score }) => {
-            const resolvedName = resolveResponseDisplayName(
-              response,
-              pinToName,
-              ssoNames
-            );
-            const pinModeName = response.pin
-              ? `PIN ${response.pin}`
-              : resolvedName;
-            return {
-              id: responseTeamId(response),
-              name: displayMode === 'name' ? resolvedName : pinModeName,
-              score,
-              color:
-                SCOREBOARD_COLORS[
-                  responseColorIndex(response, SCOREBOARD_COLORS.length)
-                ],
-            };
-          });
-      } else {
-        newTeams = buildScoreboardTeams(
-          allResponses,
-          liveQuizData.questions,
-          displayMode,
+      const keepsNames =
+        currentConfig.liveScoreboardMode !== 'pin' &&
+        isRosterMissing(rosters, periods);
+      const ssoNames = byStudentUidRef.current;
+      const labelOf = (response: QuizResponse) => {
+        const resolvedName = resolveResponseDisplayName(
+          response,
           pinToName,
-          liveSession,
-          byStudentUidRef.current,
-          fibGradingRef.current
+          ssoNames
         );
-      }
+        return displayMode === 'name' || !response.pin
+          ? resolvedName
+          : `PIN ${response.pin}`;
+      };
 
       const widgets = widgetsRef.current;
       const existingScoreboard = liveScoreboardTarget(
@@ -213,6 +191,103 @@ export function useLiveScoreboardSync({
         takenScoreboardIdsRef.current,
         widgetId
       );
+      const existingConfig = existingScoreboard?.config as
+        ScoreboardConfig | undefined;
+
+      if (!rewriting) {
+        if (!existingScoreboard) return;
+        const relabeled = renameTeams(
+          existingConfig?.teams ?? [],
+          writtenTeamsRef.current,
+          (responseKey, shown) => {
+            const response = responses.find(
+              (r) => teamResponseKey(r) === responseKey
+            );
+            if (!response) return undefined;
+            const label = labelOf(response);
+            return keepsNames && losesName(response, label, shown)
+              ? undefined
+              : label;
+          }
+        );
+        writtenTeamsRef.current = relabeled.written;
+        if (relabeled.teams) {
+          updateWidget(existingScoreboard.id, {
+            config: {
+              ...existingScoreboard.config,
+              teams: relabeled.teams,
+            },
+          });
+        }
+        return;
+      }
+
+      let rows: { response: QuizResponse; team: ScoreboardTeam }[];
+      if (scoringMode === 'per-question' && !isGameSession(liveSession)) {
+        const questions = liveQuizData.questions;
+        const gamified = isGamificationActive(liveSession);
+        rows = responses.map((r) => {
+          const maxAnsweredPoints = getMaxAnsweredPoints(r, questions);
+          const earned = getEarnedPoints(
+            r,
+            questions,
+            liveSession,
+            fibGradingRef.current
+          );
+          const score = gamified
+            ? earned
+            : maxAnsweredPoints > 0
+              ? Math.round((earned / maxAnsweredPoints) * 100)
+              : 0;
+          return {
+            response: r,
+            team: {
+              id: responseTeamId(r),
+              name: labelOf(r),
+              score,
+              color:
+                SCOREBOARD_COLORS[
+                  responseColorIndex(r, SCOREBOARD_COLORS.length)
+                ],
+            },
+          };
+        });
+      } else {
+        rows = responses.flatMap((response) =>
+          buildScoreboardTeams(
+            [response],
+            liveQuizData.questions,
+            displayMode,
+            pinToName,
+            liveSession,
+            ssoNames,
+            fibGradingRef.current
+          ).map((team) => ({ response, team }))
+        );
+      }
+      rows.sort((a, b) => b.team.score - a.team.score);
+
+      const lastLabels = new Map(
+        writtenTeamsRef.current.map((w) => [w.responseKey, w.label])
+      );
+      const linkedTeams =
+        existingConfig?.liveQuizWidgetId === widgetId
+          ? (existingConfig.teams ?? [])
+          : [];
+      const newTeams = rows.map(({ response, team }) => {
+        const sameId = linkedTeams.filter((t) => t.id === team.id);
+        const shown =
+          lastLabels.get(teamResponseKey(response)) ??
+          (sameId.length === 1 ? sameId[0].name : undefined);
+        return keepsNames && losesName(response, team.name, shown)
+          ? { ...team, name: shown }
+          : team;
+      });
+      writtenTeamsRef.current = newTeams.map((team, i) => ({
+        teamId: team.id,
+        responseKey: teamResponseKey(rows[i].response),
+        label: team.name,
+      }));
 
       for (const w of widgets ?? []) {
         if (

@@ -164,3 +164,23 @@ describe('QuizPreview Reset on other answer types', () => {
     ).toBeNull();
   });
 });
+
+describe('QuizPreview Reset on a two-part question', () => {
+  it('drops the Part A pick from the Part B reference', () => {
+    const part = (id: string) =>
+      question(id, {
+        type: 'MC',
+        text: `Question ${id}`,
+        correctAnswer: `${id} right`,
+        incorrectAnswers: [`${id} wrong`],
+        partGroup: 'g1',
+      });
+    render(<QuizPreview quiz={quizOf(part('a'), part('b'))} />);
+    fireEvent.click(screen.getByRole('button', { name: 'a wrong' }));
+    reset();
+    next();
+    expect(screen.getByTestId('part-a-reference')).not.toHaveTextContent(
+      'a wrong'
+    );
+  });
+});

@@ -123,7 +123,7 @@ export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
         </div>
       )}
       <div className="flex items-baseline" style={{ gap: '4vw' }}>
-        {(limit > 0 || autoAt != null) && (
+        {(limit > 0 || !!autoAt) && (
           <PacedCountdown
             key={question.id}
             limit={limit}

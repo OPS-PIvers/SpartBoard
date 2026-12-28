@@ -438,3 +438,18 @@ describe('teacher-paced countdown', () => {
     expect(screen.getByLabelText('Time remaining')).toHaveTextContent(/^5s$/);
   });
 });
+
+describe('teacher-paced countdown with a cleared auto-advance', () => {
+  it('shows no countdown when auto-advance is cleared to zero', () => {
+    const [base] = makeQuizData().questions;
+    render(
+      <PresentScreen
+        {...presentData({
+          currentQ: { ...base, timeLimit: 0 },
+          session: makeSession({ autoProgressAt: 0 }),
+        })}
+      />
+    );
+    expect(screen.queryByLabelText('Time remaining')).toBeNull();
+  });
+});
