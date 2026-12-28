@@ -5537,3 +5537,20 @@ rather than "no data") is also still open.
 - Reviews posted: 1
   - #8319 (AB-830) was the only PR with new commits: a dev-paul merge for a conflict, and a1695df8, which keeps the last quiz grades when the grades listener fails. CI is green. Ready with minor notes: it waits on Paul's OK for the reorder-toast screenshot.
   - The other 13 heads are unchanged since the 2026-12-26 reviews, so this run posted no new reviews on them. Their verdicts stand.
+
+## 2026-12-28
+- PRs checked: 9 open PRs, all into `dev-paul`: #8349, #8348, #8341, #8250, #8227, #8226, #8225, #8224, #7203.
+  - #8319, #8318, #8317, #8316, #8315, #8308, #8301 and #8299 are no longer open.
+- Comments processed: 0. There are no unresolved inline threads. The new bot comments are CI passes or "nothing to fix" reviews.
+- Fixes pushed: none.
+- Reviews posted: 4
+  - #8349 (AB-823/825/827/852/860, small widget and UI fixes): Ready with minor notes.
+    - The batch save now downloads every same-named `.spart` file for boards with no `driveFileId`. That's extra Drive traffic, but it's correct.
+    - A file created by a batch save is never written back, so it can be left behind when the board is deleted.
+    - The QR Clear link lost `size="xxs"` in the move to `HexColorField`. Check it in the screenshot sign-off.
+  - #8348 (AB-828, quiz editor and Review game fixes): Ready with minor notes.
+    - Optional: the `standardSlots` in `QuizDocumentReview` still get the stale `applyTargets`. Safe today.
+    - A test mock restore in `quizAutoTranslate.test.ts` isn't in a `finally`.
+  - #8341 (rubric 1.3.0): Ready with minor notes. Docs and data only, consistent with `WIDGET_RUBRIC.md`. Waits on Paul's OK.
+  - #8227 (AB-754): the new `dev-paul` merge commit resolves the `subLaunchAssignment.ts` conflict correctly. It keeps the `subHostFeature` import with the verified-email guard, and keeps `liveHostOrgId`.
+  - #8250, #8226, #8225, #8224 and #7203 are unchanged since the 2026-12-26 reviews, so no new review was posted. Their verdicts stand.
