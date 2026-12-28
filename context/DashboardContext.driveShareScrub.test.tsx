@@ -281,6 +281,40 @@ describe('Drive board backup', () => {
     expect(deleteFileMock).not.toHaveBeenCalled();
   });
 
+  it('deletes a shared file once both of its boards are deleted', async () => {
+    const api = await mount([board, twin]);
+    deleteFileMock.mockClear();
+    await act(async () => {
+      await Promise.all([
+        api.current?.deleteDashboard(board.id),
+        api.current?.deleteDashboard(twin.id),
+      ]);
+    });
+    expect(deleteFileMock).toHaveBeenCalledWith('backup-file-1');
+  });
+
+  it.each([board.id, twin.id])(
+    'keeps a shared file when deleting %s fails in a bulk delete',
+    async (failing) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      firestoreMock.deleteDashboard.mockImplementation((id: string) =>
+        id === failing
+          ? Promise.reject(new Error('refused'))
+          : Promise.resolve(undefined)
+      );
+      const api = await mount([board, twin]);
+      deleteFileMock.mockClear();
+      await act(async () => {
+        await Promise.all([
+          api.current?.deleteDashboard(board.id),
+          api.current?.deleteDashboard(twin.id),
+        ]);
+      });
+      expect(deleteFileMock).not.toHaveBeenCalled();
+      firestoreMock.deleteDashboard.mockResolvedValue(undefined);
+    }
+  );
+
   it('deletes a backup file only this board uses', async () => {
     const api = await mount([board, { ...twin, driveFileId: 'backup-2' }]);
     deleteFileMock.mockClear();

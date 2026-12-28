@@ -7,33 +7,39 @@ describe('usePromptAudioRecorder', () => {
     vi.unstubAllGlobals();
   });
 
-  it('releases the mic when the recorder fails to start', async () => {
-    const track = { stop: vi.fn() };
-    vi.stubGlobal('navigator', {
-      mediaDevices: {
-        getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [track] }),
-      },
-    });
-    vi.stubGlobal(
-      'MediaRecorder',
-      class {
-        static isTypeSupported = () => true;
-        start() {
-          throw new Error('refused');
+  it.each(['build', 'start'] as const)(
+    'releases the mic when the recorder fails to %s',
+    async (failure) => {
+      const track = { stop: vi.fn() };
+      vi.stubGlobal('navigator', {
+        mediaDevices: {
+          getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [track] }),
+        },
+      });
+      vi.stubGlobal(
+        'MediaRecorder',
+        class {
+          static isTypeSupported = () => true;
+          constructor() {
+            if (failure === 'build') throw new Error('refused');
+          }
+          start() {
+            throw new Error('refused');
+          }
         }
-      }
-    );
-    const onMicBlocked = vi.fn();
-    const { result } = renderHook(() =>
-      usePromptAudioRecorder({ onTake: vi.fn(), onMicBlocked })
-    );
+      );
+      const onMicBlocked = vi.fn();
+      const { result } = renderHook(() =>
+        usePromptAudioRecorder({ onTake: vi.fn(), onMicBlocked })
+      );
 
-    await act(async () => {
-      await result.current.start();
-    });
+      await act(async () => {
+        await result.current.start();
+      });
 
-    expect(track.stop).toHaveBeenCalled();
-    expect(result.current.phase).toBe('idle');
-    expect(onMicBlocked).toHaveBeenCalled();
-  });
+      expect(track.stop).toHaveBeenCalled();
+      expect(result.current.phase).toBe('idle');
+      expect(onMicBlocked).toHaveBeenCalled();
+    }
+  );
 });

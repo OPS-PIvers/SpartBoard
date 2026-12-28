@@ -61,6 +61,14 @@ const stuckSharedBackupIds = new Set<string>();
 
 class DrivePermissionForbiddenError extends Error {}
 
+const backupBoardId = (content: string): string | undefined => {
+  try {
+    return (JSON.parse(content) as Partial<Dashboard> | null)?.id;
+  } catch {
+    return undefined;
+  }
+};
+
 const quietForbiddenError = async (
   response: Response,
   message: string
@@ -94,6 +102,7 @@ export interface DriveFilePermission {
 
 export class GoogleDriveService {
   private session: DriveSession;
+  private backupClaims = new Map<string, string>();
 
   constructor(accessToken: string, onTokenExpire?: DriveTokenRefresher) {
     this.session = new DriveSession(accessToken, onTokenExpire);
@@ -286,6 +295,7 @@ export class GoogleDriveService {
         throw new Error('Failed to create dashboard metadata in Drive');
       }
       const file = (await createResponse.json()) as DriveFileCreateResponse;
+      this.backupClaims.set(file.id, dashboard.id);
 
       const uploadResponse = await this.putJsonContent(file.id, fileContent);
 
@@ -302,6 +312,7 @@ export class GoogleDriveService {
     boardId: string,
     files: DriveFile[]
   ): Promise<string | null> {
+    const empty: string[] = [];
     for (const { id } of files) {
       const response = await this.fetchWithRetry(
         `${DRIVE_API_URL}/files/${id}?alt=media`,
@@ -311,12 +322,16 @@ export class GoogleDriveService {
       if (!response.ok) {
         throw new Error('Failed to read dashboard backup from Drive');
       }
-      const saved = (await response
-        .json()
-        .catch(() => null)) as Partial<Dashboard> | null;
-      if (saved?.id === boardId) return id;
+      const content = await response.text();
+      if (content === '') empty.push(id);
+      else if (backupBoardId(content) === boardId) return id;
     }
-    return null;
+    const free = empty.find(
+      (id) => (this.backupClaims.get(id) ?? boardId) === boardId
+    );
+    if (!free) return null;
+    this.backupClaims.set(free, boardId);
+    return free;
   }
 
   private putJsonContent(fileId: string, content: string): Promise<Response> {

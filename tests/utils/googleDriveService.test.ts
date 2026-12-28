@@ -579,8 +579,21 @@ describe('GoogleDriveService', () => {
           { name: 'Math.spart', content },
         ])
       );
+      const faults: {
+        upload?: boolean;
+        read?: 'status' | 'body';
+      } = {};
       const reply = (body: unknown) =>
         ({ ok: true, json: () => Promise.resolve(body) }) as Response;
+      const media = (content: string) =>
+        ({
+          ok: faults.read !== 'status',
+          status: faults.read === 'status' ? 500 : 200,
+          text: () =>
+            faults.read === 'body'
+              ? Promise.reject(new TypeError('network'))
+              : Promise.resolve(content),
+        }) as Response;
       vi.spyOn(global, 'fetch').mockImplementation((input, init) => {
         const url = new URL(input as string);
         const method = init?.method ?? 'GET';
@@ -589,9 +602,7 @@ describe('GoogleDriveService', () => {
         if (url.pathname.endsWith('/permissions'))
           return Promise.resolve(reply({ permissions: [] }));
         if (method === 'GET' && file)
-          return Promise.resolve(
-            reply(JSON.parse(file.content || 'null') as unknown)
-          );
+          return Promise.resolve(media(file.content));
         if (method === 'GET') {
           const q = url.searchParams.get('q') ?? '';
           if (!q.includes('.spart'))
@@ -610,14 +621,21 @@ describe('GoogleDriveService', () => {
           files.set(created, { name: 'Math.spart', content: '' });
           return Promise.resolve(reply({ id: created }));
         }
-        if (file && url.pathname.startsWith('/upload/'))
+        if (file && url.pathname.startsWith('/upload/')) {
+          if (faults.upload)
+            return Promise.resolve({
+              ok: false,
+              status: 400,
+              text: () => Promise.resolve(''),
+            } as Response);
           file.content = init?.body as string;
+        }
         return Promise.resolve(reply({}));
       });
       const owner = (fileId: string) =>
         (JSON.parse(files.get(fileId)?.content ?? 'null') as Dashboard | null)
           ?.id;
-      return { files, owner };
+      return { files, owner, faults };
     };
 
     it('gives each board its own backup file', async () => {
@@ -641,6 +659,52 @@ describe('GoogleDriveService', () => {
       expect(drive.files.size).toBe(2);
       expect(drive.owner('other')).toBe('b');
     });
+
+    it('reuses the empty file a failed upload left behind', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const drive = fakeDrive();
+      drive.faults.upload = true;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await expect(service.exportDashboard(boardOf('a'))).rejects.toThrow();
+      }
+      drive.faults.upload = false;
+      const fileId = await service.exportDashboard(boardOf('a'));
+
+      expect(drive.files.size).toBe(1);
+      expect(drive.owner(fileId)).toBe('a');
+    });
+
+    it('leaves a failed upload of one board to that board', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const drive = fakeDrive();
+      drive.faults.upload = true;
+      await expect(service.exportDashboard(boardOf('a'))).rejects.toThrow();
+      drive.faults.upload = false;
+      const other = await service.exportDashboard(boardOf('b'));
+      const mine = await service.exportDashboard(boardOf('a'));
+
+      expect(mine).not.toBe(other);
+      expect(drive.files.size).toBe(2);
+    });
+
+    it('never writes over a file it cannot parse', async () => {
+      const drive = fakeDrive({ damaged: '{"id":' });
+      const fileId = await service.exportDashboard(boardOf('a'));
+
+      expect(fileId).not.toBe('damaged');
+      expect(drive.files.get('damaged')?.content).toBe('{"id":');
+    });
+
+    it.each(['status', 'body'] as const)(
+      'creates nothing when the %s of a same-named file cannot be read',
+      async (failure) => {
+        const drive = fakeDrive({ mine: JSON.stringify(boardOf('a')) });
+        drive.faults.read = failure;
+
+        await expect(service.exportDashboard(boardOf('a'))).rejects.toThrow();
+        expect(drive.files.size).toBe(1);
+      }
+    );
   });
 
   describe('exportDashboard name injection', () => {

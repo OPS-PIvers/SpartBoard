@@ -2175,22 +2175,40 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  const deletingBoardsRef = useRef(new Map<string, Dashboard>());
+  const confirmedDeletesRef = useRef(new Set<string>());
+
   const handleDeleteDashboard = useCallback(
     async (id: string) => {
       const dashboard = dashboards.find((d) => d.id === id);
-      if (
-        !isAdmin &&
-        driveService &&
-        dashboard?.driveFileId &&
-        !sharesDriveBackup(dashboard, dashboards)
-      ) {
+      const backupInUse = (board: Dashboard) =>
+        sharesDriveBackup(
+          board,
+          [
+            ...dashboardsRef.current,
+            ...deletingBoardsRef.current.values(),
+          ].filter((d) => !confirmedDeletesRef.current.has(d.id))
+        );
+      const removeBackup = async (board: Dashboard) => {
+        if (isAdmin || !driveService || !board.driveFileId) return;
+        if (backupInUse(board)) return;
         try {
-          await driveService.deleteFile(dashboard.driveFileId);
+          await driveService.deleteFile(board.driveFileId);
         } catch (e) {
           console.error('Failed to delete dashboard from Drive:', e);
         }
+      };
+
+      const shared = dashboard ? backupInUse(dashboard) : false;
+      if (dashboard) deletingBoardsRef.current.set(id, dashboard);
+      try {
+        if (dashboard && !shared) await removeBackup(dashboard);
+        await deleteDashboardFirestore(id);
+        confirmedDeletesRef.current.add(id);
+      } finally {
+        deletingBoardsRef.current.delete(id);
       }
-      await deleteDashboardFirestore(id);
+      if (dashboard && shared) await removeBackup(dashboard);
       piiDriveFileIdRef.current.delete(id);
     },
     [isAdmin, driveService, dashboards, deleteDashboardFirestore]
@@ -4979,6 +4997,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             isPinned: false,
           };
 
+      confirmedDeletesRef.current.delete(newDb.id);
       try {
         await saveDashboard(newDb);
         if (!options?.silent) {
