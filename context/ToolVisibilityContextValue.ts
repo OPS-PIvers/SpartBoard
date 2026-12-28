@@ -10,6 +10,7 @@ export interface ToolVisibilityContextValue {
   toggleToolVisibility: (type: WidgetType | InternalToolType) => void;
   reorderLibrary: (tools: (WidgetType | InternalToolType)[]) => void;
   reorderDockItems: (items: DockItem[]) => void;
+  applySavedDock: (items: DockItem[]) => void;
   resetDockToDefaults: () => void;
   addFolder: (name: string) => void;
   renameFolder: (id: string, name: string) => void;
