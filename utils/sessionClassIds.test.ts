@@ -12,6 +12,7 @@ import {
   withIssuedClassIds,
 } from './sessionClassIds';
 import { issuedClassEdit } from './assignmentClassEdit';
+import { CLASS_NOT_TAUGHT_MESSAGE } from './verifiedClassesRefresh';
 
 const teacher = (email: string, ...claims: Record<string, unknown>[]) => {
   const getIdTokenResult = vi.fn((refresh: boolean) =>
@@ -86,7 +87,7 @@ describe('withIssuedClassIds', () => {
   it('refuses a class id when the district is unknown, and writes a session with none', async () => {
     teacher('t@elsewhere.org', {}, {});
     await expect(withIssuedClassIds({ classIds: ['a'] })).rejects.toThrow(
-      'The district of a class id is unknown'
+      CLASS_NOT_TAUGHT_MESSAGE
     );
     const noIds = { classIds: ['schoology:9'], classId: '' };
     expect(await withIssuedClassIds(noIds)).toBe(noIds);

@@ -8,9 +8,18 @@ import {
   callLeaveSyncedVideoActivityGroup,
   createSyncedVideoActivityGroup,
 } from '@/hooks/useSyncedVideoActivityGroups';
-import type { Plc, VideoActivityData, VideoActivityMetadata } from '@/types';
+import type {
+  ClassRoster,
+  Plc,
+  VideoActivityData,
+  VideoActivityMetadata,
+} from '@/types';
 
+const h = vi.hoisted((): { auth: { currentUser: unknown } } => ({
+  auth: { currentUser: null },
+}));
 vi.mock('@/config/firebase', () => ({
+  auth: h.auth,
   db: { __mock: 'db' },
   functions: { __mock: 'functions' },
 }));
@@ -142,6 +151,41 @@ describe('assignVideoActivity audience', () => {
     expect(await record('staff')).toMatchObject({ audience: 'staff' });
     expect(await record('students')).not.toHaveProperty('audience');
     expect(await record()).not.toHaveProperty('audience');
+  });
+});
+
+describe('assignVideoActivity per-period gate', () => {
+  it('keys the teacher record raw for Orono and qualified outside it', async () => {
+    const roster = {
+      id: 'r1',
+      name: 'Period 1',
+      students: [],
+      classlinkClassId: 'cl-1',
+    } as unknown as ClassRoster;
+    for (const [email, orgId, id] of [
+      ['t@orono.k12.mn.us', 'orono', 'cl-1'],
+      ['t@lakev.k12.mn.us', 'lakev', 'lakev:cl-1'],
+    ]) {
+      vi.mocked(setDoc).mockClear();
+      h.auth.currentUser = {
+        email,
+        getIdTokenResult: () => Promise.resolve({ claims: { orgId } }),
+      };
+      await assignVideoActivity(
+        { ...deps(), rosters: [roster] },
+        meta,
+        ['r1'],
+        null,
+        EMPTY_ASSIGN_TARGETING_VALUE,
+        'student',
+        { ...extras(false), manualStart: true }
+      );
+      const record = vi.mocked(setDoc).mock.calls[0][1] as {
+        periodAccess: object;
+      };
+      expect(Object.keys(record.periodAccess)).toEqual([id]);
+    }
+    h.auth.currentUser = null;
   });
 });
 

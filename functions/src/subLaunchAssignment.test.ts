@@ -2245,6 +2245,63 @@ describe('liveSubLaunchDeps.hostAllowsAnonymousJoin', () => {
   });
 });
 
+describe('liveSubLaunchDeps.hostOrgId', () => {
+  const orgOf = (getUser: unknown, members: Record<string, string> = {}) => {
+    vi.mocked(admin.auth).mockReturnValue({ getUser } as never);
+    const db = {
+      collection: () => ({
+        where: () => ({
+          get: () =>
+            Promise.resolve({
+              docs: Object.entries(members).map(([id, status]) => ({
+                id,
+                get: () => status,
+              })),
+            }),
+        }),
+      }),
+    } as never;
+    return liveSubLaunchDeps.hostOrgId?.(HOST, db);
+  };
+  const user = (data: Record<string, unknown>) =>
+    vi.fn().mockResolvedValue(data);
+  const down = () => vi.fn().mockRejectedValue(new Error('auth down'));
+
+  it('reads the district claim', async () => {
+    await expect(
+      orgOf(user({ customClaims: { orgId: 'lakev' } }))
+    ).resolves.toBe('lakev');
+  });
+
+  it('carries on for an Orono host with no claim', async () => {
+    await expect(orgOf(user({ email: 't@orono.k12.mn.us' }))).resolves.toBe('');
+  });
+
+  it('refuses a host whose district is unknown', async () => {
+    await expect(
+      orgOf(user({ email: 't@elsewhere.org' }))
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('carries on for an active Orono member when the account lookup fails', async () => {
+    await expect(
+      orgOf(down(), { 't@orono.k12.mn.us': 'active' })
+    ).resolves.toBe('');
+  });
+
+  it('asks for a retry when the lookup fails and no active Orono member matches', async () => {
+    const cases: Record<string, string>[] = [
+      {},
+      { 't@orono.k12.mn.us': 'inactive' },
+      { 't@elsewhere.org': 'active' },
+    ];
+    for (const members of cases)
+      await expect(orgOf(down(), members)).rejects.toMatchObject({
+        code: 'unavailable',
+      });
+  });
+});
+
 describe('liveSubLaunchDeps.hostHasFeature', () => {
   const mockUser = (user: Record<string, unknown>) => {
     isGlobalFeatureGranted.mockClear();

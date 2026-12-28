@@ -23,6 +23,7 @@ import {
 import { mirrorSessionFromEntry } from '@/utils/activityWallNormalize';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import { withIssuedClassIds } from '@/utils/sessionClassIds';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 
 export const WALL_ASSIGNMENTS = 'activity_wall_assignments';
 const WALL_SESSIONS = 'activity_wall_sessions';
@@ -60,12 +61,13 @@ export function classWallSession(
   };
 }
 
-const classWallSessionDoc = async (
+export const classWallSessionDoc = async (
   entry: ActivityWallLibraryEntry,
   uid: string,
   assignment: ActivityWallAssignment
 ) => ({
   ...(await withIssuedClassIds(classWallSession(entry, uid, assignment))),
+  ...(await sessionDistrictStamp()),
   updatedAt: Date.now(),
 });
 

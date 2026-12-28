@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import {
   externalClassIds,
   issuedClassEdit,
@@ -201,7 +202,7 @@ export const useMiniAppAssignments = (
 
       await setDoc(
         doc(db, 'users', userId, ASSIGNMENTS_COLLECTION, assignmentId),
-        assignment
+        await withIssuedClassIds(assignment)
       );
       return assignmentId;
     },

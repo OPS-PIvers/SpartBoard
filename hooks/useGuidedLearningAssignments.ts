@@ -16,6 +16,7 @@ import {
   type QuerySnapshot,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   externalClassIds,
@@ -283,7 +284,7 @@ export const useGuidedLearningAssignments = (
       };
       await setDoc(
         doc(db, 'users', userId, GL_ASSIGNMENTS_COLLECTION, input.sessionId),
-        assignment
+        await withIssuedClassIds(assignment)
       );
       return assignment;
     },

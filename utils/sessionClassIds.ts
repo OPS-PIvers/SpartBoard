@@ -2,6 +2,7 @@ import { auth } from '@/config/firebase';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { qualifyClassId } from '@/utils/districtClassId';
 import { isDistrictStaffEmail } from '@/utils/staffAudience';
+import { CLASS_NOT_TAUGHT_MESSAGE } from '@/utils/verifiedClassesRefresh';
 
 export interface SessionClassFields {
   classIds?: unknown;
@@ -51,7 +52,7 @@ export function qualifySessionClasses<T extends object>(
   orgId: string,
   storedPeriodAccess?: unknown
 ): T {
-  if (orgId === '') throw new Error('The district of a class id is unknown');
+  if (orgId === '') throw new Error(CLASS_NOT_TAUGHT_MESSAGE);
   if (orgId === OPERATOR_ORG_ID) return fields;
   const source = fields as SessionClassFields;
   const out: Record<string, unknown> = {};
@@ -118,7 +119,7 @@ export async function classIssuerOrg(): Promise<string> {
     if (typeof claims.orgId === 'string' && claims.orgId !== '')
       return claims.orgId;
   }
-  throw new Error('The district of a class id is unknown');
+  throw new Error(CLASS_NOT_TAUGHT_MESSAGE);
 }
 
 export async function withIssuedClassIds<T extends object>(

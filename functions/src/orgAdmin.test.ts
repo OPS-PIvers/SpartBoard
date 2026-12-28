@@ -761,7 +761,7 @@ describe('runOrgAdminAction', () => {
 
   it('refuses an org whose id is not a code of 5 characters or fewer', async () => {
     const { db, store } = makeStubFirestore(seed());
-    for (const id of ['lakeview', 'la-ke', 'LAKE', 'a:b', ''])
+    for (const id of ['lakeview', 'la-ke', 'LAKE', 'a:b', '', 'local', 'probe'])
       await expect(
         run(db, caller('sa@x.edu'), {
           action: 'createOrg',

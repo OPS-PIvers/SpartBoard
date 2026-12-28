@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/config/firebase', () => ({ db: {} }));
+const h = vi.hoisted((): { auth: { currentUser: unknown } } => ({
+  auth: { currentUser: null },
+}));
+vi.mock('@/config/firebase', () => ({ db: {}, auth: h.auth }));
 
 import type {
   ActivityWallAssignment,
@@ -9,6 +12,7 @@ import type {
 } from '@/types';
 import {
   classWallSession,
+  classWallSessionDoc,
   classWallsOf,
   planWallAssign,
 } from './activityWallAssign';
@@ -38,6 +42,39 @@ const ids = () => {
   let n = 0;
   return () => `a${++n}`;
 };
+
+describe('classWallSessionDoc', () => {
+  it('leaves an Orono wall as it is and stamps and qualifies one outside it', async () => {
+    const [assignment] = planWallAssign({
+      uid: 't',
+      entry,
+      mode: 'per-class',
+      picked: [roster('r1', 'Period 1', 'c1')],
+      existing: [],
+      now: 100,
+      newId: ids(),
+    }).assignments;
+    const signIn = (email: string, orgId: string) => {
+      h.auth.currentUser = {
+        email,
+        getIdTokenResult: () => Promise.resolve({ claims: { orgId } }),
+      };
+    };
+    const plain = classWallSession(entry, 't', assignment);
+    signIn('t@orono.k12.mn.us', 'orono');
+    const orono = await classWallSessionDoc(entry, 't', assignment);
+    expect(JSON.stringify({ ...orono, updatedAt: 0 })).toBe(
+      JSON.stringify({ ...plain, updatedAt: 0 })
+    );
+    expect(orono).not.toHaveProperty('orgId');
+    signIn('t@lakev.k12.mn.us', 'lakev');
+    expect(await classWallSessionDoc(entry, 't', assignment)).toMatchObject({
+      orgId: 'lakev',
+      classIds: ['lakev:c1'],
+    });
+    h.auth.currentUser = null;
+  });
+});
 
 describe('planWallAssign', () => {
   it('makes one wall per class, each with its own session', () => {

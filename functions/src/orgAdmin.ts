@@ -21,6 +21,7 @@ if (!admin.apps.length) {
 type Data = Record<string, unknown>;
 
 export const DISTRICT_CODE = /^[a-z0-9]{1,5}$/;
+const RESERVED_DISTRICT_CODES: readonly string[] = ['local', 'probe'];
 
 export type OrgAdminReason =
   'notAllowed' | 'notFound' | 'alreadyExists' | 'invalidArgument';
@@ -279,7 +280,11 @@ export function planDistrictSwitch(
 export function planOrgCreate(t: CallerTier, record: Data): Data {
   if (!t.superAdmin) deny();
   if (!hasOnly(record, ORG_KEYS)) throw new OrgAdminError('invalidArgument');
-  if (typeof record.id !== 'string' || !DISTRICT_CODE.test(record.id))
+  if (
+    typeof record.id !== 'string' ||
+    !DISTRICT_CODE.test(record.id) ||
+    RESERVED_DISTRICT_CODES.includes(record.id)
+  )
     throw new OrgAdminError('invalidArgument');
   if (
     record.claudeManagedAuth !== undefined &&
