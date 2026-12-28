@@ -48,6 +48,7 @@ export const GENERATORS = [
   ['tests/serverMirrorParity.test.ts', 'UPDATE_MODIFICATION_LEVELS_COPY'],
   ['tests/supportStaffSharedCopy.test.ts', 'UPDATE_SUPPORT_STAFF_SHARED_COPY'],
   ['tests/tourAnchorRoutes.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/webTourHealthSharedCopy.test.ts', 'UPDATE_WEB_TOUR_HEALTH_COPY'],
 ];
 const GENERATOR_SOURCES =
   /^(locales\/|docs\/live-tours\/AUTHORING\.md$|pnpm-lock\.yaml$)|tsconfig\.json$/;
