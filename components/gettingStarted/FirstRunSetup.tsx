@@ -9,10 +9,11 @@ import { logError } from '@/utils/logError';
 import {
   hasSavedDock,
   isProfileUnavailable,
-  PROFILE_ONLINE_ATTEMPTS,
   profileRetryDelayMs,
 } from '@/utils/savedDock';
 import { viewAsBlocksWrite } from '@/utils/viewAsTab';
+
+const PROFILE_ONLINE_ATTEMPTS = 5;
 
 interface SetupRun {
   cancelled: boolean;
@@ -24,7 +25,11 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
   fallback,
 }) => {
   const { user, canAccessWidget, completeSetup } = useAuth();
-  const { dockItems: currentDock, reorderDockItems } = useToolVisibility();
+  const {
+    dockItems: currentDock,
+    reorderDockItems,
+    applySavedDock,
+  } = useToolVisibility();
 
   const finishSetup = useEffectEvent(async (setup: SetupRun) => {
     const defaultDock: DockItem[] = DEFAULT_DOCK_TYPES.filter((type) =>
@@ -69,7 +74,7 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
     }
     if (setup.cancelled) return true;
     const dockAlreadyLoaded = profileUnreadable && currentDock.length > 0;
-    if (savedDock.length > 0) reorderDockItems(savedDock);
+    if (savedDock.length > 0) applySavedDock(savedDock);
     else if (!keepsSavedDock && !dockAlreadyLoaded)
       reorderDockItems(defaultDock);
     await completeSetup();

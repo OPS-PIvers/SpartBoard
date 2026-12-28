@@ -3,6 +3,7 @@ import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
 import { useToolVisibility } from './useToolVisibility';
+import { FirstRunSetup } from '@/components/gettingStarted/FirstRunSetup';
 import { DockItem } from '@/types';
 
 const signedInUser = {
@@ -27,6 +28,8 @@ const authValue = {
   remoteControlEnabled: true,
   profileLoaded: true,
   setupCompleted: true,
+  canAccessWidget: () => true,
+  completeSetup: () => Promise.resolve(),
 };
 
 vi.mock('./useAuth', () => ({ useAuth: () => ({ ...authValue }) }));
@@ -93,6 +96,7 @@ vi.mock('@/hooks/useSharedCollection', () => {
 });
 
 const getDocMock = vi.fn<(...args: unknown[]) => unknown>();
+const getDocFromServerMock = vi.fn<(...args: unknown[]) => unknown>();
 const setDocMock = vi.fn<(...args: unknown[]) => Promise<void>>();
 
 vi.mock('firebase/firestore', async (importOriginal) => {
@@ -103,6 +107,8 @@ vi.mock('firebase/firestore', async (importOriginal) => {
       __path: segments.join('/'),
     })),
     getDoc: (...args: unknown[]): unknown => getDocMock(...args),
+    getDocFromServer: (...args: unknown[]): unknown =>
+      getDocFromServerMock(...args),
     setDoc: (...args: unknown[]): unknown => setDocMock(...args),
     updateDoc: vi.fn().mockResolvedValue(undefined),
     writeBatch: vi.fn(() => ({
@@ -172,9 +178,10 @@ const edit = async (items: DockItem[]) => {
   await wait(600);
 };
 
-const tree = () => (
+const tree = (firstRun = false) => (
   <DashboardProvider>
     <CaptureProbe />
+    {firstRun && <FirstRunSetup fallback={null} />}
   </DashboardProvider>
 );
 
@@ -228,16 +235,15 @@ describe('dock read after a dropped connection', () => {
     expect(dockWrites()).toEqual([EDITED]);
   });
 
-  it('waits for the connection after an offline start', async () => {
+  it('writes nothing after an offline start until the saved dock is read', async () => {
     setOnline(false);
-    getDocMock.mockRejectedValueOnce(failure('unavailable'));
-    getDocMock.mockResolvedValue(savedSnapshot());
+    getDocMock.mockRejectedValue(failure('unavailable'));
     await mount();
     await edit([{ type: 'tool', toolType: 'weather' }]);
     await wait(300000);
-    expect(getDocMock).toHaveBeenCalledTimes(1);
     expect(dockWrites()).toEqual([]);
 
+    getDocMock.mockResolvedValue(savedSnapshot());
     await reconnect();
     await wait(600);
     expect(getToolVis().dockItems).toEqual(SAVED);
@@ -288,15 +294,67 @@ describe('dock read after a dropped connection', () => {
     expect(dockWrites()).toEqual([]);
   });
 
-  it('stops after five attempts until the connection returns', async () => {
+  it('keeps retrying every 30 seconds until the server answers', async () => {
     getDocMock.mockRejectedValue(failure('unavailable'));
     await mount();
+    await wait(3000 + 6000 + 12000 + 30000 * 4);
+    expect(getDocMock).toHaveBeenCalledTimes(8);
+
+    getDocMock.mockResolvedValue(savedSnapshot());
+    await wait(30000);
+    expect(getToolVis().dockItems).toEqual(SAVED);
+    await edit(EDITED);
     await wait(600000);
-    expect(getDocMock).toHaveBeenCalledTimes(5);
-    await reconnect();
-    await wait(600000);
-    expect(getDocMock).toHaveBeenCalledTimes(10);
+    expect(getDocMock).toHaveBeenCalledTimes(9);
+    expect(dockWrites()).toEqual([EDITED]);
+  });
+
+  it('keeps an edit made after first-run setup applied the saved dock', async () => {
+    cacheDock([{ type: 'tool', toolType: 'weather' }]);
+    getDocMock.mockRejectedValueOnce(failure('unavailable'));
+    getDocMock.mockResolvedValue(savedSnapshot());
+    getDocFromServerMock.mockResolvedValue(savedSnapshot());
+    render(tree(true));
+    await wait(0);
+    expect(getToolVis().dockItems).toEqual(SAVED);
+
+    await edit(EDITED);
     expect(dockWrites()).toEqual([]);
+
+    await wait(3000);
+    await wait(600);
+    expect(getDocMock).toHaveBeenCalledTimes(2);
+    expect(getToolVis().dockItems).toEqual(EDITED);
+    expect(dockWrites()).toEqual([EDITED]);
+  });
+
+  it('stops retrying when unmounted', async () => {
+    getDocMock.mockRejectedValue(failure('unavailable'));
+    const view = await mount();
+    view.unmount();
+    await wait(600000);
+    await reconnect();
+    expect(getDocMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start a second read when the connection returns mid-read', async () => {
+    let refuse: (reason: Error) => void = () => undefined;
+    getDocMock.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      })
+    );
+    getDocMock.mockResolvedValue(savedSnapshot());
+    await mount();
+    await reconnect();
+    expect(getDocMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      refuse(failure('unavailable'));
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(getDocMock).toHaveBeenCalledTimes(2);
+    expect(getToolVis().dockItems).toEqual(SAVED);
   });
 
   it('does not trust a profile served from the local cache', async () => {
@@ -323,14 +381,43 @@ describe('dock read after a dropped connection', () => {
     expect(getDocMock).toHaveBeenCalledTimes(1);
   });
 
+  const switchTo = async (view: ReturnType<typeof render>, uid: string) => {
+    authValue.user = { ...signedInUser, uid };
+    view.rerender(tree());
+    await wait(0);
+  };
+
   it('does not write over the next user when their read fails', async () => {
     getDocMock.mockResolvedValueOnce(savedSnapshot());
     getDocMock.mockRejectedValue(failure('permission-denied'));
     const view = await mount();
-    authValue.user = { ...signedInUser, uid: 'other-user' };
-    view.rerender(tree());
-    await wait(0);
+    await switchTo(view, 'other-user');
     await edit(EDITED);
     expect(dockWrites()).toEqual([]);
+  });
+
+  it('does not write on switching back until the dock is read again', async () => {
+    getDocMock.mockResolvedValueOnce(savedSnapshot());
+    getDocMock.mockRejectedValueOnce(failure('permission-denied'));
+    getDocMock.mockReturnValue(new Promise(() => undefined));
+    const view = await mount();
+    await switchTo(view, 'other-user');
+    await switchTo(view, signedInUser.uid);
+    expect(getDocMock).toHaveBeenCalledTimes(3);
+    await edit(EDITED);
+    expect(dockWrites()).toEqual([]);
+  });
+
+  it('does not save one user’s dock to a next user who has none', async () => {
+    getDocMock.mockResolvedValueOnce(savedSnapshot());
+    getDocMock.mockResolvedValue(snapshot({ setupCompleted: true }));
+    const view = await mount();
+    await switchTo(view, 'other-user');
+    await wait(6000);
+    expect(getToolVis().dockItems).not.toEqual(SAVED);
+    expect(dockWrites()).not.toContainEqual(SAVED);
+    expect(localStorage.getItem('classroom_dock_items')).not.toBe(
+      JSON.stringify(SAVED)
+    );
   });
 });

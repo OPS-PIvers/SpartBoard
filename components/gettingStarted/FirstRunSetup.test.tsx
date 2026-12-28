@@ -36,7 +36,8 @@ vi.mock('@/context/useAuth', () => ({
 vi.mock('@/context/useToolVisibility', () => ({
   useToolVisibility: () => ({
     dockItems: h.dock,
-    reorderDockItems: (items: unknown) => {
+    reorderDockItems: () => h.order.push('dock'),
+    applySavedDock: (items: unknown) => {
       h.applied.push(items);
       h.order.push('dock');
     },

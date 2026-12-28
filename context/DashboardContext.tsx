@@ -1136,8 +1136,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const dockCacheMatchesUser = user
     ? dockCacheUidRaw === null || dockCacheUidRaw === user.uid
     : dockCacheUidRaw === null;
-  const dockCacheBelongsToOtherUser =
-    !!user && dockCacheUidRaw !== null && dockCacheUidRaw !== user.uid;
 
   const [isDockInitialized, setIsDockInitialized] = useState<boolean>(() => {
     if (!dockCacheMatchesUser) return false;
@@ -1220,7 +1218,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const [dockHydrated, setDockHydrated] = useState(isAuthBypass);
   const [dockReadUid, setDockReadUid] = useState<string | null>(null);
+  const [dockOwnerUid, setDockOwnerUid] = useState(user?.uid);
   const dockHydratedForUidRef = useRef<string | null>(null);
+  const dockBaselineRef = useRef<
+    (ReturnType<typeof readCachedDock> & { uid: string }) | null
+  >(null);
+  if (dockReadUid !== null && dockReadUid !== user?.uid) setDockReadUid(null);
+  if (user && user.uid !== dockOwnerUid) {
+    setDockOwnerUid(user.uid);
+    if (dockOwnerUid) {
+      setDockHydrated(false);
+      setIsDockInitialized(false);
+      setDockItems([]);
+      setVisibleTools([]);
+      setHiddenTools([]);
+      setLibraryOrder(TOOLS.map((t) => t.type));
+    }
+  }
   const dockPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -1566,10 +1580,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       setDockHydrated(true);
       return;
     }
+    if (dockHydratedForUidRef.current !== user?.uid) {
+      dockHydratedForUidRef.current = null;
+    }
     if (!user || !profileLoaded) return;
     if (dockHydratedForUidRef.current === user.uid) return;
     dockHydratedForUidRef.current = user.uid;
-    const cached = readCachedDock(user.uid);
+    if (dockBaselineRef.current?.uid !== user.uid) {
+      dockBaselineRef.current = {
+        uid: user.uid,
+        ...readCachedDock(user.uid),
+      };
+    }
+    const cached = dockBaselineRef.current;
 
     let cancelled = false;
     let succeeded = false;
@@ -1719,13 +1742,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     hiddenTools,
   ]);
 
-  const dockCacheCleanedRef = useRef(false);
   useEffect(() => {
-    if (isAuthBypass) return;
-    if (dockCacheCleanedRef.current) return;
-    dockCacheCleanedRef.current = true;
-    if (!user) return;
-    if (dockCacheBelongsToOtherUser) {
+    if (isAuthBypass || !user) return;
+    const cachedUid = localStorage.getItem('classroom_dock_cache_uid');
+    if (cachedUid !== null && cachedUid !== user.uid) {
       localStorage.removeItem('classroom_dock_items');
       localStorage.removeItem('classroom_visible_tools');
       localStorage.removeItem('classroom_dock_initialized');
@@ -1733,7 +1753,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       localStorage.removeItem('spartboard_hidden_tools');
     }
     localStorage.setItem('classroom_dock_cache_uid', user.uid);
-  }, [dockCacheBelongsToOtherUser, user]);
+  }, [user]);
 
   const {
     rosters,
@@ -3865,6 +3885,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     setDockItems(items);
     localStorage.setItem('classroom_dock_items', JSON.stringify(items));
   }, []);
+
+  const applySavedDock = useCallback(
+    (items: DockItem[]) => {
+      reorderDockItems(items);
+      const tools = items.flatMap((item) =>
+        item.type === 'tool' ? item.toolType : item.folder.items
+      );
+      setVisibleTools(tools);
+      localStorage.setItem('classroom_visible_tools', JSON.stringify(tools));
+      setIsDockInitialized(true);
+      localStorage.setItem('classroom_dock_initialized', 'true');
+      if (dockBaselineRef.current) {
+        dockBaselineRef.current.dockItems = JSON.stringify(items);
+      }
+    },
+    [reorderDockItems]
+  );
 
   const processingRef = useRef<string | null>(null);
 
@@ -8668,6 +8705,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleToolVisibility,
       reorderLibrary,
       reorderDockItems,
+      applySavedDock,
       resetDockToDefaults,
       addFolder,
       renameFolder,
@@ -8685,6 +8723,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleToolVisibility,
       reorderLibrary,
       reorderDockItems,
+      applySavedDock,
       resetDockToDefaults,
       addFolder,
       renameFolder,

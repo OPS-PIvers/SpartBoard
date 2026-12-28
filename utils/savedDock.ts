@@ -9,7 +9,6 @@ export const hasSavedDock = (
 
 const PROFILE_RETRY_MS = [3000, 6000, 12000];
 const PROFILE_RETRY_CEILING_MS = 30000;
-export const PROFILE_ONLINE_ATTEMPTS = 5;
 
 export const profileRetryDelayMs = (failures: number): number =>
   PROFILE_RETRY_MS[failures - 1] ?? PROFILE_RETRY_CEILING_MS;
@@ -28,7 +27,7 @@ export const readProfileUntilReachable = (
 ): (() => void) => {
   let stopped = false;
   let reading = false;
-  let onlineFailures = 0;
+  let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stop = () => {
     stopped = true;
@@ -43,22 +42,20 @@ export const readProfileUntilReachable = (
     } catch (err) {
       if (stopped) return;
       onFailure(err);
-      if (!navigator.onLine) return;
-      onlineFailures += 1;
-      if (!isProfileUnavailable(err)) stop();
-      else if (onlineFailures < PROFILE_ONLINE_ATTEMPTS)
-        timer = setTimeout(
-          () => void attempt(),
-          profileRetryDelayMs(onlineFailures)
-        );
+      if (navigator.onLine && !isProfileUnavailable(err)) {
+        stop();
+        return;
+      }
+      failures += 1;
+      timer = setTimeout(() => void attempt(), profileRetryDelayMs(failures));
     } finally {
       reading = false;
     }
   };
   const reconnect = () => {
+    failures = 0;
     if (reading) return;
     clearTimeout(timer);
-    onlineFailures = 0;
     void attempt();
   };
   window.addEventListener('online', reconnect);
