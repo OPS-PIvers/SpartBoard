@@ -1075,6 +1075,68 @@ describe('useQuizAssignments - importSharedAssignment', () => {
     expect(session.rosterIds).toBeUndefined();
   });
 
+  it.each([
+    { alreadyJoined: false, leaves: 1 },
+    { alreadyJoined: true, leaves: 0 },
+  ])(
+    'leaves the sync group after a failed sync import only when the import joined it (alreadyJoined $alreadyJoined)',
+    async ({ alreadyJoined, leaves }) => {
+      const {
+        pullSyncedQuizContent,
+        callJoinSyncedQuizGroup,
+        callLeaveSyncedQuizGroup,
+      } = await import('@/hooks/useSyncedQuizGroups');
+      (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
+        title: 'Canon',
+        questions: [],
+        version: 1,
+      });
+      (callJoinSyncedQuizGroup as Mock).mockResolvedValueOnce({
+        groupId: 'g',
+        version: 1,
+        alreadyJoined,
+      });
+      mockGetDoc.mockResolvedValueOnce({
+        exists: () => true,
+        data: () =>
+          ({
+            title: 'Q',
+            questions: [],
+            createdAt: 1,
+            updatedAt: 1,
+            syncGroupId: 'g',
+            assignmentSettings: {
+              sessionMode: 'teacher',
+              sessionOptions: {},
+            },
+            originalAuthor: 'orig',
+            sharedAt: 1,
+          }) as unknown as SharedQuizAssignment,
+      });
+      const saveQuiz = vi.fn().mockResolvedValue({ id: 'q', driveFileId: 'd' });
+      const rollbackQuiz = vi.fn().mockResolvedValue(undefined);
+      const attachSyncLinkage = vi
+        .fn()
+        .mockRejectedValue(new Error('link failed'));
+
+      const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+      await act(async () => {
+        await expect(
+          result.current.importSharedAssignment(
+            'share-id',
+            saveQuiz,
+            rollbackQuiz,
+            undefined,
+            { mode: 'sync', attachSyncLinkage }
+          )
+        ).rejects.toThrow('link failed');
+      });
+
+      expect(rollbackQuiz).toHaveBeenCalledTimes(1);
+      expect(callLeaveSyncedQuizGroup).toHaveBeenCalledTimes(leaves);
+    }
+  );
+
   it('rolls back the just-saved quiz when assignment creation fails', async () => {
     const sharedDoc: Partial<SharedQuizAssignment> = {
       title: 'Q',

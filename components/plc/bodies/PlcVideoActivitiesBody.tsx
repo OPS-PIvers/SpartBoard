@@ -276,7 +276,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
             plc.id,
             target.plcVideoActivityId
           );
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const liveVersion = Math.max(canonical.version, joinResult.version);
           await attachSyncLinkage(savedMeta.id, {
             groupId: target.syncGroupId,
@@ -395,7 +395,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
             plc.id,
             target.plcVideoActivityId
           );
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const liveVersion = Math.max(canonical.version, joinResult.version);
           await attachSyncLinkage(savedMeta.id, {
             groupId: target.syncGroupId,

@@ -192,7 +192,11 @@ const callJoinPlcQuizSyncGroup = vi
     (
       plcId: string,
       sourceId: string
-    ) => Promise<{ groupId: string; version: number }>
+    ) => Promise<{
+      groupId: string;
+      version: number;
+      alreadyJoined?: boolean;
+    }>
   >()
   .mockResolvedValue({ groupId: 'sync-quiz', version: 1 });
 const callLeaveSyncedQuizGroup = vi.fn().mockResolvedValue(undefined);
@@ -386,6 +390,24 @@ describe('usePlcQuizActions', () => {
       );
       expect(deleteQuiz).toHaveBeenCalledWith('quiz-personal-1', 'drive-1');
       expect(addToast).toHaveBeenCalledWith('link failed', 'error');
+    });
+
+    it('keeps an existing sync-group membership when linking fails', async () => {
+      callJoinPlcQuizSyncGroup.mockResolvedValueOnce({
+        groupId: 'sync-quiz',
+        version: 1,
+        alreadyJoined: true,
+      });
+      attachSyncLinkage.mockRejectedValueOnce(new Error('link failed'));
+      renderSubject();
+      fireEvent.click(screen.getByText('Import'));
+      await pickSync();
+
+      await waitFor(() =>
+        expect(addToast).toHaveBeenCalledWith('link failed', 'error')
+      );
+      expect(deleteQuiz).toHaveBeenCalledWith('quiz-personal-1', 'drive-1');
+      expect(callLeaveSyncedQuizGroup).not.toHaveBeenCalled();
     });
 
     it('blocks a second import while one is in flight', async () => {
@@ -602,6 +624,24 @@ describe('usePlcQuizActions', () => {
       expect(screen.getByTestId('pickup-stepper')).toBeInTheDocument();
     });
 
+    it('keeps an existing sync-group membership when createAssignment throws', async () => {
+      callJoinPlcQuizSyncGroup.mockResolvedValueOnce({
+        groupId: 'sync-quiz',
+        version: 1,
+        alreadyJoined: true,
+      });
+      createAssignment.mockImplementationOnce(() =>
+        Promise.reject(new Error('create failed'))
+      );
+      await assignVia(pickSync);
+
+      await waitFor(() =>
+        expect(addToast).toHaveBeenCalledWith('create failed', 'error')
+      );
+      expect(deleteQuiz).toHaveBeenCalledWith('quiz-personal-1', 'drive-1');
+      expect(callLeaveSyncedQuizGroup).not.toHaveBeenCalled();
+    });
+
     it('blocks a second assign while one is in flight', async () => {
       await assignVia(pickCopy);
       await waitFor(() => expect(createAssignment).toHaveBeenCalledTimes(1));
@@ -676,6 +716,29 @@ describe('usePlcQuizActions', () => {
       expect(addToast).toHaveBeenCalledWith('join failed', 'error');
       expect(screen.queryByTestId('quiz-editor-modal')).not.toBeInTheDocument();
     });
+
+    it.each([
+      { alreadyJoined: false, leaves: 1 },
+      { alreadyJoined: true, leaves: 0 },
+    ])(
+      'leaves the group after a failed link only when this edit joined it (alreadyJoined $alreadyJoined)',
+      async ({ alreadyJoined, leaves }) => {
+        callJoinPlcQuizSyncGroup.mockResolvedValueOnce({
+          groupId: 'sync-quiz',
+          version: 1,
+          alreadyJoined,
+        });
+        attachSyncLinkage.mockRejectedValueOnce(new Error('link failed'));
+        renderSubject();
+        fireEvent.click(screen.getByText('Edit'));
+
+        await waitFor(() =>
+          expect(addToast).toHaveBeenCalledWith('link failed', 'error')
+        );
+        expect(deleteQuiz).toHaveBeenCalledWith('quiz-personal-1', 'drive-1');
+        expect(callLeaveSyncedQuizGroup).toHaveBeenCalledTimes(leaves);
+      }
+    );
   });
 
   describe('openSharePicker', () => {

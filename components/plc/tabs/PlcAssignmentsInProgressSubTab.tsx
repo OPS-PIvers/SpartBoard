@@ -226,7 +226,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
             plc.id,
             target.plcAssignmentId
           );
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           liveVersion = Math.max(canonical.version, joinResult.version);
           await attachSyncLinkage(savedMeta.id, {
             groupId: target.syncGroupId,
