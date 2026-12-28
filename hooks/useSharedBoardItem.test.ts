@@ -266,6 +266,35 @@ describe('publishSharedBoardItem picks', () => {
     );
   });
 
+  it('never republishes a copy left by an older share when the item is not picked for this one', async () => {
+    const build = vi.fn();
+    for (const [shareNonce, createdNonce] of [
+      ['old', 'new'],
+      [undefined, 'new'],
+      ['old', undefined],
+    ]) {
+      stored = {
+        'shared_boards/share-1': { createdNonce, sharedAt: Date.now() },
+        [PICKS]: { items: ['quiz_other'] },
+      };
+      storeCopy({ ownerUid: 'me', version: '4', shareNonce });
+      await expect(
+        publishSharedBoardItem('share-1', item, build)
+      ).resolves.toBe('unpicked');
+    }
+    expect(build).not.toHaveBeenCalled();
+    expect(fs.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('updates a copy from this share without a pick', async () => {
+    stored = { 'shared_boards/share-1': { createdNonce: 'n1' } };
+    storeCopy({ ownerUid: 'me', version: '4', shareNonce: 'n1' });
+    await expect(
+      publishSharedBoardItem('share-1', item, () => Promise.resolve({ a: 1 }))
+    ).resolves.toBe('written');
+    expect(fs.setDoc).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps a copy published before picks existed current', async () => {
     stored = {};
     storeCopy({ ownerUid: 'me', version: '4' });

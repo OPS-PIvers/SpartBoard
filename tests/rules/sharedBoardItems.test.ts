@@ -177,6 +177,74 @@ describe('a share re-created at an old id', () => {
     await assertSucceeds(getDoc(doc(asTeacher(VIEWER_UID), ITEM_PATH)));
   });
 
+  const replacePicks = (items: string[] | null) =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const ref = doc(
+        ctx.firestore(),
+        `users/${HOST_UID}/board_item_picks/${SHARE_ID}`
+      );
+      await (items ? setDoc(ref, { items }) : deleteDoc(ref));
+    });
+
+  const seedStoredCopy = async (shareNonce?: string, createdNonce?: string) => {
+    await seed();
+    await recreate(createdNonce);
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(
+        doc(ctx.firestore(), ITEM_PATH),
+        item(HOST_UID, shareNonce ? { shareNonce } : {})
+      )
+    );
+  };
+
+  for (const [name, stored, current] of [
+    ['an older nonce', 'old', 'new'],
+    ['no nonce on a share with one', undefined, 'new'],
+    ['a nonce on a share without one', 'old', undefined],
+  ] as const) {
+    it(`a stale copy with ${name} is overwritten only once the item is picked`, async () => {
+      await seedStoredCopy(stored, current);
+      const next = item(HOST_UID, {
+        version: '2000',
+        ...(current ? { shareNonce: current } : {}),
+      });
+      const write = () => setDoc(doc(asTeacher(HOST_UID), ITEM_PATH), next);
+      await replacePicks(null);
+      await assertFails(write());
+      await replacePicks(['quiz_other']);
+      await assertFails(write());
+      await assertSucceeds(getDoc(doc(asTeacher(HOST_UID), ITEM_PATH)));
+      await assertFails(getDoc(doc(asTeacher(OUTSIDER_UID), ITEM_PATH)));
+      await replacePicks([`quiz_${QUIZ_ID}`]);
+      await assertSucceeds(write());
+      await assertSucceeds(getDoc(doc(asTeacher(OUTSIDER_UID), ITEM_PATH)));
+    });
+  }
+
+  it('a copy already from this share updates without a pick', async () => {
+    for (const nonce of ['n1', undefined]) {
+      await seedStoredCopy(nonce, nonce);
+      await replacePicks(null);
+      await assertSucceeds(
+        setDoc(
+          doc(asTeacher(HOST_UID), ITEM_PATH),
+          item(HOST_UID, {
+            version: '2000',
+            ...(nonce ? { shareNonce: nonce } : {}),
+          })
+        )
+      );
+    }
+  });
+
+  it('a first copy still needs a pick', async () => {
+    await seed();
+    await replacePicks(null);
+    await assertFails(
+      setDoc(doc(asTeacher(HOST_UID), ITEM_PATH), item(HOST_UID))
+    );
+  });
+
   it('an owner who left the re-created share cannot read their old copy', async () => {
     await seed();
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
