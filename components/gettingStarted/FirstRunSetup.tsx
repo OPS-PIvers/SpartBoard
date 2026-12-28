@@ -6,21 +6,19 @@ import { useAuth } from '@/context/useAuth';
 import { useToolVisibility } from '@/context/useToolVisibility';
 import type { DockItem } from '@/types';
 import { logError } from '@/utils/logError';
-import { hasSavedDock } from '@/utils/savedDock';
+import {
+  hasSavedDock,
+  isProfileUnavailable,
+  PROFILE_ONLINE_ATTEMPTS,
+  profileRetryDelayMs,
+} from '@/utils/savedDock';
 import { viewAsBlocksWrite } from '@/utils/viewAsTab';
-
-const PROFILE_RETRY_MS = [3000, 6000, 12000];
-const PROFILE_RETRY_CEILING_MS = 30000;
-const PROFILE_ONLINE_ATTEMPTS = 5;
 
 interface SetupRun {
   cancelled: boolean;
   failures: number;
   onlineFailures: number;
 }
-
-const isUnavailable = (err: unknown): boolean =>
-  err instanceof Error && 'code' in err && err.code === 'unavailable';
 
 export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
   fallback,
@@ -33,20 +31,22 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
       canAccessWidget(type)
     ).map((type) => ({ type: 'tool', toolType: type }));
     let keepsSavedDock = false;
+    let savedDock: DockItem[] = [];
     let profileUnreadable = false;
     if (user && !isAuthBypass && !viewAsBlocksWrite()) {
       const profileRef = doc(db, 'users', user.uid, 'userProfile', 'profile');
       try {
-        keepsSavedDock = hasSavedDock(
-          (await getDocFromServer(profileRef)).data()
-        );
+        const profile = (await getDocFromServer(profileRef)).data();
+        keepsSavedDock = hasSavedDock(profile);
+        if (keepsSavedDock && Array.isArray(profile?.dockItems))
+          savedDock = profile.dockItems as DockItem[];
       } catch (err) {
         logError('FirstRunSetup.readProfile', err);
         setup.failures += 1;
         if (navigator.onLine) {
           setup.onlineFailures += 1;
           profileUnreadable =
-            !isUnavailable(err) ||
+            !isProfileUnavailable(err) ||
             setup.onlineFailures >= PROFILE_ONLINE_ATTEMPTS;
         }
         if (!profileUnreadable) return false;
@@ -69,7 +69,9 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
     }
     if (setup.cancelled) return true;
     const dockAlreadyLoaded = profileUnreadable && currentDock.length > 0;
-    if (!keepsSavedDock && !dockAlreadyLoaded) reorderDockItems(defaultDock);
+    if (savedDock.length > 0) reorderDockItems(savedDock);
+    else if (!keepsSavedDock && !dockAlreadyLoaded)
+      reorderDockItems(defaultDock);
     await completeSetup();
     return true;
   });
@@ -83,10 +85,7 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
     let retry: ReturnType<typeof setTimeout> | undefined;
     const run = async () => {
       if ((await finishSetup(setup)) || setup.cancelled) return;
-      retry = setTimeout(
-        () => void run(),
-        PROFILE_RETRY_MS[setup.failures - 1] ?? PROFILE_RETRY_CEILING_MS
-      );
+      retry = setTimeout(() => void run(), profileRetryDelayMs(setup.failures));
     };
     void run();
     return () => {

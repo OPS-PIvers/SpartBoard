@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest';
 const h = vi.hoisted(() => ({
   order: [] as string[],
   dock: [] as unknown[],
+  applied: [] as unknown[],
   setDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
   readProfile: vi.fn(
     (): Promise<{ data: () => Record<string, unknown> | undefined }> =>
@@ -35,7 +36,10 @@ vi.mock('@/context/useAuth', () => ({
 vi.mock('@/context/useToolVisibility', () => ({
   useToolVisibility: () => ({
     dockItems: h.dock,
-    reorderDockItems: () => h.order.push('dock'),
+    reorderDockItems: (items: unknown) => {
+      h.applied.push(items);
+      h.order.push('dock');
+    },
   }),
 }));
 
@@ -44,6 +48,7 @@ const { FirstRunSetup } = await import('./FirstRunSetup');
 describe('FirstRunSetup', () => {
   beforeEach(() => {
     h.order.length = 0;
+    h.applied.length = 0;
     h.setDoc.mockClear();
     h.readProfile.mockReset();
     h.readProfile.mockResolvedValue({ data: () => undefined });
@@ -67,24 +72,22 @@ describe('FirstRunSetup', () => {
     expect(written.dockItems.map((i) => i.toolType)).toContain('clock');
   });
 
-  it.each([
-    [
-      'a customized dock',
-      () =>
-        Promise.resolve({
-          data: () => ({ dockItems: [{ type: 'tool', toolType: 'dice' }] }),
-        }),
-    ],
-    [
-      'a dock emptied on purpose',
-      () =>
-        Promise.resolve({
-          data: () => ({ dockItems: [], dockInitialized: true }),
-        }),
-    ],
-  ])('leaves %s alone and still finishes setup', async (_name, read) => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    h.readProfile.mockImplementationOnce(read);
+  it('applies a saved dock found on the server without writing it', async () => {
+    const saved = [{ type: 'tool', toolType: 'dice' }];
+    h.readProfile.mockResolvedValueOnce({
+      data: () => ({ dockItems: saved }),
+    });
+    render(<FirstRunSetup fallback={<p>Loading</p>} />);
+    await waitFor(() => expect(h.order).toContain('complete'));
+    expect(h.order).toEqual(['dock', 'complete']);
+    expect(h.applied).toEqual([saved]);
+    expect(h.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('leaves a dock emptied on purpose alone and still finishes setup', async () => {
+    h.readProfile.mockResolvedValueOnce({
+      data: () => ({ dockItems: [], dockInitialized: true }),
+    });
     render(<FirstRunSetup fallback={<p>Loading</p>} />);
     await waitFor(() => expect(h.order).toContain('complete'));
     expect(h.order).toEqual(['complete']);
