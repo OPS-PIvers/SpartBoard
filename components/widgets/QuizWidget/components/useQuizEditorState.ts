@@ -55,8 +55,9 @@ const nextSelectionAfterRemove = (
   order: QuizOrderEntry[],
   id: string
 ): string | null => {
-  const idx = order.findIndex((e) => e.id === id);
-  const next = order.filter((e) => e.id !== id);
+  const rows = order.filter((e) => e.kind !== 'section');
+  const idx = rows.findIndex((e) => e.id === id);
+  const next = rows.filter((e) => e.id !== id);
   if (next.length === 0) return null;
   return next[Math.min(Math.max(idx, 0), next.length - 1)]?.id ?? null;
 };
@@ -366,7 +367,7 @@ export function useQuizEditorState({
     const nextOrder = dropFromOrder(orderRef.current, checkedIds);
     setOrder(nextOrder);
     if (selectedIdRef.current && checkedIds.has(selectedIdRef.current)) {
-      setSelectedId(nextOrder[0]?.id ?? null);
+      setSelectedId(nextOrder.find((e) => e.kind !== 'section')?.id ?? null);
     }
     setCheckedIds(new Set());
   }, [checkedIds]);

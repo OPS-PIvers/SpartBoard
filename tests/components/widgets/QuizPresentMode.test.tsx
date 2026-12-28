@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import type {
   QuizData,
   QuizLeaderboardEntry,
@@ -391,5 +391,50 @@ describe('QuizPausedPlaceholder', () => {
       />
     );
     expect(screen.getByText('Your answers are saved.')).toBeInTheDocument();
+  });
+});
+
+describe('teacher-paced countdown', () => {
+  beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
+  afterEach(() => vi.useRealTimers());
+
+  const [base] = makeQuizData().questions;
+
+  it('starts the next timed question at its full time after an untimed one', () => {
+    const { rerender } = render(
+      <PresentScreen
+        {...presentData({ currentQ: { ...base, timeLimit: 0 } })}
+      />
+    );
+    act(() => {
+      vi.advanceTimersByTime(90_000);
+    });
+    rerender(
+      <PresentScreen {...presentData({ currentQ: { ...base, id: 'q2' } })} />
+    );
+    expect(screen.getByLabelText('Time remaining')).toHaveTextContent('30s');
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(screen.getByLabelText('Time remaining')).toHaveTextContent('28s');
+  });
+
+  it('counts an auto-advance that starts late from the current time', () => {
+    const currentQ = { ...base, timeLimit: 0 };
+    const { rerender } = render(
+      <PresentScreen {...presentData({ currentQ })} />
+    );
+    act(() => {
+      vi.advanceTimersByTime(90_000);
+    });
+    rerender(
+      <PresentScreen
+        {...presentData({
+          currentQ,
+          session: makeSession({ autoProgressAt: Date.now() + 5_000 }),
+        })}
+      />
+    );
+    expect(screen.getByLabelText('Time remaining')).toHaveTextContent(/^5s$/);
   });
 });

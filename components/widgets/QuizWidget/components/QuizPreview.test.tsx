@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import type { QuizData } from '@/types';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { QuizData, QuizQuestion } from '@/types';
 import { QuizPreview } from './QuizPreview';
 
 const QUIZ = {
@@ -65,5 +65,102 @@ describe('QuizPreview passage tools', () => {
   it('shows no guide bar without the flag', () => {
     render(<QuizPreview quiz={QUIZ} />);
     expect(screen.queryByRole('button', { name: /guide bar/i })).toBeNull();
+  });
+});
+
+const question = (
+  id: string,
+  over: Partial<QuizQuestion> = {}
+): QuizQuestion => ({
+  id,
+  type: 'FIB',
+  text: `Question ${id} ___`,
+  timeLimit: 0,
+  correctAnswer: 'x',
+  incorrectAnswers: [],
+  ...over,
+});
+
+const quizOf = (...questions: QuizQuestion[]): QuizData => ({
+  id: 'quiz-2',
+  title: 'Cells',
+  questions,
+  createdAt: 0,
+  updatedAt: 0,
+});
+
+const next = () =>
+  fireEvent.click(screen.getByRole('button', { name: /next/i }));
+const reset = () => fireEvent.click(screen.getByTitle('Reset question'));
+const blank = () => screen.getByPlaceholderText('Type the answer here...');
+
+describe('QuizPreview countdown', () => {
+  it('counts down on the first question as soon as the preview opens', () => {
+    render(<QuizPreview quiz={quizOf(question('q1', { timeLimit: 45 }))} />);
+    expect(screen.getByText('45s')).toBeVisible();
+  });
+});
+
+describe('QuizPreview answer boxes', () => {
+  it('empties the blank on the next question', () => {
+    render(<QuizPreview quiz={quizOf(question('q1'), question('q2'))} />);
+    fireEvent.change(blank(), { target: { value: 'first' } });
+    next();
+    expect(blank()).toHaveValue('');
+  });
+
+  it('empties the blank on Reset', () => {
+    render(<QuizPreview quiz={quizOf(question('q1'))} />);
+    fireEvent.change(blank(), { target: { value: 'typed' } });
+    reset();
+    expect(blank()).toHaveValue('');
+  });
+});
+
+describe('QuizPreview Reset on other answer types', () => {
+  it('drops the selection limit notice on Reset', () => {
+    render(
+      <QuizPreview
+        quiz={quizOf(
+          question('q1', {
+            type: 'MA',
+            correctAnswer: 'Red|Blue',
+            incorrectAnswers: ['Green'],
+            selectCount: 2,
+          })
+        )}
+      />
+    );
+    for (const name of ['Red', 'Blue', 'Green'])
+      fireEvent.click(screen.getByRole('checkbox', { name }));
+    expect(screen.getByText(/You already selected 2/)).toBeVisible();
+    reset();
+    expect(screen.queryByText(/You already selected 2/)).toBeNull();
+  });
+
+  it('empties sorted cards on Reset', () => {
+    render(
+      <QuizPreview
+        quiz={quizOf(
+          question('q1', {
+            type: 'Categorize',
+            text: 'Sort',
+            categories: ['Literal', 'Figurative'],
+            correctAnswer: 'The dog ran.:Literal',
+          })
+        )}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^The dog ran/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Put card in Literal' })
+    );
+    expect(
+      screen.getByRole('button', { name: 'The dog ran., in Literal' })
+    ).toBeVisible();
+    reset();
+    expect(
+      screen.queryByRole('button', { name: 'The dog ran., in Literal' })
+    ).toBeNull();
   });
 });

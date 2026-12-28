@@ -30,6 +30,13 @@ import {
 type TeacherSession = ReturnType<typeof useQuizSessionTeacher>;
 type Dashboard = ReturnType<typeof useDashboard>;
 
+const pinNamesFor = (
+  rosters: ClassRoster[],
+  periodNames: QuizConfig['periodNames'],
+  periodName: QuizConfig['periodName']
+) =>
+  buildPinToNameMap(rosters, periodNames ?? (periodName ? [periodName] : []));
+
 interface LiveScoreboardSyncArgs {
   enabled: boolean;
   widgetId: string;
@@ -84,6 +91,7 @@ export function useLiveScoreboardSync({
     null
   );
   const prevResponsesJsonRef = useRef<string>('');
+  const prevSettingsJsonRef = useRef<string>('');
   const pendingSyncDueRef = useRef<number | null>(null);
   const creatingScoreboardRef = useRef(false);
 
@@ -104,7 +112,15 @@ export function useLiveScoreboardSync({
 
     const targetMoved = lastSyncTargetRef.current !== connectedScoreboardId;
     lastSyncTargetRef.current = connectedScoreboardId;
-    const isFirstRun = prevResponsesJsonRef.current === '' || targetMoved;
+    const settings = JSON.stringify([
+      config.liveScoreboardScoring,
+      config.liveScoreboardMode,
+      pinNamesFor(rosters, config.periodNames, config.periodName),
+    ]);
+    const settingsChanged = prevSettingsJsonRef.current !== settings;
+    prevSettingsJsonRef.current = settings;
+    const isFirstRun =
+      prevResponsesJsonRef.current === '' || targetMoved || settingsChanged;
     const changed = isFirstRun || fingerprint !== prevResponsesJsonRef.current;
     const pendingDue = pendingSyncDueRef.current;
     if (!changed && pendingDue === null) return;
@@ -124,10 +140,10 @@ export function useLiveScoreboardSync({
       pendingSyncDueRef.current = null;
       const currentConfig = configRef.current;
       const scoringMode = currentConfig.liveScoreboardScoring ?? 'per-question';
-      const pinToName = buildPinToNameMap(
+      const pinToName = pinNamesFor(
         rosters,
-        currentConfig.periodNames ??
-          (currentConfig.periodName ? [currentConfig.periodName] : [])
+        currentConfig.periodNames,
+        currentConfig.periodName
       );
       const connectedId = connectedScoreboardRef.current;
       const displayMode =

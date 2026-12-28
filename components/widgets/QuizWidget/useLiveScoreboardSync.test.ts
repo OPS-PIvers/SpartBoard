@@ -205,3 +205,62 @@ describe('useLiveScoreboardSync', () => {
     expect(addWidget).not.toHaveBeenCalled();
   });
 });
+
+describe('useLiveScoreboardSync settings changes', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const teamsFrom = (updateWidget: ReturnType<typeof vi.fn>) =>
+    (
+      updateWidget.mock.calls.find((c) => c[0] === 'sb-1')?.[1] as
+        { config: ScoreboardConfig } | undefined
+    )?.config.teams;
+
+  const roster = {
+    id: 'r1',
+    name: 'P1',
+    students: [{ id: 'st1', firstName: 'Ada', lastName: 'Byron', pin: '11' }],
+  } as unknown as Args['rosters'][number];
+
+  it('relabels the teams when the teacher switches from PINs to names', () => {
+    const config = {
+      liveScoreboardScoring: 'completion',
+      liveScoreboardMode: 'pin',
+      periodNames: ['P1'],
+    } as QuizConfig;
+    const { hook, base, updateWidget } = setup({
+      config,
+      rosters: [roster],
+      widgets: [board('sb-1')],
+    });
+    vi.advanceTimersByTime(500);
+    expect(teamsFrom(updateWidget)?.[0].name).toBe('PIN 11');
+    updateWidget.mockClear();
+
+    hook.rerender({
+      ...base,
+      config: { ...config, liveScoreboardMode: 'name' },
+    });
+    vi.advanceTimersByTime(500);
+    expect(teamsFrom(updateWidget)?.[0].name).toBe('Ada Byron');
+  });
+
+  it('rescores the teams when the teacher changes the scoring', () => {
+    const { hook, base, updateWidget } = setup({
+      widgets: [board('sb-1')],
+    });
+    vi.advanceTimersByTime(500);
+    updateWidget.mockClear();
+
+    hook.rerender({
+      ...base,
+      config: { liveScoreboardScoring: 'per-question' } as QuizConfig,
+    });
+    vi.advanceTimersByTime(500);
+    expect(teamsFrom(updateWidget)).toHaveLength(1);
+  });
+});
