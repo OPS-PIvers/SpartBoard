@@ -1708,7 +1708,7 @@ export const useQuizAssignments = (
       if (effectiveMode === 'sync' && shared.syncGroupId) {
         try {
           const joinResult = await callJoinSyncedQuizGroup(shareId);
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const liveVersion = Math.max(
             canonicalVersion ?? 0,
             joinResult.version
