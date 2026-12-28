@@ -376,4 +376,22 @@ describe('useScreenRecord', () => {
 
     expect(onSuccess).not.toHaveBeenCalled();
   });
+
+  it('releases the screen share when the recorder fails to start', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const startSpy = vi
+      .spyOn(MockMediaRecorder.prototype, 'start')
+      .mockImplementation(() => {
+        throw new Error('refused');
+      });
+    const { result } = renderHook(() => useScreenRecord());
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    expect(mockTrack.stop).toHaveBeenCalled();
+    expect(result.current.isRecording).toBe(false);
+    startSpy.mockRestore();
+  });
 });

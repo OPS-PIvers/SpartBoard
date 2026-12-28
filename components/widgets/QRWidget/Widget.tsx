@@ -18,6 +18,7 @@ import {
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useWidgetShareLink } from '@/utils/widgetShareLinks';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
+import { toQrHex } from './qrColors';
 
 export const QRWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { activeDashboard } = useDashboard();
@@ -36,8 +37,6 @@ export const QRWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     globalConfig && buildingId
       ? globalConfig.buildingDefaults?.[buildingId]
       : undefined;
-
-  const isValidHex = (hex: string) => /^[0-9a-fA-F]{6}$/.test(hex);
 
   const connectionsOn = useConnectionsEnabled();
   const { followedTextId, linkLeaderId } = resolveQRSource(
@@ -81,18 +80,8 @@ export const QRWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     defaults?.defaultUrl ??
     'https://google.com';
 
-  const rawColor = (config.qrColor ?? defaults?.qrColor ?? '#000000').replace(
-    /^#/,
-    ''
-  );
-  const rawBgColor = (
-    config.qrBgColor ??
-    defaults?.qrBgColor ??
-    '#ffffff'
-  ).replace(/^#/, '');
-
-  const qrColor: string = isValidHex(rawColor) ? rawColor : '000000';
-  const qrBgColor: string = isValidHex(rawBgColor) ? rawBgColor : 'ffffff';
+  const qrColor = toQrHex(config.qrColor ?? defaults?.qrColor, '000000');
+  const qrBgColor = toQrHex(config.qrBgColor ?? defaults?.qrBgColor, 'ffffff');
 
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data=${encodeURIComponent(
     url

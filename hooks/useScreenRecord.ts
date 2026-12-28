@@ -49,8 +49,9 @@ export const useScreenRecord = (options: ScreenRecordOptions = {}) => {
     )
       return;
     isStartingRef.current = true;
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
+      stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
           displaySurface: 'browser',
         },
@@ -79,8 +80,9 @@ export const useScreenRecord = (options: ScreenRecordOptions = {}) => {
         }
       };
 
+      const captureStream = stream;
       recorder.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
+        captureStream.getTracks().forEach((track) => track.stop());
 
         if (mediaRecorderRef.current !== recorder) return;
         const blob = new Blob(chunksRef.current, { type: mimeType });
@@ -108,6 +110,7 @@ export const useScreenRecord = (options: ScreenRecordOptions = {}) => {
         setDuration((prev) => prev + 1);
       }, 1000);
     } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop());
       const error =
         err instanceof Error ? err : new Error('Failed to start recording');
       onErrorRef.current?.(error);

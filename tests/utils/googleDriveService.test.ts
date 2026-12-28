@@ -563,6 +563,86 @@ describe('GoogleDriveService', () => {
     });
   });
 
+  describe('exportDashboard with same-named boards', () => {
+    const boardOf = (id: string): Dashboard => ({
+      id,
+      name: 'Math',
+      widgets: [],
+      createdAt: 1,
+      background: 'bg-1',
+    });
+
+    const fakeDrive = (seed: Record<string, string> = {}) => {
+      const files = new Map(
+        Object.entries(seed).map(([id, content]) => [
+          id,
+          { name: 'Math.spart', content },
+        ])
+      );
+      const reply = (body: unknown) =>
+        ({ ok: true, json: () => Promise.resolve(body) }) as Response;
+      vi.spyOn(global, 'fetch').mockImplementation((input, init) => {
+        const url = new URL(input as string);
+        const method = init?.method ?? 'GET';
+        const id = url.pathname.split('/files/')[1]?.split('/')[0];
+        const file = files.get(id ?? '');
+        if (url.pathname.endsWith('/permissions'))
+          return Promise.resolve(reply({ permissions: [] }));
+        if (method === 'GET' && file)
+          return Promise.resolve(
+            reply(JSON.parse(file.content || 'null') as unknown)
+          );
+        if (method === 'GET') {
+          const q = url.searchParams.get('q') ?? '';
+          if (!q.includes('.spart'))
+            return Promise.resolve(reply({ files: [{ id: 'folder' }] }));
+          return Promise.resolve(
+            reply({
+              files: [...files].map(([fileId, f]) => ({
+                id: fileId,
+                name: f.name,
+              })),
+            })
+          );
+        }
+        if (method === 'POST') {
+          const created = `file-${files.size + 1}`;
+          files.set(created, { name: 'Math.spart', content: '' });
+          return Promise.resolve(reply({ id: created }));
+        }
+        if (file && url.pathname.startsWith('/upload/'))
+          file.content = init?.body as string;
+        return Promise.resolve(reply({}));
+      });
+      const owner = (fileId: string) =>
+        (JSON.parse(files.get(fileId)?.content ?? 'null') as Dashboard | null)
+          ?.id;
+      return { files, owner };
+    };
+
+    it('gives each board its own backup file', async () => {
+      const drive = fakeDrive();
+      const first = await service.exportDashboard(boardOf('a'));
+      const second = await service.exportDashboard(boardOf('b'));
+
+      expect(second).not.toBe(first);
+      expect(drive.owner(first)).toBe('a');
+      expect(drive.owner(second)).toBe('b');
+    });
+
+    it('still updates the backup an existing board already has', async () => {
+      const drive = fakeDrive({
+        other: JSON.stringify(boardOf('b')),
+        mine: JSON.stringify(boardOf('a')),
+      });
+      const fileId = await service.exportDashboard(boardOf('a'));
+
+      expect(fileId).toBe('mine');
+      expect(drive.files.size).toBe(2);
+      expect(drive.owner('other')).toBe('b');
+    });
+  });
+
   describe('exportDashboard name injection', () => {
     it('escapes the board name and ignores search hits with a different name', async () => {
       const fetchSpy = vi

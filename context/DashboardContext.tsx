@@ -182,6 +182,8 @@ import {
   importedConnections,
   sanitizeBoardSnapshot,
   withoutDriveFileId,
+  forDriveBackup,
+  sharesDriveBackup,
 } from '@/utils/dashboardSanitize';
 import { grantedRosters, subShareWarner } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
@@ -2151,7 +2153,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         void (async () => {
           for (const db of dashboardsToSave) {
             try {
-              await driveService.exportDashboard(db);
+              await driveService.exportDashboard(
+                forDriveBackup(db, dashboardsRef.current)
+              );
             } catch (e) {
               console.error(
                 `Failed to export dashboard ${db.name} to Drive:`,
@@ -2174,7 +2178,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const handleDeleteDashboard = useCallback(
     async (id: string) => {
       const dashboard = dashboards.find((d) => d.id === id);
-      if (!isAdmin && driveService && dashboard?.driveFileId) {
+      if (
+        !isAdmin &&
+        driveService &&
+        dashboard?.driveFileId &&
+        !sharesDriveBackup(dashboard, dashboards)
+      ) {
         try {
           await driveService.deleteFile(dashboard.driveFileId);
         } catch (e) {
@@ -2476,14 +2485,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         if (savedAt === 0) return;
         const created = user.metadata.creationTime;
         void markFirstRun(uid, created ? Date.parse(created) : null);
-        setToasts((prev) => [
-          ...prev,
-          {
-            id: crypto.randomUUID(),
-            message: 'Welcome! Board created',
-            type: 'info' as const,
-          },
-        ]);
+        addToast('Welcome! Board created');
       })
       .catch((err) => {
         console.error(err);
@@ -3576,7 +3578,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     driveSyncTimerRef.current = setTimeout(() => {
       pendingExportDataRef.current = null;
       void driveService
-        .exportDashboard(withoutTransient(active))
+        .exportDashboard(forDriveBackup(withoutTransient(active), dashboards))
         .then((newFileId) => {
           lastExportedDataRef.current = currentData;
           if (

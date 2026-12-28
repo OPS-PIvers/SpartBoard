@@ -246,14 +246,14 @@ export class GoogleDriveService {
       }
     }
 
-    const existingFiles = (
+    const sameName = (
       await this.listFiles(
         `name = '${driveQueryEscape(fileName)}' and '${driveQueryEscape(folderId)}' in parents and trashed = false`
       )
     ).filter((f) => f.name === fileName);
+    const fileId = await this.findBackupOf(dashboard.id, sameName);
 
-    if (existingFiles.length > 0) {
-      const fileId = existingFiles[0].id;
+    if (fileId) {
       await this.keepBackupPrivate(fileId);
 
       await this.fetchWithRetry(`${DRIVE_API_URL}/files/${fileId}`, {
@@ -296,6 +296,27 @@ export class GoogleDriveService {
       }
       return file.id;
     }
+  }
+
+  private async findBackupOf(
+    boardId: string,
+    files: DriveFile[]
+  ): Promise<string | null> {
+    for (const { id } of files) {
+      const response = await this.fetchWithRetry(
+        `${DRIVE_API_URL}/files/${id}?alt=media`,
+        { headers: this.headers }
+      );
+      if (response.status === 404) continue;
+      if (!response.ok) {
+        throw new Error('Failed to read dashboard backup from Drive');
+      }
+      const saved = (await response
+        .json()
+        .catch(() => null)) as Partial<Dashboard> | null;
+      if (saved?.id === boardId) return id;
+    }
+    return null;
   }
 
   private putJsonContent(fileId: string, content: string): Promise<Response> {
