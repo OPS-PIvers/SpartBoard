@@ -4,8 +4,20 @@ import { db, isAuthBypass } from '@/config/firebase';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
 import { useAuth } from '@/context/useAuth';
 import type { OrgRecord } from '@/types/organization';
-import { slugOrFallback } from '@/utils/slug';
 import { isSuperAdminActor } from '@/utils/superAdmin';
+
+export const MAX_DISTRICT_CODE_LENGTH = 5;
+
+export const districtCodeFrom = (...candidates: string[]): string => {
+  for (const candidate of candidates) {
+    const code = candidate
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, MAX_DISTRICT_CODE_LENGTH);
+    if (code) return code;
+  }
+  throw new Error('Organization name is required.');
+};
 
 export const useOrganizations = () => {
   const { user, roleId, orgId } = useAuth();
@@ -55,7 +67,7 @@ export const useOrganizations = () => {
     if (!name) {
       throw new Error('Organization name is required.');
     }
-    const id = partial.id ?? slugOrFallback(name, 'org');
+    const id = partial.id ?? districtCodeFrom(partial.shortCode ?? '', name);
     const record = {
       id,
       name,

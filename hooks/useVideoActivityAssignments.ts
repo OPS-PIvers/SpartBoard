@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import {
@@ -17,6 +18,7 @@ import {
 import { auth, db } from '@/config/firebase';
 import {
   externalClassIds,
+  issuedClassEdit,
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
@@ -392,6 +394,10 @@ export const useVideoActivityAssignments = (
           : undefined,
       });
 
+      const issued = {
+        ...sessionDocs,
+        session: await withIssuedClassIds(sessionDocs.session),
+      };
       const district = await sessionDistrictStamp();
       await withVerifiedClassesRetry(userId, targetClassIds.length > 0, () => {
         const batch = writeBatch(db);
@@ -405,7 +411,7 @@ export const useVideoActivityAssignments = (
           ),
           assignment
         );
-        setVideoActivitySessionDocs(batch, db, sessionDocs, district);
+        setVideoActivitySessionDocs(batch, db, issued, district);
         return batch.commit();
       });
 
@@ -656,7 +662,10 @@ export const useVideoActivityAssignments = (
       if ('closeAt' in patch) sessionPatch.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) sessionPatch.dueAt = patch.dueAt ?? null;
       if ('dueAtByClassId' in patch)
-        sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
+        sessionPatch.dueAtByClassId = patch.dueAtByClassId
+          ? (await withIssuedClassIds({ dueAtByClassId: patch.dueAtByClassId }))
+              .dueAtByClassId
+          : deleteField();
       if (Object.keys(sessionPatch).length > 0 || rowWrites.length > 0) {
         sessionPatch.updatedBy = userId;
         batchUpdateWithPaths(
@@ -723,6 +732,7 @@ export const useVideoActivityAssignments = (
         assignmentId
       );
       const session = await getDoc(sessionRef);
+      const issuedEdit = await issuedClassEdit(classEdit, session.data());
       const commitEdit = () => {
         const batch = writeBatch(db);
         stageAssignmentClassEdit(batch, {
@@ -730,7 +740,7 @@ export const useVideoActivityAssignments = (
           sessionRef,
           keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
           currentSession: session.data(),
-          edit: classEdit,
+          edit: issuedEdit,
           now: Date.now(),
           assignmentPeriodNames: true,
           sessionFields: ['classId', 'periodNames', 'classPeriodByClassId'],

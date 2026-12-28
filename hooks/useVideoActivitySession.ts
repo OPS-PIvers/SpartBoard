@@ -5,6 +5,7 @@ import {
   type VideoActivityPlcLink,
 } from '@/utils/plcVideoResults';
 import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   useState,
@@ -235,10 +236,14 @@ export const useVideoActivitySessionTeacher =
           plcLink: plcVideoResultsOn ? plcLink : undefined,
         });
 
+        const issued = {
+          ...docs,
+          session: await withIssuedClassIds(docs.session),
+        };
         const district = await sessionDistrictStamp();
         await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () => {
           const batch = writeBatch(db);
-          setVideoActivitySessionDocs(batch, db, docs, district);
+          setVideoActivitySessionDocs(batch, db, issued, district);
           return batch.commit();
         });
 

@@ -759,6 +759,22 @@ describe('runOrgAdminAction', () => {
     ).rejects.toMatchObject(notAllowed);
   });
 
+  it('refuses an org whose id is not a code of 5 characters or fewer', async () => {
+    const { db, store } = makeStubFirestore(seed());
+    for (const id of ['lakeview', 'la-ke', 'LAKE', 'a:b', ''])
+      await expect(
+        run(db, caller('sa@x.edu'), {
+          action: 'createOrg',
+          record: { id, name: 'Lakeview' },
+        })
+      ).rejects.toMatchObject({ reason: 'invalidArgument' });
+    await run(db, caller('sa@x.edu'), {
+      action: 'createOrg',
+      record: { id: 'lakev', name: 'Lakeview' },
+    });
+    expect(store.get('organizations/lakev')?.name).toBe('Lakeview');
+  });
+
   it('marks a system role whose perms a super admin saved', async () => {
     const s = seed();
     s['organizations/o/members/sa@x.edu'] = {

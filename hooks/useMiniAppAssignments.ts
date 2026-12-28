@@ -13,6 +13,7 @@ import {
 import { db } from '@/config/firebase';
 import {
   externalClassIds,
+  issuedClassEdit,
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
@@ -348,6 +349,7 @@ export const useMiniAppAssignments = (
       if (!assignment) throw new Error('Assignment not found');
       const sessionRef = doc(db, SESSIONS_COLLECTION, assignment.sessionId);
       const session = await getDoc(sessionRef);
+      const issuedEdit = await issuedClassEdit(classEdit, session.data());
       const commitEdit = () => {
         const batch = writeBatch(db);
         stageAssignmentClassEdit(batch, {
@@ -361,7 +363,7 @@ export const useMiniAppAssignments = (
           sessionRef,
           keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
           currentSession: session.data(),
-          edit: classEdit,
+          edit: issuedEdit,
           now: Date.now(),
           sessionFields: [],
         });

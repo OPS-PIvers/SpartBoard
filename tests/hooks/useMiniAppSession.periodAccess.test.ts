@@ -17,7 +17,10 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
   writeBatch: vi.fn(),
 }));
-vi.mock('@/config/firebase', () => ({ db: {} }));
+const h = vi.hoisted((): { auth: { currentUser: unknown } } => ({
+  auth: { currentUser: null },
+}));
+vi.mock('@/config/firebase', () => ({ db: {}, auth: h.auth }));
 vi.mock('@/hooks/useSessionViewCount', () => ({
   invalidateSessionViewCount: vi.fn(),
 }));
@@ -44,6 +47,7 @@ const batchCommit = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.auth.currentUser = null;
   (doc as Mock).mockImplementation((_db: unknown, ...segs: string[]) =>
     segs.join('/')
   );
@@ -86,6 +90,31 @@ describe('useMiniAppSessionTeacher.createSession — per-period', () => {
       { appHtml: APP.html },
     ]);
     expect(batchCommit).toHaveBeenCalledOnce();
+  });
+
+  it('writes raw class ids for Orono and qualified ones outside it', async () => {
+    for (const [email, orgId, id] of [
+      ['t@orono.k12.mn.us', 'orono', 'A'],
+      ['t@lakev.k12.mn.us', 'lakev', 'lakev:A'],
+    ]) {
+      batchSet.mockClear();
+      h.auth.currentUser = {
+        email,
+        getIdTokenResult: () => Promise.resolve({ claims: { orgId } }),
+      };
+      const { result } = renderHook(() => useMiniAppSessionTeacher());
+      await act(async () => {
+        await result.current.createSession(APP, 'teacher-1', 'Fractions', {
+          classIds: ['A', 'schoology:9'],
+          assignmentId: 'asg-1',
+          periodGate: { accessMode: 'assessment', periodAccess: PERIODS },
+        });
+      });
+      expect(batchSet.mock.calls[0][1]).toMatchObject({
+        classIds: [id, 'schoology:9'],
+        periodAccess: { [id]: PERIODS.A },
+      });
+    }
   });
 
   it('keeps the app on a legacy session', async () => {

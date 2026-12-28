@@ -1,6 +1,6 @@
 import { OPERATOR_ORG_ID } from '@/config/organization';
 
-const SOURCE_PREFIXES = ['schoology:', 'classroom:'];
+const SOURCE_PREFIXES = ['schoology:', 'classroom:', 'local:', 'roster:'];
 
 function qualifies(orgId: string | null | undefined): orgId is string {
   if (!orgId || orgId === OPERATOR_ORG_ID) return false;

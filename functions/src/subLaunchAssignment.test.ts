@@ -426,6 +426,23 @@ describe('handleLaunchSubAssignment', () => {
     }
   });
 
+  it('writes raw class ids for Orono and qualified ones outside it', async () => {
+    for (const [orgId, id] of [
+      ['', 'class-A'],
+      ['orono', 'class-A'],
+      ['lakev', 'lakev:class-A'],
+    ] as const) {
+      const withOrg = { ...deps, hostOrgId: () => Promise.resolve(orgId) };
+      const { run, written } = launch({}, SUB, input(), withOrg);
+      await run();
+      expect(written[0].data).toMatchObject({
+        classIds: [id],
+        classId: id,
+        classPeriodByClassId: { [id]: 'Period 3' },
+      });
+    }
+  });
+
   it('stamps who launched it and how long they may watch', async () => {
     const { run, written } = launch();
 

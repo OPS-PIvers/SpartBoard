@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
@@ -16,6 +16,7 @@ import {
   where,
   type Firestore,
 } from 'firebase/firestore';
+import { qualifyClassId } from '@/utils/districtClassId';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 type District = 'orono' | 'lakeview';
@@ -27,6 +28,10 @@ const DOMAIN: Record<District, string> = {
 const other = (d: District): District => (d === 'orono' ? 'lakeview' : 'orono');
 
 const SHARED_CLASS_ID = 'class-101';
+const sessionClassId = (d: District) => qualifyClassId(d, SHARED_CLASS_ID);
+const tokenClassIds = (d: District) => [
+  ...new Set([sessionClassId(d), SHARED_CLASS_ID]),
+];
 
 const ASSIGNMENT_KINDS: readonly [string, string][] = [
   ['video_activity_sessions', 'responses'],
@@ -50,7 +55,7 @@ function tokenFor(d: District, r: Role): Record<string, unknown> {
   if (r === 'student') {
     return {
       studentRole: true,
-      classIds: [SHARED_CLASS_ID],
+      classIds: tokenClassIds(d),
       orgId: d,
       firebase: { sign_in_provider: 'custom' },
     };
@@ -123,7 +128,7 @@ function fixtures(d: District): Record<string, Record<string, unknown>> {
     [`users/${teacher}/rubrics/rubric-1`]: { title: `${d} rubric` },
     [`quiz_sessions/${session}`]: {
       teacherUid: teacher,
-      classIds: [SHARED_CLASS_ID],
+      classIds: [sessionClassId(d)],
       orgId: d,
       status: 'active',
     },
@@ -139,7 +144,7 @@ function fixtures(d: District): Record<string, Record<string, unknown>> {
             `${coll}/${teacher}_session`,
             {
               teacherUid: teacher,
-              classIds: [SHARED_CLASS_ID],
+              classIds: [sessionClassId(d)],
               orgId: d,
               status: 'active',
             },
@@ -359,23 +364,7 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-const CLASS_ID_GAP =
-  "AB backlog: an Orono student's list query has no orgId filter, so it still matches another district's session doc by raw class id until class ids carry the district";
-const KNOWN_GAPS: Record<string, string> = {
-  'orono student cannot list lakeview quiz_sessions by class-101': CLASS_ID_GAP,
-  'orono student cannot list lakeview video_activity_sessions by class-101':
-    CLASS_ID_GAP,
-  'orono student cannot list lakeview guided_learning_sessions by class-101':
-    CLASS_ID_GAP,
-  'orono student cannot list lakeview mini_app_sessions by class-101':
-    CLASS_ID_GAP,
-  'orono student cannot list lakeview activity_wall_sessions by class-101':
-    CLASS_ID_GAP,
-  'orono student cannot list lakeview writing_assignment_sessions by class-101':
-    CLASS_ID_GAP,
-  'orono student cannot list lakeview flashcard_sessions by class-101':
-    CLASS_ID_GAP,
-};
+const KNOWN_GAPS: Record<string, string> = {};
 
 function denies(name: string, fn: () => Promise<unknown>): void {
   const gap = KNOWN_GAPS[name];
@@ -722,19 +711,38 @@ describe('a student holding the same raw ClassLink class id as the other distric
     );
     for (const coll of ['quiz_sessions', ...ASSIGNMENT_KINDS.map(([c]) => c)]) {
       denies(
-        `${attacker} student cannot list ${victim} ${coll} by ${SHARED_CLASS_ID}`,
+        `${attacker} student cannot list ${victim} ${coll} by ${sessionClassId(victim)}`,
         async () => {
           await assertFails(
             getDocs(
               query(
                 collection(as(attacker, 'student'), coll),
-                where('classIds', 'array-contains-any', [SHARED_CLASS_ID])
+                where('classIds', 'array-contains-any', [
+                  sessionClassId(victim),
+                ])
               )
             )
           );
         }
       );
     }
+  }
+
+  for (const coll of ['quiz_sessions', ...ASSIGNMENT_KINDS.map(([c]) => c)]) {
+    it(`an orono student listing ${coll} by ${SHARED_CLASS_ID} gets only orono sessions`, async () => {
+      const found = await assertSucceeds(
+        getDocs(
+          query(
+            collection(as('orono', 'student'), coll),
+            where('classIds', 'array-contains-any', tokenClassIds('orono'))
+          )
+        )
+      );
+      const districts = found.docs.map(
+        (snap) => (snap.data() as { orgId?: string }).orgId ?? 'orono'
+      );
+      expect(new Set(districts)).toEqual(new Set(['orono']));
+    });
   }
 });
 
@@ -785,15 +793,16 @@ describe('sessions carry their district', () => {
 
   for (const coll of ALL_SESSIONS) {
     it(`a lakeview student lists its own ${coll} when it filters on its orgId`, async () => {
-      await assertSucceeds(
+      const found = await assertSucceeds(
         getDocs(
           query(
             collection(as('lakeview', 'student'), coll),
             where('orgId', '==', 'lakeview'),
-            where('classIds', 'array-contains-any', [SHARED_CLASS_ID])
+            where('classIds', 'array-contains-any', tokenClassIds('lakeview'))
           )
         )
       );
+      expect(found.docs.length).toBeGreaterThan(0);
     });
   }
 
@@ -817,7 +826,7 @@ describe('sessions carry their district', () => {
       ),
       {
         teacherUid: uidOf(d, 'teacher'),
-        classIds: [SHARED_CLASS_ID],
+        classIds: [sessionClassId(d)],
         ...extra,
       }
     );

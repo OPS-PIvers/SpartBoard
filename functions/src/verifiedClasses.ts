@@ -13,6 +13,7 @@ import {
   CLASSLINK_TENANT_URL,
 } from './secrets';
 import { loadConfirmableTeacherClassIds } from './studentIdentity';
+import { requireIssuerOrg } from './issuerClassId';
 import { isTestClassAuthority } from './studentTargetDirectory';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { chunk } from './utils/chunk';
@@ -77,11 +78,16 @@ export async function refreshVerifiedClasses(
   creds: ClassLinkCreds = readCreds(),
   now: number = Date.now()
 ): Promise<VerifiedClassesDoc> {
+  const issuerOrgId = await requireIssuerOrg(db, email).catch(() => null);
+  if (!issuerOrgId) {
+    console.warn('[verifiedClasses] no district for this account, no ids kept');
+    return writeVerifiedClasses(db, uid, { classlink: null, test: null }, now);
+  }
   const [classlink, test] = await Promise.all([
     taughtClassIdsOrNull(email, creds),
     loadAuthorizedTestClassIds(db, email).catch(() => null),
   ]);
-  return writeVerifiedClasses(db, uid, { classlink, test }, now);
+  return writeVerifiedClasses(db, uid, { issuerOrgId, classlink, test }, now);
 }
 
 async function claimRefreshSlot(

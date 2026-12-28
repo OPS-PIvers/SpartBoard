@@ -37,6 +37,8 @@ import {
   type GlKeyStep,
 } from './guidedLearningPublicStep';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { qualifyClassId } from './districtClassId';
+import { isOperatorEmail } from './issuerClassId';
 import { refusedClassTargets } from './verifiedClassList';
 import { parseBankSlots, type BankSlot } from './quizBankDraw';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
@@ -924,6 +926,21 @@ export async function resolveTargeting(
   return { classIds: kept, classPeriodByClassId };
 }
 
+export function issuedTargeting(
+  targeting: SubLaunchTargeting,
+  orgId: string
+): SubLaunchTargeting {
+  return {
+    classIds: targeting.classIds.map((id) => qualifyClassId(orgId, id)),
+    classPeriodByClassId: Object.fromEntries(
+      Object.entries(targeting.classPeriodByClassId).map(([id, name]) => [
+        qualifyClassId(orgId, id),
+        name,
+      ])
+    ),
+  };
+}
+
 export async function allocateJoinCode(
   db: admin.firestore.Firestore,
   newCode: () => string
@@ -1007,13 +1024,19 @@ async function liveHostHasFeature(
 }
 
 async function liveHostOrgId(hostUid: string): Promise<string> {
-  try {
-    const orgId: unknown = (await admin.auth().getUser(hostUid)).customClaims
-      ?.orgId;
-    return typeof orgId === 'string' ? orgId : '';
-  } catch {
-    return '';
-  }
+  const host = await admin
+    .auth()
+    .getUser(hostUid)
+    .catch(() => null);
+  const orgId: unknown = host?.customClaims?.orgId;
+  if (typeof orgId === 'string' && orgId) return orgId;
+  if (!host)
+    throw new HttpsError(
+      'unavailable',
+      'Could not start this activity. Try again.'
+    );
+  if (isOperatorEmail(host.email ?? '')) return '';
+  return denied('Those rosters have no class a student can sign in to.');
 }
 
 async function liveHostAllowsAnonymousJoin(
@@ -1448,7 +1471,7 @@ export async function handleLaunchSubAssignment(
   );
   if (!onBoard) denied('That widget is not on the shared board.');
 
-  const targeting = await resolveTargeting(
+  const rosterTargeting = await resolveTargeting(
     db,
     hostUid,
     share.sharedRosters,
@@ -1463,6 +1486,7 @@ export async function handleLaunchSubAssignment(
   const sessionId = deps.newId();
   const now = deps.now();
   const hostOrgId = deps.hostOrgId ? await deps.hostOrgId(hostUid) : '';
+  const targeting = issuedTargeting(rosterTargeting, hostOrgId);
   const stamp = {
     teacherUid: hostUid,
     ...(hostOrgId && hostOrgId !== 'orono' ? { orgId: hostOrgId } : {}),
@@ -1711,7 +1735,7 @@ export async function handleLaunchSubAssignment(
       hostUid,
       sessionId,
       shareId,
-      classIds: targeting.classIds,
+      classIds: rosterTargeting.classIds,
       rosterIds: pickedRosters,
       readAloudAll,
       readAloudOn,

@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import {
   collection,
@@ -27,6 +28,7 @@ import { isSpeakableCard } from '@/utils/flashcardSchedule';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import {
   externalClassIds,
+  issuedClassEdit,
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
@@ -325,11 +327,13 @@ export const useFlashcardAssignments = (
         ...audienceSessionFields(input.audience),
       };
 
+      const issuedSession = await withIssuedClassIds(session);
+      const issuedAssignment = await withIssuedClassIds(assignment);
       const district = await sessionDistrictStamp();
       await withVerifiedClassesRetry(userId, classIds.length > 0, () => {
         const batch = writeBatch(db);
         batch.set(doc(db, FLASHCARD_SESSIONS_COLLECTION, id), {
-          ...session,
+          ...issuedSession,
           ...district,
         });
         if (periodGate) {
@@ -345,7 +349,7 @@ export const useFlashcardAssignments = (
             content
           );
         }
-        batch.set(assignmentDoc(userId, id), assignment);
+        batch.set(assignmentDoc(userId, id), issuedAssignment);
         return batch.commit();
       });
       return id;
@@ -480,7 +484,12 @@ export const useFlashcardAssignments = (
       const session = (await getDoc(sessionRef)).data() as
         FlashcardSession | undefined;
       if (!session) throw new Error('Assignment session not found');
-      const { classEdit } = patch;
+      const classEdit = patch.classEdit
+        ? await issuedClassEdit(patch.classEdit, session)
+        : undefined;
+      const { dueAtByClassId } = await withIssuedClassIds({
+        dueAtByClassId: patch.dueAtByClassId,
+      });
       const commitEdit = () => {
         const batch = writeBatch(db);
         if (classEdit) {
@@ -521,7 +530,7 @@ export const useFlashcardAssignments = (
           shared.scoreVisibility = patch.scoreVisibility;
         const sessionPatch: Record<string, unknown> = { ...shared };
         if ('dueAtByClassId' in patch)
-          sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
+          sessionPatch.dueAtByClassId = dueAtByClassId ?? deleteField();
         if (patch.rules && session.lockedSettings) {
           sessionPatch['lockedSettings.shuffle'] =
             patch.rules.sessionOptions.shuffleQuestions === true;

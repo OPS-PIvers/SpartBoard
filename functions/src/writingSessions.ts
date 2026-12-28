@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
+import { qualifyClassId } from './districtClassId';
+import { isOperatorEmail } from './issuerClassId';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isDistrictStaffToken } from './districtStaff';
 import { isWidgetGranted } from './featureGrant';
@@ -29,6 +31,7 @@ import {
 } from './rubricExamples';
 import {
   CLASS_NOT_TAUGHT_MESSAGE,
+  isLmsClassId,
   refusedClassTargets,
 } from './verifiedClassList';
 
@@ -238,6 +241,25 @@ export interface AssignWritingCaller {
   staff: boolean;
   email?: string;
   orgId?: string;
+  orgUnknown?: true;
+}
+
+function issuedClassIds(
+  orgId: string | undefined,
+  ids: readonly string[]
+): string[] {
+  return [...new Set(ids.map((id) => qualifyClassId(orgId, id)))];
+}
+
+function issuedClassKeys(orgId: string | undefined, byClass: unknown): unknown {
+  return isObj(byClass)
+    ? Object.fromEntries(
+        Object.entries(byClass).map(([id, value]) => [
+          qualifyClassId(orgId, id),
+          value,
+        ])
+      )
+    : byClass;
 }
 
 const writingWidgetGranted = (db: Firestore, caller: AssignWritingCaller) =>
@@ -273,14 +295,18 @@ export async function handleAssignWriting(
   const snapshot = snapshotLibraryItem(itemSnap.data() ?? {});
   const rubricExamples = libraryRubricExamples(itemSnap.data() ?? {});
   const settings = sessionSettings(d);
-  const classIds = strings(d.classIds);
+  const classIds = issuedClassIds(caller.orgId, strings(d.classIds));
+  if (caller.orgUnknown && classIds.some((id) => !isLmsClassId(id)))
+    throw new HttpsError('permission-denied', CLASS_NOT_TAUGHT_MESSAGE);
   if ((await refusedClassTargets(db, caller.uid, classIds)).length > 0)
     throw new HttpsError('permission-denied', CLASS_NOT_TAUGHT_MESSAGE);
   const periodNames = strings(d.periodNames);
   const rosterIds = strings(d.rosterIds);
-  const periodAccess = sanitizePeriodAccess(d.periodAccess);
+  const periodAccess = sanitizePeriodAccess(
+    issuedClassKeys(caller.orgId, d.periodAccess)
+  );
   const dueAtByClassId = duesForClasses(
-    d.dueAtByClassId,
+    issuedClassKeys(caller.orgId, d.dueAtByClassId),
     classIds,
     periodAccess
   );
@@ -578,7 +604,10 @@ export async function handleUpdateWritingSession(
     if ('dueAtByClassId' in window)
       shared.dueAtByClassId =
         duesForClasses(
-          window.dueAtByClassId,
+          issuedClassKeys(
+            typeof session.orgId === 'string' ? session.orgId : undefined,
+            window.dueAtByClassId
+          ),
           session.classIds,
           session.dueAtByClassId,
           session.periodAccess
@@ -747,6 +776,7 @@ async function callerFrom(
     staff,
     ...(email ? { email } : {}),
     ...(orgId && orgId !== 'orono' ? { orgId } : {}),
+    ...(!orgId && !isOperatorEmail(email) ? { orgUnknown: true as const } : {}),
   };
 }
 

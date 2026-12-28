@@ -1,5 +1,6 @@
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   doc,
@@ -141,7 +142,10 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
       };
 
       const sessionRef = doc(db, SESSIONS_COLLECTION, sessionId);
-      const stamped = { ...session, ...(await sessionDistrictStamp()) };
+      const stamped = {
+        ...(await withIssuedClassIds(session)),
+        ...(await sessionDistrictStamp()),
+      };
       const key = results?.key ?? null;
       const write = (): Promise<void> => {
         if (!inContent && !key) return setDoc(sessionRef, stamped);
