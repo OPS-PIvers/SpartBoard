@@ -26,7 +26,10 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: vi.fn(),
   writeBatch: vi.fn(),
 }));
-vi.mock('@/config/firebase', () => ({ db: {} }));
+const h = vi.hoisted((): { auth: { currentUser: unknown } } => ({
+  auth: { currentUser: null },
+}));
+vi.mock('@/config/firebase', () => ({ db: {}, auth: h.auth }));
 vi.mock('@/utils/firestorePaging', () => ({
   readAllDocsPaged: vi.fn(() => Promise.resolve([])),
 }));
@@ -51,6 +54,7 @@ const batchCommit = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.auth.currentUser = null;
   order.length = 0;
   (doc as Mock).mockImplementation((_db: unknown, ...segs: string[]) =>
     segs.join('/')
@@ -92,6 +96,27 @@ describe('useGuidedLearningAssignments — per-period sessions', () => {
       dueAt: 9_000,
     });
     expect(written).not.toHaveProperty('openAt');
+  });
+
+  it('keys the gate with the qualified class id outside Orono', async () => {
+    h.auth.currentUser = {
+      email: 't@lakev.k12.mn.us',
+      getIdTokenResult: () => Promise.resolve({ claims: { orgId: 'lakev' } }),
+    };
+    const { result } = renderHook(() =>
+      useGuidedLearningAssignments(TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.createAssignment({
+        sessionId: 'a-1',
+        setId: 'set-1',
+        setTitle: 'Cells',
+        periodGate: { accessMode: 'assessment', periodAccess: PERIODS },
+      });
+    });
+    expect((setDoc as Mock).mock.calls[0][1]).toMatchObject({
+      periodAccess: { 'lakev:A': PERIODS.A },
+    });
   });
 
   it('deletes the content doc before the session', async () => {

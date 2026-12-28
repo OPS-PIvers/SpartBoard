@@ -41,25 +41,39 @@ describe('expandTokenClassIds', () => {
     ]);
   });
 
-  it('keeps every raw id and adds qualified ids only while the claims fit', () => {
+  it('fits 20 qualified 36-character ids under a 5-character district code', () => {
+    const ids = Array.from(
+      { length: 20 },
+      (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`
+    );
+    const shortBase = { ...base, orgId: 'lakev', firstName: 'Christopher' };
+    const claimed = expandTokenClassIds('lakev', ids, shortBase);
+    expect(claimed.filter((id) => id.startsWith('lakev:'))).toEqual(
+      ids.map((id) => `lakev:${id}`)
+    );
+    expect(
+      Buffer.byteLength(JSON.stringify({ ...shortBase, classIds: claimed }))
+    ).toBeLessThanOrEqual(STUDENT_CLAIMS_MAX_BYTES);
+  });
+
+  it('never exceeds the claims cap under a longer code', () => {
     const ids = Array.from(
       { length: 20 },
       (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`
     );
     const claimed = expandTokenClassIds('lakeview', ids, base);
-    expect(claimed.slice(0, 20)).toEqual(ids);
-    expect(claimed.length).toBeGreaterThan(20);
-    expect(claimed.length).toBeLessThan(40);
+    expect(claimed.length).toBeLessThan(20);
+    expect(claimed.every((id) => id.startsWith('lakeview:'))).toBe(true);
     expect(
       Buffer.byteLength(JSON.stringify({ ...base, classIds: claimed }))
     ).toBeLessThanOrEqual(STUDENT_CLAIMS_MAX_BYTES);
   });
 
-  it('still adds a shorter prefixed id after a longer one did not fit', () => {
+  it('keeps every qualified id first and still adds a shorter raw id after a longer one did not fit', () => {
     const long = 'x'.repeat(200);
     const ids = [long, 'y'.repeat(300), 'S'];
     const claimed = expandTokenClassIds('lakeview', ids, base);
-    expect(claimed).toEqual([...ids, `lakeview:${long}`, 'lakeview:S']);
+    expect(claimed).toEqual([long, 'S', ...ids.map((id) => `lakeview:${id}`)]);
     expect(
       Buffer.byteLength(JSON.stringify({ ...base, classIds: claimed }))
     ).toBeLessThanOrEqual(STUDENT_CLAIMS_MAX_BYTES);

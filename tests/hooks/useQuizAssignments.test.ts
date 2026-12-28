@@ -85,7 +85,11 @@ vi.mock('@/hooks/useSyncedQuizGroups', () => ({
 }));
 
 const authMock: {
-  currentUser: { displayName?: string; email?: string } | null;
+  currentUser: {
+    displayName?: string;
+    email?: string;
+    getIdTokenResult?: () => Promise<{ claims: Record<string, unknown> }>;
+  } | null;
 } = {
   currentUser: null,
 };
@@ -3315,6 +3319,38 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     if (!call) throw new Error('expected batch.set on session doc');
     return call[1] as Record<string, unknown>;
   }
+
+  it('writes raw class ids for Orono and qualified ones outside it', async () => {
+    for (const [email, orgId, id] of [
+      ['t@orono.k12.mn.us', 'orono', 'cl-1'],
+      ['t@lakev.k12.mn.us', 'lakev', 'lakev:cl-1'],
+    ]) {
+      batchSet.mockClear();
+      authMock.currentUser = {
+        email,
+        getIdTokenResult: () => Promise.resolve({ claims: { orgId } }),
+      };
+      const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+      await act(async () => {
+        await result.current.createAssignment(
+          QUIZ,
+          { sessionMode: 'student', sessionOptions: {} },
+          {
+            classIds: ['cl-1', 'schoology:9'],
+            classPeriodByClassId: { 'cl-1': 'Period 1' },
+            dueAtByClassId: { 'cl-1': 5 },
+          }
+        );
+      });
+      expect(findSessionSet()).toMatchObject({
+        classIds: [id, 'schoology:9'],
+        classId: id,
+        classPeriodByClassId: { [id]: 'Period 1' },
+        dueAtByClassId: { [id]: 5 },
+      });
+    }
+    authMock.currentUser = null;
+  });
 
   it('snapshots readAloudAll and the quiz language onto the session doc', async () => {
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));

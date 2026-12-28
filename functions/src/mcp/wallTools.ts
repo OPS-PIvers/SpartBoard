@@ -7,6 +7,9 @@ import {
   dropRefusedClassTargets,
   effectiveWallClassIds,
 } from '../activityWallClasses';
+import { qualifyClassId } from '../districtClassId';
+import { isOperatorEmail, requireIssuerOrg } from '../issuerClassId';
+import { isRecord, stringsIn } from '../utils/guards';
 import { refusedAddedClassTargets } from '../verifiedClassList';
 import {
   REVIEW_MARK,
@@ -245,6 +248,38 @@ async function readWall(ctx: ToolContext, id: string): Promise<Wall> {
   return { ...(snap.data() as Wall), id };
 }
 
+async function issuedMirror(
+  ctx: ToolContext,
+  mirror: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const targetsClasses =
+    stringsIn(mirror.classIds).length > 0 ||
+    typeof mirror.classId === 'string' ||
+    isRecord(mirror.memberClassIds);
+  if (!targetsClasses || isOperatorEmail(ctx.email)) return mirror;
+  const orgId = await requireIssuerOrg(ctx.db, ctx.email);
+  const issued = (id: string) => qualifyClassId(orgId, id);
+  return {
+    ...mirror,
+    ...(Array.isArray(mirror.classIds)
+      ? { classIds: stringsIn(mirror.classIds).map(issued) }
+      : {}),
+    ...(typeof mirror.classId === 'string' && mirror.classId
+      ? { classId: issued(mirror.classId) }
+      : {}),
+    ...(isRecord(mirror.memberClassIds)
+      ? {
+          memberClassIds: Object.fromEntries(
+            Object.entries(mirror.memberClassIds).map(([uid, ids]) => [
+              uid,
+              stringsIn(ids).map(issued),
+            ])
+          ),
+        }
+      : {}),
+  };
+}
+
 async function writeWall(
   ctx: ToolContext,
   wall: Wall,
@@ -270,7 +305,7 @@ async function writeWall(
   const sessionRef = ctx.db.doc(`activity_wall_sessions/${ctx.uid}_${wall.id}`);
   const sessionSnap = opts.action === 'create' ? null : await sessionRef.get();
   if (sessionSnap?.exists) {
-    const mirror = sessionMirror(wall, ctx.uid, now);
+    const mirror = await issuedMirror(ctx, sessionMirror(wall, ctx.uid, now));
     await dropRefusedClassTargets(
       mirror,
       sessionSnap.data(),

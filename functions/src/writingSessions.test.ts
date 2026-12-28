@@ -113,6 +113,53 @@ describe('assignWritingV1', () => {
     });
   });
 
+  const targets = {
+    classIds: ['c1', 'schoology:9'],
+    dueAtByClassId: { c1: 9_500 },
+    periodAccess: { c1: { state: 'open' } },
+  };
+
+  it('writes Orono class ids as they came', async () => {
+    await assign(targets);
+    const session = store.get('writing_assignment_sessions/S1');
+    expect(session).toMatchObject({
+      classIds: ['c1', 'schoology:9'],
+      classId: 'c1',
+      dueAtByClassId: { c1: 9_500 },
+    });
+    expect(Object.keys(session.periodAccess)).toEqual(['c1']);
+  });
+
+  it('qualifies class ids and class keys outside Orono, new or edited', async () => {
+    await assign(targets, { ...teacher, orgId: 'lakev' });
+    const session = store.get('writing_assignment_sessions/S1');
+    expect(session).toMatchObject({
+      classIds: ['lakev:c1', 'schoology:9'],
+      classId: 'lakev:c1',
+      dueAtByClassId: { 'lakev:c1': 9_500 },
+    });
+    expect(Object.keys(session.periodAccess)).toEqual(['lakev:c1']);
+    await handleUpdateWritingSession(
+      db,
+      teacher,
+      { sessionId: 'S1', window: { dueAtByClassId: { c1: 9_900 } } },
+      2_000
+    );
+    expect(store.get('writing_assignment_sessions/S1').dueAtByClassId).toEqual({
+      'lakev:c1': 9_900,
+    });
+  });
+
+  it('refuses a class id when the district is unknown and writes nothing', async () => {
+    const caller = { ...teacher, orgUnknown: true };
+    await expect(assign(targets, caller)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(store.has('writing_assignment_sessions/S1')).toBe(false);
+    await assign({ classIds: ['schoology:9'] }, caller);
+    expect(store.has('writing_assignment_sessions/S1')).toBe(true);
+  });
+
   it('keeps scoring-guide example responses off the student-readable session and on the teacher record', async () => {
     const guide = {
       id: 'r2',

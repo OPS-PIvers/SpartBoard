@@ -1,10 +1,17 @@
 /* eslint-disable @typescript-eslint/require-await -- mocks mirror the async Admin SDK surface. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({
-  taught: null as Set<string> | null | Error,
+interface Hoisted {
+  taught: Set<string> | null | Error;
+  authority: boolean;
+  users: Record<string, unknown>[];
+  orgId: string | null;
+}
+const h = vi.hoisted((): Hoisted => ({
+  taught: null,
   authority: false,
-  users: [] as Record<string, unknown>[],
+  users: [],
+  orgId: 'orono',
 }));
 
 vi.mock('./functionsInit', () => ({}));
@@ -28,8 +35,9 @@ vi.mock('firebase-functions/v2/scheduler', () => ({
 }));
 vi.mock('./classlinkShared', () => ({
   ALLOWED_ORIGINS: [],
-  normalizeEmailDomain: () => '@orono.k12.mn.us',
-  resolveOrgIdForDomain: async () => 'orono',
+  DEFAULT_CLASSLINK_ORG_ID: 'orono',
+  normalizeEmailDomain: (email: string) => email.slice(email.indexOf('@')),
+  resolveOrgIdForDomain: async () => h.orgId,
 }));
 vi.mock('./studentIdentity', () => ({
   loadConfirmableTeacherClassIds: async () => {
@@ -112,6 +120,7 @@ beforeEach(() => {
   h.taught = null;
   h.authority = false;
   h.users = [];
+  h.orgId = 'orono';
 });
 
 describe('refreshVerifiedClasses', () => {
@@ -169,6 +178,31 @@ describe('refreshVerifiedClasses', () => {
       5
     );
     expect(out.ids).toEqual(['schoology:9']);
+  });
+});
+
+describe('refreshVerifiedClasses outside Orono', () => {
+  it('stores ids qualified with the district of the teacher', async () => {
+    h.orgId = 'lakev';
+    h.taught = new Set(['cl-1', 'schoology:9']);
+    const out = await refreshVerifiedClasses(
+      db as never,
+      'u',
+      't@lakev.k12.mn.us'
+    );
+    expect(out.ids).toEqual(['lakev:cl-1', 'schoology:9']);
+  });
+
+  it('writes no new class ids when the district is unknown', async () => {
+    h.orgId = null;
+    h.taught = new Set(['cl-1']);
+    const out = await refreshVerifiedClasses(
+      db as never,
+      'u',
+      't@elsewhere.org'
+    );
+    expect(out.ids).toEqual([]);
+    expect(out.classlinkAt).toBeUndefined();
   });
 });
 

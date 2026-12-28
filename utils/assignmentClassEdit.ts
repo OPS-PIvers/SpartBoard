@@ -1,10 +1,16 @@
 import type { DocumentReference, WriteBatch } from 'firebase/firestore';
 import type { AccessMode, ClassRoster, PeriodAccess } from '@/types';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 import {
   batchUpdateWithPaths,
   periodAccessWrites,
 } from '@/utils/periodAccessWrites';
 import { periodAccessClassEdits } from '@/utils/periodPlan';
+import {
+  carriesClassIds,
+  classIssuerOrg,
+  qualifySessionClasses,
+} from '@/utils/sessionClassIds';
 import {
   nextRemovedClasses,
   withLinkedSections,
@@ -20,6 +26,20 @@ export interface AssignmentClassEdit extends SessionTargets {
   removedRosterNames?: string[];
   removedClassIds?: string[];
   issuerOrgId?: string;
+}
+
+export async function issuedClassEdit<T extends SessionTargets>(
+  edit: T,
+  currentSession: SessionClassTargets | null | undefined
+): Promise<T & { issuerOrgId?: string }> {
+  if (!carriesClassIds(edit) && !carriesClassIds(currentSession ?? {}))
+    return edit;
+  const orgId = await classIssuerOrg();
+  if (orgId === OPERATOR_ORG_ID) return edit;
+  return {
+    ...qualifySessionClasses(edit, orgId, currentSession?.periodAccess),
+    issuerOrgId: orgId,
+  };
 }
 
 export function previousRosterIdsFor(

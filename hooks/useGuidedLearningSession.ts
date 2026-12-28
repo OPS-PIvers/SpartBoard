@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   collection,
@@ -219,7 +220,10 @@ export const useGuidedLearningSessionTeacher = (
           `${sessionPath}/${GL_CONTENT_COLLECTION}/${GL_CONTENT_DOC}`,
           content
         );
-        const stamped = { ...session, ...(await sessionDistrictStamp()) };
+        const stamped = {
+          ...(await withIssuedClassIds(session)),
+          ...(await sessionDistrictStamp()),
+        };
         await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () =>
           writeBatch(db)
             .set(sessionRef, stamped)
@@ -236,7 +240,10 @@ export const useGuidedLearningSessionTeacher = (
             .commit()
         );
       } else {
-        const stamped = { ...session, ...(await sessionDistrictStamp()) };
+        const stamped = {
+          ...(await withIssuedClassIds(session)),
+          ...(await sessionDistrictStamp()),
+        };
         await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () =>
           setDoc(sessionRef, stamped)
         );

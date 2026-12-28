@@ -22,6 +22,8 @@ import {
 } from '@/utils/activityWallLinks';
 import { mirrorSessionFromEntry } from '@/utils/activityWallNormalize';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 
 export const WALL_ASSIGNMENTS = 'activity_wall_assignments';
 const WALL_SESSIONS = 'activity_wall_sessions';
@@ -58,6 +60,16 @@ export function classWallSession(
     acceptingResponses: assignment.status === 'active',
   };
 }
+
+export const classWallSessionDoc = async (
+  entry: ActivityWallLibraryEntry,
+  uid: string,
+  assignment: ActivityWallAssignment
+) => ({
+  ...(await withIssuedClassIds(classWallSession(entry, uid, assignment))),
+  ...(await sessionDistrictStamp()),
+  updatedAt: Date.now(),
+});
 
 export interface WallAssignPlan {
   assignments: ActivityWallAssignment[];
@@ -162,7 +174,7 @@ export async function saveWallAssign(
     if (a.wallMode !== 'per-class') continue;
     await setDoc(
       doc(db, WALL_SESSIONS, a.sessionId),
-      { ...classWallSession(entry, uid, a), updatedAt: Date.now() },
+      await classWallSessionDoc(entry, uid, a),
       { merge: true }
     );
   }
@@ -254,10 +266,10 @@ export async function mirrorClassWalls(
     (a) => a.activityId === entry.id && a.wallMode === 'per-class'
   );
   await Promise.all(
-    walls.map((a) =>
+    walls.map(async (a) =>
       setDoc(
         doc(db, WALL_SESSIONS, a.sessionId),
-        { ...classWallSession(entry, uid, a), updatedAt: Date.now() },
+        await classWallSessionDoc(entry, uid, a),
         { merge: true }
       )
     )

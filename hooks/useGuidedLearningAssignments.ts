@@ -16,9 +16,11 @@ import {
   type QuerySnapshot,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   externalClassIds,
+  issuedClassEdit,
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
@@ -282,7 +284,7 @@ export const useGuidedLearningAssignments = (
       };
       await setDoc(
         doc(db, 'users', userId, GL_ASSIGNMENTS_COLLECTION, input.sessionId),
-        assignment
+        await withIssuedClassIds(assignment)
       );
       return assignment;
     },
@@ -593,6 +595,7 @@ export const useGuidedLearningAssignments = (
       if (!userId) throw new Error('Not authenticated');
       const sessionRef = doc(db, GL_SESSIONS_COLLECTION, assignmentId);
       const session = await getDoc(sessionRef);
+      const issuedEdit = await issuedClassEdit(classEdit, session.data());
       const commitEdit = () => {
         const batch = writeBatch(db);
         stageAssignmentClassEdit(batch, {
@@ -606,7 +609,7 @@ export const useGuidedLearningAssignments = (
           sessionRef,
           keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
           currentSession: session.data(),
-          edit: classEdit,
+          edit: issuedEdit,
           now: Date.now(),
           sessionFields: ['classId', 'periodNames'],
         });

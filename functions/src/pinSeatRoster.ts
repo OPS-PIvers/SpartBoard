@@ -4,6 +4,7 @@ import {
   pinIndexKey,
   quizPinKeySegment,
 } from './classlinkShared';
+import { qualifyClassId } from './districtClassId';
 import { stringsIn } from './utils/guards';
 
 const isId = (value: unknown): value is string =>
@@ -55,10 +56,12 @@ export async function isUnrosteredPinSeat(
       linked.set(rosterIds[i], classId);
   });
   const byClass = session.classPeriodByClassId;
-  const periodOf = (classId: string): unknown =>
-    typeof byClass === 'object' && byClass !== null
-      ? (byClass as Record<string, unknown>)[classId]
-      : undefined;
+  const orgId = typeof session.orgId === 'string' ? session.orgId : null;
+  const periodOf = (classId: string): unknown => {
+    if (typeof byClass !== 'object' || byClass === null) return undefined;
+    const periods = byClass as Record<string, unknown>;
+    return periods[classId] ?? periods[qualifyClassId(orgId, classId)];
+  };
   let candidates = [...linked].filter(([, classId]) => {
     const period = periodOf(classId);
     return (

@@ -12,6 +12,12 @@ const writeVerifiedClasses = vi.fn<(...args: unknown[]) => Promise<void>>(() =>
 vi.mock('./verifiedClassList', () => ({
   writeVerifiedClasses: (...args: unknown[]) => writeVerifiedClasses(...args),
 }));
+const requireIssuerOrg = vi.fn<() => Promise<string>>(() =>
+  Promise.resolve('lakev')
+);
+vi.mock('./issuerClassId', () => ({
+  requireIssuerOrg: () => requireIssuerOrg(),
+}));
 
 vi.mock('./secrets', () => ({
   CLASSLINK_CLIENT_ID: { value: () => 'test-client-id' },
@@ -127,6 +133,7 @@ describe('getClassLinkRosterV1 — caller identity verification', () => {
       data: {},
     });
     expect(writeVerifiedClasses).toHaveBeenCalledWith({}, 'teacher-uid', {
+      issuerOrgId: 'lakev',
       classlink: null,
       test: null,
       addClasslink: ['cl-1', 'cl-2'],

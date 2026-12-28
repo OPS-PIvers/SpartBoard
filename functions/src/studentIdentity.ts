@@ -2322,15 +2322,20 @@ export const pinLoginV1 = onCall(
       return { matched: false, reason: 'no-index-entry' };
     }
     const matched = decision.match;
+    const sessionOrgId =
+      typeof sessionData.orgId === 'string' ? sessionData.orgId : null;
 
     let customToken: string;
     try {
-      customToken = await admin.auth().createCustomToken(matched.pseudonym, {
+      const claims = {
         studentRole: true,
         orgId: matched.orgId,
-        classIds: [matched.classId],
         pinLogin: true,
         pinSessionId: sessionRef.id,
+      };
+      customToken = await admin.auth().createCustomToken(matched.pseudonym, {
+        ...claims,
+        classIds: expandTokenClassIds(sessionOrgId, [matched.classId], claims),
       });
     } catch (err) {
       console.error('[pinLoginV1] createCustomToken failed:', safeErr(err));

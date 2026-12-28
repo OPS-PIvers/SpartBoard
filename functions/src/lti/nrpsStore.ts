@@ -1,6 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
+import { qualifyClassId } from '../districtClassId';
 import { normalizeQuizCode } from '../quizCode';
 import { quizJoinCodeOwner } from '../quizJoinCodeOwner';
 import { readTeacherLink } from './courseLinkStore';
@@ -23,6 +24,15 @@ function stringList(value: unknown): string[] {
     : [];
 }
 
+const sessionClassId = (
+  sessionData: admin.firestore.DocumentData,
+  classId: string
+): string =>
+  qualifyClassId(
+    typeof sessionData.orgId === 'string' ? sessionData.orgId : null,
+    classId
+  );
+
 export function sectionPairedOnSession(
   sessionData: admin.firestore.DocumentData,
   classlinkClassId: unknown,
@@ -33,7 +43,8 @@ export function sectionPairedOnSession(
   return (
     (typeof classlinkClassId === 'string' &&
       !!classlinkClassId &&
-      classIds.includes(classlinkClassId)) ||
+      (classIds.includes(classlinkClassId) ||
+        classIds.includes(sessionClassId(sessionData, classlinkClassId)))) ||
     (typeof rosterId === 'string' && !!rosterId && rosterIds.includes(rosterId))
   );
 }
@@ -52,7 +63,9 @@ function pairedPeriodLabel(
   pairedClassId: unknown
 ): string | null {
   if (typeof pairedClassId !== 'string' || !pairedClassId) return null;
-  const label = periodMap(sessionData)[pairedClassId];
+  const map = periodMap(sessionData);
+  const label =
+    map[pairedClassId] ?? map[sessionClassId(sessionData, pairedClassId)];
   return typeof label === 'string' && label ? label : null;
 }
 
@@ -447,7 +460,11 @@ export async function persistLtiLaunchContext(
       )
     : [];
   const admittedByBridge =
-    !!args.bridgedClassId && currentClassIds.includes(args.bridgedClassId);
+    !!args.bridgedClassId &&
+    (currentClassIds.includes(args.bridgedClassId) ||
+      currentClassIds.includes(
+        sessionClassId(sessionData, args.bridgedClassId)
+      ));
   if (!currentClassIds.includes(classId) && !admittedByBridge) {
     update.classIds = FieldValue.arrayUnion(classId);
     archive.classIds = FieldValue.arrayUnion(...currentClassIds, classId);

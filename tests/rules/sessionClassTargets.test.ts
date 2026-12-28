@@ -330,6 +330,44 @@ describe('the student class channel', () => {
   });
 });
 
+describe('a district outside Orono', () => {
+  const LAKEV = 'uid-lakev-teacher';
+  const lakevTeacher = () =>
+    testEnv
+      .authenticatedContext(LAKEV, {
+        email: 'teacher@lakev.k12.mn.us',
+        email_verified: true,
+        orgId: 'lakev',
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+
+  it.each(KINDS.filter((kind) => kind.name !== 'project_runs'))(
+    '$name takes a qualified class on the verified list and refuses the raw id once enforce is on',
+    async (kind) => {
+      await seed('admin_settings/verified_classes_fill', {
+        enabled: true,
+        enforce: true,
+      });
+      await seed('organizations/lakev', { name: 'Lakeview' });
+      await seed('organizations/lakev/members/teacher@lakev.k12.mn.us', {
+        email: 'teacher@lakev.k12.mn.us',
+        orgId: 'lakev',
+        roleId: 'teacher',
+        status: 'active',
+      });
+      await seed(`verified_classes/${LAKEV}`, countedList([`lakev:${MINE}`]));
+      const write = (classId: string) =>
+        setDoc(doc(lakevTeacher(), kind.path(LAKEV)), {
+          ...kind.data(LAKEV, [classId]),
+          orgId: 'lakev',
+        });
+      await assertFails(write(MINE));
+      await assertSucceeds(write(`lakev:${MINE}`));
+    }
+  );
+});
+
 describe('verified_classes', () => {
   it('has no client write path', async () => {
     await assertFails(

@@ -1,7 +1,19 @@
 /* eslint-disable @typescript-eslint/require-await -- mocks mirror the async Admin SDK surface. */
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('./firebaseAdmin', () => ({}));
+const issuer = vi.hoisted((): { email: string | null } => ({
+  email: 't@lakev.k12.mn.us',
+}));
+vi.mock('./firebaseAdmin', () => ({
+  auth: () => ({
+    getUser: async () => ({ email: issuer.email, emailVerified: true }),
+  }),
+}));
+vi.mock('./classlinkShared', () => ({
+  DEFAULT_CLASSLINK_ORG_ID: 'orono',
+  normalizeEmailDomain: (email: string) => email.slice(email.indexOf('@')),
+  resolveOrgIdForDomain: async () => 'lakev',
+}));
 
 import {
   MAX_CLASSLINK_IDS,
@@ -9,6 +21,7 @@ import {
   MAX_VERIFIED_CLASS_IDS,
   isLmsClassId,
   mergeVerifiedClasses,
+  missingFromVerified,
   refusedAddedClassTargets,
   refusedClassTargets,
   staffEmailFromToken,
@@ -50,7 +63,12 @@ describe('mergeVerifiedClasses', () => {
   it('replaces ClassLink and test parts and keeps LMS ids', () => {
     const out = mergeVerifiedClasses(
       { classlink: ['old'], test: ['t-old'], lms: ['schoology:1'] },
-      { classlink: ['cl-1', 'cl-1'], test: ['t-1'], addLms: ['classroom:9'] },
+      {
+        issuerOrgId: 'orono',
+        classlink: ['cl-1', 'cl-1'],
+        test: ['t-1'],
+        addLms: ['classroom:9'],
+      },
       5
     );
     expect(out).toEqual({
@@ -101,7 +119,12 @@ describe('mergeVerifiedClasses', () => {
     );
     const out = mergeVerifiedClasses(
       { lms: oldLms },
-      { classlink: many, test: [], addLms: ['classroom:new', 'schoology:0'] },
+      {
+        issuerOrgId: 'orono',
+        classlink: many,
+        test: [],
+        addLms: ['classroom:new', 'schoology:0'],
+      },
       1
     );
     expect(out.classlink).toHaveLength(MAX_CLASSLINK_IDS);
@@ -115,11 +138,70 @@ describe('mergeVerifiedClasses', () => {
   it('adds dialog classes without marking ClassLink freshly read', () => {
     const out = mergeVerifiedClasses(
       { classlink: ['a'], classlinkAt: 2 },
-      { classlink: null, test: null, addClasslink: ['b'] },
+      {
+        issuerOrgId: 'orono',
+        classlink: null,
+        test: null,
+        addClasslink: ['b'],
+      },
       9
     );
     expect(out.classlink).toEqual(['b', 'a']);
     expect(out.classlinkAt).toBe(2);
+  });
+
+  it('qualifies new and already stored ids outside Orono, never LMS ids', () => {
+    const out = mergeVerifiedClasses(
+      { classlink: ['a', 'lakev:b'], lms: ['schoology:1'] },
+      {
+        issuerOrgId: 'lakev',
+        classlink: null,
+        addClasslink: ['b', 'c'],
+        test: ['t-1'],
+        addLms: ['classroom:9'],
+      },
+      1
+    );
+    expect(out.ids).toEqual([
+      'lakev:b',
+      'lakev:c',
+      'lakev:a',
+      'lakev:t-1',
+      'schoology:1',
+      'classroom:9',
+    ]);
+  });
+
+  it('refuses class ids whose district is unknown', () => {
+    for (const sources of [
+      { classlink: ['a'], test: null },
+      { classlink: null, test: ['t'] },
+      { classlink: null, test: null, addClasslink: ['a'] },
+    ]) {
+      expect(() => mergeVerifiedClasses(undefined, sources, 1)).toThrow(
+        'The district of a class id is unknown'
+      );
+    }
+  });
+});
+
+describe('missingFromVerified', () => {
+  const missing = (verified: string[], ids: string[]) =>
+    missingFromVerified(stubDb({}), 'u', new Set(verified), ids);
+
+  it('matches either form of the district the teacher belongs to', async () => {
+    expect(await missing(['lakev:a'], ['a', 'lakev:b'])).toEqual(['lakev:b']);
+    expect(await missing(['a'], ['lakev:a'])).toEqual([]);
+  });
+
+  it('never matches the prefix of another district', async () => {
+    expect(await missing(['lakev:a'], ['other:a'])).toEqual(['other:a']);
+  });
+
+  it('refuses the raw id when the teacher has no known account', async () => {
+    issuer.email = null;
+    expect(await missing(['lakev:a'], ['a'])).toEqual(['a']);
+    issuer.email = 't@lakev.k12.mn.us';
   });
 });
 
