@@ -1,5 +1,6 @@
-const DB_NAME = 'spartboard-paper-review';
-const STORE = 'crops';
+import { idbStoreRunner } from '@/utils/idbStore';
+
+const run = idbStoreRunner('spartboard-paper-review', 'crops');
 
 export type WrittenBoxState = 'ink' | 'blank';
 
@@ -45,31 +46,6 @@ export const keptPageKey = (seat: number, page: number) =>
 
 const writtenStoreKey = (batchId: string) => `written:${batchId}`;
 const pagesStoreKey = (batchId: string) => `pages:${batchId}`;
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('IndexedDB unavailable'));
-  });
-}
-
-function run<T>(
-  mode: IDBTransactionMode,
-  op: (store: IDBObjectStore) => IDBRequest<T>
-): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const req = op(tx.objectStore(STORE));
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error ?? new Error('IndexedDB failed'));
-        tx.oncomplete = () => db.close();
-      })
-  );
-}
 
 const quiet = <T>(p: Promise<T>, fallback: T): Promise<T> =>
   p.catch(() => fallback);
@@ -257,7 +233,7 @@ export interface CropUploader {
 
 const UPLOAD_ATTEMPTS = 2;
 
-const deniedAsExisting = (err: unknown) =>
+export const isPermanentUploadError = (err: unknown) =>
   !!err &&
   typeof err === 'object' &&
   (err as { code?: unknown }).code === 'storage/unauthorized';
@@ -291,7 +267,7 @@ export function createCropUploader(
         await upload(job.path, job.blob);
         return 'done' as const;
       } catch (err) {
-        const denied = deniedAsExisting(err);
+        const denied = isPermanentUploadError(err);
         if (job.mayExist && denied) return 'done' as const;
         if (!denied) job.mayExist = true;
       }

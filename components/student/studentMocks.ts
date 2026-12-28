@@ -78,6 +78,7 @@ export const mockAuth: AuthContextType = {
   },
   profileLoaded: true,
   setupCompleted: true,
+  returningTeacherChecked: true,
   completeSetup: async () => {
     // No-op in student view
   },

@@ -4,6 +4,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { qualifyClassId } from './districtClassId';
 import {
   CLASS_NOT_TAUGHT_MESSAGE,
   refusedAddedClassTargets,
@@ -75,15 +76,23 @@ export interface SharedWallEditDeps {
 
 function withoutClassIds(
   members: Record<string, string[]>,
-  refused: readonly string[]
+  isRefused: (id: string) => boolean
 ): Record<string, string[]> {
   const kept: Record<string, string[]> = {};
   for (const [uid, ids] of Object.entries(members)) {
-    const left = ids.filter((id) => !refused.includes(id));
+    const left = ids.filter((id) => !isRefused(id));
     if (left.length > 0) kept[uid] = left;
   }
   return kept;
 }
+
+const issuedMembers = (
+  members: Record<string, string[]>,
+  issued: (id: string) => string
+): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries(members).map(([uid, ids]) => [uid, ids.map(issued)])
+  );
 
 const boundedString = (value: unknown, max: number, field: string): string =>
   typeof value === 'string' && value.length <= max
@@ -359,19 +368,27 @@ export async function handleSaveSharedActivityWall(
       if (classIds.length > MAX_CLASS_IDS)
         invalid('Too many classes on this wall.');
       patch.memberClassIds = members;
-      sessionPatch.memberClassIds = members;
-      sessionPatch.classIds = classIds;
+      const session = sessionSnap.data();
+      const issued = (id: string) =>
+        qualifyClassId(
+          typeof session?.orgId === 'string' ? session.orgId : null,
+          id
+        );
+      sessionPatch.memberClassIds = issuedMembers(members, issued);
+      sessionPatch.classIds = classIds.map(issued);
       const refused = await dropRefusedClassTargets(
         sessionPatch,
-        sessionSnap.data(),
+        session,
         refuseOwnerClasses,
-        added
+        added.map(issued)
       );
-      classIds = classIds.filter((id) => !refused.includes(id));
+      classIds = classIds.filter((id) => !refused.includes(issued(id)));
       if (refused.length > 0) {
-        const kept = withoutClassIds(members, refused);
+        const kept = withoutClassIds(members, (id) =>
+          refused.includes(issued(id))
+        );
         patch.memberClassIds = kept;
-        sessionPatch.memberClassIds = kept;
+        sessionPatch.memberClassIds = issuedMembers(kept, issued);
       }
     }
 

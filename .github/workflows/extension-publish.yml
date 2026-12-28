@@ -19,7 +19,7 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
     name: Publish prod listing
-    environment: chrome-web-store-dev  # Reuses the environment that already holds the Web Store secrets.
+    environment: chrome-web-store-dev # Reuses the environment that already holds the Web Store secrets.
     permissions:
       contents: read
       issues: write
@@ -176,5 +176,5 @@ jobs:
             variable of the chrome-web-store-dev environment, what to do in the Web Store Developer
             Dashboard, or which code change. Keep it under 120 words. Do not change any files.
           claude_args: |
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Read,Grep,Glob,Bash(gh issue view:*),Bash(gh issue comment:*),Bash(git log:*),Bash(git show:*)"

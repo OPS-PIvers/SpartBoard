@@ -9,11 +9,7 @@ import {
   normalizeActivityWallSession,
   normalizeActivityWallSubmission,
 } from '@/utils/activityWallNormalize';
-import type {
-  ActivityWallIdentificationMode,
-  ActivityWallSession,
-  ActivityWallSubmission,
-} from '@/types';
+import type { ActivityWallSession, ActivityWallSubmission } from '@/types';
 
 export function getSessionIdFromPath(pathname: string): string | null {
   const match = pathname.match(/^\/activity-wall\/([^/?#]+)\/?$/);
@@ -26,18 +22,6 @@ export function getSessionIdFromPath(pathname: string): string | null {
   }
   return id && id !== 'gallery' ? id : null;
 }
-
-export const buildParticipantLabel = (
-  identificationMode: ActivityWallIdentificationMode,
-  name: string,
-  pin: string
-): string => {
-  if (identificationMode === 'name') return name.trim() || 'Visitor';
-  if (identificationMode === 'pin') return `PIN: ${pin.trim()}`;
-  if (identificationMode === 'name-pin')
-    return `${name.trim()} (${pin.trim()})`;
-  return 'Anonymous';
-};
 
 export type ActivityWallStudentSessionState =
   | { kind: 'loading' }

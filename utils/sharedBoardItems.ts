@@ -115,14 +115,12 @@ export async function publishSharedBoardItem<T>(
   const shareSnap = await getDoc(doc(db, 'shared_boards', shareId));
   const nonce: unknown = shareSnap.data()?.createdNonce;
   const shareNonce = typeof nonce === 'string' ? nonce : undefined;
-  if (
-    existing.exists() &&
-    (existing.data() as Partial<SharedBoardItemDoc>).version === item.version &&
-    (existing.data() as Partial<SharedBoardItemDoc>).shareNonce === shareNonce
-  ) {
-    return 'current';
-  }
-  if (!existing.exists()) {
+  const stored = existing.exists()
+    ? (existing.data() as Partial<SharedBoardItemDoc>)
+    : null;
+  const fromThisShare = stored !== null && stored.shareNonce === shareNonce;
+  if (fromThisShare && stored.version === item.version) return 'current';
+  if (!fromThisShare) {
     const key = boardItemPickKey(item.kind, item.itemId);
     const picked =
       (await isBoardItemPicked(item.ownerUid, shareId, key)) ||

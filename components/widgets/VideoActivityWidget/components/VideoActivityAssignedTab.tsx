@@ -1,9 +1,14 @@
-import { heldOf } from '@/utils/assignedStatus';
+import { LeftOpenHost } from '@/components/common/library/assigned/LeftOpenHost';
+import {
+  heldOf,
+  scoresShown,
+  deriveAssignedStatus,
+  type AssignedStatus,
+} from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
 import { ShareViewCount } from '@/components/common/library/ShareViewCount';
 import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
-import { scoresShown } from '@/utils/assignedStatus';
 import React, { useEffect, useMemo, useState } from 'react';
 import { doc, FieldPath, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -11,7 +16,6 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { ClassRoster, VideoActivityAssignment } from '@/types';
 import {
-  AssignedLeftOpenFlag,
   AssignedList,
   AssignedReopenDialog,
   AssignedRow,
@@ -28,11 +32,6 @@ import type { LibraryMenuAction } from '@/components/common/library/types';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { useAssignmentClassActions } from '@/hooks/useAssignmentClassActions';
-import {
-  deriveAssignedStatus,
-  type AssignedClass,
-  type AssignedStatus,
-} from '@/utils/assignedStatus';
 import { videoActivityAssignedInput } from '@/utils/assignedAdapters';
 import {
   videoAssignmentTitles,
@@ -65,6 +64,7 @@ import {
   AssignedCountsRequest,
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
+import { useNow } from '@/hooks/useNow';
 
 export interface VideoActivityAssignedHandlers {
   onMonitor: (a: VideoActivityAssignment, classKey?: string | null) => void;
@@ -89,19 +89,9 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   page?: boolean;
 }
 
-const TICK_MS = 30_000;
 const PIN_MS = 15 * 60_000;
 const COLLECTIONS = VIDEO_ACTIVITY_CLASS_COLLECTIONS;
 const LIVE_REASONS = new Set([LIVE_PAUSE_REASON, LIVE_REOPEN_REASON]);
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
-}
 
 interface RowModel {
   id: string;
@@ -291,12 +281,17 @@ export const VideoActivityAssignedTab: React.FC<
             : undefined
         }
         renderLeftOpen={(row, cls, index, leaveOpen) => (
-          <VideoActivityLeftOpenHost
-            row={row}
+          <LeftOpenHost
+            assignment={row.assignment}
+            collections={COLLECTIONS}
+            lifecycle={lifecycle}
+            rosters={rosters}
+            singleLine={row.status.singleLine}
             cls={cls}
             index={index}
-            rosters={rosters}
-            lifecycle={lifecycle}
+            title={row.assignment.activityTitle}
+            tourWidgetType="video-activity"
+            logContext="VideoActivityAssignedTab.leftOpen"
             onLeaveOpen={leaveOpen}
           />
         )}
@@ -312,37 +307,6 @@ export const VideoActivityAssignedTab: React.FC<
         )}
       />
     </AssignedCountsRequest.Provider>
-  );
-};
-
-const VideoActivityLeftOpenHost: React.FC<{
-  row: RowModel;
-  cls: AssignedClass;
-  index: number;
-  rosters: ClassRoster[];
-  lifecycle: VideoActivityLifecycle;
-  onLeaveOpen: () => void;
-}> = ({ row, cls, index, rosters, lifecycle, onLeaveOpen }) => {
-  const a = row.assignment;
-  const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
-  const run = usePeriodRunner('VideoActivityAssignedTab.leftOpen');
-  const [busy, setBusy] = useState(false);
-  const single = row.status.singleLine;
-  return (
-    <AssignedLeftOpenFlag
-      title={a.activityTitle}
-      classLabel={single ? null : cls.label}
-      busy={busy}
-      onClose={() => {
-        setBusy(true);
-        void run(() => actions.closeClass(single ? null : cls.key)).finally(
-          () => setBusy(false)
-        );
-      }}
-      onLeaveOpen={onLeaveOpen}
-      tourIndex={index}
-      tourWidgetType="video-activity"
-    />
   );
 };
 

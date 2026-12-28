@@ -1,6 +1,6 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from './firebaseAdmin';
-import type { Firestore } from 'firebase-admin/firestore';
+import { FieldPath, type Firestore } from 'firebase-admin/firestore';
 import './functionsInit';
 import { provenGoogleEmailForUid } from './mailRecipients';
 import {
@@ -481,7 +481,14 @@ export async function runPaperCropSweep(
     return title;
   };
   const noDrive = new Set<string>();
-  const expiring = new Map<string, ExpiringItem[]>();
+  const expiring = new Map<
+    string,
+    {
+      item: ExpiringItem;
+      responseRef: admin.firestore.DocumentReference;
+      artifactId: string;
+    }[]
+  >();
 
   async function holdForDrive(
     path: string,
@@ -540,15 +547,15 @@ export async function runPaperCropSweep(
     ) {
       return 'held';
     }
-    await responseRef.set(
-      { artifactArchive: { [artifactId]: { expiryWarnedAt: now } } },
-      { merge: true }
-    );
     const list = expiring.get(uid) ?? [];
     list.push({
-      quizTitle: await quizTitle(request.sessionId),
-      removeOn: since + AWAITING_DRIVE_HOLD_MS,
-      ...(kind ? { kind } : {}),
+      item: {
+        quizTitle: await quizTitle(request.sessionId),
+        removeOn: since + AWAITING_DRIVE_HOLD_MS,
+        ...(kind ? { kind } : {}),
+      },
+      responseRef,
+      artifactId,
     });
     expiring.set(uid, list);
     return 'warned';
@@ -861,14 +868,27 @@ export async function runPaperCropSweep(
   }
 
   const day = new Date(now).toISOString().slice(0, 10);
-  for (const [uid, items] of expiring) {
-    const email = await deps.getTeacherEmail(uid);
-    if (!email) continue;
-    await db
-      .collection('mail')
-      .doc(`paper-crops-expiring-${uid}-${day}`)
-      .set({ to: [email], message: buildExpiryWarningEmail(items) });
-    summary.mailQueued++;
+  for (const [uid, held] of expiring) {
+    try {
+      const email = await deps.getTeacherEmail(uid);
+      if (!email) continue;
+      await db
+        .collection('mail')
+        .doc(`paper-crops-expiring-${uid}-${day}`)
+        .set({
+          to: [email],
+          message: buildExpiryWarningEmail(held.map((h) => h.item)),
+        });
+      summary.mailQueued++;
+      for (const { responseRef, artifactId } of held) {
+        await responseRef.update(
+          new FieldPath('artifactArchive', artifactId, 'expiryWarnedAt'),
+          now
+        );
+      }
+    } catch (error) {
+      console.error('[paperTranscriptionSweep] warning', uid, safeErr(error));
+    }
   }
 
   return summary;

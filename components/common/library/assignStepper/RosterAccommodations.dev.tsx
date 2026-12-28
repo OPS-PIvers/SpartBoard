@@ -2,13 +2,7 @@
 import React from 'react';
 import type { ClassRoster } from '@/types';
 import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
-
-const person = (id: string, first: string, last: string) => ({
-  id,
-  firstName: first,
-  lastName: last,
-  pin: id,
-});
+import { pinPerson } from '@/components/common/library/assignStepper/devPeople.dev';
 
 const ROSTER: ClassRoster = {
   id: 'r1',
@@ -17,12 +11,12 @@ const ROSTER: ClassRoster = {
   studentCount: 6,
   createdAt: 0,
   students: [
-    person('a', 'Hamza', 'Abdi'),
-    person('b', 'Margaret', 'Anderson-Whitfield'),
-    person('c', 'Linh', 'Bui'),
-    person('d', 'Owen', 'Carlson'),
-    person('e', 'Sofia', 'Diaz'),
-    person('f', 'J', 'Erickson'),
+    pinPerson('a', 'Hamza', 'Abdi'),
+    pinPerson('b', 'Margaret', 'Anderson-Whitfield'),
+    pinPerson('c', 'Linh', 'Bui'),
+    pinPerson('d', 'Owen', 'Carlson'),
+    pinPerson('e', 'Sofia', 'Diaz'),
+    pinPerson('f', 'J', 'Erickson'),
   ],
   groups: [
     { id: 'mods', name: 'Modified Assessments', studentIds: ['b', 'c', 'f'] },

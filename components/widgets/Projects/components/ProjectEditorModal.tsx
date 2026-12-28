@@ -32,16 +32,12 @@ import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { localInputValueToMs } from '@/components/common/library/assignWindowUtils';
 
 const msToLocalInputValue = (ms: number | undefined): string => {
   if (!ms) return '';
   const tzOffsetMs = new Date(ms).getTimezoneOffset() * 60_000;
   return new Date(ms - tzOffsetMs).toISOString().slice(0, 16);
-};
-const localInputValueToMs = (value: string): number | undefined => {
-  if (!value) return undefined;
-  const parsed = new Date(value).getTime();
-  return Number.isFinite(parsed) ? parsed : undefined;
 };
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';

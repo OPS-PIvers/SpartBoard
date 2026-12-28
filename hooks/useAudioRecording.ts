@@ -9,6 +9,7 @@ import type { RecordingConfig, TakeMicState } from '@/types';
 import { wrapUpThresholdSeconds } from '@/config/quizRecordingDefaults';
 import type { TakeRecoveryStore } from '@/utils/takeRecoveryStore';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
+import { CANDIDATE_MIME_TYPES } from '@/utils/audioRecordingTypes';
 
 export type AudioRecordingPhase =
   | 'prep'
@@ -59,13 +60,6 @@ export interface AudioRecordingDeps {
   isTypeSupported: (mimeType: string) => boolean;
   now: () => number;
 }
-
-const CANDIDATE_MIME_TYPES = [
-  'audio/webm;codecs=opus',
-  'audio/webm',
-  'audio/mp4',
-  'audio/ogg;codecs=opus',
-];
 
 export const SPEECH_AUDIO_BITS_PER_SECOND = 32000;
 

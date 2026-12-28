@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2, PencilLine, X } from 'lucide-react';
-import type { GuidedLearningSet, InternalToolType, WidgetType } from '@/types';
+import type { GuidedLearningSet, WidgetType } from '@/types';
 import { TOOLS } from '@/config/tools';
 import { useToolLabel } from '@/hooks/useToolLabel';
 import { usePublishedTour } from '@/components/tours/publishedTours';
@@ -18,12 +18,8 @@ import { TourHelpVisibility } from './TourHelpVisibility';
 import { ClaudeNoteField } from './ClaudeNoteField';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Select } from '@/components/common/Select';
+import { INTERNAL_TOOLS } from '@/config/internalTools';
 
-const INTERNAL_TOOLS: readonly string[] = [
-  'record',
-  'magic',
-  'remote',
-] satisfies InternalToolType[];
 const WIDGET_TYPES = TOOLS.map((tool) => tool.type).filter(
   (type): type is WidgetType => !INTERNAL_TOOLS.includes(type)
 );

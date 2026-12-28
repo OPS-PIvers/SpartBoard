@@ -10,7 +10,12 @@ import {
 } from './sections';
 import { InlineIconMenu } from './InlineIconMenu';
 import { ColumnMenu } from './ColumnMenu';
-import { TILE_COLORS, addAnchor, newId, useFocusQueue } from './columnHelpers';
+import {
+  TILE_COLORS,
+  addAnchor,
+  newTileId,
+  useFocusQueue,
+} from './columnHelpers';
 import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
 
 const CONTROL_SIZE = '0.95em';
@@ -38,7 +43,7 @@ interface ColumnShellProps {
   editing: boolean;
   canClose: boolean;
   onClose: () => void;
-  onTitleChange: (title: string) => void;
+  onTitleChange: (title: string | undefined) => void;
   onShowTitle: (show: boolean) => void;
   onColor: (hex: string | undefined) => void;
   note?: string;
@@ -105,7 +110,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
                 value={style.rawTitle ?? style.title}
                 onChange={(e) => onTitleChange(e.target.value)}
                 onBlur={(e) => {
-                  if (!e.target.value.trim()) onTitleChange('');
+                  if (!e.target.value.trim()) onTitleChange(undefined);
                 }}
                 placeholder={DEFAULT_SECTION_TITLES[sectionId]}
                 maxLength={MAX_TITLE_LENGTH}
@@ -264,7 +269,7 @@ const AddRow: React.FC<{
   </button>
 );
 
-interface TileListProps {
+export interface TileListProps {
   widgetId: string;
   widgetType: string;
   sectionId: NeedDoPutThenSectionId;
@@ -297,7 +302,7 @@ export const TileList: React.FC<TileListProps> = ({
   const insertAfter = (index: number) => {
     if (items.length >= maxItems) return;
     const tile: NeedDoPutThenTile = {
-      id: newId(),
+      id: newTileId(),
       label: '',
       icon: 'Circle',
       color: TILE_COLORS[items.length % TILE_COLORS.length].hex,

@@ -1,0 +1,4 @@
+- Release 2026.12.27 review (#8335), left as they are:
+  - If sign-out itself fails, the Assigned tab's open counts stop updating until the tab is reopened, because `signOut` in `context/AuthContext.tsx` closes the kept listeners first.
+  - Quizzes reopened before 2026.12.27 keep their lost place, so questions shown before that reopen can still be missing from the results stats.
+  - Running `scripts/setup-organization.js` again still resets role edits made before 2026.12.27. Edits made after it are kept.

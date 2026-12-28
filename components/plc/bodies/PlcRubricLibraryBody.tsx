@@ -21,21 +21,10 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcRubricLibraryBodyProps {
   plc: Plc;
-}
-
-function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '';
-  }
 }
 
 export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
@@ -320,7 +309,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
                       })}
                     </span>
                     <span className="text-slate-300">•</span>
-                    <span>{formatDate(entry.sharedAt)}</span>
+                    <span>{formatMonthDayYear(entry.sharedAt)}</span>
                   </div>
                 </div>
                 <div className="shrink-0 flex items-center gap-1.5">

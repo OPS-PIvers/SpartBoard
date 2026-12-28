@@ -614,48 +614,41 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
             className="flex bg-slate-200/50 p-1 rounded-xl w-full max-w-sm mx-auto shadow-inner"
             style={{ marginBottom: 'min(16px, 3.5cqmin)' }}
           >
-            <button
-              type="button"
-              onClick={() => setFilter('all')}
-              {...tourFieldAttr('stickers.filter', 'stickers', 'all')}
-              aria-pressed={filter === 'all'}
-              className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'all' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
-              style={{
-                fontSize:
-                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
-                padding: 'min(8px, 2cqmin)',
-              }}
-            >
-              {t('widgets.stickers.filterAll', 'All')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('favorites')}
-              {...tourFieldAttr('stickers.filter', 'stickers', 'favorites')}
-              aria-pressed={filter === 'favorites'}
-              className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'favorites' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
-              style={{
-                fontSize:
-                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
-                padding: 'min(8px, 2cqmin)',
-              }}
-            >
-              {t('widgets.stickers.filterFavorites', 'Favorites')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('mine')}
-              {...tourFieldAttr('stickers.filter', 'stickers', 'mine')}
-              aria-pressed={filter === 'mine'}
-              className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'mine' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
-              style={{
-                fontSize:
-                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
-                padding: 'min(8px, 2cqmin)',
-              }}
-            >
-              {t('widgets.stickers.filterMine', 'Mine')}
-            </button>
+            {(
+              [
+                [
+                  'all',
+                  t('widgets.stickers.filterAll', 'All'),
+                  tourFieldAttr('stickers.filter', 'stickers', 'all'),
+                ],
+                [
+                  'favorites',
+                  t('widgets.stickers.filterFavorites', 'Favorites'),
+                  tourFieldAttr('stickers.filter', 'stickers', 'favorites'),
+                ],
+                [
+                  'mine',
+                  t('widgets.stickers.filterMine', 'Mine'),
+                  tourFieldAttr('stickers.filter', 'stickers', 'mine'),
+                ],
+              ] as const
+            ).map(([key, label, anchor]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                {...anchor}
+                aria-pressed={filter === key}
+                className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === key ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                  padding: 'min(8px, 2cqmin)',
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {/* Drop/Paste Zone - Integrated and obvious */}

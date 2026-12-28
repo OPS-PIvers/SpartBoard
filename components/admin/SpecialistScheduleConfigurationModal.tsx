@@ -24,6 +24,7 @@ import {
   SpecialistScheduleGlobalConfig,
   SpecialistScheduleBuildingConfig,
   FeaturePermission,
+  SpecialistScheduleRotationMode,
 } from '@/types';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -49,18 +50,12 @@ import {
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { toDateStr } from '@/components/widgets/SpecialistSchedule/toDateStr';
 
 interface SpecialistScheduleConfigurationModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const toDateStr = (d: Date): string => {
-  const year = d.getFullYear();
-  const month = (d.getMonth() + 1).toString().padStart(2, '0');
-  const day = d.getDate().toString().padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
 
 const SCHUMANN_DEFAULT_OPTIONS = [
   '🎵 Music',
@@ -211,7 +206,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     updateBuilding({ blocks: newBlocks });
   };
 
-  const setRotationMode = (mode: 'calendar' | 'blocks') => {
+  const setRotationMode = (mode: SpecialistScheduleRotationMode) => {
     if (mode === 'calendar') {
       updateBuilding({ rotationMode: 'calendar', dayLabel: 'Day', blocks: [] });
       return;

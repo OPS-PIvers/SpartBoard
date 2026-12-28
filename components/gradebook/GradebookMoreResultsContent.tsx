@@ -7,15 +7,9 @@ import { FlashcardResultsView } from '@/components/widgets/Flashcards/results';
 import { MiniAppAssignmentMonitor } from '@/components/widgets/MiniApp/components/MiniAppAssignmentMonitor';
 import { WritingResults } from '@/components/widgets/Writing/components/results/WritingResults';
 import { Spinner } from '@/components/common/Spinner';
-import type { ResultsClass } from '@/utils/gradebook/resultsView';
+import type { GradebookResultsModalProps } from '@/components/gradebook/GradebookResultsModal';
 
-interface ContentProps {
-  sessionId: string;
-  title: string;
-  gradeStudentUid?: string;
-  initialClass?: ResultsClass | null;
-  onClose: () => void;
-}
+type ContentProps = Omit<GradebookResultsModalProps, 'kind'>;
 
 const FlashcardContent: React.FC<ContentProps> = ({
   sessionId,

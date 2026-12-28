@@ -25,7 +25,6 @@ import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import {
   getTodayStr,
   resolveActiveSchedule,
-  getActiveScheduleId,
   parseScheduleTime,
   computeEffectiveTimes,
   computeFocusIndex,
@@ -430,7 +429,11 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         : newDisplayItems;
 
       const { schedules = [], items: legacyItems = [] } = currentConfig;
-      const active = getActiveScheduleId(schedules, legacyItems, now.getDay());
+      const active = resolveActiveSchedule(
+        schedules,
+        legacyItems,
+        now.getDay()
+      );
 
       if (!active) return;
 
@@ -442,7 +445,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         );
       } else {
         const newSchedules = schedules.map((s) =>
-          s.id === active.id ? { ...s, items: newItems } : s
+          s.id === active.schedule.id ? { ...s, items: newItems } : s
         );
         updateWidget(
           widget.id,

@@ -44,12 +44,9 @@ import {
   takeBackUrl,
   WEB_WAITING_AFTER_MS,
 } from '@/components/tours/playbackEngine';
+import type { FrameInfo } from '../recorder/geometry';
 
-export interface HostFrame {
-  frameId: number;
-  parentFrameId: number;
-  url: string;
-}
+export type HostFrame = FrameInfo;
 
 export type OverlayMessage =
   { type: 'overlay/render'; state: OverlayState } | { type: 'overlay/unmount' };

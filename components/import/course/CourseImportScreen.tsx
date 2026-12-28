@@ -38,6 +38,8 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { hostOf } from '@/utils/hostOf';
+import { countOf } from '@/utils/countOf';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -70,9 +72,6 @@ function targetLabel(kind: CourseRowKind, target: CourseRowTarget): string {
       return 'Skip';
   }
 }
-
-const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n} ${n === 1 ? one : many}`;
 
 const FOLDER_KINDS: readonly (readonly [CourseRowTarget, string])[] = [
   ['quiz', 'quizzes'],
@@ -110,20 +109,12 @@ const placeSentences = (
   ];
 };
 
-const hostOf = (url: string): string => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-};
-
 function rowDetail(row: CourseRow): string {
   switch (row.kind) {
     case 'quiz':
     case 'bank':
       return row.questionCount
-        ? plural(row.questionCount, 'question')
+        ? countOf(row.questionCount, 'question')
         : 'No questions in the export';
     case 'file':
       return row.material?.fileName ?? 'File';
@@ -524,7 +515,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
           shape="xl"
         >
           <CheckCircle2 className="h-4 w-4" />
-          Import {plural(chosen, 'item')}
+          Import {countOf(chosen, 'item')}
         </Button>
       )}
       {phase.kind === 'finished' && failed.length > 0 && (
@@ -618,8 +609,8 @@ const Checklist: React.FC<ChecklistProps> = ({
       </div>
 
       <p className="text-xs font-bold text-slate-600">
-        {plural(parserCount, 'item')} to save
-        {aiCount > 0 ? ` · ${plural(aiCount, 'page')} to make with AI` : ''}
+        {countOf(parserCount, 'item')} to save
+        {aiCount > 0 ? ` · ${countOf(aiCount, 'page')} to make with AI` : ''}
       </p>
       {aiCount > 0 && (
         <p className="text-xs text-slate-500">{AI_CONVERSION_LIMIT_NOTE}</p>
@@ -660,8 +651,8 @@ const Checklist: React.FC<ChecklistProps> = ({
           />
           <span>
             {canUploadPictures
-              ? `Copy ${plural(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, the quizzes are saved without pictures.`
-              : `Connect Google Drive to bring in ${plural(pictureCount, 'picture')}. The quizzes will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
+              ? `Copy ${countOf(pictureCount, 'picture')} to your Drive and share ${pictureCount === 1 ? 'it' : 'them'} as “anyone with the link can view,” so students can see ${pictureCount === 1 ? 'it' : 'them'}. Unticked, the quizzes are saved without pictures.`
+              : `Connect Google Drive to bring in ${countOf(pictureCount, 'picture')}. The quizzes will be saved without ${pictureCount === 1 ? 'it' : 'them'}.`}
           </span>
         </label>
       )}
@@ -734,14 +725,14 @@ const FinishScreen: React.FC<{
       <p className="flex items-start gap-2 text-sm font-medium text-slate-700">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
         <span>
-          {[`${plural(savedCount, 'item')} saved.`, ...places].join(' ')}
+          {[`${countOf(savedCount, 'item')} saved.`, ...places].join(' ')}
         </span>
       </p>
     )}
     {failed.length > 0 && (
       <div role="alert" className="text-sm text-brand-red-dark">
         <p className="font-bold">
-          {plural(failed.length, 'item')} couldn’t be saved:
+          {countOf(failed.length, 'item')} couldn’t be saved:
         </p>
         <ul className="mt-1 list-disc pl-5">
           {failed.map((r) => (
@@ -753,7 +744,7 @@ const FinishScreen: React.FC<{
     {aiLeft > 0 && (
       <section className="space-y-2 border-t border-slate-200 pt-4">
         <p className="text-sm text-slate-700">
-          {plural(aiLeft, 'page')} to make with AI. Each one opens for you to
+          {countOf(aiLeft, 'page')} to make with AI. Each one opens for you to
           check before it saves.
         </p>
         <Button

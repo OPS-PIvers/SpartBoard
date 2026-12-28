@@ -45,7 +45,7 @@ import { getAssignStepTitle } from '@/components/common/library/assignStepper/as
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { applyAvailability } from '@/utils/assignAvailability';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
-import { formatShortDate, isPlcSheetUrlInvalid } from './newAssignmentHelpers';
+import { isPlcSheetUrlInvalid } from './newAssignmentHelpers';
 import { useLastVideoAssignSettings } from '@/hooks/useLastVideoAssignSettings';
 import { videoRuleStepDefs } from '@/components/common/library/assignStepper/videoRuleStepDefs';
 import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
@@ -55,8 +55,9 @@ import {
   videoRulesSessionFields,
   type VideoAssignRules,
 } from '@/components/common/library/assignStepper/VideoRuleStepValues';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAliasAttr, tourAttr } from '@/config/tourAnchors';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { formatMonthDayYear as formatShortDate } from '@/utils/formatDates';
 
 interface PlcNewVideoActivityAssignmentModalProps {
   plc: Plc;
@@ -546,12 +547,12 @@ const PlcSharingStepBody: React.FC<{
           })}
         </label>
         <input
-          {...tourAttr('video-activity.plc-teacher-name')}
           id={nameId}
           type="text"
           value={teacherName}
           onChange={(e) => onTeacherNameChange(e.target.value)}
           {...tourAttr('plc-video-assign.teacher-name')}
+          {...tourAliasAttr('video-activity.plc-teacher-name', 'shared')}
           placeholder={t(
             'plcDashboard.newAssignment.sharing.teacherNamePlaceholder',
             { defaultValue: 'e.g. Ms. Smith' }
@@ -575,12 +576,12 @@ const PlcSharingStepBody: React.FC<{
             })}
           </label>
           <input
-            {...tourAttr('video-activity.plc-sheet-url')}
             id={urlId}
             type="text"
             value={plcSheetUrl}
             onChange={(e) => onPlcSheetUrlChange(e.target.value)}
             {...tourAttr('plc-video-assign.sheet-url')}
+            {...tourAliasAttr('video-activity.plc-sheet-url', 'shared')}
             placeholder={t(
               'plcDashboard.newAssignment.sharing.sheetUrlPlaceholder',
               { defaultValue: 'https://docs.google.com/spreadsheets/d/...' }

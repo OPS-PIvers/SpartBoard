@@ -1,3 +1,4 @@
+import { DEV_STUDENT_NAMES } from '@/components/common/library/assignStepper/devPeople.dev';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { classActionItems } from '@/components/layout/sidebar/classActionItems';
@@ -11,42 +12,16 @@ import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
 import { useOpenEntrance } from '@/components/classes/useOpenEntrance';
 import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
 
-const NAMES: [string, string][] = [
-  ['Hamza', 'Abdi'],
-  ['Margaret', 'Anderson-Whitfield'],
-  ['Linh', 'Bui'],
-  ['Owen', 'Carlson'],
-  ['Sofia', 'Diaz'],
-  ['J', 'Erickson'],
-  ['Ava', 'Fischer'],
-  ['Mateo', 'Garcia'],
-  ['Noah', 'Halvorson'],
-  ['Isabella', 'Johnson'],
-  ['Liam', 'Kowalczyk'],
-  ['Emma', 'Larson'],
-  ['Ethan', 'Mohamud'],
-  ['Olivia', 'Nguyen'],
-  ['Lucas', 'Olson'],
-  ['Mia', 'Peterson'],
-  ['Henry', 'Quist'],
-  ['Harper', 'Rasmussen'],
-  ['Elijah', 'Schmidt'],
-  ['Amelia', 'Thao'],
-  ['James', 'Vang'],
-  ['Evelyn', 'Warsame'],
-  ['Benjamin', 'Xiong'],
-  ['Charlotte', 'Yang'],
-];
-
 const students = (offset: number, n: number): Student[] =>
   Array.from({ length: n }, (_, i) => {
-    const [firstName, lastName] = NAMES[(i + offset) % NAMES.length];
+    const [firstName, lastName] =
+      DEV_STUDENT_NAMES[(i + offset) % DEV_STUDENT_NAMES.length];
     return {
       id: `s${offset}-${i}`,
       firstName,
       lastName,
       pin: `${10 + i}`,
-      classLinkSourcedId: `src-${(i + offset) % NAMES.length}`,
+      classLinkSourcedId: `src-${(i + offset) % DEV_STUDENT_NAMES.length}`,
     };
   });
 

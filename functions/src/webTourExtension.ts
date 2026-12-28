@@ -30,6 +30,7 @@ import {
   storedListing,
   type TourListing,
 } from './webTourListing';
+import type { PublicMarkupShape } from './tourPublicLinkModel';
 
 export {
   DISTRICT_DOMAIN,
@@ -210,28 +211,16 @@ export interface LoadedTourPicture {
   h: number;
   target?: { x: number; y: number; w: number; h: number };
   cssW?: number;
-  markup?: MarkupShape[];
+  markup?: PublicMarkupShape[];
 }
-
-type MarkupShape =
-  | {
-      id: string;
-      kind: 'arrow';
-      x1: number;
-      y1: number;
-      x2: number;
-      y2: number;
-    }
-  | { id: string; kind: 'box'; x: number; y: number; w: number; h: number }
-  | { id: string; kind: 'number'; x: number; y: number; n: number };
 
 const MAX_MARKUP = 50;
 const unit = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= -0.5 && v <= 1.5;
 
-function markupOf(v: unknown): MarkupShape[] {
+function markupOf(v: unknown): PublicMarkupShape[] {
   if (!Array.isArray(v)) return [];
-  const out: MarkupShape[] = [];
+  const out: PublicMarkupShape[] = [];
   for (const raw of v.slice(0, MAX_MARKUP)) {
     if (!raw || typeof raw !== 'object') continue;
     const s = raw as Record<string, unknown>;
@@ -335,7 +324,7 @@ export async function loadTour(
     h: number;
     target?: LoadedTourPicture['target'];
     cssW?: number;
-    markup: MarkupShape[];
+    markup: PublicMarkupShape[];
   }[] = [];
   for (const step of steps) {
     const pic = step.web?.picture;

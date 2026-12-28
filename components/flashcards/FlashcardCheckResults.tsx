@@ -6,6 +6,7 @@ import type {
   FlashcardCard,
   FlashcardProgress,
   FlashcardSession,
+  FlashcardSide,
 } from '@/types';
 import {
   isFlashcardV2Check,
@@ -236,7 +237,7 @@ const ReviewItem: React.FC<{
   index: number;
   entry: FlashcardAnswerLogEntry;
   card: FlashcardCard;
-  showFirst: 'term' | 'definition';
+  showFirst: FlashcardSide;
   showAnswers: boolean;
 }> = ({ index, entry, card, showFirst, showAnswers }) => {
   const { t } = useTranslation();

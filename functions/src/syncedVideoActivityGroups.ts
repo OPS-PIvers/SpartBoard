@@ -11,6 +11,7 @@ import {
   findLeaverPlcHeaders,
   writeLeaverHeaderMarkers,
 } from './plcHeaderDetachMarkers';
+import type { JoinSyncGroupResponse } from './syncGroupJoin';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -25,12 +26,6 @@ export interface JoinSyncedVideoActivityGroupRequest {
   shareId?: unknown;
 }
 
-export interface JoinSyncedVideoActivityGroupResponse {
-  groupId: string;
-  version: number;
-  alreadyJoined: boolean;
-}
-
 export interface LeaveSyncedVideoActivityGroupRequest {
   groupId?: unknown;
 }
@@ -43,7 +38,7 @@ export async function handleJoinSyncedVideoActivityGroup(
   db: admin.firestore.Firestore,
   uid: string,
   shareId: string
-): Promise<JoinSyncedVideoActivityGroupResponse> {
+): Promise<JoinSyncGroupResponse> {
   const shareRef = db.collection(SHARED_COLLECTION).doc(shareId);
   const shareSnap = await shareRef.get();
   if (!shareSnap.exists) {

@@ -39,8 +39,8 @@ export type AiIntegrationId = keyof typeof AI_INTEGRATIONS;
 export const AI_INTEGRATION_DEFAULT_MODELS: Partial<
   Record<AiIntegrationId, string>
 > = {
-  'web-tour-writing': 'claude-sonnet-5-5',
-  'help-center-details': 'claude-sonnet-5-5',
+  'web-tour-writing': 'claude-sonnet-5-6',
+  'help-center-details': 'claude-sonnet-5-6',
 };
 
 export const AI_INTEGRATIONS_WITHOUT_FALLBACK: ReadonlySet<AiIntegrationId> =

@@ -3,25 +3,30 @@ import { Music2 } from 'lucide-react';
 import { spotifyOpenUrlFromInput } from '@/utils/spotifyAuth';
 import { SpotifyPlaybackTrack } from '@/hooks/useSpotifyWebPlayback';
 import { buildSpotifyEmbedUrl } from './utils';
-import { SpotifyTransportControls } from './SpotifyTransportControls';
+import {
+  SpotifyTransportControls,
+  type SpotifyTransportControlsProps,
+} from './SpotifyTransportControls';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
-export interface PersonalSpotifyNowPlayingProps {
+export interface PersonalSpotifyNowPlayingProps extends Pick<
+  SpotifyTransportControlsProps,
+  | 'isReady'
+  | 'isPlaying'
+  | 'repeatMode'
+  | 'shuffle'
+  | 'onTogglePlay'
+  | 'onNext'
+  | 'onPrevious'
+  | 'onCycleRepeat'
+  | 'onToggleShuffle'
+> {
   url: string | null;
   thumbnail?: string;
   label?: string;
   isPremium: boolean;
   sdkFailed: boolean;
-  isReady: boolean;
   currentTrack: SpotifyPlaybackTrack | null;
-  isPlaying: boolean;
-  repeatMode: number;
-  shuffle: boolean;
-  onTogglePlay: () => void;
-  onNext: () => void;
-  onPrevious: () => void;
-  onCycleRepeat: () => void;
-  onToggleShuffle: () => void;
   onSwitchToLibrary: () => void;
 }
 

@@ -1,11 +1,8 @@
 import type { SubstituteShareDriveGrant, SubstituteShareRoster } from '@/types';
+import type { DriveFilePermission } from '@/utils/googleDriveService';
 
 export interface RosterGrantingDrive {
-  listFilePermissions: (
-    fileId: string
-  ) => Promise<
-    Array<{ id: string; emailAddress?: string; role?: string; type?: string }>
-  >;
+  listFilePermissions: (fileId: string) => Promise<Array<DriveFilePermission>>;
   grantUserReaderPermission: (fileId: string, email: string) => Promise<string>;
 }
 

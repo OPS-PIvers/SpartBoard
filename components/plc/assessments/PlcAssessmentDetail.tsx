@@ -32,7 +32,7 @@ import { PlcCommentsThread } from '@/components/plc/comments/PlcCommentsThread';
 import { TargetChips } from '@/components/quiz/targets/TargetChips';
 import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { DEFAULT_MASTERY_CUTOFFS } from '@/utils/learningTargets';
-import { masteryBandFor, type MasteryBand } from '@/utils/quizTargetStats';
+import { masteryBandFor } from '@/utils/quizTargetStats';
 import {
   SCORE_DISTRIBUTION_BANDS,
   scoreColorClasses,
@@ -53,6 +53,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 interface PlcAssessmentDetailProps {
   plc: Plc;
@@ -60,12 +61,6 @@ interface PlcAssessmentDetailProps {
 }
 
 type PerQuestion = PlcAssessmentAggregate['perQuestion'][number];
-
-const MASTERY_BAR_CLASS: Record<MasteryBand, string> = {
-  proficient: 'bg-emerald-500',
-  approaching: 'bg-amber-400',
-  beginning: 'bg-brand-red-light',
-};
 
 function scoreToneClass(percent: number): string {
   return scoreColorClasses(percent).text;

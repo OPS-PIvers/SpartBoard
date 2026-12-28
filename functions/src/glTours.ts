@@ -9,6 +9,7 @@ import './functionsInit';
 import { safeErr } from './safeLog';
 import { sortKeys } from './utils/sortKeys';
 import { claimUnlessBuilt } from './glClaimLock';
+import { OPERATOR_ORG_ID } from './authz';
 
 export const GL_TOURS_COLLECTION = 'building_guided_learning_tours';
 export const GL_TOURS_META_ID = '_meta';
@@ -38,6 +39,7 @@ const NOT_PUBLISHED = new Set([
   'updatedByUid',
   'updatedByName',
   'updatedByAt',
+  'orgId',
 ]);
 
 function withoutAnswers(step: unknown): unknown {
@@ -152,6 +154,7 @@ export async function seedGlTours(
           set: buildGlTourContent(doc.id, data),
           publishedAt: now,
           publishedBy: 'auto',
+          orgId: (data.orgId as string | undefined) ?? OPERATOR_ORG_ID,
         });
         published++;
       } catch (err) {

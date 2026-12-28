@@ -14,6 +14,7 @@ import { syncRosterMirrorsBatch } from '@/utils/ltiRosterMirrors';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Spinner } from '@/components/common/Spinner';
+import { errorMessage } from '@/components/classes/errorMessage';
 
 interface SchoologyFindCoursesProps {
   rosters: ClassRoster[];
@@ -29,9 +30,6 @@ const STATUS_TEXT: Record<Exclude<FoundSectionStatus, 'ready'>, string> = {
   'not-teacher': 'You aren’t a teacher of this Schoology course',
   error: 'Couldn’t check',
 };
-
-const errorMessage = (err: unknown, fallback: string): string =>
-  err instanceof Error && err.message ? err.message : fallback;
 
 export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
   rosters,

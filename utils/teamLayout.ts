@@ -25,6 +25,7 @@ import {
   teamTypeAvailablePages,
   teamTypeHubPage,
 } from '@/config/teamTypePresets';
+import { isRecord } from '@/utils/guards';
 
 export type TeamLayoutSource = 'team' | 'admin' | 'preset';
 
@@ -37,9 +38,6 @@ const MAX_TEMPLATE_CHARS = 20000;
 const MAX_CATEGORIES = 30;
 const MAX_CATEGORY_CHARS = 60;
 const MAX_RUBRIC_CRITERIA = 12;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const nonEmptyString = (v: unknown): v is string =>
   typeof v === 'string' && v.trim().length > 0;

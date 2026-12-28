@@ -1,3 +1,5 @@
+import { LibraryBuildingPicker } from './LibraryBuildingPicker';
+import { libraryBuildingLabel } from './libraryBuildingLabel';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
@@ -58,10 +60,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
   const pdfNameId = useId();
   const { uploadAdminPdf, deleteAdminAsset } = useStorage();
   const BUILDINGS = useAdminBuildings();
-  const BUILDINGS_BY_ID = React.useMemo(
-    () => new Map(BUILDINGS.map((b) => [b.id, b])),
-    [BUILDINGS]
-  );
   const [pdfs, setPdfs] = useState<GlobalPdfItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>('list');
@@ -206,6 +204,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     }
 
     setSaving(true);
+    let uploadedPath: string | null = null;
     try {
       let finalUrl = editExistingUrl ?? '';
       let finalPath = editExistingPath ?? '';
@@ -217,14 +216,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
         finalUrl = url;
         finalPath = storagePath;
         finalSize = editFile.size;
-
-        if (editExistingPath && editExistingPath !== storagePath) {
-          try {
-            await deleteAdminAsset(editExistingPath);
-          } catch {
-            // non-fatal
-          }
-        }
+        if (storagePath !== editExistingPath) uploadedPath = storagePath;
       }
 
       const id = editingId ?? crypto.randomUUID();
@@ -250,6 +242,12 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
           : Date.now(), // to sort correctly in query
       });
 
+      if (uploadedPath && editExistingPath) {
+        await deleteAdminAsset(editExistingPath).catch((err: unknown) =>
+          console.error('Failed to delete replaced PDF:', err)
+        );
+      }
+
       showMessage(
         'success',
         editingId ? 'PDF updated' : 'PDF published to library'
@@ -257,6 +255,11 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
       setView('list');
     } catch (err) {
       console.error(err);
+      if (uploadedPath) {
+        await deleteAdminAsset(uploadedPath).catch((cleanupError: unknown) =>
+          console.error('Failed to delete unsaved PDF:', cleanupError)
+        );
+      }
       showMessage('error', 'Save failed');
     } finally {
       setSaving(false);
@@ -311,14 +314,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     }
   };
 
-  const toggleBuilding = (buildingId: string) => {
-    setEditBuildings((prev) =>
-      prev.includes(buildingId)
-        ? prev.filter((id) => id !== buildingId)
-        : [...prev, buildingId]
-    );
-  };
-
   const handleMoveUp = async (index: number) => {
     if (index === 0) return;
     const batch = writeBatch(db);
@@ -330,14 +325,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
       console.error(err);
       showMessage('error', 'Failed to reorder');
     }
-  };
-
-  const buildingLabel = (buildings: string[] | undefined): string => {
-    if (!buildings || buildings.length === 0) return 'All Buildings';
-    if (buildings.length === BUILDINGS.length) return 'All Buildings';
-    return buildings
-      .map((id) => BUILDINGS_BY_ID.get(id)?.name ?? id)
-      .join(', ');
   };
 
   return (
@@ -496,7 +483,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
                         ) : (
                           <Building2 className="w-3 h-3" />
                         )}
-                        {buildingLabel(pdf.buildings)}
+                        {libraryBuildingLabel(pdf.buildings, BUILDINGS)}
                       </span>
                     </div>
                   </div>
@@ -638,55 +625,17 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
               />
             </div>
 
-            {/* Building Targeting */}
-            <div>
-              <SettingsLabel as="span" id="pdf-available-to-label">
-                Available To
-              </SettingsLabel>
-              <p className="text-xs text-slate-500 mb-2">
-                None selected means everyone.
-              </p>
-              <div
-                role="group"
-                aria-labelledby="pdf-available-to-label"
-                className="grid grid-cols-2 gap-1.5 mb-2"
-              >
-                {BUILDINGS.map((building) => {
-                  const isSelected = editBuildings.includes(building.id);
-                  return (
-                    <button
-                      {...tourFieldAttr(
-                        'admin.pdf-library.building',
-                        'admin',
-                        building.id
-                      )}
-                      key={building.id}
-                      type="button"
-                      onClick={() => toggleBuilding(building.id)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-bold transition-colors ${
-                        isSelected
-                          ? 'bg-red-600 text-white border-red-600 shadow-xs'
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Building2 className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{building.name}</span>
-                      <span
-                        className={`ml-auto text-xxs font-normal ${isSelected ? 'text-red-200' : 'text-slate-500'}`}
-                      >
-                        {building.gradeLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {editBuildings.length === 0 && (
-                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-bold">
-                  <Globe className="w-4 h-4 shrink-0" />
-                  Visible to teachers in all buildings
-                </div>
-              )}
-            </div>
+            <LibraryBuildingPicker
+              buildings={BUILDINGS}
+              selected={editBuildings}
+              setSelected={setEditBuildings}
+              labelId="pdf-available-to-label"
+              anchorFor={(id) =>
+                tourFieldAttr('admin.pdf-library.building', 'admin', id)
+              }
+              selectedClassName="bg-red-600 text-white border-red-600 shadow-xs"
+              selectedGradeClassName="text-red-200"
+            />
           </div>
 
           {/* Footer Actions */}

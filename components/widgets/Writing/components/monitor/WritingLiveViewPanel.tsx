@@ -16,7 +16,6 @@ import {
   LIVE_VIEW_NUDGE_FEATURE,
   LIVE_VIEW_NUDGE_NOTE_FEATURE,
   LIVE_VIEW_RENEW_MS,
-  liveViewClock,
 } from '@/utils/quizLiveView';
 import { formatTimeLeft } from '@/utils/quizTimeLimit';
 import { formatAwayDuration } from '@/utils/tabAwayLimit';
@@ -34,6 +33,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/LiveViewPanel';
 import { useWatchedStudent } from '@/components/widgets/QuizWidget/components/monitor/useWatchedStudent';
 import { savedAgo, type WritingMonitorRow } from '@/utils/writingMonitor';
+import { formatClockTime as liveViewClock } from '@/utils/formatDates';
 
 const minutes = (ms: number): string => `${Math.round(ms / 60_000)} min`;
 

@@ -7,28 +7,18 @@ import {
   canonicalizeBuildingKeyedRecord,
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  WorkSymbolsGlobalConfig,
-  BuildingWorkSymbolsDefaults,
-  TextSizePreset,
-} from '@/types';
+import { WorkSymbolsGlobalConfig, BuildingWorkSymbolsDefaults } from '@/types';
 import { Card } from '@/components/common/Card';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import { Select } from '@/components/common/Select';
+import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
 
 interface WorkSymbolsConfigurationPanelProps {
   config: WorkSymbolsGlobalConfig;
   onChange: (newConfig: WorkSymbolsGlobalConfig) => void;
 }
-
-const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-  { value: 'x-large', label: 'Extra Large' },
-];
 
 const TITLE_POSITION_OPTIONS: {
   value: NonNullable<BuildingWorkSymbolsDefaults['titlePosition']>;

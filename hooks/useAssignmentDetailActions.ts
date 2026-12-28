@@ -39,6 +39,7 @@ import {
   updateWritingSession,
   type UpdateWritingSessionInput,
 } from './useWritingAssignmentSessions';
+import { SESSIONS_COLLECTION_BY_KIND } from '@/hooks/useAssignmentRosterStatus';
 
 const ASSIGNMENT_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   quiz: 'quiz_assignments',
@@ -48,16 +49,6 @@ const ASSIGNMENT_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   flashcards: 'flashcard_assignments',
   writing: 'writing_assignment_records',
   'activity-wall': 'activity_wall_assignments',
-};
-
-const SESSION_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
-  quiz: 'quiz_sessions',
-  'video-activity': 'video_activity_sessions',
-  'guided-learning': 'guided_learning_sessions',
-  'mini-app': 'mini_app_sessions',
-  flashcards: 'flashcard_sessions',
-  writing: 'writing_assignment_sessions',
-  'activity-wall': 'activity_wall_sessions',
 };
 
 export interface SaveAssignmentEditResult {
@@ -269,7 +260,7 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       );
       const sessionRef = doc(
         db,
-        SESSION_COLLECTION_BY_KIND[row.kind],
+        SESSIONS_COLLECTION_BY_KIND[row.kind],
         row.sessionId
       );
 

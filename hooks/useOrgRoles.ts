@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { db, isAuthBypass } from '@/config/firebase';
+import { useOrgCollection } from '@/hooks/useOrgCollection';
+import { isAuthBypass } from '@/config/firebase';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
 import { devOrgFixture } from '@/utils/devOrgFixture';
 import { useAuth } from '@/context/useAuth';
-import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { CapabilityId, RoleRecord } from '@/types/organization';
 
 const permsEqual = (
@@ -23,41 +21,17 @@ const permsEqual = (
 
 export const useOrgRoles = (orgId: string | null) => {
   const { user } = useAuth();
-  const [roles, setRoles] = useState<RoleRecord[]>([]);
-  const [error, setError] = useState<Error | null>(null);
-
   const shouldSubscribe = !isAuthBypass && Boolean(user) && Boolean(orgId);
-  const [loading, setLoading] = useState<boolean>(shouldSubscribe);
-
-  useOrgSubscriptionReset(shouldSubscribe, orgId, (shouldClear) => {
-    setLoading(shouldSubscribe);
-    if (shouldClear) {
-      setRoles([]);
-      setError(null);
-    }
-  });
-
-  useEffect(() => {
-    if (!shouldSubscribe || !orgId) return;
-
-    const unsub = onSnapshot(
-      collection(db, 'organizations', orgId, 'roles'),
-      (snapshot) => {
-        const items: RoleRecord[] = snapshot.docs.map(
-          (d) => ({ id: d.id, ...d.data() }) as RoleRecord
-        );
-        setRoles(items);
-        setError(null);
-        setLoading(false);
-      },
-      (err) => {
-        console.error(`[useOrgRoles:${orgId}] snapshot error:`, err);
-        setError(err);
-        setLoading(false);
-      }
-    );
-    return unsub;
-  }, [shouldSubscribe, orgId]);
+  const {
+    items: roles,
+    error,
+    loading,
+  } = useOrgCollection<RoleRecord>(
+    orgId,
+    'roles',
+    shouldSubscribe,
+    'useOrgRoles'
+  );
 
   const saveRoles = async (
     workingRoles: RoleRecord[],

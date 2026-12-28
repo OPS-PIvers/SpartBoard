@@ -27,24 +27,19 @@ import {
   parseMeetingCadence,
 } from '@/utils/plcMeetingCadence';
 import { writePlcActivityEvent } from '@/utils/plcActivity';
-import { callPlcMembership } from '@/utils/plcMembershipClient';
+import {
+  callPlcMembership,
+  type AdminMemberTarget,
+} from '@/utils/plcMembershipClient';
 import { callPlcSettings } from '@/utils/plcSettingsClient';
 import { parseNormingLevelLabels } from '@/utils/plcNorming';
 import { featuresForTeamLayout, parseTeamLayout } from '@/utils/teamLayout';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import i18n from '@/i18n/index';
+import { resolveActorName } from '@/utils/resolveActorName';
 
 const PLCS_COLLECTION = 'plcs';
 
-function resolveActorName(user: {
-  displayName?: string | null;
-  email?: string | null;
-  uid: string;
-}): string {
-  const displayName = user.displayName?.trim() ?? '';
-  const email = user.email?.trim() ?? '';
-  return displayName || email || user.uid;
-}
 const ADMIN_PLCS_LIMIT = 500;
 
 interface UsePlcsResult {
@@ -69,7 +64,7 @@ interface UsePlcsResult {
   adminReassignLead: (plcId: string, toUid: string) => Promise<void>;
   adminSetMember: (
     plcId: string,
-    target: { uid: string; email: string; displayName: string },
+    target: AdminMemberTarget,
     role: Exclude<PlcRole, 'lead'>
   ) => Promise<void>;
   adminRemoveMember: (plcId: string, uid: string) => Promise<void>;
@@ -410,7 +405,7 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
   const adminSetMember = useCallback(
     async (
       plcId: string,
-      target: { uid: string; email: string; displayName: string },
+      target: AdminMemberTarget,
       role: Exclude<PlcRole, 'lead'>
     ) => {
       if (!user) throw new Error(i18n.t('plc.errors.notSignedIn'));

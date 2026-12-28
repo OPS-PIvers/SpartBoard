@@ -480,6 +480,40 @@ describe('runPaperCropSweep', () => {
     expect(expire.archive).not.toHaveBeenCalled();
   });
 
+  it('leaves a crop unwarned until its warning email is queued', async () => {
+    const s = setup(
+      {
+        [RESPONSE]: response({
+          hw_scan1_q1: {
+            archiveStatus: 'awaiting-drive',
+            awaitingDriveSince: NOW - 54 * DAY,
+          },
+        }),
+        [`${JOBS}/scan1_3_1_0`]: job({ status: 'done' }),
+      },
+      [old(crop('q1'), 54 * DAY)],
+      {
+        getTeacherEmail: vi
+          .fn()
+          .mockRejectedValueOnce(new Error('lookup failed'))
+          .mockResolvedValue('teacher@example.org'),
+      }
+    );
+    const entry = () =>
+      (s.get(RESPONSE)!.artifactArchive as Record<string, StubData>)
+        .hw_scan1_q1;
+
+    expect(await runPaperCropSweep(s.deps)).toMatchObject({ mailQueued: 0 });
+    expect(entry()).not.toHaveProperty('expiryWarnedAt');
+
+    expect(await runPaperCropSweep(s.deps)).toMatchObject({ mailQueued: 1 });
+    expect(entry()).toMatchObject({
+      archiveStatus: 'awaiting-drive',
+      awaitingDriveSince: NOW - 54 * DAY,
+      expiryWarnedAt: NOW,
+    });
+  });
+
   it('archives a held crop once the teacher has connected Drive', async () => {
     const s = setup(
       {

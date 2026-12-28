@@ -2,9 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   KNOWN_GEMINI_MODELS,
   RETIRED_GEMINI_MODELS,
-  currentModelId,
 } from '@/config/geminiModels';
-import { estimateAiCost, aiModelLabel } from '@/config/aiModels';
+import {
+  currentModelId,
+  estimateAiCost,
+  aiModelLabel,
+} from '@/config/aiModels';
 import {
   normalizeModelName,
   RETIRED_GEMINI_REPLACEMENTS,

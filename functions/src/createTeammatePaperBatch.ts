@@ -10,6 +10,8 @@ import {
   buildLiveDeps,
   type DelegatedPrintCaller,
   type TeammatePrintDeps,
+  type TeammatePrintStudent,
+  type TeammatePrintQuiz,
 } from './getTeammatePrintContext';
 import {
   analyzePaperQuiz,
@@ -257,12 +259,10 @@ interface ResolvedRoster {
   id: string;
   name: string;
   studentCount: number;
-  students: Array<{ id: string; firstName: string; lastName: string }>;
+  students: Array<TeammatePrintStudent>;
 }
 
-function toPrintStudent(
-  raw: unknown
-): { id: string; firstName: string; lastName: string } | null {
+function toPrintStudent(raw: unknown): TeammatePrintStudent | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   return {
     id: raw.id,
@@ -395,14 +395,7 @@ function paperBoxImageOf(img: Record<string, unknown>): {
   };
 }
 
-interface QuizContent {
-  title: string;
-  questions: unknown[];
-  stimuli?: unknown[];
-  paperSheetStimuli?: unknown[];
-  sections?: unknown[];
-  order?: unknown[];
-  language?: string;
+interface QuizContent extends Omit<TeammatePrintQuiz, 'id'> {
   version?: number;
 }
 

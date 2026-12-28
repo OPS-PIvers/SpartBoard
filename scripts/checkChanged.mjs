@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extensionImports } from '../.github/scripts/needs-job.mjs';
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const PRETTIER = /\.(ts|tsx|js|jsx|mjs|cjs|json|css|md|ya?ml)$/;
@@ -11,6 +13,15 @@ const guardTests = () => [
     .filter((f) => f.endsWith('.static.test.ts'))
     .map((f) => `tests/${f}`),
   'tests/copyGuard.test.ts',
+  'tests/fieldGuard.test.ts',
+  'tests/quizFileSize.test.ts',
+  'tests/sectionLabelGuard.test.ts',
+  'tests/tourAnchors.test.ts',
+];
+const FUNCTIONS_GUARD_TESTS = [
+  'src/districtCallerGuard.test.ts',
+  'src/safeLog.test.ts',
+  'src/viewAsCallableCoverage.test.ts',
 ];
 const WIDGET_SCHEMA = /^components\/widgets\/[^/]+\/settings\.schema\.ts$/;
 const PIN_TESTS = [
@@ -37,6 +48,7 @@ export const GENERATORS = [
   ['tests/serverMirrorParity.test.ts', 'UPDATE_MODIFICATION_LEVELS_COPY'],
   ['tests/supportStaffSharedCopy.test.ts', 'UPDATE_SUPPORT_STAFF_SHARED_COPY'],
   ['tests/tourAnchorRoutes.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
+  ['tests/webTourHealthSharedCopy.test.ts', 'UPDATE_WEB_TOUR_HEALTH_COPY'],
 ];
 const GENERATOR_SOURCES =
   /^(locales\/|docs\/live-tours\/AUTHORING\.md$|pnpm-lock\.yaml$)|tsconfig\.json$/;
@@ -63,10 +75,40 @@ export function changedFiles(base) {
   };
 }
 
+const MANIFEST = 'extension/manifest.json';
+const NAMED_FILES = 3;
+
+export function extensionVersionNotice(files, baseVersions, root = '.') {
+  try {
+    const repo = resolve(root);
+    const { version } = JSON.parse(readFileSync(`${repo}/${MANIFEST}`, 'utf8'));
+    if (!baseVersions.includes(version)) return null;
+    const imports = extensionImports(repo);
+    const bundled = files.filter((f) => imports.has(f));
+    if (!bundled.length) return null;
+    const rest = bundled.length - NAMED_FILES;
+    return `Notice: the Chrome extension imports ${bundled.slice(0, NAMED_FILES).join(', ')}${rest > 0 ? ` and ${rest} more` : ''}, so CI may ask you to raise "version" in ${MANIFEST} (still ${version}).`;
+  } catch (error) {
+    return `Notice: could not check whether the extension version must rise: ${error.message}`;
+  }
+}
+
+function versionsAt(base) {
+  const [mergeBase] = git('merge-base', 'HEAD', base);
+  return [mergeBase, base].flatMap((rev) => {
+    try {
+      const manifest = git('show', `${rev}:${MANIFEST}`).join('\n');
+      return [JSON.parse(manifest).version];
+    } catch {
+      return [];
+    }
+  });
+}
+
 /** The commands this set of files needs, in run order. */
 export function planChecks(
   files,
-  { lint = true, deleted = /** @type {string[]} */ ([]) } = {}
+  { lint = true, cloud = false, deleted = /** @type {string[]} */ ([]) } = {}
 ) {
   const pnpm = (...args) => ['pnpm', ...args];
   const steps = [];
@@ -177,6 +219,18 @@ export function planChecks(
         ...fns.map((f) => f.slice('functions/'.length))
       ),
     });
+  if (fns.length)
+    steps.push({
+      name: 'functions guard tests',
+      cmd: pnpm(
+        '-C',
+        'functions',
+        'exec',
+        'vitest',
+        'run',
+        ...FUNCTIONS_GUARD_TESTS
+      ),
+    });
   if (any(/(^|\/)package\.json$|^pnpm-lock\.yaml$/))
     steps.push({
       name: 'pin tests',
@@ -194,7 +248,12 @@ export function planChecks(
     deleted.some((f) => f.startsWith('backlog/'))
   )
     steps.push({ name: 'backlog', cmd: pnpm('run', 'backlog', 'check') });
-  if (any(SHARED_TYPES) || any(WIDGET_SCHEMA) || goneApp)
+  if (
+    any(SHARED_TYPES) ||
+    any(WIDGET_SCHEMA) ||
+    goneApp ||
+    (cloud && app.length)
+  )
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });
   if (fns.length || goneIn('functions/'))
     steps.push({
@@ -250,6 +309,7 @@ function main() {
     const { files, deleted } = changedFiles(base);
     const steps = planChecks(files, {
       lint: !argv.includes('--no-lint'),
+      cloud: process.env.CLAUDE_CODE_REMOTE === 'true',
       deleted,
     });
     return { files, steps };
@@ -258,11 +318,16 @@ function main() {
   console.log(
     `${files.length} changed files since ${base}; ${steps.length} checks.`
   );
+  const notice = () => {
+    const line = extensionVersionNotice(plan().files, versionsAt(base));
+    if (line) console.log(`\n${line}`);
+  };
   if (argv.includes('--plan')) {
     for (const s of steps)
       console.log(
         `- ${s.name}: ${s.cmd.slice(0, 8).join(' ')}${s.cmd.length > 8 ? ' ...' : ''}`
       );
+    notice();
     return;
   }
   const failed = [];
@@ -281,6 +346,7 @@ function main() {
   );
   if (failed.includes('generated files') && !argv.includes('--fix'))
     console.log('Run pnpm check:changed --fix to rewrite generated files.');
+  notice();
   if (failed.length) process.exitCode = 1;
 }
 

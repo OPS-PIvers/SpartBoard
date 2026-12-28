@@ -4,8 +4,10 @@ import {
   copyElementImage,
   type CopyImageOptions,
 } from '@/utils/copyElementImage';
-
-type CopyState = 'idle' | 'copying' | 'copied' | 'failed';
+import {
+  COPY_LABEL,
+  type CopyState,
+} from '@/components/playground/copyImageLabels';
 
 interface Props {
   getElement: () => HTMLElement | null;
@@ -15,13 +17,6 @@ interface Props {
   anchor?: Record<string, string>;
   icon?: React.ComponentType<{ className?: string }>;
 }
-
-const LABEL: Record<CopyState, string> = {
-  idle: 'Copy image',
-  copying: 'Copying',
-  copied: 'Copied',
-  failed: "Couldn't copy. Try again.",
-};
 
 export const CopyImageButton: React.FC<Props> = ({
   getElement,
@@ -54,7 +49,7 @@ export const CopyImageButton: React.FC<Props> = ({
     timer.current = setTimeout(() => setState('idle'), 2000);
   };
 
-  const label = LABEL[state];
+  const label = COPY_LABEL[state];
   const icon =
     state === 'copied' ? (
       <Check className="h-4 w-4" aria-hidden />

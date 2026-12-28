@@ -370,6 +370,33 @@ describe('PlcAssignmentsInProgressSubTab', () => {
     );
   });
 
+  it.each([
+    { alreadyJoined: false, leaves: 1 },
+    { alreadyJoined: true, leaves: 0 },
+  ])(
+    'leaves the group after a failed pickup only when the pickup joined it (alreadyJoined $alreadyJoined)',
+    async ({ alreadyJoined, leaves }) => {
+      vi.mocked(
+        syncedQuizGroupsMod.callJoinPlcAssignmentSyncGroup
+      ).mockResolvedValueOnce({
+        groupId: 'sync-2',
+        version: 1,
+        alreadyJoined,
+      });
+      attachSyncLinkage.mockRejectedValueOnce(new Error('link failed'));
+      renderSubject();
+      await pickSyncAndAssign();
+
+      await waitFor(() =>
+        expect(addToast).toHaveBeenCalledWith('link failed', 'error')
+      );
+      expect(deleteQuiz).toHaveBeenCalledWith('quiz-new', 'drive-new');
+      expect(
+        syncedQuizGroupsMod.callLeaveSyncedQuizGroup
+      ).toHaveBeenCalledTimes(leaves);
+    }
+  );
+
   it('a synced pickup hands the group translations to the pickup translation', async () => {
     const ready = { es: { driveFileId: 'es-1' } };
     const groupTranslations = { es: { locale: 'es' } };

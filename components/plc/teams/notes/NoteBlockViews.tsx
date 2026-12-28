@@ -2,13 +2,13 @@ import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Link2, Scale, Trash2, X } from 'lucide-react';
 import { IconButton } from '@/components/common/IconButton';
-import type { ItemAnalysisQuestion } from '@/utils/plcDataOverview';
 import { ItemAnalysisLegend } from '@/components/plc/redesignMockup/charts/ItemAnalysisChart';
 import { META, Row, TextLink } from '@/components/plc/redesignMockup/ui';
 import { NoteItemAnalysisChart } from './NoteItemAnalysisChart';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { openFieldPicker } from '@/utils/datePicker';
 import { Select } from '@/components/common/Select';
+import type { DataBlockModel } from '@/components/plc/teams/notes/useTeamNotes';
 
 const BLOCK = 'rounded-xl border border-slate-200 p-4';
 
@@ -56,12 +56,7 @@ export const QuietSelect: React.FC<{
   </Select>
 );
 
-export interface DataBlockViewProps {
-  title: string | null;
-  teamAveragePercent: number | null;
-  scoredStudents: number | null;
-  totalStudents: number;
-  questions: ItemAnalysisQuestion[];
+export interface DataBlockViewProps extends DataBlockModel {
   onOpenData?: () => void;
   picker?: React.ReactNode;
   onRemove?: () => void;

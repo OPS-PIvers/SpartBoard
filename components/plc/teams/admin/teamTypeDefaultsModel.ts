@@ -38,33 +38,11 @@ export const TEAM_TYPE_LABELS: Record<PlcGroupType, string> = {
   mentoring: 'Mentoring',
 };
 
-export const TEAM_PAGE_LABELS: Record<TeamPageId, string> = {
-  dataOverview: 'Data overview',
-  hub: 'Hub',
-  programHub: 'Program Hub',
-  assessments: 'Assessments',
-  docs: 'Notes & Docs',
-  resources: 'Resources',
-  updates: 'Updates',
-  workspace: 'Workspace',
-};
-
 export const BLOCK_KIND_LABELS: Record<MeetingNoteBlockKind, string> = {
   text: 'Text',
   data: 'Data',
   decision: 'Decision',
   actionItems: 'Action items',
-};
-
-export const HERO_RULE_LABELS: Record<TeamHeroRule, string> = {
-  latestAssessment: 'Latest common assessment',
-  teamGoal: 'Team goal',
-  lowestTarget: 'Lowest learning target',
-  nextMeetingNote: 'Next meeting note until a doc is pinned',
-  newestDoc: 'Newest doc',
-  newestPinnedUpdate: 'Newest pinned update',
-  calendar: 'Calendar',
-  nextRequiredTask: 'Next required task',
 };
 
 export const HERO_RULE_OPTIONS: Record<PlcGroupType, readonly TeamHeroRule[]> =

@@ -5,6 +5,7 @@ import type { GameBoardStats, GameClock } from '@/utils/quizGame';
 import { formatGameClock } from '@/utils/quizGame';
 import { prefersReducedMotion as reducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { leaderboardKey } from '@/components/widgets/QuizWidget/components/leaderboardKey';
 
 export interface GameBoardProps {
   clock: GameClock;
@@ -22,9 +23,6 @@ const MEDALS = [
   { fill: 'bg-orange-400', label: '3rd place' },
 ] as const;
 const FINAL_SECONDS_MS = 10_000;
-
-const keyOf = (e: QuizLeaderboardEntry): string =>
-  e.studentUid ?? e.pin ?? e.name ?? `rank-${e.rank}`;
 
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
@@ -61,7 +59,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   nowMs,
 }) => {
   const shown = entries.slice(0, rows);
-  const order = entries.map(keyOf).join('|');
+  const order = entries.map(leaderboardKey).join('|');
 
   const [track, setTrack] = useState<{ order: string; moves: Moves }>({
     order,
@@ -73,9 +71,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     for (const [key, value] of Object.entries(track.moves))
       if (nowMs - value.at < MOVE_SHOWN_MS) moves[key] = value;
     entries.forEach((entry, i) => {
-      const was = before.get(keyOf(entry));
+      const was = before.get(leaderboardKey(entry));
       if (was !== undefined && was !== i)
-        moves[keyOf(entry)] = { move: was - i, at: nowMs };
+        moves[leaderboardKey(entry)] = { move: was - i, at: nowMs };
     });
     setTrack({ order, moves });
   }
@@ -217,7 +215,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         }}
       >
         {shown.map((entry, i) => {
-          const key = keyOf(entry);
+          const key = leaderboardKey(entry);
           const moved = track.moves[key];
           const move =
             moved && nowMs - moved.at < MOVE_SHOWN_MS ? moved.move : 0;

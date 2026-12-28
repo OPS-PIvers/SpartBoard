@@ -69,6 +69,7 @@ import {
 } from '@/components/common/library/assigned/closeAll';
 import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
 import { VIDEO_ACTIVITY_CLASS_COLLECTIONS } from '../../videoActivityLifecycle';
+import { formatVideoTime } from '@/utils/videoActivityGraderShape';
 
 const TYPE = 'video-activity';
 
@@ -76,11 +77,6 @@ type Screen =
   | { name: 'home' }
   | { name: 'questions' }
   | { name: 'question'; index: number };
-
-const formatTimestamp = (seconds: number): string => {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
 
 const pickDisplayLabel = (
   r: VideoActivityResponse,
@@ -591,7 +587,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
           <ItemResultsList
             items={questions.map((q, i) => ({
               id: q.id,
-              label: `Q${i + 1} · ${formatTimestamp(q.timestamp)}`,
+              label: `Q${i + 1} · ${formatVideoTime(q.timestamp)}`,
               text: plainPromptText(q.text),
               answered: filteredResponses.filter((r) =>
                 r.answers.some((a) => a.questionId === q.id)
@@ -717,7 +713,7 @@ const VaQuestionView: React.FC<{
         );
   return (
     <ItemDetailView
-      heading={`Question ${index + 1} · ${formatTimestamp(question.timestamp)}`}
+      heading={`Question ${index + 1} · ${formatVideoTime(question.timestamp)}`}
       text={question.text}
       totalAnswered={totalAnswered}
       rows={rows}

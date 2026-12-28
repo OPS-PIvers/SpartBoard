@@ -4,15 +4,10 @@ import { CellPopover } from '@/components/admin/Organization/components/primitiv
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { plainPromptText } from '@/utils/promptMath';
 import { questionRef } from '@/utils/quizPartGroups';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { SMALL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
-const SMALL_TEXT = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-} as const;
 const MENU_ROW = '[role^="menuitem"]:not(:disabled)';
-const SMALL_ICON = {
-  width: 'min(12px, 3.8cqmin)',
-  height: 'min(12px, 3.8cqmin)',
-} as const;
 
 export interface CountedChoiceOption {
   questionId: string;

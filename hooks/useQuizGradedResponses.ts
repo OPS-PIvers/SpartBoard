@@ -17,12 +17,16 @@ import { logError } from '@/utils/logError';
 
 export function subscribeQuizGrades(
   sessionId: string,
-  onGrades: (grades: QuizGradesByKey) => void
+  onGrades: (grades: QuizGradesByKey) => void,
+  onError?: () => void
 ): () => void {
   return onSnapshot(
     collection(db, QUIZ_SESSIONS_COLLECTION, sessionId, QUIZ_GRADES_COLLECTION),
     (snap) => onGrades(new Map(snap.docs.map((d) => [d.id, d.data()]))),
-    (err) => logError('subscribeQuizGrades', err, { sessionId })
+    (err) => {
+      logError('subscribeQuizGrades', err, { sessionId });
+      onError?.();
+    }
   );
 }
 

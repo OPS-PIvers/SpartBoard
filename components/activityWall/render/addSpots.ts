@@ -19,8 +19,12 @@ export const gapPlacement = (
   index: number
 ): WallPlacement => {
   if (items.length === 0) return { order: Date.now() };
-  const prev = index > 0 ? effectiveOrder(items[index - 1]) : null;
-  const next = index < items.length ? effectiveOrder(items[index]) : null;
+  const unpinned = items.filter((item) => !item.pinned);
+  const position = items.slice(0, index).filter((item) => !item.pinned).length;
+  if (unpinned.length === 0) return { order: Date.now() };
+  const prev = position > 0 ? effectiveOrder(unpinned[position - 1]) : null;
+  const next =
+    position < unpinned.length ? effectiveOrder(unpinned[position]) : null;
   if (prev === null) return { order: (next as number) - GAP_STEP };
   if (next === null) return { order: prev + GAP_STEP };
   return { order: (prev + next) / 2 };

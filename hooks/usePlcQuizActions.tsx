@@ -52,6 +52,7 @@ import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { useAssignAutoTranslate } from '@/hooks/useAssignAutoTranslate';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 export interface PlcQuizActionTarget {
   plcQuizId: string;
@@ -71,18 +72,6 @@ export interface PlcQuizActionsApi {
   isDriveConnected: boolean;
   isInLibrary: (syncGroupId: string) => boolean;
   modals: React.ReactNode;
-}
-
-function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '';
-  }
 }
 
 async function pinnedSyncedFields(
@@ -264,7 +253,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           title: meta.title,
           metaLine: t('plcDashboard.quizLibrary.sharePicker.itemMeta', {
             count: meta.questionCount,
-            date: formatDate(meta.updatedAt),
+            date: formatMonthDayYear(meta.updatedAt),
             defaultValue: '{{count}} question · {{date}}',
             defaultValue_other: '{{count}} questions · {{date}}',
           }),
@@ -323,7 +312,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
             plc.id,
             target.plcQuizId
           );
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const liveVersion = Math.max(canonical.version, joinResult.version);
           await attachSyncLinkage(savedMeta.id, {
             groupId: target.syncGroupId,
@@ -445,7 +434,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
             plc.id,
             target.plcQuizId
           );
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           liveVersion = Math.max(canonical.version, joinResult.version);
           await attachSyncLinkage(savedMeta.id, {
             groupId: target.syncGroupId,
@@ -632,7 +621,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
             plc.id,
             target.plcQuizId
           );
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const liveVersion = Math.max(canonical.version, joinResult.version);
           await attachSyncLinkage(savedMeta.id, {
             groupId: target.syncGroupId,

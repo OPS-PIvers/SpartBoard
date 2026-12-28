@@ -13,6 +13,7 @@ import {
   CLASSLINK_TENANT_URL,
 } from './secrets';
 import { loadConfirmableTeacherClassIds } from './studentIdentity';
+import { requireIssuerOrg } from './issuerClassId';
 import { isTestClassAuthority } from './studentTargetDirectory';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { chunk } from './utils/chunk';
@@ -22,6 +23,7 @@ import {
   staffEmailFromToken,
   type VerifiedClassesDoc,
 } from './verifiedClassList';
+import type { ClassLinkCreds } from './classlinkCredentials';
 
 export const VERIFIED_CLASSES_FILL_PATH =
   'admin_settings/verified_classes_fill';
@@ -47,12 +49,6 @@ export async function loadAuthorizedTestClassIds(
     .limit(MAX_TEST_CLASSES)
     .get();
   return snap.docs.map((d) => d.id);
-}
-
-interface ClassLinkCreds {
-  classlinkClientId: string;
-  classlinkClientSecret: string;
-  tenantUrl: string;
 }
 
 const readCreds = (): ClassLinkCreds => ({
@@ -82,11 +78,16 @@ export async function refreshVerifiedClasses(
   creds: ClassLinkCreds = readCreds(),
   now: number = Date.now()
 ): Promise<VerifiedClassesDoc> {
+  const issuerOrgId = await requireIssuerOrg(db, email).catch(() => null);
+  if (!issuerOrgId) {
+    console.warn('[verifiedClasses] no district for this account, no ids kept');
+    return writeVerifiedClasses(db, uid, { classlink: null, test: null }, now);
+  }
   const [classlink, test] = await Promise.all([
     taughtClassIdsOrNull(email, creds),
     loadAuthorizedTestClassIds(db, email).catch(() => null),
   ]);
-  return writeVerifiedClasses(db, uid, { classlink, test }, now);
+  return writeVerifiedClasses(db, uid, { issuerOrgId, classlink, test }, now);
 }
 
 async function claimRefreshSlot(

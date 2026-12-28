@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Timestamp,
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-} from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
 import { getBlob, ref } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import type { ExtractedImage } from '@/utils/quizDocumentImport/types';
@@ -14,15 +8,13 @@ import {
   parseInboxItem,
   type SchoologyInboxItem,
 } from '@/utils/schoologyInbox';
+import { isExpired } from '@/hooks/inboxExpiry';
 
 export interface SchoologyInbox {
   items: SchoologyInboxItem[];
   remove: (itemId: string) => Promise<void>;
   loadImages: (item: SchoologyInboxItem) => Promise<ExtractedImage[]>;
 }
-
-const isExpired = (expireAt: unknown): boolean =>
-  expireAt instanceof Timestamp && expireAt.toMillis() <= Date.now();
 
 export function useSchoologyInbox(
   uid: string | undefined,

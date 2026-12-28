@@ -25,6 +25,7 @@ import {
   unverifiedClassIds,
 } from './verifiedClassList';
 import { safeErr } from './safeLog';
+import { rawClassIdForUid } from './issuerClassId';
 import { expandTokenClassIds } from './studentTokenClassIds';
 import {
   finalScorePushPlan,
@@ -1411,9 +1412,10 @@ export const assignToClassroomV1 = onCall(
             .then((ids) => ids.length === 0)
             .catch(() => false)
         : false;
-      const linkClasslinkClassId = classIsVerified
-        ? sessionClasslinkClassId
-        : null;
+      const linkClasslinkClassId =
+        classIsVerified && sessionClasslinkClassId
+          ? await rawClassIdForUid(db, sessionClasslinkClassId, callerUid)
+          : null;
       const ref = db.doc(`classroom_course_links/${courseId}`);
       await db.runTransaction(async (tx) => {
         const existing = await tx.get(ref);

@@ -8,7 +8,7 @@ import {
   type LineItem,
   type NewLineItem,
 } from './lineItems';
-import type { AgsScore } from './ags';
+import type { PostScoreInput } from './ags';
 import {
   SCHOOLOGY_EXCEPTION,
   schoologyUidFromSub,
@@ -20,6 +20,7 @@ import {
 } from '../schoology/restClient';
 import { safeErr } from '../safeLog';
 import { mapWithConcurrency } from '../utils/mapWithConcurrency';
+import type { GradeResult } from './serviceEndpoints';
 
 export const CREATE_LEASE_MS = 180_000;
 const SCORE_CONCURRENCY = 8;
@@ -126,12 +127,9 @@ export interface ToolColumnDeps {
     token: string,
     scoreMaximum: number
   ): Promise<'updated' | 'unchanged' | 'not-found'>;
-  postScore(opts: {
-    lineitemUrl: string;
-    accessToken: string;
-    score: AgsScore;
-    timestamp: string;
-  }): Promise<{ ok: boolean; status: number; isRedirect: boolean }>;
+  postScore(
+    opts: PostScoreInput
+  ): Promise<{ ok: boolean; status: number; isRedirect: boolean }>;
   nrpsMembers(membershipUrl: string, token: string): Promise<NrpsMember[]>;
   subUid(sub: string): string;
   bridgeUids(subUids: string[]): Promise<Map<string, string>>;
@@ -147,14 +145,9 @@ export interface GradeEntry {
   missing?: boolean;
 }
 
-export interface PushResult {
-  pseudonymUid: string;
-  ok: boolean;
-  status?: number;
-  reason?: string;
+export interface PushResult extends GradeResult {
   missing?: boolean;
   missingComment?: boolean;
-  isRedirect?: boolean;
 }
 
 export interface TargetSection {

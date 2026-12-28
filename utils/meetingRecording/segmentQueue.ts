@@ -1,5 +1,6 @@
-const DB_NAME = 'spartboard-meeting-audio';
-const STORE = 'segments';
+import { idbStoreRunner } from '@/utils/idbStore';
+
+const run = idbStoreRunner('spartboard-meeting-audio', 'segments');
 
 export interface QueuedSegment {
   path: string;
@@ -12,31 +13,6 @@ export interface SegmentQueue {
   put: (segment: QueuedSegment) => Promise<void>;
   list: () => Promise<QueuedSegment[]>;
   remove: (path: string) => Promise<void>;
-}
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('IndexedDB unavailable'));
-  });
-}
-
-function run<T>(
-  mode: IDBTransactionMode,
-  op: (store: IDBObjectStore) => IDBRequest<T>
-): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const req = op(tx.objectStore(STORE));
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error ?? new Error('IndexedDB failed'));
-        tx.oncomplete = () => db.close();
-      })
-  );
 }
 
 export function parseQueuedSegment(raw: unknown): QueuedSegment | null {

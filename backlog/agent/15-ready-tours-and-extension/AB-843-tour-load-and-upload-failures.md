@@ -1,0 +1,4 @@
+- **AB-843 Say when a tour material or recorder picture fails to load** (S). Split from AB-834 because each fix changes a screen or wording and needs Paul's screenshot OK before merge. Reproduce each with a failing test before you fix it. Line numbers are from commit 0bc74e934.
+  - `components/tours/TourMaterialPicks.tsx:37`: A teacher starts a tour that needs one of their materials, the listing fails, and the dropdown says none yet with Start tour disabled.
+  - `components/tours/editor/RecordFromHere.tsx:98`: An admin records live tour steps and an image upload fails or the batch exceeds 30 seconds. Steps are added without pictures and nobody tells them.
+  - `components/tours/editor/TourMaterialsSection.tsx:104`: A tour author picks a sample quiz whose Drive file fails to load; the dropdown snaps back with no reason.

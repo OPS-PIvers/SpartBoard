@@ -348,8 +348,14 @@ export const updatePost = async (
   if (type === 'word') patch.content = draft.word.trim();
   else if (type === 'link') patch.content = draft.url.trim();
   else if (!isUploadType(type)) patch.content = draft.body.trim();
-  if (type !== 'word') patch.title = draft.title.trim();
-  if (session.layout === 'timeline') patch.label = draft.label.trim();
+  const staysUnset = (key: 'currentTitle' | 'currentLabel', next: string) =>
+    !next && key in options && !options[key];
+  const title = draft.title.trim();
+  if (type !== 'word' && !staysUnset('currentTitle', title))
+    patch.title = title;
+  const label = draft.label.trim();
+  if (session.layout === 'timeline' && !staysUnset('currentLabel', label))
+    patch.label = label;
   const textChanged =
     ('content' in patch && patch.content !== options.currentContent) ||
     ('title' in patch && patch.title !== options.currentTitle) ||

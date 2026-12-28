@@ -1,6 +1,7 @@
 import type { PlcActionItem, PlcRecording, PlcRecordingDraft } from '@/types';
 import { MAX_ACTION_ITEMS, newActionItem } from '@/utils/plcActionItems';
 import { STALE_NOTES_JOB_MS } from '@/utils/plcRecording';
+import type { MeetingNotesRequestMode } from '@/hooks/usePlcMeetingNotes';
 
 export type MeetingNotesApplyMode = 'insert' | 'replace';
 
@@ -57,8 +58,7 @@ export function meetingNotesState(
 
 export const meetingNotesRequestMode = (
   r: Pick<PlcRecording, 'hasTranscript'>
-): 'transcribe' | 'regenerate' =>
-  r.hasTranscript ? 'regenerate' : 'transcribe';
+): MeetingNotesRequestMode => (r.hasTranscript ? 'regenerate' : 'transcribe');
 
 export function formatTranscriptTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));

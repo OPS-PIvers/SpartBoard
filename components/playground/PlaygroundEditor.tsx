@@ -2005,6 +2005,21 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setSelection({ kind: 'pieces', frameId: liveSelection.frameId, ids });
   };
 
+  const duplicateAny = () => {
+    const from = selectedFrameIds(liveSelection);
+    if (!from.length) return duplicateSelection();
+    const ids: string[] = [];
+    commit((s) => {
+      ids.length = 0;
+      return from.reduce((acc, id) => {
+        const r = duplicateFrame(acc, id);
+        ids.push(r.frameId);
+        return r.sketch;
+      }, s);
+    });
+    setSelection(framesSelection(ids));
+  };
+
   const copySelection = () => {
     if (liveSelection?.kind === 'pieces') {
       clipboard.current = {
@@ -2024,6 +2039,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (liveSelection?.kind === 'frames') {
       clipboard.current = { kind: 'frames', ids: liveSelection.ids };
+      setCanPaste(true);
       return true;
     }
     if (liveSelection?.kind === 'frame') {
@@ -2260,21 +2276,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'paste':
         return void pasteClipboard(menu?.into);
       case 'duplicate':
-        if (selectedFrameIds(liveSelection).length) {
-          const from = selectedFrameIds(liveSelection);
-          const ids: string[] = [];
-          commit((s) => {
-            ids.length = 0;
-            return from.reduce((acc, id) => {
-              const r = duplicateFrame(acc, id);
-              ids.push(r.frameId);
-              return r.sketch;
-            }, s);
-          });
-          setSelection(framesSelection(ids));
-          return;
-        }
-        return duplicateSelection();
+        return duplicateAny();
       case 'delete':
         return deleteSelection();
       default:
@@ -2932,9 +2934,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       if (pasteClipboard()) e.preventDefault();
       return;
     }
-    if (mod && e.key.toLowerCase() === 'd') {
+    if (mod && !e.shiftKey && e.key.toLowerCase() === 'd') {
+      if (
+        liveSelection?.kind !== 'pieces' &&
+        !selectedFrameIds(liveSelection).length
+      )
+        return;
       e.preventDefault();
-      duplicateSelection();
+      duplicateAny();
       return;
     }
     if (

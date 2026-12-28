@@ -9,9 +9,7 @@ import {
   loadTranslationsForPublish,
   type TranslationLoader,
 } from './quizTranslationPublish';
-
-const byteLength = (value: unknown): number =>
-  new TextEncoder().encode(JSON.stringify(value)).length;
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 function sharedEntry(
   entry: QuestionTranslation
@@ -53,7 +51,7 @@ export async function subShareQuizTranslations(
       ...(title ? { title } : {}),
       questions: picked,
     };
-    const size = byteLength(shared);
+    const size = jsonByteSize(shared);
     if (used + size > budgetBytes) {
       console.error(
         `[subShareQuizTranslations] ${locale} does not fit in the share; serving English`

@@ -23,7 +23,7 @@ import {
 } from '@/components/common/library';
 import type {
   LibraryBadge,
-  LibrarySortOption,
+  LibrarySortDir,
 } from '@/components/common/library/types';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -41,13 +41,7 @@ import {
 } from './wallLibraryShared';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { Spinner } from '@/components/common/Spinner';
-
-const SORT_OPTIONS: LibrarySortOption[] = [
-  { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
-  { key: 'title', label: 'Title', defaultDir: 'asc' },
-  { key: 'updatedAt', label: 'Last updated', defaultDir: 'desc' },
-  { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
-];
+import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
 const SEARCH_FIELDS = (entry: ActivityWallLibraryEntry): string[] => [
   entry.title,
@@ -60,7 +54,7 @@ const SORT_COMPARATORS = {
   manual: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff =
       (a.order ?? Number.POSITIVE_INFINITY) -
@@ -70,7 +64,7 @@ const SORT_COMPARATORS = {
   title: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff = a.title.localeCompare(b.title);
     return dir === 'asc' ? diff : -diff;
@@ -78,7 +72,7 @@ const SORT_COMPARATORS = {
   updatedAt: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff = a.updatedAt - b.updatedAt;
     return dir === 'asc' ? diff : -diff;
@@ -86,7 +80,7 @@ const SORT_COMPARATORS = {
   createdAt: (
     a: ActivityWallLibraryEntry,
     b: ActivityWallLibraryEntry,
-    dir: 'asc' | 'desc'
+    dir: LibrarySortDir
   ) => {
     const diff = a.createdAt - b.createdAt;
     return dir === 'asc' ? diff : -diff;
@@ -96,7 +90,7 @@ const SORT_COMPARATORS = {
 const GET_ID = (entry: ActivityWallLibraryEntry): string => entry.id;
 const WALL_NOUN = ['wall', 'walls'] as const;
 
-interface ActivityWallManagerProps {
+export interface ActivityWallManagerProps {
   widget: Pick<WidgetData, 'id' | 'type' | 'config'>;
   uid: string | undefined;
   entries: ActivityWallLibraryEntry[];
@@ -391,7 +385,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       toolbarSlot={
         <LibraryToolbar
           {...view.toolbarProps}
-          sortOptions={SORT_OPTIONS}
+          sortOptions={MANUAL_TITLE_DATE_SORT_OPTIONS}
           searchPlaceholder="Search walls…"
           widgetType="activity-wall"
           rightSlot={selectButton}

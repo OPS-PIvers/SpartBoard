@@ -1,3 +1,5 @@
+import { formatRelativeEpoch } from '../formatEpochDate';
+import { PanelCard } from './AnalyticsCards';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useMemo, useState } from 'react';
 import {
@@ -20,31 +22,6 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
-
-const formatDate = (epoch: number | null | undefined): string => {
-  if (!epoch) return '—';
-  return new Date(epoch).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
-
-const formatRelative = (
-  epoch: number | null | undefined,
-  now: number
-): string => {
-  if (!epoch) return 'Never';
-  const diff = now - epoch;
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-  if (diff < minute) return 'Just now';
-  if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
-  if (diff < day) return `${Math.floor(diff / hour)}h ago`;
-  if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
-  return formatDate(epoch);
-};
 
 const KpiCard: React.FC<{
   title: string;
@@ -72,18 +49,6 @@ const KpiCard: React.FC<{
         {icon}
       </div>
     </div>
-  </div>
-);
-
-const PanelCard: React.FC<React.PropsWithChildren<{ title: string }>> = ({
-  title,
-  children,
-}) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
-      {title}
-    </SectionLabel>
-    {children}
   </div>
 );
 
@@ -283,7 +248,7 @@ export const LinksPanel: React.FC = () => {
                     {formatNumber(link.clicks ?? 0)}
                   </td>
                   <td className="px-4 py-3 align-top text-slate-500">
-                    {formatRelative(link.lastClickedAt, now)}
+                    {formatRelativeEpoch(link.lastClickedAt, now)}
                   </td>
                 </tr>
               ))}
@@ -326,7 +291,7 @@ export const LinksPanel: React.FC = () => {
                       <DestinationLink destination={link.destination} />
                     </td>
                     <td className="px-4 py-3 align-top text-slate-500">
-                      {formatRelative(link.lastClickedAt, now)}
+                      {formatRelativeEpoch(link.lastClickedAt, now)}
                     </td>
                     <td className="px-4 py-3 align-top text-right font-semibold text-slate-800">
                       {formatNumber(link.clicks ?? 0)}

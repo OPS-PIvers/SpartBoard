@@ -39,6 +39,7 @@ import {
   caseloadStatusKind,
   caseloadStatusLabel,
 } from '@/utils/supportStaff/caseloadStatus';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
@@ -102,10 +103,6 @@ const StudentAnswers: React.FC<{
   );
 };
 
-const small = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-};
-
 const ProgressDetail: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
   const text = caseloadProgressText(row.progress);
   if (!text) return null;
@@ -114,7 +111,7 @@ const ProgressDetail: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
       {row.status !== 'notStarted' && (
         <CaseloadProgressMeter progress={row.progress} />
       )}
-      <p className="text-brand-gray-primary tabular-nums" style={small}>
+      <p className="text-brand-gray-primary tabular-nums" style={SMALL_TEXT}>
         {text}
       </p>
     </div>
@@ -134,7 +131,10 @@ const RowBadges: React.FC<{
     return (
       <>
         {row.submittedAt !== null && (
-          <span className="text-brand-gray-primary tabular-nums" style={small}>
+          <span
+            className="text-brand-gray-primary tabular-nums"
+            style={SMALL_TEXT}
+          >
             {formatCaseloadTime(row.submittedAt)}
           </span>
         )}
@@ -152,7 +152,7 @@ const RowBadges: React.FC<{
       <>
         <span
           className={`tabular-nums ${working ? 'text-emerald-700' : 'text-brand-gray-primary'}`}
-          style={small}
+          style={SMALL_TEXT}
         >
           {caseloadStatusLabel(status, clock)}
         </span>

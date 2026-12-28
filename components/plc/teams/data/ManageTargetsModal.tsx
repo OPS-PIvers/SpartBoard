@@ -23,20 +23,9 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import type { TagQuestionSet } from '@/components/plc/teams/data/dataOverviewModel';
 
 const COMPACT_QUESTIONS = 7;
-
-export interface TagQuestion {
-  questionId: string;
-  text: string;
-  targetId: string | null;
-}
-
-export interface TagQuestionSet {
-  assessmentId: string;
-  title: string;
-  questions: TagQuestion[];
-}
 
 export interface ManageTargetsModalProps {
   list: LearningTargetList | null;

@@ -9,7 +9,7 @@ import type {
 import { GradebookMoreResultsContent } from './GradebookMoreResultsContent';
 import { GradebookGuidedLearningResultsContent } from './GradebookGuidedLearningResultsContent';
 
-interface GradebookResultsModalProps {
+export interface GradebookResultsModalProps {
   kind: GradebookResultsKind;
   sessionId: string;
   title: string;

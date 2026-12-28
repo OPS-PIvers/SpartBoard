@@ -25,7 +25,7 @@ import {
   PlcSharePickerModal,
   type PlcSharePickerItem,
 } from './PlcSharePickerModal';
-import { formatShortDate } from './newAssignmentHelpers';
+
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
@@ -45,6 +45,7 @@ import {
   planPlcQuizStepperAssign,
   plcStepperCreateFields,
 } from './plcQuizStepperAssign';
+import { formatMonthDayYear as formatShortDate } from '@/utils/formatDates';
 
 interface PlcNewQuizAssignmentModalProps {
   plc: Plc;

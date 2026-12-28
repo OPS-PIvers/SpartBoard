@@ -62,6 +62,7 @@ import { noDriveMessage } from '@/utils/viewAsDrive';
 import { useSandboxedGuidedLearning } from './useTourSandboxed';
 import { isTourSandboxActive } from '@/utils/tourSandbox';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 
 const GL_COLLECTION = 'guided_learning';
 const releasedTombstoneUsers = new Set<string>();
@@ -487,7 +488,7 @@ export const useGuidedLearning = (
       const { orgId: _sourceOrg, ...rest } = source as DistrictSet;
       const fresh: GuidedLearningSet = normalizeGuidedLearningSet({
         ...rest,
-        ...(await sessionDistrictStamp()),
+        ...buildingDistrict(await sessionDistrictStamp()),
         id: crypto.randomUUID(),
         title: suggestDuplicateTitle(source.title),
         isBuilding: true,
@@ -572,16 +573,19 @@ export const useGuidedLearning = (
 
 type DistrictSet = GuidedLearningSet & { orgId?: unknown };
 
+const buildingDistrict = (stamp: { orgId?: string }): { orgId: string } => ({
+  orgId: stamp.orgId ?? OPERATOR_ORG_ID,
+});
+
 const withDistrict = (
   set: GuidedLearningSet,
   stored: DocumentData | undefined | 'unread',
   stamp: { orgId?: string }
 ): GuidedLearningSet => {
-  if (stored === 'unread') return set;
-  const { orgId: _incoming, ...rest } = set as DistrictSet;
-  if (!stored) return { ...rest, ...stamp };
-  const kept: unknown = stored.orgId;
-  return kept === undefined ? rest : ({ ...rest, orgId: kept } as DistrictSet);
+  const { orgId: incoming, ...rest } = set as DistrictSet;
+  if (!stored) return { ...rest, ...buildingDistrict(stamp) };
+  const kept: unknown = stored === 'unread' ? incoming : stored.orgId;
+  return { ...rest, orgId: kept ?? OPERATOR_ORG_ID } as DistrictSet;
 };
 
 const writeBuildingSet = async (

@@ -15,6 +15,7 @@ import {
   KEPT_PAGES_QUESTION_ID,
   buildDefaultOrgMediaDeps,
   finishStuckMediaDelete,
+  type DeleteTarget,
 } from './deleteQuizMediaForOrgAdmin';
 import './functionsInit';
 import { pendingArtifactsWithoutArchive, turnedInAtMs } from './pendingTakes';
@@ -29,10 +30,7 @@ export const RESPONSE_PAGE_SIZE = 200;
 export const SWEEP_WORK_BUDGET_MS = 420_000;
 export const MAX_LISTED_STRAGGLERS = 25;
 
-export interface StuckArtifact {
-  sessionId: string;
-  responseKey: string;
-  questionId: string;
+export interface StuckArtifact extends DeleteTarget {
   artifactId: string;
 }
 

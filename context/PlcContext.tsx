@@ -59,7 +59,9 @@ import {
   type PlcActions,
   type PlcSlice,
   type PlcStoreState,
+  type PlcAssessmentPatch,
 } from '@/context/usePlcContext';
+import { sortAggregates } from '@/utils/sortAggregates';
 
 const PLCS_COLLECTION = 'plcs';
 
@@ -182,12 +184,6 @@ function filterLive<T extends { deletedAt?: number | null }>(list: T[]): T[] {
   return list.filter((item) => item.deletedAt == null);
 }
 
-function sortAggregates(
-  list: PlcAssessmentAggregate[]
-): PlcAssessmentAggregate[] {
-  return [...list].sort((a, b) => a.assessmentId.localeCompare(b.assessmentId));
-}
-
 const EMPTY_MEMBERS: PlcMember[] = [];
 const EMPTY_PRESENCE: PlcPresenceEntry[] = [];
 const EMPTY_ACTIVITY: PlcActivityEvent[] = [];
@@ -284,6 +280,7 @@ function usePresenceHeartbeat(
     const ref = doc(db, PLCS_COLLECTION, plcId, 'presence', uid);
 
     const beat = (): void => {
+      if (document.visibilityState === 'hidden') return;
       void setDoc(ref, {
         uid,
         displayName: latest.current.displayName,
@@ -318,6 +315,7 @@ function usePresenceHeartbeat(
 
   useEffect(() => {
     if (!uid || isAuthBypass) return;
+    if (document.visibilityState === 'hidden') return;
     const ref = doc(db, PLCS_COLLECTION, plcId, 'presence', uid);
     void setDoc(ref, {
       uid,
@@ -514,16 +512,7 @@ function useStableActions(
   };
 
   const updateAssessment = useCallback(
-    async (
-      assessmentId: string,
-      patch: {
-        title?: string;
-        unitLabel?: string;
-        opensAt?: number | null;
-        dueAt?: number | null;
-        status?: PlcCommonAssessment['status'];
-      }
-    ): Promise<void> => {
+    async (assessmentId: string, patch: PlcAssessmentPatch): Promise<void> => {
       requireUser();
       const fields: Record<string, unknown> = {
         updatedAt: PLC_SERVER_TIME,
@@ -543,11 +532,11 @@ function useStableActions(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [latest]
   );
-  const archiveQuiz = useCallback(
-    async (target: {
-      plcQuizId: string | null;
-      assessmentId: string | null;
-    }): Promise<void> => {
+  const setQuizArchived = useCallback(
+    async (
+      target: { plcQuizId: string | null; assessmentId: string | null },
+      archived: boolean
+    ): Promise<void> => {
       requireUser();
       const writes: PlcContentWrite[] = [];
       if (target.plcQuizId) {
@@ -555,7 +544,7 @@ function useStableActions(
           op: 'update',
           coll: 'quizzes',
           id: target.plcQuizId,
-          data: { archived: true, updatedAt: Date.now() },
+          data: { archived, updatedAt: Date.now() },
         });
       }
       if (target.assessmentId) {
@@ -563,7 +552,10 @@ function useStableActions(
           op: 'update',
           coll: 'assessments',
           id: target.assessmentId,
-          data: { status: 'closed', updatedAt: PLC_SERVER_TIME },
+          data: {
+            status: archived ? 'closed' : 'active',
+            updatedAt: PLC_SERVER_TIME,
+          },
         });
       }
       if (writes.length > 0)
@@ -572,34 +564,13 @@ function useStableActions(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [latest]
   );
-  const restoreQuiz = useCallback(
-    async (target: {
-      plcQuizId: string | null;
-      assessmentId: string | null;
-    }): Promise<void> => {
-      requireUser();
-      const writes: PlcContentWrite[] = [];
-      if (target.plcQuizId) {
-        writes.push({
-          op: 'update',
-          coll: 'quizzes',
-          id: target.plcQuizId,
-          data: { archived: false, updatedAt: Date.now() },
-        });
-      }
-      if (target.assessmentId) {
-        writes.push({
-          op: 'update',
-          coll: 'assessments',
-          id: target.assessmentId,
-          data: { status: 'active', updatedAt: PLC_SERVER_TIME },
-        });
-      }
-      if (writes.length > 0)
-        await writePlcContent(latest.current.plcId, writes);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [latest]
+  const archiveQuiz = useCallback<PlcActions['archiveQuiz']>(
+    (target) => setQuizArchived(target, true),
+    [setQuizArchived]
+  );
+  const restoreQuiz = useCallback<PlcActions['restoreQuiz']>(
+    (target) => setQuizArchived(target, false),
+    [setQuizArchived]
   );
 
   return useMemo<PlcActions>(

@@ -4,7 +4,7 @@ import {
   isPersistsAnchor,
   isSideMenuAnchor,
 } from '@/config/tourAnchors';
-import { dispatchAutoClick, waitFor } from './autopilot';
+import { clickTargetOf, dispatchAutoClick, waitFor } from './autopilot';
 import {
   findTourAnchor,
   isAnchorReachable,
@@ -108,7 +108,7 @@ export async function healAnchor(
       });
       const hidden = sideRows.filter((a) => !visible(a));
       const sideRow = () => hidden.some(visible);
-      dispatchAutoClick(el);
+      dispatchAutoClick(clickTargetOf(el));
       if (
         !(await waitFor(
           () => visible(next) || sideRow(),

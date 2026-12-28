@@ -5,6 +5,7 @@ import {
   type VideoActivityPlcLink,
 } from '@/utils/plcVideoResults';
 import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   useState,
@@ -111,18 +112,12 @@ import {
   setVideoActivitySessionDocs,
   type VideoActivitySessionWindow,
 } from '@/utils/videoActivitySessionDoc';
+import { quizLedgerKey } from '@/hooks/quizSession/draftHelpers';
 
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 const RESPONSES_SUBCOLLECTION = 'responses';
 const VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION =
   'video_activity_attempt_ledger';
-
-function videoActivityLedgerKey(
-  assignmentId: string,
-  studentUid: string
-): string {
-  return `${assignmentId}__${studentUid}`;
-}
 
 export interface UseVideoActivitySessionTeacherResult {
   createSession: (
@@ -241,10 +236,14 @@ export const useVideoActivitySessionTeacher =
           plcLink: plcVideoResultsOn ? plcLink : undefined,
         });
 
+        const issued = {
+          ...docs,
+          session: await withIssuedClassIds(docs.session),
+        };
         const district = await sessionDistrictStamp();
         await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () => {
           const batch = writeBatch(db);
-          setVideoActivitySessionDocs(batch, db, docs, district);
+          setVideoActivitySessionDocs(batch, db, issued, district);
           return batch.commit();
         });
 
@@ -350,7 +349,7 @@ export const useVideoActivitySessionTeacher =
             ? doc(
                 db,
                 VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-                videoActivityLedgerKey(sessionId, existing.studentUid)
+                quizLedgerKey(sessionId, existing.studentUid)
               )
             : null;
         const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
@@ -931,7 +930,7 @@ export const useVideoActivitySessionStudent =
             const ledgerRef = doc(
               db,
               VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-              videoActivityLedgerKey(targetSessionId, currentUser.uid)
+              quizLedgerKey(targetSessionId, currentUser.uid)
             );
             const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
               logError('useVideoActivitySessionStudent.ledgerRead', err, {
@@ -1155,7 +1154,7 @@ export const useVideoActivitySessionStudent =
         ? doc(
             db,
             VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
-            videoActivityLedgerKey(sessionId, studentUid)
+            quizLedgerKey(sessionId, studentUid)
           )
         : null;
 

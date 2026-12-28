@@ -24,7 +24,7 @@ interface Props {
     blob: Blob,
     kind: GuidedLearningMediaKind,
     baseName: string
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -136,8 +136,12 @@ export const ScreenCaptureModal: React.FC<Props> = ({
       }
       setSnapFlash(true);
       window.setTimeout(() => setSnapFlash(false), 250);
-      await onAddMedia(blob, 'image', `screen-step-${Date.now()}`);
-      setAddedCount((prev) => prev + 1);
+      const added = await onAddMedia(
+        blob,
+        'image',
+        `screen-step-${Date.now()}`
+      );
+      if (added) setAddedCount((prev) => prev + 1);
     } finally {
       setBusy(false);
     }
@@ -177,7 +181,9 @@ export const ScreenCaptureModal: React.FC<Props> = ({
       }
       setBusy(true);
       void onAddMedia(blob, 'video', `screen-recording-${Date.now()}`)
-        .then(() => setAddedCount((prev) => prev + 1))
+        .then((added) => {
+          if (added) setAddedCount((prev) => prev + 1);
+        })
         .finally(() => setBusy(false));
     };
     recorderRef.current = recorder;
@@ -217,12 +223,12 @@ export const ScreenCaptureModal: React.FC<Props> = ({
     if (!videoFile || busy) return;
     setBusy(true);
     try {
-      await onAddMedia(
+      const added = await onAddMedia(
         videoFile,
         'video',
         videoFile.name.replace(/\.[^.]+$/, '') || 'video-slide'
       );
-      setAddedCount((prev) => prev + 1);
+      if (added) setAddedCount((prev) => prev + 1);
     } finally {
       setBusy(false);
     }

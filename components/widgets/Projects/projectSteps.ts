@@ -5,6 +5,7 @@ import type {
   ProjectStepState,
   ProjectWorkLink,
 } from '@/types';
+import type { RosterLike } from '@/components/widgets/Projects/boardHelpers';
 
 export const MAX_STEPS = 32;
 
@@ -159,12 +160,7 @@ export const resolveGroupColor = (
 
 export function classNamesForEntries(
   entries: Pick<ProjectGroupImportEntry, 'classId'>[],
-  rosters: {
-    id: string;
-    name: string;
-    classlinkClassId?: string;
-    testClassId?: string;
-  }[]
+  rosters: RosterLike[]
 ): Record<string, string> {
   const wanted = new Set(entries.map((e) => e.classId));
   const names: Record<string, string> = {};

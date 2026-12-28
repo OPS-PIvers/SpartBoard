@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Eye, ImagePlus } from 'lucide-react';
 import type {
   WhiteboardStartingPattern,
-  WhiteboardShapeKind,
   WhiteboardStartingPage,
   WhiteboardStartingImage,
 } from '@/types';
@@ -21,6 +20,7 @@ import { WhiteboardStartingPagePreviewModal } from './WhiteboardStartingPagePrev
 import { WhiteboardInsertImageModal } from './WhiteboardInsertImageModal';
 import { withEdits } from './whiteboardStartingPageEdit';
 import { Select } from '@/components/common/Select';
+import { SHAPE_KINDS } from '@/config/quizRecordingDefaults';
 
 type PatternKind = WhiteboardStartingPattern['kind'];
 
@@ -32,13 +32,6 @@ const PATTERN_ORDER: PatternKind[] = [
   'coordinate-plane',
   'number-line',
   'shape',
-];
-
-const SHAPE_ORDER: WhiteboardShapeKind[] = [
-  'triangle',
-  'rectangle',
-  'circle',
-  'polygon',
 ];
 
 export interface WhiteboardStartingPagePickerProps {
@@ -189,7 +182,7 @@ export const WhiteboardStartingPagePicker: React.FC<
                 }
                 anchor={tourTypeAttr('quiz-editor.whiteboard-shape', 'quiz')}
               >
-                {SHAPE_ORDER.map((s) => (
+                {SHAPE_KINDS.map((s) => (
                   <option key={s} value={s}>
                     {tk(`shape.${s}`)}
                   </option>

@@ -35,17 +35,10 @@ import {
   readFolderLink,
   SHARED_FOLDERS_COLLECTION,
 } from '@/components/common/library/folderLink';
-import type { PlcLinkage } from '@/types';
 import type { BankContent } from '@/utils/questionBanks';
+import type { AssignmentSharePreview } from '@/hooks/quizAssignments/types';
 
 type AssignmentShareKind = 'assignment' | 'videoActivity';
-
-interface AssignmentSharePreview {
-  title: string;
-  originalAuthor: string;
-  syncGroupId?: string;
-  plc?: PlcLinkage;
-}
 
 const errorText = (err: unknown): string =>
   err instanceof Error ? err.message : typeof err === 'string' ? err : '';
@@ -152,51 +145,26 @@ export const DeepLinkShareImporter: React.FC = () => {
     [addToast, resolveOrgSharer]
   );
 
-  const openQuizWidgetToTab = React.useCallback(
-    (tab: 'library' | 'active' | 'archive') => {
-      const quizWidget = activeDashboard?.widgets.find(
-        (w) => w.type === 'quiz'
-      );
-      if (quizWidget) {
-        if (quizWidget.minimized) {
-          updateWidget(quizWidget.id, { minimized: false });
+  const openWidgetToTab = React.useCallback(
+    (
+      type: 'quiz' | 'video-activity',
+      tab: 'library' | 'active' | 'archive'
+    ) => {
+      const widget = activeDashboard?.widgets.find((w) => w.type === type);
+      if (widget) {
+        if (widget.minimized) {
+          updateWidget(widget.id, { minimized: false });
         }
-        updateWidget(quizWidget.id, {
+        updateWidget(widget.id, {
           config: {
-            ...quizWidget.config,
+            ...widget.config,
             view: 'manager',
             managerTab: tab,
           },
         });
-        bringToFront(quizWidget.id);
+        bringToFront(widget.id);
       } else {
-        addWidget('quiz', {
-          config: { view: 'manager', managerTab: tab },
-        });
-      }
-    },
-    [activeDashboard, updateWidget, addWidget, bringToFront]
-  );
-
-  const openVideoActivityWidgetToTab = React.useCallback(
-    (tab: 'library' | 'active' | 'archive') => {
-      const vaWidget = activeDashboard?.widgets.find(
-        (w) => w.type === 'video-activity'
-      );
-      if (vaWidget) {
-        if (vaWidget.minimized) {
-          updateWidget(vaWidget.id, { minimized: false });
-        }
-        updateWidget(vaWidget.id, {
-          config: {
-            ...vaWidget.config,
-            view: 'manager',
-            managerTab: tab,
-          },
-        });
-        bringToFront(vaWidget.id);
-      } else {
-        addWidget('video-activity', {
+        addWidget(type, {
           config: { view: 'manager', managerTab: tab },
         });
       }
@@ -216,12 +184,10 @@ export const DeepLinkShareImporter: React.FC = () => {
     bringToFront(appWidget.id);
   }, [activeDashboard, updateWidget, addWidget, bringToFront]);
 
-  const openQuizRef = React.useRef(openQuizWidgetToTab);
-  const openVaRef = React.useRef(openVideoActivityWidgetToTab);
+  const openWidgetToTabRef = React.useRef(openWidgetToTab);
   const openMiniAppRef = React.useRef(openMiniAppWidget);
   useLayoutEffect(() => {
-    openQuizRef.current = openQuizWidgetToTab;
-    openVaRef.current = openVideoActivityWidgetToTab;
+    openWidgetToTabRef.current = openWidgetToTab;
     openMiniAppRef.current = openMiniAppWidget;
   });
 
@@ -230,7 +196,7 @@ export const DeepLinkShareImporter: React.FC = () => {
       void importSharedQuiz(shareId, saveBank)
         .then(() => {
           addToast('Shared quiz imported to your library!', 'success');
-          openQuizRef.current('library');
+          openWidgetToTabRef.current('quiz', 'library');
         })
         .catch((err: unknown) => {
           const msg = errorText(err);
@@ -325,7 +291,8 @@ export const DeepLinkShareImporter: React.FC = () => {
               'success'
             );
           }
-          if (shared.library === 'quiz') openQuizRef.current('library');
+          if (shared.library === 'quiz')
+            openWidgetToTabRef.current('quiz', 'library');
           else openMiniAppRef.current();
         })
         .catch((err: unknown) => {
@@ -400,7 +367,7 @@ export const DeepLinkShareImporter: React.FC = () => {
               : 'Shared assignment imported!',
             'success'
           );
-          openQuizRef.current('active');
+          openWidgetToTabRef.current('quiz', 'active');
           setPendingAssignmentSetup(newAssignmentId);
         })
         .catch((err: unknown) => {
@@ -463,7 +430,7 @@ export const DeepLinkShareImporter: React.FC = () => {
               : 'Shared video activity imported!',
             'success'
           );
-          openVaRef.current('active');
+          openWidgetToTabRef.current('video-activity', 'active');
         })
         .catch((err: unknown) => {
           logError('DeepLinkShareImporter.importSharedVideoActivity', err, {

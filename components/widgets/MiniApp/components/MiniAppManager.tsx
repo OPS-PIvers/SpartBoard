@@ -52,7 +52,10 @@ import { miniAppAssignedInput } from '@/utils/assignedAdapters';
 import { MINI_APP_CLASS_COLLECTIONS } from '../utils/miniAppClassLifecycle';
 import { miniAppRowResponses } from '../utils/miniAppAssignedResponses';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
-import { FolderSidebar } from '@/components/common/library/FolderSidebar';
+import {
+  FolderSidebar,
+  type FolderDeleteActions,
+} from '@/components/common/library/FolderSidebar';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
 import {
   shareIdFromUrl,
@@ -83,7 +86,6 @@ import type {
 } from '@/components/common/library/types';
 import { buildDuplicateAction } from '@/components/common/library/libraryDuplicate';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
-import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
@@ -108,6 +110,40 @@ const MiniAppRowMeta: React.FC<{ app: MiniAppItem }> = ({ app }) => {
 };
 
 export type MiniAppSource = 'personal' | 'global';
+
+const AssignmentsEmpty: React.FC<{
+  title: string;
+  subtitle: string;
+}> = ({ title, subtitle }) => (
+  <div
+    className="flex flex-col items-center justify-center text-center text-slate-400"
+    style={{
+      gap: 'min(8px, 2cqmin)',
+      paddingTop: 'min(40px, 10cqmin)',
+      paddingBottom: 'min(40px, 10cqmin)',
+    }}
+  >
+    <SectionLabel
+      as="p"
+      size="inherit"
+      weight="black"
+      space="none"
+      style={{
+        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      {title}
+    </SectionLabel>
+    <p
+      className="font-medium text-slate-500"
+      style={{
+        fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      {subtitle}
+    </p>
+  </div>
+);
 
 export interface MiniAppManagerProps {
   userId?: string;
@@ -709,87 +745,53 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
           },
         ]
       : [];
-    const secondary: LibraryMenuAction[] = isViewOnly
-      ? [
-          ...(appsWithSubmissions.has(app.id) ? [viewAssignments] : []),
-          {
-            id: 'edit',
-            label: 'Edit',
-            icon: Pencil,
-            onClick: () => onEdit(app),
-          },
-          ...(onDuplicate
-            ? [
-                buildDuplicateAction(app, () => void onDuplicate(app), {
-                  disabled: isDuplicating?.(app.id),
-                  disabledReason: 'Duplicating…',
-                }),
-              ]
-            : []),
-          ...shareAction,
-          buildMoveToFolderAction({
-            onOpenPicker: () =>
-              setFolderPickerTarget({
-                id: app.id,
-                title: app.title,
-                folderId: app.folderId ?? null,
-              }),
-            disabled: !userId,
+    const secondary: LibraryMenuAction[] = [
+      ...(isViewOnly
+        ? []
+        : [
+            {
+              id: 'run',
+              label: 'Run app',
+              icon: Play,
+              onClick: () => onRun(app),
+              anchor: tourTypeAttr('mini-app.card-run', 'miniApp'),
+            },
+          ]),
+      ...(!isViewOnly || appsWithSubmissions.has(app.id)
+        ? [viewAssignments]
+        : []),
+      {
+        id: 'edit',
+        label: 'Edit',
+        icon: Pencil,
+        onClick: () => onEdit(app),
+      },
+      ...(onDuplicate
+        ? [
+            buildDuplicateAction(app, () => void onDuplicate(app), {
+              disabled: isDuplicating?.(app.id),
+              disabledReason: 'Duplicating…',
+            }),
+          ]
+        : []),
+      ...shareAction,
+      buildMoveToFolderAction({
+        onOpenPicker: () =>
+          setFolderPickerTarget({
+            id: app.id,
+            title: app.title,
+            folderId: app.folderId ?? null,
           }),
-          {
-            id: 'delete',
-            label: 'Delete',
-            icon: Trash2,
-            onClick: () => void onDelete(app),
-            destructive: true,
-          },
-        ]
-      : [
-          {
-            id: 'run',
-            label: 'Run app',
-            icon: Play,
-            onClick: () => onRun(app),
-            anchor: tourTypeAttr('mini-app.card-run', 'miniApp'),
-          },
-          {
-            id: 'assignments',
-            label: 'View assignments',
-            icon: BarChart3,
-            onClick: () => onShowAssignments(app),
-          },
-          {
-            id: 'edit',
-            label: 'Edit',
-            icon: Pencil,
-            onClick: () => onEdit(app),
-          },
-          ...(onDuplicate
-            ? [
-                buildDuplicateAction(app, () => void onDuplicate(app), {
-                  disabled: isDuplicating?.(app.id),
-                  disabledReason: 'Duplicating…',
-                }),
-              ]
-            : []),
-          ...shareAction,
-          buildMoveToFolderAction({
-            onOpenPicker: () =>
-              setFolderPickerTarget({
-                id: app.id,
-                title: app.title,
-                folderId: app.folderId ?? null,
-              }),
-            disabled: !userId,
-          }),
-          {
-            id: 'delete',
-            label: 'Delete',
-            icon: Trash2,
-            onClick: () => void onDelete(app),
-            destructive: true,
-          },
-        ];
+        disabled: !userId,
+      }),
+      {
+        id: 'delete',
+        label: 'Delete',
+        icon: Trash2,
+        onClick: () => void onDelete(app),
+        destructive: true,
+      },
+    ];
 
     const READ_ONLY_SAFE_ACTION_IDS = new Set(['run', 'assignments']);
     const visibleSecondary = readOnly
@@ -1026,70 +1028,28 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     />
   );
 
-  const activeEmpty = (
-    <div
-      className="flex flex-col items-center justify-center text-center text-slate-400"
-      style={{
-        gap: 'min(8px, 2cqmin)',
-        paddingTop: 'min(40px, 10cqmin)',
-        paddingBottom: 'min(40px, 10cqmin)',
-      }}
-    >
-      <SectionLabel
-        as="p"
-        size="inherit"
-        weight="black"
-        space="none"
-        style={{
-          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        }}
-      >
-        {isViewOnly ? 'No active shares' : 'No active assignments'}
-      </SectionLabel>
-      <p
-        className="font-medium text-slate-500"
-        style={{
-          fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-        }}
-      >
-        {isViewOnly
-          ? 'Share a mini-app to create a viewable link for students.'
-          : 'Assign a mini-app to create a live link for students.'}
-      </p>
-    </div>
+  const activeEmpty = isViewOnly ? (
+    <AssignmentsEmpty
+      title="No active shares"
+      subtitle="Share a mini-app to create a viewable link for students."
+    />
+  ) : (
+    <AssignmentsEmpty
+      title="No active assignments"
+      subtitle="Assign a mini-app to create a live link for students."
+    />
   );
 
-  const archiveEmpty = (
-    <div
-      className="flex flex-col items-center justify-center text-center text-slate-400"
-      style={{
-        gap: 'min(8px, 2cqmin)',
-        paddingTop: 'min(40px, 10cqmin)',
-        paddingBottom: 'min(40px, 10cqmin)',
-      }}
-    >
-      <SectionLabel
-        as="p"
-        size="inherit"
-        weight="black"
-        space="none"
-        style={{
-          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        }}
-      >
-        {isViewOnly ? 'No ended shares' : 'No completed assignments'}
-      </SectionLabel>
-      <p
-        className="font-medium text-slate-500"
-        style={{
-          fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-        }}
-      >
-        {isViewOnly
-          ? 'Ended share links will appear here.'
-          : 'Ended assignments will appear here.'}
-      </p>
-    </div>
+  const archiveEmpty = isViewOnly ? (
+    <AssignmentsEmpty
+      title="No ended shares"
+      subtitle="Ended share links will appear here."
+    />
+  ) : (
+    <AssignmentsEmpty
+      title="No completed assignments"
+      subtitle="Ended assignments will appear here."
+    />
   );
 
   function statusBadge(

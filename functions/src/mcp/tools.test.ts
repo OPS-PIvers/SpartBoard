@@ -128,7 +128,35 @@ function fakeDb(seed: Record<string, Data> = {}, hooks: FakeHooks = {}) {
       return Promise.resolve(snap(path));
     },
   });
+  const revisionsQuery = (
+    path: string,
+    filters: unknown[][] = [],
+    max = Infinity
+  ): Data => ({
+    where: (...args: unknown[]) =>
+      revisionsQuery(path, [...filters, args], max),
+    orderBy: () => revisionsQuery(path, filters, max),
+    select: () => revisionsQuery(path, filters, max),
+    limit: (n: number) => revisionsQuery(path, filters, n),
+    get: () => {
+      const rows = [...docs.keys()]
+        .filter(
+          (k) =>
+            k.startsWith(`${path}/`) &&
+            filters.every(([f, , v]) => docs.get(k)?.[f as string] === v)
+        )
+        .map(snap)
+        .sort(
+          (a, b) =>
+            Number(b.data()?.createdAt ?? 0) - Number(a.data()?.createdAt ?? 0)
+        )
+        .slice(0, max);
+      return Promise.resolve({ docs: rows, size: rows.length });
+    },
+    doc: (id?: string) => docRef(`${path}/${id ?? `auto${(seq += 1)}`}`),
+  });
   const collection = (path: string): Data => {
+    if (path.endsWith('/claude_revisions')) return revisionsQuery(path);
     const query: Data = {
       orderBy: () => query,
       select: () => query,
@@ -1177,6 +1205,24 @@ describe('list_revisions', () => {
     expect((only.revisions as { saved_at: string }[])[0].saved_at).toBe(
       new Date(2000).toISOString()
     );
+  });
+});
+
+describe('list_revisions for an item behind many newer edits', () => {
+  it('still returns its version', async () => {
+    const seed: Record<string, Data> = {
+      'users/u1/claude_revisions/old': { itemId: 'a', createdAt: 1 },
+    };
+    for (let i = 0; i < 120; i += 1)
+      seed[`users/u1/claude_revisions/n${i}`] = {
+        itemId: 'b',
+        createdAt: 10 + i,
+      };
+    const call = await connect(fakeDb(seed).db);
+    const res = await call('list_revisions', { item_id: 'a' });
+    expect(
+      (res.revisions as { revision_id: string }[]).map((r) => r.revision_id)
+    ).toEqual(['old']);
   });
 });
 

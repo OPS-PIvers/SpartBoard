@@ -17,22 +17,11 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcSharedBoardsBodyProps {
   plc: Plc;
   hideWhenEmpty?: boolean;
-}
-
-function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '';
-  }
 }
 
 const ModePill: React.FC<{ mode: PlcSharedBoardEntry['intendedMode'] }> = ({
@@ -167,7 +156,7 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
                     })}
                   </span>
                   <span className="text-slate-300">•</span>
-                  <span>{formatDate(board.updatedAt)}</span>
+                  <span>{formatMonthDayYear(board.updatedAt)}</span>
                 </div>
               </div>
               <a

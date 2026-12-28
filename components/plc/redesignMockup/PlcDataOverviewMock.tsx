@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { SCORE_DISTRIBUTION_BANDS } from '@/utils/scoreColor';
-import { MASTERY_BAR_CLASS } from '@/components/plc/home/tiles/resultsSelectors';
+
 import { BarRows } from './charts/BarRows';
 import { ColumnChart } from './charts/ColumnChart';
 import { DataTable, TableToggle } from './charts/DataTable';
@@ -31,6 +31,7 @@ import {
 } from './fixtures';
 import { Figure, META, PAGE, Section, SectionHead, TextLink } from './ui';
 import { Select } from '@/components/common/Select';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 const fmt = new Intl.DateTimeFormat('en-US', {
   month: 'short',

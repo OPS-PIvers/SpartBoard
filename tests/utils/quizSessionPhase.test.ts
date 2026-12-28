@@ -449,12 +449,26 @@ describe('reopenIndexPatch', () => {
     expect(reopenIndexPatch(fields({ currentQuestionIndex: 3 }))).toEqual({
       currentQuestionIndex: -1,
       questionPhase: 'answering',
+      reachedQuestionIndex: 3,
     });
     expect(
       reopenIndexPatch(
         fields({ currentQuestionIndex: 3, sessionMode: 'student' })
       )
-    ).toEqual({ currentQuestionIndex: 0, questionPhase: 'answering' });
+    ).toEqual({
+      currentQuestionIndex: 0,
+      questionPhase: 'answering',
+      reachedQuestionIndex: 3,
+    });
+  });
+
+  it('keeps the furthest question reached across a second reopen', () => {
+    expect(
+      reopenIndexPatch({
+        ...fields({ currentQuestionIndex: 3 }),
+        reachedQuestionIndex: 5,
+      })
+    ).toMatchObject({ reachedQuestionIndex: 5 });
   });
 
   it('keeps the index after a manual end or for a quiz with no questions', () => {

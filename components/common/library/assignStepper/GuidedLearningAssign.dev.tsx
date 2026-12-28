@@ -1,8 +1,8 @@
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import { GuidedLearningAssignStepper } from '@/components/widgets/GuidedLearning/components/GuidedLearningAssignStepper';
-import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
+import { EMPTY_PERIOD_ACCESS } from '@/components/common/library/assignStepper/devPeriodAccess.dev';
 
 const NO_BELLS =
   new URLSearchParams(window.location.search).get('bells') === '0';
@@ -10,12 +10,6 @@ const ROSTERS = SAMPLE_ROSTERS.map((r, i) => ({
   ...r,
   bellPeriod: { buildingId: 'b', periodId: String(i + 1) },
 }));
-
-const CTX: AssignPeriodAccessContext = {
-  bellOptions: [],
-  bellWindow: () => null,
-  onTagRoster: () => undefined,
-};
 
 const Preview: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
@@ -27,7 +21,7 @@ const Preview: React.FC = () => {
       initialRosterIds={ROSTERS.map((r) => r.id)}
       canCollectWork={params.get('locked') !== '1'}
       defaultKind="resource"
-      periodAccess={NO_BELLS ? undefined : CTX}
+      periodAccess={NO_BELLS ? undefined : EMPTY_PERIOD_ACCESS}
       onClose={() => setOpen(false)}
       onAssign={() => setOpen(false)}
     />

@@ -105,3 +105,17 @@ describe('walls saved with old or new layout fields', () => {
     expect(wall).toMatchObject({ mode: 'text', identificationMode: 'name' });
   });
 });
+
+describe('walls saved with the older single class field', () => {
+  const old = () => ({ ...defaultWall('w1', 1), title: 'T', classId: 'c1' });
+
+  it('keeps the class through an edit', () => {
+    expect(finalizeWall(old(), 2).classId).toBe('c1');
+  });
+
+  it('drops it when the class list is saved empty', () => {
+    expect(finalizeWall({ ...old(), classIds: [] }, 2)).not.toHaveProperty(
+      'classId'
+    );
+  });
+});

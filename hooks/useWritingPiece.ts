@@ -55,6 +55,7 @@ import {
   turnInFlush,
 } from '@/utils/writingSaveFlow';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { safeStorage } from '@/utils/safeStorage';
 
 const isNum = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
@@ -90,14 +91,6 @@ const newTabId = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-
-const safeStorage = (): Storage | null => {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-};
 
 const reasonOf = (err: unknown): string | null => {
   const details = (err as { details?: unknown } | null)?.details;

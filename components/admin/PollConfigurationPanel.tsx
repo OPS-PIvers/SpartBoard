@@ -1,18 +1,8 @@
 import { Button } from '@/components/common/Button';
 import React, { useId } from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  PollGlobalConfig,
-  BuildingPollDefaults,
-  PollOption,
-  PollConfig,
-} from '@/types';
+import { PollGlobalConfig, PollOption, PollConfig } from '@/types';
 import { Plus, Trash2, GripVertical, Type } from 'lucide-react';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { Card } from '@/components/common/Card';
@@ -36,38 +26,21 @@ export const PollConfigurationPanel: React.FC<PollConfigurationPanelProps> = ({
   onChange,
 }) => {
   const fieldId = useId();
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
 
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingPollDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     question: DEFAULT_QUESTION,
     options: DEFAULT_OPTIONS,
-  };
+  }));
 
   const question: string = currentBuildingConfig.question ?? DEFAULT_QUESTION;
   const options: PollOption[] =
     currentBuildingConfig.options ?? DEFAULT_OPTIONS;
-
-  const handleUpdateBuilding = (updates: Partial<BuildingPollDefaults>) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
 
   const handleUpdateQuestion = (newQuestion: string) => {
     handleUpdateBuilding({ question: newQuestion });

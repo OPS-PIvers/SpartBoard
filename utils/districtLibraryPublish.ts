@@ -27,6 +27,7 @@ import {
 } from '@/utils/districtLibraryPackage';
 import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
 import { stripUndefined } from '@/utils/questionBankRecords';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 export const DISTRICT_LIBRARY_COLLECTION = 'district_library';
 export const DISTRICT_LIBRARY_INDEX_COLLECTION = 'district_library_index';
@@ -63,9 +64,6 @@ export function hasNestedArray(value: unknown, inArray = false): boolean {
 }
 
 export const CANONICAL_BYTE_LIMIT = 900_000;
-
-export const approxDocBytes = (value: unknown): number =>
-  new TextEncoder().encode(JSON.stringify(value)).length;
 
 export function diffQuestionIds(
   before: readonly string[],
@@ -415,7 +413,7 @@ export function checkPackageUpload(
         fail(
           "A question has a list inside a list, which the library can't store."
         );
-      } else if (approxDocBytes(built) > CANONICAL_BYTE_LIMIT) {
+      } else if (jsonByteSize(built) > CANONICAL_BYTE_LIMIT) {
         fail(
           'Too much text for one library item. Split it into smaller banks.'
         );

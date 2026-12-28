@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import {
   collection,
@@ -27,6 +28,7 @@ import { isSpeakableCard } from '@/utils/flashcardSchedule';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import {
   externalClassIds,
+  issuedClassEdit,
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
@@ -45,59 +47,49 @@ import {
 } from '@/utils/flashcardSessionContent';
 import type {
   AudienceSessionFields,
-  FlashcardSpeakChoice,
-  FlashcardStudySettings,
   FlashcardAssignment,
-  FlashcardAssignmentKind,
-  FlashcardCardSelection,
   FlashcardCheckRules,
-  FlashcardMasteryThreshold,
-  FlashcardMode,
-  FlashcardModeSettings,
   FlashcardPublishedVisibility,
   FlashcardSession,
   FlashcardSet,
   ResultsProtection,
-  StudentOverride,
+  FlashcardRunSettings,
+  AssignmentWindowFields,
+  AssignmentTargetingFields,
 } from '@/types';
 
 export const FLASHCARD_ASSIGNMENTS_COLLECTION = 'flashcard_assignments';
 export const FLASHCARD_SESSIONS_COLLECTION = 'flashcard_sessions';
 export const FLASHCARD_PROGRESS_SUBCOLLECTION = 'progress';
 
-export interface CreateFlashcardAssignmentInput extends AudienceSessionFields {
+const assignmentDoc = (userId: string, id: string) =>
+  doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id);
+
+export interface CreateFlashcardAssignmentInput
+  extends
+    AudienceSessionFields,
+    FlashcardRunSettings,
+    AssignmentWindowFields,
+    Pick<
+      FlashcardSession,
+      'lockedSettings' | 'masteryThreshold' | 'speakChoice' | 'studySettings'
+    >,
+    Pick<AssignmentTargetingFields, 'targetGroupIds' | 'overridesBySourcedId'> {
   set: FlashcardSet;
-  kind: FlashcardAssignmentKind;
-  checkMode?: FlashcardMode;
-  lockedSettings?: FlashcardModeSettings;
-  masteryThreshold?: FlashcardMasteryThreshold;
-  scoreVisibility?: FlashcardPublishedVisibility;
   classIds: string[];
   periodNames: string[];
   rosterIds: string[];
-  targetGroupIds?: string[];
-  overridesBySourcedId?: Record<string, StudentOverride>;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
   dueAtByClassId?: Record<string, number>;
   workKind?: WorkKind;
   periodGate?: Pick<FlashcardSession, 'accessMode' | 'periodAccess'>;
   speakLocked?: boolean;
   speakOff?: boolean;
-  speakChoice?: FlashcardSpeakChoice;
-  studySettings?: FlashcardStudySettings;
-  cardSelection?: FlashcardCardSelection;
-  rules?: FlashcardCheckRules;
   plcLink?: { plcId: string; syncGroupId: string };
 }
 
-export interface FlashcardAssignmentSettingsPatch {
+export interface FlashcardAssignmentSettingsPatch extends AssignmentWindowFields {
   classEdit?: AssignmentClassEdit;
-  openAt?: number | null;
-  closeAt?: number | null;
-  dueAt?: number | null;
   dueAtByRosterId?: Record<string, number>;
   dueAtByClassId?: Record<string, number>;
   periodAccessEdits?: PeriodAccessWindowEdits;
@@ -335,11 +327,13 @@ export const useFlashcardAssignments = (
         ...audienceSessionFields(input.audience),
       };
 
+      const issuedSession = await withIssuedClassIds(session);
+      const issuedAssignment = await withIssuedClassIds(assignment);
       const district = await sessionDistrictStamp();
       await withVerifiedClassesRetry(userId, classIds.length > 0, () => {
         const batch = writeBatch(db);
         batch.set(doc(db, FLASHCARD_SESSIONS_COLLECTION, id), {
-          ...session,
+          ...issuedSession,
           ...district,
         });
         if (periodGate) {
@@ -355,10 +349,7 @@ export const useFlashcardAssignments = (
             content
           );
         }
-        batch.set(
-          doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id),
-          assignment
-        );
+        batch.set(assignmentDoc(userId, id), issuedAssignment);
         return batch.commit();
       });
       return id;
@@ -374,16 +365,7 @@ export const useFlashcardAssignments = (
       const now = Date.now();
       const patch = { status: 'ended', endedAt: now, updatedAt: now };
       const batch = writeBatch(db);
-      batch.update(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        patch
-      );
+      batch.update(assignmentDoc(userId, assignmentId), patch);
       batch.update(
         doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId),
         endSessionPatch('flashcards', now)
@@ -404,16 +386,7 @@ export const useFlashcardAssignments = (
         updatedAt: Date.now(),
       };
       const batch = writeBatch(db);
-      batch.update(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        patch
-      );
+      batch.update(assignmentDoc(userId, assignmentId), patch);
       batch.update(doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId), patch);
       await batch.commit();
     },
@@ -457,9 +430,7 @@ export const useFlashcardAssignments = (
       }
       const finalBatch = writeBatch(db);
       finalBatch.delete(doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId));
-      finalBatch.delete(
-        doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, assignmentId)
-      );
+      finalBatch.delete(assignmentDoc(userId, assignmentId));
       await finalBatch.commit();
     },
     [userId]
@@ -469,16 +440,10 @@ export const useFlashcardAssignments = (
     async (assignmentId: string, patch: Record<string, unknown>) => {
       if (!userId) throw new Error('Not authenticated');
       const batch = writeBatch(db);
-      batch.update(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        { ...patch, updatedAt: Date.now() }
-      );
+      batch.update(assignmentDoc(userId, assignmentId), {
+        ...patch,
+        updatedAt: Date.now(),
+      });
       batch.update(doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId), patch);
       await batch.commit();
     },
@@ -514,18 +479,17 @@ export const useFlashcardAssignments = (
     async (assignmentId, patch) => {
       if (!userId) throw new Error('Not authenticated');
       const now = Date.now();
-      const assignmentRef = doc(
-        db,
-        'users',
-        userId,
-        FLASHCARD_ASSIGNMENTS_COLLECTION,
-        assignmentId
-      );
+      const assignmentRef = assignmentDoc(userId, assignmentId);
       const sessionRef = doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId);
       const session = (await getDoc(sessionRef)).data() as
         FlashcardSession | undefined;
       if (!session) throw new Error('Assignment session not found');
-      const { classEdit } = patch;
+      const classEdit = patch.classEdit
+        ? await issuedClassEdit(patch.classEdit, session)
+        : undefined;
+      const { dueAtByClassId } = await withIssuedClassIds({
+        dueAtByClassId: patch.dueAtByClassId,
+      });
       const commitEdit = () => {
         const batch = writeBatch(db);
         if (classEdit) {
@@ -566,7 +530,7 @@ export const useFlashcardAssignments = (
           shared.scoreVisibility = patch.scoreVisibility;
         const sessionPatch: Record<string, unknown> = { ...shared };
         if ('dueAtByClassId' in patch)
-          sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
+          sessionPatch.dueAtByClassId = dueAtByClassId ?? deleteField();
         if (patch.rules && session.lockedSettings) {
           sessionPatch['lockedSettings.shuffle'] =
             patch.rules.sessionOptions.shuffleQuestions === true;
@@ -600,16 +564,10 @@ export const useFlashcardAssignments = (
   const setPlcShare = useCallback<UseFlashcardAssignmentsResult['setPlcShare']>(
     async (assignmentId, plcShare) => {
       if (!userId) throw new Error('Not authenticated');
-      await updateDoc(
-        doc(
-          db,
-          'users',
-          userId,
-          FLASHCARD_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        { plcShare: plcShare ?? deleteField(), updatedAt: Date.now() }
-      );
+      await updateDoc(assignmentDoc(userId, assignmentId), {
+        plcShare: plcShare ?? deleteField(),
+        updatedAt: Date.now(),
+      });
     },
     [userId]
   );

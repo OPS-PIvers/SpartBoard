@@ -131,7 +131,7 @@ describe('useOrganizations', () => {
     ];
     expect(action).toBe('createOrg');
     expect(payload).toMatchObject({
-      id: 'new-district',
+      id: 'nd',
       name: 'New District',
       shortCode: 'ND',
       plan: 'basic',

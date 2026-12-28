@@ -471,15 +471,25 @@ export function parseSpotifyResource(
   }
 }
 
+interface SpotifyApiTrack {
+  id: string;
+  name: string;
+  uri: string;
+  artists: Array<{ name: string }>;
+  album?: { images?: Array<{ url: string }> };
+}
+
+interface SpotifyApiPlaylist {
+  id: string;
+  name: string;
+  uri: string;
+  owner?: { display_name?: string };
+  images?: Array<{ url: string }>;
+}
+
 interface SpotifySearchApiResponse {
   tracks?: {
-    items: Array<{
-      id: string;
-      name: string;
-      uri: string;
-      artists: Array<{ name: string }>;
-      album?: { images?: Array<{ url: string }> };
-    } | null>;
+    items: Array<SpotifyApiTrack | null>;
   };
   albums?: {
     items: Array<{
@@ -491,13 +501,7 @@ interface SpotifySearchApiResponse {
     } | null>;
   };
   playlists?: {
-    items: Array<{
-      id: string;
-      name: string;
-      uri: string;
-      owner?: { display_name?: string };
-      images?: Array<{ url: string }>;
-    } | null>;
+    items: Array<SpotifyApiPlaylist | null>;
   };
 }
 
@@ -558,13 +562,7 @@ export async function searchSpotify(
 }
 
 interface SpotifyPlaylistsApiResponse {
-  items: Array<{
-    id: string;
-    name: string;
-    uri: string;
-    owner?: { display_name?: string };
-    images?: Array<{ url: string }>;
-  } | null>;
+  items: Array<SpotifyApiPlaylist | null>;
 }
 
 export async function fetchUserPlaylists(
@@ -608,13 +606,7 @@ export async function fetchUserPlaylists(
 
 interface SpotifyRecentlyPlayedApiResponse {
   items: Array<{
-    track: {
-      id: string;
-      name: string;
-      uri: string;
-      artists: Array<{ name: string }>;
-      album?: { images?: Array<{ url: string }> };
-    } | null;
+    track: SpotifyApiTrack | null;
   } | null>;
 }
 

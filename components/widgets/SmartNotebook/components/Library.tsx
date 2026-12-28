@@ -31,6 +31,70 @@ interface LibraryProps {
   acceptsSlides?: boolean;
 }
 
+const NotebookActions: React.FC<{
+  renameClass: string;
+  shareClass: string;
+  deleteClass: string;
+  onRename: (e: React.MouseEvent) => void;
+  onShare: (e: React.MouseEvent) => void;
+  onDelete: (e: React.MouseEvent) => void;
+}> = ({
+  renameClass,
+  shareClass,
+  deleteClass,
+  onRename,
+  onShare,
+  onDelete,
+}) => (
+  <>
+    <button
+      {...tourTypeAttr('smart-notebook.rename-notebook', 'smartNotebook')}
+      onClick={onRename}
+      aria-label="Rename notebook"
+      title="Rename notebook"
+      className={renameClass}
+      style={{ padding: 'min(8px, 2cqmin)' }}
+    >
+      <Pencil
+        style={{
+          width: 'min(16px, 4cqmin)',
+          height: 'min(16px, 4cqmin)',
+        }}
+      />
+    </button>
+    <button
+      {...tourTypeAttr('smart-notebook.share-notebook', 'smartNotebook')}
+      onClick={onShare}
+      aria-label="Share notebook"
+      title="Share notebook"
+      className={shareClass}
+      style={{ padding: 'min(8px, 2cqmin)' }}
+    >
+      <Share2
+        style={{
+          width: 'min(16px, 4cqmin)',
+          height: 'min(16px, 4cqmin)',
+        }}
+      />
+    </button>
+    <button
+      {...tourTypeAttr('smart-notebook.delete-notebook', 'smartNotebook')}
+      onClick={onDelete}
+      aria-label="Delete notebook"
+      title="Delete notebook"
+      className={deleteClass}
+      style={{ padding: 'min(8px, 2cqmin)' }}
+    >
+      <Trash2
+        style={{
+          width: 'min(16px, 4cqmin)',
+          height: 'min(16px, 4cqmin)',
+        }}
+      />
+    </button>
+  </>
+);
+
 export const Library: React.FC<LibraryProps> = ({
   notebooks,
   isImporting,
@@ -306,60 +370,14 @@ export const Library: React.FC<LibraryProps> = ({
                       className="flex items-center shrink-0"
                       style={{ gap: 'min(4px, 1cqmin)' }}
                     >
-                      <button
-                        {...tourTypeAttr(
-                          'smart-notebook.rename-notebook',
-                          'smartNotebook'
-                        )}
-                        onClick={(e) => handleRename(e, notebook.id)}
-                        aria-label="Rename notebook"
-                        title="Rename notebook"
-                        className="text-slate-400 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition-all"
-                        style={{ padding: 'min(8px, 2cqmin)' }}
-                      >
-                        <Pencil
-                          style={{
-                            width: 'min(16px, 4cqmin)',
-                            height: 'min(16px, 4cqmin)',
-                          }}
-                        />
-                      </button>
-                      <button
-                        {...tourTypeAttr(
-                          'smart-notebook.share-notebook',
-                          'smartNotebook'
-                        )}
-                        onClick={(e) => handleShare(e, notebook.id)}
-                        aria-label="Share notebook"
-                        title="Share notebook"
-                        className="text-slate-400 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition-all"
-                        style={{ padding: 'min(8px, 2cqmin)' }}
-                      >
-                        <Share2
-                          style={{
-                            width: 'min(16px, 4cqmin)',
-                            height: 'min(16px, 4cqmin)',
-                          }}
-                        />
-                      </button>
-                      <button
-                        {...tourTypeAttr(
-                          'smart-notebook.delete-notebook',
-                          'smartNotebook'
-                        )}
-                        onClick={(e) => handleDelete(e, notebook.id)}
-                        aria-label="Delete notebook"
-                        title="Delete notebook"
-                        className="text-slate-400 rounded-lg hover:bg-red-50 hover:text-red-500 transition-all"
-                        style={{ padding: 'min(8px, 2cqmin)' }}
-                      >
-                        <Trash2
-                          style={{
-                            width: 'min(16px, 4cqmin)',
-                            height: 'min(16px, 4cqmin)',
-                          }}
-                        />
-                      </button>
+                      <NotebookActions
+                        renameClass="text-slate-400 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition-all"
+                        shareClass="text-slate-400 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition-all"
+                        deleteClass="text-slate-400 rounded-lg hover:bg-red-50 hover:text-red-500 transition-all"
+                        onRename={(e) => handleRename(e, notebook.id)}
+                        onShare={(e) => handleShare(e, notebook.id)}
+                        onDelete={(e) => void handleDelete(e, notebook.id)}
+                      />
                     </div>
                   </div>
                 );
@@ -437,60 +455,14 @@ export const Library: React.FC<LibraryProps> = ({
                         gap: 'min(6px, 1.5cqmin)',
                       }}
                     >
-                      <button
-                        {...tourTypeAttr(
-                          'smart-notebook.rename-notebook',
-                          'smartNotebook'
-                        )}
-                        onClick={(e) => handleRename(e, notebook.id)}
-                        aria-label="Rename notebook"
-                        title="Rename notebook"
-                        className="bg-white/90 text-slate-600 rounded-xl hover:bg-slate-700 hover:text-white shadow-xl transition-all"
-                        style={{ padding: 'min(8px, 2cqmin)' }}
-                      >
-                        <Pencil
-                          style={{
-                            width: 'min(16px, 4cqmin)',
-                            height: 'min(16px, 4cqmin)',
-                          }}
-                        />
-                      </button>
-                      <button
-                        {...tourTypeAttr(
-                          'smart-notebook.share-notebook',
-                          'smartNotebook'
-                        )}
-                        onClick={(e) => handleShare(e, notebook.id)}
-                        aria-label="Share notebook"
-                        title="Share notebook"
-                        className="bg-white/90 text-indigo-600 rounded-xl hover:bg-indigo-600 hover:text-white shadow-xl transition-all"
-                        style={{ padding: 'min(8px, 2cqmin)' }}
-                      >
-                        <Share2
-                          style={{
-                            width: 'min(16px, 4cqmin)',
-                            height: 'min(16px, 4cqmin)',
-                          }}
-                        />
-                      </button>
-                      <button
-                        {...tourTypeAttr(
-                          'smart-notebook.delete-notebook',
-                          'smartNotebook'
-                        )}
-                        onClick={(e) => handleDelete(e, notebook.id)}
-                        aria-label="Delete notebook"
-                        title="Delete notebook"
-                        className="bg-white/90 text-red-500 rounded-xl hover:bg-red-500 hover:text-white shadow-xl transition-all"
-                        style={{ padding: 'min(8px, 2cqmin)' }}
-                      >
-                        <Trash2
-                          style={{
-                            width: 'min(16px, 4cqmin)',
-                            height: 'min(16px, 4cqmin)',
-                          }}
-                        />
-                      </button>
+                      <NotebookActions
+                        renameClass="bg-white/90 text-slate-600 rounded-xl hover:bg-slate-700 hover:text-white shadow-xl transition-all"
+                        shareClass="bg-white/90 text-indigo-600 rounded-xl hover:bg-indigo-600 hover:text-white shadow-xl transition-all"
+                        deleteClass="bg-white/90 text-red-500 rounded-xl hover:bg-red-500 hover:text-white shadow-xl transition-all"
+                        onRename={(e) => handleRename(e, notebook.id)}
+                        onShare={(e) => handleShare(e, notebook.id)}
+                        onDelete={(e) => void handleDelete(e, notebook.id)}
+                      />
                     </div>
                   </div>
                 );

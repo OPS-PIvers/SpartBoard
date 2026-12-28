@@ -1,17 +1,8 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useBuildingSelection } from '@/hooks/useBuildingSelection';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingKeyedRecord,
-} from '@/config/buildings';
+import { useBuildingDefaults } from '@/hooks/useBuildingDefaults';
 import { BuildingSelector } from './BuildingSelector';
-import {
-  ScoreboardGlobalConfig,
-  BuildingScoreboardDefaults,
-  ScoreboardDefaultTeam,
-} from '@/types';
+import { ScoreboardGlobalConfig, ScoreboardDefaultTeam } from '@/types';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
@@ -32,38 +23,18 @@ const DEFAULT_TEAMS: ScoreboardDefaultTeam[] = [
 export const ScoreboardConfigurationPanel: React.FC<
   ScoreboardConfigurationPanelProps
 > = ({ config, onChange }) => {
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig: BuildingScoreboardDefaults = buildingDefaults[
-    canonicalId
-  ] ?? {
-    buildingId: canonicalId,
+  const {
+    selectedBuildingId,
+    setSelectedBuildingId,
+    current: currentBuildingConfig,
+    update: handleUpdateBuilding,
+  } = useBuildingDefaults(config, onChange, (buildingId) => ({
+    buildingId,
     teams: DEFAULT_TEAMS,
-  };
+  }));
 
   const teams: ScoreboardDefaultTeam[] =
     currentBuildingConfig.teams ?? DEFAULT_TEAMS;
-
-  const handleUpdateBuilding = (
-    updates: Partial<BuildingScoreboardDefaults>
-  ) => {
-    onChange({
-      ...config,
-      buildingDefaults: {
-        ...buildingDefaults,
-        [canonicalId]: {
-          ...currentBuildingConfig,
-          ...updates,
-        },
-      },
-    });
-  };
 
   const handleAddTeam = () => {
     const nextColor = AVAILABLE_COLORS[teams.length % AVAILABLE_COLORS.length];

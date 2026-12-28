@@ -7,6 +7,7 @@ import {
   Pencil,
   Trash2,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import type { ActivityWallSubmission } from '@/types';
 import type { WallRenderActions, WallRenderMode } from './types';
@@ -23,7 +24,7 @@ import {
   linkHost,
   useMediaUrl,
 } from './useMediaUrl';
-import { tourFieldAttr } from '@/config/tourAnchors';
+import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 
 export interface SubmissionCardProps extends WallRenderActions {
   submission: ActivityWallSubmission;
@@ -60,6 +61,25 @@ const PrivateFileNote: React.FC<{ fontSize: string }> = ({ fontSize }) => (
 
 const cardSurface =
   'relative rounded-xl border border-white/15 bg-slate-900/70 text-white shadow-lg backdrop-blur-xs';
+
+const PostActionButton: React.FC<{
+  label: string;
+  Icon: LucideIcon;
+  size: string;
+  onClick: () => void;
+  anchor?: TourAnchorAttrs;
+}> = ({ label, Icon, size, onClick, anchor }) => (
+  <button
+    // no-tour-anchor: anchor comes from the caller
+    type="button"
+    {...anchor}
+    aria-label={label}
+    onClick={onClick}
+    className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
+  >
+    <Icon style={{ width: size, height: size }} />
+  </button>
+);
 
 export const SubmissionCard: React.FC<SubmissionCardProps> = ({
   submission,
@@ -351,34 +371,30 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           style={{ marginTop: scale.gap, gap: scale.gap }}
         >
           {onEdit && (
-            <button
-              type="button"
-              {...tourFieldAttr(
+            <PostActionButton
+              anchor={tourFieldAttr(
                 'student.activity-wall.post-edit',
                 'student-wall',
                 submission.id
               )}
-              aria-label="Edit post"
+              label="Edit post"
+              Icon={Pencil}
+              size={scale.icon}
               onClick={() => onEdit(submission.id)}
-              className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Pencil style={{ width: scale.icon, height: scale.icon }} />
-            </button>
+            />
           )}
           {onDelete && (
-            <button
-              type="button"
-              {...tourFieldAttr(
+            <PostActionButton
+              anchor={tourFieldAttr(
                 'student.activity-wall.post-delete',
                 'student-wall',
                 submission.id
               )}
-              aria-label="Delete post"
+              label="Delete post"
+              Icon={Trash2}
+              size={scale.icon}
               onClick={() => onDelete(submission.id)}
-              className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Trash2 style={{ width: scale.icon, height: scale.icon }} />
-            </button>
+            />
           )}
         </div>
       )}
@@ -388,15 +404,13 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           className="flex flex-wrap items-center"
           style={{ marginTop: scale.gap, gap: scale.gap }}
         >
-          <button
+          <PostActionButton
             // no-tour-anchor: one per post, generated from the wall submissions
-            type="button"
-            aria-label="Edit post"
+            label="Edit post"
+            Icon={Pencil}
+            size={scale.icon}
             onClick={() => onEdit(submission.id)}
-            className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            <Pencil style={{ width: scale.icon, height: scale.icon }} />
-          </button>
+          />
         </div>
       )}
 
@@ -406,59 +420,49 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           style={{ marginTop: scale.gap, gap: scale.gap }}
         >
           {isPending && onApprove && (
-            <button
+            <PostActionButton
               // no-tour-anchor: one per post, generated from the wall submissions
-              type="button"
-              aria-label="Approve post"
+              label="Approve post"
+              Icon={Check}
+              size={scale.icon}
               onClick={() => onApprove(submission.id)}
-              className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Check style={{ width: scale.icon, height: scale.icon }} />
-            </button>
+            />
           )}
           {isPending && onReject && (
-            <button
+            <PostActionButton
               // no-tour-anchor: one per post, generated from the wall submissions
-              type="button"
-              aria-label="Reject post"
+              label="Reject post"
+              Icon={X}
+              size={scale.icon}
               onClick={() => onReject(submission.id)}
-              className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <X style={{ width: scale.icon, height: scale.icon }} />
-            </button>
+            />
           )}
           {onPin && (
-            <button
+            <PostActionButton
               // no-tour-anchor: one per post, generated from the wall submissions
-              type="button"
-              aria-label={submission.pinned ? 'Unpin post' : 'Pin post'}
+              label={submission.pinned ? 'Unpin post' : 'Pin post'}
+              Icon={Pin}
+              size={scale.icon}
               onClick={() => onPin(submission.id, !submission.pinned)}
-              className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Pin style={{ width: scale.icon, height: scale.icon }} />
-            </button>
+            />
           )}
           {onEdit && (
-            <button
+            <PostActionButton
               // no-tour-anchor: one per post, generated from the wall submissions
-              type="button"
-              aria-label="Edit post"
+              label="Edit post"
+              Icon={Pencil}
+              size={scale.icon}
               onClick={() => onEdit(submission.id)}
-              className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Pencil style={{ width: scale.icon, height: scale.icon }} />
-            </button>
+            />
           )}
           {onDelete && (
-            <button
+            <PostActionButton
               // no-tour-anchor: one per post, generated from the wall submissions
-              type="button"
-              aria-label="Delete post"
+              label="Delete post"
+              Icon={Trash2}
+              size={scale.icon}
               onClick={() => onDelete(submission.id)}
-              className="rounded-sm p-1 opacity-80 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Trash2 style={{ width: scale.icon, height: scale.icon }} />
-            </button>
+            />
           )}
         </div>
       )}

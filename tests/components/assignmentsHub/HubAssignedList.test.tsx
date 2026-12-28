@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { onSnapshot } from 'firebase/firestore';
 import { HubAssignedList } from '@/components/assignmentsHub/HubAssignedList';
 import type {
   UnifiedAssignmentRow,
@@ -175,12 +176,13 @@ const menuItems = (): string[] => {
 function renderList(
   rows: UnifiedAssignmentRow[],
   onSelect = vi.fn(),
-  selectedId: string | null = null
+  selectedId: string | null = null,
+  from: UnifiedAssignmentSources = sources
 ) {
   render(
     <HubAssignedList
       rows={rows}
-      sources={sources}
+      sources={from}
       loading={false}
       rosters={[]}
       selectedId={selectedId}
@@ -321,6 +323,33 @@ describe('HubAssignedList', () => {
     ).not.toBeNull();
     fireEvent.click(screen.getByText('Volcano Video'));
     expect(onSelect).toHaveBeenLastCalledWith('v1');
+  });
+});
+
+describe('HubAssignedList student-work listener error', () => {
+  it('drops the counts it had', () => {
+    let next = (_snap: { docs: unknown[] }): void => undefined;
+    let fail = (_err: Error): void => undefined;
+    vi.mocked(onSnapshot).mockImplementationOnce(((
+      _ref: unknown,
+      onNext: typeof next,
+      onError: typeof fail
+    ) => {
+      next = onNext;
+      fail = onError;
+      return () => undefined;
+    }) as never);
+    renderList([row('m1', 'mini-app')], vi.fn(), null, {
+      ...sources,
+      miniApp: {
+        ...sources.miniApp,
+        assignments: [{ ...mini, periodAccess: { P1: pa('P1', 'open') } }],
+      },
+    } as unknown as UnifiedAssignmentSources);
+    act(() => next({ docs: [{ id: 'r1', data: () => ({}) }] }));
+    expect(screen.getByText(/\d+ (of \d+ )?submitted/)).toBeInTheDocument();
+    act(() => fail(new Error('denied')));
+    expect(screen.queryByText(/\d+ (of \d+ )?submitted/)).toBeNull();
   });
 });
 

@@ -30,7 +30,6 @@ import {
   BuildingCalendarDefaults,
   CalendarEvent,
   FeaturePermission,
-  TextSizePreset,
 } from '@/types';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -51,13 +50,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-  { value: 'x-large', label: 'Extra Large' },
-];
+import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
 
 interface CalendarConfigurationModalProps {
   onClose: () => void;
@@ -174,6 +167,7 @@ export const CalendarConfigurationModal: React.FC<
         config.buildingDefaults ?? {}
       );
 
+      let anyFailed = false;
       for (const building of BUILDINGS) {
         const canonicalId = canonicalBuildingId(building.id);
         const bConfig = nextBuildingDefaults[canonicalId];
@@ -206,6 +200,7 @@ export const CalendarConfigurationModal: React.FC<
             lastProxySync: Date.now(),
           };
         } catch (err) {
+          anyFailed = true;
           console.error(`Failed to sync building ${building.name}:`, err);
         }
       }
@@ -216,7 +211,8 @@ export const CalendarConfigurationModal: React.FC<
       };
       setConfig(nextConfig);
       if (await handleSave(nextConfig)) {
-        addToast('All building calendars synced!', 'success');
+        if (anyFailed) addToast('Failed to sync all calendars.', 'error');
+        else addToast('All building calendars synced!', 'success');
       }
     } catch (err) {
       console.error('Global sync failed:', err);

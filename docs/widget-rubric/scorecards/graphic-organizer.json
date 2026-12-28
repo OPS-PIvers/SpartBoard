@@ -1,16 +1,16 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "graphic-organizer",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-24T18:44:02.783Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-12-21T05:12:17.884Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "S1": {
@@ -18,7 +18,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 2,
+        "judge": 3,
         "paul": 2
       },
       "evidence": {
@@ -42,15 +42,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/large-1400x900__typical.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/large-1400x900__stress.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "At 1400×900 the cells stretch to fill the card but the text stays at 14 px in the top corners, so each quadrant is mostly empty white space.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "At 1400×900 the quadrants stretch to fill the card but the text stays at 14px in the top-left of each box, leaving huge white gaps.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "S3": {
@@ -82,12 +82,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "S5": {
@@ -98,14 +98,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__empty.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__stress.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__empty.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__stress.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "S6": {
@@ -116,15 +116,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/envelope-min__empty.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/envelope-min__stress.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/envelope-min__stress.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/tallest-aspect__stress.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "S7": {
@@ -147,23 +147,23 @@
       "stale": false
     },
     "S8": {
-      "score": 2,
+      "score": 1,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/maximized-1920x1080__stress.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "Maximized, the layout fills 1920×1080 but the text drops to a small regular weight in the corners of huge cells, so it reads as an enlarged card rather than a presenting layout.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "Maximized is the default grid stretched to 1920×1080 with thin 14px text in the corners and most of each quadrant empty.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "I1": {
@@ -174,12 +174,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "I2": {
@@ -208,12 +208,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "I4": {
@@ -242,13 +242,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "The editable cells show no visible focus or active state on the face beyond the text caret.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "The text fields show no visible focus or active state on the face beyond the caret, and the topic circle gives no selected cue.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "I7": {
@@ -259,16 +259,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical__selected.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/tallest-aspect__typical__selected.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "V1": {
@@ -280,14 +280,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "Every quadrant is boxed in a heavy gray border on a gray frame, and the topic circle covers the 'Non-Examples' label, so it looks clean but dated.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
-      "stale": true
+      "note": "Clean overall, but every quadrant sits in a bordered box on a gray frame, labels are tiny gray caps, and the topic circle overlaps the NON-EXAMPLES label and its first item (\"ock\").",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
+      "stale": false
     },
     "V2": {
       "score": 3,
@@ -298,14 +298,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png",
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__stress.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png",
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__stress.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "The Frayer purpose is clear at a glance, and the proxies are low (5 controls, 2 font sizes, 28 words).",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "From across the room it reads at once as a Frayer model about \"Plant\", with 28 words and 5 boxes, inside the proxy thresholds.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "V3": {
@@ -317,31 +317,31 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "The topic circle is meant to be primary, but its 14 px label sits near the top of the circle at the same size and weight as the quadrant text, so nothing outranks the four boxes.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
-      "stale": true
+      "note": "The topic circle should lead, but its 14px \"Plant\" weighs the same as the quadrant text, and all four boxes compete equally.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
+      "stale": false
     },
     "V4": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "The drawer uses the settings schema but its template picker is a hand-styled select, and the face uses one-off bordered cells with no shared components (0 shared imports).",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "The drawer uses the shared Select and the face uses plain fields, with only one one-off colour and no one-off radii.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "V5": {
@@ -366,7 +366,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 3,
+        "judge": 2,
         "paul": 3
       },
       "evidence": {
@@ -388,13 +388,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "Template, font, card color and building custom templates are configurable, but text size for projecting and the quadrant headings are fixed unless an admin builds a custom template.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "The template type is the only content setting, so quadrant labels, text size and the number of sections, all things a teacher would change, are hardcoded.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "C2": {
@@ -402,7 +402,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 2,
+        "judge": 3,
         "paul": 2
       },
       "evidence": {
@@ -424,13 +424,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__empty.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__empty.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "The default Frayer model with labeled quadrants, a Topic circle and 'Type definition...' placeholders is useful and tidy right away.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "A fresh widget opens as a labelled Frayer model with clear placeholders and is ready to use.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "C4": {
@@ -441,12 +441,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical__settings.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "C5": {
@@ -458,13 +458,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__empty.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__empty.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "The empty state is the organizer itself: each quadrant and the Topic circle invite typing right on the face.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "The empty face is its own empty state: each box says \"Type definition…\" or \"Type examples…\" and can be typed into straight away.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "C6": {
@@ -475,12 +475,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical__settings.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "R1": {
@@ -510,12 +510,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "R4": {
@@ -527,13 +527,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
       "note": "The face shows only teacher-typed lesson content and no student data.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "E1": {
@@ -545,13 +545,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "There are no connections; high-value ones are missing, such as AI-filling from the topic, sending a quadrant to an Activity Wall, or seeding it from a Guided Learning or vocab set (proposals for Paul; this pass acts on none).",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "It has no connections. Candidates to propose to Paul: add sending the organizer to students as an Activity Wall or Writing assignment, and add a link that fills the topic from the Text or Quiz widget; nothing to remove.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     },
     "E3": {
@@ -563,13 +563,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-graphic-organizer-2026-10-24-after/screenshots/graphic-organizer/default__typical.png"
+          "scripts/widget-grader/out/loop-graphic-organizer-2026-12-21/screenshots/graphic-organizer/default__typical.png"
         ],
-        "runId": "loop-graphic-organizer-2026-10-24-after"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "note": "A 352-line folder test covers the widget, the largest file is 622 lines, and there are no any types, useDashboard calls or derived-state effects.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-24T04:08:23.376Z",
+      "note": "It has a folder test, 743 lines across 4 files with none over the large-file limit, zero any, and no useDashboard or derived-state effects.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:17.884Z",
       "stale": false
     }
   },
@@ -577,30 +577,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "grade-go-4628"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "gradedAt": "2026-10-24T18:44:02.783Z"
+      "gradedAt": "2026-12-21T05:12:17.884Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "grade-go-4628"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "gradedAt": "2026-10-24T18:44:02.783Z"
+      "gradedAt": "2026-12-21T05:12:17.884Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "grade-go-4628"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "gradedAt": "2026-10-24T18:44:02.783Z"
+      "gradedAt": "2026-12-21T05:12:17.884Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "grade-go-4628"
+        "runId": "loop-graphic-organizer-2026-12-21"
       },
-      "gradedAt": "2026-10-24T18:44:02.783Z"
+      "gradedAt": "2026-12-21T05:12:17.884Z"
     }
   }
 }

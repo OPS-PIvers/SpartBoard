@@ -9,6 +9,7 @@ import type {
   PlcTranscriptSegment,
 } from '@/types';
 import { tsToMillis } from '@/utils/plc';
+import { isRecord } from '@/utils/guards';
 
 export const PLC_RECORDINGS_SUBCOLLECTION = 'recordings';
 export const PLC_TRANSCRIPT_SUBCOLLECTION = 'transcript';
@@ -65,9 +66,6 @@ export const plcRecordingPartPath = (
   recordingId: string,
   partIndex: number
 ) => `${plcRecordingAudioDir(plcId, recordingId)}/${partIndex}.webm`;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
 
 const nonNegInt = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;

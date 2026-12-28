@@ -160,29 +160,33 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
       }
       onSchedule={async (times) => {
         const uids = Object.keys(times);
-        if (prior === null) {
-          let before: Record<string, HeldPass | null> | undefined;
-          try {
-            before = await readPasses(docs, uids);
-            await beforeSchedule?.();
-            await scheduleStudents(
-              docs,
-              times,
-              scheduleOnly ? { current: hold } : undefined
-            );
+        const dropped = Object.fromEntries(
+          Object.entries(prior ?? {}).filter(([uid]) => !(uid in times))
+        );
+        let before: Record<string, HeldPass | null> | undefined;
+        try {
+          before = await readPasses(docs, [...uids, ...Object.keys(dropped)]);
+          if (prior === null) await beforeSchedule?.();
+          await scheduleStudents(
+            docs,
+            times,
+            scheduleOnly ? { current: hold } : undefined
+          );
+          if (Object.keys(dropped).length > 0)
+            await restorePasses(docs, dropped);
+          if (prior === null)
             undoAfter.current = (await afterSchedule?.()) ?? null;
-          } catch (err) {
-            logError('AssignmentMakeUp.schedule', err);
-            addToast('Could not schedule the students. Try again.', 'error');
-            if (before) {
-              await restorePasses(docs, before).catch((e: unknown) =>
-                logError('AssignmentMakeUp.unschedule', e)
-              );
-            }
-            return;
+        } catch (err) {
+          logError('AssignmentMakeUp.schedule', err);
+          addToast('Could not schedule the students. Try again.', 'error');
+          if (before) {
+            await restorePasses(docs, before).catch((e: unknown) =>
+              logError('AssignmentMakeUp.unschedule', e)
+            );
           }
-          setPrior(before);
+          return;
         }
+        setPrior({ ...before, ...prior });
         await finish(close);
       }}
       onCancel={() => {

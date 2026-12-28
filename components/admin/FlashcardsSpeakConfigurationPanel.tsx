@@ -8,10 +8,9 @@ import { db } from '@/config/firebase';
 import type { FlashcardsSpeakAdminConfig, SpeakLanguage } from '@/types';
 import {
   FLASHCARDS_SPEAK_SETTINGS_DOC,
-  SPEAK_ATTEMPTS_MAX,
-  SPEAK_ATTEMPTS_MIN,
   clampSpeakAttempts,
   defaultFlashcardsSpeakAdminConfig,
+  SPEAK_ATTEMPT_OPTIONS,
 } from '@/config/flashcardsSpeakAdmin';
 import {
   SPEAK_LANGUAGES,
@@ -23,11 +22,6 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
-
-const ATTEMPT_OPTIONS = Array.from(
-  { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
-  (_, i) => SPEAK_ATTEMPTS_MIN + i
-);
 
 type EditedField = SpeakLanguage | 'attempts' | 'unclearConfidence';
 
@@ -201,7 +195,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                   setDraft((d) => ({ ...d, attempts }));
                 }}
               >
-                {ATTEMPT_OPTIONS.map((n) => (
+                {SPEAK_ATTEMPT_OPTIONS.map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>

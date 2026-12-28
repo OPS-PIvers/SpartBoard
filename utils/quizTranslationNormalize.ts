@@ -1,4 +1,5 @@
 import type { QuestionTranslation, QuizTranslation, Rubric } from '@/types';
+import { isRecord } from '@/utils/guards';
 
 const str = (v: unknown, fallback = ''): string =>
   typeof v === 'string' ? v : fallback;
@@ -8,9 +9,6 @@ const num = (v: unknown, fallback = 0): number =>
 
 const strArray = (v: unknown): string[] | undefined =>
   Array.isArray(v) ? v.map((item) => str(item)) : undefined;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function normalizeQuestion(raw: unknown): QuestionTranslation {
   const r = isRecord(raw) ? raw : {};

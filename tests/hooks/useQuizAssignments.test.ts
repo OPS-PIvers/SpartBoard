@@ -85,7 +85,11 @@ vi.mock('@/hooks/useSyncedQuizGroups', () => ({
 }));
 
 const authMock: {
-  currentUser: { displayName?: string; email?: string } | null;
+  currentUser: {
+    displayName?: string;
+    email?: string;
+    getIdTokenResult?: () => Promise<{ claims: Record<string, unknown> }>;
+  } | null;
 } = {
   currentUser: null,
 };
@@ -1074,6 +1078,68 @@ describe('useQuizAssignments - importSharedAssignment', () => {
     expect(session.classId).toBeUndefined();
     expect(session.rosterIds).toBeUndefined();
   });
+
+  it.each([
+    { alreadyJoined: false, leaves: 1 },
+    { alreadyJoined: true, leaves: 0 },
+  ])(
+    'leaves the sync group after a failed sync import only when the import joined it (alreadyJoined $alreadyJoined)',
+    async ({ alreadyJoined, leaves }) => {
+      const {
+        pullSyncedQuizContent,
+        callJoinSyncedQuizGroup,
+        callLeaveSyncedQuizGroup,
+      } = await import('@/hooks/useSyncedQuizGroups');
+      (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
+        title: 'Canon',
+        questions: [],
+        version: 1,
+      });
+      (callJoinSyncedQuizGroup as Mock).mockResolvedValueOnce({
+        groupId: 'g',
+        version: 1,
+        alreadyJoined,
+      });
+      mockGetDoc.mockResolvedValueOnce({
+        exists: () => true,
+        data: () =>
+          ({
+            title: 'Q',
+            questions: [],
+            createdAt: 1,
+            updatedAt: 1,
+            syncGroupId: 'g',
+            assignmentSettings: {
+              sessionMode: 'teacher',
+              sessionOptions: {},
+            },
+            originalAuthor: 'orig',
+            sharedAt: 1,
+          }) as unknown as SharedQuizAssignment,
+      });
+      const saveQuiz = vi.fn().mockResolvedValue({ id: 'q', driveFileId: 'd' });
+      const rollbackQuiz = vi.fn().mockResolvedValue(undefined);
+      const attachSyncLinkage = vi
+        .fn()
+        .mockRejectedValue(new Error('link failed'));
+
+      const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+      await act(async () => {
+        await expect(
+          result.current.importSharedAssignment(
+            'share-id',
+            saveQuiz,
+            rollbackQuiz,
+            undefined,
+            { mode: 'sync', attachSyncLinkage }
+          )
+        ).rejects.toThrow('link failed');
+      });
+
+      expect(rollbackQuiz).toHaveBeenCalledTimes(1);
+      expect(callLeaveSyncedQuizGroup).toHaveBeenCalledTimes(leaves);
+    }
+  );
 
   it('rolls back the just-saved quiz when assignment creation fails', async () => {
     const sharedDoc: Partial<SharedQuizAssignment> = {
@@ -2427,6 +2493,55 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     );
   });
 
+  it('keeps how far a paused paced run got when the mode changes', async () => {
+    const { pullSyncedQuizContent } =
+      await import('@/hooks/useSyncedQuizGroups');
+    (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
+      title: 'T',
+      questions: [],
+      version: 5,
+      behavior: { sessionMode: 'auto', sessionOptions: {}, attemptLimit: 1 },
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        id: ASSIGNMENT_ID,
+        teacherUid: TEACHER_UID,
+        status: 'paused',
+        sessionMode: 'teacher',
+        sessionOptions: {},
+        attemptLimit: 1,
+        sync: { groupId: 'group-1', syncedVersion: 4 },
+      }),
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        status: 'paused',
+        sessionMode: 'teacher',
+        currentQuestionIndex: 3,
+        publicQuestions: [],
+      }),
+    });
+    mockGetDocs.mockResolvedValueOnce({ docs: [] });
+
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.syncAssignmentToLatest(ASSIGNMENT_ID);
+    });
+
+    const sessionCall = batchUpdate.mock.calls.find(
+      ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
+    );
+    expect(sessionCall?.[1]).toEqual(
+      expect.objectContaining({
+        sessionMode: 'auto',
+        currentQuestionIndex: -1,
+        reachedQuestionIndex: 3,
+      })
+    );
+  });
+
   it('does not mirror a time limit or score on submit to a teacher without those flags', async () => {
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
@@ -3204,6 +3319,38 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     if (!call) throw new Error('expected batch.set on session doc');
     return call[1] as Record<string, unknown>;
   }
+
+  it('writes raw class ids for Orono and qualified ones outside it', async () => {
+    for (const [email, orgId, id] of [
+      ['t@orono.k12.mn.us', 'orono', 'cl-1'],
+      ['t@lakev.k12.mn.us', 'lakev', 'lakev:cl-1'],
+    ]) {
+      batchSet.mockClear();
+      authMock.currentUser = {
+        email,
+        getIdTokenResult: () => Promise.resolve({ claims: { orgId } }),
+      };
+      const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+      await act(async () => {
+        await result.current.createAssignment(
+          QUIZ,
+          { sessionMode: 'student', sessionOptions: {} },
+          {
+            classIds: ['cl-1', 'schoology:9'],
+            classPeriodByClassId: { 'cl-1': 'Period 1' },
+            dueAtByClassId: { 'cl-1': 5 },
+          }
+        );
+      });
+      expect(findSessionSet()).toMatchObject({
+        classIds: [id, 'schoology:9'],
+        classId: id,
+        classPeriodByClassId: { [id]: 'Period 1' },
+        dueAtByClassId: { [id]: 5 },
+      });
+    }
+    authMock.currentUser = null;
+  });
 
   it('snapshots readAloudAll and the quiz language onto the session doc', async () => {
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));

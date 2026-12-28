@@ -5,7 +5,7 @@ import {
   type EditorAutosaveConfig,
 } from './EditorModalShell';
 
-interface EditorWorkspaceProps {
+export interface EditorWorkspaceProps {
   isOpen: boolean;
   title: string;
   subtitle?: React.ReactNode;

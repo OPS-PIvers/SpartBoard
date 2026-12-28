@@ -57,7 +57,6 @@ import type {
   PaperSheetStimulus,
   Plc,
   QuizData,
-  QuizQuestion,
 } from '@/types';
 import { pageCountForQuestions, paperGridOf } from '@/utils/paperSheetLayout';
 import {
@@ -85,7 +84,6 @@ import { rubricOfQuestion, rubricsJobField } from '@/utils/paperRubricPage';
 import {
   analyzePaperQuiz,
   paperBlankLetters,
-  paperGroupShape,
   matchingPairs,
   paperRubricInputs,
   planPaperBatch,
@@ -180,6 +178,7 @@ import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { partChoicesOf } from '@/utils/paperSheetReprint';
 
 const printBoxTour = (key: string): BoxTourAttrs => {
   const attrs = {
@@ -231,13 +230,6 @@ const EXCLUSION_REASONS: Record<PaperExclusionReason, string> = {
   'too-few-choices': `Cannot print questions with fewer than 2 answers. ${EXCLUSION_FIX}`,
   'question-type': `Cannot print written questions. ${EXCLUSION_FIX}`,
   'bank-slot': `Cannot print question bank pulls. ${EXCLUSION_FIX}`,
-};
-
-const partChoicesFor = (
-  q: QuizQuestion
-): { partChoices?: readonly number[] } => {
-  const partChoices = paperGroupShape(q)?.partChoices;
-  return partChoices ? { partChoices } : {};
 };
 
 export interface PaperAssignPicks {
@@ -1152,7 +1144,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                     : r.group === 'blank'
                       ? {
                           terms: paperBlankLetters(q),
-                          ...partChoicesFor(q),
+                          ...partChoicesOf(q),
                         }
                       : {}),
                   ...groupPictureFields(q, choices, englishTerms),

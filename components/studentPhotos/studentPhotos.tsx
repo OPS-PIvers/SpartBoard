@@ -43,6 +43,7 @@ export const DriveStudentPhotosProvider: React.FC<{
   useLayoutEffect(() => {
     entriesRef.current = entries;
   });
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     if (!enabled || !driveService) return;
@@ -78,6 +79,7 @@ export const DriveStudentPhotosProvider: React.FC<{
           })
         );
         if (cancelled) return;
+        loadedRef.current = true;
         setEntries((prev) => {
           const merged = new Map(next);
           for (const [k, v] of prev ?? []) merged.set(k, v);
@@ -96,11 +98,32 @@ export const DriveStudentPhotosProvider: React.FC<{
 
   const saveChains = useRef(new Map<string, Promise<unknown>>());
 
+  const deleteStoredPhotos = useCallback(
+    async (key: string, keepId?: string) => {
+      if (!driveService) return;
+      try {
+        const files =
+          await driveService.listAppFolderFiles(STUDENT_PHOTO_FOLDER);
+        await Promise.all(
+          files
+            .filter(
+              (f) => f.id !== keepId && f.appProperties?.[PHOTO_PROP] === key
+            )
+            .map((f) => driveService.deleteFile(f.id).catch(() => undefined))
+        );
+      } catch (err) {
+        console.warn('[StudentPhotos] Old photos were not cleared', err);
+      }
+    },
+    [driveService]
+  );
+
   const saveNow = useCallback(
     async (key: string, image: Blob, nameHint: string) => {
       if (!driveService) throw new Error('Connect Google Drive to add photos.');
       const small = await shrinkPhoto(image);
       const old = entriesRef.current?.get(key);
+      const wasLoaded = loadedRef.current;
       const file = await uploadDriveAsset(driveService, {
         blob: small,
         name: `${nameHint || 'Student'} photo.jpg`,
@@ -119,8 +142,9 @@ export const DriveStudentPhotosProvider: React.FC<{
         forget(old);
         await driveService.deleteFile(old.fileId).catch(() => undefined);
       }
+      if (!wasLoaded) await deleteStoredPhotos(key, file.id);
     },
-    [driveService]
+    [driveService, deleteStoredPhotos]
   );
 
   const enqueue = useCallback(<T,>(key: string, task: () => Promise<T>) => {
@@ -146,8 +170,9 @@ export const DriveStudentPhotosProvider: React.FC<{
       entriesRef.current = next;
       setEntries(next);
       forget(old);
+      await deleteStoredPhotos(key);
     },
-    [driveService]
+    [driveService, deleteStoredPhotos]
   );
 
   const remove = useCallback(

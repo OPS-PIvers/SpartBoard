@@ -21,6 +21,7 @@ import { generateAi } from './aiRouter';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { safeErr } from './safeLog';
 import { normalizeAnswerText } from './utils/normalizeAnswerText';
+import type { QuestionStrings } from './subLaunchTranslations';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -116,17 +117,7 @@ export function restoreImageOnlyLabels(
   };
 }
 
-export interface QuestionTranslation {
-  text: string;
-  answer?: string;
-  choices?: string[];
-  matchingLeft?: string[];
-  matchingRight?: string[];
-  matchingDistractors?: string[];
-  orderingItems?: string[];
-  categories?: string[];
-  categoryCards?: string[];
-  placeholder?: string;
+export interface QuestionTranslation extends QuestionStrings {
   rubricSnapshot?: TranslatableRubric;
 }
 
@@ -365,11 +356,14 @@ export async function assertGeminiEnabled(
     .collection('global_permissions')
     .doc('gemini-functions')
     .get();
-  if (snap.data()?.enabled === false || isExcludedFrom(snap.data(), email))
+  const off = snap.data()?.enabled === false;
+  if (off || isExcludedFrom(snap.data(), email)) {
+    const messages = aiAccessMessages('gemini-functions');
     throw new HttpsError(
       'permission-denied',
-      aiAccessMessages('gemini-functions').disabled
+      off ? messages.disabled : messages.noAccess
     );
+  }
 }
 
 const nonBlank = (s: string | undefined): s is string =>

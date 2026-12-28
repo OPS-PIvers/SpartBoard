@@ -361,9 +361,10 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
           <div className="flex-1 flex items-center justify-center text-white/40 text-sm italic">
             No options — configure in widget settings.
           </div>
-        ) : isLive ? (
-          displayOptions.map((opt, i) => {
-            const pct = liveTotal > 0 ? (opt.votes / liveTotal) * 100 : 0;
+        ) : (
+          (isLive ? displayOptions : options).map((opt, i) => {
+            const votes = opt.votes ?? 0;
+            const total = isLive ? liveTotal : totalVotes;
             return (
               <div
                 key={opt.id}
@@ -375,60 +376,40 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
                   </span>
                   <span
                     className="font-black text-lg tabular-nums shrink-0"
-                    data-testid={`poll-remote-tally-${i}`}
+                    data-testid={isLive ? `poll-remote-tally-${i}` : undefined}
                   >
-                    {opt.votes}
+                    {votes}
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className={`w-full h-1.5 rounded-full bg-white/10 overflow-hidden ${isLive ? '' : 'mb-3'}`}
+                >
                   <div
                     className={`h-full rounded-full transition-[width] duration-300 ${BAR_COLORS[i % BAR_COLORS.length]}`}
-                    style={{ width: `${pct}%` }}
+                    style={{
+                      width: `${total > 0 ? (votes / total) * 100 : 0}%`,
+                    }}
                   />
                 </div>
-              </div>
-            );
-          })
-        ) : (
-          options.map((opt, i) => {
-            const pct =
-              totalVotes > 0 ? ((opt.votes ?? 0) / totalVotes) * 100 : 0;
-            return (
-              <div
-                key={opt.id}
-                className={`rounded-2xl border p-3 ${OPTION_COLORS[i % OPTION_COLORS.length]}`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-sm flex-1 mr-2 truncate">
-                    {opt.label}
-                  </span>
-                  <span className="font-black text-lg tabular-nums shrink-0">
-                    {opt.votes ?? 0}
-                  </span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-white/10 mb-3 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-[width] duration-300 ${BAR_COLORS[i % BAR_COLORS.length]}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <button /* no-tour-anchor: phone remote page, never on the board */
-                    onClick={() => adjustVote(i, -1)}
-                    disabled={(opt.votes ?? 0) <= 0}
-                    className="touch-manipulation flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 font-bold flex items-center justify-center transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400/60"
-                    aria-label={`Remove vote from ${opt.label}`}
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <button /* no-tour-anchor: phone remote page, never on the board */
-                    onClick={() => adjustVote(i, 1)}
-                    className="touch-manipulation flex-1 py-2 rounded-xl bg-white/20 hover:bg-white/30 font-bold flex items-center justify-center transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400/60"
-                    aria-label={`Add vote to ${opt.label}`}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
+                {!isLive && (
+                  <div className="flex gap-2">
+                    <button /* no-tour-anchor: phone remote page, never on the board */
+                      onClick={() => adjustVote(i, -1)}
+                      disabled={votes <= 0}
+                      className="touch-manipulation flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 font-bold flex items-center justify-center transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                      aria-label={`Remove vote from ${opt.label}`}
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <button /* no-tour-anchor: phone remote page, never on the board */
+                      onClick={() => adjustVote(i, 1)}
+                      className="touch-manipulation flex-1 py-2 rounded-xl bg-white/20 hover:bg-white/30 font-bold flex items-center justify-center transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                      aria-label={`Add vote to ${opt.label}`}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })

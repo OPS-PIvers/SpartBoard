@@ -8,14 +8,7 @@ import {
   type AssignTargetingValue,
 } from '@/utils/studentTargetRef';
 import { defaultWhenValue, type AssignWhenValue } from './assignWhenValue';
-
-const person = (id: string, first: string, last: string) => ({
-  id,
-  firstName: first,
-  lastName: last,
-  pin: id,
-  classLinkSourcedId: `SID-${id}`,
-});
+import { person } from '@/components/common/library/assignStepper/devPeople.dev';
 
 const ROSTERS: ClassRoster[] = [
   {

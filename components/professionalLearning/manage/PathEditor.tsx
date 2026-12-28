@@ -30,6 +30,7 @@ import {
   routeHours,
   scoredParts,
   tidyPath,
+  droppedByRemoving,
   FINISH,
   type LearningPath,
   type Outlet,
@@ -41,6 +42,7 @@ import { savePath } from '../data/learningModules';
 import { PathMap } from '../PathMap';
 import { LearningFields, type FieldAnchors } from './LearningFields';
 import { PathNodeEditor } from './PathNodeEditor';
+import { andList } from '@/components/professionalLearning/manage/andList';
 
 const PATH_ANCHORS: FieldAnchors = {
   status: tourAttr('learning.path-status'),
@@ -88,11 +90,6 @@ const lineKey = (line: PathLine, number: (id: string) => number) => {
   return `${n}-${outlet + 1}`;
 };
 
-const andList = (names: readonly string[]) =>
-  names.length < 2
-    ? (names[0] ?? '')
-    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-
 interface Props {
   initial: LearningPath;
   isNew: boolean;
@@ -137,8 +134,10 @@ export const PathEditor: React.FC<Props> = ({
     (byId.get(node.moduleId)?.title ?? '') || 'Untitled module';
   const numberOf = (id: string) => p.nodes.findIndex((n) => n.id === id) + 1;
 
-  const commit = (raw: PathNode[]) => {
-    const { nodes, dropped } = tidyPath(raw);
+  const commit = (raw: PathNode[], lost?: PathNode[]) => {
+    const tidied = tidyPath(raw);
+    const { nodes } = tidied;
+    const dropped = lost ?? tidied.dropped;
     setPast((prev) => [...prev.slice(1 - HISTORY), p.nodes]);
     setFuture([]);
     set({ nodes });
@@ -215,7 +214,10 @@ export const PathEditor: React.FC<Props> = ({
   };
 
   const removeNode = (node: PathNode, keep?: PathTarget) => {
-    commit(removeHealing(p.nodes, node.id, keep));
+    commit(
+      removeHealing(p.nodes, node.id, keep),
+      droppedByRemoving(p.nodes, node.id, keep)
+    );
     setSelectedId('');
   };
 

@@ -112,14 +112,7 @@ const MOCK_STUDENT: Omit<StudentAuthValue, 'signOut'> & {
   pinLogin: false,
 };
 
-interface ProviderState {
-  status: StudentAuthStatus;
-  pseudonymUid: string | null;
-  orgId: string | null;
-  classIds: string[];
-  firstName: string | null;
-  pinLogin: boolean;
-}
+type ProviderState = Omit<StudentAuthValue, 'signOut'>;
 
 const INITIAL_STATE: ProviderState = {
   status: 'loading',

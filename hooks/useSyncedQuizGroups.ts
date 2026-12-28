@@ -1,16 +1,15 @@
+import { useSyncedGroupsByIds } from '@/hooks/useSyncedGroupsByIds';
+import {
+  VERSIONS_SUBCOLLECTION,
+  listSyncedGroupVersions,
+  writeSyncedGroupVersion,
+} from '@/utils/syncedGroupVersions';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
-import { useEffect, useState } from 'react';
 import { DISTRICT_READ_ONLY_MESSAGE } from '@/utils/districtLibraryOrigin';
 import {
-  collection,
-  deleteDoc,
   deleteField,
   doc,
   getDoc,
-  getDocs,
-  onSnapshot,
-  orderBy,
-  query,
   runTransaction,
   setDoc,
 } from 'firebase/firestore';
@@ -22,34 +21,18 @@ import { normalizeQuizTranslation } from '@/utils/quizTranslationNormalize';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import type { QuizDriveLike } from '@/utils/mockQuizDriveService';
 import type {
-  PaperSheetStimulus,
   PlcQuizVersionContent,
-  QuizBankSlot,
   QuizBehaviorSettings,
-  QuizOrderEntry,
-  QuizQuestion,
-  QuizSection,
-  QuizStimulus,
   QuizTranslation,
   QuizTranslationIndexEntry,
   SyncedQuizGroup,
   SyncedQuizVersionSnapshot,
+  QuizContent,
 } from '@/types';
 
 const SYNCED_QUIZZES_COLLECTION = 'synced_quizzes';
-const VERSIONS_SUBCOLLECTION = 'versions';
 
-export const VERSION_HISTORY_LIMIT = 10;
-
-export interface PublishSyncedQuizInput {
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
+export interface PublishSyncedQuizInput extends QuizContent {
   expectedVersion: number;
   uid: string;
   behavior?: QuizBehaviorSettings;
@@ -80,89 +63,14 @@ export class SyncedQuizVersionConflictError extends Error {
   }
 }
 
-export function useSyncedQuizGroupsByIds(
+export const useSyncedQuizGroupsByIds = (
   syncGroupIds: readonly string[] | undefined
-): {
-  groups: Map<string, SyncedQuizGroup>;
-  loading: boolean;
-} {
-  const [groups, setGroups] = useState<Map<string, SyncedQuizGroup>>(
-    () => new Map()
+) =>
+  useSyncedGroupsByIds<SyncedQuizGroup>(
+    SYNCED_QUIZZES_COLLECTION,
+    syncGroupIds,
+    'useSyncedQuizGroups'
   );
-  const [loading, setLoading] = useState<boolean>(
-    () => (syncGroupIds?.length ?? 0) > 0
-  );
-
-  const idsKey = Array.from(new Set(syncGroupIds ?? []))
-    .sort()
-    .join(',');
-
-  const [prevIdsKey, setPrevIdsKey] = useState(idsKey);
-  if (prevIdsKey !== idsKey) {
-    setPrevIdsKey(idsKey);
-    if (idsKey === '') {
-      setGroups((prev) => (prev.size === 0 ? prev : new Map()));
-      setLoading(false);
-    } else {
-      const liveIds = new Set(idsKey.split(','));
-      setGroups((prev) => {
-        let mutated = false;
-        const next = new Map<string, SyncedQuizGroup>();
-        for (const [groupId, group] of prev) {
-          if (liveIds.has(groupId)) {
-            next.set(groupId, group);
-          } else {
-            mutated = true;
-          }
-        }
-        if (!mutated && next.size === prev.size) return prev;
-        return next;
-      });
-      setLoading(true);
-    }
-  }
-
-  useEffect(() => {
-    if (idsKey === '') return;
-    const ids = idsKey.split(',');
-    const resolved = new Set<string>();
-    const total = ids.length;
-    const markResolved = (groupId: string) => {
-      if (resolved.has(groupId)) return;
-      resolved.add(groupId);
-      if (resolved.size === total) setLoading(false);
-    };
-    const unsubs: Array<() => void> = ids.map((groupId) =>
-      onSnapshot(
-        doc(db, SYNCED_QUIZZES_COLLECTION, groupId),
-        (snap) => {
-          setGroups((prev) => {
-            const next = new Map(prev);
-            if (snap.exists()) {
-              next.set(groupId, {
-                id: groupId,
-                ...(snap.data() as Omit<SyncedQuizGroup, 'id'>),
-              });
-            } else {
-              next.delete(groupId);
-            }
-            return next;
-          });
-          markResolved(groupId);
-        },
-        (err) => {
-          logError('useSyncedQuizGroups.subscribe', err, { groupId });
-          markResolved(groupId);
-        }
-      )
-    );
-    return () => {
-      unsubs.forEach((u) => u());
-    };
-  }, [idsKey]);
-
-  return { groups, loading };
-}
 
 const MAX_SYNCED_DOC_BYTES = 800_000;
 
@@ -244,37 +152,17 @@ function normalizeSyncedTranslations(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export async function pullSyncedQuizContent(groupId: string): Promise<{
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
-  behavior?: QuizBehaviorSettings;
-  translations?: Record<string, QuizTranslation>;
-  version: number;
-}> {
+export async function pullSyncedQuizContent(
+  groupId: string
+): Promise<
+  QuizContent & Pick<SyncedQuizGroup, 'behavior' | 'translations' | 'version'>
+> {
   const snap = await getDoc(doc(db, SYNCED_QUIZZES_COLLECTION, groupId));
   if (!snap.exists()) {
     throw new Error('Synced quiz group not found.');
   }
-  const data = snap.data() as Pick<
-    SyncedQuizGroup,
-    | 'title'
-    | 'questions'
-    | 'stimuli'
-    | 'paperSheetStimuli'
-    | 'language'
-    | 'bankSlots'
-    | 'order'
-    | 'sections'
-    | 'behavior'
-    | 'translations'
-    | 'version'
-  >;
+  const data = snap.data() as QuizContent &
+    Pick<SyncedQuizGroup, 'behavior' | 'translations' | 'version'>;
   const translations = normalizeSyncedTranslations(data.translations);
   return {
     title: data.title,
@@ -309,21 +197,17 @@ export async function isSyncedQuizGroupParticipant(
   );
 }
 
-export async function createSyncedQuizGroup(input: {
+export interface CreateSyncedQuizGroupInput
+  extends
+    QuizContent,
+    Pick<SyncedQuizGroup, 'plcId' | 'behavior' | 'translations'> {
   groupId: string;
   uid: string;
-  title: string;
-  questions: QuizQuestion[];
-  stimuli?: QuizStimulus[];
-  paperSheetStimuli?: PaperSheetStimulus[];
-  language?: string;
-  bankSlots?: QuizBankSlot[];
-  order?: QuizOrderEntry[];
-  sections?: QuizSection[];
-  plcId?: string;
-  behavior?: QuizBehaviorSettings;
-  translations?: Record<string, QuizTranslation>;
-}): Promise<void> {
+}
+
+export async function createSyncedQuizGroup(
+  input: CreateSyncedQuizGroupInput
+): Promise<void> {
   const now = Date.now();
   const payload: SyncedQuizGroup = {
     id: input.groupId,
@@ -408,12 +292,17 @@ export async function publishSyncedQuiz(
     };
   });
 
-  void writeQuizVersionSnapshot(groupId, {
-    version: result.preEditVersion,
-    content: result.preEditContent,
-    savedBy: input.uid,
-    savedAt: Date.now(),
-  });
+  void writeSyncedGroupVersion(
+    SYNCED_QUIZZES_COLLECTION,
+    'useSyncedQuizGroups',
+    groupId,
+    {
+      version: result.preEditVersion,
+      content: result.preEditContent,
+      savedBy: input.uid,
+      savedAt: Date.now(),
+    }
+  );
 
   return { version: result.version };
 }
@@ -440,52 +329,11 @@ function buildQuizVersionContent(
   };
 }
 
-async function writeQuizVersionSnapshot(
-  groupId: string,
-  snapshot: SyncedQuizVersionSnapshot
-): Promise<void> {
-  try {
-    await setDoc(
-      doc(
-        db,
-        SYNCED_QUIZZES_COLLECTION,
-        groupId,
-        VERSIONS_SUBCOLLECTION,
-        String(snapshot.version)
-      ),
-      snapshot
-    );
-    await pruneQuizVersions(groupId);
-  } catch (err) {
-    logError('useSyncedQuizGroups.writeVersionSnapshot', err, { groupId });
-  }
-}
-
-async function pruneQuizVersions(groupId: string): Promise<void> {
-  const versionsRef = collection(
-    db,
+export const listSyncedVersions = (groupId: string) =>
+  listSyncedGroupVersions<SyncedQuizVersionSnapshot>(
     SYNCED_QUIZZES_COLLECTION,
-    groupId,
-    VERSIONS_SUBCOLLECTION
+    groupId
   );
-  const snap = await getDocs(query(versionsRef, orderBy('version', 'asc')));
-  const overflow = snap.docs.length - VERSION_HISTORY_LIMIT;
-  if (overflow <= 0) return;
-  await Promise.all(snap.docs.slice(0, overflow).map((d) => deleteDoc(d.ref)));
-}
-
-export async function listSyncedVersions(
-  groupId: string
-): Promise<SyncedQuizVersionSnapshot[]> {
-  const versionsRef = collection(
-    db,
-    SYNCED_QUIZZES_COLLECTION,
-    groupId,
-    VERSIONS_SUBCOLLECTION
-  );
-  const snap = await getDocs(query(versionsRef, orderBy('version', 'desc')));
-  return snap.docs.map((d) => d.data() as SyncedQuizVersionSnapshot);
-}
 
 export async function restoreSyncedVersion(
   groupId: string,
@@ -536,7 +384,7 @@ export async function restoreSyncedVersion(
   });
 }
 
-interface JoinResponse {
+export interface JoinResponse {
   groupId: string;
   version: number;
   alreadyJoined: boolean;

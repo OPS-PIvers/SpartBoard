@@ -11,8 +11,8 @@ import {
   type QuizSection,
   type QuizQuestion,
   type VideoActivityClip,
-  type VideoActivityNote,
   type VideoActivityQuestion,
+  type VideoActivityContent,
 } from '@/types';
 import {
   multiAnswerCorrectOptions,
@@ -140,14 +140,6 @@ const multiAnswerProblem = (q: QuizQuestion): string | null => {
 const maOptionHasPipe = (q: VideoActivityQuestion): boolean =>
   (q.incorrectAnswers ?? []).some((s) => s.includes('|'));
 
-interface VideoActivityCompletenessInput {
-  title: string;
-  youtubeUrl: string;
-  questions: VideoActivityQuestion[];
-  clip?: VideoActivityClip;
-  notes?: VideoActivityNote[];
-}
-
 const firstQuestionOutsideClip = (
   questions: { timestamp: number }[],
   clip: VideoActivityClip | undefined
@@ -166,7 +158,7 @@ export const videoActivityIncompleteReason = ({
   questions,
   clip,
   notes = [],
-}: VideoActivityCompletenessInput): string | null => {
+}: VideoActivityContent): string | null => {
   if (!title.trim()) return 'Activity title is required';
   if (!youtubeUrl.trim()) return 'YouTube URL is required';
   if (questions.length === 0) return 'Add at least one question';
@@ -220,8 +212,7 @@ export const quizAssignBlocker = ({
 export const videoActivityAssignBlocker = ({
   youtubeUrl,
   questions,
-}: Pick<VideoActivityCompletenessInput, 'youtubeUrl' | 'questions'>):
-  string | null => {
+}: Pick<VideoActivityContent, 'youtubeUrl' | 'questions'>): string | null => {
   if (!youtubeUrl?.trim()) return 'it has no video';
   for (let i = 0; i < questions.length; i += 1) {
     const q = questions[i];

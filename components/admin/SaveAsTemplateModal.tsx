@@ -55,6 +55,12 @@ interface SaveAsTemplateModalProps {
 
 const TEMPLATES_COLLECTION = 'dashboard_templates';
 
+const snapshotOf = ({ name, color, icon }: CollectionType) => ({
+  name,
+  ...(color !== undefined && { color }),
+  ...(icon !== undefined && { icon }),
+});
+
 const hydrateTarget = async (
   target: SaveTemplateTarget,
   ownerUid: string | undefined,
@@ -247,15 +253,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           } else {
             mockTemplateStore.save({
               ...existing,
-              collectionSnapshot: {
-                name: source.collection.name,
-                ...(source.collection.color !== undefined && {
-                  color: source.collection.color,
-                }),
-                ...(source.collection.icon !== undefined && {
-                  icon: source.collection.icon,
-                }),
-              },
+              collectionSnapshot: snapshotOf(source.collection),
               boardSnapshots: source.boards.map(
                 captureBoardForCollectionTemplate
               ),
@@ -276,15 +274,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         await setDoc(
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
-            collectionSnapshot: {
-              name: source.collection.name,
-              ...(source.collection.color !== undefined && {
-                color: source.collection.color,
-              }),
-              ...(source.collection.icon !== undefined && {
-                icon: source.collection.icon,
-              }),
-            },
+            collectionSnapshot: snapshotOf(source.collection),
             boardSnapshots: source.boards.map(
               captureBoardForCollectionTemplate
             ),
@@ -335,15 +325,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           type: 'collection',
           name: newName.trim(),
           description: '',
-          collectionSnapshot: {
-            name: source.collection.name,
-            ...(source.collection.color !== undefined && {
-              color: source.collection.color,
-            }),
-            ...(source.collection.icon !== undefined && {
-              icon: source.collection.icon,
-            }),
-          },
+          collectionSnapshot: snapshotOf(source.collection),
           boardSnapshots: source.boards.map(captureBoardForCollectionTemplate),
           tags: [],
           targetGradeLevels: [],

@@ -1,7 +1,8 @@
+import { getAccessLevelColor } from './accessLevelColor';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   collection,
@@ -20,6 +21,7 @@ import {
   DashboardTemplate,
   CollectionTemplate,
   isCollectionTemplate,
+  AccessLevel,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -43,20 +45,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-type AccessLevel = 'admin' | 'beta' | 'public';
-
 const TEMPLATES_COLLECTION = 'dashboard_templates';
-
-const getAccessLevelColor = (level: AccessLevel) => {
-  switch (level) {
-    case 'admin':
-      return 'bg-purple-100 text-purple-700 border-purple-300';
-    case 'beta':
-      return 'bg-blue-100 text-blue-700 border-blue-300';
-    case 'public':
-      return 'bg-green-100 text-green-700 border-green-300';
-  }
-};
 
 const getAccessLevelIcon = (level: AccessLevel) => {
   switch (level) {
@@ -76,6 +65,8 @@ interface NewTemplateFormState {
 
 const DEFAULT_FORM: NewTemplateFormState = { name: '', description: '' };
 
+type TemplateEdit = Partial<DashboardTemplate> & Partial<CollectionTemplate>;
+
 export const DashboardTemplatesManager: React.FC = () => {
   const { user, canAccessFeature } = useAuth();
   const { showConfirm } = useDialog();
@@ -89,10 +80,14 @@ export const DashboardTemplatesManager: React.FC = () => {
     'all'
   );
 
-  const [localTemplates, setLocalTemplates] = useState<
-    Map<string, AnyTemplate>
-  >(new Map());
-  const [unsavedIds, setUnsavedIds] = useState<Set<string>>(new Set());
+  const [edits, setEdits] = useState<Map<string, TemplateEdit>>(new Map());
+  const localTemplates = useMemo(
+    () =>
+      new Map<string, AnyTemplate>(
+        templates.map((t) => [t.id, { ...t, ...edits.get(t.id) }])
+      ),
+    [templates, edits]
+  );
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
 
   const [showForm, setShowForm] = useState(false);
@@ -123,20 +118,6 @@ export const DashboardTemplatesManager: React.FC = () => {
           };
         });
         setTemplates(loaded);
-        setLocalTemplates((prev) => {
-          const next = new Map(prev);
-          for (const t of loaded) {
-            if (!next.has(t.id)) {
-              next.set(t.id, t);
-            }
-          }
-          for (const key of next.keys()) {
-            if (!loaded.find((t) => t.id === key)) {
-              next.delete(key);
-            }
-          }
-          return next;
-        });
         setErrored(false);
         setLoading(false);
       },
@@ -149,20 +130,9 @@ export const DashboardTemplatesManager: React.FC = () => {
     return unsub;
   }, []);
 
-  const updateLocal = useCallback(
-    (
-      id: string,
-      updates: Partial<DashboardTemplate> & Partial<CollectionTemplate>
-    ) => {
-      setLocalTemplates((prev) => {
-        const current = prev.get(id);
-        if (!current) return prev;
-        return new Map(prev).set(id, { ...current, ...updates });
-      });
-      setUnsavedIds((prev) => new Set(prev).add(id));
-    },
-    []
-  );
+  const updateLocal = useCallback((id: string, updates: TemplateEdit) => {
+    setEdits((prev) => new Map(prev).set(id, { ...prev.get(id), ...updates }));
+  }, []);
 
   const handleSave = useCallback(
     async (id: string) => {
@@ -172,14 +142,16 @@ export const DashboardTemplatesManager: React.FC = () => {
       try {
         if (isAuthBypass) {
           mockTemplateStore.save({ ...local, updatedAt: Date.now() });
+          setTemplates((prev) => prev.map((t) => (t.id === id ? local : t)));
         } else {
           await setDoc(doc(db, TEMPLATES_COLLECTION, id), {
             ...local,
             updatedAt: Date.now(),
           });
         }
-        setUnsavedIds((prev) => {
-          const next = new Set(prev);
+        setEdits((prev) => {
+          if (prev.get(id) !== edits.get(id)) return prev;
+          const next = new Map(prev);
           next.delete(id);
           return next;
         });
@@ -196,7 +168,7 @@ export const DashboardTemplatesManager: React.FC = () => {
         });
       }
     },
-    [addToast, localTemplates]
+    [addToast, edits, localTemplates]
   );
 
   const handleDelete = useCallback(
@@ -420,7 +392,7 @@ export const DashboardTemplatesManager: React.FC = () => {
             ) : (
               visibleTemplates.map((template) => {
                 const local = localTemplates.get(template.id) ?? template;
-                const hasUnsaved = unsavedIds.has(template.id);
+                const hasUnsaved = edits.has(template.id);
                 const isSaving = savingIds.has(template.id);
 
                 return (

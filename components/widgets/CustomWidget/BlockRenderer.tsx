@@ -277,18 +277,15 @@ function ConditionalLabelBlock({
   block,
   config,
   blockState,
+  dispatch,
 }: BlockProps<ConditionalLabelBlockConfig>) {
-  const displayText = blockState.text || config.initialText;
   return (
-    <div
-      className="w-full h-full flex items-center justify-center overflow-hidden p-1"
-      style={{
-        color: block.style.textColor ?? undefined,
-        fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      <span className="min-w-0 text-center wrap-anywhere">{displayText}</span>
-    </div>
+    <TextBlock
+      block={block}
+      config={{ text: config.initialText }}
+      blockState={blockState}
+      dispatch={dispatch}
+    />
   );
 }
 

@@ -2,6 +2,7 @@ import type { GuidedLearningCalloutBox, GuidedLearningStep } from '@/types';
 import type { PxRect, StageGeometry } from '../../types/stage';
 import type { Point } from '../../utils/calloutPlacement';
 import type { ResizeHandle } from './regionEdits';
+import { clamp } from '@/components/widgets/GuidedLearning/utils/calloutPlacement';
 
 export type CalloutHandle = ResizeHandle;
 export const CALLOUT_HANDLES: readonly CalloutHandle[] = [
@@ -17,9 +18,6 @@ export const CALLOUT_HANDLES: readonly CalloutHandle[] = [
 
 export const CALLOUT_MIN_PX = { w: 8, h: 6 };
 export const CALLOUT_NUDGE_PCT = 1;
-
-const clamp = (n: number, lo: number, hi: number): number =>
-  hi < lo ? lo : Math.min(Math.max(n, lo), hi);
 
 const OVERLAY_TYPES = new Set(['pan-zoom', 'pan-zoom-spotlight', 'spotlight']);
 

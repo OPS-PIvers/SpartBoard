@@ -905,6 +905,32 @@ export const Dock: React.FC = () => {
 
   const scaleFactor = 1 - Math.min(dragOffset / 500, 0.15);
 
+  const quickAccessButton = (
+    slot: 0 | 1,
+    anchor: ReturnType<typeof tourAttr>
+  ) => {
+    const type = activeDashboard?.settings?.quickAccessWidgets?.[slot];
+    if (!type || !tourFrame.quickAccess[slot]) return null;
+    return (
+      <QuickAccessButton
+        type={type}
+        anchor={anchor}
+        onClick={() => {
+          if (type === 'record') {
+            if (isRecording) void stopRecording();
+            else void startRecording();
+          } else if (type === 'magic') {
+            setShowMagicLayout(true);
+          } else if (type === 'remote') {
+            handleToggleRemoteMenu();
+          } else {
+            addWidget(type, getBuildingAwareOverrides(type));
+          }
+        }}
+      />
+    );
+  };
+
   return (
     <div
       ref={dockContainerRef}
@@ -1666,29 +1692,7 @@ export const Dock: React.FC = () => {
               isVerticalDock ? 'flex-col' : ''
             }`}
           >
-            {activeDashboard?.settings?.quickAccessWidgets?.[0] &&
-              tourFrame.quickAccess[0] && (
-                <QuickAccessButton
-                  type={activeDashboard.settings.quickAccessWidgets[0]}
-                  anchor={tourAttr('dock.quick-access-1')}
-                  onClick={() => {
-                    const type =
-                      activeDashboard.settings?.quickAccessWidgets?.[0];
-                    if (!type) return;
-
-                    if (type === 'record') {
-                      if (isRecording) void stopRecording();
-                      else void startRecording();
-                    } else if (type === 'magic') {
-                      setShowMagicLayout(true);
-                    } else if (type === 'remote') {
-                      handleToggleRemoteMenu();
-                    } else {
-                      addWidget(type, getBuildingAwareOverrides(type));
-                    }
-                  }}
-                />
-              )}
+            {quickAccessButton(0, tourAttr('dock.quick-access-1'))}
             <button
               onClick={() => setIsExpanded(true)}
               {...tourAttr('dock.open-tools')}
@@ -1706,29 +1710,7 @@ export const Dock: React.FC = () => {
             >
               <LayoutGrid className="w-6 h-6" />
             </button>
-            {activeDashboard?.settings?.quickAccessWidgets?.[1] &&
-              tourFrame.quickAccess[1] && (
-                <QuickAccessButton
-                  type={activeDashboard.settings.quickAccessWidgets[1]}
-                  anchor={tourAttr('dock.quick-access-2')}
-                  onClick={() => {
-                    const type =
-                      activeDashboard.settings?.quickAccessWidgets?.[1];
-                    if (!type) return;
-
-                    if (type === 'record') {
-                      if (isRecording) void stopRecording();
-                      else void startRecording();
-                    } else if (type === 'magic') {
-                      setShowMagicLayout(true);
-                    } else if (type === 'remote') {
-                      handleToggleRemoteMenu();
-                    } else {
-                      addWidget(type, getBuildingAwareOverrides(type));
-                    }
-                  }}
-                />
-              )}
+            {quickAccessButton(1, tourAttr('dock.quick-access-2'))}
           </div>
         </div>
       </div>

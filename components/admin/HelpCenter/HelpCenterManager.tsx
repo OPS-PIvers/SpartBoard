@@ -88,13 +88,11 @@ import {
 } from './helpCenterAdmin';
 import { SearchField } from '@/components/common/SearchField';
 import { Select } from '@/components/common/Select';
+import { byOrder } from '@/components/admin/HelpCenter/byOrder';
 
 type ShowFilter = 'all' | 'hidden' | 'published' | 'attention' | 'unmapped';
 
 const UNFILED_SECTION: HelpListSection = { id: '', name: 'Unfiled' };
-
-const byOrder = (a: HelpResourceItem, b: HelpResourceItem) =>
-  a.order - b.order || a.title.localeCompare(b.title);
 
 const message = (err: unknown) =>
   err instanceof Error ? err.message : String(err);

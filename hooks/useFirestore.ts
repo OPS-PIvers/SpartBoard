@@ -419,6 +419,17 @@ const waitToRetry = (attempt: number) =>
     window.addEventListener('online', done);
   });
 
+const withoutLinkFields = ({
+  id: _id,
+  linkedShareId: _ls,
+  linkedShareRole: _lsr,
+  linkedShareHostName: _lsh,
+  linkedShareHostUid: _lshu,
+  linkedShareHostDashboardId: _lshd,
+  linkedShareEnded: _lse,
+  ...data
+}: Dashboard) => data;
+
 export const useFirestore = (
   userId: string | null,
   legacyPickFallback = true
@@ -689,8 +700,10 @@ export const useFirestore = (
       callback: (
         dashboards: Dashboard[],
         hasPendingWrites: boolean,
-        pendingDashboardIds?: ReadonlySet<string>
-      ) => void
+        pendingDashboardIds?: ReadonlySet<string>,
+        fromCache?: boolean
+      ) => void,
+      onError?: () => void
     ) => {
       if (isAuthBypass) {
         const unsubscribe = mockStore.addListener(callback);
@@ -702,8 +715,28 @@ export const useFirestore = (
         return () => {
           /* no-op */
         };
-      return onSnapshot(
-        query(dashboardsRef, orderBy('createdAt', 'desc')),
+      const boardsQuery = query(dashboardsRef, orderBy('createdAt', 'desc'));
+      let stopConfirming: (() => void) | null = null;
+      const endConfirming = () => {
+        stopConfirming?.();
+        stopConfirming = null;
+      };
+      const confirmEmptyList = () => {
+        stopConfirming ??= onSnapshot(
+          boardsQuery,
+          { includeMetadataChanges: true },
+          (snapshot) => {
+            const { fromCache, hasPendingWrites } = snapshot.metadata;
+            if (fromCache || hasPendingWrites) return;
+            endConfirming();
+            if (snapshot.docs.length === 0)
+              callback([], false, new Set(), false);
+          },
+          () => endConfirming()
+        );
+      };
+      const stopListening = onSnapshot(
+        boardsQuery,
         (snapshot) => {
           const dashboards = snapshot.docs.map(
             (doc) => ({ ...doc.data(), id: doc.id }) as Dashboard
@@ -713,9 +746,26 @@ export const useFirestore = (
               .filter((d) => d.metadata.hasPendingWrites)
               .map((d) => d.id)
           );
-          callback(dashboards, snapshot.metadata.hasPendingWrites, pendingIds);
+          callback(
+            dashboards,
+            snapshot.metadata.hasPendingWrites,
+            pendingIds,
+            snapshot.metadata.fromCache
+          );
+          if (dashboards.length === 0 && snapshot.metadata.fromCache)
+            confirmEmptyList();
+        },
+        (error) => {
+          logError('useFirestore.subscribeToDashboards', error, {
+            code: error.code,
+          });
+          onError?.();
         }
       );
+      return () => {
+        endConfirming();
+        stopListening();
+      };
     },
     [dashboardsRef]
   );
@@ -748,16 +798,9 @@ export const useFirestore = (
       }
 
       const shareRef = collection(db, 'shared_boards');
-      const {
-        id: _id,
-        linkedShareId: _ls,
-        linkedShareRole: _lsr,
-        linkedShareHostName: _lsh,
-        linkedShareHostUid: _lshu,
-        linkedShareHostDashboardId: _lshd,
-        linkedShareEnded: _lse,
-        ...data
-      } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
+      const data = withoutLinkFields(
+        await hydrateBoardMiniApps(dashboard, userId ?? undefined)
+      );
 
       const payload = {
         ...data,
@@ -868,19 +911,12 @@ export const useFirestore = (
       }
 
       const shareRef = collection(db, 'shared_boards');
-      const {
-        id: _id,
-        linkedShareId: _ls,
-        linkedShareRole: _lsr,
-        linkedShareHostName: _lsh,
-        linkedShareHostUid: _lshu,
-        linkedShareHostDashboardId: _lshd,
-        linkedShareEnded: _lse,
-        ...data
-      } = await hydrateBoardMiniApps(
-        dashboard,
-        userId ?? undefined,
-        MAX_HYDRATED_BOARD_BYTES / 2
+      const data = withoutLinkFields(
+        await hydrateBoardMiniApps(
+          dashboard,
+          userId ?? undefined,
+          MAX_HYDRATED_BOARD_BYTES / 2
+        )
       );
 
       const initialState = JSON.parse(
@@ -933,17 +969,7 @@ export const useFirestore = (
           : dashboard;
       if (isAuthBypass) {
         const written = withServer(mockSharedStore.get(shareId));
-        const {
-          id: _id,
-          linkedShareId: _ls,
-          linkedShareRole: _lsr,
-          linkedShareHostName: _lsh,
-          linkedShareHostUid: _lshu,
-          linkedShareHostDashboardId: _lshd,
-          linkedShareEnded: _lse,
-          triggerClaims: _tc,
-          ...patch
-        } = written;
+        const { triggerClaims: _tc, ...patch } = withoutLinkFields(written);
         mockSharedStore.update(shareId, {
           ...patch,
           ...shareConnectionFields(patch),
@@ -965,17 +991,7 @@ export const useFirestore = (
           raw.linkedShareRole === 'owner'
             ? cacheFilled
             : fillBoardMiniAppsFromWidgets(cacheFilled, serverWidgets);
-        const {
-          id: _id,
-          linkedShareId: _ls,
-          linkedShareRole: _lsr,
-          linkedShareHostName: _lsh,
-          linkedShareHostUid: _lshu,
-          linkedShareHostDashboardId: _lshd,
-          linkedShareEnded: _lse,
-          triggerClaims: _tc,
-          ...patch
-        } = board;
+        const { triggerClaims: _tc, ...patch } = withoutLinkFields(board);
         return {
           ...patch,
           ...shareConnectionFields(board),

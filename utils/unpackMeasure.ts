@@ -86,7 +86,7 @@ const TEXT_PX: Record<number, string> = {
   96: 'text-8xl',
   128: 'text-9xl',
 };
-const WEIGHTS: Record<string, string> = {
+export const WEIGHTS: Record<string, string> = {
   '100': 'font-thin',
   '200': 'font-extralight',
   '300': 'font-light',

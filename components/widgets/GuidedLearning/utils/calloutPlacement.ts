@@ -42,7 +42,7 @@ export const CALLOUT_MIN_WIDTH = 200;
 
 const AUTO_ORDER: Side[] = ['bottom', 'top', 'right', 'left'];
 
-const clamp = (n: number, lo: number, hi: number): number =>
+export const clamp = (n: number, lo: number, hi: number): number =>
   hi < lo ? lo : Math.min(Math.max(n, lo), hi);
 
 export function rectOverlapArea(a: PxRect, b: PxRect): number {

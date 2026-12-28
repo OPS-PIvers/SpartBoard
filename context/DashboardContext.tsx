@@ -22,15 +22,12 @@ import {
   DEFAULT_GLOBAL_STYLE,
   AddWidgetOverrides,
   TourWidgetLayout,
-  GridPosition,
-  WidgetPlacement,
   FeaturePermission,
   DrawableObject,
   DrawingConfig,
   DrawingPage,
   UserProfile,
   SharedCollection,
-  SubstituteShareRoster,
   ROOT_COLLECTION_KEY,
   Collection,
   LinkedCollectionMode,
@@ -109,6 +106,13 @@ import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
 import { markFirstRun } from '@/utils/gettingStartedProgress';
 import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
+import {
+  editedOnSavedCopy,
+  hasSavedDock,
+  readCachedDock,
+  readProfileUntilReachable,
+  unconfirmedProfileError,
+} from '@/utils/savedDock';
 import {
   defaultBackgroundFor,
   firstBoardOnDefault,
@@ -211,7 +215,6 @@ import {
   type CopyShareTree,
   type SubShareRosterCopyWriter,
 } from '@/hooks/useSharedCollection';
-import type { SubShareBundle } from '@/utils/bundleSubShareContent';
 import { authError, setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
 import { setGlobalPermissionsErrorHandler } from '@/utils/globalPermissionsErrors';
 import { setPointerWindowSyncFailureHandler } from '@/utils/pointerWindowSync';
@@ -226,6 +229,11 @@ import {
   SharedBoardImportMode,
   SubstituteShareInput,
   SubstituteShareResult,
+  type UpdateSubstituteCollectionShareInput,
+  type ShareSubstituteCollectionInput,
+  type ShareLinkedCollectionInput,
+  type AddWidgetsEntry,
+  type UpdateWidgetOptions,
 } from './DashboardContextValue';
 import {
   createDashboardCanvasStore,
@@ -850,6 +858,17 @@ async function readPiiSupplement(
     : {};
 }
 
+const readStoredJson = <T,>(key: string, failure: string): T | null => {
+  const saved = localStorage.getItem(key);
+  if (!saved) return null;
+  try {
+    return JSON.parse(saved) as T;
+  } catch (e) {
+    console.error(failure, e);
+    return null;
+  }
+};
+
 export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -1117,8 +1136,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const dockCacheMatchesUser = user
     ? dockCacheUidRaw === null || dockCacheUidRaw === user.uid
     : dockCacheUidRaw === null;
-  const dockCacheBelongsToOtherUser =
-    !!user && dockCacheUidRaw !== null && dockCacheUidRaw !== user.uid;
 
   const [isDockInitialized, setIsDockInitialized] = useState<boolean>(() => {
     if (!dockCacheMatchesUser) return false;
@@ -1132,57 +1149,45 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('classroom_visible_tools');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse saved tools', e);
-      }
-    }
-    return [];
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'classroom_visible_tools',
+        'Failed to parse saved tools'
+      ) ?? []
+    );
   });
 
   const [libraryOrder, setLibraryOrder] = useState<
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return TOOLS.map((t) => t.type);
-    const saved = localStorage.getItem('spartboard_library_order');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse library order', e);
-      }
-    }
-    return TOOLS.map((t) => t.type);
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'spartboard_library_order',
+        'Failed to parse library order'
+      ) ?? TOOLS.map((t) => t.type)
+    );
   });
 
   const [hiddenTools, setHiddenTools] = useState<
     (WidgetType | InternalToolType)[]
   >(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('spartboard_hidden_tools');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as (WidgetType | InternalToolType)[];
-      } catch (e) {
-        console.error('Failed to parse hidden tools', e);
-      }
-    }
-    return [];
+    return (
+      readStoredJson<(WidgetType | InternalToolType)[]>(
+        'spartboard_hidden_tools',
+        'Failed to parse hidden tools'
+      ) ?? []
+    );
   });
 
   const [dockItems, setDockItems] = useState<DockItem[]>(() => {
     if (!dockCacheMatchesUser) return [];
-    const saved = localStorage.getItem('classroom_dock_items');
-    if (saved) {
-      try {
-        return JSON.parse(saved) as DockItem[];
-      } catch (e) {
-        console.error('Failed to parse saved dock items', e);
-      }
-    }
+    const saved = readStoredJson<DockItem[]>(
+      'classroom_dock_items',
+      'Failed to parse saved dock items'
+    );
+    if (saved) return saved;
     const savedTools = localStorage.getItem('classroom_visible_tools');
     if (savedTools) {
       try {
@@ -1205,10 +1210,31 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const defaultBoardStartedForUidRef = useRef<string | null>(null);
   const firstBoardOnlineRetryRef = useRef<(() => void) | null>(null);
   const userUidRef = useRef<string | undefined>(undefined);
+  const emptyBoardsUidRef = useRef<string | null>(null);
+  const emptyBoardsUnconfirmedRef = useRef(false);
+  const boardsListenFailedUidRef = useRef<string | null>(null);
+  const [boardsRelistenCount, setBoardsRelistenCount] = useState(0);
+  const [firstBoardRetryCount, setFirstBoardRetryCount] = useState(0);
 
   const [dockHydrated, setDockHydrated] = useState(isAuthBypass);
-  const [dockHydrationOk, setDockHydrationOk] = useState(isAuthBypass);
+  const [dockReadUid, setDockReadUid] = useState<string | null>(null);
+  const [dockOwnerUid, setDockOwnerUid] = useState(user?.uid);
   const dockHydratedForUidRef = useRef<string | null>(null);
+  const dockBaselineRef = useRef<
+    (ReturnType<typeof readCachedDock> & { uid: string }) | null
+  >(null);
+  if (dockReadUid !== null && dockReadUid !== user?.uid) setDockReadUid(null);
+  if (user && user.uid !== dockOwnerUid) {
+    setDockOwnerUid(user.uid);
+    if (dockOwnerUid) {
+      setDockHydrated(false);
+      setIsDockInitialized(false);
+      setDockItems([]);
+      setVisibleTools([]);
+      setHiddenTools([]);
+      setLibraryOrder(TOOLS.map((t) => t.type));
+    }
+  }
   const dockPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -1552,103 +1578,116 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setDockHydrated(true);
-      setDockHydrationOk(true);
       return;
+    }
+    if (dockHydratedForUidRef.current !== user?.uid) {
+      dockHydratedForUidRef.current = null;
     }
     if (!user || !profileLoaded) return;
     if (dockHydratedForUidRef.current === user.uid) return;
     dockHydratedForUidRef.current = user.uid;
+    if (dockBaselineRef.current?.uid !== user.uid) {
+      dockBaselineRef.current = {
+        uid: user.uid,
+        ...readCachedDock(user.uid),
+      };
+    }
+    const cached = dockBaselineRef.current;
 
     let cancelled = false;
-    let settled = false;
+    let succeeded = false;
     const hydrationTimer = setTimeout(() => {
-      if (!cancelled && !settled) setDockHydrated(true);
+      if (!cancelled) setDockHydrated(true);
     }, DOCK_HYDRATION_TIMEOUT_MS);
-    void (async () => {
-      let succeeded = false;
-      try {
-        const profileRef = doc(db, 'users', user.uid, 'userProfile', 'profile');
-        const snap = await getDoc(profileRef);
-        if (cancelled) return;
-        const data = snap.exists()
-          ? (snap.data() as Partial<UserProfile>)
-          : null;
+    const settle = () => {
+      clearTimeout(hydrationTimer);
+      setDockHydrated(true);
+    };
+    const readDock = async () => {
+      const profileRef = doc(db, 'users', user.uid, 'userProfile', 'profile');
+      const snap = await getDoc(profileRef);
+      if (cancelled) return;
+      if (snap.metadata?.fromCache === true) throw unconfirmedProfileError();
+      const data = snap.exists() ? (snap.data() as Partial<UserProfile>) : null;
 
-        const cloudDock =
-          data && Array.isArray(data.dockItems) ? data.dockItems : null;
-        const cloudLibrary =
-          data && Array.isArray(data.libraryOrder) ? data.libraryOrder : null;
-        const cloudInitialized =
-          data && typeof data.dockInitialized === 'boolean'
-            ? data.dockInitialized
-            : null;
+      const cloudDock =
+        data && Array.isArray(data.dockItems) ? data.dockItems : null;
+      const cloudLibrary =
+        data && Array.isArray(data.libraryOrder) ? data.libraryOrder : null;
 
-        if (cloudDock !== null) {
-          setDockItems(cloudDock);
-          localStorage.setItem(
-            'classroom_dock_items',
-            JSON.stringify(cloudDock)
-          );
+      if (
+        cloudDock !== null &&
+        !(
+          cloudDock.length > 0 &&
+          editedOnSavedCopy('classroom_dock_items', cached.dockItems, cloudDock)
+        )
+      ) {
+        setDockItems(cloudDock);
+        localStorage.setItem('classroom_dock_items', JSON.stringify(cloudDock));
 
-          const derivedVisible = cloudDock.flatMap((item) =>
-            item.type === 'tool' ? item.toolType : item.folder.items
-          );
-          setVisibleTools(derivedVisible);
-          localStorage.setItem(
-            'classroom_visible_tools',
-            JSON.stringify(derivedVisible)
-          );
-        }
-        if (cloudLibrary !== null) {
-          setLibraryOrder(cloudLibrary);
-          localStorage.setItem(
-            'spartboard_library_order',
-            JSON.stringify(cloudLibrary)
-          );
-        }
-        const cloudHidden =
-          data && Array.isArray(data.hiddenTools) ? data.hiddenTools : null;
-        if (cloudHidden !== null) {
-          setHiddenTools(cloudHidden);
-          localStorage.setItem(
-            'spartboard_hidden_tools',
-            JSON.stringify(cloudHidden)
-          );
-        }
-        const inferredInitialized =
-          cloudInitialized !== false &&
-          (cloudInitialized === true ||
-            (cloudDock !== null && cloudDock.length > 0));
-        if (inferredInitialized) {
-          setIsDockInitialized(true);
-          localStorage.setItem('classroom_dock_initialized', 'true');
-        }
-        localStorage.setItem('classroom_dock_cache_uid', user.uid);
-        lastSavedDockDataRef.current = JSON.stringify({
-          dockItems: cloudDock ?? null,
-          libraryOrder: cloudLibrary ?? null,
-          hiddenTools: cloudHidden ?? null,
-        });
-        succeeded = true;
-      } catch (err) {
-        console.error('[DashboardContext] Failed to hydrate dock state:', err);
-        if (dockHydratedForUidRef.current === user.uid) {
-          dockHydratedForUidRef.current = null;
-        }
-      } finally {
-        settled = true;
-        clearTimeout(hydrationTimer);
-        if (!cancelled) {
-          setDockHydrated(true);
-          if (succeeded) setDockHydrationOk(true);
-        }
+        const derivedVisible = cloudDock.flatMap((item) =>
+          item.type === 'tool' ? item.toolType : item.folder.items
+        );
+        setVisibleTools(derivedVisible);
+        localStorage.setItem(
+          'classroom_visible_tools',
+          JSON.stringify(derivedVisible)
+        );
       }
-    })();
+      if (
+        cloudLibrary !== null &&
+        !editedOnSavedCopy(
+          'spartboard_library_order',
+          cached.libraryOrder,
+          cloudLibrary
+        )
+      ) {
+        setLibraryOrder(cloudLibrary);
+        localStorage.setItem(
+          'spartboard_library_order',
+          JSON.stringify(cloudLibrary)
+        );
+      }
+      const cloudHidden =
+        data && Array.isArray(data.hiddenTools) ? data.hiddenTools : null;
+      if (
+        cloudHidden !== null &&
+        !editedOnSavedCopy(
+          'spartboard_hidden_tools',
+          cached.hiddenTools,
+          cloudHidden
+        )
+      ) {
+        setHiddenTools(cloudHidden);
+        localStorage.setItem(
+          'spartboard_hidden_tools',
+          JSON.stringify(cloudHidden)
+        );
+      }
+      if (hasSavedDock(data)) {
+        setIsDockInitialized(true);
+        localStorage.setItem('classroom_dock_initialized', 'true');
+      }
+      localStorage.setItem('classroom_dock_cache_uid', user.uid);
+      lastSavedDockDataRef.current = JSON.stringify({
+        dockItems: cloudDock ?? null,
+        libraryOrder: cloudLibrary ?? null,
+        hiddenTools: cloudHidden ?? null,
+      });
+      succeeded = true;
+      settle();
+      setDockReadUid(user.uid);
+    };
+    const stopReading = readProfileUntilReachable(readDock, (err) => {
+      console.error('[DashboardContext] Failed to hydrate dock state:', err);
+      settle();
+    });
 
     return () => {
       cancelled = true;
+      stopReading();
       clearTimeout(hydrationTimer);
-      if (!settled && dockHydratedForUidRef.current === user.uid) {
+      if (!succeeded && dockHydratedForUidRef.current === user.uid) {
         dockHydratedForUidRef.current = null;
       }
     };
@@ -1656,7 +1695,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (isAuthBypass || viewAsSuppressesBackgroundWrites()) return;
-    if (!user || !dockHydrationOk) return;
+    if (!user || dockReadUid !== user.uid) return;
     if (!isDockInitialized) return;
 
     const serialized = JSON.stringify({ dockItems, libraryOrder, hiddenTools });
@@ -1696,20 +1735,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [
     user,
-    dockHydrationOk,
+    dockReadUid,
     isDockInitialized,
     dockItems,
     libraryOrder,
     hiddenTools,
   ]);
 
-  const dockCacheCleanedRef = useRef(false);
   useEffect(() => {
-    if (isAuthBypass) return;
-    if (dockCacheCleanedRef.current) return;
-    dockCacheCleanedRef.current = true;
-    if (!user) return;
-    if (dockCacheBelongsToOtherUser) {
+    if (isAuthBypass || !user) return;
+    const cachedUid = localStorage.getItem('classroom_dock_cache_uid');
+    if (cachedUid !== null && cachedUid !== user.uid) {
       localStorage.removeItem('classroom_dock_items');
       localStorage.removeItem('classroom_visible_tools');
       localStorage.removeItem('classroom_dock_initialized');
@@ -1717,7 +1753,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       localStorage.removeItem('spartboard_hidden_tools');
     }
     localStorage.setItem('classroom_dock_cache_uid', user.uid);
-  }, [dockCacheBelongsToOtherUser, user]);
+  }, [user]);
 
   const {
     rosters,
@@ -2406,8 +2442,85 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [hasDeferredSave]
   );
 
+  const ensureFirstBoard = useEffectEvent(() => {
+    if (
+      !user ||
+      emptyBoardsUidRef.current !== user.uid ||
+      emptyBoardsUnconfirmedRef.current ||
+      migrated ||
+      !roleResolved ||
+      isStudentRole ||
+      roleId === 'student'
+    )
+      return;
+    const { uid } = user;
+    const defaultDb: Dashboard = {
+      id: firstBoardId(uid),
+      name: FIRST_BOARD_NAME,
+      background: DEFAULT_BOARD_BACKGROUND,
+      settings: { backgroundFromApp: true },
+      widgets: [],
+      createdAt: Date.now(),
+    };
+    if (isViewAsTab) {
+      viewAsPlaceholderBoardRef.current ??= defaultDb;
+      setDashboards([viewAsPlaceholderBoardRef.current]);
+      updateActiveId(viewAsPlaceholderBoardRef.current.id);
+      return;
+    }
+    if (defaultBoardStartedForUidRef.current === uid) return;
+    defaultBoardStartedForUidRef.current = uid;
+    void saveDashboardRef
+      .current(defaultDb, undefined, { createOnly: true })
+      .then((savedAt) => {
+        if (savedAt === 0) return;
+        const created = user.metadata.creationTime;
+        void markFirstRun(uid, created ? Date.parse(created) : null);
+        setToasts((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            message: 'Welcome! Board created',
+            type: 'info' as const,
+          },
+        ]);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (defaultBoardStartedForUidRef.current === uid)
+          defaultBoardStartedForUidRef.current = null;
+        if (userUidRef.current !== uid || navigator.onLine) return;
+        firstBoardOnlineRetryRef.current?.();
+        const retry = () => {
+          firstBoardOnlineRetryRef.current = null;
+          setFirstBoardRetryCount((n) => n + 1);
+        };
+        window.addEventListener('online', retry, { once: true });
+        firstBoardOnlineRetryRef.current = () => {
+          window.removeEventListener('online', retry);
+          firstBoardOnlineRetryRef.current = null;
+        };
+      });
+  });
+
+  const isRoleResolved = useEffectEvent(() => roleResolved);
+
+  const relistenBoardsAfterRole = useEffectEvent(() => {
+    if (!user || !roleResolved) return;
+    const listenFailed = boardsListenFailedUidRef.current === user.uid;
+    const emptyUnconfirmed =
+      emptyBoardsUidRef.current === user.uid &&
+      emptyBoardsUnconfirmedRef.current;
+    if (!listenFailed && !emptyUnconfirmed) return;
+    boardsListenFailedUidRef.current = null;
+    emptyBoardsUidRef.current = null;
+    setBoardsRelistenCount((n) => n + 1);
+  });
+
   useEffect(() => {
     userUidRef.current = user?.uid;
+    emptyBoardsUidRef.current = null;
+    boardsListenFailedUidRef.current = null;
     if (!user) {
       defaultBoardStartedForUidRef.current = null;
       firstBoardOnlineRetryRef.current?.();
@@ -2418,8 +2531,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
     setLoading(true);
 
+    const roleWasResolvedAtStart = isRoleResolved();
+    let receivedSnapshot = false;
     const unsubscribe = subscribeToDashboards(
-      (updatedDashboards, hasPendingWrites, pendingDashboardIds) => {
+      (updatedDashboards, hasPendingWrites, pendingDashboardIds, fromCache) => {
+        receivedSnapshot = true;
         const sortedDashboards = [...updatedDashboards].sort((a, b) => {
           if (a.isDefault && !b.isDefault) return -1;
           if (!a.isDefault && b.isDefault) return 1;
@@ -2868,77 +2984,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         }
 
-        if (
-          updatedDashboards.length === 0 &&
-          !migrated &&
-          roleResolved &&
-          !isStudentRole &&
-          roleId !== 'student'
-        ) {
-          const defaultDb: Dashboard = {
-            id: firstBoardId(user.uid),
-            name: FIRST_BOARD_NAME,
-            background: DEFAULT_BOARD_BACKGROUND,
-            settings: { backgroundFromApp: true },
-            widgets: [],
-            createdAt: Date.now(),
-          };
-          if (isViewAsTab) {
-            viewAsPlaceholderBoardRef.current ??= defaultDb;
-            setDashboards([viewAsPlaceholderBoardRef.current]);
-            updateActiveId(viewAsPlaceholderBoardRef.current.id);
-            setLoading(false);
-            return;
-          }
-          if (defaultBoardStartedForUidRef.current === user.uid) {
-            setLoading(false);
-            return;
-          }
-          const createFirstBoard = () => {
-            defaultBoardStartedForUidRef.current = user.uid;
-            void saveDashboardRef
-              .current(defaultDb, undefined, { createOnly: true })
-              .then((savedAt) => {
-                if (savedAt === 0) return;
-                const created = user.metadata.creationTime;
-                void markFirstRun(
-                  user.uid,
-                  created ? Date.parse(created) : null
-                );
-                setToasts((prev) => [
-                  ...prev,
-                  {
-                    id: crypto.randomUUID(),
-                    message: 'Welcome! Board created',
-                    type: 'info' as const,
-                  },
-                ]);
-              })
-              .catch((err) => {
-                defaultBoardStartedForUidRef.current = null;
-                console.error(err);
-                if (!navigator.onLine) {
-                  firstBoardOnlineRetryRef.current?.();
-                  const retry = () => {
-                    firstBoardOnlineRetryRef.current = null;
-                    if (
-                      defaultBoardStartedForUidRef.current === null &&
-                      userUidRef.current === user.uid
-                    )
-                      createFirstBoard();
-                  };
-                  window.addEventListener('online', retry, { once: true });
-                  firstBoardOnlineRetryRef.current = () => {
-                    window.removeEventListener('online', retry);
-                    firstBoardOnlineRetryRef.current = null;
-                  };
-                }
-              });
-          };
-          createFirstBoard();
-        }
+        emptyBoardsUidRef.current =
+          updatedDashboards.length === 0 ? user.uid : null;
+        emptyBoardsUnconfirmedRef.current = fromCache === true;
+        ensureFirstBoard();
 
         setLoading(false);
+      },
+      () => {
+        emptyBoardsUidRef.current = null;
+        if (roleWasResolvedAtStart) return;
+        if (receivedSnapshot && isRoleResolved()) return;
+        boardsListenFailedUidRef.current = user.uid;
+        relistenBoardsAfterRole();
       }
     );
 
@@ -2991,10 +3049,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     rebaselineForSwitch,
     migrated,
     updateActiveId,
-    roleId,
-    isStudentRole,
-    roleResolved,
+    boardsRelistenCount,
   ]);
+
+  useEffect(() => {
+    relistenBoardsAfterRole();
+    ensureFirstBoard();
+  }, [roleId, isStudentRole, roleResolved, firstBoardRetryCount]);
 
   useEffect(() => {
     if (initialBoardSelectedRef.current) return;
@@ -3824,6 +3885,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     setDockItems(items);
     localStorage.setItem('classroom_dock_items', JSON.stringify(items));
   }, []);
+
+  const applySavedDock = useCallback(
+    (items: DockItem[]) => {
+      reorderDockItems(items);
+      const tools = items.flatMap((item) =>
+        item.type === 'tool' ? item.toolType : item.folder.items
+      );
+      setVisibleTools(tools);
+      localStorage.setItem('classroom_visible_tools', JSON.stringify(tools));
+      setIsDockInitialized(true);
+      localStorage.setItem('classroom_dock_initialized', 'true');
+      if (dockBaselineRef.current) {
+        dockBaselineRef.current.dockItems = JSON.stringify(items);
+      }
+    },
+    [reorderDockItems]
+  );
 
   const processingRef = useRef<string | null>(null);
 
@@ -4947,12 +5025,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const shareLinkedCollection = useCallback(
-    async (input: {
-      collection: Collection;
-      boards: Dashboard[];
-      tree: CopyShareTree;
-      mode: LinkedCollectionMode;
-    }): Promise<string> => {
+    async (input: ShareLinkedCollectionInput): Promise<string> => {
       if (!user) throw new Error('Not authenticated');
       if (input.boards.some((b) => b.linkedShareId && !b.linkedShareEnded)) {
         throw new Error('A board in this folder is already shared live');
@@ -5083,13 +5156,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const shareSubstituteCollection = useCallback(
     async (
       input: CollectionSubstituteShareInput &
-        SubShareTree & {
-          collection: Collection;
-          boards: Dashboard[];
-          sourceId: string;
-          onBundle?: (bundle: SubShareBundle) => void;
-          onWarnings?: (messages: string[]) => void;
-        }
+        SubShareTree &
+        ShareSubstituteCollectionInput
     ): Promise<string> => {
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
@@ -5167,14 +5235,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           new Set(failedPairs.map((p) => p.email))
         );
         warn(
-          `Share created, but roster access could not be granted to: ${missedEmails.join(
+          `Share created. These subs can't open the class list: ${missedEmails.join(
             ', '
-          )}. Reconnect Google Drive and create a new share, or share the roster file manually.`,
+          )}. Reconnect Google Drive. Then update the share.`,
           'error'
         );
       } else if (subEmails.length > 0 && fileIds.length === 0) {
         warn(
-          'Share created, but your active roster has no linked Drive file — sub(s) will not get roster access. Share the roster file manually if they need it.',
+          'Share created without a class list. Check Classes to include. Then update the share.',
           'warning'
         );
       }
@@ -5195,18 +5263,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateSubstituteCollectionShare = useCallback(
     async (
-      input: SubShareTree & {
-        shareId: string;
-        collection: Collection;
-        boards: Dashboard[];
-        expiresAt?: number;
-        availableFrom?: number;
-        availableThrough?: number;
-        subEmails?: string[];
-        sharedRosters?: SubstituteShareRoster[];
-        onBundle?: (bundle: SubShareBundle) => void;
-        onWarnings?: (messages: string[]) => void;
-      }
+      input: SubShareTree & UpdateSubstituteCollectionShareInput
     ): Promise<void> => {
       if (!user) throw new Error('Not authenticated');
       const warn = subShareWarner(input.onWarnings, addToast);
@@ -6147,74 +6204,63 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
-  const pinBoard = useCallback(
+  const setBoardPinned = useCallback(
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing deps kept to preserve callback identity
-    async (boardId: string, options?: { silent?: boolean }): Promise<void> => {
+    async (
+      boardId: string,
+      pinned: boolean,
+      options?: { silent?: boolean }
+    ): Promise<void> => {
       if (!user?.uid) throw new Error('Not authenticated');
       const prev = dashboards.find((d) => d.id === boardId);
       const prevPinned = prev?.isPinned ?? false;
-      if (prevPinned) return;
+      if (prevPinned === pinned) return;
 
       setDashboards((curr) =>
-        curr.map((d) => (d.id === boardId ? { ...d, isPinned: true } : d))
+        curr.map((d) => (d.id === boardId ? { ...d, isPinned: pinned } : d))
       );
       if (isAuthBypass || isViewAsTab) return;
 
       try {
         await updateDoc(doc(db, 'users', user.uid, 'dashboards', boardId), {
-          isPinned: true,
+          isPinned: pinned,
           updatedAt: Date.now(),
         });
       } catch (err) {
-        logError('DashboardContext.pinBoard', err, {
-          uid: user.uid,
-          boardId,
-        });
+        logError(
+          pinned ? 'DashboardContext.pinBoard' : 'DashboardContext.unpinBoard',
+          err,
+          {
+            uid: user.uid,
+            boardId,
+          }
+        );
         setDashboards((curr) =>
           curr.map((d) =>
             d.id === boardId ? { ...d, isPinned: prevPinned } : d
           )
         );
-        if (!options?.silent) addToast('Failed to pin board', 'error');
+        if (!options?.silent)
+          addToast(
+            pinned ? 'Failed to pin board' : 'Failed to unpin board',
+            'error'
+          );
         throw err;
       }
     },
     [user?.uid, dashboards, addToast]
   );
 
+  const pinBoard = useCallback(
+    (boardId: string, options?: { silent?: boolean }) =>
+      setBoardPinned(boardId, true, options),
+    [setBoardPinned]
+  );
+
   const unpinBoard = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- existing deps kept to preserve callback identity
-    async (boardId: string, options?: { silent?: boolean }): Promise<void> => {
-      if (!user?.uid) throw new Error('Not authenticated');
-      const prev = dashboards.find((d) => d.id === boardId);
-      const prevPinned = prev?.isPinned ?? false;
-      if (!prevPinned) return;
-
-      setDashboards((curr) =>
-        curr.map((d) => (d.id === boardId ? { ...d, isPinned: false } : d))
-      );
-      if (isAuthBypass || isViewAsTab) return;
-
-      try {
-        await updateDoc(doc(db, 'users', user.uid, 'dashboards', boardId), {
-          isPinned: false,
-          updatedAt: Date.now(),
-        });
-      } catch (err) {
-        logError('DashboardContext.unpinBoard', err, {
-          uid: user.uid,
-          boardId,
-        });
-        setDashboards((curr) =>
-          curr.map((d) =>
-            d.id === boardId ? { ...d, isPinned: prevPinned } : d
-          )
-        );
-        if (!options?.silent) addToast('Failed to unpin board', 'error');
-        throw err;
-      }
-    },
-    [user?.uid, dashboards, addToast]
+    (boardId: string, options?: { silent?: boolean }) =>
+      setBoardPinned(boardId, false, options),
+    [setBoardPinned]
   );
 
   const markClaudeBoardSeen = useCallback(
@@ -6934,14 +6980,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const addWidgets = useCallback(
-    (
-      widgetsToAdd: {
-        type: WidgetType;
-        config?: WidgetConfig;
-        gridConfig?: GridPosition;
-        placement?: WidgetPlacement;
-      }[]
-    ) => {
+    (widgetsToAdd: AddWidgetsEntry[]) => {
       if (!activeId) return;
       if (isActiveBoardReadOnlyRef.current) return;
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
@@ -7337,16 +7376,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [activeId, addToast, recordHistory, undoWidgets]);
 
   const updateWidget = useCallback(
-    (
-      id: string,
-      updates: Partial<WidgetData>,
-      opts?: {
-        immediate?: boolean;
-        skipHistory?: boolean;
-        joinHistory?: boolean;
-        pickItem?: boolean;
-      }
-    ) => {
+    (id: string, updates: Partial<WidgetData>, opts?: UpdateWidgetOptions) => {
       if (!activeIdRef.current) return;
       if (isActiveBoardReadOnlyRef.current) return;
       if (updates.minimized === true) releaseTourRestore(id);
@@ -8675,6 +8705,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleToolVisibility,
       reorderLibrary,
       reorderDockItems,
+      applySavedDock,
       resetDockToDefaults,
       addFolder,
       renameFolder,
@@ -8692,6 +8723,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleToolVisibility,
       reorderLibrary,
       reorderDockItems,
+      applySavedDock,
       resetDockToDefaults,
       addFolder,
       renameFolder,

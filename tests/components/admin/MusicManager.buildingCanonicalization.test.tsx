@@ -11,6 +11,9 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: mockUser, canAccessFeature: () => false }),
 }));
 
+vi.mock('@/context/useDashboard', () => ({
+  useDashboard: () => ({ addToast: vi.fn() }),
+}));
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockBuildings,
 }));

@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Rubric } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { AI_CONVERSION_LIMIT_NOTE } from '@/utils/import/aiConversion';
 import type { RubricFromSend } from '@/utils/import/rubricFromSend';
-import {
-  readRubricWithAi,
-  type RubricReadSource,
-} from '@/utils/import/rubricRead';
+import type { RubricReadSource } from '@/utils/import/rubricRead';
+import { loadOptionalChunk } from '@/utils/chunkLoadError';
 import { AiConversionWait } from './conversion/AiConversionWait';
 import { useAiConversionRun } from './conversion/useAiConversionRun';
 import { RubricImportReview } from './RubricImportReview';
@@ -22,12 +21,25 @@ interface RubricImportFlowProps {
   asPage?: { backLabel: string };
 }
 
+const loadRubricReader = (failedMessage: string) =>
+  loadOptionalChunk(() => import('@/utils/import/rubricRead')).catch(
+    (cause: unknown) => {
+      throw new Error(failedMessage, { cause });
+    }
+  );
+
 const AiRead: React.FC<
   Omit<RubricImportFlowProps, 'job'> & { source: RubricReadSource }
 > = ({ source, onCancel, onError, ...review }) => {
+  const { t } = useTranslation();
   const [read, setRead] = useState<RubricFromSend | null>(null);
   useAiConversionRun(
-    () => readRubricWithAi(source),
+    async () => {
+      const { readRubricWithAi } = await loadRubricReader(
+        t('plcDashboard.rubricLibrary.importFailed')
+      );
+      return readRubricWithAi(source);
+    },
     setRead,
     (message) => {
       onError(message);

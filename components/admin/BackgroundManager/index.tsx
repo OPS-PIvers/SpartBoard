@@ -1,3 +1,4 @@
+import { getAccessLevelColor } from '../accessLevelColor';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, {
   useState,
@@ -164,6 +165,11 @@ export const BackgroundManager: React.FC = () => {
     [addToast]
   );
 
+  const addToList = (preset: BackgroundPreset) =>
+    setPresets((prev) =>
+      prev.some((p) => p.id === preset.id) ? prev : [preset, ...prev]
+    );
+
   const handleStockPhotoSelect = async (photo: StockPhotoSelection) => {
     const presetId = crypto.randomUUID();
     try {
@@ -178,7 +184,7 @@ export const BackgroundManager: React.FC = () => {
         createdAt: Date.now(),
       };
       await setDoc(doc(db, 'admin_backgrounds', newPreset.id), newPreset);
-      setPresets((prev) => [newPreset, ...prev]);
+      addToList(newPreset);
       showMessage('success', `Added "${newPreset.label}"`);
       setShowStockPicker(false);
     } catch (error) {
@@ -286,7 +292,7 @@ export const BackgroundManager: React.FC = () => {
       createdAt: Date.now(),
     };
     await setDoc(doc(db, 'admin_backgrounds', id), newPreset);
-    setPresets((prev) => [newPreset, ...prev]);
+    addToList(newPreset);
   };
 
   const uploadPickedBackground = async (file: File): Promise<string> => {
@@ -342,7 +348,7 @@ export const BackgroundManager: React.FC = () => {
       };
 
       await setDoc(doc(db, 'admin_backgrounds', presetId), newPreset);
-      setPresets((prev) => [newPreset, ...prev]);
+      addToList(newPreset);
       showMessage('success', 'YouTube background added successfully');
       setYoutubeUrl('');
       setYoutubeLabel('');
@@ -467,16 +473,8 @@ export const BackgroundManager: React.FC = () => {
     }
   };
 
-  const getAccessLevelColor = (level: AccessLevel) => {
-    switch (level) {
-      case 'admin':
-        return 'bg-purple-100 text-purple-700 border-purple-300';
-      case 'beta':
-        return 'bg-blue-100 text-blue-700 border-blue-300';
-      case 'public':
-        return 'bg-green-100 text-green-700 border-green-300';
-    }
-  };
+  const PresetCard =
+    effectiveViewMode === 'list' ? ListPresetRow : GridPresetCard;
 
   const allCategories = useMemo(
     () =>
@@ -1030,38 +1028,16 @@ export const BackgroundManager: React.FC = () => {
               </>
             )}
           </div>
-        ) : effectiveViewMode === 'list' ? (
-          <div className="space-y-2">
-            {filteredPresets.map((preset) => (
-              <ListPresetRow
-                key={preset.id}
-                preset={preset}
-                editingId={editingId}
-                editName={editName}
-                editingCategoryPresetId={editingCategoryPresetId}
-                editingCategoryValue={editingCategoryValue}
-                allCategories={allCategories}
-                allTags={allTags}
-                setEditingId={setEditingId}
-                setEditName={setEditName}
-                setEditingCategoryPresetId={setEditingCategoryPresetId}
-                setEditingCategoryValue={setEditingCategoryValue}
-                updatePreset={updatePreset}
-                clearPresetCategory={clearPresetCategory}
-                deletePreset={deletePreset}
-                addBetaUser={addBetaUser}
-                removeBetaUser={removeBetaUser}
-                toggleBuildingId={toggleBuildingId}
-                toggleFeatured={toggleFeatured}
-                getAccessLevelIcon={getAccessLevelIcon}
-                getAccessLevelColor={getAccessLevelColor}
-              />
-            ))}
-          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4 items-start">
+          <div
+            className={
+              effectiveViewMode === 'list'
+                ? 'space-y-2'
+                : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4 items-start'
+            }
+          >
             {filteredPresets.map((preset) => (
-              <GridPresetCard
+              <PresetCard
                 key={preset.id}
                 preset={preset}
                 editingId={editingId}

@@ -24,6 +24,7 @@ import {
   tourFieldAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
+import { selectionInEditor } from '@/utils/editorSelection';
 
 interface PlcNoteRichEditorProps {
   value: string;
@@ -37,7 +38,7 @@ interface PlcNoteRichEditorProps {
 type TextStyle = 'h1' | 'h2' | 'p';
 
 function currentTextStyle(editor: HTMLElement): TextStyle | null {
-  const range = selectionRange(editor);
+  const range = selectionInEditor(editor);
   if (!range) return null;
   let node: Node | null = range.startContainer;
   while (node && node.parentNode !== editor) node = node.parentNode;
@@ -45,13 +46,6 @@ function currentTextStyle(editor: HTMLElement): TextStyle | null {
   if (node.tagName === 'H1') return 'h1';
   if (node.tagName === 'H2' || node.tagName === 'H3') return 'h2';
   return 'p';
-}
-
-function selectionRange(editor: HTMLElement): Range | null {
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0) return null;
-  const range = sel.getRangeAt(0);
-  return editor.contains(range.commonAncestorContainer) ? range : null;
 }
 
 function isChecklistItem(el: HTMLElement): boolean {
@@ -96,7 +90,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
     const editor = editorRef.current;
     if (!editor || value === renderedRef.current) return;
     const range =
-      document.activeElement === editor ? selectionRange(editor) : null;
+      document.activeElement === editor ? selectionInEditor(editor) : null;
     const saved = range ? saveSelectionOffsets(editor, range) : null;
     const before = editor.textContent ?? '';
     editor.innerHTML = markdownToEditorHtml(value);
@@ -137,7 +131,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
     const editor = editorRef.current;
     if (!editor) return;
     ensureTopLevelBlocks(editor, { wrapTag: 'p' });
-    const range = selectionRange(editor);
+    const range = selectionInEditor(editor);
     const li = range?.startContainer.parentElement?.closest('li');
     const target =
       range?.startContainer instanceof HTMLElement &&
@@ -164,7 +158,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
 
   const setTextStyle = (editor: HTMLDivElement, tag: TextStyle) => {
     ensureTopLevelBlocks(editor, { wrapTag: 'p' });
-    const range = selectionRange(editor);
+    const range = selectionInEditor(editor);
     if (!range) return;
     const blocks = collectSelectedBlocks(editor, range).filter(
       (b) => b.tagName !== 'LI' && b.tagName.toLowerCase() !== tag
@@ -183,7 +177,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
 
   const toggleBullets = (editor: HTMLDivElement) => {
     ensureTopLevelBlocks(editor, { wrapTag: 'p' });
-    const range = selectionRange(editor);
+    const range = selectionInEditor(editor);
     if (!range) return;
     const blocks = collectSelectedBlocks(editor, range);
     if (blocks.length > 0 && blocks.every(isChecklistItem)) {
@@ -195,7 +189,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
 
   const toggleChecklist = (editor: HTMLDivElement) => {
     ensureTopLevelBlocks(editor, { wrapTag: 'p' });
-    const range = selectionRange(editor);
+    const range = selectionInEditor(editor);
     if (!range) return;
     const blocks = collectSelectedBlocks(editor, range);
     if (blocks.length === 0) return;
@@ -208,7 +202,7 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
       (b) => b.tagName === 'LI' && b.parentElement?.tagName === 'UL'
     );
     if (!inBullets) toggleList(editor, 'ul', 'p');
-    const after = selectionRange(editor);
+    const after = selectionInEditor(editor);
     if (!after) return;
     collectSelectedBlocks(editor, after).forEach((b) => {
       if (b.tagName === 'LI' && b.dataset.checked === undefined) {

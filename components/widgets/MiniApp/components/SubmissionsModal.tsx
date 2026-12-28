@@ -9,10 +9,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/config/firebase';
-import {
-  useAssignmentPseudonymsMulti,
-  formatStudentName,
-} from '@/hooks/useAssignmentPseudonyms';
+import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type {
@@ -38,6 +35,7 @@ import { PeriodAccessStrip } from '@/components/widgets/QuizWidget/components/mo
 import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
+import { unnamedStudentNames } from '../utils/miniAppStudentNames';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -230,6 +228,11 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     },
   };
 
+  const nameOf = unnamedStudentNames(
+    submissions.map((s) => s.id),
+    byAssignmentPseudonym
+  );
+
   const periodControls =
     perPeriod && session.periodAccess ? (
       <PeriodAccessStrip
@@ -296,7 +299,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           title={assignmentName}
           rows={shownSubmissions.map((s) => ({
             id: s.id,
-            name: formatStudentName(byAssignmentPseudonym.get(s.id)) || s.id,
+            name: nameOf(s.id),
             attemptCount: s.attemptCount ?? 0,
             best: s.best ?? null,
             lastSubmittedAt: s.lastSubmittedAt ?? s.submittedAt,

@@ -1,17 +1,6 @@
 import type { ExtractedQuestion } from './types';
-
-const NUMBER_WORDS: Record<string, number> = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-};
+import { NUMBER_WORDS } from '@/utils/quizDocumentImport/structure/patterns';
+import type { QuizSection } from '@/types';
 
 const CHOOSE =
   /\b(?:pick|choose|select|answer|complete|do)\s+(?:any\s+|only\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!(?:\s*\(\s*\d{1,2}\s*\))?\s*(?:best\s+|correct\s+)?(?:answers?|choices?|options?|letters?|responses?|words?|terms?)\b)/i;
@@ -51,13 +40,15 @@ const itemCount = (
   indexes: readonly number[]
 ): number => new Set(indexes.map((i) => questions[i].ref?.item ?? i)).size;
 
-export interface ImportSection {
-  title: string;
-  directions?: string;
-  chooseCount?: number;
-  stopAfter?: boolean;
-  notScored?: boolean;
-  awardPoints?: number;
+export interface ImportSection extends Pick<
+  QuizSection,
+  | 'title'
+  | 'directions'
+  | 'chooseCount'
+  | 'stopAfter'
+  | 'notScored'
+  | 'awardPoints'
+> {
   questionIndexes: number[];
 }
 

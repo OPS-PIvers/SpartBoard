@@ -25,6 +25,7 @@ import { capBases, utf8Bytes } from '@/utils/sketchChanges';
 
 const MAX_STORED_BYTES = 950_000;
 import { logError } from '@/utils/logError';
+import { isNotFound } from '@/utils/firestoreErrors';
 
 const SAVE_DELAY_MS = 600;
 const RETRY_DELAY_MS = 3000;
@@ -63,12 +64,6 @@ const errorCode = (err: unknown): string | null =>
 
 export const isOverDocLimit = (s: Sketch): boolean =>
   utf8Bytes(JSON.stringify(toStored(s))) > DOC_LIMIT_BYTES;
-
-const isNotFound = (err: unknown): boolean =>
-  typeof err === 'object' &&
-  err !== null &&
-  'code' in err &&
-  err.code === 'not-found';
 
 const withServerFields = (mine: Sketch, remote: Sketch): Sketch => ({
   ...mine,

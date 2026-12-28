@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { getPlcGroupType, type Plc, type TeamPageId } from '@/types';
-import type { ResolvedTeamLayout } from '@/utils/teamLayout';
+import { getPlcGroupType } from '@/types';
 import { TeamCardPlaceholder } from '@/components/plc/teams/TeamPlaceholder';
 import {
   teamHeroKindLabel,
@@ -9,14 +8,15 @@ import {
 } from '@/components/plc/teams/teamLabels';
 import { resolveTeamHeroEntry } from './heroRegistry';
 import { HeroStaleNudge } from './HeroStaleNudge';
+import type { TeamPageProps } from '@/components/plc/teams/types';
 
-export const TeamHeroRegion: React.FC<{
-  plc: Plc;
-  layout: ResolvedTeamLayout;
-  isLead: boolean;
-  onChangeHero?: () => void;
-  onNavigate?: (page: TeamPageId) => void;
-}> = ({ plc, layout, isLead, onChangeHero, onNavigate }) => {
+export const TeamHeroRegion: React.FC<TeamPageProps> = ({
+  plc,
+  layout,
+  isLead,
+  onChangeHero,
+  onNavigate,
+}) => {
   const { t } = useTranslation();
   const heroRef =
     layout.hero.mode === 'pinned' ? (layout.hero.ref ?? null) : null;

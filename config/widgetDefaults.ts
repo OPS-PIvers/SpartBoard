@@ -25,6 +25,7 @@ import {
   DEFAULT_DO_ITEMS,
   DEFAULT_THEN_ITEMS,
 } from '@/components/widgets/NeedDoPutThen/constants';
+import type { StretchBehavior } from '@/utils/proportionalLayout';
 
 export const POSITION_AWARE_WIDGETS: ReadonlySet<WidgetType> = new Set([
   'catalyst',
@@ -33,7 +34,7 @@ export const POSITION_AWARE_WIDGETS: ReadonlySet<WidgetType> = new Set([
 ]);
 
 export const WIDGET_STRETCH_BEHAVIOR: Partial<
-  Record<WidgetType, 'fill' | 'preserve-aspect'>
+  Record<WidgetType, StretchBehavior>
 > = {
   drawing: 'fill',
   embed: 'fill',

@@ -1,4 +1,6 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
+import { issuedClassEdit } from '@/utils/assignmentClassEdit';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   QUIZ_TIME_LIMIT_FEATURE,
@@ -74,6 +76,7 @@ import type {
   QuizSessionOptions,
   ResultsProtection,
   SharedQuizAssignment,
+  AssignmentWindowFields,
 } from '@/types';
 import { buildRevealedExplanations } from '@/utils/quizExplanations';
 import { sessionTotalQuestions } from '@/utils/quizBankDraw';
@@ -169,7 +172,10 @@ import {
   deriveRunState,
   type AssignmentLifecycleEvent,
 } from '@/utils/sessionLifecycle';
-import { reopenSessionPatch } from '@/utils/quizSessionPhase';
+import {
+  furthestQuestionIndex,
+  reopenSessionPatch,
+} from '@/utils/quizSessionPhase';
 import { liftExpiredQuizClose } from './quizAssignments/liftExpiredClose';
 import { isReviewGame } from '@/utils/quizWidgetKind';
 import {
@@ -442,6 +448,7 @@ export const useQuizAssignments = (
         classIds,
         rosterIds,
         classPeriodByClassId,
+        dueAtByClassId,
         syncedFrom,
         mode: assignmentMode = 'submissions',
         skipPlcTemplateWrite = false,
@@ -465,7 +472,7 @@ export const useQuizAssignments = (
         manualLate,
         studentTimes,
         passwordAll,
-      } = options ?? {};
+      } = await withIssuedClassIds(options ?? {});
       if (!userId) throw new Error('Not authenticated');
       const perPeriod =
         !!accessMode && !!periodAccess && Object.keys(periodAccess).length > 0;
@@ -786,9 +793,8 @@ export const useQuizAssignments = (
           ? { paperWrittenQuestionIds: paperWritten.questionIds }
           : {}),
         ...(settings.dueAt != null ? { dueAt: settings.dueAt } : {}),
-        ...(options?.dueAtByClassId &&
-        Object.keys(options.dueAtByClassId).length > 0
-          ? { dueAtByClassId: options.dueAtByClassId }
+        ...(dueAtByClassId && Object.keys(dueAtByClassId).length > 0
+          ? { dueAtByClassId }
           : {}),
         ...(settings.plc
           ? {
@@ -1243,7 +1249,10 @@ export const useQuizAssignments = (
       if ('openAt' in patch) sessionPatch.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) sessionPatch.closeAt = patch.closeAt ?? null;
       if (clearingPerClassDue) sessionPatch.dueAtByClassId = deleteField();
-      else if (dueAtByClassId) sessionPatch.dueAtByClassId = dueAtByClassId;
+      else if (dueAtByClassId)
+        sessionPatch.dueAtByClassId = (
+          await withIssuedClassIds({ dueAtByClassId })
+        ).dueAtByClassId;
       if (sessionOptionEdits && Object.keys(sessionOptionEdits).length > 0) {
         const editedRow = assignmentsRef.current.find(
           (a) => a.id === assignmentId
@@ -1297,11 +1306,7 @@ export const useQuizAssignments = (
             true
           )
         );
-      const pointerWindow: {
-        openAt?: number | null;
-        closeAt?: number | null;
-        dueAt?: number | null;
-      } = {};
+      const pointerWindow: AssignmentWindowFields = {};
       if ('openAt' in patch) pointerWindow.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) pointerWindow.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) pointerWindow.dueAt = patch.dueAt ?? null;
@@ -1339,14 +1344,26 @@ export const useQuizAssignments = (
   >(
     async (
       assignmentId,
-      targets,
-      periodAccessRows,
+      pickedTargets,
+      pickedPeriodAccessRows,
       removedRosterNames,
       removedClassIds,
-      issuerOrgId
+      removedIssuerOrgId
     ) => {
       if (!userId) throw new Error('Not authenticated');
       const now = Date.now();
+      const currentSession = (
+        await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId))
+      ).data() as QuizSession | undefined;
+      const { periodAccessRows, issuerOrgId, ...targets } =
+        await issuedClassEdit(
+          {
+            ...pickedTargets,
+            periodAccessRows: pickedPeriodAccessRows,
+            issuerOrgId: removedIssuerOrgId ?? undefined,
+          },
+          currentSession
+        );
       const rowWrites = periodAccessWrites(periodAccessRows);
       const cleanedRosterIds = targets.rosterIds.filter(
         (id): id is string => typeof id === 'string' && id.length > 0
@@ -1357,9 +1374,6 @@ export const useQuizAssignments = (
       const pickedPeriodNames = targets.periodNames.filter(
         (n): n is string => typeof n === 'string' && n.length > 0
       );
-      const currentSession = (
-        await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId))
-      ).data() as QuizSession | undefined;
       const carried = withLinkedSections(currentSession, {
         classIds: pickedClassIds,
         periodNames: pickedPeriodNames,
@@ -1677,10 +1691,38 @@ export const useQuizAssignments = (
       let assignmentSyncedFrom: QuizAssignmentSyncLinkage | undefined =
         undefined;
       let joinedGroupId: string | null = null;
+      const rollback = async (phase: 'sync-join' | 'assignment-create') => {
+        if (joinedGroupId) {
+          try {
+            await callLeaveSyncedQuizGroup(joinedGroupId);
+          } catch (leaveErr) {
+            logError(
+              'useQuizAssignments.importSharedAssignment.rollbackLeave',
+              leaveErr,
+              { phase, groupId: joinedGroupId, shareId }
+            );
+          }
+        }
+        if (rollbackQuiz) {
+          try {
+            await rollbackQuiz(savedMeta);
+          } catch (rollbackErr) {
+            logError(
+              'useQuizAssignments.importSharedAssignment.rollbackQuiz',
+              rollbackErr,
+              {
+                phase,
+                quizId: savedMeta.id,
+                driveFileId: savedMeta.driveFileId,
+              }
+            );
+          }
+        }
+      };
       if (effectiveMode === 'sync' && shared.syncGroupId) {
         try {
           const joinResult = await callJoinSyncedQuizGroup(shareId);
-          joinedGroupId = joinResult.groupId;
+          if (!joinResult.alreadyJoined) joinedGroupId = joinResult.groupId;
           const liveVersion = Math.max(
             canonicalVersion ?? 0,
             joinResult.version
@@ -1696,32 +1738,7 @@ export const useQuizAssignments = (
             syncedVersion: liveVersion,
           };
         } catch (err) {
-          if (joinedGroupId) {
-            try {
-              await callLeaveSyncedQuizGroup(joinedGroupId);
-            } catch (leaveErr) {
-              logError(
-                'useQuizAssignments.importSharedAssignment.rollbackLeave',
-                leaveErr,
-                { phase: 'sync-join', groupId: joinedGroupId, shareId }
-              );
-            }
-          }
-          if (rollbackQuiz) {
-            try {
-              await rollbackQuiz(savedMeta);
-            } catch (rollbackErr) {
-              logError(
-                'useQuizAssignments.importSharedAssignment.rollbackQuiz',
-                rollbackErr,
-                {
-                  phase: 'sync-join',
-                  quizId: savedMeta.id,
-                  driveFileId: savedMeta.driveFileId,
-                }
-              );
-            }
-          }
+          await rollback('sync-join');
           throw err;
         }
       }
@@ -1812,36 +1829,7 @@ export const useQuizAssignments = (
           })
         );
       } catch (err) {
-        if (joinedGroupId) {
-          try {
-            await callLeaveSyncedQuizGroup(joinedGroupId);
-          } catch (leaveErr) {
-            logError(
-              'useQuizAssignments.importSharedAssignment.rollbackLeave',
-              leaveErr,
-              {
-                phase: 'assignment-create',
-                groupId: joinedGroupId,
-                shareId,
-              }
-            );
-          }
-        }
-        if (rollbackQuiz) {
-          try {
-            await rollbackQuiz(savedMeta);
-          } catch (rollbackErr) {
-            logError(
-              'useQuizAssignments.importSharedAssignment.rollbackQuiz',
-              rollbackErr,
-              {
-                phase: 'assignment-create',
-                quizId: savedMeta.id,
-                driveFileId: savedMeta.driveFileId,
-              }
-            );
-          }
-        }
+        await rollback('assignment-create');
         throw err;
       }
       return created.id;
@@ -2134,6 +2122,12 @@ export const useQuizAssignments = (
                 ? {
                     currentQuestionIndex: sessionMode === 'student' ? 0 : -1,
                     questionPhase: 'answering',
+                    ...(rawSessionData
+                      ? {
+                          reachedQuestionIndex:
+                            furthestQuestionIndex(rawSessionData),
+                        }
+                      : {}),
                   }
                 : {}),
             }

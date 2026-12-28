@@ -35,7 +35,7 @@ import { useAuth } from '@/context/useAuth';
 import { useCanEditPlcContent } from '@/context/usePlcContext';
 import { PlcNoteVersionConflictError, usePlcNotes } from '@/hooks/usePlcNotes';
 import { usePlcNoteCrdt } from '@/hooks/usePlcNoteCrdt';
-import { noteTitle } from '@/utils/plcNoteCrdt';
+import { noteTitle, type PlcNoteCrdtContent } from '@/utils/plcNoteCrdt';
 import {
   captureCaret,
   restoreCaret,
@@ -87,11 +87,14 @@ import { IconButton } from '@/components/common/IconButton';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { usePageFrame } from '@/hooks/usePageFrame';
 import { Spinner } from '@/components/common/Spinner';
+import { formatMonthDayTimeOrBlank } from '@/utils/formatDates';
 
 interface NotesBodyProps {
   plc: Plc;
   selectNoteId?: string | null;
   selectDocId?: string | null;
+  selectNoteRequest?: number;
+  selectDocRequest?: number;
   actionItemsHeading?: React.ReactNode;
 }
 
@@ -116,24 +119,17 @@ function actionItemsSignature(items: PlcActionItem[]): string {
     .join('|');
 }
 
-function formatDate(ms: number): string {
-  if (!ms) return '';
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
-
 export const NotesBody: React.FC<NotesBodyProps> = (props) => {
   const recorder = useMeetingRecorder();
   return <NotesBodyInner {...props} recorder={recorder} />;
 };
+
+interface PendingNotePatch {
+  title?: string;
+  body?: string;
+  actionItems?: PlcActionItem[];
+  kind?: 'meeting';
+}
 
 const NotesBodyInner: React.FC<
   NotesBodyProps & { recorder: UseMeetingRecorderResult }
@@ -141,6 +137,8 @@ const NotesBodyInner: React.FC<
   plc,
   selectNoteId,
   selectDocId = null,
+  selectNoteRequest = 0,
+  selectDocRequest = 0,
   actionItemsHeading = null,
   recorder,
 }) => {
@@ -160,19 +158,18 @@ const NotesBodyInner: React.FC<
   const { docs, updateDoc, deleteDoc, restoreDoc } = usePlcDocs(plc.id);
   const noteGoogleDoc = usePlcNoteGoogleDoc(plc);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
-  const [appliedSelectDocId, setAppliedSelectDocId] = useState<string | null>(
-    null
-  );
+  const [appliedSelectDoc, setAppliedSelectDoc] = useState<string | null>(null);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [addDocOpen, setAddDocOpen] = useState(false);
   const newMenuRef = useRef<HTMLDivElement>(null);
   useClickOutside(newMenuRef, () => setNewMenuOpen(false));
+  const docSelection = `${selectDocRequest}:${selectDocId}`;
   if (
     selectDocId != null &&
-    selectDocId !== appliedSelectDocId &&
+    docSelection !== appliedSelectDoc &&
     docs.some((d) => d.id === selectDocId)
   ) {
-    setAppliedSelectDocId(selectDocId);
+    setAppliedSelectDoc(docSelection);
     setSelectedDocId(selectDocId);
     setOpenPanel('actions');
   }
@@ -186,23 +183,18 @@ const NotesBodyInner: React.FC<
   const [draftBody, setDraftBody] = useState('');
   const [draftActionItems, setDraftActionItems] = useState<PlcActionItem[]>([]);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingPatchRef = useRef<{
-    title?: string;
-    body?: string;
-    actionItems?: PlcActionItem[];
-    kind?: 'meeting';
-  }>({});
+  const pendingPatchRef = useRef<PendingNotePatch>({});
   const pendingNoteIdRef = useRef<string | null>(null);
   const pendingVersionRef = useRef<number | undefined>(undefined);
   const [pendingNoteId, setPendingNoteId] = useState<string | null>(null);
   const ownVersionRef = useRef<{ id: string; version: number } | null>(null);
   const inFlightSaveRef = useRef<Promise<void> | null>(null);
 
-  const cleanBaselineRef = useRef<{
-    title: string;
-    body: string;
-    actionItems: PlcActionItem[];
-  }>({ title: '', body: '', actionItems: [] });
+  const cleanBaselineRef = useRef<PlcNoteCrdtContent>({
+    title: '',
+    body: '',
+    actionItems: [],
+  });
 
   const seedDraft = (content: {
     title: string;
@@ -257,22 +249,25 @@ const NotesBodyInner: React.FC<
     }
   }
 
-  const [appliedSelectNoteId, setAppliedSelectNoteId] = useState<string | null>(
+  const [appliedSelectNote, setAppliedSelectNote] = useState<string | null>(
     null
   );
+  const noteSelection = `${selectNoteRequest}:${selectNoteId}`;
   if (
     selectNoteId != null &&
-    selectNoteId !== appliedSelectNoteId &&
+    noteSelection !== appliedSelectNote &&
     notes.some((n) => n.id === selectNoteId)
   ) {
-    setAppliedSelectNoteId(selectNoteId);
+    setAppliedSelectNote(noteSelection);
     const note = notes.find((n) => n.id === selectNoteId);
     if (note) {
       setSelectedDocId(null);
-      setSelectedId(note.id);
-      // eslint-disable-next-line react-hooks/refs -- seedDraft resets the baseline while adjusting state
-      seedDraft(note);
       setOpenPanel('actions');
+      if (note.id !== selectedId) {
+        setSelectedId(note.id);
+        // eslint-disable-next-line react-hooks/refs -- seedDraft resets the baseline while adjusting state
+        seedDraft(note);
+      }
     }
   }
 
@@ -464,12 +459,7 @@ const NotesBodyInner: React.FC<
   const scheduleSave = useCallback(
     (
       id: string,
-      patch: {
-        title?: string;
-        body?: string;
-        actionItems?: PlcActionItem[];
-        kind?: 'meeting';
-      },
+      patch: PendingNotePatch,
       expectedVersion: number | undefined
     ) => {
       if (pendingNoteIdRef.current && pendingNoteIdRef.current !== id) {
@@ -991,7 +981,7 @@ const NotesBodyInner: React.FC<
                         })}
                       </div>
                       <div className="text-xxs text-slate-500 mt-1">
-                        {formatDate(doc.updatedAt)}
+                        {formatMonthDayTimeOrBlank(doc.updatedAt)}
                       </div>
                     </button>
                   </li>
@@ -1046,7 +1036,7 @@ const NotesBodyInner: React.FC<
                           })}
                     </div>
                     <div className="text-xxs text-slate-500 mt-1">
-                      {formatDate(note.lastEditedAt)}
+                      {formatMonthDayTimeOrBlank(note.lastEditedAt)}
                     </div>
                   </button>
                 </li>
@@ -1226,7 +1216,7 @@ const NotesBodyInner: React.FC<
           <div className="shrink-0 px-4 py-2 border-t border-slate-100 text-xxs text-slate-500">
             {t('plcDashboard.notes.lastEdited', {
               defaultValue: 'Last edited {{when}}',
-              when: formatDate(selectedNote.lastEditedAt),
+              when: formatMonthDayTimeOrBlank(selectedNote.lastEditedAt),
             })}
           </div>
         </>

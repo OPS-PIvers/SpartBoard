@@ -3,7 +3,7 @@ import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { ClassRoster, FlashcardSet, Plc } from '@/types';
 import { FlashcardAssignStepper } from '@/components/widgets/Flashcards/FlashcardAssignStepper';
-import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
+import { EMPTY_PERIOD_ACCESS } from '@/components/common/library/assignStepper/devPeriodAccess.dev';
 
 const NO_BELLS =
   new URLSearchParams(window.location.search).get('bells') === '0';
@@ -71,12 +71,6 @@ const roster = (n: number): ClassRoster => ({
 
 const ROSTERS = [roster(1), roster(2), roster(3)];
 
-const PERIOD_CTX: AssignPeriodAccessContext = {
-  bellOptions: [],
-  bellWindow: () => null,
-  onTagRoster: () => undefined,
-};
-
 const AllFlags: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const auth = useContext(AuthContext);
   const value = useMemo(
@@ -113,7 +107,7 @@ const Preview: React.FC<{ set?: FlashcardSet; plcs?: Plc[] }> = ({
             setOpen(false);
             return Promise.resolve(true);
           }}
-          periodAccess={NO_BELLS ? undefined : PERIOD_CTX}
+          periodAccess={NO_BELLS ? undefined : EMPTY_PERIOD_ACCESS}
           plcs={plcs}
         />
       )}

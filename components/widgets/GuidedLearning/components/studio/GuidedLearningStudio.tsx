@@ -93,7 +93,7 @@ import {
   COMPACT_HEADER_QUERY,
   SMALL_SCREEN_QUERY,
   useMediaQuery,
-} from './useMediaQuery';
+} from '@/hooks/useMediaQuery';
 import { SetTooLargeError } from '@/utils/firestoreDocSize';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';

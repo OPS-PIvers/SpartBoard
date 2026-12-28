@@ -3,7 +3,12 @@ import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
 import type { QuizSessionSection } from '@/types';
 import { scoresShown } from '@/utils/assignedStatus';
 import { subscribeQuizGrades } from '@/hooks/useQuizGradedResponses';
-import { applyQuizGrades } from '@/utils/applyQuizGrades';
+import { applyQuizGrades, type QuizGradesByKey } from '@/utils/applyQuizGrades';
+import {
+  keptListeners,
+  type KeptRelease,
+  type KeptSubscribe,
+} from '@/utils/keptListeners';
 import { stableStringify } from '@/utils/stableStringify';
 import {
   gradingKeyOf,
@@ -105,6 +110,7 @@ import { QuizMakeUp } from './QuizMakeUp';
 import { MAX_MERGE_ASSIGNMENTS } from '@/utils/mergeQuizAssignments';
 import { QuizMergeDialog } from './QuizMergeDialog';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
+import { useNow } from '@/hooks/useNow';
 
 export interface QuizAssignedHandlers {
   onMonitor: (a: QuizAssignment, classKey?: string | null) => void;
@@ -134,7 +140,6 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   metaFor?: (a: QuizAssignment) => React.ReactNode;
 }
 
-const TICK_MS = 30_000;
 const NO_HELD: HeldStudent[] = [];
 const noClose = () => Promise.resolve();
 const PIN_MS = 15 * 60_000;
@@ -151,10 +156,11 @@ const wantsLiveData = (a: QuizAssignment) =>
 
 function useSubscriptionsById<T>(
   key: string,
-  subscribe: (id: string, onValue: (value: T) => void) => () => void
+  subscribe: KeptSubscribe<T>,
+  onError: 'drop' | 'keep'
 ): Record<string, T> {
   const [byId, setById] = useState<Record<string, T>>({});
-  const [subs] = useState(() => new Map<string, () => void>());
+  const [subs] = useState(() => new Map<string, KeptRelease>());
   useEffect(() => {
     const wanted = new Set(key ? key.split('|') : []);
     for (const [id, unsub] of subs)
@@ -164,22 +170,26 @@ function useSubscriptionsById<T>(
       }
     for (const id of wanted) {
       if (subs.has(id)) continue;
-      const unsub = subscribe(id, (value) =>
-        setById((prev) => ({ ...prev, [id]: value }))
-      );
-      subs.set(id, () => {
-        unsub();
+      const drop = () =>
         setById((prev) =>
           Object.fromEntries(
             Object.entries(prev).filter(([entry]) => entry !== id)
           )
         );
+      const unsub = subscribe(
+        id,
+        (value) => setById((prev) => ({ ...prev, [id]: value })),
+        onError === 'drop' ? drop : undefined
+      );
+      subs.set(id, (linger) => {
+        unsub(linger);
+        drop();
       });
     }
-  }, [key, subs, subscribe]);
+  }, [key, subs, subscribe, onError]);
   useEffect(
     () => () => {
-      for (const unsub of subs.values()) unsub();
+      for (const unsub of subs.values()) unsub('linger');
       subs.clear();
     },
     [subs]
@@ -187,14 +197,11 @@ function useSubscriptionsById<T>(
   return byId;
 }
 
-function subscribeResponses(
-  id: string,
-  onResponses: (responses: QuizResponse[]) => void
-): () => void {
-  return onSnapshot(
+const subscribeResponses = keptListeners<QuizResponse[]>((id, emit, fail) =>
+  onSnapshot(
     collection(db, 'quiz_sessions', id, 'responses'),
     (snap) =>
-      onResponses(
+      emit(
         snap.docs.map((d) => ({
           ...wellFormedQuizResponse(d.data() as QuizResponse),
           _responseKey: d.id,
@@ -202,23 +209,44 @@ function subscribeResponses(
       ),
     (err) => {
       logError('QuizAssignedTab.responses', err, { assignmentId: id });
-      onResponses([]);
+      fail();
     }
-  );
-}
+  )
+);
+
+const subscribeGrades = keptListeners<QuizGradesByKey>((id, emit, fail) =>
+  subscribeQuizGrades(id, emit, () => fail())
+);
+
+const subscribeSections = keptListeners<QuizSessionSection[]>(
+  (id, emit, fail) =>
+    onSnapshot(
+      doc(db, 'quiz_sessions', id),
+      (snap) => {
+        if (!snap.exists()) return;
+        emit((snap.data() as QuizSession).sections ?? []);
+      },
+      (err) => {
+        logError('QuizAssignedTab.sections', err, { assignmentId: id });
+        fail();
+      }
+    )
+);
 
 function useResponsesById(ids: readonly string[]) {
   const fixture = useContext(AssignedResponsesFixture);
   const byId = useSubscriptionsById(
     fixture ? '' : ids.join('|'),
-    subscribeResponses
+    subscribeResponses,
+    'drop'
   );
   const gradesById = useSubscriptionsById(
     Object.keys(byId)
       .filter((id) => byId[id].some((r) => r.status === 'completed'))
       .sort()
       .join('|'),
-    subscribeQuizGrades
+    subscribeGrades,
+    'keep'
   );
   const graded = useMemo(
     () =>
@@ -237,24 +265,35 @@ function useSessionSections(ids: readonly string[]) {
   const fixture = useContext(AssignedResponsesFixture);
   const key = fixture ? '' : ids.join('|');
   const [byId, setById] = useState<Record<string, QuizSessionSection[]>>({});
+  const [subs] = useState(() => new Map<string, KeptRelease>());
   useEffect(() => {
-    const unsubs = (key ? key.split('|') : []).map((id) =>
-      onSnapshot(
-        doc(db, 'quiz_sessions', id),
-        (snap) => {
-          if (!snap.exists()) return;
-          const sections = (snap.data() as QuizSession).sections ?? [];
+    const wanted = new Set(key ? key.split('|') : []);
+    for (const [id, unsub] of subs)
+      if (!wanted.has(id)) {
+        unsub();
+        subs.delete(id);
+      }
+    for (const id of wanted) {
+      if (subs.has(id)) continue;
+      subs.set(
+        id,
+        subscribeSections(id, (sections) =>
           setById((prev) =>
             prev[id] && stableStringify(prev[id]) === stableStringify(sections)
               ? prev
               : { ...prev, [id]: sections }
-          );
-        },
-        (err) => logError('QuizAssignedTab.sections', err, { assignmentId: id })
-      )
-    );
-    return () => unsubs.forEach((unsub) => unsub());
-  }, [key]);
+          )
+        )
+      );
+    }
+  }, [key, subs]);
+  useEffect(
+    () => () => {
+      for (const unsub of subs.values()) unsub('linger');
+      subs.clear();
+    },
+    [subs]
+  );
   return byId;
 }
 
@@ -263,15 +302,6 @@ const readsSessionSections = (
   sectionScoring: boolean
 ): boolean =>
   !!quiz && (quiz.unscored.length > 0 || (sectionScoring && quiz.hasSections));
-
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(t);
-  }, []);
-  return now;
-}
 
 export interface QuizAssignedRowModel {
   id: string;

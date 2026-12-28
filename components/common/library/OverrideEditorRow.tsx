@@ -24,6 +24,10 @@ import { dictationLocaleFor } from '@/utils/speechToText/languages';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import {
+  localInputValueToMs,
+  msToLocalInputValue,
+} from '@/components/common/library/assignWindowUtils';
 
 export interface OverrideEditorQuestionOption {
   id: string;
@@ -96,18 +100,6 @@ const timeMultiplierIdForValue = (
   value: StudentOverride['timeMultiplier']
 ): string =>
   TIME_MULTIPLIER_OPTIONS.find((opt) => opt.value === value)?.id ?? 'none';
-
-const msToLocalInputValue = (ms: number | undefined): string => {
-  if (!ms) return '';
-  const d = new Date(ms);
-  const tzOffsetMs = d.getTimezoneOffset() * 60_000;
-  return new Date(ms - tzOffsetMs).toISOString().slice(0, 16);
-};
-const localInputValueToMs = (value: string): number | undefined => {
-  if (!value) return undefined;
-  const parsed = new Date(value).getTime();
-  return Number.isFinite(parsed) ? parsed : undefined;
-};
 
 export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   studentName,

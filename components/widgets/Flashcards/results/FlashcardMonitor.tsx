@@ -27,6 +27,7 @@ import {
   type FlashcardFlagRow,
   type FlashcardResultRecord,
   type FlashcardStudyRow,
+  type FlashcardTestScore,
 } from '@/utils/flashcardResults';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { FlashcardSpeakResults } from './FlashcardSpeakResults';
@@ -58,6 +59,11 @@ import {
   FlashcardCardList,
 } from './FlashcardCardResults';
 import { Spinner } from '@/components/common/Spinner';
+import {
+  monitorFooterButtonStyle,
+  monitorFooterButton,
+} from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
+import { rosterRowStyle } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
 
 const STUDY_BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Mastered',
@@ -71,7 +77,7 @@ interface FlashcardMonitorProps {
   notStarted?: { rows: StudentNameRow[]; present: number };
   session: FlashcardSession;
   results: FlashcardResultRecord[];
-  tests: Record<string, { at: number; count: number; score: number }[]>;
+  tests: Record<string, FlashcardTestScore[]>;
   nameFor: (studentUid: string) => string;
   sortNameFor?: (studentUid: string) => string | undefined;
   now: number;
@@ -109,19 +115,8 @@ const text = {
   sub: { fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))' },
 };
 const icon = { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' };
-const footerButton =
-  'inline-flex items-center whitespace-nowrap font-sans font-semibold rounded-md transition-colors disabled:opacity-60';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
 const rowClass =
   'flex items-center justify-between rounded-lg border border-brand-gray-lightest bg-white';
-const rowStyle = {
-  padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
-  gap: 'min(8px, 2cqmin)',
-};
 
 const studyBucket = (row: FlashcardStudyRow): BucketKey =>
   !row.started
@@ -314,7 +309,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         key={row.studentUid}
         className="flex flex-col rounded-lg border border-brand-gray-lightest bg-white"
       >
-        <div className="flex items-center" style={rowStyle}>
+        <div className="flex items-center" style={rosterRowStyle}>
           <button
             type="button"
             onClick={() => setOpenStudent(open ? null : row.studentUid)}
@@ -440,7 +435,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
       <div
         key={key}
         className="flex items-center justify-between border-t border-brand-gray-lightest"
-        style={rowStyle}
+        style={rosterRowStyle}
       >
         <div className="min-w-0">
           <p
@@ -708,7 +703,11 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               <EmptyLine message="No misses recorded yet." />
             ) : (
               hardest.map((hard) => (
-                <div key={hard.card.id} className={rowClass} style={rowStyle}>
+                <div
+                  key={hard.card.id}
+                  className={rowClass}
+                  style={rosterRowStyle}
+                >
                   <div className="min-w-0">
                     <p
                       className="truncate font-sans font-medium text-brand-gray-dark"
@@ -760,8 +759,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               onClick={() => void handleEnd()}
               disabled={ending}
               {...tourTypeAttr('flashcards.close-all', 'flashcards')}
-              className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-red-primary hover:border-brand-red-light`}
-              style={footerButtonStyle}
+              className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-red-primary hover:border-brand-red-light`}
+              style={monitorFooterButtonStyle}
             >
               {ending ? (
                 <Spinner size="ml" style={icon} />
@@ -784,8 +783,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                   'flashcards',
                   'speaking'
                 )}
-                className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
-                style={footerButtonStyle}
+                className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
+                style={monitorFooterButtonStyle}
               >
                 <Mic
                   className="text-brand-blue-primary"
@@ -799,8 +798,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               type="button"
               onClick={() => setScreen('cards')}
               {...tourTypeAttr('flashcards.card-results', 'flashcards')}
-              className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
-              style={footerButtonStyle}
+              className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
+              style={monitorFooterButtonStyle}
             >
               <BarChart3
                 className="text-brand-blue-primary"
@@ -814,8 +813,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 type="button"
                 onClick={onEditSettings}
                 {...tourTypeAttr('flashcards.monitor-settings', 'flashcards')}
-                className={`${footerButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
-                style={footerButtonStyle}
+                className={`${monitorFooterButton} border border-brand-gray-lighter bg-white text-brand-gray-dark hover:border-brand-blue-light`}
+                style={monitorFooterButtonStyle}
               >
                 <Settings
                   className="text-brand-blue-primary"

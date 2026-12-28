@@ -191,13 +191,6 @@ export const LEARNER_STATE_LABELS: Record<LearnerState, string> = {
 
 export const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
 
-export const dateText = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
 const strings = (v: unknown): string[] =>
   Array.isArray(v)
     ? (v as unknown[]).filter((x): x is string => typeof x === 'string')

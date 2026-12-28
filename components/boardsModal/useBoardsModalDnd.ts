@@ -24,6 +24,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { placeRelative } from '@/utils/reorderIds';
 import { siblingCollections, type DropIndicator } from './dropIndicator';
+import { KEYBOARD_DRAG_CODES } from '@/utils/dndKeyboardCodes';
 
 type DndSurface = 'grid' | 'tree' | 'root';
 
@@ -32,12 +33,6 @@ interface ParsedDndId {
   id: string;
   surface: DndSurface;
 }
-
-const KEYBOARD_DRAG_CODES = {
-  start: ['Space'],
-  cancel: ['Escape'],
-  end: ['Space', 'Enter', 'Tab'],
-};
 
 export const parseDndId = (raw: UniqueIdentifier): ParsedDndId => {
   const value = String(raw);

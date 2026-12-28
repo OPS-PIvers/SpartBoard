@@ -23,6 +23,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import type { ArrayField } from '@/utils/quizLocalizedDisplay';
 
 export interface QuizLanguagesPaneProps {
   quiz: QuizData;
@@ -337,17 +338,7 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   const entry: QuestionTranslation | undefined = payload.questions[question.id];
   const edit = (patch: Partial<QuestionTranslation>) =>
     api.editQuestion(selectedLocale, question.id, patch);
-  const editArray = (
-    field:
-      | 'choices'
-      | 'matchingLeft'
-      | 'matchingRight'
-      | 'orderingItems'
-      | 'categories'
-      | 'categoryCards',
-    index: number,
-    value: string
-  ) => {
+  const editArray = (field: ArrayField, index: number, value: string) => {
     const next = [...(entry?.[field] ?? [])];
     next[index] = value;
     edit({ [field]: next });

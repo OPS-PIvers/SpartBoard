@@ -19,14 +19,10 @@ import { logError } from '@/utils/logError';
 const PLC_RESOURCES_COLLECTION = 'plc_resources';
 const ADMIN_RESOURCES_LIMIT = 500;
 
-export interface CreatePlcResourceInput {
-  kind: PlcResourceKind;
-  title: string;
-  description: string;
-  refId: string;
-  scope: PlcResourceScope;
-  plcIds: string[];
-}
+export type CreatePlcResourceInput = Pick<
+  PlcResource,
+  'kind' | 'title' | 'description' | 'refId' | 'scope' | 'plcIds'
+>;
 
 interface UsePlcResourcesAdminResult {
   resources: PlcResource[];

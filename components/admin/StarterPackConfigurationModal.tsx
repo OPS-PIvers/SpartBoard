@@ -54,6 +54,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -61,11 +62,6 @@ interface StarterPackConfigurationModalProps {
   permission?: FeaturePermission;
   onSave?: (updates: Partial<FeaturePermission>) => void;
 }
-
-const appId =
-  String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
-  String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
-  'spart-board';
 
 const COLOR_MAP: Record<string, string> = {
   slate: '#64748b',
@@ -105,13 +101,11 @@ const ADDABLE_TOOLS = TOOLS.filter(
 
 type PackWidgetEntry = Omit<WidgetData, 'id'>;
 
-interface PackFormData {
-  name: string;
+interface PackFormData extends Pick<
+  StarterPack,
+  'name' | 'icon' | 'color' | 'gradeLevels' | 'isLocked'
+> {
   description: string;
-  icon: string;
-  color: string;
-  gradeLevels: string[];
-  isLocked: boolean;
   widgets: PackWidgetEntry[];
 }
 
@@ -225,6 +219,7 @@ export const StarterPackConfigurationModal: React.FC<
   const [view, setView] = useState<'list' | 'editor'>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<PackFormData>(INITIAL_FORM);
+  const [openedForm, setOpenedForm] = useState<PackFormData>(INITIAL_FORM);
 
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [showManualPositioning, setShowManualPositioning] = useState(false);
@@ -265,7 +260,7 @@ export const StarterPackConfigurationModal: React.FC<
   }, []);
 
   const handleBack = useCallback(async () => {
-    if (formData.name || formData.description || formData.widgets.length > 0) {
+    if (JSON.stringify(formData) !== JSON.stringify(openedForm)) {
       const confirmed = await showConfirm(
         'Discard unsaved changes to this pack?',
         {
@@ -280,13 +275,7 @@ export const StarterPackConfigurationModal: React.FC<
     setEditingId(null);
     setFormData(INITIAL_FORM);
     resetSnapState();
-  }, [
-    formData.name,
-    formData.description,
-    formData.widgets.length,
-    resetSnapState,
-    showConfirm,
-  ]);
+  }, [formData, openedForm, resetSnapState, showConfirm]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -312,7 +301,7 @@ export const StarterPackConfigurationModal: React.FC<
     const publicRef = collection(
       db,
       'artifacts',
-      appId,
+      FIREBASE_APP_ID,
       'public',
       'data',
       'starterPacks'
@@ -406,7 +395,7 @@ export const StarterPackConfigurationModal: React.FC<
 
   const handleEdit = (pack: StarterPack) => {
     setEditingId(pack.id);
-    setFormData({
+    const opened: PackFormData = {
       name: pack.name,
       description: pack.description ?? '',
       icon: pack.icon,
@@ -414,7 +403,9 @@ export const StarterPackConfigurationModal: React.FC<
       gradeLevels: [...pack.gradeLevels],
       isLocked: pack.isLocked,
       widgets: pack.widgets,
-    });
+    };
+    setFormData(opened);
+    setOpenedForm(opened);
     resetSnapState();
     setView('editor');
   };
@@ -422,6 +413,7 @@ export const StarterPackConfigurationModal: React.FC<
   const handleNewPack = () => {
     setEditingId(null);
     setFormData(INITIAL_FORM);
+    setOpenedForm(INITIAL_FORM);
     resetSnapState();
     setView('editor');
   };
@@ -438,7 +430,7 @@ export const StarterPackConfigurationModal: React.FC<
         const docRef = doc(
           db,
           'artifacts',
-          appId,
+          FIREBASE_APP_ID,
           'public',
           'data',
           'starterPacks',
@@ -450,7 +442,7 @@ export const StarterPackConfigurationModal: React.FC<
         const publicRef = collection(
           db,
           'artifacts',
-          appId,
+          FIREBASE_APP_ID,
           'public',
           'data',
           'starterPacks'
@@ -481,7 +473,15 @@ export const StarterPackConfigurationModal: React.FC<
     if (!confirmed) return;
     try {
       await deleteDoc(
-        doc(db, 'artifacts', appId, 'public', 'data', 'starterPacks', id)
+        doc(
+          db,
+          'artifacts',
+          FIREBASE_APP_ID,
+          'public',
+          'data',
+          'starterPacks',
+          id
+        )
       );
     } catch (err) {
       console.error('Error deleting pack:', err);

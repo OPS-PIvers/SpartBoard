@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -55,11 +56,13 @@ export const writeSessionMirror = async (
   if (isSandboxed(entry.id)) return;
   const sessionId = activityWallSessionId(uid, entry.id);
   const payload: Record<string, unknown> = {
-    ...mirrorSessionFromEntry(entry, uid),
-    ...(effectiveWallClassIds(entry).length === 0
-      ? { memberClassIds: {} }
-      : {}),
-    ...overrides,
+    ...(await withIssuedClassIds({
+      ...mirrorSessionFromEntry(entry, uid),
+      ...(effectiveWallClassIds(entry).length === 0
+        ? { memberClassIds: {} }
+        : {}),
+      ...overrides,
+    })),
     ...(await sessionDistrictStamp()),
     updatedAt: Date.now(),
   };
@@ -259,11 +262,11 @@ export const useActivityWallSession = (
       ...(JSON.parse(mirrorKey) as Record<string, unknown>),
       updatedAt: Date.now(),
     };
-    void sessionDistrictStamp()
-      .then((district) =>
+    void Promise.all([withIssuedClassIds(payload), sessionDistrictStamp()])
+      .then(([issued, district]) =>
         setDoc(
           doc(db, 'activity_wall_sessions', sessionId),
-          { ...payload, ...district },
+          { ...issued, ...district },
           { merge: true }
         )
       )

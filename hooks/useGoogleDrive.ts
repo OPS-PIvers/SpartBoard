@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAuth } from '@/context/useAuth';
-import { GoogleDriveService } from '@/utils/googleDriveService';
+import {
+  GoogleDriveService,
+  type DownloadedDriveFile,
+} from '@/utils/googleDriveService';
 import {
   driveImageUrl,
   driveViewUrl,
@@ -134,9 +137,7 @@ export const useGoogleDrive = () => {
   );
 
   const getDriveFileAsBlob = useCallback(
-    async (
-      fileId: string
-    ): Promise<{ blob: Blob; mimeType: string; name: string } | null> => {
+    async (fileId: string): Promise<DownloadedDriveFile | null> => {
       if (!driveService) return null;
       try {
         return await driveService.downloadFileAsBlob(fileId);
@@ -152,7 +153,7 @@ export const useGoogleDrive = () => {
     async (
       fileId: string,
       googleDocAs: 'docx' | 'pdf' = 'docx'
-    ): Promise<{ blob: Blob; mimeType: string; name: string } | null> => {
+    ): Promise<DownloadedDriveFile | null> => {
       if (!driveService) return null;
       try {
         return await driveService.downloadDocumentAsBlob(fileId, googleDocAs);

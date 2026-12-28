@@ -11,6 +11,8 @@ import {
 } from '@/utils/periodAccess';
 import { Spinner } from '@/components/common/Spinner';
 import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
+import { formatClockTime } from '@/utils/formatDates';
+import type { PeriodAccessStripProps } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 
 const STATE_LABEL: Record<EffectivePeriodState, string> = {
   open: 'Live',
@@ -28,26 +30,14 @@ const START_LABEL: Record<EffectivePeriodState, string> = {
   ended: 'Reopen',
 };
 
-const formatClock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 const iconStyle = {
   width: 'min(14px, 4.5cqmin)',
   height: 'min(14px, 4.5cqmin)',
 };
 
-export interface PeriodBarProps {
-  periodAccess: Record<string, PeriodAccess>;
+export interface PeriodBarProps extends PeriodAccessStripProps {
   selected: string;
   onSelect: (key: string) => void;
-  onStart: (key: string) => Promise<void>;
-  onPause: (key: string) => Promise<void>;
-  onExtend: (key: string, by: number | null) => Promise<void>;
-  extendMs: number;
-  dueAt?: number | null;
   anchors?: {
     select?: TourAnchorAttrs;
     start?: TourAnchorAttrs;
@@ -84,10 +74,10 @@ const statusText = (
   const pin = access.verified ? '' : ' · PIN';
   const live = late ? 'Late' : 'Live';
   if (state === 'open' && access.closeAt != null)
-    return `${live} until ${formatClock(access.closeAt)}${pin}`;
+    return `${live} until ${formatClockTime(access.closeAt)}${pin}`;
   if (state === 'open' && late) return `Late${pin}`;
   if (state === 'scheduled' && access.openAt != null)
-    return `Opens ${formatClock(access.openAt)}${pin}`;
+    return `Opens ${formatClockTime(access.openAt)}${pin}`;
   return `${STATE_LABEL[state]}${pin}`;
 };
 

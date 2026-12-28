@@ -515,10 +515,11 @@ export const WebcamWidget: React.FC<{
         text = result.data.text;
       }
 
-      if (widgetConfig.autoSendToNotes) {
-        performSendToNotes(text);
+      const found = text.trim() ? text : null;
+      if (widgetConfig.autoSendToNotes && found) {
+        performSendToNotes(found);
       } else {
-        setExtractedText(text);
+        setExtractedText(found);
         setShowTextModal(true);
       }
     } catch (err) {
@@ -1195,6 +1196,7 @@ export const WebcamWidget: React.FC<{
                     _widget.type
                   )}
                   onClick={handleSendToNotes}
+                  disabled={!extractedText}
                   type="button"
                   variant="success"
                   textCase="sentence"
@@ -1213,7 +1215,8 @@ export const WebcamWidget: React.FC<{
                 <button
                   {...tourAttr('webcam.copy-text', _widget.id, _widget.type)}
                   onClick={handleCopy}
-                  className="flex items-center bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all shadow-lg active:scale-95"
+                  disabled={!extractedText}
+                  className="flex items-center bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl transition-all shadow-lg active:scale-95"
                   style={{
                     fontSize:
                       'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',

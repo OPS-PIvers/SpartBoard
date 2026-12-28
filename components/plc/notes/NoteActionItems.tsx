@@ -36,6 +36,7 @@ import { openFieldPicker } from '@/utils/datePicker';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
+import { formatMonthDay } from '@/utils/formatDates';
 
 interface NoteActionItemsProps {
   items: PlcActionItem[];
@@ -67,12 +68,6 @@ function msToDateInput(ms: number | null | undefined): string {
   return `${y}-${m}-${day}`;
 }
 
-const formatDue = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
-
 const DueDateText: React.FC<{
   dueAt: number | null;
   overdue: boolean;
@@ -90,8 +85,8 @@ const DueDateText: React.FC<{
       : overdue
         ? `${t('plcDashboard.notes.actionItems.view.dueOverdue', {
             defaultValue: 'Overdue',
-          })} ${formatDue(dueAt)}`
-        : formatDue(dueAt);
+          })} ${formatMonthDay(dueAt)}`
+        : formatMonthDay(dueAt);
   const tone =
     dueAt == null
       ? 'text-slate-500'

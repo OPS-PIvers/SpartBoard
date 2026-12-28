@@ -112,6 +112,7 @@ import { withFrozenAnswerKeys } from './utils/resultsScoring';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { LazySpinner } from '@/components/widgets/GuidedLearning/LazySpinner';
 
 const GuidedLearningManager = lazy(() =>
   import('./components/GuidedLearningManager').then((m) => ({
@@ -146,16 +147,6 @@ const HELP_MOVE_TOAST: Record<MoveOutcome, string> = {
     'Copied to Help Center. Your set leaves the library once students close it.',
   kept: 'Help Center has the earlier copy. Your edited set stays in the library.',
 };
-
-const LazySpinner: React.FC = () => (
-  <div className="h-full flex items-center justify-center">
-    <Spinner
-      size="ml"
-      style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-      className="text-indigo-400"
-    />
-  </div>
-);
 
 const LazyOverlaySpinner: React.FC = () => (
   <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/30">

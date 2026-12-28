@@ -34,9 +34,7 @@ export function parsePlcLink(
   };
 }
 
-export interface PlcLinkDraft {
-  title: string;
-  url: string;
+export interface PlcLinkDraft extends Pick<PlcLink, 'title' | 'url'> {
   note: string;
 }
 

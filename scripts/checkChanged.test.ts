@@ -8,9 +8,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  extensionVersionNotice,
   GENERATORS,
   installIsStale,
   planChecks,
@@ -19,7 +20,7 @@ import {
 
 const names = (
   files: string[],
-  opts?: { lint?: boolean; deleted?: string[] }
+  opts?: { lint?: boolean; cloud?: boolean; deleted?: string[] }
 ) => planChecks(files, opts).map((s: { name: string }) => s.name);
 
 describe('planChecks', () => {
@@ -39,6 +40,33 @@ describe('planChecks', () => {
       'unit tests (related)',
       'guard tests',
     ]);
+  });
+
+  it('type-checks any app change in a cloud session', () => {
+    expect(
+      names(['components/widgets/Clock/Widget.tsx'], { cloud: true })
+    ).toContain('type-check (app)');
+    expect(names(['docs/ONBOARDING.md'], { cloud: true })).toEqual([
+      'prettier',
+    ]);
+  });
+
+  it('names only guard tests that exist', () => {
+    const steps = planChecks(['utils/time.ts', 'functions/src/aiRouter.ts']);
+    const files = (name: string) =>
+      steps
+        .filter((s: { name: string }) => s.name === name)
+        .flatMap((s: { cmd: string[] }) => s.cmd)
+        .filter((arg: string) => arg.endsWith('.test.ts'));
+    const root = files('guard tests');
+    const functions = files('functions guard tests').map(
+      (file: string) => `functions/${file}`
+    );
+    expect(root.length).toBeGreaterThan(5);
+    expect(functions.length).toBeGreaterThan(0);
+    expect(
+      [...root, ...functions].filter((file: string) => !existsSync(file))
+    ).toEqual([]);
   });
 
   it('checks types when a widget settings schema changes', () => {
@@ -79,6 +107,7 @@ describe('planChecks', () => {
         'eslint (extension)',
         'guard tests',
         'functions tests (related)',
+        'functions guard tests',
         'type-check (functions)',
         'type-check (extension)',
       ])
@@ -104,6 +133,53 @@ describe('planChecks', () => {
       'generated files',
       'type-check (functions)',
     ]);
+  });
+});
+
+describe('extensionVersionNotice', () => {
+  const inRepo = (
+    version: string,
+    run: (notice: (files: string[]) => string | null) => void
+  ) => {
+    const root = mkdtempSync(join(tmpdir(), 'check-changed-'));
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    };
+    try {
+      write('extension/manifest.json', JSON.stringify({ version }));
+      write(
+        'extension/src/content.ts',
+        ['a', 'b', 'c', 'd'].map((n) => `import '@/utils/${n}';`).join('\n')
+      );
+      mkdirSync(join(root, 'extension/scripts'));
+      for (const n of ['a', 'b', 'c', 'd', 'appOnly'])
+        write(`utils/${n}.ts`, '');
+      run((files) => extensionVersionNotice(files, ['1.2.0'], root));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+
+  it('warns when a bundled shared file changes with no bump', () => {
+    inRepo('1.2.0', (notice) => {
+      expect(notice(['utils/a.ts'])).toContain('utils/a.ts');
+      expect(
+        notice(['utils/a.ts', 'utils/b.ts', 'utils/c.ts', 'utils/d.ts'])
+      ).toContain('utils/c.ts and 1 more');
+    });
+  });
+
+  it('says nothing once the version is raised', () => {
+    inRepo('1.2.1', (notice) => {
+      expect(notice(['utils/a.ts'])).toBeNull();
+    });
+  });
+
+  it('says nothing for an app-only file', () => {
+    inRepo('1.2.0', (notice) => {
+      expect(notice(['utils/appOnly.ts'])).toBeNull();
+    });
   });
 });
 

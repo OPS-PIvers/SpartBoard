@@ -31,6 +31,7 @@ import {
   computeWidgetPixelRect,
 } from '@/utils/proportionalLayout';
 import { SNAP_LAYOUT_CONSTANTS } from '@/utils/layoutMath';
+import { toDateStr } from '@/components/widgets/SpecialistSchedule/toDateStr';
 
 const formatTime = (time: string, format24: boolean): string => {
   if (!time.includes(':')) return time;
@@ -42,13 +43,6 @@ const formatTime = (time: string, format24: boolean): string => {
   const period = h >= 12 ? 'PM' : 'AM';
   const hours12 = h % 12 || 12;
   return `${hours12}:${m.toString().padStart(2, '0')} ${period}`;
-};
-
-const toDateStr = (d: Date): string => {
-  const year = d.getFullYear();
-  const month = (d.getMonth() + 1).toString().padStart(2, '0');
-  const day = d.getDate().toString().padStart(2, '0');
-  return `${year}-${month}-${day}`;
 };
 
 export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({

@@ -80,11 +80,13 @@ export function parseFilterDate(
   return Number.isFinite(ms) ? ms : undefined;
 }
 
-export function mediaRowKey(row: {
+export interface OrgMediaTarget {
   sessionId: string;
   responseKey: string;
   questionId: string;
-}): string {
+}
+
+export function mediaRowKey(row: OrgMediaTarget): string {
   return `${row.sessionId}|${row.responseKey}|${row.questionId}`;
 }
 
@@ -97,13 +99,7 @@ export interface UseOrgMediaResponses {
   deleting: boolean;
   deleteProgress: DeleteProgress | null;
   reload: () => void;
-  deleteMedia: (
-    targets: Array<{
-      sessionId: string;
-      responseKey: string;
-      questionId: string;
-    }>
-  ) => Promise<MediaDeleteResult[]>;
+  deleteMedia: (targets: Array<OrgMediaTarget>) => Promise<MediaDeleteResult[]>;
 }
 
 export function useOrgMediaResponses(
@@ -179,13 +175,7 @@ export function useOrgMediaResponses(
   const reload = useCallback(() => setReloadToken((n) => n + 1), []);
 
   const deleteMedia = useCallback(
-    async (
-      targets: Array<{
-        sessionId: string;
-        responseKey: string;
-        questionId: string;
-      }>
-    ): Promise<MediaDeleteResult[]> => {
+    async (targets: Array<OrgMediaTarget>): Promise<MediaDeleteResult[]> => {
       if (!orgId || targets.length === 0) return [];
       setDeleting(true);
       setDeleteProgress({ done: 0, total: targets.length });

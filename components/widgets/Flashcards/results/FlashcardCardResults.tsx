@@ -12,6 +12,7 @@ import {
   type FlashcardResultRecord,
 } from '@/utils/flashcardResults';
 import { cardLabel } from './flashcardRoster';
+import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 
 export const FlashcardCardList: React.FC<{
   session: FlashcardSession;
@@ -73,10 +74,6 @@ export const FlashcardCardDetail: React.FC<{
   );
 };
 
-const sub = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-};
-
 export const FlashcardCardAccuracyList: React.FC<{
   accuracy: readonly FlashcardCardAccuracy[];
 }> = ({ accuracy }) =>
@@ -113,7 +110,7 @@ export const FlashcardCardAccuracyList: React.FC<{
             </p>
             <p
               className="wrap-break-word font-sans text-brand-gray-primary"
-              style={sub}
+              style={SMALL_TEXT}
             >
               {entry.correct} of {entry.answered} correct
               {entry.card.definition && ` · ${entry.card.definition}`}
@@ -121,7 +118,10 @@ export const FlashcardCardAccuracyList: React.FC<{
           </div>
           <span
             className="rounded-full bg-brand-blue-lighter font-sans font-semibold tabular-nums text-brand-blue-dark"
-            style={{ ...sub, padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)' }}
+            style={{
+              ...SMALL_TEXT,
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
           >
             {Math.round(entry.percent)}%
           </span>

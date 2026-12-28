@@ -8,13 +8,11 @@ import {
   computeEffectiveTimes,
   resolveActiveSchedule,
 } from '@/components/widgets/Schedule/utils';
+import { localDate } from '@/utils/localDate';
 
 export const WARNING_SOUNDS = ['Chime', 'Blip', 'Gong', 'Alert'] as const;
 export const WARNING_MINUTES = [1, 2, 3, 5, 10, 15] as const;
 export const DEFAULT_WARNING = { minutes: 5, sound: 'Chime' } as const;
-
-const dayString = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const warningKey = (item: ScheduleItem): string =>
   item.id ?? `${item.startTime ?? item.time ?? ''}|${item.task}`;
@@ -38,7 +36,7 @@ export const pickDueWarning = (
   nowMs: number
 ): DueWarning | null => {
   const now = new Date(nowMs);
-  const today = dayString(now);
+  const today = localDate(now);
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   const nowSec = (nowMs - midnight) / 1000;
   for (const b of blocks) {
@@ -66,7 +64,7 @@ export const findDueWarning = (
   nowMs: number
 ): DueWarning | null => {
   const now = new Date(nowMs);
-  const today = dayString(now);
+  const today = localDate(now);
   const active = resolveActiveSchedule(
     config.schedules ?? [],
     config.items ?? [],
@@ -96,7 +94,7 @@ export const markWarningFired = (
   key: string,
   nowMs: number
 ): Record<string, string> => {
-  const today = dayString(new Date(nowMs));
+  const today = localDate(new Date(nowMs));
   const kept = Object.fromEntries(
     Object.entries(config.warningsFired ?? {}).filter(([, d]) => d === today)
   );

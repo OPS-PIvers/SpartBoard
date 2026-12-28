@@ -11,12 +11,10 @@ import type {
 } from '@/types';
 import { parseActionItems } from '@/utils/plcActionItems';
 import { tsToMillis } from '@/utils/plc';
+import { isRecord } from '@/utils/guards';
 
 const DAY_MS = 86_400_000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 

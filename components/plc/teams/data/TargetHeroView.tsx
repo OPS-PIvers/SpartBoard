@@ -1,9 +1,8 @@
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pin } from 'lucide-react';
 import { Button } from '@/components/common/Button';
-import { MASTERY_BAR_CLASS } from '@/components/plc/home/tiles/resultsSelectors';
+
 import type { MasteryRow } from '@/utils/plcDataOverview';
 import { masteryBandFor } from '@/utils/quizTargetStats';
 import type { MasteryCutoffs } from '@/utils/learningTargets';
@@ -17,6 +16,7 @@ import {
 import { NoResults } from './DataOverviewSections';
 import { useBandLabel, useDateFormat } from './format';
 import { tourAttr } from '@/config/tourAnchors';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 export interface TargetHeroViewProps {
   row: MasteryRow | null;

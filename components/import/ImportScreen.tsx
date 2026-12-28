@@ -28,6 +28,7 @@ import { sourceFromInboxItem } from './sourceFromInbox';
 import { ReferenceEmbedStep } from './reference/ReferenceEmbedStep';
 import type { ReferenceWidget } from './reference/referenceLanding';
 import { IconButton } from '@/components/common/IconButton';
+import { hostOf } from '@/utils/hostOf';
 
 interface ImportScreenProps {
   isOpen: boolean;
@@ -46,14 +47,6 @@ interface ImportScreenProps {
 }
 
 const COURSE_EXPORT = /\.imscc$/i;
-
-const hostOf = (url: string): string => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-};
 
 function describeSource(source: PendingSource): {
   icon: React.ReactNode;

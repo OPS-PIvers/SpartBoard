@@ -107,6 +107,14 @@ beforeEach(() => {
 });
 
 describe('SubmissionsModal — per-period access', () => {
+  it('numbers students it has no name for instead of showing their codes', () => {
+    submitted.push('Xk3vQ9pLmN2');
+    renderModal(session());
+    fireEvent.click(screen.getByRole('button', { name: /1 student/ }));
+    expect(screen.getByText('Student 1')).toBeInTheDocument();
+    expect(screen.queryByText('Xk3vQ9pLmN2')).toBeNull();
+  });
+
   it('shows a chip per period', () => {
     renderModal(session());
     expect(

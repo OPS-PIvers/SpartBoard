@@ -233,9 +233,3 @@ export const localFileStamp = (ms: number): string => {
   const time = [two(d.getHours()), two(d.getMinutes()), two(d.getSeconds())];
   return `${day.join('-')} ${time.join(':')}`;
 };
-
-export const liveViewClock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });

@@ -15,12 +15,7 @@ import type {
 import { ensureProtocol } from '@/utils/urlHelpers';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SUBMITTER_LABEL, pairStatusLabel, shortDate } from './mentoringFormat';
-
-const STATUS_BG = {
-  submitted: 'bg-emerald-500',
-  late: 'bg-amber-400',
-  notStarted: 'bg-slate-300',
-} as const;
+import { STATUS_BG } from '@/components/plc/teams/mentoring/statusColors';
 
 const tickFor = (total: number): number[] =>
   total > 1 ? [0, Math.round(total / 2), total] : [0, Math.max(1, total)];

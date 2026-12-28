@@ -26,3 +26,8 @@ export const rosterIconSize = {
   width: 'min(12px, 4cqmin)',
   height: 'min(12px, 4cqmin)',
 };
+
+export const rosterRowStyle = {
+  padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
+  gap: 'min(8px, 2cqmin)',
+};

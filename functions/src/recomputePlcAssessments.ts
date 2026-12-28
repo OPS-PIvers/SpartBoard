@@ -17,6 +17,7 @@ import {
   type RawAnswer,
   type SessionInput,
   unshownQuizQuestionIds,
+  type ServedOverride,
 } from './plcAssessmentMath';
 import { withQuizSessionContent } from './quizSessionContent';
 import {
@@ -268,27 +269,15 @@ export function parsePaperWrittenQuestionIds(
 export function parseServedLanguages(
   raw: unknown,
   modifiedWording = false
-):
-  | Record<
-      string,
-      { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
-    >
-  | undefined {
+): Record<string, ServedOverride> | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const out: Record<
-    string,
-    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
-  > = {};
+  const out: Record<string, ServedOverride> = {};
   for (const [uid, override] of Object.entries(
     raw as Record<string, unknown>
   )) {
     if (typeof override !== 'object' || override === null) continue;
     const { language } = override as Record<string, unknown>;
-    const entry: {
-      language?: string;
-      modifiedQuestions?: boolean;
-      modificationLevel?: 2;
-    } = {};
+    const entry: ServedOverride = {};
     if (typeof language === 'string' && language.length > 0)
       entry.language = language;
     const level = modifiedWording ? modificationLevelOf(override) : 0;

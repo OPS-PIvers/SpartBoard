@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { NotebookObjectLink } from '@/types';
 import { ensureSvgNamespaces } from './smartNotebook';
 import { canvasOptimizeImage, ImageOptimizer } from './notebookConverter';
+import { escapeHtml } from '@/utils/printHtmlDocument';
 
 export type MeasureText = (text: string, fontCss: string) => number;
 
@@ -22,11 +23,17 @@ export interface OlfConvertResult {
   warnings: string[];
 }
 
+export interface OlfManifestPage {
+  file: string;
+  width: number;
+  height: number;
+}
+
 interface OlfBundleManifest {
   version: number;
   title: string;
   pageCount: number;
-  pages: { file: string; width: number; height: number }[];
+  pages: OlfManifestPage[];
   sections: never[];
   hiddenPages?: number[];
   objectLinks?: NotebookObjectLink[];
@@ -289,17 +296,10 @@ const parseViewbox = (
   return { width: parts[2], height: parts[3] };
 };
 
-const xmlEscape = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
 const attrs = (map: Record<string, string | number | undefined>): string =>
   Object.entries(map)
     .filter(([, v]) => v !== undefined && v !== '')
-    .map(([k, v]) => ` ${k}="${xmlEscape(String(v))}"`)
+    .map(([k, v]) => ` ${k}="${escapeHtml(String(v))}"`)
     .join('');
 
 const round = (n: number): number => Math.round(n * 100) / 100;
@@ -781,7 +781,7 @@ const renderTextarea = (body: Json, ctx: PageContext, id: string): string => {
                 cell.style.fill?.hex !== first.fill?.hex
                   ? cell.style.fill?.hex
                   : undefined,
-            })}>${xmlEscape(cell.text)}</tspan>`
+            })}>${escapeHtml(cell.text)}</tspan>`
         )
         .join('');
 
@@ -828,16 +828,13 @@ const shapeAttrs = (
   const meta = ctx.meta.get(id);
   const stroke = splitArgb(str(body, 'stroke'));
   const fill = splitArgb(str(body, 'fill'));
-  const fillOpacity = num(body, 'fill-opacity', 1);
-  const strokeOpacity = num(body, 'stroke-opacity', 1);
+  const fillOpacity = num(body, 'fill-opacity', 1) * (fill?.opacity ?? 1);
+  const strokeOpacity = num(body, 'stroke-opacity', 1) * (stroke?.opacity ?? 1);
   return (
     attrs({
       stroke: stroke?.hex,
       'stroke-width': num(body, 'stroke-width', 1),
-      'stroke-opacity':
-        strokeOpacity < 1
-          ? round(strokeOpacity * (stroke?.opacity ?? 1))
-          : undefined,
+      'stroke-opacity': strokeOpacity < 1 ? round(strokeOpacity) : undefined,
       fill: fillOpacity > 0 ? (fill?.hex ?? 'none') : 'none',
       'fill-opacity':
         fillOpacity > 0 && fillOpacity < 1 ? round(fillOpacity) : undefined,
@@ -905,8 +902,13 @@ const renderStroke = (
   })}${metaAttrs(ctx.meta.get(id))}/>`;
 };
 
-const arrowMarker = (ctx: PageContext, hex: string): string => {
-  const id = `olf-arrow-${hex.replace('#', '')}`;
+const arrowMarker = (
+  ctx: PageContext,
+  hex: string,
+  opacity: number
+): string => {
+  const alpha = opacity < 1 ? `-${Math.round(opacity * 100)}` : '';
+  const id = `olf-arrow-${hex.replace('#', '')}${alpha}`;
   if (!ctx.markers.has(id)) {
     ctx.markers.set(
       id,
@@ -919,16 +921,23 @@ const arrowMarker = (ctx: PageContext, hex: string): string => {
         markerHeight: 5,
         markerUnits: 'strokeWidth',
         orient: 'auto-start-reverse',
-      })}><path d="M0,0 L10,5 L0,10 z"${attrs({ fill: hex })}/></marker>`
+      })}><path d="M0,0 L10,5 L0,10 z"${attrs({
+        fill: hex,
+        'fill-opacity': opacity < 1 ? round(opacity) : undefined,
+      })}/></marker>`
     );
   }
   return id;
 };
 
 const lineShapeAttrs = (body: Json, ctx: PageContext): string => {
-  const hex = splitArgb(str(body, 'stroke'))?.hex ?? '#000000';
+  const stroke = splitArgb(str(body, 'stroke'));
+  const hex = stroke?.hex ?? '#000000';
+  const opacity = num(body, 'stroke-opacity', 1) * (stroke?.opacity ?? 1);
   const marker = (key: string): string | undefined =>
-    str(body, key) === 'arrow' ? `url(#${arrowMarker(ctx, hex)})` : undefined;
+    str(body, key) === 'arrow'
+      ? `url(#${arrowMarker(ctx, hex, opacity)})`
+      : undefined;
   return attrs({
     'marker-start': marker('lineshape-start'),
     'marker-end': marker('lineshape-end'),
@@ -1274,7 +1283,7 @@ export const convertOlfToBundle = async (
   }
 
   const out = new JSZip();
-  const manifestPages: { file: string; width: number; height: number }[] = [];
+  const manifestPages: OlfManifestPage[] = [];
   const pageOrigins: { x: number; y: number }[] = [];
   const hiddenPages: number[] = [];
   const elementBoxes = new Map<string, { page: number } & Json>();

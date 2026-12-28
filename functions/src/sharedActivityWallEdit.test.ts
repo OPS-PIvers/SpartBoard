@@ -20,7 +20,10 @@ vi.mock('firebase-functions/v2/https', () => {
   };
 });
 vi.mock('./functionsInit', () => ({}));
-vi.mock('./classlinkShared', () => ({ ALLOWED_ORIGINS: [] }));
+vi.mock('./classlinkShared', () => ({
+  ALLOWED_ORIGINS: [],
+  DEFAULT_CLASSLINK_ORG_ID: 'orono',
+}));
 
 import {
   handleSaveSharedActivityWall,
@@ -181,6 +184,32 @@ describe('handleSaveSharedActivityWall', () => {
     });
     expect(docs[SESSION].classIds).toEqual(['class-a', 'class-o', 'class-c']);
     expect(docs[SESSION].classId).toBe('class-a');
+  });
+
+  it('writes the session with the ids of its district and the library entry raw', async () => {
+    const docs = seed({
+      session: {
+        orgId: 'lakev',
+        classIds: ['lakev:class-a'],
+        classId: 'lakev:class-a',
+      },
+      entry: { memberClassIds: { 'other-teacher': ['class-planted'] } },
+    });
+    docs['verified_classes/owner-1'] = { ids: ['lakev:class-a'] };
+    const result = await handleSaveSharedActivityWall(
+      makeDeps(docs),
+      caller(),
+      input({ changes: {}, myClassIds: ['class-c', 'schoology:9'] })
+    );
+    expect(result.classIds).toEqual(['class-a', 'class-c', 'schoology:9']);
+    expect(docs[ENTRY].memberClassIds).toEqual({
+      'colleague-1': ['class-c', 'schoology:9'],
+    });
+    expect(docs[SESSION]).toMatchObject({
+      classIds: ['lakev:class-a', 'lakev:class-c', 'schoology:9'],
+      classId: 'lakev:class-a',
+      memberClassIds: { 'colleague-1': ['lakev:class-c', 'schoology:9'] },
+    });
   });
 
   it("refuses a colleague's class that is not on their verified list", async () => {

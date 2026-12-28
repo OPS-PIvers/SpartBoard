@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/config/firebase';
+import { useAdminSettingsDoc } from '@/hooks/useAdminSettingsDoc';
 import {
   DEFAULT_IMPORT_CONVERSION_SETTINGS,
   IMPORT_CONVERSION_SETTINGS_DOC,
@@ -18,26 +16,10 @@ export function useImportConversionSettingsState(enabled: boolean = true): {
   settings: ImportConversionSettings;
   loaded: boolean;
 } {
-  const [state, setState] = useState({
-    settings: DEFAULT_IMPORT_CONVERSION_SETTINGS,
-    loaded: false,
-  });
-
-  useEffect(() => {
-    if (!enabled) return;
-    return onSnapshot(
-      doc(db, 'admin_settings', IMPORT_CONVERSION_SETTINGS_DOC),
-      (snap) =>
-        setState({
-          settings: snap.exists()
-            ? normalizeImportConversionSettings(snap.data())
-            : DEFAULT_IMPORT_CONVERSION_SETTINGS,
-          loaded: true,
-        }),
-      () =>
-        setState({ settings: DEFAULT_IMPORT_CONVERSION_SETTINGS, loaded: true })
-    );
-  }, [enabled]);
-
-  return state;
+  return useAdminSettingsDoc(
+    IMPORT_CONVERSION_SETTINGS_DOC,
+    normalizeImportConversionSettings,
+    DEFAULT_IMPORT_CONVERSION_SETTINGS,
+    enabled
+  );
 }

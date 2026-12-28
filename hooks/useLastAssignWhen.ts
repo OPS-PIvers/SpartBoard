@@ -11,6 +11,7 @@ import {
   manualDueAt,
   rollDefaultClose,
   type ManualDue,
+  type AssignWhenMode,
 } from '@/utils/assignAvailability';
 
 export const lastAssignWhenField = (activity: AssignActivity): string =>
@@ -19,7 +20,7 @@ export const lastAssignWhenField = (activity: AssignActivity): string =>
 export const DEFAULT_DUE_TIME = '23:59';
 
 export interface LastAssignWhen {
-  mode: 'manual' | 'scheduled';
+  mode: AssignWhenMode;
   allowLate: boolean;
   manualLate: boolean;
   opens: 'now' | 'date';

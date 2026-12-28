@@ -1,10 +1,11 @@
 import { useCallback, useLayoutEffect, useReducer, useRef } from 'react';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import type { DockPosition } from '@/types';
+import type { DrawerPlacement } from '@/components/settings/drawerConstants';
 
 export const BOTTOM_SHEET_BREAKPOINT = 900;
 
-export type DrawerPlacement = 'right' | 'left' | 'bottom';
+export type { DrawerPlacement };
 
 export interface DrawerRect {
   left: number;

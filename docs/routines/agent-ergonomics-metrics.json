@@ -1,65 +1,67 @@
 {
-  "measuredAt": "2026-12-19",
-  "commit": "717b5864",
+  "measuredAt": "2026-12-26",
+  "commit": "e0e5d999",
   "flakes7d": {
-    "note": "PR Validation Dec 12-19: 536 runs, 4 passed only on rerun; 2 were GitHub checkout outages, 1 a rules size re-measure, 1 the midnight assign failure below. Other failures were real (one deps branch, guard ratchets, one branch's E2E). Midnight assign tests fixed with pinAssignClock; product edge filed AB-592.",
-    "assignTestsAtMidnightUtc": 3,
-    "checkoutOutage": 2,
-    "rulesSizeBudget": 1
+    "note": "PR Validation Dec 19-26: 720 runs, 8 rerun. Every repeated flake below was already fixed on dev-paul. The same late tab title read was still in PublicTourPage.test.tsx; fixed, and tests/tabTitleWait.static.test.ts now blocks it. Most other failures were real: 14 app type errors, 8 missing extension version bumps (AB-855), and guards that pnpm check:changed did not run. It now runs those guards, and the app type-check in cloud sessions.",
+    "miniAppScanTimeBudget": 5,
+    "quizUnlockedMessageFocus": 3,
+    "quizRubricRefreshClock": 3,
+    "tabTitleReadBeforeEffect": 2,
+    "lunchCountSubNotesResend": 1
   },
   "instructionBytes": {
-    "CLAUDE.md": 26780,
-    "components/CLAUDE.md": 17171,
-    "components/widgets/CLAUDE.md": 3948,
-    ".claude/rules/assignment-shells.md": 5286,
-    ".claude/rules/firestore-rules.md": 3437,
-    ".claude/rules/plans.md": 1029,
+    "CLAUDE.md": 27649,
+    "components/CLAUDE.md": 18576,
+    "components/widgets/CLAUDE.md": 4037,
+    ".claude/rules/assignment-shells.md": 5201,
+    ".claude/rules/firestore-rules.md": 3910,
+    ".claude/rules/plans.md": 1056,
     ".claude/rules/storage-uploads.md": 2050,
-    ".claude/rules/ui-copy.md": 6826,
-    ".claude/skills/admin-widget-config/SKILL.md": 16667,
+    ".claude/rules/ui-copy.md": 7016,
+    ".claude/skills/admin-widget-config/SKILL.md": 17243,
     ".claude/skills/fix/SKILL.md": 1896,
     ".claude/skills/gl-author/SKILL.md": 28733,
-    ".claude/skills/grade-widget/SKILL.md": 6439,
+    ".claude/skills/grade-widget/SKILL.md": 6414,
     ".claude/skills/hotfix/SKILL.md": 3886,
     ".claude/skills/new-feature/SKILL.md": 2198,
-    ".claude/skills/new-widget/SKILL.md": 46018,
+    ".claude/skills/new-widget/SKILL.md": 45775,
     ".claude/skills/preview/SKILL.md": 2181,
-    ".claude/skills/ship/SKILL.md": 3187,
+    ".claude/skills/ship/SKILL.md": 3378,
     ".claude/skills/show-me/SKILL.md": 1823,
     ".claude/skills/undo/SKILL.md": 2025,
-    ".claude/skills/verify-spartboard/SKILL.md": 9738
+    ".claude/skills/verify-spartboard/SKILL.md": 9825
   },
   "backlog": {
     "backlog/agent": {
-      "bytes": 123687,
-      "items": 154
+      "bytes": 128478,
+      "items": 132
     },
     "backlog/paul": {
-      "bytes": 72384,
-      "items": 135
+      "bytes": 67634,
+      "items": 116
     }
   },
   "largestFiles": {
-    "config/tourAnchors.ts": 24083,
-    "types.ts": 9115,
-    "context/DashboardContext.tsx": 8631,
-    "components/quiz/QuizStudentApp.tsx": 7298,
-    "components/widgets/QuizWidget/components/QuizResults.tsx": 5396,
-    "components/widgets/QuizWidget/Widget.tsx": 5120,
-    "tests/hooks/useQuizSession.test.ts": 5012,
-    "functions/src/index.test.ts": 4764,
-    "components/tours/LiveTourRunner.test.tsx": 4645,
-    "tests/hooks/useQuizAssignments.test.ts": 3878,
-    "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": 3772,
-    "components/widgets/QuizWidget/components/QuizManager.tsx": 3729,
-    "components/playground/PlaygroundEditor.tsx": 3657,
-    "functions/src/studentIdentity.test.ts": 3565,
-    "functions/src/studentAssignmentTargets.test.ts": 3558,
-    "hooks/useQuizSession.ts": 3476,
-    "components/common/DraggableWindow.tsx": 3367,
-    "functions/src/classroomAddonAuth.test.ts": 3217,
-    "context/AuthContext.tsx": 3183,
-    "components/tours/LiveTourRunner.tsx": 3082
+    "config/tourAnchors.ts": 24325,
+    "types.ts": 9056,
+    "context/DashboardContext.tsx": 8733,
+    "components/quiz/QuizStudentApp.tsx": 7635,
+    "components/widgets/QuizWidget/components/QuizResults.tsx": 5507,
+    "tests/hooks/useQuizSession.test.ts": 5029,
+    "functions/src/index.test.ts": 4767,
+    "components/tours/LiveTourRunner.test.tsx": 4651,
+    "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": 3994,
+    "tests/hooks/useQuizAssignments.test.ts": 3894,
+    "functions/src/studentIdentity.test.ts": 3845,
+    "functions/src/studentAssignmentTargets.test.ts": 3671,
+    "components/playground/PlaygroundEditor.tsx": 3666,
+    "components/widgets/QuizWidget/components/QuizManager.tsx": 3506,
+    "components/common/DraggableWindow.tsx": 3459,
+    "functions/src/classroomAddonAuth.test.ts": 3314,
+    "context/AuthContext.tsx": 3180,
+    "components/tours/LiveTourRunner.tsx": 3087,
+    "hooks/useQuizAssignments.ts": 2947,
+    "tests/DashboardContext_sharing.test.tsx": 2811
   },
   "over200KBNotIgnored": [
     "components/quiz/QuizStudentApp.tsx",
@@ -93,5 +95,5 @@
     "tests/fixtures/pronunciation-corpus/voice-refs.json",
     "types.ts"
   ],
-  "notes": "Line counts fell after the comment deletion (#7966; types.ts 14,347 -> 9,115). Its 19 docs/adr/*-code-decisions-*.md files add 1.26 MB, kept searchable on purpose (topic tags are search handles). No instruction file grew more than 10%."
+  "notes": "Only .claude/rules/firestore-rules.md grew more than 10% (3,437 to 3,910 bytes, one useful rule about starting rules tests). No new file over 200 KB."
 }

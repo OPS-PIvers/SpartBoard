@@ -14,7 +14,10 @@ import {
 import { clearWallSubmissions } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
 import { endTourSandbox, startTourSandbox } from '@/utils/tourSandbox';
 import { useActivityWallLibrary } from '@/hooks/useActivityWallLibrary';
-import { WallStillClosedError } from '@/utils/activityWallErrors';
+import {
+  ClassWallsNotClearedError,
+  WallStillClosedError,
+} from '@/utils/activityWallErrors';
 import type { ActivityWallLibraryEntry } from '@/types';
 
 vi.mock('firebase/firestore', () => ({
@@ -655,7 +658,7 @@ describe('useActivityWallLibrary — assignment reads', () => {
     expect(mockGetDocs).toHaveBeenCalled();
   });
 
-  it('still clears posts when the assignment lookup fails', async () => {
+  it('reports class walls it could not look up after clearing posts', async () => {
     mockGetDocs.mockRejectedValue(new Error('permission-denied'));
     const errSpy = vi
       .spyOn(console, 'error')
@@ -663,7 +666,9 @@ describe('useActivityWallLibrary — assignment reads', () => {
     try {
       const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
       await act(async () => {
-        await result.current.clearActivityPosts('act-1');
+        await expect(
+          result.current.clearActivityPosts('act-1')
+        ).rejects.toBeInstanceOf(ClassWallsNotClearedError);
       });
       expect(mockClear).toHaveBeenCalledTimes(1);
     } finally {

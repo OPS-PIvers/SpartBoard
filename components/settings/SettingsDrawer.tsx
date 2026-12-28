@@ -29,6 +29,7 @@ import type {
   FieldCtx,
   UpdateConfig,
   WidgetSettingsSchema,
+  SettingsTab,
 } from './schema/types';
 import { WindowStyleTier } from './schema/windowStyle';
 import { StyleDefaultsFooter } from './StyleDefaultsFooter';
@@ -132,10 +133,8 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
   const fallbackHeadingRef = useRef<HTMLHeadingElement>(null);
   const heading = headingRef ?? fallbackHeadingRef;
 
-  const [activeTab, setActiveTab] = useState<'settings' | 'style'>('settings');
-  const [restoreTab, setRestoreTab] = useState<'settings' | 'style'>(
-    'settings'
-  );
+  const [activeTab, setActiveTab] = useState<SettingsTab>('settings');
+  const [restoreTab, setRestoreTab] = useState<SettingsTab>('settings');
   const [query, setQuery] = useState('');
   const [isVisible, setIsVisible] = useState(false);
 

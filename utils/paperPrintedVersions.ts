@@ -346,17 +346,19 @@ export function recordPick(
   };
 }
 
-export function printedReprintGroups(
-  quiz: QuizData,
-  batches: readonly PaperBatch[],
-  translations: readonly (PrintedTranslation | undefined)[] = []
-): {
+export interface PaperReprintGroup {
   label: string;
   quiz: QuizData;
   batch: PaperBatch;
   translation?: PrintedTranslation;
   language?: string;
-}[] {
+}
+
+export function printedReprintGroups(
+  quiz: QuizData,
+  batches: readonly PaperBatch[],
+  translations: readonly (PrintedTranslation | undefined)[] = []
+): PaperReprintGroup[] {
   return printedStackOrder(batches).map((batch, i) => {
     const record = batch.printedGroup;
     const translation = translations[i];

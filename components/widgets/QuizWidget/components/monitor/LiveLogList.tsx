@@ -1,14 +1,7 @@
 import React from 'react';
 import type { QuizLiveLogEntry } from '@/types';
 import { NUDGE_NOTE_TEXT } from '@/utils/quizNudgeNotes';
-
-const when = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+import { formatMonthDayTime } from '@/utils/formatDates';
 
 const describe = (entry: QuizLiveLogEntry): string => {
   if (entry.kind === 'screenshot') return 'Screenshot';
@@ -23,7 +16,7 @@ export const LiveLogList: React.FC<{ entries: QuizLiveLogEntry[] }> = ({
     {entries.map((entry) => (
       <li key={entry.id} className="flex items-baseline gap-2">
         <span className="shrink-0 tabular-nums text-slate-500">
-          {when(entry.at)}
+          {formatMonthDayTime(entry.at)}
         </span>
         <span className="min-w-0 flex-1">
           {describe(entry)}

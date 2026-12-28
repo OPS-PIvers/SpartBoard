@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import { PlcQuizEntry, QuizSessionMode, QuizSessionOptions } from '@/types';
+import { PlcQuizEntry, QuizSessionOptions } from '@/types';
 import { logError } from '@/utils/logError';
 import {
   setPlcContentDoc,
@@ -32,17 +32,19 @@ const SESSION_OPTION_KEYS: readonly (keyof QuizSessionOptions)[] = [
   'soundEffectsEnabled',
 ];
 
-interface ShareQuizWithPlcInput {
+interface ShareQuizWithPlcInput extends Pick<
+  PlcQuizEntry,
+  | 'quizId'
+  | 'syncGroupId'
+  | 'title'
+  | 'questionCount'
+  | 'sessionMode'
+  | 'sessionOptions'
+  | 'attemptLimit'
+  | 'sharedByName'
+  | 'sharedByEmail'
+> {
   plcQuizId: string;
-  syncGroupId: string;
-  title: string;
-  questionCount: number;
-  sharedByName: string;
-  sharedByEmail: string;
-  sessionMode?: QuizSessionMode;
-  sessionOptions?: QuizSessionOptions;
-  attemptLimit?: number | null;
-  quizId?: string;
 }
 
 function runSettingsFields(
@@ -59,12 +61,11 @@ function runSettingsFields(
   return fields;
 }
 
-export interface PlcQuizHeaderPatch {
+export interface PlcQuizHeaderPatch extends Partial<
+  Pick<PlcQuizEntry, 'sessionMode' | 'sessionOptions' | 'attemptLimit'>
+> {
   title?: string;
   questionCount?: number;
-  sessionMode?: QuizSessionMode;
-  sessionOptions?: QuizSessionOptions;
-  attemptLimit?: number | null;
 }
 
 function headerPatchFields(patch: PlcQuizHeaderPatch): Record<string, unknown> {

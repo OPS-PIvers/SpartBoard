@@ -4,6 +4,7 @@ import type { PlcMember, PlcRole } from '@/types';
 import type { PlcPresenceEntry } from '@/context/usePlcContext';
 import type { HomeAvatarPerson } from '@/components/plc/home/HomeAvatarCluster';
 import type { TeamMemberRow } from './TeamHeaderPanels';
+import { MONTH_DAY_FORMAT_EN } from '@/utils/formatDates';
 
 const ROLE_ORDER: Record<PlcRole, number> = {
   lead: 0,
@@ -72,11 +73,6 @@ export function selectAvatarPeople(
   }));
 }
 
-const dateFmt = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-});
-
 export function formatShortDate(ms: number): string {
-  return dateFmt.format(ms);
+  return MONTH_DAY_FORMAT_EN.format(ms);
 }

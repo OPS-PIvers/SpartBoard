@@ -2,16 +2,15 @@ import React, { useId } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { pieceMarker } from '@/utils/pieceMarker';
 import { Toggle } from './Toggle';
-import { SegmentedControl } from './SegmentedControl';
+import {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from './SegmentedControl';
 
-interface ChoiceOption<T extends string> {
-  value: T;
-  label: string;
-  icon?: React.ElementType;
-  anchor?: TourAnchorAttrs;
-  disabled?: boolean;
-  title?: string;
-}
+export type ChoiceOption<T extends string> = Omit<
+  SegmentedControlOption<T>,
+  'badge'
+>;
 
 interface SettingsRowBase {
   label: React.ReactNode;

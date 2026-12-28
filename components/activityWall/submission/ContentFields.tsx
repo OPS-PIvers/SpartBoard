@@ -3,9 +3,8 @@ import { Paperclip, X } from 'lucide-react';
 import { ACCEPT_BY_TYPE } from './uploadLimits';
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
+import { INPUT_CLASS } from '@/components/activityWall/submission/fieldClass';
 
-const inputClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 const labelClass = 'block text-sm font-semibold text-slate-700 mb-1';
 
 const WORD_MAX_LENGTH = 40;
@@ -26,7 +25,7 @@ export const WordField: React.FC<WordFieldProps> = ({ value, onChange }) => {
       <input
         id="aw-word"
         {...tour(tourAttr('student.activity-wall.word'))}
-        className={inputClass}
+        className={INPUT_CLASS}
         value={value}
         maxLength={WORD_MAX_LENGTH}
         placeholder="One word or short phrase"
@@ -64,7 +63,7 @@ export const TextField: React.FC<TextFieldProps> = ({
         <input
           id="aw-title"
           {...tour(tourAttr('student.activity-wall.title'))}
-          className={inputClass}
+          className={INPUT_CLASS}
           value={title}
           maxLength={120}
           onChange={(event) => onTitleChange(event.target.value)}
@@ -79,7 +78,7 @@ export const TextField: React.FC<TextFieldProps> = ({
             id="aw-body"
             {...tour(tourAttr('student.activity-wall.body'))}
             rows={4}
-            className={inputClass}
+            className={INPUT_CLASS}
             value={body}
             maxLength={TEXT_MAX_LENGTH}
             placeholder="Type your response"
@@ -119,7 +118,7 @@ export const LinkField: React.FC<LinkFieldProps> = ({
           {...tour(tourAttr('student.activity-wall.link-url'))}
           type="url"
           inputMode="url"
-          className={inputClass}
+          className={INPUT_CLASS}
           value={url}
           placeholder="https://example.com/article"
           onChange={(event) => onUrlChange(event.target.value)}
@@ -132,7 +131,7 @@ export const LinkField: React.FC<LinkFieldProps> = ({
         <input
           id="aw-link-title"
           {...tour(tourAttr('student.activity-wall.link-title'))}
-          className={inputClass}
+          className={INPUT_CLASS}
           value={title}
           maxLength={120}
           onChange={(event) => onTitleChange(event.target.value)}

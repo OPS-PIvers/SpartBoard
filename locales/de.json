@@ -66,6 +66,10 @@
     "preset500": "500%"
   },
   "sidebar": {
+    "groups": {
+      "leaveFailed": "Das Team konnte nicht verlassen werden. Versuche es erneut.",
+      "deleteFailed": "Das Team konnte nicht gelöscht werden. Versuche es erneut."
+    },
     "header": {
       "classroomManager": "SpartBoard",
       "syncing": "Synchronisierung",
@@ -1738,6 +1742,8 @@
     "bulkMoveSuccess": "{{count}} Tafel(n) verschoben",
     "bulkPartialFailure": "{{succeeded}} Element(e) aktualisiert – {{failed}} fehlgeschlagen",
     "bulkAllFailed": "Keine Elemente konnten aktualisiert werden – bitte erneut versuchen",
+    "bulkDeletePartialFailure": "{{succeeded}} Element(e) gelöscht. {{failed}} fehlgeschlagen.",
+    "bulkDeleteAllFailed": "Keine Elemente konnten gelöscht werden. Versuche es erneut.",
     "noBoardsInSelection": "Wähle mindestens eine Tafel aus. Ordner können hier nicht verwendet werden.",
     "createCollectionFailed": "Ordner konnte nicht erstellt werden",
     "renameCollectionFailed": "Ordner konnte nicht umbenannt werden",
@@ -1832,6 +1838,8 @@
     "loading": "Vorlagen werden geladen…",
     "loadError": "Vorlagen konnten nicht geladen werden. Lade die Seite neu.",
     "empty": "Noch keine Vorlagen verfügbar.",
+    "folderFailed": "Der Ordner konnte nicht erstellt werden. Versuche es erneut.",
+    "boardFailed": "Die Tafel konnte nicht erstellt werden. Versuche es erneut.",
     "kindBoard": "Tafel",
     "kindCollection": "Ordner · {{count}} Tafel(n)"
   },
@@ -3835,6 +3843,12 @@
     "csvUnknownSubjects": "Unbekannte Fächer werden übersprungen: {{subjects}}"
   },
   "settings": {
+    "connectedApps": {
+      "checkFailed": "Die Verbindung zu Claude konnte nicht geprüft werden. Lade die Seite neu.",
+      "googleTasks": {
+        "statusFailed": "Die Google-Tasks-Synchronisierung konnte nicht geprüft werden. Lade die Seite neu."
+      }
+    },
     "profileAndSettings": "Profil & Einstellungen",
     "profile": {
       "title": "Profil",
@@ -4338,6 +4352,9 @@
     "reopened": "Von deiner Lehrkraft wieder geöffnet"
   },
   "widgetSettings": {
+    "starter-pack": {
+      "saveFailed": "Das Starterpaket konnte nicht gespeichert werden. Versuche es erneut."
+    },
     "random": {
       "lockedGroups": "Gruppen zusammenhalten",
       "saveAsClassGroups": "Als Klassengruppen speichern",

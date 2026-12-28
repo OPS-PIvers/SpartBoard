@@ -78,7 +78,21 @@ interface FolderDragState {
 
 const FolderDragContext = createContext<FolderDragState | null>(null);
 
-interface FolderRowProps {
+interface FolderRowProps extends Pick<
+  FolderTreeProps,
+  | 'onSelectFolder'
+  | 'onToggleExpanded'
+  | 'onOpenMenu'
+  | 'onStartRename'
+  | 'onCommitRename'
+  | 'onCancelRename'
+  | 'onRequestDelete'
+  | 'onCreateChild'
+  | 'onMoveToRoot'
+  | 'onSetColor'
+  | 'onShare'
+  | 'onCopyLink'
+> {
   folder: LibraryFolder;
   depth: number;
   hasChildren: boolean;
@@ -88,18 +102,6 @@ interface FolderRowProps {
   isRenaming: boolean;
   count: number;
   enableDrop: boolean;
-  onSelectFolder: (folderId: string | null) => void;
-  onToggleExpanded: (folderId: string) => void;
-  onOpenMenu: (folderId: string | null) => void;
-  onStartRename: (folderId: string) => void;
-  onCommitRename: (folderId: string, nextName: string) => void;
-  onCancelRename: () => void;
-  onRequestDelete: (folder: LibraryFolder) => void;
-  onCreateChild: (parentId: string) => void;
-  onMoveToRoot: (folderId: string) => void;
-  onSetColor?: (folderId: string, color: LibraryFolderColor | null) => void;
-  onShare?: (folder: LibraryFolder) => void;
-  onCopyLink?: (folder: LibraryFolder) => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   dragSiblings?: readonly string[];

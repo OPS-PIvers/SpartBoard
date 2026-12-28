@@ -23,6 +23,7 @@ import {
 import { splitPastedParagraphs } from '@/utils/quizPassage';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
 import type { SharedEditorTourType } from './stimulusTourType';
+import { selectionInEditor } from '@/utils/editorSelection';
 
 export interface PromptRichEditorHandle {
   insertText: (text: string, spaceBefore?: boolean) => void;
@@ -79,16 +80,9 @@ function splitAround(
   );
 }
 
-function selectionIn(editor: HTMLElement): Range | null {
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0) return null;
-  const range = sel.getRangeAt(0);
-  return editor.contains(range.commonAncestorContainer) ? range : null;
-}
-
 function activeTools(editor: HTMLElement): Set<Tool> {
   const on = new Set<Tool>();
-  const range = selectionIn(editor);
+  const range = selectionInEditor(editor);
   if (!range) return on;
   for (const cmd of ['bold', 'italic', 'underline'] as const) {
     if (document.queryCommandState(cmd)) on.add(cmd);
@@ -198,7 +192,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     const onSelection = () => {
       const editor = editorRef.current;
       if (!editor) return;
-      const range = selectionIn(editor);
+      const range = selectionInEditor(editor);
       if (range) savedRangeRef.current = range.cloneRange();
       setActive(activeTools(editor));
     };
@@ -308,7 +302,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     const paragraphs = onPasteParagraphs ? splitPastedParagraphs(text) : [];
     const editor = editorRef.current;
     if (onPasteParagraphs && editor && paragraphs.length > 1) {
-      const split = splitAround(editor, selectionIn(editor), paragraphs);
+      const split = splitAround(editor, selectionInEditor(editor), paragraphs);
       renderedRef.current = null;
       onPasteParagraphs(split);
       return;

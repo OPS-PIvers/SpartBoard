@@ -1,9 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Circle, Footprints } from 'lucide-react';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { HelpResourceItem } from '@/types/helpCenter';
+import { TourIcon } from '@/components/tours/helpMenuIcons';
+import { RecordIcon } from '@/components/tours/helpMenuIcons';
 
 interface SubsHelpMenuProps {
   id: string;
@@ -12,27 +13,6 @@ interface SubsHelpMenuProps {
   onPlay: (item: HelpResourceItem) => void;
   onRecord: () => void;
 }
-
-const TourIcon: React.FC<{ size?: number; className?: string }> = ({
-  size,
-  className,
-}) => (
-  <Footprints
-    size={size}
-    className={`${className ?? ''} text-brand-blue-primary`}
-    aria-hidden="true"
-  />
-);
-const RecordIcon: React.FC<{ size?: number; className?: string }> = ({
-  size,
-  className,
-}) => (
-  <Circle
-    size={size}
-    className={`${className ?? ''} fill-brand-red-primary text-brand-red-primary`}
-    aria-hidden="true"
-  />
-);
 
 export const SubsHelpMenu: React.FC<SubsHelpMenuProps> = ({
   id,

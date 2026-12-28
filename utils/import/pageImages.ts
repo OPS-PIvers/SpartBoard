@@ -4,14 +4,19 @@ import {
   type PdfTextItem,
 } from '@/utils/quizDocumentImport/pdfReader';
 import { openedPdf } from './pdfOpenError';
+import { PPTX_MIME_TYPE, pageSourceKind } from './pageSourceKind';
+
+export {
+  PPTX_MIME_TYPE,
+  pageSourceKind,
+  type PageSourceKind,
+} from './pageSourceKind';
 
 export const PAGE_IMAGE_LONG_EDGE_PX = 1920;
 export const MAX_IMPORT_PAGES = 100;
 export const MAX_PAGE_TEXT_CHARS = 4000;
 const PAGE_IMAGE_QUALITY = 0.9;
 
-export const PPTX_MIME_TYPE =
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 export const GOOGLE_SLIDES_MIME_TYPE =
   'application/vnd.google-apps.presentation';
 
@@ -57,23 +62,6 @@ export interface SlidesDrive {
   ) => Promise<string>;
   exportAsPdf: (fileId: string) => Promise<Blob>;
   deleteFile: (fileId: string) => Promise<void>;
-}
-
-export type PageSourceKind = 'pdf' | 'pptx';
-
-const lower = (name: string) => name.toLowerCase();
-
-export function pageSourceKind(file: {
-  name: string;
-  type?: string;
-}): PageSourceKind | null {
-  if (file.type === 'application/pdf' || lower(file.name).endsWith('.pdf')) {
-    return 'pdf';
-  }
-  if (file.type === PPTX_MIME_TYPE || lower(file.name).endsWith('.pptx')) {
-    return 'pptx';
-  }
-  return null;
 }
 
 export const PAGE_SOURCE_ACCEPT = '.pdf,.pptx';

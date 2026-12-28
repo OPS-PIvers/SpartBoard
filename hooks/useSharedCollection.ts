@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
-import { hydrateBoardMiniApps, jsonByteSize } from '@/utils/hydrateMiniAppHtml';
+import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
 import {
   sanitizeBoardForRecipient,
   sanitizeBoardForSubShare,
@@ -64,6 +64,7 @@ import {
   ROSTER_SUPPORTS_KEY_ID,
   type SubShareRosterSupportsDoc,
 } from '@/utils/subShareRosterSupports';
+import { jsonByteSize } from '@/utils/jsonByteSize';
 
 const SHARED_COLLECTIONS_SUBPATH = 'shared_collections';
 const SHARED_COLLECTION_BOARDS_SUBPATH = 'boards';

@@ -3,13 +3,7 @@ import type {
   QuizMetadata,
   QuizSessionMode,
 } from '@/types';
-
-const deepFreeze = <T>(o: T): T => {
-  for (const v of Object.values(o as Record<string, unknown>)) {
-    if (v && typeof v === 'object') deepFreeze(v);
-  }
-  return Object.freeze(o);
-};
+import { deepFreeze } from '@/utils/deepFreeze';
 
 export const DEFAULT_QUIZ_BEHAVIOR: QuizBehaviorSettings = deepFreeze({
   sessionMode: 'student',

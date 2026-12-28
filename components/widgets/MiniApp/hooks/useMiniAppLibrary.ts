@@ -21,6 +21,7 @@ import { sandboxMiniAppWrite } from '@/hooks/useTourSandboxed';
 import { isTourSandboxActive } from '@/utils/tourSandbox';
 import { logError } from '@/utils/logError';
 import { shareMiniApp } from '@/utils/miniAppShare';
+import { isDriveHtml, loadMiniAppHtml } from '@/utils/miniAppHtmlFile';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
 import { useMiniAppSlimCopies } from '@/hooks/useMiniAppSlimCopies';
@@ -192,8 +193,22 @@ export function useMiniAppLibrary({
     });
   };
 
-  const exportLibrary = () => {
-    const blob = new Blob([JSON.stringify(library, null, 2)], {
+  const downloadLibrary = async () => {
+    const missing: string[] = [];
+    const apps = await Promise.all(
+      library.map(async (app) => {
+        if (!isDriveHtml(app) || !app.htmlFile) return app;
+        try {
+          const { htmlFile: _drive, ...inline } = app;
+          return { ...inline, html: await loadMiniAppHtml(app.htmlFile) };
+        } catch (err) {
+          logError('MiniAppWidget.exportLibrary', err, { appId: app.id });
+          missing.push(app.title);
+          return app;
+        }
+      })
+    );
+    const blob = new Blob([JSON.stringify(apps, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
@@ -202,7 +217,16 @@ export function useMiniAppLibrary({
     a.download = buildMiniAppExportFilename();
     a.click();
     URL.revokeObjectURL(url);
-    addToast('Library exported successfully', 'success');
+    if (missing.length)
+      addToast(
+        `Library exported without the code for: ${missing.join(', ')}.`,
+        'error'
+      );
+    else addToast('Library exported successfully', 'success');
+  };
+
+  const exportLibrary = () => {
+    void downloadLibrary();
   };
 
   const moveToFolder = async (appId: string, folderId: string | null) => {

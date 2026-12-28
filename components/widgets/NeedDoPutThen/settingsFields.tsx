@@ -17,13 +17,9 @@ import {
 } from './constants';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
+import { newTileId } from '@/components/widgets/NeedDoPutThen/redesign/columnHelpers';
 
-const newTileId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `tile-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-type TileKey = 'needItems' | 'putItems' | 'thenItems';
+export type TileKey = 'needItems' | 'putItems' | 'thenItems';
 
 const configFor = (ctx: CustomRenderCtx): NeedDoPutThenConfig => ctx.config;
 

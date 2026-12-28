@@ -5,12 +5,7 @@ import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { SKETCHES_COLLECTION } from '@/types/sketch';
 import { logError } from '@/utils/logError';
 import { loadHtmlToImage } from '@/utils/htmlToImage';
-
-const isNotFound = (err: unknown): boolean =>
-  typeof err === 'object' &&
-  err !== null &&
-  'code' in err &&
-  err.code === 'not-found';
+import { isNotFound } from '@/utils/firestoreErrors';
 
 export const sketchPicturePath = (sketchId: string): string =>
   `${SKETCHES_COLLECTION}/${sketchId}/picture.png`;

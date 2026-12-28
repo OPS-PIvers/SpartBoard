@@ -6,38 +6,26 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet';
-import { divIcon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { mapMarkerIcon } from '@/components/activityWall/mapMarkerIcon';
+import { INPUT_CLASS } from '@/components/activityWall/submission/fieldClass';
+import type { ActivityWallMapCenter } from '@/types';
 export interface MapPin {
   lat: number;
   lng: number;
 }
 
 interface MapPinPickerProps {
-  center: { lat: number; lng: number; zoom: number };
+  center: ActivityWallMapCenter;
   pin: MapPin | null;
   onPick: (pin: MapPin) => void;
 }
 
-const pinIcon = divIcon({
-  className: '',
-  html: '<div style="width:18px;height:18px;border-radius:9999px;background:var(--spart-accent, #ad2122);border:3px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.4)"></div>',
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-});
-
-const inputClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
-const MapViewSync: React.FC<{ lat: number; lng: number; zoom: number }> = ({
-  lat,
-  lng,
-  zoom,
-}) => {
+const MapViewSync: React.FC<ActivityWallMapCenter> = ({ lat, lng, zoom }) => {
   const map = useMap();
   useEffect(() => {
     map.setView([lat, lng], zoom);
@@ -94,7 +82,7 @@ const CoordinateEntry: React.FC<{ onPick: (pin: MapPin) => void }> = ({
             <input
               id="aw-pin-lat"
               {...tour(tourAttr('student.activity-wall.pin-latitude'))}
-              className={inputClass}
+              className={INPUT_CLASS}
               type="number"
               step="any"
               min={-90}
@@ -113,7 +101,7 @@ const CoordinateEntry: React.FC<{ onPick: (pin: MapPin) => void }> = ({
             <input
               id="aw-pin-lng"
               {...tour(tourAttr('student.activity-wall.pin-longitude'))}
-              className={inputClass}
+              className={INPUT_CLASS}
               type="number"
               step="any"
               min={-180}
@@ -152,7 +140,7 @@ const MapPinPicker: React.FC<MapPinPickerProps> = ({ center, pin, onPick }) => (
         />
         <MapViewSync lat={center.lat} lng={center.lng} zoom={center.zoom} />
         <PinDropper onPick={onPick} />
-        {pin && <Marker position={[pin.lat, pin.lng]} icon={pinIcon} />}
+        {pin && <Marker position={[pin.lat, pin.lng]} icon={mapMarkerIcon} />}
       </MapContainer>
     </div>
     <CoordinateEntry onPick={onPick} />

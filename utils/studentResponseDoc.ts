@@ -7,8 +7,8 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
-import { db, functions } from '@/config/firebase';
+import { db } from '@/config/firebase';
+import { getCachedPseudonym } from '@/utils/assignmentPseudonym';
 import { readOwnMiniAppSubmission } from '@/utils/miniAppResults';
 import {
   KIND_CONFIG,
@@ -49,42 +49,6 @@ export const OVERRIDE_KINDS: ReadonlySet<AssignmentSummary['kind']> = new Set([
   'guided-learning',
   'flashcards',
 ]);
-
-let pseudonymCacheOwnerUid: string | null = null;
-let pseudonymCache: Map<string, Promise<string>> = new Map();
-
-export function getCachedPseudonym(
-  sessionId: string,
-  pseudonymUid: string
-): Promise<string> {
-  if (pseudonymCacheOwnerUid !== pseudonymUid) {
-    pseudonymCache = new Map();
-    pseudonymCacheOwnerUid = pseudonymUid;
-  }
-  const cached = pseudonymCache.get(sessionId);
-  if (cached) return cached;
-
-  const callable = httpsCallable<
-    { assignmentId: string },
-    { pseudonym?: string }
-  >(functions, 'getAssignmentPseudonymV1');
-
-  const promise = callable({ assignmentId: sessionId }).then((res) => {
-    const p = res.data?.pseudonym;
-    if (typeof p !== 'string' || p.length === 0) {
-      throw new Error('Pseudonym missing from callable response.');
-    }
-    return p;
-  });
-
-  pseudonymCache.set(sessionId, promise);
-  promise.catch(() => {
-    if (pseudonymCache.get(sessionId) === promise) {
-      pseudonymCache.delete(sessionId);
-    }
-  });
-  return promise;
-}
 
 export function hasResponseDoc(kind: AssignmentSummary['kind']): boolean {
   return (

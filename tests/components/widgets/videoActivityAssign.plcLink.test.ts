@@ -1,15 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { User } from 'firebase/auth';
 import { setDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { assignVideoActivity } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
 import {
   callLeaveSyncedVideoActivityGroup,
   createSyncedVideoActivityGroup,
 } from '@/hooks/useSyncedVideoActivityGroups';
-import type { Plc, VideoActivityData, VideoActivityMetadata } from '@/types';
+import type {
+  ClassRoster,
+  Plc,
+  VideoActivityData,
+  VideoActivityMetadata,
+} from '@/types';
 
+const h = vi.hoisted((): { auth: { currentUser: unknown } } => ({
+  auth: { currentUser: null },
+}));
 vi.mock('@/config/firebase', () => ({
+  auth: h.auth,
   db: { __mock: 'db' },
   functions: { __mock: 'functions' },
 }));
@@ -144,6 +154,41 @@ describe('assignVideoActivity audience', () => {
   });
 });
 
+describe('assignVideoActivity per-period gate', () => {
+  it('keys the teacher record raw for Orono and qualified outside it', async () => {
+    const roster = {
+      id: 'r1',
+      name: 'Period 1',
+      students: [],
+      classlinkClassId: 'cl-1',
+    } as unknown as ClassRoster;
+    for (const [email, orgId, id] of [
+      ['t@orono.k12.mn.us', 'orono', 'cl-1'],
+      ['t@lakev.k12.mn.us', 'lakev', 'lakev:cl-1'],
+    ]) {
+      vi.mocked(setDoc).mockClear();
+      h.auth.currentUser = {
+        email,
+        getIdTokenResult: () => Promise.resolve({ claims: { orgId } }),
+      };
+      await assignVideoActivity(
+        { ...deps(), rosters: [roster] },
+        meta,
+        ['r1'],
+        null,
+        EMPTY_ASSIGN_TARGETING_VALUE,
+        'student',
+        { ...extras(false), manualStart: true }
+      );
+      const record = vi.mocked(setDoc).mock.calls[0][1] as {
+        periodAccess: object;
+      };
+      expect(Object.keys(record.periodAccess)).toEqual([id]);
+    }
+    h.auth.currentUser = null;
+  });
+});
+
 describe('assignVideoActivity to a group with an unsynced activity', () => {
   const unsynced = { ...meta, sync: undefined } as VideoActivityMetadata;
 
@@ -200,5 +245,30 @@ describe('assignVideoActivity to a group with an unsynced activity', () => {
       expect.any(String)
     );
     expect(callLeaveSyncedVideoActivityGroup).toHaveBeenCalled();
+  });
+});
+
+describe('assignVideoActivity targeting retry', () => {
+  it('shows the message again when Retry also fails', async () => {
+    vi.mocked(httpsCallable).mockReturnValue(
+      vi.fn(() => Promise.reject(new Error('offline'))) as never
+    );
+    const d = deps();
+    await assignVideoActivity(
+      d,
+      meta,
+      [],
+      null,
+      {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        targetMode: 'students',
+        targetStudents: [{ kind: 'classlink', sourcedId: 'stu-1' }],
+      } as never,
+      'student',
+      undefined
+    );
+    const retry = d.addToast.mock.calls[0]?.[2] as { onClick: () => void };
+    retry.onClick();
+    await vi.waitFor(() => expect(d.addToast).toHaveBeenCalledTimes(2));
   });
 });

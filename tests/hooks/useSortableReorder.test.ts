@@ -1,6 +1,8 @@
+import { createElement, type ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
+import { DashboardActionsContext } from '@/context/dashboardCanvasStore';
 
 interface Item {
   id: string;
@@ -249,5 +251,37 @@ describe('useSortableReorder', () => {
       'c',
       'd',
     ]);
+  });
+});
+
+describe('useSortableReorder refused save', () => {
+  it('tells the teacher', async () => {
+    const addToast = vi.fn();
+    const items = makeItems(['a', 'b']);
+    const { result } = renderHook(
+      () =>
+        useSortableReorder({
+          items,
+          getId,
+          onCommit: () => Promise.reject(new Error('permission-denied')),
+        }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(
+            DashboardActionsContext.Provider,
+            { value: { addToast } as never },
+            children
+          ),
+      }
+    );
+    await act(async () => {
+      await result.current.handleReorder(['b', 'a']);
+    });
+    expect(addToast).toHaveBeenCalledWith(
+      'Could not save the new order. Please try again.',
+      'error',
+      undefined,
+      { replaceKey: 'library-reorder' }
+    );
   });
 });

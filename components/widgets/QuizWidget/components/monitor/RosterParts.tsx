@@ -27,7 +27,9 @@ import {
   rosterFieldStyle,
   rosterIconSize,
   type MonitorRosterPrefs,
+  rosterRowStyle,
 } from './rosterStyles';
+import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
 
 export interface RosterToolbarAnchors {
   scores?: TourAnchorAttrs;
@@ -218,11 +220,6 @@ export const RosterRowMenu: React.FC<{
   />
 );
 
-const rowPadding = {
-  padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
-  gap: 'min(8px, 2cqmin)',
-};
-
 export const RosterRow: React.FC<{
   name: string;
   tint?: string;
@@ -318,7 +315,7 @@ export const RosterRow: React.FC<{
       <div
         {...rowAttrs}
         className={`flex items-center justify-between rounded-lg border ${expand?.open ? 'border-brand-blue-light' : 'border-brand-gray-lightest'} ${tint}`}
-        style={rowPadding}
+        style={rosterRowStyle}
       >
         {line}
       </div>
@@ -330,7 +327,7 @@ export const RosterRow: React.FC<{
       <div
         {...rowAttrs}
         className="flex items-center justify-between"
-        style={rowPadding}
+        style={rosterRowStyle}
       >
         {line}
       </div>
@@ -537,13 +534,6 @@ const SUPPORT_ACTION_WORDS: Record<SupportRunMark['action'], string> = {
   start: 'Started',
 };
 
-const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 const supportName = ({ byName = '' }: SupportRunMark): string =>
   byName === '' ? 'Support staff' : byName;
 
@@ -552,7 +542,7 @@ const RosterSupportNote: React.FC<{ mark: SupportRunMark }> = ({ mark }) => (
     <p className="font-medium text-slate-700">
       {SUPPORT_ACTION_WORDS[mark.action]} by {supportName(mark)}
     </p>
-    <p className="text-slate-500">{SUPPORT_MARK_WHEN.format(mark.at)}</p>
+    <p className="text-slate-500">{MONTH_DAY_TIME_FORMAT.format(mark.at)}</p>
   </div>
 );
 
@@ -564,7 +554,7 @@ export const RosterSupportChip: React.FC<{
   return (
     <span
       className="inline-flex items-center font-sans text-brand-blue-dark"
-      title={SUPPORT_MARK_WHEN.format(mark.at)}
+      title={MONTH_DAY_TIME_FORMAT.format(mark.at)}
       style={{
         gap: 'min(2px, 0.5cqmin)',
         fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',

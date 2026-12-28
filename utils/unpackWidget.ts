@@ -18,6 +18,7 @@ import {
   createStyleProbe,
   measureStyle,
   type MeasuredKey,
+  WEIGHTS,
 } from '@/utils/unpackMeasure';
 
 export interface UnpackOptions {
@@ -84,17 +85,6 @@ const PX_TEXT_SIZES: [number, string][] = [
   [96, 'text-8xl'],
   [128, 'text-9xl'],
 ];
-const WEIGHT_NAMES: Record<string, string> = {
-  '100': 'font-thin',
-  '200': 'font-extralight',
-  '300': 'font-light',
-  '400': 'font-normal',
-  '500': 'font-medium',
-  '600': 'font-semibold',
-  '700': 'font-bold',
-  '800': 'font-extrabold',
-  '900': 'font-black',
-};
 
 const classTokens = (el: Element): string[] =>
   (el.getAttribute('class') ?? '')
@@ -714,7 +704,7 @@ export function unpackWidget(
       textSize:
         own.textSize ??
         nearestTextSize(((parseFloat(cs.fontSize) || 16) * vs(cs)) / scale),
-      weight: own.weight ?? WEIGHT_NAMES[cs.fontWeight],
+      weight: own.weight ?? WEIGHTS[cs.fontWeight],
       font: own.font,
       align: own.align,
       case: own.case,

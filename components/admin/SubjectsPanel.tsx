@@ -20,9 +20,7 @@ import {
 } from '@/config/subjects';
 import { useSubjects } from '@/hooks/useSubjects';
 import { IconButton } from '@/components/common/IconButton';
-
-const inputClass =
-  'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
+import { INPUT_CLASS } from '@/components/admin/adminInputClass';
 
 export const SubjectsPanel: React.FC = () => {
   const { subjects, loading } = useSubjects();
@@ -123,7 +121,7 @@ export const SubjectsPanel: React.FC = () => {
                           if (e.key === 'Escape') setEditingId(null);
                         }}
                         onBlur={() => void rename(subject.id)}
-                        className={`${inputClass} w-full`}
+                        className={`${INPUT_CLASS} w-full`}
                       />
                     ) : (
                       <div className="flex items-center gap-2 min-w-0">
@@ -212,7 +210,7 @@ export const SubjectsPanel: React.FC = () => {
               placeholder="Add a content area"
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
-              className={`${inputClass} flex-1`}
+              className={`${INPUT_CLASS} flex-1`}
             />
             <Button
               {...tourAttr('admin.subjects.add')}

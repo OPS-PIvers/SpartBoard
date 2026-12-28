@@ -574,3 +574,22 @@ describe('looksLikeSignInUrl', () => {
     expect(looksLikeSignInUrl(new URL(u))).toBe(false);
   });
 });
+
+describe('htmlToPage with self-closed icons', () => {
+  const textOf = (markup: string) =>
+    htmlToPage(html(markup), new URL('https://example.com/a'))
+      .blocks.map((b) => ('text' in b ? b.text : ''))
+      .join(' ');
+
+  it('keeps the text after a self-closed svg', () => {
+    expect(
+      textOf('<p>Before <svg viewBox="0 0 1 1"/> after.</p><p>Last</p>')
+    ).toBe('Before after. Last');
+  });
+
+  it('still drops everything inside an svg that holds a self-closed svg', () => {
+    expect(textOf('<svg><svg/><text>icon</text></svg><p>Body</p>')).toBe(
+      'Body'
+    );
+  });
+});

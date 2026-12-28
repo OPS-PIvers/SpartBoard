@@ -149,6 +149,12 @@ export interface CompletedResponse {
   modificationLevel?: unknown;
 }
 
+export interface ServedOverride {
+  language?: string;
+  modifiedQuestions?: boolean;
+  modificationLevel?: 2;
+}
+
 export interface SessionInput {
   id: string;
   teacherUid: string;
@@ -160,10 +166,7 @@ export interface SessionInput {
   scorePublishedAt: number | null;
   localizedFibAnswers?: Record<string, Record<string, string[]>>;
   lenientFibLocales?: string[];
-  overridesByStudentUid?: Record<
-    string,
-    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
-  >;
+  overridesByStudentUid?: Record<string, ServedOverride>;
   servedLanguageByStudentUid?: Record<string, string>;
   sections?: ChooseSection[];
   paperWrittenQuestionIds?: string[];
@@ -511,6 +514,15 @@ export function publicQuestionIds(publicQuestions: unknown[]): string[] {
 
 const PACED_MODES = new Set(['teacher', 'auto', 'game']);
 
+function shownThroughIndex(session: Record<string, unknown>): number | null {
+  const current = session.currentQuestionIndex;
+  if (typeof current !== 'number' || !Number.isFinite(current)) return null;
+  const reached = session.reachedQuestionIndex;
+  return typeof reached === 'number' && Number.isFinite(reached)
+    ? Math.max(current, reached)
+    : current;
+}
+
 export function unshownQuizQuestionIds(
   session: Record<string, unknown>
 ): string[] {
@@ -518,11 +530,11 @@ export function unshownQuizQuestionIds(
   if (!PACED_MODES.has(session.sessionMode as string)) return [];
   if (Array.isArray(session.bankSlots) && session.bankSlots.length > 0)
     return [];
-  const index = session.currentQuestionIndex;
+  const index = shownThroughIndex(session);
   const questions = Array.isArray(session.publicQuestions)
     ? (session.publicQuestions as unknown[])
     : [];
-  if (typeof index !== 'number' || !Number.isFinite(index)) return [];
+  if (index === null) return [];
   if (index >= questions.length - 1) return [];
   return questions
     .slice(Math.max(0, Math.floor(index) + 1))

@@ -19,6 +19,8 @@ import {
   type DistrictConfig,
 } from '@/utils/gradebook/settingsConfig';
 import { Select } from '@/components/common/Select';
+import { FIELD } from '@/components/gradebook/settings/fieldClasses';
+import { ICON_BTN } from '@/components/gradebook/settings/fieldClasses';
 
 type Saved = Omit<DistrictConfig, 'id'>;
 
@@ -33,10 +35,6 @@ export interface DistrictConfigsCardProps {
   fail: (err: unknown) => void;
 }
 
-const FIELD =
-  'h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
-const ICON_BTN =
-  'h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30';
 const ROW_LABEL = 'min-w-[130px] text-sm font-medium text-slate-600';
 
 const savedOf = (c: DistrictConfig): Saved => ({

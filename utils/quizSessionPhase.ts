@@ -155,11 +155,29 @@ function advanceWrite(
   };
 }
 
+function finiteIndex(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : -1;
+}
+
+export function furthestQuestionIndex(
+  session: Pick<QuizSession, 'currentQuestionIndex' | 'reachedQuestionIndex'>
+): number {
+  return Math.max(
+    finiteIndex(session.currentQuestionIndex),
+    finiteIndex(session.reachedQuestionIndex)
+  );
+}
+
+type ReopenFields = Pick<
+  QuizSession,
+  | 'currentQuestionIndex'
+  | 'totalQuestions'
+  | 'sessionMode'
+  | 'reachedQuestionIndex'
+>;
+
 export function reopenIndexPatch(
-  session: Pick<
-    QuizSession,
-    'currentQuestionIndex' | 'totalQuestions' | 'sessionMode'
-  >
+  session: ReopenFields
 ): Record<string, unknown> {
   if (
     typeof session.totalQuestions !== 'number' ||
@@ -171,14 +189,12 @@ export function reopenIndexPatch(
   return {
     currentQuestionIndex: session.sessionMode === 'student' ? 0 : -1,
     questionPhase: 'answering',
+    reachedQuestionIndex: furthestQuestionIndex(session),
   };
 }
 
 export function reopenSessionPatch(
-  session: Pick<
-    QuizSession,
-    'currentQuestionIndex' | 'totalQuestions' | 'sessionMode'
-  >
+  session: ReopenFields
 ): Record<string, unknown> {
   return { ...reopenIndexPatch(session), revealedAnswers: deleteField() };
 }

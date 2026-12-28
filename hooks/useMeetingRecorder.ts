@@ -4,6 +4,7 @@ import { useBlockReload } from '@/utils/reloadBlockers';
 import {
   firebaseMeetingRecordingBackend,
   type MeetingRecordingBackend,
+  type CreateRecordingInput,
 } from '@/utils/meetingRecording/backend';
 import {
   defaultSegmentQueue,
@@ -20,6 +21,7 @@ import {
   plcRecordingSegmentPath,
 } from '@/utils/plcRecording';
 import { logError } from '@/utils/logError';
+import { isPermanentUploadError } from '@/utils/paperCropStore';
 
 export const STOP_FLUSH_MS = 15_000;
 export const SPEECH_BITS_PER_SECOND = 32_000;
@@ -111,12 +113,6 @@ interface Session {
   recordingId: string;
 }
 
-export interface StartMeetingRecordingInput {
-  plcId: string;
-  noteId: string;
-  recorderUid: string;
-}
-
 export interface UseMeetingRecorderResult {
   isSupported: boolean;
   phase: MeetingRecorderPhase;
@@ -128,7 +124,7 @@ export interface UseMeetingRecorderResult {
   error: MeetingRecorderError | null;
   mics: MicOption[];
   selectedMicId: string | null;
-  start: (input: StartMeetingRecordingInput) => Promise<void>;
+  start: (input: CreateRecordingInput) => Promise<void>;
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   stop: () => Promise<void>;
@@ -137,11 +133,6 @@ export interface UseMeetingRecorderResult {
   refreshMics: () => Promise<void>;
   dismissMicFallback: () => void;
 }
-
-const isPermanentUploadError = (err: unknown) =>
-  !!err &&
-  typeof err === 'object' &&
-  (err as { code?: unknown }).code === 'storage/unauthorized';
 
 const isPermissionError = (err: unknown) =>
   !!err &&
@@ -414,7 +405,7 @@ export function useMeetingRecorder(
   }, [deps]);
 
   const start = useCallback(
-    (input: StartMeetingRecordingInput) =>
+    (input: CreateRecordingInput) =>
       runExclusive(async () => {
         if (phaseRef.current !== 'idle' && phaseRef.current !== 'stopped') {
           return;

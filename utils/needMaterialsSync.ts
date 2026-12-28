@@ -28,7 +28,7 @@ export const boardMaterialsSource = (
   return materials[0];
 };
 
-const toTile = (m: MaterialDefinition): NeedDoPutThenTile => ({
+export const toTile = (m: MaterialDefinition): NeedDoPutThenTile => ({
   id: m.id,
   label: m.label,
   icon: m.icon,

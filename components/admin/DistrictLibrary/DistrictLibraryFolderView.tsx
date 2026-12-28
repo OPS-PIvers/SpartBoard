@@ -66,25 +66,13 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { formatMonthDayYear } from '@/utils/formatDates';
+import { treeRow } from '@/components/admin/DistrictLibrary/treeRow';
 
 export type AdminPlace = string;
 
 const iconButton =
   'touch-target-expand relative inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50';
-
-const treeRow = (selected: boolean) =>
-  `flex w-full items-center gap-1.5 rounded-lg py-1.5 pr-2 text-left text-sm ${
-    selected
-      ? 'bg-brand-blue-lighter font-semibold text-brand-blue-dark'
-      : 'text-slate-700 hover:bg-slate-100'
-  }`;
-
-const formatDate = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
 const FAILED_SHOWN = 5;
 
@@ -523,7 +511,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
         {showPath && home ? `${folderPathLabel(folders, home)} · ` : ''}
         {item.kind === 'quiz' ? 'Quiz' : 'Question bank'} ·{' '}
         {plural(item.questionCount, 'question')} · {audience} · updated{' '}
-        {formatDate(item.updatedAt)}
+        {formatMonthDayYear(item.updatedAt)}
       </>
     );
   };

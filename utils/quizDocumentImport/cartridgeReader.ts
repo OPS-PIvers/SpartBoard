@@ -20,21 +20,12 @@ import {
   type UnzipBudget,
 } from './zipBudget';
 import { ownEntry, rasterTypeOf, verifiedRaster } from './rasterPicture';
+import { IMAGE_TYPES } from '@/utils/quizDocumentImport/imageTypes';
+import { localName } from '@/utils/quizDocumentImport/xmlNames';
 
 const MANIFEST = 'imsmanifest.xml';
 const FILE_BASE = /\$IMS-?CC-?FILEBASE\$\/?/gi;
 const WEB_RESOURCES = 'web_resources/';
-
-const IMAGE_TYPES: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-};
-
-const localName = (el: Element): string =>
-  el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
 
 const descendants = (root: Element | Document, name: string): Element[] =>
   Array.from(root.getElementsByTagName('*')).filter(

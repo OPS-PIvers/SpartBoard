@@ -90,6 +90,46 @@ export const EditableNode: React.FC<{
   );
 };
 
+const FRAYER_CELLS = [
+  { id: 'top-left', node: 'topLeft', fallback: 'Definition' },
+  { id: 'top-right', node: 'topRight', fallback: 'Characteristics' },
+  { id: 'bottom-left', node: 'bottomLeft', fallback: 'Examples' },
+  { id: 'bottom-right', node: 'bottomRight', fallback: 'Non-Examples' },
+] as const;
+
+const KWL_COLUMNS = [
+  {
+    id: 'know',
+    node: 'k',
+    letter: 'K',
+    fallback: 'What I Know',
+    divider: 'border-r-2 border-slate-300 ',
+    headerClass: 'bg-blue-100',
+    letterClass: 'text-blue-800',
+    titleClass: 'text-blue-600',
+  },
+  {
+    id: 'wonder',
+    node: 'w',
+    letter: 'W',
+    fallback: 'What I Wonder',
+    divider: 'border-r-2 border-slate-300 ',
+    headerClass: 'bg-amber-100',
+    letterClass: 'text-amber-800',
+    titleClass: 'text-amber-600',
+  },
+  {
+    id: 'learn',
+    node: 'l',
+    letter: 'L',
+    fallback: 'What I Learned',
+    divider: '',
+    headerClass: 'bg-green-100',
+    letterClass: 'text-green-800',
+    titleClass: 'text-green-600',
+  },
+] as const;
+
 export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -146,110 +186,39 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
         padding: 'min(8px, 1.5cqmin)',
       }}
     >
-      <div
-        className="border-2 border-slate-300 rounded-sm relative"
-        style={{ backgroundColor: cellBg, padding: 'min(16px, 3cqmin)' }}
-      >
-        <div
-          className="absolute font-bold text-slate-500 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-          style={{
-            top: 'min(8px, 1.5cqmin)',
-            left: 'min(8px, 1.5cqmin)',
-            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {selectedTemplate?.defaultNodes?.topLeft ?? 'Definition'}
-        </div>
-        <EditableNode
-          id="top-left"
-          initialText={nodes['top-left']?.text ?? ''}
-          onUpdate={handleUpdate}
-          className="h-full"
-          style={{
-            marginTop: 'min(16px, 3cqmin)',
-            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-          }}
-          placeholder={`Type ${selectedTemplate?.defaultNodes?.topLeft ?? 'definition'}...`}
-        />
-      </div>
-      <div
-        className="border-2 border-slate-300 rounded-sm relative"
-        style={{ backgroundColor: cellBg, padding: 'min(16px, 3cqmin)' }}
-      >
-        <div
-          className="absolute font-bold text-slate-500 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-          style={{
-            top: 'min(8px, 1.5cqmin)',
-            left: 'min(8px, 1.5cqmin)',
-            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {selectedTemplate?.defaultNodes?.topRight ?? 'Characteristics'}
-        </div>
-        <EditableNode
-          id="top-right"
-          initialText={nodes['top-right']?.text ?? ''}
-          onUpdate={handleUpdate}
-          className="h-full"
-          style={{
-            marginTop: 'min(16px, 3cqmin)',
-            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-          }}
-          placeholder={`Type ${selectedTemplate?.defaultNodes?.topRight ?? 'characteristics'}...`}
-        />
-      </div>
-      <div
-        className="border-2 border-slate-300 rounded-sm relative"
-        style={{ backgroundColor: cellBg, padding: 'min(16px, 3cqmin)' }}
-      >
-        <div
-          className="absolute font-bold text-slate-500 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-          style={{
-            top: 'min(8px, 1.5cqmin)',
-            left: 'min(8px, 1.5cqmin)',
-            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {selectedTemplate?.defaultNodes?.bottomLeft ?? 'Examples'}
-        </div>
-        <EditableNode
-          id="bottom-left"
-          initialText={nodes['bottom-left']?.text ?? ''}
-          onUpdate={handleUpdate}
-          className="h-full"
-          style={{
-            marginTop: 'min(16px, 3cqmin)',
-            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-          }}
-          placeholder={`Type ${selectedTemplate?.defaultNodes?.bottomLeft ?? 'examples'}...`}
-        />
-      </div>
-      <div
-        className="border-2 border-slate-300 rounded-sm relative"
-        style={{ backgroundColor: cellBg, padding: 'min(16px, 3cqmin)' }}
-      >
-        <div
-          className="absolute font-bold text-slate-500 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-          style={{
-            top: 'min(8px, 1.5cqmin)',
-            left: 'min(8px, 1.5cqmin)',
-            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {selectedTemplate?.defaultNodes?.bottomRight ?? 'Non-Examples'}
-        </div>
-        <EditableNode
-          id="bottom-right"
-          initialText={nodes['bottom-right']?.text ?? ''}
-          onUpdate={handleUpdate}
-          className="h-full"
-          style={{
-            marginTop: 'min(16px, 3cqmin)',
-            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-          }}
-          placeholder={`Type ${selectedTemplate?.defaultNodes?.bottomRight ?? 'non-examples'}...`}
-        />
-      </div>
+      {FRAYER_CELLS.map(({ id, node, fallback }) => {
+        const heading = selectedTemplate?.defaultNodes?.[node];
+        return (
+          <div
+            key={id}
+            className="border-2 border-slate-300 rounded-sm relative"
+            style={{ backgroundColor: cellBg, padding: 'min(16px, 3cqmin)' }}
+          >
+            <div
+              className="absolute font-bold text-slate-500 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
+              style={{
+                top: 'min(8px, 1.5cqmin)',
+                left: 'min(8px, 1.5cqmin)',
+                fontSize:
+                  'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              {heading ?? fallback}
+            </div>
+            <EditableNode
+              id={id}
+              initialText={nodes[id]?.text ?? ''}
+              onUpdate={handleUpdate}
+              className="h-full"
+              style={{
+                marginTop: 'min(16px, 3cqmin)',
+                fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+              }}
+              placeholder={`Type ${heading ?? fallback.toLowerCase()}...`}
+            />
+          </div>
+        );
+      })}
       <div
         className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-indigo-100 border-4 border-indigo-300 rounded-full flex items-center justify-center shadow-lg text-center z-10 [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
         style={{
@@ -423,114 +392,55 @@ export const GraphicOrganizerWidget: React.FC<{ widget: WidgetData }> = ({
       className="grid grid-cols-3 grid-rows-1 h-full gap-0"
       style={{ backgroundColor: cellBg }}
     >
-      <div className="border-r-2 border-slate-300 flex flex-col h-full min-h-0">
-        <div
-          className="bg-blue-100 text-center border-b-2 border-slate-300"
-          style={{ padding: 'min(12px, 2.5cqmin)' }}
-        >
-          <div
-            className="font-black text-blue-800"
-            style={{
-              fontSize:
-                'calc(min(30px, 12cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            K
+      {KWL_COLUMNS.map(
+        ({
+          id,
+          node,
+          letter,
+          fallback,
+          divider,
+          headerClass,
+          letterClass,
+          titleClass,
+        }) => (
+          <div key={id} className={`${divider}flex flex-col h-full min-h-0`}>
+            <div
+              className={`${headerClass} text-center border-b-2 border-slate-300`}
+              style={{ padding: 'min(12px, 2.5cqmin)' }}
+            >
+              <div
+                className={`font-black ${letterClass}`}
+                style={{
+                  fontSize:
+                    'calc(min(30px, 12cqmin) * var(--widget-text-scale, 1))',
+                }}
+              >
+                {letter}
+              </div>
+              <div
+                className={`font-bold ${titleClass} uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden`}
+                style={{
+                  fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+                }}
+              >
+                {selectedTemplate?.defaultNodes?.[node] ?? fallback}
+              </div>
+            </div>
+            <EditableNode
+              id={id}
+              initialText={nodes[id]?.text ?? ''}
+              onUpdate={handleUpdate}
+              className="grow h-full"
+              style={{
+                padding: 'min(16px, 3cqmin)',
+                paddingBottom: 'clamp(12px, 3cqmin, 16px)',
+                fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
+              }}
+              placeholder="Type here..."
+            />
           </div>
-          <div
-            className="font-bold text-blue-600 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-            style={{
-              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-            }}
-          >
-            {selectedTemplate?.defaultNodes?.k ?? 'What I Know'}
-          </div>
-        </div>
-        <EditableNode
-          id="know"
-          initialText={nodes['know']?.text ?? ''}
-          onUpdate={handleUpdate}
-          className="grow h-full"
-          style={{
-            padding: 'min(16px, 3cqmin)',
-            paddingBottom: 'clamp(12px, 3cqmin, 16px)',
-            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-          }}
-          placeholder="Type here..."
-        />
-      </div>
-      <div className="border-r-2 border-slate-300 flex flex-col h-full min-h-0">
-        <div
-          className="bg-amber-100 text-center border-b-2 border-slate-300"
-          style={{ padding: 'min(12px, 2.5cqmin)' }}
-        >
-          <div
-            className="font-black text-amber-800"
-            style={{
-              fontSize:
-                'calc(min(30px, 12cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            W
-          </div>
-          <div
-            className="font-bold text-amber-600 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-            style={{
-              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-            }}
-          >
-            {selectedTemplate?.defaultNodes?.w ?? 'What I Wonder'}
-          </div>
-        </div>
-        <EditableNode
-          id="wonder"
-          initialText={nodes['wonder']?.text ?? ''}
-          onUpdate={handleUpdate}
-          className="grow h-full"
-          style={{
-            padding: 'min(16px, 3cqmin)',
-            paddingBottom: 'clamp(12px, 3cqmin, 16px)',
-            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-          }}
-          placeholder="Type here..."
-        />
-      </div>
-      <div className="flex flex-col h-full min-h-0">
-        <div
-          className="bg-green-100 text-center border-b-2 border-slate-300"
-          style={{ padding: 'min(12px, 2.5cqmin)' }}
-        >
-          <div
-            className="font-black text-green-800"
-            style={{
-              fontSize:
-                'calc(min(30px, 12cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            L
-          </div>
-          <div
-            className="font-bold text-green-600 uppercase [@container_(max-width:219px)_or_(max-height:199px)]:hidden"
-            style={{
-              fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-            }}
-          >
-            {selectedTemplate?.defaultNodes?.l ?? 'What I Learned'}
-          </div>
-        </div>
-        <EditableNode
-          id="learn"
-          initialText={nodes['learn']?.text ?? ''}
-          onUpdate={handleUpdate}
-          className="grow h-full"
-          style={{
-            padding: 'min(16px, 3cqmin)',
-            paddingBottom: 'clamp(12px, 3cqmin, 16px)',
-            fontSize: `calc(${BODY_FONT} * var(--widget-text-scale, 1))`,
-          }}
-          placeholder="Type here..."
-        />
-      </div>
+        )
+      )}
     </div>
   );
 

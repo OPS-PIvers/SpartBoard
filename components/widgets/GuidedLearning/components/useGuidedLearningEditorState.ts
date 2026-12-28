@@ -96,60 +96,44 @@ interface UseGuidedLearningEditorStateProps {
   onUploadIssues?: (issues: SlideUploadIssue[]) => void;
 }
 
-export interface GuidedLearningEditorController extends EditorHistoryApi {
-  title: string;
+export interface GuidedLearningEditorController
+  extends EditorHistoryApi, EditorDocument {
   setTitle: (next: string) => void;
-  description: string;
   setDescription: (next: string) => void;
-  mode: GuidedLearningMode;
   setMode: (next: GuidedLearningMode) => void;
-  hotspotPulse: 'consistent' | 'reminder' | 'off';
   setHotspotPulse: (next: 'consistent' | 'reminder' | 'off') => void;
-  imageTransition: 'none' | 'slide' | 'fade';
   setImageTransition: (next: 'none' | 'slide' | 'fade') => void;
-  welcomeEnabled: boolean;
   setWelcomeEnabled: (next: boolean) => void;
-  welcomeMessage: string;
   setWelcomeMessage: (next: string) => void;
-  welcomeImageUrl: string;
-  welcomeImageAlt: string;
   setWelcomeImageAlt: (next: string) => void;
   setWelcomeImageFromFile: (file: File) => Promise<boolean>;
   removeWelcomeImage: () => void;
   welcomeImageUploading: boolean;
-  watchPace: GuidedLearningWatchPace | undefined;
   setWatchPace: (next: GuidedLearningWatchPace | undefined) => void;
-  tourSetupWidgets: WidgetType[];
   setTourSetupWidgets: (next: WidgetType[]) => void;
-  tourSetupLayouts: TourWidgetLayout[];
   setTourSetupLayouts: (next: TourWidgetLayout[]) => void;
-  tourUseTeacherBoard: boolean;
   setTourUseTeacherBoard: (next: boolean) => void;
   recaptureStep: (capture: StepRecapture) => boolean;
-  imageUrls: string[];
-  imageKinds: GuidedLearningMediaKind[];
-  videoTrims: (GuidedLearningVideoTrim | null)[];
   slideThumbnails: Record<string, string>;
   setVideoTrim: (index: number, trim: GuidedLearningVideoTrim | null) => void;
   currentImageIndex: number;
   setCurrentImageIndex: (next: number) => void;
   uploading: boolean;
   uploadProgress: SlideUploadProgress | null;
-  uploadFromFiles: (files: File[]) => Promise<void>;
+  uploadFromFiles: (files: File[]) => Promise<number>;
   abandonUploads: () => void;
   uploadFromClipboard: () => Promise<void>;
   addCapturedMedia: (
     blob: Blob,
     kind: GuidedLearningMediaKind,
     baseName: string
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   deleteImage: (index: number, tag?: object) => void;
   replaceSlideImage: (index: number, blob: Blob | File) => Promise<boolean>;
   replaceSlideFromFile: (index: number, file: File) => Promise<boolean>;
   reorderImages: (order: number[], moveStepsOf?: number) => void;
   slideMoveReordersSteps: (order: number[], moved: number) => boolean;
   imageError: string;
-  steps: GuidedLearningStep[];
   setSteps: React.Dispatch<React.SetStateAction<GuidedLearningStep[]>>;
   selectedStepId: string | null;
   setSelectedStepId: (id: string | null) => void;
@@ -419,8 +403,9 @@ export function useGuidedLearningEditorState({
 
   const uploadFromFiles = useCallback(
     async (files: File[]) => {
-      if (!user || files.length === 0) return;
+      if (!user || files.length === 0) return 0;
       setImageError('');
+      let added = 0;
 
       const errors: string[] = [];
       const issues: SlideUploadIssue[] = [];
@@ -454,10 +439,16 @@ export function useGuidedLearningEditorState({
                     prev ? { ...prev, percent } : prev
                   )
               );
-              if (!discardIfAbandoned(url)) appendSlides([url], ['video']);
+              if (!discardIfAbandoned(url)) {
+                appendSlides([url], ['video']);
+                added++;
+              }
             } else {
               const url = await uploadSlideImage(user.uid, file);
-              if (url) appendSlides([url], ['image']);
+              if (url) {
+                appendSlides([url], ['image']);
+                added++;
+              }
             }
           } catch (err) {
             console.error('[GuidedLearningEditor] Slide upload failed:', err);
@@ -474,6 +465,7 @@ export function useGuidedLearningEditorState({
       }
       if (errors.length > 0) setImageError(errors.join(' '));
       if (issues.length > 0) onUploadIssuesRef.current?.(issues);
+      return added;
     },
     [
       user,
@@ -518,7 +510,7 @@ export function useGuidedLearningEditorState({
       const file = new File([blob], `${baseName}.${ext}`, {
         type: blob.type || (kind === 'video' ? 'video/webm' : 'image/png'),
       });
-      await uploadFromFiles([file]);
+      return (await uploadFromFiles([file])) > 0;
     },
     [uploadFromFiles]
   );

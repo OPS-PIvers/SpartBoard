@@ -19,6 +19,8 @@ import {
   effectiveStudentVolume,
   useStudentVolumeOn,
 } from '@/utils/studentAudioVolume';
+import { readStored } from '@/utils/safeStorage';
+import { writeStored } from '@/utils/safeStorage';
 
 export const READ_ALOUD_RATES = [1, 1.25, 1.5, 0.75] as const;
 export const RATE_STORAGE_KEY = 'quiz_read_aloud_rate';
@@ -80,23 +82,8 @@ interface Resolved {
   timings?: QuizReadAloudTiming[];
 }
 
-const readStorage = (key: string): string | null => {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-const writeStorage = (key: string, value: string) => {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    /* private mode */
-  }
-};
-
 const initialRate = (): number => {
-  const n = Number(readStorage(RATE_STORAGE_KEY));
+  const n = Number(readStored(RATE_STORAGE_KEY));
   return (READ_ALOUD_RATES as readonly number[]).includes(n) ? n : 1;
 };
 
@@ -161,7 +148,7 @@ export function useQuizReadAloud({
   const [denied, setDenied] = useState(false);
   const [rate, setRate] = useState<number>(initialRate);
   const [auto, setAutoState] = useState<boolean>(
-    () => readStorage(AUTO_STORAGE_KEY) === 'true'
+    () => readStored(AUTO_STORAGE_KEY) === 'true'
   );
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -551,14 +538,14 @@ export function useQuizReadAloud({
     setRate((prev) => {
       const i = (READ_ALOUD_RATES as readonly number[]).indexOf(prev);
       const next = READ_ALOUD_RATES[(i + 1) % READ_ALOUD_RATES.length];
-      writeStorage(RATE_STORAGE_KEY, String(next));
+      writeStored(RATE_STORAGE_KEY, String(next));
       return next;
     });
   }, []);
 
   const setAuto = useCallback((next: boolean) => {
     setAutoState(next);
-    writeStorage(AUTO_STORAGE_KEY, String(next));
+    writeStored(AUTO_STORAGE_KEY, String(next));
   }, []);
 
   const statusOf = useCallback(

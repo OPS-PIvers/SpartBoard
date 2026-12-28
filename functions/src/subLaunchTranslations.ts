@@ -18,16 +18,10 @@ export interface KeyLocale {
 
 export type KeyTranslations = Record<string, KeyLocale>;
 
-export interface LocalizedStrings {
-  text: string;
-  choices?: string[];
-  matchingLeft?: string[];
-  matchingRight?: string[];
-  orderingItems?: string[];
-  categories?: string[];
-  categoryCards?: string[];
-  placeholder?: string;
-}
+export type LocalizedStrings = Omit<
+  QuestionStrings,
+  'answer' | 'matchingDistractors'
+>;
 
 export interface Shuffled {
   english: string[];

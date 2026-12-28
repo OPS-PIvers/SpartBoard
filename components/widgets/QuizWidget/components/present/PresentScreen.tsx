@@ -23,13 +23,14 @@ import {
   GameBoard,
   GameBoardProps,
 } from '@/components/widgets/QuizWidget/components/game/GameBoard';
+import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/bucketLabels';
 
 export interface PresentData {
   session: QuizSession;
   currentQ: QuizQuestion | undefined;
   responses: QuizResponse[];
   answered: number;
-  counts: { notStarted: number; inProgress: number; done: number };
+  counts: Record<BucketKey, number>;
   total: number;
   standings: QuizLeaderboardEntry[];
   isGamified: boolean;

@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withIssuedClassIds } from '@/utils/sessionClassIds';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   collection,
@@ -89,6 +90,13 @@ export function dedupeStepsById(
   return out;
 }
 
+export interface GuidedLearningAssignmentWindow {
+  openAt?: number;
+  closeAt?: number;
+  dueAt?: number;
+  dueAtByClassId?: Record<string, number>;
+}
+
 export interface UseGuidedLearningSessionTeacherResult {
   responses: GuidedLearningResponse[];
   responsesLoading: boolean;
@@ -98,12 +106,7 @@ export interface UseGuidedLearningSessionTeacherResult {
     periodNames?: string[],
     rosterIds?: string[],
     assignmentMode?: AssignmentMode,
-    assignmentWindow?: {
-      openAt?: number;
-      closeAt?: number;
-      dueAt?: number;
-      dueAtByClassId?: Record<string, number>;
-    },
+    assignmentWindow?: GuidedLearningAssignmentWindow,
     options?: { workKind?: WorkKind; audience?: AssignmentAudience },
     periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>
   ) => Promise<string>;
@@ -123,12 +126,7 @@ export const useGuidedLearningSessionTeacher = (
       periodNames: string[] = [],
       rosterIds: string[] = [],
       assignmentMode: AssignmentMode = 'submissions',
-      assignmentWindow?: {
-        openAt?: number;
-        closeAt?: number;
-        dueAt?: number;
-        dueAtByClassId?: Record<string, number>;
-      },
+      assignmentWindow?: GuidedLearningAssignmentWindow,
       options?: { workKind?: WorkKind; audience?: AssignmentAudience },
       periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>
     ): Promise<string> => {
@@ -222,7 +220,10 @@ export const useGuidedLearningSessionTeacher = (
           `${sessionPath}/${GL_CONTENT_COLLECTION}/${GL_CONTENT_DOC}`,
           content
         );
-        const stamped = { ...session, ...(await sessionDistrictStamp()) };
+        const stamped = {
+          ...(await withIssuedClassIds(session)),
+          ...(await sessionDistrictStamp()),
+        };
         await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () =>
           writeBatch(db)
             .set(sessionRef, stamped)
@@ -239,7 +240,10 @@ export const useGuidedLearningSessionTeacher = (
             .commit()
         );
       } else {
-        const stamped = { ...session, ...(await sessionDistrictStamp()) };
+        const stamped = {
+          ...(await withIssuedClassIds(session)),
+          ...(await sessionDistrictStamp()),
+        };
         await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () =>
           setDoc(sessionRef, stamped)
         );

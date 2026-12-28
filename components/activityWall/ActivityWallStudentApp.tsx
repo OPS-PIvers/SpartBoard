@@ -22,7 +22,6 @@ import {
   type WallPlacement,
 } from '@/components/activityWall/render';
 import {
-  buildParticipantLabel,
   getSessionIdFromPath,
   useActivityWallStudentSession,
 } from './useActivityWallStudentSession';
@@ -31,7 +30,10 @@ import {
   useWallEngagement,
   type RenderEngagementFooter,
 } from './engagement';
-import { labelForWall } from './engagement/participantLabel';
+import {
+  labelForWall,
+  buildParticipantLabel,
+} from './engagement/participantLabel';
 import { WallCard, WallShell } from './submission/WallShell';
 import { ComposerSheet } from './submission/ComposerSheet';
 import { StudentWallTourContext } from './submission/studentWallTour';

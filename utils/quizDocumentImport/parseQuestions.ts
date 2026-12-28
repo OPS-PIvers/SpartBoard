@@ -36,7 +36,10 @@ import {
   type QuestionRef,
   type ReaderOptions,
   type SuggestedTarget,
+  type SectionBreak,
 } from './types';
+import { joinSegments } from '@/utils/quizDocumentImport/joinSegments';
+import { pictureKind } from '@/utils/quizDocumentImport/pictureKind';
 
 const OPTION = /^\s*(\*\s*)?\(?([A-Fa-f])[.)]\s*(.*)$/;
 const OPTION_PAREN = /^\s*(\*\s*)?\(([A-Fa-f])\)\s*(.*)$/;
@@ -150,9 +153,6 @@ const REFERS_BACK = new RegExp(
   `\\b(?:above|passage|data|information|fig\\.|(?:${PICTURE_WORDS})s?)\\b`,
   'i'
 );
-
-const pictureKind = (word: string): string =>
-  /^fig/i.test(word) ? 'figure' : word.toLowerCase().replace(/s$/, '');
 
 function figureRefs(text: string): Set<string> {
   const found = new Set<string>();
@@ -414,7 +414,7 @@ function normalizeLines(lines: readonly DocLine[]): DocLine[] {
         !SCORE_BLANK.test(s.text.trim()) && !isMarginBlank(s, all[i - 1])
     );
     if (kept && line.segments && kept.length < line.segments.length) {
-      line = { ...line, segments: kept, text: joinSegmentText(kept) };
+      line = { ...line, segments: kept, text: joinSegments(kept) };
     }
     if (!line.text.trim()) return line;
     if (TICK_BOX.test(line.text) && ticks < 8) {
@@ -438,15 +438,12 @@ function normalizeLines(lines: readonly DocLine[]): DocLine[] {
     return {
       ...line,
       text: segments
-        ? joinSegmentText(segments)
+        ? joinSegments(segments)
         : line.text.replace(LOOSE_MARKER, '$1)'),
       ...(segments ? { segments } : {}),
     };
   });
 }
-
-const joinSegmentText = (segments: readonly DocSegment[]): string =>
-  segments.map((s) => s.text).join(' ');
 
 function markersToNextSegment(segments: DocSegment[]): DocSegment[] {
   return segments.map((segment, i) => {
@@ -1189,10 +1186,7 @@ function atNumberPosition(
   );
 }
 
-function sectionHeading(
-  text: string,
-  examView = false
-): { name: string; printed?: number; ungraded: boolean } | null {
+function sectionHeading(text: string, examView = false): SectionBreak | null {
   const trimmed = tidy(text);
   if (!trimmed || trimmed.endsWith('?')) return null;
   if (examView && EXAMVIEW_TYPE_HEADING.test(trimmed)) {
@@ -1501,11 +1495,7 @@ export function parseDocument(
     lastOption = null;
   };
 
-  const startSection = (heading?: {
-    name: string;
-    printed?: number;
-    ungraded: boolean;
-  }): void => {
+  const startSection = (heading?: SectionBreak): void => {
     if (heading && BARE_HEADER_FIELD.test(heading.name)) return;
     endQuestion();
     section = {

@@ -1,27 +1,11 @@
 import React from 'react';
 import { Music2 } from 'lucide-react';
 import { spotifyOpenUrlFromInput } from '@/utils/spotifyAuth';
-import { SpotifyPlaybackTrack } from '@/hooks/useSpotifyWebPlayback';
 import { buildSpotifyEmbedUrl } from './utils';
 import { SpotifyTransportControls } from './SpotifyTransportControls';
+import type { PersonalSpotifyNowPlayingProps } from './PersonalSpotifyNowPlayingTab';
 
-interface Props {
-  url: string | null;
-  thumbnail?: string;
-  label?: string;
-  isPremium: boolean;
-  sdkFailed: boolean;
-  isReady: boolean;
-  currentTrack: SpotifyPlaybackTrack | null;
-  isPlaying: boolean;
-  repeatMode: number;
-  shuffle: boolean;
-  onTogglePlay: () => void;
-  onNext: () => void;
-  onPrevious: () => void;
-  onCycleRepeat: () => void;
-  onToggleShuffle: () => void;
-}
+type Props = Omit<PersonalSpotifyNowPlayingProps, 'onSwitchToLibrary'>;
 
 export const PersonalSpotifyCompactBar: React.FC<Props> = ({
   url,

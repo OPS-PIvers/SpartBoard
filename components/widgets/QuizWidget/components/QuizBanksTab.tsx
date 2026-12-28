@@ -1,3 +1,4 @@
+import { SORT_COMPARATORS } from './quizLibrarySort';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -12,7 +13,7 @@ import {
   FolderOpen,
   Users2,
 } from 'lucide-react';
-import type { Plc, QuestionBankMetadata } from '@/types';
+import type { QuestionBankMetadata } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { BankSource } from '@/hooks/useBankSources';
 import {
@@ -42,7 +43,10 @@ import { useSourceFolders } from '@/components/common/library/useSourceFolders';
 import { isSourceFolderId } from '@/components/common/library/sourceFolders';
 import { visibleTeammateBanks } from './teammateBankRows';
 import { placementSourceKey } from '@/hooks/useLibraryPlacements';
-import { useBankMenuActions } from './useBankMenuActions';
+import {
+  useBankMenuActions,
+  type BankMenuActionsOptions,
+} from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
@@ -54,15 +58,13 @@ export interface BankLibraryFolders {
   sidebar: React.ReactNode;
 }
 
-export interface QuizBanksTabProps {
-  userId?: string;
+export interface QuizBanksTabProps extends BankMenuActionsOptions {
   banks: QuestionBankMetadata[];
   loading: boolean;
   sharedBankSources: BankSource[];
   districtBankSources?: BankSource[];
   onRemoveDistrictBank?: (source: BankSource) => void | Promise<void>;
   onOpenDistrictFolder?: () => void;
-  plcs: readonly Plc[];
   shell: Pick<
     LibraryShellProps,
     | 'tab'
@@ -78,18 +80,10 @@ export interface QuizBanksTabProps {
   onNewBank: () => void;
   headerAction?: LibraryShellProps['primaryAction'];
   onImportBank?: () => void;
-  onEditBank: (meta: QuestionBankMetadata) => void;
-  onDuplicateBank: (meta: QuestionBankMetadata) => void | Promise<void>;
-  onDeleteBank: (meta: QuestionBankMetadata) => unknown;
   onBulkDeleteBanks?: (banks: QuestionBankMetadata[]) => Promise<boolean>;
   folderDeleteActions?: FolderDeleteActions;
   onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
-  onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
   onBulkShareBanksWithPlc?: (banks: QuestionBankMetadata[]) => void;
-  onUnshareBankFromPlc?: (
-    meta: QuestionBankMetadata,
-    plcId: string
-  ) => void | Promise<void>;
   onPreviewBank?: (source: BankSource) => void;
   onError?: (message: string) => void;
   libraryFolders?: BankLibraryFolders;
@@ -111,32 +105,6 @@ const INITIAL_SORT = { key: 'updated', dir: 'desc' as const };
 const GET_ID = (b: QuestionBankMetadata): string => b.id;
 const NO_DISTRICT_BANKS: BankSource[] = [];
 const BANK_NOUN = ['question bank', 'question banks'] as const;
-
-const SORT_COMPARATORS: Record<
-  string,
-  (
-    a: QuestionBankMetadata,
-    b: QuestionBankMetadata,
-    dir: 'asc' | 'desc'
-  ) => number
-> = {
-  manual: (a, b) => (a.order ?? 0) - (b.order ?? 0),
-  updated: (a, b, dir) => {
-    const av = a.updatedAt || a.createdAt;
-    const bv = b.updatedAt || b.createdAt;
-    return dir === 'asc' ? av - bv : bv - av;
-  },
-  created: (a, b, dir) =>
-    dir === 'asc' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt,
-  title: (a, b, dir) => {
-    const cmp = a.title.localeCompare(b.title);
-    return dir === 'asc' ? cmp : -cmp;
-  },
-  questions: (a, b, dir) =>
-    dir === 'asc'
-      ? a.questionCount - b.questionCount
-      : b.questionCount - a.questionCount,
-};
 
 const plural = (n: number, word: string): string =>
   `${n} ${word}${n === 1 ? '' : 's'}`;

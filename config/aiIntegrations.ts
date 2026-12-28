@@ -134,7 +134,7 @@ export const AI_INTEGRATIONS: readonly AiIntegration[] = [
     group: 'Guided Learning',
     tier: 'advanced',
     inputs: ['image'],
-    defaultModel: 'claude-sonnet-5-5',
+    defaultModel: 'claude-sonnet-5-6',
     noFallback: true,
   },
   {
@@ -145,7 +145,7 @@ export const AI_INTEGRATIONS: readonly AiIntegration[] = [
     group: 'Guided Learning',
     tier: 'standard',
     inputs: ['text'],
-    defaultModel: 'claude-sonnet-5-5',
+    defaultModel: 'claude-sonnet-5-6',
   },
   {
     id: 'plc-meeting-transcribe',

@@ -14,6 +14,7 @@ import {
   wrapUpThresholdSeconds,
 } from '@/config/quizRecordingDefaults';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
+import { CANDIDATE_MIME_TYPES } from '@/utils/audioRecordingTypes';
 
 export type WhiteboardRecordingPhase =
   | 'prep'
@@ -95,13 +96,6 @@ export interface UseWhiteboardRecordingResult {
 
 export const WHITEBOARD_AUDIO_BITS_PER_SECOND = 32_000;
 export const WHITEBOARD_CHUNK_MS = 1_000;
-
-const CANDIDATE_MIME_TYPES = [
-  'audio/webm;codecs=opus',
-  'audio/webm',
-  'audio/mp4',
-  'audio/ogg;codecs=opus',
-];
 
 const realDeps: WhiteboardRecordingDeps = {
   getStream: () =>

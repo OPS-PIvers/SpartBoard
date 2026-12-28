@@ -7,7 +7,7 @@ import type {
   TeamPageId,
 } from '@/types';
 
-const PAGE_LABELS: Record<TeamPageId, string> = {
+export const TEAM_PAGE_LABELS: Record<TeamPageId, string> = {
   dataOverview: 'Data overview',
   hub: 'Hub',
   programHub: 'Program Hub',
@@ -26,7 +26,7 @@ export function teamPageLabel(
   if (id === 'workspace' && isLead) {
     return t('teams.pages.workspaces', { defaultValue: 'Workspaces' });
   }
-  return t(`teams.pages.${id}`, { defaultValue: PAGE_LABELS[id] });
+  return t(`teams.pages.${id}`, { defaultValue: TEAM_PAGE_LABELS[id] });
 }
 
 const CARD_LABELS: Record<TeamCardId, string> = {
@@ -69,7 +69,7 @@ export function teamCardLabel(
   return t(key, { defaultValue: label });
 }
 
-const HERO_RULE_LABELS: Record<TeamHeroRule, string> = {
+export const HERO_RULE_LABELS: Record<TeamHeroRule, string> = {
   latestAssessment: 'Latest common assessment',
   teamGoal: 'Team goal',
   lowestTarget: 'Lowest learning target',

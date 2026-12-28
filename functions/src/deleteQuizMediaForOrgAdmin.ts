@@ -31,6 +31,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
 import { isSafeArtifactMapKey } from './pendingTakes';
+import type { StuckArtifact } from './sweepStuckQuizArchives';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -647,12 +648,14 @@ export async function listOrgQuizMedia(
       truncated = true;
       break;
     }
+    const sessionRoom = MAX_SESSIONS_SCANNED - sessionsScanned;
     const sessions = await db
       .collection('quiz_sessions')
       .where('teacherUid', 'in', chunk)
-      .limit(MAX_SESSIONS_SCANNED - sessionsScanned)
+      .limit(sessionRoom + 1)
       .get();
-    for (const sessionDoc of sessions.docs) {
+    if (sessions.docs.length > sessionRoom) truncated = true;
+    for (const sessionDoc of sessions.docs.slice(0, sessionRoom)) {
       sessionsScanned++;
       if (responsesScanned >= MAX_RESPONSES_SCANNED) {
         truncated = true;
@@ -665,11 +668,13 @@ export async function listOrgQuizMedia(
       const teacherUid = asString(session.teacherUid);
       const quizTitle = asString(session.quizTitle) || 'Untitled quiz';
       const questionTextById = buildQuestionTextMap(session.publicQuestions);
+      const responseRoom = MAX_RESPONSES_SCANNED - responsesScanned;
       const responses = await sessionDoc.ref
         .collection('responses')
-        .limit(MAX_RESPONSES_SCANNED - responsesScanned)
+        .limit(responseRoom + 1)
         .get();
-      for (const responseDoc of responses.docs) {
+      if (responses.docs.length > responseRoom) truncated = true;
+      for (const responseDoc of responses.docs.slice(0, responseRoom)) {
         responsesScanned++;
         const data = responseDoc.data() ?? {};
         const keptPages = await provenKeptPageIds(
@@ -1165,13 +1170,6 @@ export async function deleteOrgQuizMediaSets(
   return { results };
 }
 
-export interface StuckDeleteTarget {
-  sessionId: string;
-  responseKey: string;
-  questionId: string;
-  artifactId: string;
-}
-
 async function unclaimedKeptPagePath(
   db: Firestore,
   who: { teacherUid: string; sessionId: string; responseKey: string },
@@ -1211,7 +1209,7 @@ async function unclaimedKeptPagePath(
 }
 
 export async function finishStuckMediaDelete(
-  input: StuckDeleteTarget,
+  input: StuckArtifact,
   deps: OrgMediaDeps
 ): Promise<void> {
   const { db } = deps;

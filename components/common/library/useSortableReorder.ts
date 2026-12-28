@@ -1,4 +1,15 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { DashboardActionsContext } from '@/context/dashboardCanvasStore';
+import {
+  REORDER_FAILED_MESSAGE,
+  REORDER_FAILED_TOAST,
+} from '@/utils/reorderFailedToast';
 import type {
   UseSortableReorderOptions,
   UseSortableReorderResult,
@@ -52,6 +63,7 @@ export function useSortableReorder<TItem>(
   const [orderedItems, setOrderedItems] = useState<TItem[]>(items);
   const [isCommitting, setIsCommitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const addToast = useContext(DashboardActionsContext)?.addToast;
 
   const lastSeenItemsRef = useRef<TItem[]>(items);
 
@@ -98,11 +110,17 @@ export function useSortableReorder<TItem>(
           reorderByIds(latestItemsRef.current, getId, previous.map(getId))
         );
         setError(err instanceof Error ? err : new Error(String(err)));
+        addToast?.(
+          REORDER_FAILED_MESSAGE,
+          'error',
+          undefined,
+          REORDER_FAILED_TOAST
+        );
       } finally {
         setIsCommitting(false);
       }
     },
-    [orderedItems, items, getId, onCommit]
+    [orderedItems, items, getId, onCommit, addToast]
   );
 
   return {

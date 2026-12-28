@@ -28,13 +28,7 @@ import {
 import { Checkbox } from '@/components/common/Checkbox';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
-
-const WHEN = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
+import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
 
 const FIELD =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
@@ -294,9 +288,11 @@ export const NotesTab: React.FC<{
       >
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
           <span className="font-semibold text-slate-800">{nameOf(row)}</span>
-          <span>{WHEN.format(row.at)}</span>
+          <span>{MONTH_DAY_TIME_FORMAT.format(row.at)}</span>
           {row.editedAt !== null && (
-            <span title={WHEN.format(row.editedAt)}>Edited</span>
+            <span title={MONTH_DAY_TIME_FORMAT.format(row.editedAt)}>
+              Edited
+            </span>
           )}
           {highlight && (
             <span className="font-bold text-brand-blue-primary">New</span>
@@ -527,7 +523,7 @@ export const NotesTab: React.FC<{
                       {nameOf(note)}
                     </span>
                     <span className="block break-words text-xs text-slate-500">
-                      {WHEN.format(threadActivity(thread))}
+                      {MONTH_DAY_TIME_FORMAT.format(threadActivity(thread))}
                       {replies.length > 0 &&
                         ` · ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`}
                       {to ? ` · To ${to}` : ''}

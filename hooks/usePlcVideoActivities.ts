@@ -14,14 +14,16 @@ import {
 
 const VIDEO_ACTIVITIES_SUBCOLLECTION = 'video_activities';
 
-interface ShareVideoActivityWithPlcInput {
+interface ShareVideoActivityWithPlcInput extends Pick<
+  PlcVideoActivityEntry,
+  | 'syncGroupId'
+  | 'title'
+  | 'youtubeUrl'
+  | 'questionCount'
+  | 'sharedByName'
+  | 'sharedByEmail'
+> {
   plcVideoActivityId: string;
-  syncGroupId: string;
-  title: string;
-  youtubeUrl: string;
-  questionCount: number;
-  sharedByName: string;
-  sharedByEmail: string;
 }
 
 interface UsePlcVideoActivitiesResult {

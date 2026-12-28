@@ -6,13 +6,13 @@ import {
   TileLayer,
   useMapEvents,
 } from 'react-leaflet';
-import { divIcon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { SubmissionCard } from './SubmissionCard';
 import { prepareSubmissions, wallScale } from './scale';
 import { AddSpot } from './AddSpot';
 import { showsAddSpots } from './addSpots';
 import type { WallPlacement, WallRenderProps } from './types';
+import { mapMarkerIcon } from '@/components/activityWall/mapMarkerIcon';
 
 const MapClickSpot: React.FC<{ onAddAt: (p: WallPlacement) => void }> = ({
   onAddAt,
@@ -24,13 +24,6 @@ const MapClickSpot: React.FC<{ onAddAt: (p: WallPlacement) => void }> = ({
 };
 
 const DEFAULT_CENTER = { lat: 39.5, lng: -98.35, zoom: 4 };
-
-const markerIcon = divIcon({
-  className: '',
-  html: '<div style="width:18px;height:18px;border-radius:9999px;background:var(--spart-accent, #ad2122);border:3px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.4)"></div>',
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-});
 
 export const MapLayout: React.FC<WallRenderProps> = ({
   session,
@@ -66,7 +59,7 @@ export const MapLayout: React.FC<WallRenderProps> = ({
           <Marker
             key={submission.id}
             position={[submission.lat as number, submission.lng as number]}
-            icon={markerIcon}
+            icon={mapMarkerIcon}
           >
             <Popup>
               <SubmissionCard

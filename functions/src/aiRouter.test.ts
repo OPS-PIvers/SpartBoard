@@ -120,9 +120,9 @@ describe('chooseModels', () => {
 
   it('skips a model that cannot read the integration’s inputs', () => {
     const cfg = config({
-      'speech-to-text-transcribe': 'claude-sonnet-5-5',
-      'video-activity': 'claude-sonnet-5-5',
-      'quiz-document-import': 'claude-sonnet-5-5',
+      'speech-to-text-transcribe': 'claude-sonnet-5-6',
+      'video-activity': 'claude-sonnet-5-6',
+      'quiz-document-import': 'claude-sonnet-5-6',
     });
     for (const integration of [
       'speech-to-text-transcribe',
@@ -133,7 +133,7 @@ describe('chooseModels', () => {
       });
     expect(
       chooseModels({ integration: 'quiz-document-import' }, cfg).model
-    ).toBe('claude-sonnet-5-5');
+    ).toBe('claude-sonnet-5-6');
   });
 
   it('uses the tier model when nothing is chosen for the integration', () => {
@@ -148,9 +148,9 @@ describe('chooseModels', () => {
   });
 
   it('prefers the AI tab choice, then a legacy per-feature model', () => {
-    const cfg = config({ quiz: 'claude-sonnet-5-5' });
+    const cfg = config({ quiz: 'claude-sonnet-5-6' });
     expect(chooseModels({ integration: 'quiz' }, cfg).model).toBe(
-      'claude-sonnet-5-5'
+      'claude-sonnet-5-6'
     );
     expect(
       chooseModels(
@@ -168,10 +168,10 @@ describe('chooseModels', () => {
     expect(
       chooseModels(
         { integration: 'web-tour-writing' },
-        allowing(['gemini-3.8-flash', 'claude-sonnet-5-5'])
+        allowing(['gemini-3.8-flash', 'claude-sonnet-5-6'])
       )
     ).toEqual({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       geminiFallback: 'gemini-3.8-flash',
       fromTier: false,
     });
@@ -202,14 +202,23 @@ describe('parseIntegrationModels', () => {
     expect(
       parseIntegrationModels(
         {
-          quiz: 'claude-sonnet-5-5',
-          poll: 'claude-opus-5-5',
-          nope: 'claude-sonnet-5-5',
+          quiz: 'claude-sonnet-5-6',
+          poll: 'claude-opus-5-6',
+          nope: 'claude-sonnet-5-6',
           ocr: 'gpt-5',
         },
-        ['claude-sonnet-5-5']
+        ['claude-sonnet-5-6']
       )
-    ).toEqual({ quiz: 'claude-sonnet-5-5' });
+    ).toEqual({ quiz: 'claude-sonnet-5-6' });
+  });
+
+  it('runs picks of a retired Claude model on its replacement', () => {
+    expect(
+      parseIntegrationModels(
+        { quiz: 'claude-sonnet-5-5', 'mini-app': 'claude-opus-5-5' },
+        ['claude-sonnet-5-5', 'claude-opus-5-5']
+      )
+    ).toEqual({ quiz: 'claude-sonnet-5-6', 'mini-app': 'claude-opus-5-6' });
   });
 });
 
@@ -261,7 +270,7 @@ describe('generateAi', () => {
     secretValue.current = 'placeholder';
     generateContentMock.mockResolvedValue(geminiOk());
     const result = await generateAi(
-      fakeDb({ integrationModels: { quiz: 'claude-sonnet-5-5' } }),
+      fakeDb({ integrationModels: { quiz: 'claude-sonnet-5-6' } }),
       { integration: 'quiz', parts: [{ text: 'hi' }] }
     );
     expect(claudeStreamMock).not.toHaveBeenCalled();
@@ -272,7 +281,7 @@ describe('generateAi', () => {
     secretValue.current = 'sk-ant-test';
     claudeStreamMock.mockReturnValue(claudeOk());
     const result = await generateAi(
-      fakeDb({ integrationModels: { quiz: 'claude-sonnet-5-5' } }),
+      fakeDb({ integrationModels: { quiz: 'claude-sonnet-5-6' } }),
       {
         integration: 'quiz',
         parts: [{ text: 'hi' }],
@@ -284,7 +293,7 @@ describe('generateAi', () => {
     );
     expect(result).toMatchObject({
       provider: 'claude',
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       fellBack: false,
     });
     const request = claudeStreamMock.mock.calls[0][0] as Record<
@@ -292,7 +301,7 @@ describe('generateAi', () => {
       unknown
     >;
     expect(request).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       system: 'Be brief.',
       thinking: { type: 'adaptive' },
       output_config: {
@@ -311,7 +320,7 @@ describe('generateAi', () => {
     });
     generateContentMock.mockResolvedValue(geminiOk());
     const result = await generateAi(
-      fakeDb({ integrationModels: { 'mini-app': 'claude-opus-5-5' } }),
+      fakeDb({ integrationModels: { 'mini-app': 'claude-opus-5-6' } }),
       { integration: 'mini-app', parts: [{ text: 'hi' }] }
     );
     expect(result).toMatchObject({
@@ -320,7 +329,7 @@ describe('generateAi', () => {
       fellBack: true,
     });
     expect(logSets[0]).toMatchObject({
-      id: expect.stringMatching(/__mini-app__claude-opus-5-5$/) as unknown,
+      id: expect.stringMatching(/__mini-app__claude-opus-5-6$/) as unknown,
       data: { provider: 'claude', errors: { inc: 1 } },
     });
     expect(logSets[1]).toMatchObject({
@@ -330,7 +339,7 @@ describe('generateAi', () => {
   });
 
   describe('an integration without fallback', () => {
-    const allowsClaude = { allowedModels: ['claude-sonnet-5-5'] };
+    const allowsClaude = { allowedModels: ['claude-sonnet-5-6'] };
     const call = (cfg: Record<string, unknown>) =>
       generateAi(fakeDb(cfg), {
         integration: 'web-tour-writing',
@@ -342,7 +351,18 @@ describe('generateAi', () => {
       claudeStreamMock.mockReturnValue(claudeOk());
       await expect(call(allowsClaude)).resolves.toMatchObject({
         provider: 'claude',
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
+      });
+    });
+
+    it('runs its default when the saved allowed list names the retired model', async () => {
+      secretValue.current = 'sk-ant-test';
+      claudeStreamMock.mockReturnValue(claudeOk());
+      await expect(
+        call({ allowedModels: ['claude-sonnet-5-5'] })
+      ).resolves.toMatchObject({
+        provider: 'claude',
+        model: 'claude-sonnet-5-6',
       });
     });
 
@@ -391,7 +411,7 @@ describe('generateAi', () => {
     });
     generateContentMock.mockResolvedValue(geminiOk());
     const result = await generateAi(
-      fakeDb({ integrationModels: { 'guided-learning': 'claude-sonnet-5-5' } }),
+      fakeDb({ integrationModels: { 'guided-learning': 'claude-sonnet-5-6' } }),
       {
         integration: 'guided-learning',
         parts: [{ text: 'hi' }],
@@ -419,7 +439,7 @@ describe('generateAi', () => {
     );
     generateContentMock.mockResolvedValue(geminiOk());
     const result = await generateAi(
-      fakeDb({ integrationModels: { 'guided-learning': 'claude-sonnet-5-5' } }),
+      fakeDb({ integrationModels: { 'guided-learning': 'claude-sonnet-5-6' } }),
       {
         integration: 'guided-learning',
         parts: [{ text: 'hi' }],
@@ -453,7 +473,7 @@ describe('generateAi', () => {
     generateContentMock.mockResolvedValue(geminiOk());
     const result = await generateAi(
       fakeDb({
-        integrationModels: { 'quiz-document-import': 'claude-sonnet-5-5' },
+        integrationModels: { 'quiz-document-import': 'claude-sonnet-5-6' },
       }),
       {
         integration: 'quiz-document-import',
@@ -507,7 +527,7 @@ describe('output limits', () => {
     secretValue.current = 'sk-ant-test';
     claudeStreamMock.mockReturnValue(claudeOk());
     await generateAi(
-      fakeDb({ integrationModels: { 'mini-app': 'claude-opus-5-5' } }),
+      fakeDb({ integrationModels: { 'mini-app': 'claude-opus-5-6' } }),
       { integration: 'mini-app', parts: [{ text: 'hi' }] }
     );
     expect(claudeStreamMock.mock.calls[0][0]).toMatchObject({
@@ -520,7 +540,7 @@ describe('output limits', () => {
     claudeStreamMock.mockReturnValue(claudeOk());
     generateContentMock.mockResolvedValue(geminiOk());
     const db = fakeDb({
-      integrationModels: { 'mini-app': 'claude-opus-5-5' },
+      integrationModels: { 'mini-app': 'claude-opus-5-6' },
       integrationLimits: {
         'mini-app': { maxOutputTokens: 48_000 },
         poll: { maxOutputTokens: 2_000 },

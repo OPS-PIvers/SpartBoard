@@ -6,17 +6,17 @@ import {
 } from '@/components/widgets/Classes/rosterUtils';
 import { normalizeRestrictions } from '@/utils/rosterRestrictions';
 
-export interface DraftRow {
-  id: string;
-  firstName: string;
-  lastName: string;
-  pin: string;
-  formerPins?: string[];
-  formerPinsAt?: number;
-  classLinkSourcedId?: string;
-  email?: string;
-  restrictedStudentIds?: string[];
+export interface DraftRow extends Student {
+  nameBeforeMerge?: { firstName: string; lastName: string };
 }
+
+const joinName = (firstName: string, lastName: string): string =>
+  [firstName, lastName].filter(Boolean).join(' ').trim();
+
+const isMergeOf = (row: DraftRow, split: DraftRow['nameBeforeMerge']) =>
+  !!split &&
+  !row.lastName &&
+  joinName(split.firstName, split.lastName) === row.firstName;
 
 export function useRosterRowsState(roster: ClassRoster | null) {
   const [name, setName] = useState(roster?.name ?? '');
@@ -147,10 +147,10 @@ export function useRosterRowsState(roster: ClassRoster | null) {
         setRows((rs) =>
           rs.map((r) => ({
             ...r,
-            firstName: [r.firstName, r.lastName]
-              .filter(Boolean)
-              .join(' ')
-              .trim(),
+            nameBeforeMerge: isMergeOf(r, r.nameBeforeMerge)
+              ? r.nameBeforeMerge
+              : { firstName: r.firstName, lastName: r.lastName },
+            firstName: joinName(r.firstName, r.lastName),
             lastName: '',
           }))
         );
@@ -159,6 +159,8 @@ export function useRosterRowsState(roster: ClassRoster | null) {
         setRows((rs) =>
           rs.map((r) => {
             if (r.lastName) return r;
+            if (isMergeOf(r, r.nameBeforeMerge))
+              return { ...r, ...r.nameBeforeMerge };
             const trimmed = r.firstName.trim();
             const lastSpace = trimmed.lastIndexOf(' ');
             if (lastSpace > 0) {

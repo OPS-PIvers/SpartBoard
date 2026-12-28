@@ -1,4 +1,3 @@
-
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { SCORE_DISTRIBUTION_BANDS } from '@/utils/scoreColor';
-import { MASTERY_BAR_CLASS } from '@/components/plc/home/tiles/resultsSelectors';
+
 import type { ParticipationRow, TeamTrendPoint } from '@/utils/plcDataOverview';
 import { BarRows } from '@/components/plc/redesignMockup/charts/BarRows';
 import { ColumnChart } from '@/components/plc/redesignMockup/charts/ColumnChart';
@@ -38,6 +37,7 @@ import { ITEM_COLUMNS, buildItemRows, itemLegend } from './itemAnalysisRows';
 import { useBandLabel, useDateFormat } from './format';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
+import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 const COMPACT_QUESTIONS = 8;
 

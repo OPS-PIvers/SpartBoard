@@ -129,6 +129,28 @@ describe('isUntouchedFirstBoard', () => {
         [
           {
             ...first,
+            annotationOverlay: {
+              objects: [
+                {
+                  id: 'p',
+                  kind: 'path',
+                  z: 0,
+                  points: [{ x: 0, y: 0 }],
+                  color: '#000000',
+                  width: 2,
+                },
+              ],
+            },
+          },
+        ],
+        'u1'
+      )
+    ).toBe(false);
+    expect(
+      isUntouchedFirstBoard(
+        [
+          {
+            ...first,
             widgets: [
               {
                 id: 'w',

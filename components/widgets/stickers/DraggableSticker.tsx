@@ -13,6 +13,7 @@ import { useDialog } from '@/context/useDialog';
 import { FloatingPanel } from '@/components/common/FloatingPanel';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
+import type { KeyboardActionDetail } from '@/components/common/DraggableWindow';
 
 interface DraggableStickerProps {
   widget: WidgetData;
@@ -69,7 +70,7 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
 
     const handleCustomKeyboard = (e: Event) => {
       const { widgetId, key, shiftKey } = (
-        e as CustomEvent<{ widgetId: string; key: string; shiftKey: boolean }>
+        e as CustomEvent<KeyboardActionDetail>
       ).detail;
       if (widgetId !== widget.id || shiftKey) return;
 

@@ -14,17 +14,30 @@ import {
   ArrowLeft,
   MessagesSquare,
   CheckCircle2,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
-import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  tourAttr,
+  tourFieldAttr,
+  type TourAnchorAttrs,
+} from '@/config/tourAnchors';
 import {
   VOLUME_OPTIONS,
   GROUP_OPTIONS,
   INTERACTION_OPTIONS,
 } from '@/config/expectationsData';
 import { SectionLabel } from '@/components/common/SectionLabel';
+
+interface ExpectationOption<Id> {
+  id: Id;
+  label: string;
+  icon: string;
+  color: string;
+  bg: string;
+}
 
 const valueFontSize = (label: string): string =>
   `min(32px, 10cqmin, calc((100cqw - 34cqmin - 4px) / ${(Math.max(label.length, 1) * 0.74).toFixed(2)}))`;
@@ -264,35 +277,41 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
     />
   );
 
-  const renderGroupsView = () => (
+  const renderOptionView = <Id extends string | null | undefined>(
+    title: string,
+    options: ExpectationOption<Id>[],
+    selectedId: Id,
+    anchorFor: (id: string) => TourAnchorAttrs,
+    onPick: (id: Id | null) => void
+  ) => (
     <WidgetLayout
       padding="p-0"
-      header={renderSubViewHeader('Group Size')}
+      header={renderSubViewHeader(title)}
       contentClassName="flex-1 min-h-0 flex flex-col"
       content={
         <div
           className="flex-1 min-h-0 overflow-y-auto flex flex-col custom-scrollbar w-full animate-in slide-in-from-right duration-200"
           style={{ padding: 'min(16px, 3cqmin)', gap: 'min(12px, 2.5cqmin)' }}
         >
-          {activeGroupOptions.map((g) => {
-            const Icon = getIcon(g.icon, HelpCircle);
+          {options.map((option) => {
+            const Icon = getIcon(option.icon, HelpCircle);
             return (
               <button
-                key={g.id}
-                {...tourFieldAttr(
-                  'expectations.group-option',
-                  'expectations',
-                  g.id ?? 'none'
-                )}
+                key={option.id}
+                {...anchorFor(option.id ?? 'none')}
                 onClick={() => {
-                  updateConfig({ workMode: workMode === g.id ? null : g.id });
-                  if (workMode !== g.id) {
-                    handleLaunchSticker(g.icon, g.label, g.bg.split('-')[1]);
+                  onPick(selectedId === option.id ? null : option.id);
+                  if (selectedId !== option.id) {
+                    handleLaunchSticker(
+                      option.icon,
+                      option.label,
+                      option.bg.split('-')[1]
+                    );
                   }
                 }}
                 className={`flex-1 flex items-center rounded-2xl border-2 transition-all ${
-                  workMode === g.id
-                    ? `${g.bg} border-current ${g.color} shadow-xs`
+                  selectedId === option.id
+                    ? `${option.bg} border-current ${option.color} shadow-xs`
                     : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
                 }`}
                 style={{
@@ -302,97 +321,7 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
               >
                 <div
                   className={`rounded-2xl flex items-center justify-center shrink-0 shadow-xs border ${
-                    workMode === g.id
-                      ? 'bg-white border-white/50'
-                      : 'bg-slate-50 border-slate-100'
-                  }`}
-                  style={{
-                    width: 'min(72px, 18cqmin)',
-                    height: 'min(72px, 18cqmin)',
-                    padding: 'min(12px, 2.5cqmin)',
-                  }}
-                >
-                  <Icon
-                    style={{
-                      width: 'min(44px, 11cqmin)',
-                      height: 'min(44px, 11cqmin)',
-                    }}
-                    strokeWidth={2.5}
-                    className={workMode === g.id ? g.color : 'text-slate-600'}
-                  />
-                </div>
-                <SectionLabel
-                  as="span"
-                  size="inherit"
-                  weight="black"
-                  tracking="wide"
-                  tone="inherit"
-                  block={false}
-                  style={{
-                    fontSize:
-                      'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  {g.label}
-                </SectionLabel>
-                {workMode === g.id && (
-                  <CheckCircle2
-                    className="ml-auto"
-                    style={{
-                      width: 'min(28px, 7cqmin)',
-                      height: 'min(28px, 7cqmin)',
-                    }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      }
-    />
-  );
-
-  const renderInteractionView = () => (
-    <WidgetLayout
-      padding="p-0"
-      header={renderSubViewHeader('Interaction')}
-      contentClassName="flex-1 min-h-0 flex flex-col"
-      content={
-        <div
-          className="flex-1 min-h-0 overflow-y-auto flex flex-col custom-scrollbar w-full animate-in slide-in-from-right duration-200"
-          style={{ padding: 'min(16px, 3cqmin)', gap: 'min(12px, 2.5cqmin)' }}
-        >
-          {activeInteractionOptions.map((i) => {
-            const Icon = getIcon(i.icon, HelpCircle);
-            return (
-              <button
-                key={i.id}
-                {...tourFieldAttr(
-                  'expectations.interaction-option',
-                  'expectations',
-                  i.id ?? 'none'
-                )}
-                onClick={() => {
-                  updateConfig({
-                    interactionMode: interactionMode === i.id ? null : i.id,
-                  });
-                  if (interactionMode !== i.id) {
-                    handleLaunchSticker(i.icon, i.label, i.bg.split('-')[1]);
-                  }
-                }}
-                className={`flex-1 flex items-center rounded-2xl border-2 transition-all ${
-                  interactionMode === i.id
-                    ? `${i.bg} border-current ${i.color} shadow-xs`
-                    : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
-                }`}
-                style={{
-                  gap: 'min(20px, 4cqmin)',
-                  padding: 'min(16px, 3.5cqmin)',
-                }}
-              >
-                <div
-                  className={`rounded-2xl flex items-center justify-center shrink-0 shadow-xs border ${
-                    interactionMode === i.id
+                    selectedId === option.id
                       ? 'bg-white border-white/50'
                       : 'bg-slate-50 border-slate-100'
                   }`}
@@ -409,7 +338,7 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                     }}
                     strokeWidth={2.5}
                     className={
-                      interactionMode === i.id ? i.color : 'text-slate-600'
+                      selectedId === option.id ? option.color : 'text-slate-600'
                     }
                   />
                 </div>
@@ -425,9 +354,9 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                       'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
-                  {i.label}
+                  {option.label}
                 </SectionLabel>
-                {interactionMode === i.id && (
+                {selectedId === option.id && (
                   <CheckCircle2
                     className="ml-auto"
                     style={{
@@ -445,8 +374,25 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
   );
 
   if (activeCategory === 'volume') return renderVolumeView();
-  if (activeCategory === 'groups') return renderGroupsView();
-  if (activeCategory === 'interaction') return renderInteractionView();
+  if (activeCategory === 'groups') {
+    return renderOptionView(
+      'Group Size',
+      activeGroupOptions,
+      workMode,
+      (id) => tourFieldAttr('expectations.group-option', 'expectations', id),
+      (id) => updateConfig({ workMode: id })
+    );
+  }
+  if (activeCategory === 'interaction') {
+    return renderOptionView(
+      'Interaction',
+      activeInteractionOptions,
+      interactionMode,
+      (id) =>
+        tourFieldAttr('expectations.interaction-option', 'expectations', id),
+      (id) => updateConfig({ interactionMode: id })
+    );
+  }
 
   const selectedVolume = activeVolumeOptions.find((v) => v.id === voiceLevel);
   const selectedGroup = activeGroupOptions.find((g) => g.id === workMode);
@@ -480,6 +426,85 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
       />
     );
   }
+
+  const renderCategoryButton = (
+    category: 'groups' | 'interaction',
+    title: string,
+    selected:
+      | Pick<ExpectationOption<unknown>, 'label' | 'icon' | 'color' | 'bg'>
+      | null
+      | undefined,
+    Fallback: LucideIcon,
+    anchor: TourAnchorAttrs
+  ) => (
+    <button
+      onClick={() => setActiveCategory(category)}
+      {...anchor}
+      className={`flex-1 min-h-0 flex items-center rounded-2xl border-2 transition-all group ${
+        selected
+          ? `${selected.bg} border-current ${selected.color} shadow-xs`
+          : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 shadow-xs'
+      }`}
+      style={{
+        gap: 'min(20px, 4cqmin)',
+        padding: 'min(20px, 3cqmin)',
+        minHeight: '32px',
+      }}
+    >
+      <div
+        className={`rounded-2xl transition-all shadow-xs border relative overflow-hidden ${
+          selected ? 'bg-white border-white/50' : 'bg-slate-50 border-slate-100'
+        }`}
+        style={{
+          width: 'min(72px, 18cqmin)',
+          height: 'min(72px, 18cqmin)',
+          padding: 'min(12px, 2.5cqmin)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {selected ? (
+          <>
+            {(() => {
+              const Icon = getIcon(selected.icon, Fallback);
+              return (
+                <Icon
+                  style={{ width: '80%', height: '80%' }}
+                  strokeWidth={2.5}
+                  className={selected.color}
+                />
+              );
+            })()}
+          </>
+        ) : (
+          <Fallback
+            style={{ width: '100%', height: '100%' }}
+            strokeWidth={2.5}
+          />
+        )}
+      </div>
+      <div className="text-left flex-1 min-w-0">
+        <div
+          className="font-black uppercase text-slate-500 leading-none truncate"
+          style={{
+            fontSize: 'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            marginBottom: 'min(4px, 1cqmin)',
+          }}
+        >
+          {title}
+        </div>
+        <div
+          className="font-black uppercase tracking-tight leading-tight truncate"
+          style={{
+            fontSize: valueFontSize(selected ? selected.label : 'Not Set'),
+          }}
+        >
+          {selected ? selected.label : 'Not Set'}
+        </div>
+      </div>
+    </button>
+  );
 
   return (
     <WidgetLayout
@@ -592,160 +617,23 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
             </button>
           )}
 
-          {showGroup && (
-            <button
-              onClick={() => setActiveCategory('groups')}
-              {...tourAttr('expectations.groups', widget.id, widget.type)}
-              className={`flex-1 min-h-0 flex items-center rounded-2xl border-2 transition-all group ${
-                selectedGroup
-                  ? `${selectedGroup.bg} border-current ${selectedGroup.color} shadow-xs`
-                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 shadow-xs'
-              }`}
-              style={{
-                gap: 'min(20px, 4cqmin)',
-                padding: 'min(20px, 3cqmin)',
-                minHeight: '32px',
-              }}
-            >
-              <div
-                className={`rounded-2xl transition-all shadow-xs border relative overflow-hidden ${
-                  selectedGroup
-                    ? 'bg-white border-white/50'
-                    : 'bg-slate-50 border-slate-100'
-                }`}
-                style={{
-                  width: 'min(72px, 18cqmin)',
-                  height: 'min(72px, 18cqmin)',
-                  padding: 'min(12px, 2.5cqmin)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {selectedGroup ? (
-                  <>
-                    {(() => {
-                      const Icon = getIcon(selectedGroup.icon, Users);
-                      return (
-                        <Icon
-                          style={{ width: '80%', height: '80%' }}
-                          strokeWidth={2.5}
-                          className={selectedGroup.color}
-                        />
-                      );
-                    })()}
-                  </>
-                ) : (
-                  <Users
-                    style={{ width: '100%', height: '100%' }}
-                    strokeWidth={2.5}
-                  />
-                )}
-              </div>
-              <div className="text-left flex-1 min-w-0">
-                <div
-                  className="font-black uppercase text-slate-500 leading-none truncate"
-                  style={{
-                    fontSize:
-                      'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                    marginBottom: 'min(4px, 1cqmin)',
-                  }}
-                >
-                  Group Size
-                </div>
-                <div
-                  className="font-black uppercase tracking-tight leading-tight truncate"
-                  style={{
-                    fontSize: valueFontSize(
-                      selectedGroup ? selectedGroup.label : 'Not Set'
-                    ),
-                  }}
-                >
-                  {selectedGroup ? selectedGroup.label : 'Not Set'}
-                </div>
-              </div>
-            </button>
-          )}
+          {showGroup &&
+            renderCategoryButton(
+              'groups',
+              'Group Size',
+              selectedGroup,
+              Users,
+              tourAttr('expectations.groups', widget.id, widget.type)
+            )}
 
-          {showInteraction && (
-            <button
-              onClick={() => setActiveCategory('interaction')}
-              {...tourAttr('expectations.interaction', widget.id, widget.type)}
-              className={`flex-1 min-h-0 flex items-center rounded-2xl border-2 transition-all group ${
-                selectedInteraction
-                  ? `${selectedInteraction.bg} border-current ${selectedInteraction.color} shadow-xs`
-                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 shadow-xs'
-              }`}
-              style={{
-                gap: 'min(20px, 4cqmin)',
-                padding: 'min(20px, 3cqmin)',
-                minHeight: '32px',
-              }}
-            >
-              <div
-                className={`rounded-2xl transition-all shadow-xs border relative overflow-hidden ${
-                  selectedInteraction
-                    ? 'bg-white border-white/50'
-                    : 'bg-slate-50 border-slate-100'
-                }`}
-                style={{
-                  width: 'min(72px, 18cqmin)',
-                  height: 'min(72px, 18cqmin)',
-                  padding: 'min(12px, 2.5cqmin)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {selectedInteraction ? (
-                  <>
-                    {(() => {
-                      const Icon = getIcon(
-                        selectedInteraction.icon,
-                        MessagesSquare
-                      );
-                      return (
-                        <Icon
-                          style={{ width: '80%', height: '80%' }}
-                          strokeWidth={2.5}
-                          className={selectedInteraction.color}
-                        />
-                      );
-                    })()}
-                  </>
-                ) : (
-                  <MessagesSquare
-                    style={{ width: '100%', height: '100%' }}
-                    strokeWidth={2.5}
-                  />
-                )}
-              </div>
-              <div className="text-left flex-1 min-w-0">
-                <div
-                  className="font-black uppercase text-slate-500 leading-none truncate"
-                  style={{
-                    fontSize:
-                      'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                    marginBottom: 'min(4px, 1cqmin)',
-                  }}
-                >
-                  Interaction
-                </div>
-                <div
-                  className="font-black uppercase tracking-tight leading-tight truncate"
-                  style={{
-                    fontSize: valueFontSize(
-                      selectedInteraction
-                        ? selectedInteraction.label
-                        : 'Not Set'
-                    ),
-                  }}
-                >
-                  {selectedInteraction ? selectedInteraction.label : 'Not Set'}
-                </div>
-              </div>
-            </button>
-          )}
+          {showInteraction &&
+            renderCategoryButton(
+              'interaction',
+              'Interaction',
+              selectedInteraction,
+              MessagesSquare,
+              tourAttr('expectations.interaction', widget.id, widget.type)
+            )}
         </div>
       }
     />

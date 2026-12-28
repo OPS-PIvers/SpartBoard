@@ -206,25 +206,3 @@ export const withItemIds = (schedule: DailySchedule): DailySchedule =>
           item.id ? item : { ...item, id: `${schedule.id}-item-${index + 1}` }
         ),
       };
-
-export interface ActiveScheduleResult {
-  id: string;
-  isLegacy: boolean;
-}
-
-export const getActiveScheduleId = (
-  schedules: DailySchedule[],
-  legacyItems: ScheduleItem[],
-  today: number
-): ActiveScheduleResult | null => {
-  if (schedules.length === 0) {
-    return legacyItems.length > 0 ? { id: 'default', isLegacy: true } : null;
-  }
-
-  if (schedules.length === 1) {
-    return { id: schedules[0].id, isLegacy: false };
-  }
-
-  const match = schedules.find((s) => s.days.includes(today));
-  return match ? { id: match.id, isLegacy: false } : null;
-};

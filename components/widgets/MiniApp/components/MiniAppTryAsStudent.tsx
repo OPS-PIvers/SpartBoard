@@ -28,20 +28,15 @@ import {
   type GradeOutcome,
 } from '@/utils/miniAppGrading';
 import { SubmissionDetails } from './SubmissionDetails';
-import { answerSummary } from '@/utils/miniAppSubmissionText';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { answerText } from '@/components/widgets/MiniApp/components/answerText';
 
 type Outcome =
   | { kind: 'graded'; attempt: number; grade: GradeOutcome; sent: unknown }
   | { kind: 'error'; attempt: number; message: string; sent: unknown }
   | { kind: 'legacy'; attempt: number; sent: unknown };
-
-const answerText = (answer: unknown): string => {
-  if (answer === null || answer === undefined) return '';
-  return typeof answer === 'string' ? answer : answerSummary(answer);
-};
 
 export const MiniAppTryAsStudent: React.FC<{
   title: string;
