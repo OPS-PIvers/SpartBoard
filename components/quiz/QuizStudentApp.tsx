@@ -6247,7 +6247,7 @@ export const PublishedScoreReview: React.FC<{
     session.id,
     liveResponse._responseKey,
     liveAttemptN >= 1
-      ? `${liveAttemptN}:${visibility}:${liveResponse.score ?? ''}:${Object.keys(liveResponse.grading ?? {}).length}:${!!liveRevealedAnswers}`
+      ? `${liveAttemptN}:${visibility}:${liveResponse.score ?? ''}:${Object.keys(liveResponse.grading ?? {}).length}:${Object.keys(liveRevealedAnswers ?? {}).length > 0}`
       : null
   );
   const [pickedAttempt, setPickedAttempt] = useState<number | null>(null);

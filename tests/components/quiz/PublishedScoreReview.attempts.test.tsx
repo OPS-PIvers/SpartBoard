@@ -90,7 +90,7 @@ describe('PublishedScoreReview attempt picker', () => {
     const loader = vi.fn<MyQuizAttemptsLoader>(() =>
       Promise.resolve({ attempts: [] })
     );
-    const review = (revealedAnswers?: Record<string, string>) => (
+    const review = (revealedAnswers: Record<string, string>) => (
       <MyQuizAttemptsLoaderContext.Provider value={loader}>
         <PublishedScoreReview
           session={session}
@@ -101,7 +101,7 @@ describe('PublishedScoreReview attempt picker', () => {
         />
       </MyQuizAttemptsLoaderContext.Provider>
     );
-    const { rerender } = render(review());
+    const { rerender } = render(review({}));
     await waitFor(() => expect(loader).toHaveBeenCalledTimes(1));
     rerender(review({ q1: 'A' }));
     await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));

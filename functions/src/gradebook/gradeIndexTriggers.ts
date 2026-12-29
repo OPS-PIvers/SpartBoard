@@ -389,6 +389,7 @@ export async function handleQuizKeyWrite(event: WriteEvent): Promise<void> {
 export const gradeIndexQuizKey = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
+    memory: '512MiB',
     retry: true,
     timeoutSeconds: 300,
     document: 'users/{uid}/quiz_assignments/{assignmentId}/key/{keyDoc}',

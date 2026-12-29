@@ -25,6 +25,7 @@ import { isShortId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
+type DocSnap = admin.firestore.DocumentSnapshot;
 type Doc = Record<string, unknown>;
 
 const SESSIONS = 'quiz_sessions';
@@ -229,7 +230,8 @@ export function heldAnswersPatch(
 async function loadPublishedKey(
   db: Firestore,
   session: Doc,
-  sessionId: string
+  sessionId: string,
+  read: (ref: DocRef) => Promise<DocSnap> = (ref) => ref.get()
 ): Promise<{ source: Doc; assignment: Doc } | null> {
   const teacherUid = session.teacherUid;
   if (!isShortId(teacherUid)) return null;
@@ -239,17 +241,14 @@ async function loadPublishedKey(
     .collection('quiz_assignments')
     .doc(isShortId(session.assignmentId) ? session.assignmentId : sessionId);
   const source = (
-    await assignmentRef.collection('key').doc(PUBLISHED_KEY_DOC).get()
+    await read(assignmentRef.collection('key').doc(PUBLISHED_KEY_DOC))
   ).data();
   if (!source) return null;
-  return { source, assignment: (await assignmentRef.get()).data() ?? {} };
+  return { source, assignment: (await read(assignmentRef)).data() ?? {} };
 }
-
-type PublishedKey = NonNullable<Awaited<ReturnType<typeof loadPublishedKey>>>;
 
 async function settleResponse(
   db: Firestore,
-  key: PublishedKey,
   sessionRef: DocRef,
   responseKey: string,
   clock: () => number,
@@ -260,6 +259,10 @@ async function settleResponse(
     const session = (await tx.get(sessionRef)).data();
     const response = (await tx.get(ref)).data();
     if (!session || !response) return false;
+    const key = await loadPublishedKey(db, session, sessionRef.id, (r) =>
+      tx.get(r)
+    );
+    if (!key) return false;
     const patch = heldAnswersPatch(
       key,
       session,
@@ -316,7 +319,7 @@ export async function settleSessionAnswers(
       const done = await Promise.allSettled(
         due
           .slice(i, i + CONCURRENCY)
-          .map((id) => settleResponse(db, key, sessionRef, id, clock))
+          .map((id) => settleResponse(db, sessionRef, id, clock))
       );
       for (const r of done) {
         if (r.status === 'rejected') failures.push(r.reason);
@@ -407,7 +410,6 @@ export async function handleHeldAnswersResponse(
   if (!key) return false;
   const changed = await settleResponse(
     db,
-    key,
     sessionRef,
     responseKey,
     clock,

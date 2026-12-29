@@ -376,6 +376,32 @@ describe('handleHeldAnswersKey', () => {
     expect(w.store.get(RESPONSE)?.revealedAnswers).toEqual(KEY);
   });
 
+  it('never puts an old key back when two corrections overlap', async () => {
+    const w = world({
+      session: { closeAt: 1 },
+      response: { revealedAnswers: { q1: 'First' } },
+      source: { revealedAnswers: { q1: 'Second' } },
+    });
+    const db = w.db as unknown as {
+      runTransaction: (fn: unknown) => Promise<unknown>;
+    };
+    const real = db.runTransaction.bind(db);
+    let overlapped = false;
+    db.runTransaction = async (fn) => {
+      if (!overlapped) {
+        overlapped = true;
+        w.store.set('users/t1/quiz_assignments/a1/key/published', {
+          revealedAnswers: { q1: 'Third' },
+        });
+        await run(w);
+      }
+      return real(fn);
+    };
+    await run(w);
+    expect(overlapped).toBe(true);
+    expect(w.store.get(RESPONSE)?.revealedAnswers).toEqual({ q1: 'Third' });
+  });
+
   it('settles the rest of the class when one response fails', async () => {
     const w = world({ response: { completedAttempts: 2 } });
     for (let i = 2; i <= 15; i++)
