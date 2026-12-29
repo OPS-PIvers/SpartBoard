@@ -11,12 +11,14 @@
   - `targeted`, `otherClasses`, `differs`, `wrongDistrict`, `odd`: the one old field doesn't tell the whole story.
   - `cleared`: a wall whose classes the teacher took off. Expected.
 
+  View-only sessions are counted and skipped: they never show in a student's list, so filling them gains nothing.
+
   `--include-outside-students` fills the `outsideStudents` ones too and can cost those students their session and result. Don't OK a command that includes it unless you mean that.
 
   Dev first. In a cloud session in your own environment (the team environment has no Firestore):
 
   > Run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dev, dry run) and show me the counts. Then run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again, and confirm all four collections report 0 to fill.
 
-  Then prod. Every prod command, the dry run included, needs your typed OK in the thread naming the script and its exact arguments, and the agent shows you the dry-run output before you OK `--apply`. The commands: `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dry run), then `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again. On the PC with the prod key, use `node scripts/backfill-session-class-ids.mjs --project prod` instead. Run `--apply` outside school hours.
+  Then prod. Every prod command, the dry run included, needs your typed OK in the thread naming the script and its exact arguments, and the agent shows you the dry-run output before you OK `--apply`. The commands: `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dry run), then `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again. On the PC with the prod key, use `node scripts/backfill-session-class-ids.mjs --project prod` instead. Run `--apply` outside school hours: a student who joins between the script's check and its write isn't seen.
 
   The dry run says how many sessions to fill are not ended. Walls have no ended state, so it gives no such count for them. Afterwards, tell an agent to move AB-58 back to Ready and give it the held counts.

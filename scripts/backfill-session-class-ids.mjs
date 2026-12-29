@@ -18,7 +18,11 @@
  * classes come from `student_sections`, as of each student's last sign-in.
  * An anonymous uid has no such doc, and neither does a student who only ever
  * came in from Schoology, Classroom or a PIN sign-in, so both hold a session.
- * `pin-` responses hold one only when a known outside student has claimed them.
+ * `pin-` responses are anonymous joins, so they hold one only if their uid is a
+ * known outside student's. Nothing writes that today (claimPaperResponseV1 only
+ * takes anonymous callers); the check is a safeguard. A student who joins
+ * between the read and the write isn't seen, so run it outside school hours.
+ * View-only sessions are counted and skipped: the student list never shows them.
  * The other states left alone are listed at `classListState`.
  *
  * Usage:
@@ -51,6 +55,7 @@ export const COLLECTIONS = [
   'activity_wall_sessions',
 ];
 const WALLS = 'activity_wall_sessions';
+const GUIDED = 'guided_learning_sessions';
 const SECTIONS = 'student_sections';
 const KEYED_FIELDS = ['classPeriodByClassId', 'dueAtByClassId', 'periodAccess'];
 const FIELDS = [
@@ -58,6 +63,8 @@ const FIELDS = [
   'classIds',
   'orgId',
   'status',
+  'mode',
+  'assignmentMode',
   'teacherUid',
   'individualTargeting',
   'studentTargetClassIds',
@@ -92,6 +99,7 @@ export function classIdFitsDistrict(classId, orgId) {
 /**
  * What a session's class fields need:
  * - `none`: no class. `listed`: `classIds` already covers `classId`.
+ * - `viewOnly`: the student list drops it, so a class list gains nothing.
  * - `missing`: only `classId`, so `classIds` can be filled in.
  * Listed and left alone:
  * - `cleared`: `classIds` is an empty list, so the teacher took the classes off.
@@ -101,13 +109,14 @@ export function classIdFitsDistrict(classId, orgId) {
  * - `wrongDistrict`: `classId` isn't in the form its district uses.
  * - `odd`: `classIds` holds something other than a list.
  */
-export function classListState(data) {
+export function classListState(name, data) {
   const { classId, classIds, orgId } = data;
   if (typeof classId !== 'string' || classId === '') return 'none';
-  if (Array.isArray(classIds)) {
-    if (classIds.includes(classId)) return 'listed';
-    return classIds.length === 0 ? 'cleared' : 'differs';
-  }
+  const listed = Array.isArray(classIds);
+  if (listed && classIds.includes(classId)) return 'listed';
+  if (data[name === GUIDED ? 'assignmentMode' : 'mode'] === 'view-only')
+    return 'viewOnly';
+  if (listed) return classIds.length === 0 ? 'cleared' : 'differs';
   if (classIds !== undefined && classIds !== null) return 'odd';
   if (!classIdFitsDistrict(classId, orgId)) return 'wrongDistrict';
   if (data.individualTargeting === true) return 'targeted';
@@ -141,17 +150,20 @@ const BY_HAND = [
 
 /**
  * The students with work in a session, as `{ uid, anonymousOk }`. A `pin-` key
- * is an anonymous join, which the class gate never checks, unless a signed-in
- * student claimed it. The teacher's own work never counts.
+ * is an anonymous join, which the class gate never checks; its uid is still
+ * looked up as a safeguard, though only anonymous callers can claim one today.
+ * On a wall, comments count as well as posts. The teacher's own work never counts.
  */
 export async function studentsWithWork(name, session, teacherUid) {
   const wall = name === WALLS;
   const field = wall ? 'authorUid' : 'studentUid';
-  const snap = await session
-    .collection(wall ? 'submissions' : 'responses')
-    .select(field)
-    .get();
-  return snap.docs
+  const snaps = await Promise.all(
+    (wall ? ['submissions', 'comments'] : ['responses']).map((sub) =>
+      session.collection(sub).select(field).get()
+    )
+  );
+  return snaps
+    .flatMap((snap) => snap.docs)
     .map((d) => {
       const owner = d.data()[field];
       const named = typeof owner === 'string' && owner !== '';
@@ -221,6 +233,7 @@ export function emptyTotals() {
     docs: 0,
     none: 0,
     listed: 0,
+    viewOnly: 0,
     missing: 0,
     missingNotEnded: 0,
     outsideStudents: 0,
@@ -262,7 +275,7 @@ async function backfillCollection(
     const outsiders = await sessionsWithOutsiders(
       db,
       name,
-      page.docs.filter((d) => classListState(d.data()) === 'missing'),
+      page.docs.filter((d) => classListState(name, d.data()) === 'missing'),
       sections
     );
     const writes = [];
@@ -272,7 +285,7 @@ async function backfillCollection(
       const state =
         held && !includeOutsideStudents
           ? 'outsideStudents'
-          : classListState(data);
+          : classListState(name, data);
       totals.docs++;
       if (held) log(`  ${name}/${doc.id}: outsideStudents`);
       totals[state]++;
@@ -308,7 +321,7 @@ async function backfillCollection(
     `${name}: ${totals.docs} docs. ${totals.missing} ` +
       `to fill${name === WALLS ? '' : ` (${totals.missingNotEnded} not ended)`}, ` +
       `${totals.outsideStudents} held for outsideStudents, ` +
-      `${totals.listed} already listed, ${totals.none} with no classId. ` +
+      `${totals.listed} already listed, ${totals.viewOnly} view-only, ${totals.none} with no classId. ` +
       `To check by hand: ` +
       `${BY_HAND.map((s) => `${totals[s]} ${s}`).join(', ')}.` +
       (apply

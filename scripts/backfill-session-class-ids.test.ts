@@ -232,7 +232,29 @@ describe('backfill-session-class-ids', () => {
     ['wrongDistrict', { classId: 'edina:c1', orgId: 'wayzata' }],
     ['wrongDistrict', { classId: 'c1', orgId: '' }],
   ])('reads %s from %j', (state, data) => {
-    expect(classListState(data)).toBe(state);
+    expect(classListState(QUIZ, data)).toBe(state);
+  });
+
+  it.each([
+    [QUIZ, { mode: 'view-only' }, 'viewOnly'],
+    [WALL, { mode: 'view-only' }, 'viewOnly'],
+    [GL, { assignmentMode: 'view-only', mode: 'guided' }, 'viewOnly'],
+    [GL, { mode: 'view-only' }, 'missing'],
+    [QUIZ, { mode: 'submissions' }, 'missing'],
+    [QUIZ, { mode: 'view-only', classIds: ['c1'] }, 'listed'],
+  ])('reads a %s with %j as %s', (name, data, state) => {
+    expect(classListState(name, { classId: 'c1', ...data })).toBe(state);
+  });
+
+  it('counts view-only sessions and never fills them', async () => {
+    const db = new FakeDb({
+      [`${QUIZ}/s`]: { classId: 'c1', mode: 'view-only' },
+      [`${GL}/s`]: { classId: 'c1', assignmentMode: 'view-only' },
+    });
+    const totals = await run(db, { apply: true, includeOutsideStudents: true });
+    expect(db.writes).toEqual([]);
+    expect(totals[QUIZ]).toMatchObject({ viewOnly: 1, missing: 0 });
+    expect(totals[GL]).toMatchObject({ viewOnly: 1, missing: 0 });
   });
 
   it.each(['orono', 'wayzata'])(
@@ -292,6 +314,17 @@ describe('backfill-session-class-ids', () => {
       {
         'student_sections/u': student('c3'),
         'submissions/x': { authorUid: 'u' },
+      },
+    ],
+    [
+      'an outside student who only commented on a wall',
+      WALL,
+      { classId: 'c1' },
+      {
+        'student_sections/in': student('c1'),
+        'student_sections/u': student('c3'),
+        'submissions/x': { authorUid: 'in' },
+        'comments/y': { authorUid: 'u' },
       },
     ],
     [
