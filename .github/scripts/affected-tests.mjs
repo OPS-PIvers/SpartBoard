@@ -26,6 +26,9 @@ const isTestCode = (path) => TEST.test(path) || TOOLING.test(path);
 const FILES_PER_SHARD = 280;
 export const MAX_SHARDS = 6;
 
+export const isRootTest = (path) =>
+  TEST.test(path) && !NOT_ROOT_SUITE.test(path);
+
 /** Import paths that load code when the file runs, including the ones tests hand to vi.mock. */
 export function runtimeSpecifiers(source) {
   const loaded = source
@@ -95,9 +98,7 @@ export function affectedTests(changed, repoRoot, tracked) {
   );
   if (code.some((path) => setup.has(path))) return null;
 
-  const tests = tracked.filter(
-    (path) => TEST.test(path) && !NOT_ROOT_SUITE.test(path)
-  );
+  const tests = tracked.filter(isRootTest);
   const importers = new Map();
   for (const path of closure(tests, read))
     for (const dep of read(path).deps)
@@ -136,9 +137,7 @@ export function importingTests(changed, repoRoot, tracked) {
     read
   );
   if (changed.some((path) => setup.has(path))) return null;
-  const tests = tracked.filter(
-    (path) => TEST.test(path) && !NOT_ROOT_SUITE.test(path)
-  );
+  const tests = tracked.filter(isRootTest);
   const importers = new Map();
   for (const path of closure(tests, read))
     for (const dep of read(path).deps)

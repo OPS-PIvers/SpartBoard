@@ -4,7 +4,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { importingTests } from '../.github/scripts/affected-tests.mjs';
+import {
+  importingTests,
+  isRootTest,
+} from '../.github/scripts/affected-tests.mjs';
 import { extensionImports } from '../.github/scripts/needs-job.mjs';
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
@@ -388,7 +391,11 @@ async function main() {
         (f) => existsSync(f)
       )
     );
-    if (!importing) return null;
+    if (!importing) {
+      if (!argv.includes('--quick')) return null;
+      console.log('This change reaches every unit test; CI runs them all.');
+      return code.filter(isRootTest);
+    }
     const { picked, left: rest } = nearestTests(importing, reach);
     left = rest;
     return picked;

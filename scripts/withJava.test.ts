@@ -2,9 +2,17 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { javaEnv, javaMajor } from './withJava.mjs';
+import { forShell, javaEnv, javaMajor } from './withJava.mjs';
 
 describe('withJava', () => {
+  it('keeps a quoted script in one piece on Windows', () => {
+    expect(forShell('node scripts/runRulesTests.mjs', 'win32')).toBe(
+      '"node scripts/runRulesTests.mjs"'
+    );
+    expect(forShell('--only', 'win32')).toBe('--only');
+    expect(forShell('node a.mjs', 'linux')).toBe('node a.mjs');
+  });
+
   it('reads the major version past other lines', () => {
     expect(
       javaMajor(

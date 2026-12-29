@@ -1,13 +1,19 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
-import { mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import {
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { installedChromiums } from './lib/findChromium.mjs';
-import { emulatorEnv } from './withJava.mjs';
+import { emulatorEnv, forShell } from './withJava.mjs';
 
 export const SIZES = {
   large: { width: 1920, height: 1080 },
@@ -112,11 +118,38 @@ const isRunning = (pid) => {
   }
 };
 
+const commandLine = (pid) => {
+  try {
+    return process.platform === 'win32'
+      ? execFileSync(
+          'powershell',
+          [
+            '-NoProfile',
+            '-Command',
+            `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`,
+          ],
+          { encoding: 'utf8' }
+        )
+      : execFileSync('ps', ['-o', 'args=', '-p', String(Number(pid))], {
+          encoding: 'utf8',
+        });
+  } catch {
+    return '';
+  }
+};
+/** A saved pid can belong to another program by now; ours carries its own port on the command line. */
+const isOurs = ({ pid, port }) =>
+  isRunning(pid) && commandLine(pid).includes(`--port ${port}`);
+
 function stop(mode) {
   const state = readState(mode);
-  if (!state || !isRunning(state.pid)) return false;
-  process.kill(process.platform === 'win32' ? state.pid : -state.pid);
-  return true;
+  if (!state) return false;
+  const ours = isOurs(state);
+  if (ours && process.platform === 'win32')
+    execFileSync('taskkill', ['/pid', String(state.pid), '/T', '/F']);
+  else if (ours) process.kill(-state.pid);
+  rmSync(stateFile(mode), { force: true });
+  return ours;
 }
 
 const freePort = () =>
@@ -172,10 +205,9 @@ const LAUNCH = {
 async function serve(mode) {
   const state = readState(mode);
   const stale = process.cwd().includes(join('.claude', 'worktrees'));
-  if (state && isRunning(state.pid)) {
-    if (!stale && (await servesTheApp(state.port))) return state.port;
-    stop(mode);
-  }
+  if (state && isOurs(state) && !stale && (await servesTheApp(state.port)))
+    return state.port;
+  stop(mode);
   mkdirSync(RUNS, { recursive: true });
   const port = await freePort();
   const log = join(RUNS, `server-${mode}.log`);
@@ -186,12 +218,16 @@ async function serve(mode) {
     '--strictPort',
     '--bypass-lock',
   ]);
-  const child = spawn(cmd, args, {
-    detached: true,
-    stdio: ['ignore', openSync(log, 'w'), openSync(log, 'a')],
-    env: { ...(mode === 'saves' ? emulatorEnv() : process.env), ...env },
-    shell: process.platform === 'win32',
-  });
+  const child = spawn(
+    cmd,
+    args.map((arg) => forShell(arg)),
+    {
+      detached: true,
+      stdio: ['ignore', openSync(log, 'w'), openSync(log, 'a')],
+      env: { ...(mode === 'saves' ? emulatorEnv() : process.env), ...env },
+      shell: process.platform === 'win32',
+    }
+  );
   child.unref();
   writeFileSync(stateFile(mode), JSON.stringify({ pid: child.pid, port }));
   const deadline = Date.now() + 90000;

@@ -2,8 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
-import { lintCommands } from './lintFast.mjs';
-import { OXLINT_REACT_COMPILER_RULES } from './lintRules.mjs';
+import { combine, lintCommands } from './lintFast.mjs';
+import {
+  FULL_LINT_JUDGES_DISABLES,
+  OXLINT_REACT_COMPILER_RULES,
+} from './lintRules.mjs';
 
 type Severity = [number | string, ...unknown[]];
 type Overrides = { files: string[]; rules: Record<string, unknown> }[];
@@ -62,7 +65,28 @@ describe('fast app lint', () => {
     const files = oxlint.overrides
       .flatMap((entry) => entry.files)
       .filter((file) => !file.includes('*'));
-    expect(files.filter((file) => !existsSync(file))).toEqual([]);
+    expect(
+      [...files, ...FULL_LINT_JUDGES_DISABLES].filter(
+        (file) => !existsSync(file)
+      )
+    ).toEqual([]);
+  });
+
+  it('calls a disable comment stale only when both linters do', () => {
+    const unused = (file: string, line: number) => ({
+      file,
+      line,
+      rule: '',
+      text: 'Unused eslint-disable directive (no problems were reported).',
+    });
+    const real = { file: 'a.ts', line: 9, rule: 'x', text: 'Broken' };
+    expect(
+      combine(
+        [unused('a.ts', 1), unused('a.ts', 2), unused('b.ts', 1), real],
+        [unused('a.ts', 1), unused('a.ts', 3), unused('b.ts', 1)],
+        ['b.ts']
+      )
+    ).toEqual([real, unused('a.ts', 1)]);
   });
 
   it('spreads a whole-app run over workers but not a small one', () => {

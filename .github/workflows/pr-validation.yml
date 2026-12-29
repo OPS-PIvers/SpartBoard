@@ -233,7 +233,7 @@ jobs:
       matrix:
         # A PR into dev-* runs the fast app lint (scripts/lintFast.mjs, about a minute). A PR into main runs
         # the full type-aware ESLint as 4 cost-balanced shards (scripts/lintApp.mjs), and so does the push run
-        # on dev-* after the merge, so the few cases oxlint misses never reach a deploy.
+        # on dev-* after the merge, so the few cases oxlint misses never reach a backend deploy.
         include: >-
           ${{ fromJSON(startsWith(github.base_ref, 'dev-')
           && '[{"check":"lint-app-fast"},{"check":"type-check + format + lint-functions"}]'
