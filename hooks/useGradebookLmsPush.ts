@@ -58,11 +58,11 @@ export function useGradebookLmsPush(
   cells: GradebookCellData[],
   onToolColumnDone?: (outcome: GradebookPushOutcome) => void
 ): GradebookLmsPush {
-  const { user, canAccessFeature } = useAuth();
+  const { user, canAccessFeature, orgId } = useAuth();
   const { rosters, addToast } = useDashboard();
   const linkedTargets = useMemo(
-    () => schoologyLinkedTargets(rosters),
-    [rosters]
+    () => schoologyLinkedTargets(rosters, orgId),
+    [rosters, orgId]
   );
   const pushable = isGradebookPushKind(column.kind);
   const pushKind = column.kind === 'video-activity' ? 'va' : 'quiz';

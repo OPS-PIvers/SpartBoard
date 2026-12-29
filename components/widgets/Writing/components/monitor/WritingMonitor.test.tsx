@@ -5,9 +5,17 @@ import { WritingMonitor, WritingMonitorView } from './WritingMonitor';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type { WritingAssignmentSession, WritingResponse } from '@/types';
 
-const state = vi.hoisted((): { session: unknown } => ({ session: null }));
+const state = vi.hoisted(
+  (): { session: unknown; orgId: string; lookups: string[][] } => ({
+    session: null,
+    orgId: 'o1',
+    lookups: [],
+  })
+);
 
-vi.mock('@/context/useAuth', () => ({ useAuth: () => ({ orgId: 'o1' }) }));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ orgId: state.orgId }),
+}));
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ rosters: [] }),
 }));
@@ -21,11 +29,14 @@ vi.mock('@/hooks/useWritingMonitor', () => ({
   }),
 }));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
-  useAssignmentPseudonymsMulti: () => ({
-    loading: false,
-    byStudentUid: new Map(),
-    targetRefKeyByStudentUid: new Map(),
-  }),
+  useAssignmentPseudonymsMulti: (_id: string, classIds: string[]) => {
+    state.lookups.push(classIds);
+    return {
+      loading: false,
+      byStudentUid: new Map(),
+      targetRefKeyByStudentUid: new Map(),
+    };
+  },
 }));
 vi.mock('@/hooks/usePeriodAccess', () => ({
   EXTEND_MS: 1,
@@ -124,6 +135,37 @@ describe('WritingMonitor class', () => {
       />
     );
     expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('c2');
+  });
+});
+
+describe('WritingMonitor narrowed class', () => {
+  it.each([
+    ['orono', 'c1', 'c2'],
+    ['lakeview', 'lakeview:c1', 'lakeview:c2'],
+  ])('splits it from the whole class in %s', (orgId, first, second) => {
+    state.orgId = orgId;
+    state.lookups = [];
+    state.session = {
+      ...session(),
+      classIds: [first, second],
+      periodNames: ['P1', 'P2'],
+    };
+    render(
+      <WritingMonitor
+        sessionId="s1"
+        record={
+          {
+            id: 's1',
+            classIds: [first, second],
+            targetMode: 'class',
+            targetStudents: [{ kind: 'classlink', sourcedId: 's' }],
+            studentTargetClassIds: ['c1'],
+          } as unknown as React.ComponentProps<typeof WritingMonitor>['record']
+        }
+        onBack={vi.fn()}
+      />
+    );
+    expect(state.lookups.slice(1, 3)).toEqual([[second], [first]]);
   });
 });
 

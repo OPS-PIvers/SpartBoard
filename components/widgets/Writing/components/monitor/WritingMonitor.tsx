@@ -70,6 +70,8 @@ import {
   studentRowAction,
   type StudentRowAction,
 } from '@/utils/studentRowAction';
+import { rawClassId } from '@/utils/districtClassId';
+import { rawClassIdSet } from '@/utils/districtClassMatch';
 import { hasPeriodAccess } from '@/utils/periodAccess';
 import {
   buildWritingMonitorRows,
@@ -158,20 +160,24 @@ export const WritingMonitor: React.FC<{
     [targetStudents]
   );
   const narrowed = useMemo(
-    () => new Set(legacyPicked ? classIds : targeted ? narrowedIds : []),
-    [legacyPicked, classIds, targeted, narrowedIds]
+    () =>
+      rawClassIdSet(
+        (legacyPicked ? classIds : targeted ? narrowedIds : null) ?? [],
+        orgId
+      ),
+    [legacyPicked, classIds, targeted, narrowedIds, orgId]
   );
   const picked = useMemo(
     () => (classId ? [classId] : classIds),
     [classId, classIds]
   );
   const wholePicked = useMemo(
-    () => picked.filter((id) => !narrowed.has(id)),
-    [picked, narrowed]
+    () => picked.filter((id) => !narrowed.has(rawClassId(id, orgId))),
+    [picked, narrowed, orgId]
   );
   const narrowedPicked = useMemo(
-    () => picked.filter((id) => narrowed.has(id)),
-    [picked, narrowed]
+    () => picked.filter((id) => narrowed.has(rawClassId(id, orgId))),
+    [picked, narrowed, orgId]
   );
   const whole = useAssignmentPseudonymsMulti(sessionId, wholePicked, orgId);
   const part = useAssignmentPseudonymsMulti(

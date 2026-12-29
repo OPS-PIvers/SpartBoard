@@ -194,7 +194,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   page,
   ...handlers
 }) => {
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, orgId } = useAuth();
   const now = useNow();
   const live = useMemo(() => records.filter(wantsLiveData), [records]);
   const liveIds = useMemo(() => live.map((r) => r.id), [live]);
@@ -251,7 +251,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
         for (const [k, row] of Object.entries(r.periodAccess ?? {})) {
           bells[k] = bellFor({ rosterId: row.rosterId ?? k });
         }
-        const picked = pickedStudents(r, rosters);
+        const picked = pickedStudents(r, rosters, orgId);
         const input = writingAssignedInput(
           r,
           isLive ? grading : { grading: { mode: 'ungraded' } },
@@ -259,7 +259,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
             responses: isLive ? responses : (responses ?? []),
             needsGrading: isLive ? needsGrading : 0,
             countsKnown: responses != null,
-            classSizes: assignedClassSizes(r, rosters),
+            classSizes: assignedClassSizes(r, rosters, orgId),
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
           }
         );
@@ -298,6 +298,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
       gradingById,
       heldDoneById,
       rosters,
+      orgId,
       featurePermissions,
       now,
       asked,

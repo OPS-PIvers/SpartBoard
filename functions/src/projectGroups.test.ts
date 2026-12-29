@@ -882,6 +882,52 @@ describe('commitProjectGroupsV1 edits and deletes', () => {
     });
   });
 
+  it('stores district class ids outside Orono and matches them by raw id', async () => {
+    h.docStore.set(RUN_PATH, {
+      ...h.docStore.get(RUN_PATH),
+      orgId: 'lakeview',
+    });
+    h.docStore.set(`${RUN_PATH}/groups/g2`, {
+      id: 'g2',
+      classId: 'lakeview:class-c',
+      memberUids: [],
+    });
+    h.docStore.set(RUN_PATH, {
+      ...h.docStore.get(RUN_PATH),
+      classIds: ['lakeview:class-c'],
+      classNames: { 'lakeview:class-c': 'Period 3' },
+    });
+    const first = await call({
+      runId: RUN_ID,
+      groups: [groupEntry(), groupEntry({ id: 'g3', classId: 'local:r9' })],
+      classNames: { 'class-a': 'Period 1', 'local:r9': 'Club' },
+    });
+    const ids = ['lakeview:class-a', 'local:r9', 'lakeview:class-c'];
+    expect(first.classIds).toEqual(ids);
+    expect(first.membersResolved).toBe(4);
+    expect(h.docStore.get(RUN_PATH).classIds).toEqual(ids);
+    expect(h.docStore.get(RUN_PATH).classNames).toEqual({
+      'lakeview:class-a': 'Period 1',
+      'local:r9': 'Club',
+      'lakeview:class-c': 'Period 3',
+    });
+    expect(h.docStore.get(`${RUN_PATH}/groups/g1`)).toMatchObject({
+      classId: 'lakeview:class-a',
+      memberUids: [expectedUid('SID-1'), expectedUid('SID-2')],
+    });
+
+    h.teacherLookups.length = 0;
+    await call({
+      runId: RUN_ID,
+      groups: [groupEntry({ classLinkSourcedIds: [], name: 'Renamed' })],
+    });
+    expect(h.teacherLookups).toEqual([]);
+    expect(h.docStore.get(`${RUN_PATH}/groups/g1`)).toMatchObject({
+      name: 'Renamed',
+      classId: 'lakeview:class-a',
+    });
+  });
+
   it('moves a class off the run when its only group changes class', async () => {
     h.docStore.set(RUN_PATH, {
       ...h.docStore.get(RUN_PATH),

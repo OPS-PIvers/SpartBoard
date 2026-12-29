@@ -236,6 +236,7 @@ function buildDefaultAssignOptions(
   config: QuizConfig,
   quizId: string | undefined,
   rosters: ClassRoster[],
+  orgId: string | null | undefined,
   defaultTeacherName?: string,
   plcDefault: { plcMode: boolean; plcId: string } = {
     plcMode: config.plcMode ?? false,
@@ -250,7 +251,11 @@ function buildDefaultAssignOptions(
     const legacySingle = config.lastClassIdByQuizId?.[quizId];
     const legacyClassIds =
       legacyMulti ?? (legacySingle ? [legacySingle] : undefined);
-    rememberedRosters = mapLegacyClassIdsToRosterIds(legacyClassIds, rosters);
+    rememberedRosters = mapLegacyClassIdsToRosterIds(
+      legacyClassIds,
+      rosters,
+      orgId
+    );
   }
   return {
     plcMode: plcDefault.plcMode,
@@ -667,8 +672,15 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     setViewOnlyShareLink(null);
     setViewOnlyShareError(null);
   }, []);
+  const { orgId } = useAuth();
   const [assignOptions, setAssignOptions] = useState<QuizAssignOptions>(() =>
-    buildDefaultAssignOptions(config, undefined, rosters, defaultTeacherName)
+    buildDefaultAssignOptions(
+      config,
+      undefined,
+      rosters,
+      orgId,
+      defaultTeacherName
+    )
   );
   const [assignBehavior, setAssignBehavior] =
     useState<QuizBehaviorSettings | null>(null);
@@ -723,6 +735,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         config,
         assignTarget.id,
         rosters,
+        orgId,
         defaultTeacherName,
         resolveDefaultPlcSelection(assignTarget, config, plcs, syncedGroups)
       );
@@ -3342,7 +3355,12 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   tourIndex,
   tourWidgetType,
 }) => {
-  const picked = useMemo(() => pickedStudents(a, rosters), [a, rosters]);
+  const auth = useAuth();
+  const { orgId } = auth;
+  const picked = useMemo(
+    () => pickedStudents(a, rosters, orgId),
+    [a, rosters, orgId]
+  );
   const assignmentIsViewOnly = a.mode === 'view-only';
   const skippedCount = skippedTargets?.length ?? a.targetSkippedCount ?? 0;
   const { primary, secondaries, open } = buildActions(a, mode);
@@ -3351,7 +3369,6 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   const urlLive = a.status !== 'inactive';
   const noPeriods = periods.length === 0 && mode === 'active';
 
-  const auth = useAuth();
   const trackingEnabled = auth.canAccessFeature('share-link-tracking');
   const showJoinCode =
     urlLive && !a.paper && canShowJoinCode(auth, classBuildingIds(a, rosters));

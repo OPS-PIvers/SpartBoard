@@ -16,6 +16,11 @@ import {
   pickClassInSession,
   sortClassesByBell,
 } from '@/utils/studentClassOrder';
+import { issuedClassId } from '@/utils/districtClassMatch';
+import {
+  directoryIdByIssuedId,
+  withDirectoryClassIds,
+} from '@/utils/studentClassLookup';
 import { useStudentTurnIns } from '@/hooks/useStudentTurnIns';
 import { useCourseLinkClass } from '@/hooks/useCourseLinkClass';
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
@@ -59,6 +64,19 @@ const MyAssignmentsPage: React.FC = () => {
       pinLogin,
       orgId,
     });
+
+  const directoryIds = useMemo(
+    () =>
+      directoryIdByIssuedId(
+        directory.classes.map((c) => c.classId),
+        classIds
+      ),
+    [directory.classes, classIds]
+  );
+  const landingAssignments = useMemo(
+    () => withDirectoryClassIds(assignments, directoryIds),
+    [assignments, directoryIds]
+  );
 
   const turnIns = useStudentTurnIns(assignments, pseudonymUid);
   const [checksReady, setChecksReady] = useState(false);
@@ -171,9 +189,15 @@ const MyAssignmentsPage: React.FC = () => {
     [syncPath]
   );
 
+  const activeDirectoryId = activeClassId
+    ? (directoryIds.get(activeClassId) ?? null)
+    : null;
+  const activeIssuedId = activeDirectoryId
+    ? issuedClassId(activeDirectoryId, classIds)
+    : null;
   const effectiveClassId =
-    activeClassId && classIds.includes(activeClassId)
-      ? (directory.byId[activeClassId]?.classId ?? null)
+    activeIssuedId && classIds.includes(activeIssuedId)
+      ? activeDirectoryId
       : null;
 
   const handleDone = useCallback(() => {
@@ -242,12 +266,13 @@ const MyAssignmentsPage: React.FC = () => {
     <StudentLandingV2
       classes={classes}
       scheduleFor={bell.scheduleFor}
-      assignments={assignments}
+      assignments={landingAssignments}
       pseudonymUid={pseudonymUid}
       checks={turnIns.checks}
       recheck={turnIns.recheck}
       firstName={firstName}
       selectedClassId={effectiveClassId}
+      issuedClassId={effectiveClassId ? activeIssuedId : null}
       onSelectClass={handleSelectClass}
       tab={landingTab}
       onTabChange={handleLandingTabChange}

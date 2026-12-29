@@ -1,5 +1,5 @@
 import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
-import React from 'react';
+import React, { useContext } from 'react';
 import {
   BarChart3,
   Calendar,
@@ -17,6 +17,7 @@ import {
   Users2,
 } from 'lucide-react';
 import type { FlashcardAssignment } from '@/types';
+import { AuthContext } from '@/context/AuthContextValue';
 import { useDashboard } from '@/context/useDashboard';
 import { usePeriodAccess } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
@@ -66,6 +67,7 @@ export const FlashcardAssignmentRow: React.FC<FlashcardAssignmentRowProps> = ({
   onStopSharingWithPlc,
 }) => {
   const { rosters, addToast } = useDashboard();
+  const orgId = useContext(AuthContext)?.orgId;
   const perPeriod = mode === 'active' && hasPeriodAccess(a);
   const periods = usePeriodAccess(
     perPeriod ? { ...a, id: a.sessionId } : null,
@@ -231,7 +233,7 @@ export const FlashcardAssignmentRow: React.FC<FlashcardAssignmentRowProps> = ({
       {classes.length > 0 ? (
         <AssignmentClassNames
           names={classes}
-          picked={pickedStudents(a, rosters)}
+          picked={pickedStudents(a, rosters, orgId)}
         />
       ) : a.audience === 'staff' ? (
         <span className="font-semibold">Staff</span>

@@ -10,8 +10,10 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
@@ -131,6 +133,31 @@ describe('class_pages', () => {
       getDocs(collection(db, `class_pages/${CLASS_B}/teachers`))
     );
     await assertFails(getDoc(doc(asStudent([]), PAGE_A)));
+  });
+
+  it('serves a lakeview class from its district id, to a token that holds only that id', async () => {
+    const page = `class_pages/lakeview:${CLASS_A}/teachers`;
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), `${page}/${TEACHER}`), {
+        ...copy,
+        orgId: 'lakeview',
+      })
+    );
+    const lakeview = testEnv
+      .authenticatedContext('lakeview-student', {
+        studentRole: true,
+        classIds: [`lakeview:${CLASS_A}`],
+        orgId: 'lakeview',
+        firebase: { sign_in_provider: 'custom' },
+      })
+      .firestore();
+    await assertSucceeds(
+      getDocs(
+        query(collection(lakeview, page), where('orgId', '==', 'lakeview'))
+      )
+    );
+    await assertFails(getDoc(doc(lakeview, PAGE_A)));
+    await assertFails(getDocs(collection(asStudent([CLASS_A]), page)));
   });
 
   it('lets a teacher read only their own copy', async () => {

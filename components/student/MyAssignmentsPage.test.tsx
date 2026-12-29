@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { BuildingScheduleDefaults } from '@/types';
+import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { ClassDirectoryResult } from '@/hooks/useStudentClassDirectory';
 import { MyAssignmentsPage } from './MyAssignmentsPage';
 
@@ -8,9 +9,14 @@ const directory: { value: ClassDirectoryResult } = {
   value: { status: 'loading', classes: [], byId: {}, retry: vi.fn() },
 };
 
+const ORONO_STUDENT = {
+  classIds: ['ENG', 'HOMEROOM', 'ART', 'ALG', 'BIO'],
+  orgId: 'orono',
+};
+const student = { value: ORONO_STUDENT };
 vi.mock('@/context/useStudentAuth', () => ({
   useStudentAuth: () => ({
-    classIds: ['ENG', 'HOMEROOM', 'ART', 'ALG', 'BIO'],
+    ...student.value,
     pseudonymUid: 'student-1',
     firstName: null,
     signOut: vi.fn(),
@@ -31,22 +37,30 @@ vi.mock('@/hooks/useStudentTurnIns', () => ({
   areResultsShared: () => false,
 }));
 
-const stableAssignments: never[] = [];
-vi.mock('@/hooks/useStudentAssignments', () => ({
-  isClosedProjectRun: () => false,
+const NO_ASSIGNMENTS: AssignmentSummary[] = [];
+const work = { value: NO_ASSIGNMENTS };
+vi.mock('@/hooks/useStudentAssignments', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useStudentAssignments')>()),
   useStudentAssignments: () => ({
     loadState: 'ready',
-    assignments: stableAssignments,
+    assignments: work.value,
     hasErrors: false,
     hasClassErrors: false,
     retry: vi.fn(),
   }),
 }));
 
+const classReads: { grades: string | null; page: string | null } = {
+  grades: null,
+  page: null,
+};
 vi.mock('@/hooks/useStudentGrades', () => ({
   useStudentGradebookEnabled: () => false,
   useStudentFeatureOpen: () => false,
-  useStudentGrades: () => ({ status: 'loading' }),
+  useStudentGrades: (_uid: string, classId: string | null) => {
+    classReads.grades = classId;
+    return { status: 'loading' };
+  },
 }));
 
 const courseLink: {
@@ -61,7 +75,10 @@ vi.mock('@/hooks/useCourseLinkClass', () => ({
 }));
 
 vi.mock('@/hooks/useClassPageAgendas', () => ({
-  useClassPageAgendas: () => ({ agendas: [], links: [] }),
+  useClassPageAgendas: (classId: string | null) => {
+    classReads.page = classId;
+    return { agendas: [], links: [] };
+  },
 }));
 
 const clock = { now: 0 };
@@ -116,6 +133,8 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/my-assignments');
   courseLink.value = { status: 'none' };
   courseLinkArgs.length = 0;
+  student.value = ORONO_STUDENT;
+  work.value = NO_ASSIGNMENTS;
 });
 
 describe('MyAssignmentsPage class list', () => {
@@ -200,6 +219,52 @@ describe('MyAssignmentsPage bell period', () => {
     window.history.replaceState(null, '', '/my-assignments/ALG');
     render(<MyAssignmentsPage />);
     expect(heading()).toBe('Algebra');
+  });
+
+  const quiz = (classId: string): AssignmentSummary => ({
+    compositeId: 'quiz:q1',
+    kind: 'quiz',
+    sessionId: 'q1',
+    title: 'Cells quiz',
+    openHref: '/quiz',
+    channel: 'active',
+    classIds: [classId],
+    gradingState: 'not-graded',
+    workKind: 'work',
+  });
+
+  it.each([
+    ['orono', ['BIO', 'ALG', 'ART'], 'BIO'],
+    [
+      'lakeview',
+      ['lakeview:BIO', 'lakeview:ALG', 'lakeview:ART', 'BIO', 'ALG', 'ART'],
+      'lakeview:BIO',
+    ],
+    [
+      'lakeview',
+      ['lakeview:BIO', 'lakeview:ALG', 'lakeview:ART'],
+      'lakeview:BIO',
+    ],
+  ])(
+    'shows a class its work, grades and Class page in %s',
+    (orgId, classIds, stored) => {
+      setClasses();
+      student.value = { classIds, orgId };
+      work.value = [quiz(stored)];
+      render(<MyAssignmentsPage />);
+      expect(heading()).toBe('Biology');
+      expect(screen.getByText('Cells quiz')).toBeTruthy();
+      expect(classReads).toEqual({ grades: stored, page: stored });
+    }
+  );
+
+  it('opens a Course link stored with the district', () => {
+    setClasses();
+    student.value = { classIds: ['lakeview:ART'], orgId: 'lakeview' };
+    window.history.replaceState(null, '', '/my-assignments/course/link-1');
+    courseLink.value = { status: 'found', classId: 'lakeview:ART' };
+    render(<MyAssignmentsPage />);
+    expect(heading()).toBe('Art');
   });
 
   const away = (ms: number) => {

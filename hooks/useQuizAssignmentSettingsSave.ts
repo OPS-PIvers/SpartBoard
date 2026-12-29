@@ -122,7 +122,7 @@ export const useQuizAssignmentSettingsSave =
             (previousClassIds.length > 0
               ? {
                   classIds,
-                  studentsByClass: savedStudentsByClass(saved, rosters),
+                  studentsByClass: savedStudentsByClass(saved, rosters, orgId),
                 }
               : undefined));
         const result = await saveTargetingEdit(

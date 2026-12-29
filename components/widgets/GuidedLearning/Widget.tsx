@@ -330,7 +330,8 @@ const TeacherGuidedLearningWidget: React.FC<{
       const legacySingle = config.lastClassIdBySetId?.[setId];
       return mapLegacyClassIdsToRosterIds(
         legacyMulti ?? (legacySingle ? [legacySingle] : undefined),
-        rosters
+        rosters,
+        orgId
       );
     },
     rememberRosters: (setId, rosterIds) => {

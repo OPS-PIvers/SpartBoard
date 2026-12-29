@@ -25,6 +25,7 @@ import {
   saveColumnTargets,
 } from '@/hooks/gradebook/useGradebookColumnWrites';
 import { approvalStepIdsFrom } from '@/components/widgets/Projects/projectSteps';
+import { rawProjectGroups, rawProjectRun } from '@/utils/projectRunClasses';
 import {
   RUNS_COLLECTION,
   runIdFor,
@@ -74,8 +75,16 @@ export function useProjectRun(
     [teacherUid, projectId]
   );
 
-  const [run, setRun] = useState<ProjectRun | null>(null);
-  const [groups, setGroups] = useState<ProjectGroup[]>([]);
+  const [storedRun, setRun] = useState<ProjectRun | null>(null);
+  const [storedGroups, setGroups] = useState<ProjectGroup[]>([]);
+  const run = useMemo(
+    () => (storedRun ? rawProjectRun(storedRun) : null),
+    [storedRun]
+  );
+  const groups = useMemo(
+    () => rawProjectGroups(storedRun, storedGroups),
+    [storedRun, storedGroups]
+  );
   const [loading, setLoading] = useState(Boolean(runId));
   const [error, setError] = useState<string | null>(null);
 
@@ -134,7 +143,8 @@ export function useProjectRun(
       const stored =
         run ??
         (await getDoc(doc(db, RUNS_COLLECTION, id)).then(
-          (snap) => (snap.exists() ? (snap.data() as ProjectRun) : null),
+          (snap) =>
+            snap.exists() ? rawProjectRun(snap.data() as ProjectRun) : null,
           (err: unknown) => {
             if ((err as { code?: string } | null)?.code === 'permission-denied')
               return null;

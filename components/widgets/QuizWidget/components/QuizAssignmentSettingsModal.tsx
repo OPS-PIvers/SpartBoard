@@ -297,7 +297,7 @@ export const QuizAssignmentSettingsModal: React.FC<
   const [pickEdits, setPickEdits] = useState<
     AssignClassesValue['studentsByClass'] | null
   >(null);
-  const savedPicks = savedStudentsByClass(assignment, rosters);
+  const savedPicks = savedStudentsByClass(assignment, rosters, auth?.orgId);
   const classesValue = withClassIds(
     {
       classIds: options.picker.rosterIds,

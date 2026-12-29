@@ -329,7 +329,7 @@ export function useQuizAssignedRows(
   now: number;
   askCounts: (id: string) => void;
 } {
-  const { featurePermissions, canAccessFeature } = useAuth();
+  const { featurePermissions, canAccessFeature, orgId } = useAuth();
   const sectionScoring = canAccessFeature('quiz-section-scoring');
   const now = useNow();
   const [asked, askCounts] = useAskedCounts();
@@ -407,7 +407,7 @@ export function useQuizAssignedRows(
         for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
           bells[k] = bellFor({ rosterId: row.rosterId ?? k });
         }
-        const picked = pickedStudents(a, rosters);
+        const picked = pickedStudents(a, rosters, orgId);
         const scoring = { paperWrittenQuestionIds: a.paperWrittenQuestionIds };
         const statusInput = quizAssignedInput(a, {
           responses,
@@ -423,7 +423,7 @@ export function useQuizAssignedRows(
               })
             : undefined,
           countsKnown: loaded != null || (!live && a.mode === 'view-only'),
-          classSizes: assignedClassSizes(a, rosters),
+          classSizes: assignedClassSizes(a, rosters, orgId),
           bellFor: (access) => bellFor({ rosterId: access.rosterId }),
         });
         return {
@@ -457,6 +457,7 @@ export function useQuizAssignedRows(
       gradingQuizzes,
       sectionsById,
       rosters,
+      orgId,
       featurePermissions,
       now,
       asked,
@@ -671,7 +672,7 @@ const QuizLeftOpenHost: React.FC<{
   onLeaveOpen: () => void;
 }> = ({ row, cls, index, rosters, lifecycle, onLeaveOpen }) => {
   const a = row.assignment;
-  const { user } = useAuth();
+  const { user, orgId } = useAuth();
   const { addToast } = useDashboard();
   const [held, setHeld] = useState<{ hold: PassHold; at: number } | null>(null);
   const onHeld = useCallback(
@@ -690,7 +691,7 @@ const QuizLeftOpenHost: React.FC<{
         <AssignedHeldDialog
           run={{
             id: a.id,
-            classIds: runClassIds(a, rosters),
+            classIds: runClassIds(a, rosters, orgId),
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
@@ -803,7 +804,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const page = asPage;
   const { assignment: a, status, needsGrading, bells, picked } = row;
   const auth = useAuth();
-  const { user } = auth;
+  const { user, orgId } = auth;
   const showJoinCode = canShowJoinCode(auth, classBuildingIds(a, rosters));
   const { addToast } = useDashboard();
   const [heldNotice, setHeldNotice] = useState<{
@@ -1058,7 +1059,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         <AssignedHeldDialog
           run={{
             id: a.id,
-            classIds: runClassIds(a, rosters),
+            classIds: runClassIds(a, rosters, orgId),
             targetMode: a.targetMode,
             targetStudents: a.targetStudents,
           }}
@@ -1123,11 +1124,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const heldRun = useMemo(
     () => ({
       id: a.id,
-      classIds: runClassIds(a, rosters),
+      classIds: runClassIds(a, rosters, orgId),
       targetMode: a.targetMode,
       targetStudents: a.targetStudents,
     }),
-    [a, rosters]
+    [a, rosters, orgId]
   );
   const classRosters = useMemo(
     () =>

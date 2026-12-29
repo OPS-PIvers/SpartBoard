@@ -1,4 +1,5 @@
 import type { ClassRoster, Student, StudentTargetRef } from '@/types';
+import { rawClassIdSet } from '@/utils/districtClassMatch';
 import {
   resolveStudentTargetRef,
   studentTargetRefKey,
@@ -42,9 +43,10 @@ export const sessionClassIds = (r: ClassRoster): string[] =>
 
 function narrowedPicks(
   a: PickedTargetFields,
-  rosters: readonly ClassRoster[]
+  rosters: readonly ClassRoster[],
+  orgId?: string | null
 ): PickedStudents | null {
-  const narrowed = new Set(a.studentTargetClassIds ?? []);
+  const narrowed = rawClassIdSet(a.studentTargetClassIds ?? [], orgId);
   if (narrowed.size === 0 || !a.targetStudents?.length) return null;
   const wanted = new Set(a.targetStudents.map(studentTargetRefKey));
   const runIds = a.rosterIds ?? [];
@@ -89,9 +91,10 @@ const sortNames = (rows: Student[]): string[] =>
 
 export function pickedStudents(
   a: PickedTargetFields,
-  rosters: readonly ClassRoster[]
+  rosters: readonly ClassRoster[],
+  orgId?: string | null
 ): PickedStudents | null {
-  if (a.targetMode !== 'students') return narrowedPicks(a, rosters);
+  if (a.targetMode !== 'students') return narrowedPicks(a, rosters, orgId);
   if (!a.targetStudents?.length) return null;
   const wanted = new Set(a.targetStudents.map(studentTargetRefKey));
   const runIds = a.rosterIds ?? [];
@@ -193,7 +196,8 @@ export function assignedClassSizes(
     excludedTargets?: StudentTargetRef[];
     periodAccess?: Record<string, { rosterId?: string }>;
   },
-  rosters: readonly ClassRoster[]
+  rosters: readonly ClassRoster[],
+  orgId?: string | null
 ): Record<string, number> {
   const skipped = new Set((a.excludedTargets ?? []).map(studentTargetRefKey));
   const sizeOf = (rosterId: string): number | null => {
@@ -220,7 +224,8 @@ export function assignedClassSizes(
         (ref) => !skipped.has(studentTargetRefKey(ref))
       ),
     },
-    rosters
+    rosters,
+    orgId
   );
   return picked ? pickedClassSizes(picked, a.periodAccess, sizes) : sizes;
 }

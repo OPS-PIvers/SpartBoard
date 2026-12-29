@@ -304,7 +304,7 @@ const MiniAppArchiveRow: React.FC<{
   rosters,
 }) => {
   const isViewOnly = assignment.mode === 'view-only';
-  const { canAccessFeature } = useAuth();
+  const { canAccessFeature, orgId } = useAuth();
   const trackingEnabled = canAccessFeature('share-link-tracking');
   const { count } = useSessionViewCount(
     'mini_app_sessions',
@@ -357,7 +357,7 @@ const MiniAppArchiveRow: React.FC<{
           {aligned && classList && (
             <AssignmentClassNames
               names={classNamesFor(assignment)}
-              picked={pickedStudents(assignment, rosters)}
+              picked={pickedStudents(assignment, rosters, orgId)}
             />
           )}
         </>

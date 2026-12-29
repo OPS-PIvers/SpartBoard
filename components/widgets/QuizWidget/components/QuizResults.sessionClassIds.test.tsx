@@ -1,7 +1,12 @@
 import '@testing-library/jest-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import type { QuizConfig, QuizData, QuizSession } from '@/types';
+import { render, screen } from '@testing-library/react';
+import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
+
+const teacher = vi.hoisted((): { orgId: string | null; rosters: object[] } => ({
+  orgId: null,
+  rosters: [],
+}));
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
@@ -9,7 +14,7 @@ vi.mock('@/context/useDashboard', () => ({
     updateWidget: vi.fn(),
     addWidget: vi.fn(),
     addToast: vi.fn(),
-    rosters: [],
+    rosters: teacher.rosters,
   }),
 }));
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
@@ -22,7 +27,7 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     ensureGoogleScope: vi.fn(),
     user: { uid: 'teacher-1' },
-    orgId: null,
+    orgId: teacher.orgId,
     canAccessFeature: () => false,
     isExternalUser: false,
     googleAccessToken: null,
@@ -83,10 +88,10 @@ const session = (over: Partial<QuizSession> = {}): QuizSession => ({
   ...over,
 });
 
-const results = (s: QuizSession) => (
+const results = (s: QuizSession, responses: QuizResponse[] = []) => (
   <QuizResults
     quiz={quiz}
-    responses={[]}
+    responses={responses}
     config={config}
     onBack={vi.fn()}
     session={s}
@@ -96,6 +101,35 @@ const results = (s: QuizSession) => (
 describe('QuizResults — class ids for student names', () => {
   beforeEach(() => {
     pseudonymClassIds.length = 0;
+    teacher.orgId = null;
+    teacher.rosters = [];
+  });
+
+  it.each([
+    ['orono', ['c1', 'c2']],
+    ['lakeview', ['lakeview:c1', 'lakeview:c2']],
+  ])('groups submissions by class name in %s', (orgId, classIds) => {
+    teacher.orgId = orgId;
+    teacher.rosters = [
+      { id: 'r1', name: 'Period 1', classlinkClassId: 'c1', students: [] },
+      { id: 'r2', name: 'Period 2', classlinkClassId: 'c2', students: [] },
+    ];
+    const responses = classIds.map((classId, i) => ({
+      studentUid: `u${i}`,
+      classId,
+      joinedAt: 1,
+      status: 'completed',
+      answers: [],
+      score: null,
+      submittedAt: 2,
+    })) as unknown as QuizResponse[];
+    render(results(session({ classIds }), responses));
+    expect(
+      screen.getByRole('button', { name: /Period 1/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Period 2/ })
+    ).toBeInTheDocument();
   });
 
   it('keeps the same class id list across session updates', () => {
