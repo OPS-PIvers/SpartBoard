@@ -470,3 +470,196 @@ describe('nextup sessions — staff gate', () => {
     );
   });
 });
+
+describe('nextup entries — who may join which queue', () => {
+  const CLASS_QUEUE = `${TEACHER_UID}_class`;
+  const LAKEVIEW_QUEUE = `${TEACHER_UID}_lakeview`;
+  const LAKEVIEW_CLASS_QUEUE = `${TEACHER_UID}_lakeview-class`;
+  const PREVIEW_UID = 'sso-preview';
+  const HOUR = 3_600_000;
+
+  const asStudent = (uid: string, claims: Record<string, unknown>) =>
+    testEnv
+      .authenticatedContext(uid, {
+        studentRole: true,
+        firebase: { sign_in_provider: 'custom' },
+        ...claims,
+      })
+      .firestore();
+  const member = () =>
+    asStudent('sso-in', { orgId: 'orono', classIds: ['class-1', 'class-9'] });
+  const outsider = () =>
+    asStudent('sso-out', { orgId: 'orono', classIds: ['class-2'] });
+  const lakeviewStudent = () =>
+    asStudent('lv-kid', { orgId: 'lakeview', classIds: ['lakeview:class-1'] });
+  const preview = (ro: boolean, exp = Date.now() + HOUR) =>
+    asStudent(PREVIEW_UID, {
+      orgId: 'orono',
+      classIds: ['class-1'],
+      viewAs: { sid: 'preview-1', by: TEACHER_UID, ro, exp },
+    });
+
+  const join = (
+    db: ReturnType<typeof asAnonStudent>,
+    uid: string,
+    sessionId: string,
+    stamp: Record<string, unknown> = {}
+  ) =>
+    setDoc(myEntry(db, uid, sessionId), {
+      name: 'Alex',
+      joinedAt: 2000,
+      ...stamp,
+    });
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      const base = {
+        teacherUid: TEACHER_UID,
+        isActive: true,
+        createdAt: 1000,
+      };
+      await setDoc(doc(db, `nextup_sessions/${CLASS_QUEUE}`), {
+        ...base,
+        classIds: ['class-1'],
+      });
+      await setDoc(doc(db, `nextup_sessions/${LAKEVIEW_QUEUE}`), {
+        ...base,
+        orgId: 'lakeview',
+      });
+      await setDoc(doc(db, `nextup_sessions/${LAKEVIEW_CLASS_QUEUE}`), {
+        ...base,
+        orgId: 'lakeview',
+        classIds: ['lakeview:class-1'],
+      });
+      await setDoc(doc(db, 'view_as_sessions/preview-1'), {
+        teacherUid: TEACHER_UID,
+      });
+    });
+  });
+
+  it('lets a signed-in member join and rejoin a queue that names their class', async () => {
+    await assertSucceeds(join(member(), 'sso-in', CLASS_QUEUE));
+    await assertSucceeds(
+      setDoc(myEntry(member(), 'sso-in', CLASS_QUEUE), {
+        name: 'Alex S.',
+        joinedAt: 2001,
+      })
+    );
+  });
+
+  it('refuses a student outside the class', async () => {
+    await assertFails(join(outsider(), 'sso-out', CLASS_QUEUE));
+    await assertFails(
+      join(asStudent('sso-none', { orgId: 'orono' }), 'sso-none', CLASS_QUEUE)
+    );
+  });
+
+  it('refuses a caller who cannot show a class when the queue names one', async () => {
+    await assertFails(join(asAnonStudent(), STUDENT_UID, CLASS_QUEUE));
+    await assertFails(join(asStudentGoogle(), 'kid-google', CLASS_QUEUE));
+  });
+
+  it('refuses writing or changing another student’s entry, even from the same class', async () => {
+    await assertFails(join(member(), 'sso-classmate', CLASS_QUEUE));
+    await assertSucceeds(
+      join(
+        asStudent('sso-classmate', { orgId: 'orono', classIds: ['class-1'] }),
+        'sso-classmate',
+        CLASS_QUEUE
+      )
+    );
+    await assertFails(
+      updateDoc(myEntry(member(), 'sso-classmate', CLASS_QUEUE), {
+        name: 'Changed',
+      })
+    );
+    await assertFails(
+      deleteDoc(myEntry(member(), 'sso-classmate', CLASS_QUEUE))
+    );
+  });
+
+  it('keeps a queue that names no class open to everyone with the link', async () => {
+    await assertSucceeds(join(asAnonStudent(), STUDENT_UID, ACTIVE_SESSION_ID));
+    await assertSucceeds(join(outsider(), 'sso-out', ACTIVE_SESSION_ID));
+    await assertSucceeds(
+      join(asStudentGoogle(), 'kid-google', ACTIVE_SESSION_ID)
+    );
+    await assertSucceeds(
+      join(asOtherTeacher(), 'teacher-other', ACTIVE_SESSION_ID)
+    );
+    await assertSucceeds(join(asTeacher(), TEACHER_UID, ACTIVE_SESSION_ID));
+  });
+
+  it('treats an empty class list as naming no class', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(
+        doc(ctx.firestore(), `nextup_sessions/${CLASS_QUEUE}`),
+        { classIds: [] },
+        { merge: true }
+      )
+    );
+    await assertSucceeds(join(outsider(), 'sso-out', CLASS_QUEUE));
+    await assertSucceeds(join(asAnonStudent(), STUDENT_UID, CLASS_QUEUE));
+  });
+
+  it('refuses a signed-in student of another district, and still takes anonymous joins', async () => {
+    const lakeview = { orgId: 'lakeview' };
+    await assertFails(join(outsider(), 'sso-out', LAKEVIEW_QUEUE, lakeview));
+    await assertFails(join(lakeviewStudent(), 'lv-kid', ACTIVE_SESSION_ID));
+    await assertSucceeds(
+      join(lakeviewStudent(), 'lv-kid', LAKEVIEW_QUEUE, lakeview)
+    );
+    await assertSucceeds(
+      join(asAnonStudent(), STUDENT_UID, LAKEVIEW_QUEUE, lakeview)
+    );
+  });
+
+  it('lets a signed-in student whose token names no district join', async () => {
+    const student = () => asStudent('lti-kid', { classIds: ['schoology:1'] });
+    await assertSucceeds(join(student(), 'lti-kid', ACTIVE_SESSION_ID));
+    await assertSucceeds(
+      join(student(), 'lti-kid', LAKEVIEW_QUEUE, { orgId: 'lakeview' })
+    );
+  });
+
+  it('matches district-qualified class ids outside Orono', async () => {
+    const lakeview = { orgId: 'lakeview' };
+    await assertSucceeds(
+      join(lakeviewStudent(), 'lv-kid', LAKEVIEW_CLASS_QUEUE, lakeview)
+    );
+    await assertFails(
+      join(
+        asStudent('lv-out', {
+          orgId: 'lakeview',
+          classIds: ['lakeview:class-2'],
+        }),
+        'lv-out',
+        LAKEVIEW_CLASS_QUEUE,
+        lakeview
+      )
+    );
+  });
+
+  it('lets an unlocked View as preview join, and refuses a read-only or expired one', async () => {
+    for (const queue of [ACTIVE_SESSION_ID, CLASS_QUEUE]) {
+      await assertFails(join(preview(true), PREVIEW_UID, queue));
+      await assertFails(
+        join(preview(false, Date.now() - HOUR), PREVIEW_UID, queue)
+      );
+      await assertSucceeds(join(preview(false), PREVIEW_UID, queue));
+    }
+  });
+
+  it('lets only the owner name the classes on a queue', async () => {
+    const ref = (db: ReturnType<typeof asAnonStudent>) =>
+      doc(db, `nextup_sessions/${ACTIVE_SESSION_ID}`);
+    await assertFails(updateDoc(ref(asOtherTeacher()), { classIds: [] }));
+    await assertFails(updateDoc(ref(member()), { classIds: ['class-1'] }));
+    await assertSucceeds(
+      updateDoc(ref(asTeacher()), { classIds: ['class-1'] })
+    );
+    await assertFails(join(outsider(), 'sso-out', ACTIVE_SESSION_ID));
+    await assertSucceeds(join(member(), 'sso-in', ACTIVE_SESSION_ID));
+  });
+});
