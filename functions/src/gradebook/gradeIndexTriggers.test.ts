@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   applyDocWrite: vi.fn(),
   markPlcDirty: vi.fn(),
   heldAnswers: vi.fn(),
+  heldKey: vi.fn(),
 }));
 
 vi.mock('../firebaseAdmin', () => ({
@@ -37,6 +38,8 @@ vi.mock('../markPlcAssessmentDirty', () => ({
 }));
 vi.mock('../quizHeldAnswers', () => ({
   handleHeldAnswersResponse: mocks.heldAnswers,
+  handleHeldAnswersKey: mocks.heldKey,
+  PUBLISHED_KEY_DOC: 'published',
 }));
 vi.mock('./gradeIndexQueue', async (orig) => ({
   ...(await orig<typeof import('./gradeIndexQueue')>()),
@@ -55,6 +58,7 @@ import {
   gradeIndexMark,
   gradeIndexProjectGrade,
   gradeIndexProjection,
+  handleQuizKeyWrite,
   handleQuizResponseWrite,
   handleVideoResponseWrite,
 } from './gradeIndexTriggers';
@@ -164,6 +168,31 @@ describe('handleQuizResponseWrite', () => {
     await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
     expect(mocks.applyAttemptWrite).toHaveBeenCalledTimes(1);
     expect(mocks.applyDocWrite).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('handleQuizKeyWrite', () => {
+  const write = (keyDoc: string, after: Record<string, unknown> | undefined) =>
+    handleQuizKeyWrite({
+      params: { uid: 't1', assignmentId: 'qs1', keyDoc },
+      time: new Date().toISOString(),
+      data: { before: doc({}), after: doc(after) },
+    });
+  beforeEach(() => {
+    mocks.heldKey.mockReset();
+  });
+
+  it('settles the class when the published key changes', async () => {
+    await write('published', { revealedAnswers: {} });
+    expect(mocks.heldKey.mock.calls[0].slice(1)).toEqual(['t1', 'qs1']);
+    mocks.heldKey.mockRejectedValue(new Error('contention'));
+    await expect(write('published', {})).rejects.toThrow('contention');
+  });
+
+  it('settles nothing for the grading key or a deleted one', async () => {
+    await write('answers', {});
+    await write('published', undefined);
+    expect(mocks.heldKey).not.toHaveBeenCalled();
   });
 });
 

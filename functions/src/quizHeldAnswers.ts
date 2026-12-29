@@ -2,6 +2,7 @@ import * as logger from 'firebase-functions/logger';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
+import { stableStringify } from './gradebook/gradeIndexQueue';
 import { classClosed } from './heldPasses';
 import {
   calcAttemptKey,
@@ -11,6 +12,7 @@ import {
 } from './quizCalculated';
 import { servedLevelOf } from './quizModificationLevels.gen';
 import { notScoredIds, parseChooseSections } from './quizSectionsChosen';
+import { PERIOD_WINDOW_GRACE_MS } from './quizSessionContent';
 import { safeErr } from './safeLog';
 import {
   asRecord,
@@ -34,7 +36,7 @@ export const HELD_KEY_FIELDS = [
   'revealedRubricExamples',
   'revealedExplanations',
 ] as const;
-const CLOSE_GRACE_MS = 120_000;
+export const RUN_CLOSE_GRACE_MS = PERIOD_WINDOW_GRACE_MS;
 const CONCURRENCY = 10;
 const MAX_SESSIONS_PER_RUN = 200;
 const RETRY_LATER_MS = 60 * 60_000;
@@ -53,14 +55,15 @@ export function runOverForStudent(
   response: Doc,
   now: number
 ): boolean {
-  if (session.status === 'ended') return true;
+  const closed = now - RUN_CLOSE_GRACE_MS;
+  if (session.status === 'ended' && finiteOrZero(session.endedAt) <= closed)
+    return true;
   const uid = response.studentUid;
   const pass =
     typeof uid === 'string'
       ? finiteOrNull(asRecord(session.studentAccess)[uid])
       : null;
   if (pass !== null && pass > now) return false;
-  const closed = now - CLOSE_GRACE_MS;
   const closeAt = finiteOrNull(session.closeAt);
   if (closeAt !== null && closeAt <= closed) return true;
   const rows = asRecord(session.periodAccess);
@@ -84,7 +87,10 @@ export function holdsAnswers(
 }
 
 export function nextRunEndAt(session: Doc, now: number): number | null {
-  if (session.status === 'ended') return null;
+  if (session.status === 'ended') {
+    const over = finiteOrZero(session.endedAt) + RUN_CLOSE_GRACE_MS;
+    return over > now ? over : null;
+  }
   const times = [
     session.closeAt,
     ...Object.values(asRecord(session.periodAccess)).map(
@@ -92,7 +98,7 @@ export function nextRunEndAt(session: Doc, now: number): number | null {
     ),
   ]
     .map(finiteOrNull)
-    .flatMap((t) => (t === null ? [] : [t + CLOSE_GRACE_MS]))
+    .flatMap((t) => (t === null ? [] : [t + RUN_CLOSE_GRACE_MS]))
     .concat(
       Object.values(asRecord(session.studentAccess))
         .map(finiteOrNull)
@@ -101,6 +107,9 @@ export function nextRunEndAt(session: Doc, now: number): number | null {
     .filter((t) => t > now);
   return times.length > 0 ? Math.min(...times) : null;
 }
+
+const showsExplanations = (assignment: Doc): boolean =>
+  asRecord(assignment.sessionOptions).showExplanations === true;
 
 export function releasedKey(
   source: Doc,
@@ -146,8 +155,7 @@ export function releasedKey(
       answers[id] = formatCalcAnswer(own.calc, own.calcValues);
   }
 
-  const explains =
-    asRecord(assignment.sessionOptions).showExplanations === true;
+  const explains = showsExplanations(assignment);
   const out: Doc = {};
   for (const field of HELD_KEY_FIELDS) {
     if (field === 'revealedExplanations' && !explains) continue;
@@ -170,12 +178,13 @@ export function heldAnswersPatch(
   session: Doc,
   response: Doc,
   responseKey: string,
-  now: number
+  now: number,
+  fillOnly = false
 ): Doc | null {
-  if (response.status !== 'completed') return null;
   const stored = asRecord(response.resultsOverride);
   const patch: Doc = {};
-  if (holdsAnswers(session, response, now)) {
+  if (response.status !== 'completed' || holdsAnswers(session, response, now)) {
+    if (fillOnly) return null;
     for (const field of HELD_KEY_FIELDS) {
       if (response[field] != null)
         patch[field] = admin.firestore.FieldValue.delete();
@@ -197,10 +206,22 @@ export function heldAnswersPatch(
     response,
     responseKey
   );
-  for (const [field, value] of Object.entries(released)) {
-    if (forClass && response[field] == null) patch[field] = value;
-    if (forStudent && stored[field] == null)
-      patch[`resultsOverride.${field}`] = value;
+  const explains = showsExplanations(key.assignment);
+  const settle = (path: string, field: string, current: unknown) => {
+    const value = released[field];
+    if (value === undefined) {
+      const kept = field === 'revealedExplanations' && !explains;
+      if (current != null && !fillOnly && !kept)
+        patch[path] = admin.firestore.FieldValue.delete();
+    } else if (
+      current == null ||
+      (!fillOnly && stableStringify(current) !== stableStringify(value))
+    )
+      patch[path] = value;
+  };
+  for (const field of HELD_KEY_FIELDS) {
+    if (forClass) settle(field, field, response[field]);
+    if (forStudent) settle(`resultsOverride.${field}`, field, stored[field]);
   }
   return Object.keys(patch).length > 0 ? patch : null;
 }
@@ -231,7 +252,8 @@ async function settleResponse(
   key: PublishedKey,
   sessionRef: DocRef,
   responseKey: string,
-  clock: () => number
+  clock: () => number,
+  fillOnly = false
 ): Promise<boolean> {
   const ref = sessionRef.collection(RESPONSES).doc(responseKey);
   return db.runTransaction(async (tx) => {
@@ -243,7 +265,8 @@ async function settleResponse(
       session,
       response,
       responseKey,
-      clock()
+      clock(),
+      fillOnly
     );
     if (patch) tx.update(ref, patch);
     return patch !== null;
@@ -278,6 +301,7 @@ export async function settleSessionAnswers(
   if (!session) return 0;
   const key = await loadPublishedKey(db, session, sessionId);
   let changed = 0;
+  const failures: unknown[] = [];
   if (key) {
     const completed = await sessionRef
       .collection(RESPONSES)
@@ -289,20 +313,24 @@ export async function settleSessionAnswers(
       )
       .map((d) => d.id);
     for (let i = 0; i < due.length; i += CONCURRENCY) {
-      const done = await Promise.all(
+      const done = await Promise.allSettled(
         due
           .slice(i, i + CONCURRENCY)
           .map((id) => settleResponse(db, key, sessionRef, id, clock))
       );
-      changed += done.filter(Boolean).length;
+      for (const r of done) {
+        if (r.status === 'rejected') failures.push(r.reason);
+        else if (r.value) changed++;
+      }
     }
   }
   if (key || session.answerHold != null)
     await scheduleNextCheck(db, sessionRef, clock);
+  if (failures.length > 0) throw failures[0];
   return changed;
 }
 
-const RESPONSE_FIELDS = [
+const ATTEMPT_FIELDS = [
   'status',
   'completedAttempts',
   'discardedAttempts',
@@ -310,11 +338,15 @@ const RESPONSE_FIELDS = [
   'studentUid',
   'servedQuestionIds',
   'modificationLevel',
+];
+const RESPONSE_FIELDS = [
+  ...ATTEMPT_FIELDS,
   'resultsOverride',
   ...HELD_KEY_FIELDS,
 ];
 const SESSION_FIELDS = [
   'attemptLimit',
+  'endedAt',
   'closeAt',
   'periodAccess',
   'studentAccess',
@@ -333,6 +365,22 @@ const differs = (
       JSON.stringify(before[f] ?? null) !== JSON.stringify(after[f] ?? null)
   );
 
+const hasKeyFields = (response: Doc): boolean => {
+  const stored = asRecord(response.resultsOverride);
+  return HELD_KEY_FIELDS.some((f) => response[f] != null || stored[f] != null);
+};
+
+export async function handleHeldAnswersKey(
+  db: Firestore,
+  ownerUid: string,
+  sessionId: string,
+  clock: () => number = Date.now
+): Promise<number> {
+  const session = (await db.collection(SESSIONS).doc(sessionId).get()).data();
+  if (session?.teacherUid !== ownerUid) return 0;
+  return settleSessionAnswers(db, sessionId, clock);
+}
+
 export async function handleHeldAnswersResponse(
   db: Firestore,
   sessionId: string,
@@ -341,20 +389,32 @@ export async function handleHeldAnswersResponse(
   after: Doc | undefined,
   clock: () => number = Date.now
 ): Promise<boolean> {
-  if (after?.status !== 'completed') return false;
+  if (!after) return false;
+  const completed = after.status === 'completed';
+  if (!completed && (before?.status !== 'completed' || !hasKeyFields(after)))
+    return false;
   if (!differs(RESPONSE_FIELDS, before, after)) return false;
   const sessionRef = db.collection(SESSIONS).doc(sessionId);
   const session = (await sessionRef.get()).data();
   if (!session) return false;
   if (
+    completed &&
     session.scoreVisibility !== ANSWERS_LEVEL &&
     asRecord(after.resultsOverride).visibility !== ANSWERS_LEVEL
   )
     return false;
   const key = await loadPublishedKey(db, session, sessionId);
   if (!key) return false;
-  const changed = await settleResponse(db, key, sessionRef, responseKey, clock);
+  const changed = await settleResponse(
+    db,
+    key,
+    sessionRef,
+    responseKey,
+    clock,
+    !differs(ATTEMPT_FIELDS, before, after)
+  );
   if (
+    completed &&
     holdsAnswers(session, after, clock()) &&
     finiteOrNull(asRecord(session.answerHold).until) !==
       nextRunEndAt(session, clock())
@@ -397,8 +457,12 @@ export async function runReleaseHeldAnswers(
         sessionId: snap.id,
         err: safeErr(err),
       });
+      const next = nextRunEndAt(snap.data(), clock());
+      const retry = clock() + RETRY_LATER_MS;
       await snap.ref
-        .update({ answerHold: { until: clock() + RETRY_LATER_MS } })
+        .update({
+          answerHold: { until: next === null ? retry : Math.min(next, retry) },
+        })
         .catch(() => undefined);
     }
   }

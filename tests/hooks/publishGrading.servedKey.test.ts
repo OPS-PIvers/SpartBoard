@@ -210,6 +210,11 @@ describe('answer key held while attempts remain', () => {
   it.each([
     ['unlimited attempts', { attemptLimit: null, status: 'active' }, 5],
     ['a paused run', { attemptLimit: 2, status: 'paused' }, 1],
+    [
+      'a run that ended a moment ago',
+      { attemptLimit: 2, status: 'ended', endedAt: Date.now() },
+      1,
+    ],
   ] as const)('holds the key for %s', (_name, session, completedAttempts) => {
     expect(publish(session, { completedAttempts }).revealedAnswers).toBe(
       '__delete__'
@@ -224,7 +229,24 @@ describe('answer key held while attempts remain', () => {
       1,
       1,
     ],
-    ['the run ended', { attemptLimit: null, status: 'ended' }, 1, 0],
+    [
+      'the run ended',
+      { attemptLimit: null, status: 'ended', endedAt: Date.now() - 120_000 },
+      1,
+      0,
+    ],
+    [
+      'the run ended with no time saved',
+      { attemptLimit: null, status: 'ended', endedAt: null },
+      1,
+      0,
+    ],
+    [
+      'the last attempt is used as the run ends',
+      { attemptLimit: 1, status: 'ended', endedAt: Date.now() },
+      1,
+      0,
+    ],
   ] as const)(
     'gives the key when %s',
     (_name, session, completedAttempts, discardedAttempts) => {

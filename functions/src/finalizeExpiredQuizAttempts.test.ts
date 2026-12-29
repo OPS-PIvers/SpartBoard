@@ -12,6 +12,7 @@ vi.mock('firebase-functions/v2/scheduler', () => ({
   onSchedule: (_o: unknown, h: () => Promise<void>) => h,
 }));
 vi.mock('./quizSessionContent', () => ({
+  PERIOD_WINDOW_GRACE_MS: 120_000,
   withQuizSessionContent: (_ref: unknown, s: unknown) => Promise.resolve(s),
   isPeriodFrozen: () => false,
 }));

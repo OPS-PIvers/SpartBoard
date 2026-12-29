@@ -1,18 +1,21 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { QuizData, QuizResponse } from '@/types';
 
 vi.mock('@/functions/src/firebaseAdmin', () => ({ firestore: vi.fn() }));
 vi.mock('@/functions/src/functionsInit', () => ({}));
 
-import { HELD_KEY_FIELDS as SERVER_FIELDS } from '@/functions/src/quizHeldAnswers';
 import {
+  HELD_KEY_FIELDS as SERVER_FIELDS,
   PUBLISHED_KEY_DOC as SERVER_DOC,
   releasedKey,
+  RUN_CLOSE_GRACE_MS as SERVER_GRACE,
 } from '@/functions/src/quizHeldAnswers';
 import {
   buildResponseGradingContext,
   classPublishWriter,
   HELD_KEY_FIELDS,
+  RUN_CLOSE_GRACE_MS,
 } from '@/hooks/quizAssignments/publishGrading';
 import {
   buildPublishedKey,
@@ -115,6 +118,15 @@ describe('the key the server releases', () => {
   it('uses the same document and fields as the client', () => {
     expect(SERVER_DOC).toBe(PUBLISHED_KEY_DOC);
     expect(SERVER_FIELDS).toEqual(HELD_KEY_FIELDS);
+  });
+
+  it('waits out the time the rules still accept a new attempt', () => {
+    expect(SERVER_GRACE).toBe(RUN_CLOSE_GRACE_MS);
+    const rules = readFileSync('firestore.rules', 'utf8');
+    for (const from of ['s.closeAt', "s.get('endedAt', 0)"])
+      expect(rules).toContain(
+        `request.time.toMillis() < ${from} + ${RUN_CLOSE_GRACE_MS}`
+      );
   });
 
   it.each(cases)('matches a client publish for %s', (_n, r, assignment, s) => {

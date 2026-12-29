@@ -17,6 +17,7 @@ vi.mock('firebase-functions/logger', () => ({
 
 import { makeStubFirestore, STUB_FIELD_DELETE } from './testing/stubFirestore';
 import {
+  handleHeldAnswersKey,
   handleHeldAnswersResponse,
   handleHeldAnswersSession,
   heldAnswersPatch,
@@ -78,6 +79,30 @@ describe('holdsAnswers', () => {
     ['an attempt is left', {}, {}, true],
     ['attempts are unlimited', { attemptLimit: null }, {}, true],
     ['the run is paused', { status: 'paused' }, {}, true],
+    [
+      'the run ended within the grace',
+      { status: 'ended', endedAt: NOW - GRACE + 1 },
+      {},
+      true,
+    ],
+    [
+      'the run ended after its close time',
+      { status: 'ended', endedAt: NOW, closeAt: 1 },
+      {},
+      false,
+    ],
+    [
+      'the last attempt is used as the run ends',
+      { status: 'ended', endedAt: NOW },
+      { completedAttempts: 2 },
+      false,
+    ],
+    [
+      'the grace after the end is over',
+      { status: 'ended', endedAt: NOW - GRACE },
+      {},
+      false,
+    ],
     ['the close time is ahead', { closeAt: NOW + 1 }, {}, true],
     ['the close grace is running', { closeAt: NOW - 1 }, {}, true],
     [
@@ -158,6 +183,9 @@ describe('nextRunEndAt', () => {
     expect(
       nextRunEndAt(session({ status: 'ended', closeAt: NOW + 5 }), NOW)
     ).toBeNull();
+    expect(
+      nextRunEndAt(session({ status: 'ended', endedAt: NOW - 1 }), NOW)
+    ).toBe(NOW - 1 + GRACE);
   });
 });
 
@@ -241,9 +269,40 @@ describe('handleHeldAnswersResponse', () => {
     expect(await run(w, response())).toBe(false);
   });
 
-  it('takes back a key an older client wrote too early', async () => {
+  it('never fights an older client that writes the key back', async () => {
     const w = world({ response: { revealedAnswers: KEY } });
+    expect(await run(w, response())).toBe(false);
+    expect(w.store.get(RESPONSE)?.revealedAnswers).toEqual(KEY);
+    w.store.set(SESSION, session({ status: 'ended' }));
+    w.store.set(RESPONSE, response({ revealedAnswers: { q1: 'Old' } }));
     expect(await run(w, response())).toBe(true);
+    expect(await run(w, response())).toBe(false);
+    expect(w.store.get(RESPONSE)?.revealedAnswers).toEqual({ q1: 'Old' });
+  });
+
+  it('takes the key back when a new attempt starts', async () => {
+    const w = world({
+      response: {
+        status: 'in-progress',
+        revealedAnswers: KEY,
+        resultsOverride: { mode: 'shown', revealedAnswers: KEY },
+      },
+    });
+    expect(await run(w, response({ revealedAnswers: KEY }))).toBe(true);
+    expect(w.store.get(RESPONSE)).not.toHaveProperty('revealedAnswers');
+    expect(w.writes).toContainEqual({
+      op: 'update',
+      path: RESPONSE,
+      data: {
+        revealedAnswers: STUB_FIELD_DELETE,
+        'resultsOverride.revealedAnswers': STUB_FIELD_DELETE,
+      },
+    });
+  });
+
+  it('takes back a key that arrives with a submission', async () => {
+    const w = world({ response: { revealedAnswers: KEY } });
+    expect(await run(w, response({ status: 'in-progress' }))).toBe(true);
     expect(w.store.get(RESPONSE)).not.toHaveProperty('revealedAnswers');
   });
 
@@ -274,6 +333,71 @@ describe('handleHeldAnswersResponse', () => {
   });
 });
 
+describe('handleHeldAnswersKey', () => {
+  const run = (w: ReturnType<typeof world>, uid = 't1') =>
+    handleHeldAnswersKey(w.db, uid, 'a1', clock);
+
+  it('replaces a released key after the teacher corrects an answer', async () => {
+    const w = world({
+      session: { closeAt: 1 },
+      response: {
+        revealedAnswers: { q1: 'Pari', q2: 'Rome' },
+        revealedRubricExamples: { q9: { c1: 'Gone' } },
+      },
+      source: { revealedAnswers: KEY },
+    });
+    expect(await run(w)).toBe(1);
+    expect(w.store.get(RESPONSE)?.revealedAnswers).toEqual(KEY);
+    expect(w.store.get(RESPONSE)).not.toHaveProperty('revealedRubricExamples');
+    expect(await run(w)).toBe(0);
+  });
+
+  it('keeps explanations published before the teacher switched them off', async () => {
+    const w = world({
+      session: { closeAt: 1 },
+      response: {
+        revealedAnswers: KEY,
+        revealedRubricExamples: SOURCE.revealedRubricExamples,
+        revealedExplanations: SOURCE.revealedExplanations,
+      },
+    });
+    expect(await run(w)).toBe(0);
+  });
+
+  it('takes the key back on a quiz published before keys were held', async () => {
+    const w = world({ response: { revealedAnswers: KEY } });
+    expect(await run(w)).toBe(1);
+    expect(w.store.get(RESPONSE)).not.toHaveProperty('revealedAnswers');
+  });
+
+  it("ignores a key stored under another teacher's quiz id", async () => {
+    const w = world({ response: { revealedAnswers: KEY } });
+    expect(await run(w, 't2')).toBe(0);
+    expect(w.store.get(RESPONSE)?.revealedAnswers).toEqual(KEY);
+  });
+
+  it('settles the rest of the class when one response fails', async () => {
+    const w = world({ response: { completedAttempts: 2 } });
+    for (let i = 2; i <= 15; i++)
+      w.store.set(
+        `${SESSION}/responses/k${i}`,
+        response({ completedAttempts: 2 })
+      );
+    const db = w.db as unknown as {
+      runTransaction: (fn: unknown) => Promise<unknown>;
+    };
+    const real = db.runTransaction.bind(db);
+    let calls = 0;
+    db.runTransaction = (fn) =>
+      ++calls === 1 ? Promise.reject(new Error('one bad')) : real(fn);
+    await expect(run(w)).rejects.toThrow('one bad');
+    const released = [...w.store.entries()].filter(
+      ([path, d]) => path.includes('/responses/') && d.revealedAnswers
+    );
+    expect(released).toHaveLength(14);
+  });
+});
+
 describe('handleHeldAnswersSession', () => {
   const change = async (w: ReturnType<typeof world>, to: Doc) => {
     const before = w.store.get(SESSION) ?? {};
@@ -282,9 +406,12 @@ describe('handleHeldAnswersSession', () => {
     return handleHeldAnswersSession(w.db, 'a1', before, after, clock);
   };
 
-  it('releases on End, takes back on Reopen, and releases on a lower limit', async () => {
+  it('releases after End, takes back on Reopen, and releases on a lower limit', async () => {
     const w = world({ session: { attemptLimit: null } });
-    expect(await change(w, { status: 'ended' })).toBe(1);
+    expect(await change(w, { status: 'ended', endedAt: NOW })).toBe(0);
+    expect(w.store.get(SESSION)?.answerHold).toEqual({ until: NOW + GRACE });
+    clockNow = NOW + GRACE;
+    expect((await runReleaseHeldAnswers(w.db, clock)).changed).toBe(1);
     expect(w.store.get(RESPONSE)?.revealedAnswers).toEqual(KEY);
     expect(await change(w, { status: 'paused' })).toBe(1);
     expect(w.store.get(RESPONSE)).not.toHaveProperty('revealedAnswers');

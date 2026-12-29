@@ -1,0 +1,5 @@
+- [ ] **PT-638 🤖 With an agent: should the app say when students get the answers?** (follows AB-255). When a teacher publishes a quiz with answers, students with attempts left now see their score first. They get the correct answers after their last attempt, or 2 to 7 minutes after the quiz ends. Nothing on screen says so. Pick one:
+  - **(a) A line in Publish scores (recommended).** It shows under the level that includes answers, only when a student still has an attempt left and the quiz is open: "Students with attempts left see correct answers after their last attempt or when the quiz ends." The teacher reads it before publishing.
+  - **(b) A line for the student.** It shows on their results page while the answers are held: "Correct answers appear after your last attempt or when the quiz ends." It can go with (a).
+  - **(c) No message.** Teachers find out from the results page or from students.
+  > PT-638: I picked (a), (b), both or (c). Build it with that exact wording in every locale. Take "attempts left" from `holdsAnswerKey` in `hooks/quizAssignments/publishGrading.ts`. Show me a screenshot before it merges.

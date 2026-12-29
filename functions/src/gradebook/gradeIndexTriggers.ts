@@ -44,7 +44,11 @@ import {
   applyAttemptGradeWrite,
   applyAttemptWrite,
 } from '../quizAttemptHistory';
-import { handleHeldAnswersResponse } from '../quizHeldAnswers';
+import {
+  handleHeldAnswersKey,
+  handleHeldAnswersResponse,
+  PUBLISHED_KEY_DOC,
+} from '../quizHeldAnswers';
 import { stampTurnIn } from '../quizTurnIn';
 import { handleResponseWrite as markPlcDirtyForResponse } from '../markPlcAssessmentDirty';
 import { QUIZ_GRADES_COLLECTION } from '../quizGradeDocs';
@@ -372,19 +376,24 @@ export async function handleSideDocWrite(
   });
 }
 
+export async function handleQuizKeyWrite(event: WriteEvent): Promise<void> {
+  const { uid, assignmentId, keyDoc } = event.params;
+  if (keyDoc !== PUBLISHED_KEY_DOC)
+    return handleSideDocWrite('quiz', assignmentId, event, ['questions'], uid);
+  if (!dataOf(event.data?.after)) return;
+  await failUnlessStale(event.time, async () => {
+    await handleHeldAnswersKey(admin.firestore(), uid, assignmentId);
+  });
+}
+
 export const gradeIndexQuizKey = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
+    retry: true,
+    timeoutSeconds: 300,
     document: 'users/{uid}/quiz_assignments/{assignmentId}/key/{keyDoc}',
   },
-  (event) =>
-    handleSideDocWrite(
-      'quiz',
-      event.params.assignmentId,
-      event,
-      ['questions'],
-      event.params.uid
-    )
+  (event) => handleQuizKeyWrite(event)
 );
 
 export const gradeIndexQuizAssignment = onDocumentWritten(

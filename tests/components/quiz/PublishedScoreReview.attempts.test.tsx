@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { QuizResponse, QuizSession } from '@/types';
 
@@ -84,6 +84,27 @@ describe('PublishedScoreReview attempt picker', () => {
       sessionId: 'session-1',
       responseKey: 'student-1',
     });
+  });
+
+  it('loads earlier attempts again once the held key is released', async () => {
+    const loader = vi.fn<MyQuizAttemptsLoader>(() =>
+      Promise.resolve({ attempts: [] })
+    );
+    const review = (revealedAnswers?: Record<string, string>) => (
+      <MyQuizAttemptsLoaderContext.Provider value={loader}>
+        <PublishedScoreReview
+          session={session}
+          myResponse={live(2)}
+          visibility="score-responses-and-answers"
+          revealedAnswers={revealedAnswers}
+          pin=""
+        />
+      </MyQuizAttemptsLoaderContext.Provider>
+    );
+    const { rerender } = render(review());
+    await waitFor(() => expect(loader).toHaveBeenCalledTimes(1));
+    rerender(review({ q1: 'A' }));
+    await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
   });
 
   it('hides the correct tally on an attempt shown as a score only', async () => {

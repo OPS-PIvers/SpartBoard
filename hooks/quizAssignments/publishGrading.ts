@@ -54,6 +54,7 @@ import {
 } from '@/utils/quizResultsVisibility';
 import { wellFormedAnswers } from '@/utils/quizResponseShape';
 import { isAtAttemptCap } from '@/utils/quizStudentPhase';
+import { getServerNow } from '@/utils/serverTime';
 import { gradeAnswer, isPaperWrittenSlotAwaiting } from '../useQuizSession';
 import { quizGradeDoc, type QuizGradeDoc } from './gradeDocs';
 export type QuizTranslationsByLocale = Record<string, QuizTranslation>;
@@ -588,13 +589,21 @@ export function verdictsPatch(
   return shown ? graded.answers : answersWithoutVerdicts(graded.answers);
 }
 
-export type AnswerHoldSession = Pick<QuizSession, 'attemptLimit' | 'status'>;
+export type AnswerHoldSession = Pick<QuizSession, 'attemptLimit' | 'status'> &
+  Partial<Pick<QuizSession, 'endedAt'>>;
+
+export const RUN_CLOSE_GRACE_MS = 120_000;
 
 export function holdsAnswerKey(
   session: AnswerHoldSession | undefined,
-  response: Pick<QuizResponse, 'completedAttempts' | 'discardedAttempts'>
+  response: Pick<QuizResponse, 'completedAttempts' | 'discardedAttempts'>,
+  now = getServerNow()
 ): boolean {
-  if (session?.status === 'ended') return false;
+  if (
+    session?.status === 'ended' &&
+    (session.endedAt ?? 0) + RUN_CLOSE_GRACE_MS <= now
+  )
+    return false;
   const completedAttempts = Math.max(1, response.completedAttempts ?? 0);
   return !isAtAttemptCap(session ?? {}, { ...response, completedAttempts });
 }
