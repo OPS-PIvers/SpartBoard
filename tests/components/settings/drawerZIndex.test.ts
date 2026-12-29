@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Z_INDEX } from '@/config/zIndex';
 
-describe('Z_INDEX.toast', () => {
+describe('Z_INDEX.message', () => {
   it('sits above dialogs, so an error raised from one can be read', () => {
-    expect(Z_INDEX.toast).toBeGreaterThan(Z_INDEX.dialog);
-    expect(Z_INDEX.toast).toBeLessThan(Z_INDEX.groupReminder);
+    expect(Z_INDEX.message).toBeGreaterThan(Z_INDEX.dialog);
+    expect(Z_INDEX.message).toBeLessThan(Z_INDEX.groupReminder);
   });
 });
 

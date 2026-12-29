@@ -113,6 +113,7 @@ describe('MapLayout', () => {
         onAddAt={onAddAt}
       />
     );
+    expect(screen.getByTestId('aw-layout-map')).toHaveClass('isolate');
     expect(currentMapClick()).not.toBeNull();
     currentMapClick()?.({ latlng: { lat: 44.9, lng: -93.3 } });
     expect(onAddAt).toHaveBeenCalledWith({ lat: 44.9, lng: -93.3 });

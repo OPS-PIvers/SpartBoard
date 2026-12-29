@@ -147,9 +147,11 @@ export const effectiveType = (
   session.layout === 'wordcloud' ? 'word' : type;
 
 const postedLink = (typed: string): string | null => {
-  const href = normalizeUrl(typed);
   const trimmed = typed.trim();
-  return href && /^https?:/i.test(trimmed) ? trimmed : href;
+  if (/^https?:\/\/\S/i.test(trimmed)) return trimmed;
+  const href = normalizeUrl(trimmed);
+  if (!href) return null;
+  return /\.[a-z][a-z0-9-]+$/i.test(new URL(href).hostname) ? href : null;
 };
 
 export const draftValid = (

@@ -17,7 +17,7 @@
           "type": "fix",
           "subtitle": "Guided Learning",
           "items": [
-            { "text": "Long matching answers now show in full." },
+            { "text": "Long matching terms now show in full." },
             { "text": "Signed-in students are no longer asked for a PIN." }
           ]
         },

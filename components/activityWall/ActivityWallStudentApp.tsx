@@ -477,7 +477,7 @@ export const StudentWallView: React.FC<{
               {notice}
             </div>
           )}
-          <div className="relative isolate min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1">
             <LayoutRouter
               session={wall}
               submissions={posts}

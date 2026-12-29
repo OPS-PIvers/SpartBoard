@@ -508,6 +508,7 @@ const StudentExperience: React.FC<{
           onReplay={() => {
             answersRef.current = [];
             setAnswers([]);
+            setSawLastStep(false);
             dispatchFlow({ type: 'replay' });
             startedAt.current = Date.now();
           }}

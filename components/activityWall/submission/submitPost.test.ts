@@ -139,6 +139,9 @@ describe('submitPost helpers', () => {
   it.each([
     ['weather.gov', true],
     ['https://weather.gov/mn', true],
+    ['http://intranet/page', true],
+    ['Yes.', false],
+    ['3.5', false],
     ['http', false],
     ['not a link', false],
     ['javascript:alert(1)', false],

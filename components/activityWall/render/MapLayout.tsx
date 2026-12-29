@@ -44,7 +44,10 @@ export const MapLayout: React.FC<WallRenderProps> = ({
   );
 
   return (
-    <div className="group relative h-full w-full" data-testid="aw-layout-map">
+    <div
+      className="group relative isolate h-full w-full"
+      data-testid="aw-layout-map"
+    >
       <MapContainer
         center={[center.lat, center.lng]}
         zoom={center.zoom}
