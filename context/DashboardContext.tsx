@@ -1223,6 +1223,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const dockBaselineRef = useRef<
     (ReturnType<typeof readCachedDock> & { uid: string }) | null
   >(null);
+  const tabDockRef = useRef({ dockItems, libraryOrder, hiddenTools });
+  useLayoutEffect(() => {
+    tabDockRef.current = { dockItems, libraryOrder, hiddenTools };
+  }, [dockItems, libraryOrder, hiddenTools]);
   if (dockReadUid !== null && dockReadUid !== user?.uid) setDockReadUid(null);
   if (user && user.uid !== dockOwnerUid) {
     setDockOwnerUid(user.uid);
@@ -1619,7 +1623,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         cloudDock !== null &&
         !(
           cloudDock.length > 0 &&
-          editedOnSavedCopy('classroom_dock_items', cached.dockItems, cloudDock)
+          editedOnSavedCopy(
+            'classroom_dock_items',
+            cached.dockItems,
+            cloudDock,
+            tabDockRef.current.dockItems
+          )
         )
       ) {
         setDockItems(cloudDock);
@@ -1639,7 +1648,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         !editedOnSavedCopy(
           'spartboard_library_order',
           cached.libraryOrder,
-          cloudLibrary
+          cloudLibrary,
+          tabDockRef.current.libraryOrder
         )
       ) {
         setLibraryOrder(cloudLibrary);
@@ -1655,7 +1665,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         !editedOnSavedCopy(
           'spartboard_hidden_tools',
           cached.hiddenTools,
-          cloudHidden
+          cloudHidden,
+          tabDockRef.current.hiddenTools
         )
       ) {
         setHiddenTools(cloudHidden);

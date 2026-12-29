@@ -420,4 +420,59 @@ describe('dock read after a dropped connection', () => {
       JSON.stringify(SAVED)
     );
   });
+
+  it('keeps this tab’s own Library order and hidden tools edited while disconnected', async () => {
+    cacheDock(SAVED);
+    localStorage.setItem('spartboard_library_order', '["dice","clock"]');
+    localStorage.setItem('spartboard_hidden_tools', '[]');
+    setOnline(false);
+    getDocMock.mockRejectedValueOnce(failure('unavailable'));
+    getDocMock.mockResolvedValue(savedSnapshot());
+    await mount();
+    act(() => {
+      getToolVis().reorderLibrary(['clock', 'dice']);
+      getToolVis().toggleToolHidden('dice');
+    });
+    await wait(600);
+
+    await reconnect();
+    await wait(600);
+    expect(getToolVis().libraryOrder).toEqual(['clock', 'dice']);
+    expect(getToolVis().hiddenTools).toEqual(['dice']);
+  });
+
+  it('does not take another tab’s edit as its own after an account switch', async () => {
+    let reply: (value: unknown) => void = () => undefined;
+    getDocMock.mockResolvedValueOnce(savedSnapshot());
+    getDocMock.mockReturnValue(
+      new Promise((resolve) => {
+        reply = resolve;
+      })
+    );
+    const view = await mount();
+    cacheDock(SAVED, 'other-user');
+    localStorage.setItem('spartboard_library_order', '["dice","clock"]');
+    localStorage.setItem('spartboard_hidden_tools', '["dice"]');
+    await switchTo(view, 'other-user');
+
+    localStorage.setItem('classroom_dock_items', JSON.stringify(EDITED));
+    localStorage.setItem('spartboard_library_order', '["clock","dice"]');
+    localStorage.setItem('spartboard_hidden_tools', '["clock"]');
+    await act(async () => {
+      reply(
+        snapshot({
+          dockItems: SAVED,
+          libraryOrder: ['dice', 'clock'],
+          hiddenTools: ['dice'],
+          dockInitialized: true,
+        })
+      );
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+
+    expect(getToolVis().dockItems).toEqual(SAVED);
+    expect(getToolVis().libraryOrder).toEqual(['dice', 'clock']);
+    expect(getToolVis().hiddenTools).toEqual(['dice']);
+    expect(dockWrites()).toEqual([]);
+  });
 });
