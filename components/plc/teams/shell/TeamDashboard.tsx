@@ -22,6 +22,7 @@ import {
   usePlcWhoIsHere,
 } from '@/context/usePlcContext';
 import { useGoogleTasksPull } from '@/hooks/useGoogleTasksPull';
+import { useLatestCallback } from '@/hooks/useLatestCallback';
 import { usePlcUnread } from '@/hooks/usePlcUnread';
 import { useTeamTypeDefaultsState } from '@/hooks/useTeamLayout';
 import { resolveTeamLayout } from '@/utils/teamLayout';
@@ -205,12 +206,12 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     [t, memberRows]
   );
 
-  const navigate = (requested: PlcSectionId) => {
+  const navigate = useLatestCallback((requested: PlcSectionId) => {
     setShowMobileMenu(false);
     setOverlay(null);
     const next = requested === 'meeting' ? 'docs' : requested;
     if (next !== canonical) spaNavigate(buildPlcPath(plc.id, next));
-  };
+  });
 
   const openOverlay = (next: TeamOverlay) => {
     if (next === 'whatsnew' || next === 'myitems') {
@@ -221,7 +222,7 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     setOverlay(next);
   };
 
-  const openLayoutEditor = () => {
+  const openLayoutEditor = useLatestCallback(() => {
     if (!isLead) return;
     setOverlay(null);
     if (!plc.layout && defaultsFailed) {
@@ -234,7 +235,7 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
       return;
     }
     setEditorOpen(true);
-  };
+  });
 
   const onLayoutEditorRequest = useEffectEvent((event: Event) => {
     const detail = (event as CustomEvent<{ plcId?: string }>).detail;
@@ -246,20 +247,94 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     return () => window.removeEventListener(OPEN_LAYOUT_EDITOR_EVENT, handler);
   }, []);
 
-  const nav: TeamNav = {
-    navigate,
-    openDoc: (id) => {
-      setShowMobileMenu(false);
-      spaNavigate(buildPlcDocPath(plc.id, id));
-    },
-    close: onClose,
-    openLayoutEditor,
-    assessmentId,
-    docId,
-    meetingId,
-    section: requestedSection,
+  const openDoc = useLatestCallback((id: string) => {
+    setShowMobileMenu(false);
+    spaNavigate(buildPlcDocPath(plc.id, id));
+  });
+  const close = useLatestCallback(onClose);
+  const nav = useMemo<TeamNav>(
+    () => ({
+      navigate,
+      openDoc,
+      close,
+      openLayoutEditor,
+      assessmentId,
+      docId,
+      meetingId,
+      section: requestedSection,
+      layout,
+    }),
+    [
+      navigate,
+      openDoc,
+      close,
+      openLayoutEditor,
+      assessmentId,
+      docId,
+      meetingId,
+      requestedSection,
+      layout,
+    ]
+  );
+
+  const openPage = useLatestCallback((id: TeamPageId) =>
+    navigate(teamPageSection(id, layout.landing, plcHome))
+  );
+  const openMyItems = useLatestCallback(() => openOverlay('myitems'));
+  const pageId = route.kind === 'page' ? route.page : null;
+  const entry = pageId ? TEAM_PAGE_REGISTRY[pageId] : null;
+  const PageComponent = entry
+    ? (entry.byType?.[groupType] ?? entry.Component)
+    : null;
+  const sectionId = route.kind === 'section' ? route.section : null;
+  const body = useMemo(() => {
+    if (route.kind === 'plcHome') {
+      return <PlcHomePage plc={plc} layout={layout} isLead={isLead} />;
+    }
+    if (sectionId === 'meeting') {
+      return <PlcMeetingRecordView plc={plc} meetingId={meetingId ?? ''} />;
+    }
+    if (sectionId) {
+      return (
+        <div className="p-4 pb-8 md:p-6">
+          {sectionId === 'members' ? (
+            <MembersBody plc={plc} />
+          ) : sectionId === 'targets' ? (
+            <PlcLearningTargetsBody plc={plc} />
+          ) : (
+            <PlcSettingsTab plc={plc} />
+          )}
+        </div>
+      );
+    }
+    return PageComponent ? (
+      <PageComponent
+        plc={plc}
+        layout={layout}
+        isLead={isLead}
+        onNavigate={openPage}
+        onChangeHero={isLead ? openLayoutEditor : undefined}
+      />
+    ) : null;
+  }, [
+    route.kind,
+    sectionId,
+    PageComponent,
+    plc,
     layout,
-  };
+    isLead,
+    meetingId,
+    openPage,
+    openLayoutEditor,
+  ]);
+
+  const shellActions = useMemo(
+    () => ({
+      openLayoutEditor: isLead ? openLayoutEditor : undefined,
+      openMyItems,
+    }),
+    [isLead, openLayoutEditor, openMyItems]
+  );
 
   const railPages: TeamRailItem[] = layout.pages
     .filter((p) => p.enabled)
@@ -326,40 +401,11 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
         </div>
       );
     }
-    if (route.kind === 'plcHome') {
-      return <PlcHomePage plc={plc} layout={layout} isLead={isLead} />;
-    }
-    if (route.kind === 'section' && route.section === 'meeting') {
-      return <PlcMeetingRecordView plc={plc} meetingId={meetingId ?? ''} />;
-    }
-    if (route.kind === 'section') {
-      return (
-        <div className="p-4 pb-8 md:p-6">
-          {route.section === 'members' ? (
-            <MembersBody plc={plc} />
-          ) : route.section === 'targets' ? (
-            <PlcLearningTargetsBody plc={plc} />
-          ) : (
-            <PlcSettingsTab plc={plc} />
-          )}
-        </div>
-      );
-    }
-    const page: TeamPageId = route.page;
-    const entry = TEAM_PAGE_REGISTRY[page];
-    const Component = entry.byType?.[groupType] ?? entry.Component;
-    return Component ? (
-      <Component
-        plc={plc}
-        layout={layout}
-        isLead={isLead}
-        onNavigate={(id) =>
-          navigate(teamPageSection(id, layout.landing, plcHome))
-        }
-        onChangeHero={isLead ? openLayoutEditor : undefined}
-      />
-    ) : (
-      <TeamPagePlaceholder label={teamPageLabel(t, page, isLead)} />
+    return (
+      body ??
+      (route.kind === 'page' ? (
+        <TeamPagePlaceholder label={teamPageLabel(t, route.page, isLead)} />
+      ) : null)
     );
   };
 
@@ -423,11 +469,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
       : t('plcDashboard.activity.sinceLastVisit', {
           defaultValue: 'Since you were here',
         });
-
-  const shellActions = {
-    openLayoutEditor: isLead ? openLayoutEditor : undefined,
-    openMyItems: () => openOverlay('myitems'),
-  };
 
   const layoutEditor = editorOpen && (
     <TeamLayoutEditor

@@ -1,9 +1,16 @@
 import { BuildingChecklist } from '@/components/admin/Organization/components/BuildingChecklist';
-import React, { useContext, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useLearningConfig } from '@/components/professionalLearning/useLearningConfig';
 import { Checkbox } from '@/components/common/Checkbox';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { useLatestCallback } from '@/hooks/useLatestCallback';
 import {
   Users,
   Plus,
@@ -118,6 +125,19 @@ const ROLE_ICON_CLASSES: Record<RoleColor, string> = {
   teal: 'bg-teal-100 text-teal-700',
 };
 
+const canonicalCache = new WeakMap<UserRecord, UserRecord>();
+
+function canonicalUser(user: UserRecord): UserRecord {
+  const cached = canonicalCache.get(user);
+  if (cached) return cached;
+  const canonical = {
+    ...user,
+    buildingIds: canonicalizeBuildingIds(user.buildingIds),
+  };
+  canonicalCache.set(user, canonical);
+  return canonical;
+}
+
 export const UsersView: React.FC<Props> = ({
   users,
   roles,
@@ -150,14 +170,7 @@ export const UsersView: React.FC<Props> = ({
   const [showBulkBuilding, setShowBulkBuilding] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
 
-  const canonicalUsers = useMemo(
-    () =>
-      users.map((u) => ({
-        ...u,
-        buildingIds: canonicalizeBuildingIds(u.buildingIds),
-      })),
-    [users]
-  );
+  const canonicalUsers = useMemo(() => users.map(canonicalUser), [users]);
 
   const editingUser = useMemo(
     () => canonicalUsers.find((u) => u.id === editingUserId) ?? null,
@@ -249,14 +262,41 @@ export const UsersView: React.FC<Props> = ({
     sort,
   ]);
 
-  const toggleRow = (id: string) => {
+  const toggle = useCallback((id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
+  }, []);
+  const update = useLatestCallback(onUpdate);
+  const deleteAccount = useLatestCallback(onDeleteAccount);
+  const viewAs = useLatestCallback((email: string) => onViewAs?.(email));
+  const viewAsSub = useLatestCallback((email: string) => onViewAsSub?.(email));
+  const resendInvite = useLatestCallback(onResendInvite);
+  const resetPassword = useLatestCallback(onResetPassword);
+  const rowActions = useMemo<UserRowActions>(
+    () => ({
+      toggle,
+      update,
+      deleteAccount,
+      viewAs,
+      viewAsSub,
+      edit: setEditingUserId,
+      resendInvite,
+      resetPassword,
+    }),
+    [
+      toggle,
+      update,
+      deleteAccount,
+      viewAs,
+      viewAsSub,
+      resendInvite,
+      resetPassword,
+    ]
+  );
 
   const allChecked =
     filtered.length > 0 && filtered.every((u) => selected.has(u.id));
@@ -483,7 +523,6 @@ export const UsersView: React.FC<Props> = ({
                   roles={roles}
                   buildings={visibleBuildings}
                   selected={selected.has(u.id)}
-                  onToggle={() => toggleRow(u.id)}
                   inScope={inScope}
                   canManage={canManageUsers}
                   isSelfLocked={
@@ -491,30 +530,20 @@ export const UsersView: React.FC<Props> = ({
                     !!actorEmail &&
                     u.email.toLowerCase() === actorEmail.toLowerCase()
                   }
-                  onUpdate={(patch) => onUpdate(u.id, patch)}
                   canDeleteAccount={isSuperAdmin}
-                  onDelete={() =>
-                    isSuperAdmin && inScope ? onDeleteAccount(u.id) : undefined
-                  }
-                  onViewAs={
-                    onViewAs &&
+                  canViewAs={
+                    !!onViewAs &&
                     inScope &&
                     u.email.toLowerCase() !== actorEmail?.toLowerCase()
-                      ? () => onViewAs(u.email)
-                      : undefined
                   }
-                  onViewAsSub={
-                    onViewAsSub &&
+                  canViewAsSub={
+                    !!onViewAsSub &&
                     inScope &&
                     u.email.toLowerCase().endsWith('@orono.k12.mn.us') &&
-                    viewAsSubEmails?.has(u.email.toLowerCase()) &&
+                    !!viewAsSubEmails?.has(u.email.toLowerCase()) &&
                     u.email.toLowerCase() !== actorEmail?.toLowerCase()
-                      ? () => onViewAsSub(u.email)
-                      : undefined
                   }
-                  onEdit={() => setEditingUserId(u.id)}
-                  onResendInvite={() => onResendInvite(u)}
-                  onResetPassword={() => onResetPassword(u)}
+                  actions={rowActions}
                 />
               );
             })}
@@ -764,41 +793,46 @@ const BulkBuildingModal: React.FC<{
   );
 };
 
-const UserRow: React.FC<{
+interface UserRowActions {
+  toggle: (id: string) => void;
+  update: (id: string, patch: Partial<UserRecord>) => void;
+  deleteAccount: (id: string) => void;
+  viewAs: (email: string) => void;
+  viewAsSub: (email: string) => void;
+  edit: (id: string) => void;
+  resendInvite: (user: UserRecord) => void;
+  resetPassword: (user: UserRecord) => void;
+}
+
+interface UserRowProps {
   user: UserRecord;
   roles: RoleRecord[];
   buildings: BuildingRecord[];
   selected: boolean;
-  onToggle: () => void;
   inScope: boolean;
   canDeleteAccount: boolean;
   canManage: boolean;
   isSelfLocked: boolean;
-  onUpdate: (patch: Partial<UserRecord>) => void;
-  onDelete: () => void;
-  onViewAs?: () => void;
-  onViewAsSub?: () => void;
-  onEdit: () => void;
-  onResendInvite: () => void;
-  onResetPassword: () => void;
-}> = ({
+  canViewAs: boolean;
+  canViewAsSub: boolean;
+  actions: UserRowActions;
+}
+
+const UserRow = React.memo(function UserRow({
   user,
   roles,
   buildings,
   selected,
-  onToggle,
   inScope,
   canManage,
   isSelfLocked,
-  onUpdate,
   canDeleteAccount,
-  onDelete,
-  onViewAs,
-  onViewAsSub,
-  onEdit,
-  onResendInvite,
-  onResetPassword,
-}) => {
+  canViewAs,
+  canViewAsSub,
+  actions,
+}: UserRowProps) {
+  const onUpdate = (patch: Partial<UserRecord>) =>
+    actions.update(user.id, patch);
   const canEditStatus =
     inScope &&
     !isSelfLocked &&
@@ -831,7 +865,7 @@ const UserRow: React.FC<{
         <Checkbox
           anchor={tourAttr('admin.org.user-select')}
           checked={selected}
-          onChange={onToggle}
+          onChange={() => actions.toggle(user.id)}
           ariaLabel={`Select ${user.name}`}
           disabled={!inScope}
         />
@@ -1071,22 +1105,22 @@ const UserRow: React.FC<{
       <div className="col-start-3 row-start-1 xl:col-start-auto xl:row-start-auto">
         <RowMenu
           items={[
-            ...(onViewAs
+            ...(canViewAs
               ? [
                   {
                     label: 'View as',
                     icon: <Eye size={14} />,
-                    onClick: onViewAs,
+                    onClick: () => actions.viewAs(user.email),
                     disabled: user.status !== 'active',
                   },
                 ]
               : []),
-            ...(onViewAsSub
+            ...(canViewAsSub
               ? [
                   {
                     label: 'View as sub',
                     icon: <GraduationCap size={14} />,
-                    onClick: onViewAsSub,
+                    onClick: () => actions.viewAsSub(user.email),
                     disabled: user.status !== 'active',
                   },
                 ]
@@ -1094,19 +1128,19 @@ const UserRow: React.FC<{
             {
               label: 'Edit',
               icon: <Edit3 size={14} />,
-              onClick: onEdit,
+              onClick: () => actions.edit(user.id),
               disabled: !canManage || !inScope,
             },
             {
               label: 'Resend invite',
               icon: <Mail size={14} />,
-              onClick: onResendInvite,
+              onClick: () => actions.resendInvite(user),
               disabled: !canManage || !inScope || user.status !== 'invited',
             },
             {
               label: 'Reset password',
               icon: <KeyRound size={14} />,
-              onClick: onResetPassword,
+              onClick: () => actions.resetPassword(user),
               disabled: !canManage || !inScope,
             },
             user.status === 'inactive'
@@ -1125,7 +1159,9 @@ const UserRow: React.FC<{
             {
               label: 'Delete account',
               icon: <Trash2 size={14} />,
-              onClick: onDelete,
+              onClick: () => {
+                if (canDelete) actions.deleteAccount(user.id);
+              },
               danger: true,
               disabled: !canDelete,
             },
@@ -1134,7 +1170,7 @@ const UserRow: React.FC<{
       </div>
     </div>
   );
-};
+});
 
 const InviteModal: React.FC<{
   isOpen: boolean;
