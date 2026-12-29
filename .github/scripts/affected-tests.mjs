@@ -120,6 +120,44 @@ export function affectedTests(changed, repoRoot, tracked) {
   return picked.length > 0 ? picked : null;
 }
 
+/**
+ * Root-suite tests that import a changed file, nearest first, or null when the change reaches every test's setup.
+ * Unlike affectedTests it leaves out tests that read the repo as text; checkChanged.mjs runs those guards by name.
+ * @param {string[]} changed
+ * @param {string} repoRoot
+ * @param {string[]} tracked
+ * @returns {{ path: string, distance: number }[] | null}
+ */
+export function importingTests(changed, repoRoot, tracked) {
+  if (changed.some((path) => RUN_ALL.some((re) => re.test(path)))) return null;
+  const read = moduleReader(repoRoot);
+  const setup = closure(
+    SETUP.filter((path) => existsSync(join(repoRoot, path))),
+    read
+  );
+  if (changed.some((path) => setup.has(path))) return null;
+  const tests = tracked.filter(
+    (path) => TEST.test(path) && !NOT_ROOT_SUITE.test(path)
+  );
+  const importers = new Map();
+  for (const path of closure(tests, read))
+    for (const dep of read(path).deps)
+      importers.set(dep, [...(importers.get(dep) ?? []), path]);
+  const distance = new Map(changed.map((path) => [path, 0]));
+  const queue = [...changed];
+  for (let i = 0; i < queue.length; i++) {
+    for (const path of importers.get(queue[i]) ?? []) {
+      if (distance.has(path)) continue;
+      distance.set(path, distance.get(queue[i]) + 1);
+      queue.push(path);
+    }
+  }
+  return tests
+    .filter((path) => distance.has(path))
+    .map((path) => ({ path, distance: distance.get(path) }))
+    .sort((a, b) => a.distance - b.distance);
+}
+
 /** @param {string[] | null} tests */
 export function shardCount(tests) {
   if (!tests) return MAX_SHARDS;

@@ -57,6 +57,9 @@ import {
   MAX_HYDRATED_BOARD_BYTES,
 } from '@/utils/hydrateMiniAppHtml';
 
+const usesMockBoards =
+  isAuthBypass && import.meta.env.VITE_FIREBASE_EMULATORS !== 'true';
+
 export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
   linkedCollectionId?: string;
@@ -436,7 +439,7 @@ export const useFirestore = (
 ) => {
   const dashboardsRef = useMemo(
     () =>
-      !isAuthBypass && userId
+      !usesMockBoards && userId
         ? collection(db, 'users', userId, 'dashboards')
         : null,
     [userId]
@@ -558,7 +561,7 @@ export const useFirestore = (
       shouldWrite?: () => boolean
     ): Promise<number> => {
       if (isViewAsTab) return Date.now();
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         if (
           createOnly &&
           mockStore.getDashboards().some((d) => d.id === dashboard.id)
@@ -603,7 +606,7 @@ export const useFirestore = (
       onDeferredWriteFailed?: (err: unknown) => void
     ): Promise<void> => {
       if (isViewAsTab) return;
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         mockStore.saveDashboards(dashboards);
         return Promise.resolve();
       }
@@ -683,7 +686,7 @@ export const useFirestore = (
   const deleteDashboard = useCallback(
     async (dashboardId: string): Promise<void> => {
       if (isViewAsTab) return;
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         mockStore.deleteDashboard(dashboardId);
         return Promise.resolve();
       }
@@ -705,7 +708,7 @@ export const useFirestore = (
       ) => void,
       onError?: () => void
     ) => {
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         const unsubscribe = mockStore.addListener(callback);
         callback(mockStore.getDashboards(), false);
         return unsubscribe;
@@ -780,7 +783,7 @@ export const useFirestore = (
       shareId?: string
     ): Promise<string> => {
       assertViewAsCanWrite();
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         return mockSharedStore.add(
           {
             ...dashboard,
@@ -900,7 +903,7 @@ export const useFirestore = (
       } = params;
 
       assertViewAsCanWrite();
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         return mockSharedStore.add({
           ...dashboard,
           originalAuthor: userId,
@@ -967,7 +970,7 @@ export const useFirestore = (
               ),
             }
           : dashboard;
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         const written = withServer(mockSharedStore.get(shareId));
         const { triggerClaims: _tc, ...patch } = withoutLinkFields(written);
         mockSharedStore.update(shareId, {
@@ -1047,7 +1050,7 @@ export const useFirestore = (
         meta?: { pending: boolean; fromCache: boolean }
       ) => void
     ): (() => void) => {
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         return mockSharedStore.subscribe(shareId, (raw) => {
           callback(raw ? mapSharedDocToDashboard(raw, shareId) : null, {
             pending: false,
@@ -1096,7 +1099,7 @@ export const useFirestore = (
         ...(displayName ? { displayName } : {}),
       };
       assertViewAsCanWrite();
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         const existing = mockSharedStore.get(shareId);
         if (!existing) return;
         const participants = {
@@ -1121,7 +1124,7 @@ export const useFirestore = (
     async (shareId: string): Promise<void> => {
       if (!userId) return;
       assertViewAsCanWrite();
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         const existing = mockSharedStore.get(shareId);
         if (!existing) return;
         const participants = {
@@ -1140,7 +1143,7 @@ export const useFirestore = (
   const stopSharingBoard = useCallback(
     async (shareId: string): Promise<void> => {
       assertViewAsCanWrite();
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         mockSharedStore.remove(shareId);
         return;
       }
@@ -1152,7 +1155,7 @@ export const useFirestore = (
 
   const loadSharedDashboard = useCallback(
     async (shareId: string): Promise<SharedBoardSnapshot | null> => {
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         const mock = mockSharedStore.get(shareId) ?? null;
         return mock ? mapSharedDocToDashboard(mock, shareId) : null;
       }

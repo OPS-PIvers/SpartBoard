@@ -1,0 +1,16 @@
+export const OXLINT_REACT_COMPILER_RULES = [
+  'react-hooks/static-components',
+  'react-hooks/use-memo',
+  'react-hooks/preserve-manual-memoization',
+  'react-hooks/incompatible-library',
+  'react-hooks/immutability',
+  'react-hooks/globals',
+  'react-hooks/refs',
+  'react-hooks/set-state-in-effect',
+  'react-hooks/error-boundaries',
+  'react-hooks/purity',
+  'react-hooks/set-state-in-render',
+  'react-hooks/unsupported-syntax',
+  'react-hooks/config',
+  'react-hooks/gating',
+];

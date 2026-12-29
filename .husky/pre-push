@@ -1,0 +1,3 @@
+[ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
+git rev-parse -q --verify origin/dev-paul >/dev/null || exit 0
+exec node scripts/checkChanged.mjs --quick </dev/null

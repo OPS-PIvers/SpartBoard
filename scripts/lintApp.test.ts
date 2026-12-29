@@ -81,7 +81,7 @@ describe.each([
       ...yaml.matchAll(/lint:app --shard=\$\{\{ matrix\.shard \}\}\/(\d+)/g),
     ].map((m) => Number(m[1]));
     expect(counts).toHaveLength(1);
-    const shards = [...yaml.matchAll(/shard: (\d+) \}/g)].map((m) =>
+    const shards = [...yaml.matchAll(/"?shard"?: ?(\d+) ?\}/g)].map((m) =>
       Number(m[1])
     );
     expect(shards).toEqual(Array.from({ length: counts[0] }, (_, i) => i + 1));

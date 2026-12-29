@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { availableParallelism, totalmem } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { importingTests } from '../.github/scripts/affected-tests.mjs';
 import { extensionImports } from '../.github/scripts/needs-job.mjs';
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
@@ -105,10 +107,34 @@ function versionsAt(base) {
   });
 }
 
+/** How far from the change, and how many, unit test files run locally; CI runs every affected one. */
+export const TEST_REACH = {
+  quick: { distance: 1, files: 40 },
+  near: { distance: 3, files: 150 },
+};
+
+/**
+ * The nearest tests to a change within a reach, and how many importing tests that leaves to CI.
+ * @param {{ path: string, distance: number }[]} importing nearest first
+ * @param {{ distance: number, files: number }} reach
+ */
+export function nearestTests(importing, reach) {
+  const picked = importing
+    .filter((test) => test.distance <= reach.distance)
+    .slice(0, reach.files)
+    .map((test) => test.path);
+  return { picked, left: importing.length - picked.length };
+}
+
 /** The commands this set of files needs, in run order. */
 export function planChecks(
   files,
-  { lint = true, cloud = false, deleted = /** @type {string[]} */ ([]) } = {}
+  {
+    lint = true,
+    cloud = false,
+    deleted = /** @type {string[]} */ ([]),
+    tests = /** @type {string[] | null} */ (null),
+  } = {}
 ) {
   const pnpm = (...args) => ['pnpm', ...args];
   const steps = [];
@@ -151,16 +177,8 @@ export function planChecks(
     });
   if (lint && app.length)
     steps.push({
-      name: 'eslint (app)',
-      cmd: pnpm(
-        'exec',
-        'eslint',
-        '--max-warnings',
-        '0',
-        '--no-warn-ignored',
-        ...app
-      ),
-      env: { NODE_OPTIONS: '--max-old-space-size=7168' },
+      name: 'lint (app)',
+      cmd: ['node', 'scripts/lintFast.mjs', ...app],
     });
   if (lint && fns.length)
     steps.push({
@@ -191,7 +209,12 @@ export function planChecks(
       ),
     });
   const related = [...app, ...ext];
-  if (related.length)
+  if (tests?.length)
+    steps.push({
+      name: 'unit tests (nearest)',
+      cmd: pnpm('exec', 'vitest', 'run', ...tests),
+    });
+  else if (!tests && related.length)
     steps.push({
       name: 'unit tests (related)',
       cmd: pnpm('exec', 'vitest', 'related', '--run', ...related),
@@ -301,16 +324,82 @@ export function regenerate(step, exec = run, isStale = installIsStale) {
   return exec(step.cmd, step.env);
 }
 
-function main() {
+/** Runs one step with its output held back, so steps running side by side don't mix their lines. */
+function runQuietly(step) {
+  return new Promise((done) => {
+    const start = Date.now();
+    const child = spawn(step.cmd[0], step.cmd.slice(1), {
+      env: { ...process.env, ...step.env },
+      shell: process.platform === 'win32',
+    });
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk));
+    child.stderr.on('data', (chunk) => (output += chunk));
+    child.on('error', (error) => (output += error.message));
+    child.on('close', (code) => {
+      const seconds = ((Date.now() - start) / 1000).toFixed(1);
+      console.log(
+        `${code === 0 ? 'ok    ' : 'FAILED'} ${step.name} (${seconds}s)`
+      );
+      if (code !== 0) console.log(output);
+      done(code === 0);
+    });
+  });
+}
+
+/**
+ * Runs steps with at most `lanes` at once and returns the names that failed, in step order.
+ * @param {{ name: string }[]} steps
+ * @param {number} lanes
+ * @param {(step: any) => Promise<boolean>} exec
+ */
+export async function runSteps(steps, lanes, exec = runQuietly) {
+  const failed = new Set();
+  const queue = [...steps];
+  const lane = async () => {
+    for (let step = queue.shift(); step; step = queue.shift())
+      if (!(await exec(step))) failed.add(step.name);
+  };
+  await Promise.all(Array.from({ length: Math.max(1, lanes) }, lane));
+  return steps.map((step) => step.name).filter((name) => failed.has(name));
+}
+
+const GB = 1024 ** 3;
+const canRunSideBySide = () =>
+  process.env.CLAUDE_CODE_REMOTE === 'true' &&
+  availableParallelism() >= 4 &&
+  totalmem() >= 12 * GB;
+
+async function main() {
   const argv = process.argv.slice(2);
   const base =
     argv.find((a) => a.startsWith('--base='))?.slice(7) ?? 'origin/dev-paul';
+  const reach = argv.includes('--quick') ? TEST_REACH.quick : TEST_REACH.near;
+  let left = 0;
+  const pickTests = (files) => {
+    if (argv.includes('--all')) return null;
+    const code = files.filter(
+      (f) => CODE.test(f) && !f.startsWith('functions/')
+    );
+    const importing = importingTests(
+      code,
+      process.cwd(),
+      git('ls-files', '--cached', '--others', '--exclude-standard').filter(
+        (f) => existsSync(f)
+      )
+    );
+    if (!importing) return null;
+    const { picked, left: rest } = nearestTests(importing, reach);
+    left = rest;
+    return picked;
+  };
   const plan = () => {
     const { files, deleted } = changedFiles(base);
     const steps = planChecks(files, {
       lint: !argv.includes('--no-lint'),
       cloud: process.env.CLAUDE_CODE_REMOTE === 'true',
       deleted,
+      tests: pickTests(files),
     });
     return { files, steps };
   };
@@ -337,17 +426,25 @@ function main() {
     if (!regenerate(generated)) failed.push(generated.name);
     steps = plan().steps.filter((s) => !s.update);
   }
-  for (const s of steps) {
-    console.log(`\n== ${s.name}`);
-    if (!run(s.cmd, s.env)) failed.push(s.name);
+  if (canRunSideBySide()) {
+    failed.push(...(await runSteps(steps, 2)));
+  } else {
+    for (const s of steps) {
+      console.log(`\n== ${s.name}`);
+      if (!run(s.cmd, s.env)) failed.push(s.name);
+    }
   }
   console.log(
     failed.length ? `\nFailed: ${failed.join(', ')}` : '\nAll checks passed.'
   );
   if (failed.includes('generated files') && !argv.includes('--fix'))
     console.log('Run pnpm check:changed --fix to rewrite generated files.');
+  if (left)
+    console.log(
+      `${left} test files further from the change were left to CI; --all runs them here.`
+    );
   notice();
   if (failed.length) process.exitCode = 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

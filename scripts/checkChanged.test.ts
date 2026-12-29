@@ -15,7 +15,9 @@ import {
   GENERATORS,
   installIsStale,
   planChecks,
+  nearestTests,
   regenerate,
+  runSteps,
 } from './checkChanged.mjs';
 
 const names = (
@@ -36,7 +38,7 @@ describe('planChecks', () => {
     expect(names(['components/widgets/Clock/Widget.tsx'])).toEqual([
       'generated files',
       'prettier',
-      'eslint (app)',
+      'lint (app)',
       'unit tests (related)',
       'guard tests',
     ]);
@@ -116,7 +118,7 @@ describe('planChecks', () => {
 
   it('skips lint with --no-lint', () => {
     expect(names(['utils/time.ts'], { lint: false })).not.toContain(
-      'eslint (app)'
+      'lint (app)'
     );
   });
 
@@ -133,6 +135,56 @@ describe('planChecks', () => {
       'generated files',
       'type-check (functions)',
     ]);
+  });
+});
+
+describe('nearestTests', () => {
+  const importing = [
+    { path: 'a.test.ts', distance: 1 },
+    { path: 'b.test.ts', distance: 1 },
+    { path: 'c.test.ts', distance: 2 },
+    { path: 'd.test.ts', distance: 5 },
+  ];
+
+  it('stops at the reach and counts what it leaves to CI', () => {
+    expect(nearestTests(importing, { distance: 2, files: 10 })).toEqual({
+      picked: ['a.test.ts', 'b.test.ts', 'c.test.ts'],
+      left: 1,
+    });
+    expect(nearestTests(importing, { distance: 9, files: 1 })).toEqual({
+      picked: ['a.test.ts'],
+      left: 3,
+    });
+  });
+
+  it('replaces the related run, and an empty pick runs none', () => {
+    const cmds = (tests: string[] | null) =>
+      planChecks(['utils/time.ts'], { tests })
+        .filter((s: { name: string }) => s.name.startsWith('unit tests'))
+        .map((s: { cmd: string[] }) => s.cmd.slice(2).join(' '));
+    expect(cmds(['a.test.ts'])).toEqual(['vitest run a.test.ts']);
+    expect(cmds([])).toEqual([]);
+    expect(cmds(null)).toEqual(['vitest related --run utils/time.ts']);
+  });
+});
+
+describe('runSteps', () => {
+  it('runs every step, keeps to its lanes and reports failures in step order', async () => {
+    let running = 0;
+    let most = 0;
+    const steps = ['one', 'two', 'three', 'four'].map((name) => ({ name }));
+    const failed = await runSteps(
+      steps,
+      2,
+      async ({ name }: { name: string }) => {
+        most = Math.max(most, ++running);
+        await new Promise((r) => setTimeout(r, name === 'one' ? 20 : 1));
+        running--;
+        return name !== 'one' && name !== 'three';
+      }
+    );
+    expect(failed).toEqual(['one', 'three']);
+    expect(most).toBe(2);
   });
 });
 
