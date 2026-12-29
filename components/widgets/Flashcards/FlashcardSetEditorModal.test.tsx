@@ -156,6 +156,25 @@ describe('FlashcardSetEditorModal', () => {
     expect(showConfirm).not.toHaveBeenCalled();
   });
 
+  it('says why an emptied shared set with a blank title stays open', async () => {
+    const { onClose } = renderModal({
+      set: baseSet({
+        publicShareId: 'share-1',
+        cards: [{ id: 'c1', term: '', definition: '' }],
+      }),
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.change(screen.getByDisplayValue('Saludos'), {
+      target: { value: ' ' },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    clickClose();
+    expect(await screen.findByText(/^Not ready to use yet: /)).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('closes an untouched set without writing it', async () => {
     const { onPersist, onClose } = renderModal({});
     clickClose();

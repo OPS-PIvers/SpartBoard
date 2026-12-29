@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { PromptText } from '@/components/common/PromptText';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { Check, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { logError } from '@/utils/logError';
 import type {
   VideoActivityCheckResult,
@@ -235,13 +235,11 @@ export const MaOptionList: React.FC<MaOptionListProps> = ({
             className={`w-full text-left px-4 py-3 rounded-xl text-sm transition-all ${style} flex items-center gap-3`}
           >
             <span
-              className={`shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center text-xs font-bold ${
-                isChecked
-                  ? 'bg-current text-white'
-                  : 'border-current bg-transparent'
+              className={`shrink-0 w-6 h-6 rounded-md border-2 border-current flex items-center justify-center ${
+                isChecked ? 'bg-current' : 'bg-transparent'
               }`}
             >
-              {isChecked && <CheckCircle2 className="w-3.5 h-3.5" />}
+              {isChecked && <Check className="w-4 h-4 text-white" />}
             </span>
             <span className="flex-1">{option}</span>
             {graded && isCorrectOption && (

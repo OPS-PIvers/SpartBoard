@@ -685,6 +685,10 @@ describe('DraggableWindow', () => {
 
     expect(windowEl.style.width).toBe('280px');
 
+    Object.defineProperty(document, 'elementsFromPoint', {
+      configurable: true,
+      value: () => [swHandle],
+    });
     fireEvent.pointerDown(swHandle, {
       clientX: 10,
       clientY: 200,
@@ -692,6 +696,7 @@ describe('DraggableWindow', () => {
       pointerType: 'mouse',
       buttons: 1,
     });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
     fireEvent.pointerMove(swHandle, {
       clientX: -10,
       clientY: 200,
@@ -1220,21 +1225,139 @@ describe('DraggableWindow', () => {
       fireEvent.pointerUp(seHandle, { pointerId: 1 });
     });
 
-    it('passes through to interactive element when click is outside priority zone', () => {
-      renderComponent({}, null, 'test-widget');
-      const seHandle = getSeHandle();
+    const getHandle = (corner: string): HTMLElementWithCapture => {
+      const handle = document.querySelector(`.cursor-${corner}-resize`);
+      if (!(handle instanceof HTMLElement)) throw new Error('no handle');
+      const withCapture = handle as HTMLElementWithCapture;
+      withCapture.setPointerCapture = vi.fn();
+      withCapture.hasPointerCapture = vi.fn().mockReturnValue(true);
+      withCapture.releasePointerCapture = vi.fn();
+      return withCapture;
+    };
 
-      fireEvent.pointerDown(seHandle, {
-        clientX: 270,
-        clientY: 270,
+    const renderWithCoveredButton = (overrides: Partial<WidgetData> = {}) => {
+      const onTap = vi.fn();
+      renderComponent(
+        overrides,
+        <button onClick={onTap}>Back</button>,
+        'test-widget'
+      );
+      elementsFromPointMock.mockReturnValue([
+        screen.getByRole('button', { name: 'Back' }),
+      ]);
+      return onTap;
+    };
+
+    const press = (
+      handle: HTMLElement,
+      from: { clientX: number; clientY: number },
+      to = from
+    ) => {
+      fireEvent.pointerDown(handle, { ...from, pointerId: 1 });
+      if (to !== from)
+        fireEvent.pointerMove(handle, { ...to, pointerId: 1, buttons: 1 });
+      fireEvent.pointerUp(handle, { ...to, pointerId: 1 });
+      fireEvent.click(handle, to);
+    };
+
+    it('presses the button under a handle, once, outside the priority zone', () => {
+      const onTap = renderWithCoveredButton();
+      const handle = getHandle('nw');
+
+      fireEvent.pointerDown(handle, {
+        clientX: 120,
+        clientY: 120,
         pointerId: 1,
       });
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      fireEvent.click(handle, { clientX: 120, clientY: 120 });
 
-      expect(document.body.classList.contains('is-dragging-widget')).toBe(
-        false
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('resizes when a press over a button near the corner turns into a drag', async () => {
+      const onTap = renderWithCoveredButton();
+      const handle = getHandle('nw');
+      const start = { clientX: 120, clientY: 120 };
+      fireEvent.pointerDown(handle, { ...start, pointerId: 1 });
+      const width = screen.getByTestId('draggable-window').style.width;
+      fireEvent.pointerMove(handle, {
+        clientX: 60,
+        clientY: 60,
+        pointerId: 1,
+        buttons: 1,
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('draggable-window').style.width).not.toBe(
+          width
+        )
       );
-      expect(seHandle.setPointerCapture).not.toHaveBeenCalled();
-      expect(elementsFromPointMock).toHaveBeenCalledWith(270, 270);
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      fireEvent.click(handle, { clientX: 60, clientY: 60 });
+      expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('presses an SVG control under a handle', () => {
+      const onTap = vi.fn();
+      renderComponent(
+        {},
+        <svg>
+          <rect role="button" aria-label="Tick" onClick={onTap} />
+        </svg>,
+        'test-widget'
+      );
+      elementsFromPointMock.mockReturnValue([
+        screen.getByRole('button', { name: 'Tick' }),
+      ]);
+      press(getHandle('nw'), { clientX: 120, clientY: 120 });
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('presses the button under a pinned widget corner', () => {
+      const onTap = renderWithCoveredButton({ isPinned: true });
+      press(screen.getByTestId('pinned-blocker-nw'), {
+        clientX: 112,
+        clientY: 112,
+      });
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('presses the button on a still tap at the very corner', () => {
+      const onTap = renderWithCoveredButton();
+      press(getHandle('nw'), { clientX: 112, clientY: 112 });
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('still presses the button when the finger wobbles', () => {
+      const onTap = renderWithCoveredButton();
+      press(
+        getHandle('nw'),
+        { clientX: 112, clientY: 112 },
+        { clientX: 114, clientY: 113 }
+      );
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('resizes without pressing the button when the corner is dragged', () => {
+      const onTap = renderWithCoveredButton();
+      press(
+        getHandle('nw'),
+        { clientX: 112, clientY: 112 },
+        { clientX: 60, clientY: 60 }
+      );
+      expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('leaves a tap on the visible resize grip alone', () => {
+      const onTap = renderWithCoveredButton();
+      press(getHandle('se'), { clientX: 290, clientY: 290 });
+      expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('presses the button under a handle on a grouped widget', () => {
+      const onTap = renderWithCoveredButton({ groupId: 'g1' });
+      press(getHandle('nw'), { clientX: 120, clientY: 120 });
+      expect(onTap).toHaveBeenCalledTimes(1);
     });
 
     it('starts resize from the overhang outside the widget bounds', () => {
@@ -1421,6 +1544,17 @@ describe('DraggableWindow', () => {
       expect(openSelectMenu).toHaveBeenCalledWith(
         screen.getByLabelText('Class')
       );
+    });
+
+    it('leaves a dropdown closed when the app list refuses it', () => {
+      vi.mocked(openSelectMenu).mockReturnValueOnce(false);
+      const showPicker = vi.fn();
+      renderComponent({}, <select aria-label="Class" disabled />);
+      const select = screen.getByLabelText<HTMLSelectElement>('Class');
+      select.showPicker = showPicker;
+      stack = (s) => [s, select];
+      press('touch');
+      expect(showPicker).not.toHaveBeenCalled();
     });
 
     it('drags from the strip over a draggable item, as it did before', () => {

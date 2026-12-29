@@ -274,9 +274,10 @@ export const FlashcardSetEditorModal: React.FC<
     persistedRef.current = true;
   };
 
+  const sharedWithoutTitle = Boolean(set.publicShareId) && !title.trim();
+
   const canClose = (): boolean => {
-    const blocked =
-      persistedRef.current && Boolean(set.publicShareId) && !title.trim();
+    const blocked = persistedRef.current && sharedWithoutTitle;
     if (blocked) document.getElementById('editor-modal-shell-title')?.focus();
     return !blocked;
   };
@@ -551,7 +552,9 @@ export const FlashcardSetEditorModal: React.FC<
       isDirty={false}
       onSave={persistDraft}
       autosave={{ draftToken, resetKey: set.id, enabled: checkingCount === 0 }}
-      incompleteNotice={hasContent ? incompleteNotice : null}
+      incompleteNotice={
+        hasContent || sharedWithoutTitle ? incompleteNotice : null
+      }
       onClose={() => void finishAndClose()}
       canClose={canClose}
       bodyClassName="p-0! overflow-hidden! relative flex flex-col"
