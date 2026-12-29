@@ -5554,3 +5554,12 @@ rather than "no data") is also still open.
   - #8341 (rubric 1.3.0): Ready with minor notes. Docs and data only, consistent with `WIDGET_RUBRIC.md`. Waits on Paul's OK.
   - #8227 (AB-754): the new `dev-paul` merge commit resolves the `subLaunchAssignment.ts` conflict correctly. It keeps the `subHostFeature` import with the verified-email guard, and keeps `liveHostOrgId`.
   - #8250, #8226, #8225, #8224 and #7203 are unchanged since the 2026-12-26 reviews, so no new review was posted. Their verdicts stand.
+
+## 2026-12-29
+- PRs checked: 9 open PRs, all into `dev-paul`: #8352, #8349, #8348, #8250, #8227, #8226, #8225, #8224, #7203.
+  - #8341 is no longer open. #8352 is new.
+- Comments processed: 0. There are no unresolved inline threads. The new bot comments are CI passes or "nothing to fix" reviews.
+- Fixes pushed: none.
+- Reviews posted: 1
+  - #8352 (flaky fix for the settings-drawer tab-order tests): Ready. It waits for the lazily loaded schema's first field before reading or tabbing. The shared helper also covers the clock, embed and lunch count specs. CI is green.
+  - #8349, #8348, #8250, #8227, #8226, #8225, #8224 and #7203 have the same heads as at their last reviews, so no new review was posted. Their verdicts stand.
