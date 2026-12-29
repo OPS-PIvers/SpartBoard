@@ -109,10 +109,10 @@ describe('affectedTests', () => {
 });
 
 describe('shardCount', () => {
-  it('uses one runner per 280 files, up to the full split', () => {
+  it('uses one runner per 210 files, up to the full split', () => {
     expect(shardCount(null)).toBe(MAX_SHARDS);
     expect(shardCount(Array.from({ length: 200 }, String))).toBe(1);
-    expect(shardCount(Array.from({ length: 1300 }, String))).toBe(5);
+    expect(shardCount(Array.from({ length: 1300 }, String))).toBe(7);
     expect(shardCount(Array.from({ length: 9000 }, String))).toBe(MAX_SHARDS);
   });
 });

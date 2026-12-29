@@ -164,15 +164,15 @@ jobs:
     needs: preflight
     if: github.ref == 'refs/heads/main' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
-    name: test (shard ${{ matrix.shard }}/6)
+    name: test (shard ${{ matrix.shard }}/8)
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v6.0.3
       - uses: ./.github/actions/setup
-      - run: pnpm run test:shard --shard=${{ matrix.shard }}/6 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
+      - run: pnpm run test:shard --shard=${{ matrix.shard }}/8 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

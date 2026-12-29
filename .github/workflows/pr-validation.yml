@@ -107,7 +107,7 @@ jobs:
         env:
           AFFECTED_ONLY: ${{ github.event_name == 'pull_request' && startsWith(github.base_ref, 'dev-') }}
         run: |
-          all=$'unit_tests=all\nunit_shards=[1,2,3,4,5,6]\nunit_shard_count=6'
+          all=$'unit_tests=all\nunit_shards=[1,2,3,4,5,6,7,8]\nunit_shard_count=8'
           picked=$all
           [[ "$AFFECTED_ONLY" != true ]] || picked=$(node .github/scripts/affected-tests.mjs) || picked=$all
           echo "$picked" | tee -a "$GITHUB_OUTPUT"

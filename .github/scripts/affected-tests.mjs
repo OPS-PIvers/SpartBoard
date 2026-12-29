@@ -23,8 +23,8 @@ const READS_THE_REPO =
   /\b(readFileSync|readFile|readdirSync|readdir|globSync|existsSync|statSync|execFileSync|execSync|spawnSync)\s*\(|import\.meta\.glob/;
 const TOOLING = /^(tests|scripts|eslint-rules|\.github)\//;
 const isTestCode = (path) => TEST.test(path) || TOOLING.test(path);
-const FILES_PER_SHARD = 280;
-export const MAX_SHARDS = 6;
+const FILES_PER_SHARD = 210;
+export const MAX_SHARDS = 8;
 
 export const isRootTest = (path) =>
   TEST.test(path) && !NOT_ROOT_SUITE.test(path);

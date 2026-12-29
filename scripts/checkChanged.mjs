@@ -415,7 +415,10 @@ async function main() {
     `${files.length} changed files since ${base}; ${steps.length} checks.`
   );
   const notice = () => {
-    const line = extensionVersionNotice(plan().files, versionsAt(base));
+    const line = extensionVersionNotice(
+      changedFiles(base).files,
+      versionsAt(base)
+    );
     if (line) console.log(`\n${line}`);
   };
   if (argv.includes('--plan')) {
