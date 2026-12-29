@@ -14,6 +14,7 @@ describe('MiniAppTryAsStudent layout', () => {
         onClose={vi.fn()}
       />
     );
+    expect(screen.getByTitle('Fractions')).toHaveClass('bg-white');
     const body = screen.getByTestId('try-as-student-body');
     expect(body).toHaveClass(
       'flex-col',

@@ -101,7 +101,7 @@ describe('MapLayout', () => {
     expect(screen.getByText('my town')).toBeInTheDocument();
   });
 
-  it('emits lat/lng on a map click and offers a corner spot, in student mode only', () => {
+  it('emits lat/lng on a map click and leaves the corner to the student Add post button', () => {
     const onAddAt = vi.fn();
     mapClick = null;
     const { rerender } = render(
@@ -117,6 +117,17 @@ describe('MapLayout', () => {
     currentMapClick()?.({ latlng: { lat: 44.9, lng: -93.3 } });
     expect(onAddAt).toHaveBeenCalledWith({ lat: 44.9, lng: -93.3 });
 
+    expect(screen.queryByTestId('aw-add-spot')).not.toBeInTheDocument();
+
+    rerender(
+      <MapLayout
+        session={makeSession({ layout: 'map' })}
+        mode="widget"
+        showNames={false}
+        submissions={[]}
+        onAddAt={onAddAt}
+      />
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Add a post here' }));
     expect(onAddAt).toHaveBeenLastCalledWith({});
 

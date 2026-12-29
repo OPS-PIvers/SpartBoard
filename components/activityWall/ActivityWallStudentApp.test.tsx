@@ -379,7 +379,8 @@ describe('ActivityWallStudentApp', () => {
       signIn({ uid: 'sso-1', isAnonymous: false, studentRole: true });
       wireSnapshots(buildSession({ identificationMode: 'name' }));
       render(<ActivityWallStudentApp />);
-      expect(await screen.findByTestId('layout-stub')).toBeInTheDocument();
+      const layout = await screen.findByTestId('layout-stub');
+      expect(layout.parentElement).toHaveClass('isolate');
       expect(screen.queryByLabelText(/your name/i)).not.toBeInTheDocument();
     });
 

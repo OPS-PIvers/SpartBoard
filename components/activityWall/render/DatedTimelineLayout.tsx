@@ -18,7 +18,7 @@ import {
 import { tourAttr } from '@/config/tourAnchors';
 import type { ActivityWallSubmission } from '@/types';
 import { AddSpot } from './AddSpot';
-import { showsAddSpots } from './addSpots';
+import { showsCornerAddSpot } from './addSpots';
 import { SubmissionCard } from './SubmissionCard';
 import { useWallCardStyle } from './imageSize';
 import { visibleSubmissions } from './scale';
@@ -259,7 +259,7 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
   const [zoomChoice, setZoom] = useState<number | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const pendingCenter = useRef<number | null>(null);
-  const addSpots = showsAddSpots(mode, onAddAt);
+  const cornerSpot = showsCornerAddSpot(mode, onAddAt);
   const datesHidden = session.timelineDatesHidden === true;
 
   const items = useMemo(() => {
@@ -840,7 +840,7 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
             </button>
           )}
         </div>
-        {addSpots && (
+        {cornerSpot && (
           <AddSpot
             mode={mode}
             placement={{}}

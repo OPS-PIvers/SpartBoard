@@ -1,3 +1,4 @@
+import { normalizeUrl } from '@/components/common/links/linkTargets';
 import {
   collection,
   deleteDoc,
@@ -145,6 +146,12 @@ export const effectiveType = (
 ): ActivityWallSubmissionType =>
   session.layout === 'wordcloud' ? 'word' : type;
 
+const postedLink = (typed: string): string | null => {
+  const href = normalizeUrl(typed);
+  const trimmed = typed.trim();
+  return href && /^https?:/i.test(trimmed) ? trimmed : href;
+};
+
 export const draftValid = (
   session: ActivityWallSession,
   draft: PostDraft,
@@ -152,7 +159,7 @@ export const draftValid = (
 ): boolean => {
   const type = effectiveType(session, draft.type);
   if (type === 'word') return draft.word.trim().length > 0;
-  if (type === 'link') return draft.url.trim().startsWith('http');
+  if (type === 'link') return postedLink(draft.url) !== null;
   if (isUploadType(type)) return editing || draft.file !== null;
   return draft.body.trim().length > 0;
 };
@@ -258,7 +265,7 @@ export const createPost = async ({
     });
     content = storagePath;
   } else if (type === 'link') {
-    content = draft.url.trim();
+    content = postedLink(draft.url) ?? draft.url.trim();
     const videoId = youTubeVideoId(content);
     if (videoId) {
       linkPreview = { domain: 'youtube.com', title: `YouTube ${videoId}` };
@@ -346,7 +353,8 @@ export const updatePost = async (
   const type = effectiveType(session, draft.type);
   const patch: Record<string, unknown> = { editedAt: Date.now() };
   if (type === 'word') patch.content = draft.word.trim();
-  else if (type === 'link') patch.content = draft.url.trim();
+  else if (type === 'link')
+    patch.content = postedLink(draft.url) ?? draft.url.trim();
   else if (!isUploadType(type)) patch.content = draft.body.trim();
   const staysUnset = (key: 'currentTitle' | 'currentLabel', next: string) =>
     !next && key in options && !options[key];

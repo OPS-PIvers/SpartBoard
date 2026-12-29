@@ -10,7 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import { SubmissionCard } from './SubmissionCard';
 import { prepareSubmissions, wallScale } from './scale';
 import { AddSpot } from './AddSpot';
-import { showsAddSpots } from './addSpots';
+import { showsAddSpots, showsCornerAddSpot } from './addSpots';
 import type { WallPlacement, WallRenderProps } from './types';
 import { mapMarkerIcon } from '@/components/activityWall/mapMarkerIcon';
 
@@ -36,6 +36,7 @@ export const MapLayout: React.FC<WallRenderProps> = ({
 }) => {
   const scale = wallScale(mode);
   const addSpots = showsAddSpots(mode, onAddAt);
+  const cornerSpot = showsCornerAddSpot(mode, onAddAt);
   const center = session.mapCenter ?? DEFAULT_CENTER;
   const items = prepareSubmissions(submissions, mode).filter(
     (submission) =>
@@ -72,7 +73,7 @@ export const MapLayout: React.FC<WallRenderProps> = ({
           </Marker>
         ))}
       </MapContainer>
-      {addSpots && (
+      {cornerSpot && (
         <AddSpot
           mode={mode}
           placement={{}}

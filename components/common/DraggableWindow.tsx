@@ -1391,6 +1391,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const control = controlUnderStrip(e.clientX, e.clientY);
     if (!control || control !== stripPressRef.current) return;
     e.stopPropagation();
+    if (control.matches(':disabled')) return;
     control.focus({ preventScroll: true });
     if (control instanceof HTMLSelectElement) {
       openSelectMenu(control);

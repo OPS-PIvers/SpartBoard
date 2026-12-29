@@ -1490,6 +1490,19 @@ describe('DraggableWindow', () => {
       expect(onTap).not.toHaveBeenCalled();
     });
 
+    it('does nothing for a tap on a button that is turned off', () => {
+      const onRow = vi.fn();
+      renderComponent(
+        {},
+        <div onClick={onRow}>
+          <button disabled>More</button>
+        </div>
+      );
+      stack = (s) => [s, screen.getByText('More')];
+      press('touch');
+      expect(onRow).not.toHaveBeenCalled();
+    });
+
     it('leaves a button alone when the press began beside it', () => {
       const onTap = vi.fn();
       renderComponent({}, <button onClick={onTap}>More</button>);
