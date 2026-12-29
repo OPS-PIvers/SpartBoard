@@ -2,6 +2,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { runEndHeldRuns } from './endHeldRuns';
+import { runReleaseHeldAnswers } from './quizHeldAnswers';
 import { runExpireActivityWallShares } from './expireActivityWallShares';
 import { runFinalizeIdleQuizAttempts } from './finalizeIdleQuizAttempts';
 import { isPeriodFrozen, withQuizSessionContent } from './quizSessionContent';
@@ -289,6 +290,7 @@ export async function runQuizAttemptTick(
 ): Promise<void> {
   const steps: [string, () => Promise<unknown>][] = [
     ['expired attempts', () => runFinalizeExpiredQuizAttempts(db)],
+    ['held answers', () => runReleaseHeldAnswers(db)],
   ];
   if (isHourlyTick(scheduleTime))
     steps.push(
