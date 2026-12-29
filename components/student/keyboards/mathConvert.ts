@@ -3,8 +3,28 @@ import { PROMPT_MATH_CLOSE, PROMPT_MATH_OPEN } from '@/utils/promptMath';
 
 type MathRenderer = Pick<
   Awaited<ReturnType<typeof loadMathLive>>,
-  'renderMathInElement'
+  'renderMathInElement' | 'MathfieldElement'
 >;
+type RenderOptions = Parameters<MathRenderer['renderMathInElement']>[1];
+
+function unparsedMarkup(
+  ml: MathRenderer,
+  holder: HTMLElement,
+  options?: RenderOptions
+): string {
+  let markup = '';
+  const { createHTML } = ml.MathfieldElement;
+  ml.MathfieldElement.createHTML = (html) => {
+    markup = html;
+    return '';
+  };
+  try {
+    ml.renderMathInElement(holder, { ...options, renderAccessibleContent: '' });
+  } finally {
+    ml.MathfieldElement.createHTML = createHTML;
+  }
+  return markup;
+}
 
 export function latexToMarkup(ml: MathRenderer, latex: string): string {
   const holder = document.createElement('div');
@@ -12,16 +32,13 @@ export function latexToMarkup(ml: MathRenderer, latex: string): string {
   source.type = 'math/tex; mode=display';
   source.textContent = latex;
   holder.append(source);
-  ml.renderMathInElement(holder, { renderAccessibleContent: '' });
-  const drawn = holder.firstElementChild;
-  return drawn && drawn !== source ? drawn.innerHTML : '';
+  return unparsedMarkup(ml, holder);
 }
 
 export function asciiMathToMarkup(ml: MathRenderer, ascii: string): string {
   const holder = document.createElement('div');
   holder.textContent = `${PROMPT_MATH_OPEN}${ascii}${PROMPT_MATH_CLOSE}`;
-  ml.renderMathInElement(holder, {
-    renderAccessibleContent: '',
+  return unparsedMarkup(ml, holder, {
     TeX: {
       processEnvironments: false,
       delimiters: { display: [], inline: [] },
@@ -30,5 +47,4 @@ export function asciiMathToMarkup(ml: MathRenderer, ascii: string): string {
       delimiters: { display: [[PROMPT_MATH_OPEN, PROMPT_MATH_CLOSE]] },
     },
   });
-  return holder.firstElementChild?.innerHTML ?? '';
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as mathlive from 'mathlive';
 import { asciiMathToMarkup, latexToMarkup } from './mathConvert';
 import { sanitizeMathMarkup } from './mathChips';
@@ -42,6 +42,27 @@ describe('drawing math', () => {
     const holder = document.createElement('div');
     holder.innerHTML = drawn;
     expect(holder.querySelector('img, script')).toBeNull();
+  });
+
+  it('hands markup back before the browser parses it', () => {
+    const before = mathlive.MathfieldElement.createHTML;
+    const parsed: string[] = [];
+    const proto = Element.prototype;
+    const inner = Object.getOwnPropertyDescriptor(proto, 'innerHTML');
+    const spy = vi
+      .spyOn(proto, 'innerHTML', 'set')
+      .mockImplementation(function (this: Element, html: string) {
+        parsed.push(html);
+        inner?.set?.call(this, html);
+      });
+    const drawn = [
+      latexToMarkup(mathlive, 'x^{2}'),
+      asciiMathToMarkup(mathlive, 'x^2'),
+    ];
+    spy.mockRestore();
+    for (const markup of drawn) expect(markup).toContain('ML__latex');
+    expect(parsed.join('')).not.toContain('ML__latex');
+    expect(mathlive.MathfieldElement.createHTML).toBe(before);
   });
 
   it('keeps a box in place around its math after the clean-up', () => {
