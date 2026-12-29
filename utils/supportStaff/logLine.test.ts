@@ -54,3 +54,11 @@ describe('supportStaffLogLine hold until started (C25)', () => {
     );
   });
 });
+
+describe('supportStaffLogLine Student versions', () => {
+  it('names the student when a teacher selects a version', () => {
+    expect(line('student-version-chosen')).toBe(
+      'You selected a Student version for Rivera, Ana.'
+    );
+  });
+});

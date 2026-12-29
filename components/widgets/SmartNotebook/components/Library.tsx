@@ -16,6 +16,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { PAGE_SOURCE_ACCEPT } from '@/utils/import/pageImages';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { countOf } from '@/utils/countOf';
 
 interface LibraryProps {
   notebooks: NotebookItem[];
@@ -363,7 +364,7 @@ export const Library: React.FC<LibraryProps> = ({
                             'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                         }}
                       >
-                        {notebook.pageUrls.length} pages
+                        {countOf(notebook.pageUrls.length, 'page')}
                       </SectionLabel>
                     </div>
                     <div
@@ -444,7 +445,7 @@ export const Library: React.FC<LibraryProps> = ({
                           marginTop: 'min(2px, 0.5cqmin)',
                         }}
                       >
-                        {notebook.pageUrls.length} pages
+                        {countOf(notebook.pageUrls.length, 'page')}
                       </SectionLabel>
                     </div>
                     <div

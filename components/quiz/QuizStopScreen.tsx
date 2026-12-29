@@ -83,7 +83,7 @@ export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
       )}
       {pin && (
         <p className="text-slate-500 text-sm">
-          Joined as PIN{' '}
+          {t('quizStudent.common.joinedAs', 'Joined as PIN')}{' '}
           <span className="font-semibold text-slate-800 font-mono">{pin}</span>
         </p>
       )}

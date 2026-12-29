@@ -11,7 +11,7 @@ import {
   GoalSection,
   TargetHeroFromInput,
 } from './heroes';
-import { buildTagQuestionSets } from './dataOverviewModel';
+import { buildTagQuestionSets, lowestTargetId } from './dataOverviewModel';
 import type { TeamPageProps } from '@/components/plc/teams/types';
 import { TeamHeroRegion } from '@/components/plc/teams/heroes/TeamHeroRegion';
 import { useTeamShellActions } from './teamShellActions';
@@ -68,6 +68,15 @@ export default function DataOverviewPage({
     (p) => p.id === 'assessments' && p.enabled
   );
 
+  const targetId =
+    heroRef?.kind === 'target'
+      ? heroRef.targetId
+      : !heroRef && layout.heroRule === 'lowestTarget'
+        ? lowestTargetId(input)
+        : null;
+  const goalLeads =
+    heroRef?.kind === 'goal' || (!heroRef && layout.heroRule === 'teamGoal');
+
   const ownsPin =
     !heroRef ||
     heroRef.kind === 'assessment' ||
@@ -83,23 +92,24 @@ export default function DataOverviewPage({
         onNavigate={onNavigate}
       />
     </Section>
-  ) : heroRef?.kind === 'target' ? (
+  ) : targetId ? (
     <TargetHeroFromInput
       input={input}
       model={model}
-      targetId={heroRef.targetId}
+      targetId={targetId}
       isLead={isLead}
+      pinned={heroRef?.kind === 'target'}
       pinnedBy={heroRef ? layout.hero.pinnedBy?.name : undefined}
     />
-  ) : heroRef?.kind === 'goal' ? (
+  ) : goalLeads ? (
     <Section first>
       <GoalSection
         plc={plc}
         isLead={isLead}
-        goalId={heroRef.goalId}
         hero
-        pinned
-        pinnedBy={layout.hero.pinnedBy?.name}
+        pinned={heroRef?.kind === 'goal'}
+        pinnedBy={heroRef ? layout.hero.pinnedBy?.name : undefined}
+        {...(heroRef?.kind === 'goal' ? { goalId: heroRef.goalId } : {})}
       />
     </Section>
   ) : model.featured ? (
@@ -119,7 +129,7 @@ export default function DataOverviewPage({
         cards={cards}
         hero={hero}
         goal={
-          heroRef?.kind === 'goal' ? null : (
+          goalLeads ? null : (
             <GoalSection plc={plc} isLead={isLead} />
           )
         }

@@ -181,7 +181,7 @@ describe('ModificationsView', () => {
       screen.getByRole('heading', { name: 'Modifications' })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/1 students have no school sign-in/)
+      screen.getByText(/1 student has no school sign-in/)
     ).toBeInTheDocument();
     expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
     expect(

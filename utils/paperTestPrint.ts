@@ -273,9 +273,12 @@ function testHtml(
 <ol class="q">${questions.map((q) => questionHtml(q, words)).join('')}</ol>`;
 }
 
-function supportsHtml(supports: PaperTestJob['supports']): string {
+function supportsHtml(
+  supports: PaperTestJob['supports'],
+  words: PaperPrintWords
+): string {
   if (!supports?.length) return '';
-  return `<div class="supports"><h2>Supports</h2>${supports
+  return `<div class="supports"><h2>${escapeHtml(words.supports)}</h2>${supports
     .map(
       (s) =>
         `<section><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.body)}</p></section>`
@@ -289,14 +292,14 @@ export function buildPaperTestHtml(job: PaperTestJob): string {
     return job.versions
       .map(
         (v) =>
-          `<section class="version">${testHtml(job.quizTitle, v.questions, words, v.label)}${resourcesHtml(v.resources, words)}${supportsHtml(job.supports)}</section>`
+          `<section class="version">${testHtml(job.quizTitle, v.questions, words, v.label)}${resourcesHtml(v.resources, words)}${supportsHtml(job.supports, words)}</section>`
       )
       .join('');
   }
   return (
     testHtml(job.quizTitle, job.questions, words) +
     resourcesHtml(job.resources, words) +
-    supportsHtml(job.supports)
+    supportsHtml(job.supports, words)
   );
 }
 
@@ -339,7 +342,7 @@ export function paperTestPacketCopies(job: PaperTestJob): string[] {
       copy(
         testHtml(job.quizTitle, v.questions, words, v.label) +
           resourcesHtml(v.resources, words) +
-          supportsHtml(job.supports)
+          supportsHtml(job.supports, words)
       )
     );
   return [copy(buildPaperTestHtml(job))];

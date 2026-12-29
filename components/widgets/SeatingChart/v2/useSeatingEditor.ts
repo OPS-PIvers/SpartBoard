@@ -60,6 +60,7 @@ import {
 } from '@/components/studentPhotos/photoUtils';
 import type { SeatOccupant } from './seatText';
 import type { CanvasMode } from './RoomCanvas';
+import { countOf } from '@/utils/countOf';
 
 export interface EditorStudent {
   id: string;
@@ -382,12 +383,12 @@ export function useSeatingEditor(widget: WidgetData) {
     );
     const left =
       result.unplaced.length > 0
-        ? ` ${result.unplaced.length} need a seat.`
+        ? ` ${result.unplaced.length} ${result.unplaced.length === 1 ? 'needs' : 'need'} a seat.`
         : '';
     addToast(
       broken
-        ? `Seated ${count} students. ${broken}${left}`
-        : `Seated ${count} students.${left}`,
+        ? `Seated ${countOf(count, 'student')}. ${broken}${left}`
+        : `Seated ${countOf(count, 'student')}.${left}`,
       broken || left ? 'info' : 'success'
     );
   };

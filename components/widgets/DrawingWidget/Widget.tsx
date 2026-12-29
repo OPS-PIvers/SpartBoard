@@ -97,6 +97,7 @@ import {
   exportPagePng,
   exportPdf,
 } from './exportCanvas';
+import { countOf } from '@/utils/countOf';
 
 const PRO_TOOLS: ReadonlySet<ShapeTool> = new Set([
   'highlighter',
@@ -872,7 +873,7 @@ export const DrawingWidget: React.FC<{
         if (!url) return;
         downloadDataUrl(url, `${exportFilenameStem()}-page-${idx + 1}.png`);
       });
-      addToast(`${dataUrls.length} pages exported`, 'success');
+      addToast(`${countOf(dataUrls.length, 'page')} exported`, 'success');
     } catch (e) {
       console.error('All-pages PNG export failed:', e);
       addToast('Failed to export pages.', 'error');

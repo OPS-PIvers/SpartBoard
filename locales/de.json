@@ -1170,9 +1170,11 @@
       },
       "untitled": "Unbenannte Bewertung",
       "teachersOf": "{{count}} von {{total}} Lehrkräften",
-      "students": "{{count}} Schüler:innen",
+      "students_one": "{{count}} Schüler:in",
+      "students_other": "{{count}} Schüler:innen",
       "updatedAt": "Aktualisiert {{date}}",
-      "questionCount": "{{count}} Fragen",
+      "questionCount_one": "{{count}} Frage",
+      "questionCount_other": "{{count}} Fragen",
       "sharedBy": "Geteilt von {{name}}",
       "archived": "Archiviert",
       "noResultsYet": "Noch keine Ergebnisse",
@@ -1238,8 +1240,10 @@
       "sortMostMissed": "Am häufigsten falsch",
       "summaryHeading": "So hat das Team abgeschnitten",
       "scoreDistribution": "Punkteverteilung",
-      "bandCount": "{{count}} Schüler · {{percent}} %",
-      "scoredStudents": "{{count}} Schüler bewertet",
+      "bandCount_one": "{{count}} Schüler · {{percent}} %",
+      "bandCount_other": "{{count}} Schüler · {{percent}} %",
+      "scoredStudents_one": "{{count}} Schüler bewertet",
+      "scoredStudents_other": "{{count}} Schüler bewertet",
       "distributionPending": "Das Diagramm aktualisiert sich in wenigen Minuten.",
       "distributionEmpty": "Das Diagramm füllt sich, sobald Lehrkräfte Ergebnisse veröffentlichen.",
       "untitledCard": "Karte ohne Titel",
@@ -1339,7 +1343,8 @@
       "importFailed": "Fehler beim Importieren von {{name}}",
       "targetMissing": "Zielklasse existiert nicht mehr",
       "noStudents": "Keine Schüler/innen in {{name}} gefunden",
-      "allAlreadyPresent": "Alle {{count}} Schüler/innen sind bereits in {{name}}",
+      "allAlreadyPresent_one": "{{count}} Schüler/in ist bereits in {{name}}",
+      "allAlreadyPresent_other": "Alle {{count}} Schüler/innen sind bereits in {{name}}",
       "addedStudents_one": "{{count}} Schüler/in zu {{name}} hinzugefügt",
       "addedStudents_other": "{{count}} Schüler/innen zu {{name}} hinzugefügt",
       "removedStudents_one": "{{count}} Schüler/in entfernt, nicht mehr in ClassLink",
@@ -2157,7 +2162,8 @@
     "skipStudentNamed": "{{name}} überspringen",
     "summarySkipped": "{{count}} übersprungen",
     "summaryModified": "{{count}} angepasst",
-    "noSignInCount": "{{count}} Schüler/innen haben keine Schul-Anmeldung und können nicht einzeln angepasst werden.",
+    "noSignInCount_one": "{{count}} Schüler/in hat keine Schul-Anmeldung und kann nicht einzeln angepasst werden.",
+    "noSignInCount_other": "{{count}} Schüler/innen haben keine Schul-Anmeldung und können nicht einzeln angepasst werden.",
     "noSignInStudents": "Niemand in den ausgewählten Klassen hat eine Schul-Anmeldung, daher gibt es niemanden, der einzeln angepasst werden kann.",
     "timingNotApplied": "Lehrergesteuerte Sitzungen haben keinen Timer pro Schüler/in, daher gilt die verlängerte Zeit für {{names}} nicht. Andere Anpassungen gelten weiterhin.",
     "clearModifications": "Alle Anpassungen löschen",
@@ -2382,7 +2388,8 @@
       "label": "Passwort",
       "submit": "Weiter",
       "wrong": "Falsches Passwort. Bitte versuche es noch einmal.",
-      "wait": "Zu viele falsche Passwörter. Versuche es in {{count}} Minuten noch einmal.",
+      "wait_one": "Zu viele falsche Passwörter. Versuche es in {{count}} Minute noch einmal.",
+      "wait_other": "Zu viele falsche Passwörter. Versuche es in {{count}} Minuten noch einmal.",
       "failed": "Das Passwort konnte nicht geprüft werden. Versuche es noch einmal."
     },
     "startHold": {
@@ -2589,6 +2596,7 @@
       "emptySlot": "Leeres Ablagefeld, {{position}}",
       "moveUp": "{{position}} nach oben verschieben",
       "moveDown": "{{position}} nach unten verschieben",
+      "dragToReorder": "{{label}}, {{position}}. Zum Umordnen ziehen.",
       "keepOrder": "Diese Reihenfolge behalten"
     },
     "allItemsPlaced": "Alle Elemente platziert."
@@ -4585,7 +4593,8 @@
     "reviewBlurredCount": "Unschärfe auf {{count}} von {{total}} Bildern",
     "reviewAddSteps": "Schritte hinzufügen",
     "helpCenterNoOrg": "Die Tour ist gespeichert, aber du brauchst eine Organisation, um sie zum Hilfe-Center hinzuzufügen.",
-    "helpCenterFailed": "Die Tour ist gespeichert, konnte aber nicht zum Hilfe-Center hinzugefügt werden."
+    "helpCenterFailed": "Die Tour ist gespeichert, konnte aber nicht zum Hilfe-Center hinzugefügt werden.",
+    "picturesFailed": "Die Bilder konnten nicht hochgeladen werden. Die Schritte wurden ohne Bilder hinzugefügt."
   },
   "tours": {
     "unavailable": "Diese Tour ist gerade nicht verfügbar.",
@@ -4726,7 +4735,10 @@
       "kind_video-activity": "Videoaktivität",
       "kind_guided-learning": "Geführtes Lernen",
       "kind_mini-app": "Mini-App",
-      "kind_activity-wall": "Aktivitätswand"
+      "kind_activity-wall": "Aktivitätswand",
+      "listFailed": "Deine Elemente konnten nicht geladen werden.",
+      "tryAgain": "Erneut versuchen",
+      "itemFailed": "Dieses Element konnte nicht geladen werden. Wähle es noch einmal aus."
     },
     "webFindIt": "Suchen Sie dies auf der Seite.",
     "webOtherPage": "Dieser Schritt ist auf einer anderen Seite. Öffnen Sie sie, um fortzufahren.",

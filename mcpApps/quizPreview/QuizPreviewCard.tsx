@@ -44,6 +44,7 @@ const TYPE_BADGE: Record<string, string> = {
   FIB: 'bg-amber-100 text-amber-700',
   Matching: 'bg-purple-100 text-purple-700',
   Ordering: 'bg-teal-100 text-teal-700',
+  Categorize: 'bg-indigo-100 text-indigo-700',
 };
 const CHOICE =
   'w-full text-left px-5 py-4 rounded-2xl border-2 text-sm font-medium transition-all ';

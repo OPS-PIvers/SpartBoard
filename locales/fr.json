@@ -1170,9 +1170,11 @@
       },
       "untitled": "Évaluation sans titre",
       "teachersOf": "{{count}} enseignant(e)s sur {{total}}",
-      "students": "{{count}} élèves",
+      "students_one": "{{count}} élève",
+      "students_other": "{{count}} élèves",
       "updatedAt": "Mis à jour le {{date}}",
-      "questionCount": "{{count}} questions",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
       "sharedBy": "Partagé par {{name}}",
       "archived": "Archivée",
       "noResultsYet": "Pas encore de résultats",
@@ -1238,8 +1240,10 @@
       "sortMostMissed": "Les plus ratées",
       "summaryHeading": "Résultats de l’équipe",
       "scoreDistribution": "Répartition des scores",
-      "bandCount": "{{count}} élèves · {{percent}} %",
-      "scoredStudents": "{{count}} élèves notés",
+      "bandCount_one": "{{count}} élève · {{percent}} %",
+      "bandCount_other": "{{count}} élèves · {{percent}} %",
+      "scoredStudents_one": "{{count}} élève noté",
+      "scoredStudents_other": "{{count}} élèves notés",
       "distributionPending": "Le graphique se met à jour d’ici quelques minutes.",
       "distributionEmpty": "Le graphique se remplit quand les enseignants publient les scores.",
       "untitledCard": "Carte sans titre",
@@ -1339,7 +1343,8 @@
       "importFailed": "Échec de l'import de {{name}}",
       "targetMissing": "La classe cible n'existe plus",
       "noStudents": "Aucun élève trouvé dans {{name}}",
-      "allAlreadyPresent": "Les {{count}} élèves sont déjà dans {{name}}",
+      "allAlreadyPresent_one": "{{count}} élève est déjà dans {{name}}",
+      "allAlreadyPresent_other": "Les {{count}} élèves sont déjà dans {{name}}",
       "addedStudents_one": "{{count}} élève ajouté à {{name}}",
       "addedStudents_other": "{{count}} élèves ajoutés à {{name}}",
       "removedStudents_one": "{{count}} élève retiré, absent de ClassLink",
@@ -2157,7 +2162,8 @@
     "skipStudentNamed": "Ignorer {{name}}",
     "summarySkipped": "{{count}} ignorés",
     "summaryModified": "{{count}} aménagés",
-    "noSignInCount": "{{count}} élèves n'ont pas de connexion scolaire et ne peuvent pas être aménagés individuellement.",
+    "noSignInCount_one": "{{count}} élève n'a pas de connexion scolaire et ne peut pas être aménagé individuellement.",
+    "noSignInCount_other": "{{count}} élèves n'ont pas de connexion scolaire et ne peuvent pas être aménagés individuellement.",
     "noSignInStudents": "Aucun élève des classes cochées n'a de connexion scolaire : il n'y a donc personne à aménager individuellement.",
     "timingNotApplied": "Les sessions dirigées par l'enseignant n'ont pas de minuteur par élève : le temps supplémentaire de {{names}} ne s'appliquera pas. Les autres aménagements s'appliquent.",
     "clearModifications": "Effacer toutes les modifications",
@@ -2382,7 +2388,8 @@
       "label": "Mot de passe",
       "submit": "Continuer",
       "wrong": "Mot de passe incorrect. Réessaie, s'il te plaît.",
-      "wait": "Trop de mots de passe incorrects. Réessaie dans {{count}} minutes.",
+      "wait_one": "Trop de mots de passe incorrects. Réessaie dans {{count}} minute.",
+      "wait_other": "Trop de mots de passe incorrects. Réessaie dans {{count}} minutes.",
       "failed": "Impossible de vérifier le mot de passe. Réessaie."
     },
     "startHold": {
@@ -2589,6 +2596,7 @@
       "emptySlot": "Zone de dépôt vide, {{position}}",
       "moveUp": "Monter {{position}}",
       "moveDown": "Descendre {{position}}",
+      "dragToReorder": "{{label}}, {{position}}. Fais glisser pour réorganiser.",
       "keepOrder": "Garder cet ordre"
     },
     "allItemsPlaced": "Tous les éléments sont placés."
@@ -4585,7 +4593,8 @@
     "reviewBlurredCount": "Flou sur {{count}} images sur {{total}}",
     "reviewAddSteps": "Ajouter les étapes",
     "helpCenterNoOrg": "La visite est enregistrée, mais il vous faut une organisation pour l'ajouter au Centre d'aide.",
-    "helpCenterFailed": "La visite est enregistrée, mais elle n'a pas pu être ajoutée au Centre d'aide."
+    "helpCenterFailed": "La visite est enregistrée, mais elle n'a pas pu être ajoutée au Centre d'aide.",
+    "picturesFailed": "Impossible d'envoyer les images. Les étapes ont été ajoutées sans images."
   },
   "tours": {
     "unavailable": "Cette visite n'est pas disponible pour le moment.",
@@ -4726,7 +4735,10 @@
       "kind_video-activity": "Activité vidéo",
       "kind_guided-learning": "Apprentissage guidé",
       "kind_mini-app": "Mini-app",
-      "kind_activity-wall": "Mur d'activités"
+      "kind_activity-wall": "Mur d'activités",
+      "listFailed": "Impossible de charger tes éléments.",
+      "tryAgain": "Réessayer",
+      "itemFailed": "Impossible de charger cet élément. Sélectionne-le à nouveau."
     },
     "webFindIt": "Cherchez ceci sur la page.",
     "webOtherPage": "Cette étape se trouve sur une autre page. Ouvrez-la pour continuer.",

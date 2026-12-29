@@ -8,6 +8,7 @@ export interface PaperPrintWords {
   name: string;
   className: string;
   wordBank: string;
+  supports: string;
   blankChoices: (letter?: string) => string;
   blankTerm: (letter?: string) => string;
   groupTitle: (group: PaperGroupKind) => string;
@@ -51,6 +52,7 @@ interface WordSet {
   name: string;
   className: string;
   wordBank: string;
+  supports: string;
   choices: string;
   choicesFor: (letter: string) => string;
   group: GroupWords;
@@ -68,6 +70,7 @@ const WORDS: Record<string, WordSet> = {
     name: 'Name',
     className: 'Class',
     wordBank: 'Word bank',
+    supports: 'Supports',
     choices: 'Choices',
     choicesFor: (l) => `Choices for blank ${l}`,
     group: {
@@ -100,6 +103,7 @@ const WORDS: Record<string, WordSet> = {
     name: 'Nombre',
     className: 'Clase',
     wordBank: 'Banco de palabras',
+    supports: 'Apoyos',
     choices: 'Opciones',
     choicesFor: (l) => `Opciones para el espacio ${l}`,
     group: {
@@ -132,6 +136,7 @@ const WORDS: Record<string, WordSet> = {
     name: 'Magaca',
     className: 'Fasalka',
     wordBank: 'Bangiga erayada',
+    supports: 'Taageerooyin',
     choices: 'Doorashooyinka',
     choicesFor: (l) => `Doorashooyinka meesha bannaan ${l}`,
     group: {
@@ -164,6 +169,7 @@ const WORDS: Record<string, WordSet> = {
     name: 'Npe',
     className: 'Chav Kawm',
     wordBank: 'Cov lo lus xaiv',
+    supports: 'Kev pab',
     choices: 'Cov kev xaiv',
     choicesFor: (l) => `Cov kev xaiv rau qhov chaw khoob ${l}`,
     group: {
@@ -196,6 +202,7 @@ const WORDS: Record<string, WordSet> = {
     name: 'Имя',
     className: 'Класс',
     wordBank: 'Банк слов',
+    supports: 'Подсказки',
     choices: 'Варианты',
     choicesFor: (l) => `Варианты для пропуска ${l}`,
     group: {
@@ -239,6 +246,7 @@ export function paperPrintWords(language?: string): PaperPrintWords {
     name: w.name,
     className: w.className,
     wordBank: w.wordBank,
+    supports: w.supports,
     blankChoices: (letter) => (letter ? w.choicesFor(letter) : w.choices),
     blankTerm: (letter) =>
       letter ? `${w.group.blankTerm} ${letter}` : w.group.blankTerm,

@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TourRecording } from '@/components/widgets/GuidedLearning/components/recorder/useTourCapture';
+import {
+  DashboardContext,
+  type DashboardContextValue,
+} from '@/context/DashboardContextValue';
 import { RecordFromHere } from './RecordFromHere';
 
 const h = vi.hoisted(() => ({
@@ -88,6 +92,26 @@ describe('RecordFromHere', () => {
     await finish('Finish');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the pictures could not be uploaded', async () => {
+    h.recording = recording(false);
+    h.upload.mockRejectedValue(new Error('offline'));
+    const addToast = vi.fn();
+    const onDone = vi.fn();
+    render(
+      <DashboardContext.Provider
+        value={{ addToast, rosters: [] } as unknown as DashboardContextValue}
+      >
+        <RecordFromHere slots={{}} onDone={onDone} onCancel={vi.fn()} />
+      </DashboardContext.Provider>
+    );
+    await finish('Finish');
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(addToast).toHaveBeenCalledWith(
+      'The pictures couldn’t be uploaded. The steps were added without pictures.',
+      'error'
+    );
   });
 
   it('stops for review when a frame was blurred, then uploads what was reviewed', async () => {

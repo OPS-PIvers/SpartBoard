@@ -66,4 +66,31 @@ describe('EditorModalShell as a page', () => {
     window.history.back();
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
+
+  it('stays open on browser back while the item may not close', async () => {
+    await new Promise((r) => setTimeout(r, 20));
+    window.history.replaceState(null, '');
+    const onClose = vi.fn();
+    const canClose = vi.fn(() => false);
+    render(
+      <EditorModalShell
+        isOpen
+        title=""
+        isDirty={false}
+        onSave={() => undefined}
+        autosave={{ draftToken: 1 }}
+        onClose={onClose}
+        canClose={canClose}
+        asPage={{ backLabel: 'Back to Flashcards' }}
+      >
+        <div>body</div>
+      </EditorModalShell>
+    );
+    window.history.back();
+    await waitFor(() => expect(canClose).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(window.history.state).toMatchObject({ libraryItem: true })
+    );
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

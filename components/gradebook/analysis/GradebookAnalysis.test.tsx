@@ -169,7 +169,7 @@ describe('GradebookAnalysis', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Students' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Table 1' }));
-    expect(screen.getByText('1 students · 3 assignments')).toBeTruthy();
+    expect(screen.getByText('1 student · 3 assignments')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByText('2 students · 3 assignments')).toBeTruthy();
   });
@@ -178,7 +178,7 @@ describe('GradebookAnalysis', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Assignments' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Quiz 2' }));
-    expect(screen.getByText('2 students · 1 assignments')).toBeTruthy();
+    expect(screen.getByText('2 students · 1 assignment')).toBeTruthy();
   });
 
   it('opens the Analyze modal from an assignment average', () => {

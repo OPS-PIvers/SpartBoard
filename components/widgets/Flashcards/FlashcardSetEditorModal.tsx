@@ -274,6 +274,13 @@ export const FlashcardSetEditorModal: React.FC<
     persistedRef.current = true;
   };
 
+  const canClose = (): boolean => {
+    const blocked =
+      persistedRef.current && Boolean(set.publicShareId) && !title.trim();
+    if (blocked) document.getElementById('editor-modal-shell-title')?.focus();
+    return !blocked;
+  };
+
   const finishAndClose = async (): Promise<void> => {
     if (closingRef.current) return;
     const cleaned = cleanFlashcards(cards);
@@ -546,6 +553,7 @@ export const FlashcardSetEditorModal: React.FC<
       autosave={{ draftToken, resetKey: set.id, enabled: checkingCount === 0 }}
       incompleteNotice={hasContent ? incompleteNotice : null}
       onClose={() => void finishAndClose()}
+      canClose={canClose}
       bodyClassName="p-0! overflow-hidden! relative flex flex-col"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}
       asPage={asPage}
