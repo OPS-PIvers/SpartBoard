@@ -615,6 +615,14 @@ describe('nextup entries — who may join which queue', () => {
     );
   });
 
+  it('lets a signed-in student whose token names no district join', async () => {
+    const student = () => asStudent('lti-kid', { classIds: ['schoology:1'] });
+    await assertSucceeds(join(student(), 'lti-kid', ACTIVE_SESSION_ID));
+    await assertSucceeds(
+      join(student(), 'lti-kid', LAKEVIEW_QUEUE, { orgId: 'lakeview' })
+    );
+  });
+
   it('matches district-qualified class ids outside Orono', async () => {
     const lakeview = { orgId: 'lakeview' };
     await assertSucceeds(
