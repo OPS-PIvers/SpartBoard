@@ -67,7 +67,8 @@ class FakeDb {
             id: path.slice(path.lastIndexOf('/') + 1),
             ref: {
               path,
-              collection: (sub: string) => this.collection(`${path}/${sub}`),
+              collection: (sub: string): unknown =>
+                this.collection(`${path}/${sub}`),
             },
             updateTime: version,
             data: () =>
