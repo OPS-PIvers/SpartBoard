@@ -198,8 +198,8 @@ Order: admin, integrations, plc, content, gradebook, student. Student goes last 
   carries them may also carry moves already proven on dev, but only admin, integrations and plc.
 - Each later release may carry any moves already proven on dev. The release thread confirms the prod
   delete check and label check passed, and the smoke test passed.
-- Promote releases with moves **after school** (after 4 PM Central on a school day, or any time on a
-  weekend). The student move rides a release of its own.
+- Releases with moves ship as soon as they are ready, with no after-school wait. The student move
+  rides a release of its own.
 - Rollback: revert the manifest PR and release; the reverse move is the same in-place update.
 
 ## Not in scope
