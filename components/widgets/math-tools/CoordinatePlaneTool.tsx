@@ -33,6 +33,16 @@ const POINT_COLORS = [
   '#ec4899',
 ];
 
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function nextPointLabel(points: PlottedPoint[]): string {
+  const used = new Set(points.map((p) => p.label));
+  return (
+    [...LETTERS].find((letter) => !used.has(letter)) ??
+    LETTERS[points.length % LETTERS.length]
+  );
+}
+
 export const CoordinatePlaneTool: React.FC = () => {
   const markerId = useId();
   const [points, setPoints] = useState<PlottedPoint[]>([]);
@@ -78,7 +88,7 @@ export const CoordinatePlaneTool: React.FC = () => {
       if (Math.abs(ux) > GRID_SIZE || Math.abs(uy) > GRID_SIZE) return;
       if (points.some((p) => p.x === ux && p.y === uy)) return;
       const id = crypto.randomUUID();
-      const label = String.fromCharCode(65 + (points.length % 26));
+      const label = nextPointLabel(points);
       setPoints((prev) => [...prev, { id, x: ux, y: uy, label }]);
     },
     [getSvgCoords, points]

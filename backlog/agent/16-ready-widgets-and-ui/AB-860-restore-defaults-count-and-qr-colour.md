@@ -1,3 +1,0 @@
-- **AB-860 Restore Defaults count and QR colour names** (S). Left out of AB-821 because both change a screen, so this needs Paul's screenshot OK before merge. Reproduce each with a failing test first.
-  - `components/admin/BackgroundManager/index.tsx`: The Restore Defaults message says 6 images will be added, but up to 11 are.
-  - `components/admin/QRConfigurationPanel.tsx` and `components/widgets/QRWidget/Widget.tsx`: An admin types 'red' or '#f00' as a QR colour; the preview shows it but teachers' QR codes come out black and white.

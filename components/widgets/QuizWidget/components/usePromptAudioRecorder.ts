@@ -126,9 +126,16 @@ export function usePromptAudioRecorder(opts: {
       if (mountedRef.current && blob.size > 0 && durationSec >= 0.5)
         optsRef.current.onTake({ blob, mimeType: type, durationSec });
     };
+    try {
+      rec.start(1000);
+    } catch {
+      release();
+      setPhase('idle');
+      optsRef.current.onMicBlocked();
+      return;
+    }
     recorderRef.current = rec;
     startedAtRef.current = Date.now();
-    rec.start(1000);
     setElapsed(0);
     setPhase('recording');
     timerRef.current = window.setInterval(() => {

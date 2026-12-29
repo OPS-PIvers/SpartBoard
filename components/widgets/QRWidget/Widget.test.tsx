@@ -134,6 +134,18 @@ describe('QRWidget', () => {
     expect(screen.queryByText('https://school.edu')).not.toBeInTheDocument();
   });
 
+  it('draws a three digit color instead of falling back', () => {
+    const widget = createMockWidget({ qrColor: '#f00', qrBgColor: '#abc' });
+    render(<QRWidget widget={widget} />);
+
+    const img = screen.getByAltText('QR Code');
+    expect(img).toHaveAttribute('src', expect.stringContaining('color=ff0000'));
+    expect(img).toHaveAttribute(
+      'src',
+      expect.stringContaining('bgcolor=aabbcc')
+    );
+  });
+
   it('falls back to default colors for invalid hex codes in admin config', () => {
     (useFeaturePermissions as Mock).mockReturnValue({
       subscribeToPermission: vi.fn(
@@ -143,7 +155,7 @@ describe('QRWidget', () => {
               buildingDefaults: {
                 'building-1': {
                   qrColor: 'red', // Invalid hex
-                  qrBgColor: '#123', // Invalid hex (3 digits)
+                  qrBgColor: '#12',
                 },
               },
             },
