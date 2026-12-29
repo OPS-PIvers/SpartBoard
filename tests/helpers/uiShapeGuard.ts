@@ -33,14 +33,25 @@ export const sourceFiles = (
   return out.sort();
 };
 
-export const parse = (rel: string, text?: string): ts.SourceFile =>
+const createSource = (rel: string, text: string): ts.SourceFile =>
   ts.createSourceFile(
     rel,
-    text ?? readFileSync(join(repoRoot, rel), 'utf8'),
+    text,
     ts.ScriptTarget.Latest,
     true,
     rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   );
+
+const parsed = new Map<string, ts.SourceFile>();
+
+export const parse = (rel: string, text?: string): ts.SourceFile => {
+  if (text !== undefined) return createSource(rel, text);
+  const known = parsed.get(rel);
+  if (known) return known;
+  const source = createSource(rel, readFileSync(join(repoRoot, rel), 'utf8'));
+  parsed.set(rel, source);
+  return source;
+};
 
 export const isAllowed = (node: ts.Node, marker: string): boolean => {
   const source = node.getSourceFile();

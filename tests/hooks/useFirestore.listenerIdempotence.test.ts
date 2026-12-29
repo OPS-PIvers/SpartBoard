@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 
-vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: true }));
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  isAuthBypass: true,
+  isEmulatorBackend: false,
+}));
 
 import { useFirestore } from '@/hooks/useFirestore';
 import type { Dashboard } from '@/types';

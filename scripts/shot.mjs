@@ -264,6 +264,48 @@ const dismissLocalToasts = (page) =>
         [...toast.querySelectorAll('button')].at(-1)?.click();
   }, LOCAL_ONLY_TOASTS);
 
+const SAVED_BOARDS =
+  'http://127.0.0.1:8080/v1/projects/demo-spartboard-e2e/databases/(default)/documents:runQuery';
+
+async function savedBoards() {
+  const response = await fetch(SAVED_BOARDS, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer owner' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'dashboards', allDescendants: true }],
+      },
+    }),
+  });
+  if (!response.ok)
+    throw new Error(`The local Firestore answered ${response.status}.`);
+  const rows = await response.json();
+  return JSON.stringify(rows.map((row) => row.document ?? null));
+}
+
+const countOf = (boards, id) => boards.split(`"stringValue":"${id}"`).length;
+
+export async function untilSaved({
+  before,
+  widgets,
+  read = savedBoards,
+  pause = (ms) => new Promise((done) => setTimeout(done, ms)),
+  tries = 60,
+}) {
+  const arrived = (now) =>
+    widgets.every((id) => countOf(now, id) > countOf(before, id));
+  let last = await read();
+  let quiet = 0;
+  for (let i = 0; i < tries; i++) {
+    await pause(500);
+    const now = await read();
+    quiet = now === last ? quiet + 1 : 0;
+    last = now;
+    if (quiet >= 5 && arrived(now)) return;
+  }
+  throw new Error('The board never finished saving, so it was not reloaded.');
+}
+
 async function prepare(page, options, base) {
   const ready = async () => {
     await page.waitForLoadState('load');
@@ -274,6 +316,7 @@ async function prepare(page, options, base) {
   };
   await page.goto(base + options.path);
   await ready();
+  const before = options.saves && options.reload ? await savedBoards() : null;
   for (const id of options.widget)
     await page
       .locator(`button[data-tool-id="${id}"]`)
@@ -299,7 +342,8 @@ async function prepare(page, options, base) {
     await target.click({ timeout: 15000 });
   }
   if (options.reload) {
-    await page.waitForTimeout(2500);
+    if (options.saves) await untilSaved({ before, widgets: options.widget });
+    else await page.waitForTimeout(2500);
     await page.reload();
     await ready();
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRealError, parseShotArgs } from './shot.mjs';
+import { isRealError, parseShotArgs, untilSaved } from './shot.mjs';
 
 describe('shot arguments', () => {
   it('reads the page, widgets, flags and sizes', () => {
@@ -37,5 +37,38 @@ describe('shot arguments', () => {
     expect(
       isRealError("Cannot read properties of undefined (reading 'x')")
     ).toBe(true);
+  });
+});
+
+describe('reloading only once the board is saved', () => {
+  const clock = '"stringValue":"clock"';
+  const reader = (answers: string[]) => {
+    let calls = 0;
+    const read = () =>
+      Promise.resolve(answers[Math.min(calls++, answers.length - 1)]);
+    return { read, calls: () => calls };
+  };
+  const pause = () => Promise.resolve();
+
+  it('waits for a slow save, then for it to settle', async () => {
+    const slow = reader([...Array<string>(20).fill('[]'), clock]);
+    await untilSaved({
+      before: '[]',
+      widgets: ['clock'],
+      read: slow.read,
+      pause,
+    });
+    expect(slow.calls()).toBeGreaterThan(25);
+  });
+
+  it('does not count a clock an earlier run left behind', async () => {
+    await expect(
+      untilSaved({
+        before: clock,
+        widgets: ['clock'],
+        read: reader([clock]).read,
+        pause,
+      })
+    ).rejects.toThrow(/never finished saving/);
   });
 });

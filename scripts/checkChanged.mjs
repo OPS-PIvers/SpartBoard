@@ -230,7 +230,7 @@ export function planChecks(
   )
     steps.push({
       name: 'guard tests',
-      cmd: pnpm('exec', 'vitest', 'run', ...guardTests()),
+      cmd: pnpm('exec', 'vitest', 'run', '--no-isolate', ...guardTests()),
     });
   if (fns.length)
     steps.push({

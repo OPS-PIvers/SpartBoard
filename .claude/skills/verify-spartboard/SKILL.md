@@ -18,7 +18,7 @@ pnpm shot --saves --widget clock --reload --wait .widget
 pnpm shot --steps /tmp/steps.mjs
 ```
 
-`--saves` runs against local Firestore and Auth emulators: boards, quizzes and student joins really save, with no sign-in and nothing shared. Its rules allow any signed-in user and callables don't run, so rules, AI and Drive still need Real on dev. A steps file exports `async (page, { shoot, size, base }) => {}` and calls `shoot('name')` for each picture. `pnpm shot --stop` ends the servers.
+`--saves` runs against local Firestore and Auth emulators: boards, quizzes and student joins really save, with no sign-in and nothing shared. Boards shared with a colleague still use the in-browser mock. Its rules allow any signed-in user and callables don't run, so rules, AI and Drive still need Real on dev. A steps file exports `async (page, { shoot, size, base }) => {}` and calls `shoot('name')` for each picture. `pnpm shot --stop` ends the servers.
 
 ## Pick a mode first
 
