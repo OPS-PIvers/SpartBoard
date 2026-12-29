@@ -1,0 +1,1 @@
+- [ ] **PT-642 You: sync the pauls-skills marketplace.** In claude.ai admin, open Plugins & skills > Marketplaces and press Sync on pauls-skills. This brings in version 1.60.0, with six skills removed and the four animation skills merged into one (OPS-PIvers/claude-skills#83).

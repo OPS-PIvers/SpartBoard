@@ -1,0 +1,1 @@
+- [ ] **PT-644 You: turn off the `design` plugin in claude.ai.** The `impeccable` and `ui-copy` skills already cover it.

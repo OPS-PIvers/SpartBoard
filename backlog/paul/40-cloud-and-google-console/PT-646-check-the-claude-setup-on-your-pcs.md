@@ -1,0 +1,2 @@
+- [ ] **PT-646 🤖 Check the Claude setup on your PCs.** The December 29 cleanup couldn't reach them. Do PT-642 first, then paste this into a Claude session on each PC:
+  > Run `claude plugin marketplace update pauls-skills`. Then review this PC's personal Claude settings, CLAUDE.md, skills, plugins, hooks and local memory, and find what Claude 5.6 no longer needs. Use the report at https://claude.ai/artifact/8sQZ2NKkKxkZGsJWRxQ25N for what was already decided. Never print secrets. Show me what you would remove or shorten and why, and change nothing until I approve.
