@@ -152,4 +152,15 @@ describe('test paper copies inside the response sheet document', () => {
     });
     expect(copies.every((c) => c.includes('Word bank'))).toBe(true);
   });
+
+  it('prints the supports heading in the language of the test', () => {
+    const html = buildPaperTestHtml({
+      quizTitle: 'Unidad 3',
+      language: 'es',
+      questions: [{ row: 1, text: 'Elige', choices: ['Rojo', 'Azul'] }],
+      supports: [{ title: 'Banco', body: 'núcleo' }],
+    });
+    expect(html).toContain('<h2>Apoyos</h2>');
+    expect(html).not.toContain('<h2>Supports</h2>');
+  });
 });

@@ -100,6 +100,7 @@ export const RecordFromHere: React.FC<Props> = ({
       UPLOAD_TIMEOUT_MS
     ).catch((err: unknown) => {
       logError('RecordFromHere', err);
+      dashboard?.addToast(t('glRecorder.picturesFailed'), 'error');
       return [] as RecordedFrame[];
     });
     const title = goal?.trim() ?? '';

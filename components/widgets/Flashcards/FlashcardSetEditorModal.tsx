@@ -282,6 +282,10 @@ export const FlashcardSetEditorModal: React.FC<
       onClose();
       return;
     }
+    if (set.publicShareId && !title.trim()) {
+      setError(`Not ready to use yet: ${incompleteNotice}`);
+      return;
+    }
     closingRef.current = true;
     finishingRef.current = true;
     try {

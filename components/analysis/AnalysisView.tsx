@@ -63,6 +63,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { countOf } from '@/utils/countOf';
 export interface AnalysisCompare {
   label: string;
   on: boolean;
@@ -759,7 +760,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         )}
         <span className="flex-1" />
         <span className="text-xs text-slate-500">
-          {students.length} students · {columns.length} assignments
+          {countOf(students.length, 'student')} ·{' '}
+          {countOf(columns.length, 'assignment')}
         </span>
         <span className="contents print:hidden">{actions}</span>
         <Button

@@ -34,6 +34,7 @@ import {
   folderDropIndex,
   type FolderDropHint,
 } from './folderView';
+import { countOf } from '@/utils/countOf';
 
 export interface FolderTreeProps {
   folders: LibraryFolder[];
@@ -275,7 +276,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
           type="button"
           onClick={() => onSelectFolder(folder.id)}
           title={`${folder.name}${count > 0 ? ` (${count})` : ''}`}
-          aria-label={`${folder.name}, ${count} items`}
+          aria-label={`${folder.name}, ${countOf(count, 'item')}`}
           {...tourFieldAttr(
             'library-shell.folder-tree-item',
             FOLDER_TOUR_TYPE,
@@ -400,7 +401,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
           className={`flex-1 min-w-0 flex items-center py-1 text-left cursor-pointer ${
             onPage ? 'gap-2.5' : 'gap-1'
           }`}
-          aria-label={`${folder.name}, ${count} items`}
+          aria-label={`${folder.name}, ${countOf(count, 'item')}`}
           aria-pressed={isSelected}
           data-closes-sheet={onPage || undefined}
           {...tourFieldAttr(

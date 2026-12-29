@@ -74,11 +74,14 @@ const Row: React.FC<{
     transition,
     isDragging,
   } = useSortable({ id, disabled });
+  const { t } = useTranslation();
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
-  const slotPosition = `position ${position + 1}`;
+  const slotPosition = t('quizStudent.ordering.position', 'position {{n}}', {
+    n: position + 1,
+  });
   const arrowCls = `touch-target-expand min-w-[44px] min-h-[36px] p-1 disabled:opacity-20 transition-colors ${light ? 'text-slate-500 hover:text-slate-700' : 'text-slate-400 hover:text-white'}`;
   return (
     <li
@@ -109,7 +112,11 @@ const Row: React.FC<{
           {...listeners}
           {...attributes}
           disabled={disabled}
-          aria-label={`${label}, ${slotPosition}. Drag to reorder.`}
+          aria-label={t(
+            'quizStudent.ordering.dragToReorder',
+            '{{label}}, {{position}}. Drag to reorder.',
+            { label, position: slotPosition }
+          )}
           className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-lg touch-none select-none ${disabled ? 'cursor-default opacity-40' : 'cursor-grab active:cursor-grabbing'} ${light ? 'text-slate-400 hover:bg-slate-100 hover:text-slate-700' : 'text-slate-400 hover:bg-slate-600 hover:text-white'}`}
         >
           <GripVertical className="h-5 w-5" aria-hidden="true" />
@@ -132,7 +139,9 @@ const Row: React.FC<{
           onClick={() => onMove('up')}
           disabled={(disabled ?? false) || position === 0}
           className={arrowCls}
-          aria-label={`Move ${slotPosition} up`}
+          aria-label={t('quizStudent.ordering.moveUp', 'Move {{position}} up', {
+            position: slotPosition,
+          })}
         >
           ▲
         </button>
@@ -142,7 +151,11 @@ const Row: React.FC<{
           onClick={() => onMove('down')}
           disabled={(disabled ?? false) || position === count - 1}
           className={arrowCls}
-          aria-label={`Move ${slotPosition} down`}
+          aria-label={t(
+            'quizStudent.ordering.moveDown',
+            'Move {{position}} down',
+            { position: slotPosition }
+          )}
         >
           ▼
         </button>

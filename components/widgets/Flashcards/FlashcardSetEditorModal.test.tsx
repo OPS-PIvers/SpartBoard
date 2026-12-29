@@ -132,6 +132,27 @@ describe('FlashcardSetEditorModal', () => {
     expect(final[0].cards[0].speak?.term).toBe('buenos días');
   });
 
+  it('keeps a shared set open when its title is blank', async () => {
+    const { onPersist, onClose } = renderModal({
+      set: baseSet({ publicShareId: 'share-1' }),
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.change(screen.getByDisplayValue('Saludos'), {
+      target: { value: ' ' },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(1));
+    clickClose();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Not ready to use yet: Set title is required'
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onPersist).toHaveBeenCalledTimes(1);
+    expect(showConfirm).not.toHaveBeenCalled();
+  });
+
   it('closes an untouched set without writing it', async () => {
     const { onPersist, onClose } = renderModal({});
     clickClose();

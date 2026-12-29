@@ -155,14 +155,14 @@ describe.each([true, false])('AnalysisRouteHost, page frame %s', (framed) => {
     expect(screen.getByText('2 students · 2 assignments')).toBeTruthy();
     expect(screen.getByRole('option', { name: 'All classes' })).toBeTruthy();
     fireEvent.change(picker, { target: { value: 'r1' } });
-    expect(screen.getByText('1 students · 1 assignments')).toBeTruthy();
+    expect(screen.getByText('1 student · 1 assignment')).toBeTruthy();
     expect(screen.getByText('Compare with Period 2')).toBeTruthy();
   });
 
   it('filters to an assignment from its bar with the Gradebook off', () => {
     show(framed);
     fireEvent.click(screen.getByRole('button', { name: 'Quiz 2' }));
-    expect(screen.getByText('2 students · 1 assignments')).toBeTruthy();
+    expect(screen.getByText('2 students · 1 assignment')).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
   });
 

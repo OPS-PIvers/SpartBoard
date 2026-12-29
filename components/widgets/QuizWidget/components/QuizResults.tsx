@@ -329,6 +329,7 @@ import {
   SMALL_TEXT,
   SMALL_ICON,
 } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { countOf } from '@/utils/countOf';
 
 type ExportErrorState =
   | { kind: 'generic'; message: string }
@@ -1603,7 +1604,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           },
         });
         addToast(
-          `Updated scoreboard with ${newTeams.length} students.${awaitingNote}`,
+          `Updated scoreboard with ${countOf(newTeams.length, 'student')}.${awaitingNote}`,
           'success'
         );
       } else {
@@ -1613,7 +1614,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           },
         });
         addToast(
-          `Created scoreboard with ${newTeams.length} students.${awaitingNote}`,
+          `Created scoreboard with ${countOf(newTeams.length, 'student')}.${awaitingNote}`,
           'success'
         );
       }

@@ -49,6 +49,11 @@ export function supportStaffLogLine(
         defaultValue: '{{actor}} saved a Student version for {{student}}.',
         ...vars,
       });
+    case 'student-version-chosen':
+      return t('supportStaff.log.versionChosen', {
+        defaultValue: '{{actor}} selected a Student version for {{student}}.',
+        ...vars,
+      });
     case 'student-version-removed':
       return t('supportStaff.log.versionRemoved', {
         defaultValue: '{{actor}} removed a Student version for {{student}}.',

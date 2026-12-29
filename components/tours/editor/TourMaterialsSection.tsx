@@ -101,14 +101,18 @@ const SamplePicker: React.FC<{
 }> = ({ label, value, source, onPick }) => {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const pick = async (id: string) => {
     setBusy(true);
+    setFailed(false);
     try {
       const content = await source.load(id);
       const title = source.items.find((i) => i.id === id)?.title ?? '';
       if (content) onPick({ ...content, fromId: id, title });
+      else setFailed(true);
     } catch (err) {
       logError('TourMaterialsSection', err, { itemId: id });
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -132,6 +136,11 @@ const SamplePicker: React.FC<{
           </option>
         ))}
       </Select>
+      {failed && (
+        <span role="alert" className="font-normal text-brand-red-dark">
+          {t('tours.materials.itemFailed')}
+        </span>
+      )}
     </label>
   );
 };

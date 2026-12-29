@@ -1,8 +1,0 @@
-- **AB-870 Quiz wording and paper fixes that change a screen** (M). Left over from AB-829. Each one changes something a teacher or student sees, hears or prints, so the PR needs Paul's screenshot OK before merge. All were confirmed by reading the code. Reproduce each with a failing test before you fix it.
-  - `components/quiz/OrderingListInput.tsx:81`: A student whose app is in Spanish, French or German uses a screen reader on a drag-to-order question and hears English 'position 2. Drag to reorder.'. This one is accessibility only.
-  - `components/quiz/QuizStimulusView.tsx:1021`: Student opens a one-page PDF source in a quiz; the header reads 'name · 1 pages'.
-  - `components/quiz/QuizStopScreen.tsx:86`: A PIN student with a translated app stops at a quiz part break and sees 'Joined as PIN' in English.
-  - `mcpApps/quizPreview/QuizPreviewCard.tsx:41`: A teacher previews a quiz in Claude and a Categorize question has the pink badge used for Free Response. The word on it is right.
-  - `components/common/library/assignStepper/ModificationsView.tsx:465` and `ModificationGroupsStep.tsx:336`: A teacher opens Modifications for a class where exactly one student has no school sign-in and reads '1 students have no school sign-in'. Two tests assert the current text.
-  - `utils/paperSheetTemplateSvg.ts:27`: A teacher types a step more than twice the number range for a number line or grid on a paper sheet, and it prints a 'NaN' label with no usable ticks.
-  - `utils/paperTestPrint.ts:278`: A teacher prints a translated test for a group that also has printed supports; the 'Supports' heading stays in English.

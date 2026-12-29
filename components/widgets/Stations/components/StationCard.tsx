@@ -10,6 +10,7 @@ import { LayoutGrid, RotateCcw } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { hexToRgba } from '@/utils/styles';
 import { studentChipClass, studentChipStyle } from './studentChip';
+import { countOf } from '@/utils/countOf';
 
 interface StationCardProps {
   station: Station;
@@ -173,7 +174,7 @@ export const StationCard: React.FC<StationCardProps> = ({
             padding: 'min(2px, 1cqmin) min(8px, 4cqmin)',
             height: 'min(24px, 12cqmin)',
           }}
-          aria-label={`${members.length} students assigned${station.maxStudents != null ? ` of ${station.maxStudents} max` : ''}`}
+          aria-label={`${countOf(members.length, 'student')} assigned${station.maxStudents != null ? ` of ${station.maxStudents} max` : ''}`}
         >
           {capLabel}
         </div>

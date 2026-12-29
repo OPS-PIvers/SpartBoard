@@ -116,6 +116,7 @@ import {
   type TourDockRequest,
 } from '@/components/tours/tourState';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { countOf } from '@/utils/countOf';
 
 const SPECIAL_DOCK_TOOLS = new Set<string>([
   'record',
@@ -514,7 +515,7 @@ export const Dock: React.FC = () => {
             },
           });
           addToast(
-            `Added Flashcards widget with ${cards.length} cards!`,
+            `Added Flashcards widget with ${countOf(cards.length, 'card')}!`,
             'success'
           );
           return;
