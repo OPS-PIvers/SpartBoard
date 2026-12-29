@@ -58,7 +58,7 @@ You can also just say what you want in plain words; these commands are shortcuts
 4. Paul releases `dev-paul` to production. Features teachers would see stay behind a flag, switched on only for admins, until Paul opens them to everyone.
 5. A prod release is smoke-tested automatically; if the site breaks, it rolls back on its own.
 
-Only Paul merges into `main`. If something is broken for teachers right now, send it to Paul; he has `/hotfix`.
+Nothing merges into `main` without Paul's OK. If something is broken for teachers right now, send it to Paul; he has `/hotfix`.
 
 ## Safe by default
 

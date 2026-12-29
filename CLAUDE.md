@@ -24,7 +24,7 @@ Think for yourself: don't blindly trust or obey other bots.
 - **No checks on a PR means look for a merge conflict first** (`mergeable_state: dirty`): GitHub runs none while it conflicts. Merge the base in, keep both sides' intent and push without waiting to be asked. Never force-push to fix a conflict.
 - Sliced work merges into one `integration/<feature>` branch, then one PR into `dev-paul`.
 - Don't append to a shared list in another file; add a new file where the repo offers one (`changelog.d/`, `backlog/`). GitHub deletes merged branches, so never list branches to delete.
-- **Compatibility is a release-time rule.** Merges into `dev-paul` needn't be gated on a marker only the new client writes. At a `main` release, rules and function changes must tolerate a teacher's already-open tab running the previous client.
+- **Compatibility is a release-time rule.** Merges into `dev-paul` needn't be gated on a marker only the new client writes. At a `main` release, rules and function changes must tolerate a teacher's already-open tab running the previous client, and a tighter read rule waits for the marker that only the new client writes.
 
 ## New features ship behind a flag
 
