@@ -1269,13 +1269,56 @@ describe('DraggableWindow', () => {
         clientY: 120,
         pointerId: 1,
       });
-      expect(document.body.classList.contains('is-dragging-widget')).toBe(
-        false
-      );
-      expect(handle.setPointerCapture).not.toHaveBeenCalled();
       fireEvent.pointerUp(handle, { pointerId: 1 });
       fireEvent.click(handle, { clientX: 120, clientY: 120 });
 
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('resizes when a press over a button near the corner turns into a drag', async () => {
+      const onTap = renderWithCoveredButton();
+      const handle = getHandle('nw');
+      const start = { clientX: 120, clientY: 120 };
+      fireEvent.pointerDown(handle, { ...start, pointerId: 1 });
+      const width = screen.getByTestId('draggable-window').style.width;
+      fireEvent.pointerMove(handle, {
+        clientX: 60,
+        clientY: 60,
+        pointerId: 1,
+        buttons: 1,
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('draggable-window').style.width).not.toBe(
+          width
+        )
+      );
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      fireEvent.click(handle, { clientX: 60, clientY: 60 });
+      expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('presses an SVG control under a handle', () => {
+      const onTap = vi.fn();
+      renderComponent(
+        {},
+        <svg>
+          <rect role="button" aria-label="Tick" onClick={onTap} />
+        </svg>,
+        'test-widget'
+      );
+      elementsFromPointMock.mockReturnValue([
+        screen.getByRole('button', { name: 'Tick' }),
+      ]);
+      press(getHandle('nw'), { clientX: 120, clientY: 120 });
+      expect(onTap).toHaveBeenCalledTimes(1);
+    });
+
+    it('presses the button under a pinned widget corner', () => {
+      const onTap = renderWithCoveredButton({ isPinned: true });
+      press(screen.getByTestId('pinned-blocker-nw'), {
+        clientX: 112,
+        clientY: 112,
+      });
       expect(onTap).toHaveBeenCalledTimes(1);
     });
 

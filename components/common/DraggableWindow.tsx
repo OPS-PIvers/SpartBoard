@@ -125,7 +125,12 @@ const topOwnElementAt = (
 ): Element | null => {
   const top = document
     .elementsFromPoint(x, y)
-    .find((el) => !el.matches('[data-inner-edge-strip], .resize-handle'));
+    .find(
+      (el) =>
+        !el.matches(
+          '[data-inner-edge-strip], [data-corner-blocker], .resize-handle'
+        )
+    );
   return top && top !== windowEl && windowEl?.contains(top) ? top : null;
 };
 
@@ -1387,8 +1392,18 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     if (!control || control !== stripPressRef.current) return;
     e.stopPropagation();
     control.focus({ preventScroll: true });
-    if (control instanceof HTMLSelectElement && openSelectMenu(control)) return;
-    control.click();
+    if (control instanceof HTMLSelectElement) {
+      if (!openSelectMenu(control)) control.showPicker?.();
+      return;
+    }
+    control.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      })
+    );
   };
 
   const handleResizeStart = (
@@ -1425,7 +1440,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const gripIsVisible = direction === 'se';
     if (!force && !(inPriorityZone && gripIsVisible)) {
       stripPressRef.current = controlUnderStrip(e.clientX, e.clientY);
-      if (!inPriorityZone && stripPressRef.current) return;
     }
 
     e.stopPropagation();
@@ -1437,10 +1451,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       twoFingerLongPressTimer.current = null;
     }
 
-    if (widget.flipped) {
+    const closeSettings = () => {
+      if (!widget.flipped) return;
       markSettingsClosedByGesture(widget.id);
       updateWidget(widget.id, { flipped: false });
-    }
+    };
+    if (!stripPressRef.current) closeSettings();
 
     setIsResizing(true);
     dragState.current = {
@@ -1515,6 +1531,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         );
         if (travel < RESIZE_TAP_SLOP_PX) return;
         stripPressRef.current = null;
+        closeSettings();
       }
 
       hasMoved = true;
@@ -2673,12 +2690,19 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
               <div
                 key={`pinned-corner-${corner}`}
                 data-testid={`pinned-blocker-${corner}`}
+                data-corner-blocker
                 aria-hidden="true"
                 onPointerEnter={() => setPinnedHover(true)}
                 onPointerLeave={() => setPinnedHover(false)}
                 onPointerDown={(e) => {
-                  maybeShowPinnedTooltip(e.clientX, e.clientY);
+                  stripPressRef.current = controlUnderStrip(
+                    e.clientX,
+                    e.clientY
+                  );
+                  if (!stripPressRef.current)
+                    maybeShowPinnedTooltip(e.clientX, e.clientY);
                 }}
+                onClick={handleInnerStripClick}
                 style={{
                   position: 'absolute',
                   width: 36,
