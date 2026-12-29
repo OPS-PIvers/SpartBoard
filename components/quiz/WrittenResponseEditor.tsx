@@ -635,7 +635,7 @@ const WrittenResponseEditorInner: React.FC<
   return (
     <div className="flex flex-col gap-2 w-full" ref={containerRef}>
       <div
-        className={`flex flex-wrap items-center gap-1 px-2 py-1.5 border rounded-t-2xl ${
+        className={`flex flex-wrap items-center gap-1 px-2 py-1.5 border rounded-t-2xl [&:has(+[data-answer-box])]:-mb-2 ${
           light
             ? 'bg-slate-50 border-slate-200'
             : 'bg-slate-800 border-slate-700'
@@ -822,7 +822,7 @@ const WrittenResponseEditorInner: React.FC<
         />
       )}
 
-      <div className="relative">
+      <div className="relative" data-answer-box>
         <div
           {...tourAttr('student.quiz.written-answer')}
           ref={editorRef}
