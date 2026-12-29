@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
 import { useToolVisibility } from './useToolVisibility';
 import { FirstRunSetup } from '@/components/gettingStarted/FirstRunSetup';
-import { DockItem } from '@/types';
+import { Dashboard, DockItem } from '@/types';
 
 const signedInUser = {
   uid: 'test-user',
@@ -34,12 +34,19 @@ const authValue = {
 
 vi.mock('./useAuth', () => ({ useAuth: () => ({ ...authValue }) }));
 
+const boards: { emit: ((list: Dashboard[]) => void) | null } = { emit: null };
+
 vi.mock('@/hooks/useFirestore', () => {
   const value = {
     saveDashboard: vi.fn().mockResolvedValue(Date.now()),
     saveDashboards: vi.fn().mockResolvedValue(undefined),
     deleteDashboard: vi.fn().mockResolvedValue(undefined),
-    subscribeToDashboards: vi.fn(() => () => undefined),
+    subscribeToDashboards: vi.fn(
+      (cb: (list: Dashboard[], hasPendingWrites: boolean) => void) => {
+        boards.emit = (list) => cb(list, false);
+        return () => undefined;
+      }
+    ),
     shareDashboard: vi.fn(),
     loadSharedDashboard: vi.fn().mockResolvedValue(null),
     rosters: [],
@@ -474,5 +481,118 @@ describe('dock read after a dropped connection', () => {
     expect(getToolVis().libraryOrder).toEqual(['dice', 'clock']);
     expect(getToolVis().hiddenTools).toEqual(['dice']);
     expect(dockWrites()).toEqual([]);
+  });
+
+  const mountTab = async () => {
+    let tab: ReturnType<typeof useToolVisibility> | null = null;
+    const Probe: React.FC = () => {
+      const toolVis = useToolVisibility();
+      useEffect(() => {
+        tab = toolVis;
+      });
+      return null;
+    };
+    render(
+      <DashboardProvider>
+        <Probe />
+      </DashboardProvider>
+    );
+    await wait(0);
+    return () => {
+      if (!tab) throw new Error('Tool-visibility not captured');
+      return tab;
+    };
+  };
+
+  const mountTwoTabs = async () => {
+    cacheDock(SAVED);
+    localStorage.setItem('classroom_visible_tools', '["dice","clock"]');
+    localStorage.setItem('spartboard_library_order', '["dice","clock"]');
+    localStorage.setItem('spartboard_hidden_tools', '[]');
+    const replies: ((value: unknown) => void)[] = [];
+    getDocMock.mockImplementation(
+      () => new Promise((resolve) => replies.push(resolve))
+    );
+    const first = await mountTab();
+    const second = await mountTab();
+    const answer = async (tab: number) => {
+      await act(async () => {
+        replies[tab](savedSnapshot());
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await wait(600);
+    };
+    return { first, second, answer };
+  };
+
+  const stored = (key: string): unknown =>
+    JSON.parse(localStorage.getItem(key) ?? 'null');
+
+  it('keeps an edit in the second tab when the first tab reads first', async () => {
+    const { first, second, answer } = await mountTwoTabs();
+    const added: DockItem[] = [
+      ...EDITED,
+      { type: 'tool', toolType: 'weather' },
+    ];
+    act(() => {
+      second().reorderDockItems(added);
+      second().reorderLibrary(['clock', 'dice']);
+      second().toggleToolHidden('dice');
+    });
+
+    await answer(0);
+    expect(first().dockItems).toEqual(SAVED);
+    expect(stored('classroom_dock_items')).toEqual(added);
+    expect(stored('spartboard_library_order')).toEqual(['clock', 'dice']);
+    expect(stored('spartboard_hidden_tools')).toEqual(['dice']);
+    expect(dockWrites()).toEqual([]);
+
+    await answer(1);
+    expect(second().dockItems).toEqual(added);
+    expect(second().libraryOrder).toEqual(['clock', 'dice']);
+    expect(second().hiddenTools).toEqual(['dice']);
+    expect(setDocMock.mock.calls.map((call) => call[1])).toContainEqual(
+      expect.objectContaining({
+        dockItems: added,
+        libraryOrder: ['clock', 'dice'],
+        hiddenTools: ['dice'],
+      })
+    );
+  });
+
+  it('keeps the later Dock edit when both tabs edit while loading', async () => {
+    const { first, second, answer } = await mountTwoTabs();
+    const later: DockItem[] = [{ type: 'tool', toolType: 'weather' }];
+    act(() => first().reorderDockItems(EDITED));
+    act(() => second().reorderDockItems(later));
+
+    await answer(0);
+    await answer(1);
+    expect(second().dockItems).toEqual(later);
+    expect(stored('classroom_dock_items')).toEqual(later);
+    expect(dockWrites()).toEqual([later]);
+  });
+
+  it('keeps an unsaved Library order when the board is read again', async () => {
+    getDocMock.mockResolvedValue(savedSnapshot());
+    await mount();
+    const board: Dashboard = {
+      id: 'board-1',
+      name: 'Board',
+      background: 'bg-slate-900',
+      widgets: [],
+      createdAt: 1,
+      libraryOrder: ['dice', 'clock'],
+    };
+    await act(async () => {
+      boards.emit?.([board]);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    act(() => getToolVis().reorderLibrary(['clock', 'dice']));
+    await act(async () => {
+      boards.emit?.([{ ...board }]);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(getToolVis().libraryOrder).toEqual(['clock', 'dice']);
   });
 });

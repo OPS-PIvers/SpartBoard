@@ -108,6 +108,7 @@ import { markFirstRun } from '@/utils/gettingStartedProgress';
 import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
 import {
   editedOnSavedCopy,
+  holdsUnsavedEdit,
   hasSavedDock,
   readCachedDock,
   readProfileUntilReachable,
@@ -1632,16 +1633,22 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         )
       ) {
         setDockItems(cloudDock);
-        localStorage.setItem('classroom_dock_items', JSON.stringify(cloudDock));
-
         const derivedVisible = cloudDock.flatMap((item) =>
           item.type === 'tool' ? item.toolType : item.folder.items
         );
         setVisibleTools(derivedVisible);
-        localStorage.setItem(
-          'classroom_visible_tools',
-          JSON.stringify(derivedVisible)
-        );
+        if (
+          !holdsUnsavedEdit('classroom_dock_items', cached.dockItems, cloudDock)
+        ) {
+          localStorage.setItem(
+            'classroom_dock_items',
+            JSON.stringify(cloudDock)
+          );
+          localStorage.setItem(
+            'classroom_visible_tools',
+            JSON.stringify(derivedVisible)
+          );
+        }
       }
       if (
         cloudLibrary !== null &&
@@ -1653,10 +1660,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         )
       ) {
         setLibraryOrder(cloudLibrary);
-        localStorage.setItem(
-          'spartboard_library_order',
-          JSON.stringify(cloudLibrary)
-        );
+        if (
+          !holdsUnsavedEdit(
+            'spartboard_library_order',
+            cached.libraryOrder,
+            cloudLibrary
+          )
+        ) {
+          localStorage.setItem(
+            'spartboard_library_order',
+            JSON.stringify(cloudLibrary)
+          );
+        }
       }
       const cloudHidden =
         data && Array.isArray(data.hiddenTools) ? data.hiddenTools : null;
@@ -1670,10 +1685,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         )
       ) {
         setHiddenTools(cloudHidden);
-        localStorage.setItem(
-          'spartboard_hidden_tools',
-          JSON.stringify(cloudHidden)
-        );
+        if (
+          !holdsUnsavedEdit(
+            'spartboard_hidden_tools',
+            cached.hiddenTools,
+            cloudHidden
+          )
+        ) {
+          localStorage.setItem(
+            'spartboard_hidden_tools',
+            JSON.stringify(cloudHidden)
+          );
+        }
       }
       if (hasSavedDock(data)) {
         setIsDockInitialized(true);
@@ -2973,7 +2996,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
         setDashboards(newDashboards);
 
-        const activeOnServer = migratedDashboards.find(
+        const activeOnServer = newDashboards.find(
           (d) => d.id === activeIdRef.current
         );
         if (activeOnServer?.libraryOrder) {
