@@ -231,14 +231,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The type-aware app lint is the long pole, so it runs as 4 cost-balanced shards (scripts/lintApp.mjs);
-        # the three short checks share one runner to save job slots (20 concurrent on the free plan).
-        include:
-          - { check: lint-app, shard: 1 }
-          - { check: lint-app, shard: 2 }
-          - { check: lint-app, shard: 3 }
-          - { check: lint-app, shard: 4 }
-          - { check: type-check + format + lint-functions }
+        # A PR into dev-* runs the fast app lint (scripts/lintFast.mjs, about a minute). A PR into main runs
+        # the full type-aware ESLint as 4 cost-balanced shards (scripts/lintApp.mjs), and so does the push run
+        # on dev-* after the merge, so the few cases oxlint misses never reach a backend deploy.
+        include: >-
+          ${{ fromJSON(startsWith(github.base_ref, 'dev-')
+          && '[{"check":"lint-app-fast"},{"check":"type-check + format + lint-functions"}]'
+          || '[{"check":"lint-app","shard":1},{"check":"lint-app","shard":2},{"check":"lint-app","shard":3},{"check":"lint-app","shard":4},{"check":"type-check + format + lint-functions"}]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -255,20 +254,22 @@ jobs:
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'lint-app'
         run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
-      - if: matrix.check != 'lint-app'
+      - if: matrix.check == 'lint-app-fast'
+        run: pnpm run lint:fast
+      - if: startsWith(matrix.check, 'type-check')
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
-      - if: matrix.check != 'lint-app'
+      - if: startsWith(matrix.check, 'type-check')
         uses: actions/cache@v4
         with:
           path: node_modules/.cache/prettier
           key: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-${{ github.sha }}
           restore-keys: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-
-      - if: matrix.check != 'lint-app' && !cancelled()
+      - if: startsWith(matrix.check, 'type-check') && !cancelled()
         run: pnpm run format:check --cache --cache-strategy content
-      - if: matrix.check != 'lint-app' && !cancelled()
+      - if: startsWith(matrix.check, 'type-check') && !cancelled()
         run: pnpm run lint:functions
-      - if: matrix.check != 'lint-app' && !cancelled()
+      - if: startsWith(matrix.check, 'type-check') && !cancelled()
         run: pnpm run lint:extension
 
   # The root suite is ~840 jsdom files; sharding across runners cuts wall time

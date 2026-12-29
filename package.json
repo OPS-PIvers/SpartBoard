@@ -13,6 +13,7 @@
     "preinstall": "node -e \"if(!(process.env.npm_config_user_agent||'').startsWith('pnpm/')){console.error('This repo uses pnpm only. Run: pnpm run install:all');process.exit(1)}\"",
     "dev": "node scripts/generate-version.js && vite",
     "dev:prod": "node scripts/generate-version.js && vite --mode prod-local",
+    "shot": "node scripts/shot.mjs",
     "dev:verify": "node scripts/serve-verify.mjs",
     "build": "node scripts/generate-version.js && vite build && vite build --config vite.mcp-app.config.ts && vite build --config vite.prerender.config.ts && node dist-ssr/prerender-legal.js",
     "changelog:draft": "node scripts/draft-changelog-entry.js",
@@ -20,6 +21,7 @@
     "preview": "vite preview",
     "lint": "pnpm run lint:app && pnpm run lint:functions && pnpm run lint:extension",
     "lint:app": "node scripts/lintApp.mjs",
+    "lint:fast": "node scripts/lintFast.mjs",
     "lint:functions": "pnpm -C functions run lint",
     "lint:extension": "pnpm -C extension run lint",
     "build:extension": "pnpm -C extension run package",
@@ -45,8 +47,8 @@
     "test:counts": "node scripts/checkTestCounts.mjs",
     "check:tour-anchors": "node scripts/checkTourAnchors.ts --base origin/dev-paul",
     "test:e2e": "playwright test",
-    "test:e2e:emulator": "firebase emulators:exec --only auth,firestore --project demo-spartboard-e2e -c tests/e2e-emulator/firebase.json \"playwright test -c playwright.emulator.config.ts\"",
-    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-spartboard-rules \"node scripts/runRulesTests.mjs\"",
+    "test:e2e:emulator": "node scripts/withJava.mjs firebase emulators:exec --only auth,firestore --project demo-spartboard-e2e -c tests/e2e-emulator/firebase.json \"playwright test -c playwright.emulator.config.ts\"",
+    "test:rules": "node scripts/withJava.mjs firebase emulators:exec --only firestore,storage --project demo-spartboard-rules \"node scripts/runRulesTests.mjs\"",
     "test:perf": "vitest run --config vitest.perf.config.ts",
     "test:import-corpus": "vitest run --config vitest.corpus.config.ts",
     "test:watch": "vitest",
@@ -173,6 +175,8 @@
     "jsdom": "^31.2.0",
     "lint-staged": "^17.7.1",
     "oauth-1.0a": "^2.2.6",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
     "postcss": "^8.5.35",
     "prettier": "3.10.3",
     "tailwindcss": "^4.3.5",
@@ -194,7 +198,8 @@
       "prettier --write"
     ],
     "*.{ts,tsx}": [
-      "eslint -c eslint.config.js --fix --no-warn-ignored --max-warnings 0",
+      "eslint -c eslint.fast.config.js --fix --no-warn-ignored --max-warnings 0",
+      "oxlint --deny-warnings --no-error-on-unmatched-pattern",
       "prettier --write"
     ],
     "*.{js,jsx,json,css,md}": [

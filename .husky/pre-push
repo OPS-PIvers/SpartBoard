@@ -1,0 +1,9 @@
+[ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
+git rev-parse -q --verify origin/dev-paul >/dev/null || exit 0
+head=$(git rev-parse HEAD)
+pushes_head=
+while read -r _ local_sha _; do
+  [ "$local_sha" = "$head" ] && pushes_head=1
+done
+[ -n "$pushes_head" ] || exit 0
+exec node scripts/checkChanged.mjs --quick </dev/null

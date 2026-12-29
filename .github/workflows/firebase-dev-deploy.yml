@@ -51,10 +51,10 @@ env:
 
 jobs:
   # The app ESLint pass (type-aware, ~8 min unsplit) runs as 4 cost-balanced shards; the functions
-  # ESLint pass and Prettier share a fourth runner.
+  # ESLint pass and Prettier share a fifth runner. A PR ran only the fast app lint, so the full pass runs
+  # here in every mode but docs, even when the PR's other checks are reused.
   lint:
     needs: plan
-    if: needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
     runs-on: ubuntu-24.04
     name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
@@ -76,20 +76,20 @@ jobs:
       # (each gets Node's own default heap ceiling), so a worker touching this
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
-      - if: matrix.check == 'app' && needs.plan.outputs.mode == 'full'
+      - if: matrix.check == 'app' && needs.plan.outputs.mode != 'docs'
         run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
-      - if: matrix.check != 'app'
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
         uses: actions/cache@v4
         with:
           path: node_modules/.cache/prettier
           key: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-${{ github.sha }}
           restore-keys: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-
-      - if: matrix.check != 'app'
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
         run: pnpm run format:check --cache --cache-strategy content
-      - if: matrix.check != 'app' && !cancelled()
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units' && !cancelled()
         run: pnpm run lint:functions
-      - if: matrix.check != 'app' && !cancelled()
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units' && !cancelled()
         run: pnpm run lint:extension
 
   type-check:
@@ -423,7 +423,8 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.plan.outputs.backend == 'true' && needs.build.result == 'success'
       && (needs.rules.result == 'success' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules != 'true'))
-      && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
+      && needs.lint.result == 'success'
+      && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
     runs-on: ubuntu-24.04
     # Never cancel a running deploy: a half-finished functions deploy leaves dev inconsistent.
     concurrency:
