@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { UsersView } from '@/components/admin/Organization/views/UsersView';
 import type { CheckboxProps } from '@/components/common/Checkbox';
 import type {
@@ -35,6 +35,14 @@ const roles: RoleRecord[] = [
     system: true,
     perms: {} as RoleRecord['perms'],
   },
+  {
+    id: 'building_admin',
+    name: 'Building Admin',
+    blurb: 'Building lead',
+    color: 'violet',
+    system: true,
+    perms: {} as RoleRecord['perms'],
+  },
 ];
 
 const buildings: BuildingRecord[] = [
@@ -46,6 +54,16 @@ const buildings: BuildingRecord[] = [
     address: '',
     grades: '9-12',
     users: USER_COUNT,
+    adminEmails: [],
+  },
+  {
+    id: 'b2',
+    orgId: 'org1',
+    name: 'Second Building',
+    type: 'middle',
+    address: '',
+    grades: '6-8',
+    users: 0,
     adminEmails: [],
   },
 ];
@@ -118,5 +136,39 @@ describe('UsersView row renders with 1,000 users', () => {
     const onResetPassword = vi.fn();
     view.rerender(<UsersView {...props({ onResetPassword })} />);
     expect(counter.rows).toBe(0);
+
+    const row = screen
+      .getByText('User 0007')
+      .closest('[class*="grid"]') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset password' }));
+    expect(onResetPassword).toHaveBeenCalledWith(users[7]);
+  });
+
+  it('renders only the row of a changed user', () => {
+    const view = mount();
+    const changed: UserRecord = {
+      ...users[7],
+      name: 'User 0007 Renamed',
+      role: 'building_admin',
+      buildingIds: ['b2'],
+      status: 'inactive',
+    };
+    view.rerender(
+      <UsersView
+        {...props({
+          users: users.map((u, i) => (i === 7 ? changed : u)),
+        })}
+      />
+    );
+    expect(counter.rows).toBe(1);
+    const row = within(
+      screen
+        .getByText('User 0007 Renamed')
+        .closest('[class*="grid"]') as HTMLElement
+    );
+    expect(row.getByText('Building Admin')).toBeInTheDocument();
+    expect(row.getByText('Second Building')).toBeInTheDocument();
+    expect(row.getByText('Inactive')).toBeInTheDocument();
   });
 });

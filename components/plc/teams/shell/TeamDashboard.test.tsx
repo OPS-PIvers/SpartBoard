@@ -16,6 +16,11 @@ const mocks = vi.hoisted(() => ({
   framed: false,
   here: [] as { uid: string; section: string }[],
   pageRenders: 0,
+  pageProps: null as null | {
+    plc: { name: string };
+    isLead: boolean;
+    onChangeHero?: () => void;
+  },
 }));
 
 vi.mock('@/hooks/usePageFrame', () => ({
@@ -85,15 +90,19 @@ vi.mock('@/components/plc/teams/notes/useTeamNotes', () => ({
 }));
 vi.mock('@/components/plc/teams/pageRegistry', async () => {
   const { FileText } = await import('lucide-react');
-  const Page = ({
-    onNavigate,
-  }: {
+  const Page = (props: {
+    plc: { name: string };
+    isLead: boolean;
+    onChangeHero?: () => void;
     onNavigate: (page: 'resources') => void;
   }) => (
     mocks.pageRenders++,
+    (mocks.pageProps = props),
     (
       <div data-testid="team-page">
-        <button onClick={() => onNavigate('resources')}>Go to resources</button>
+        <button onClick={() => props.onNavigate('resources')}>
+          Go to resources
+        </button>
         <input aria-label="Field" />
         <div
           data-testid="editor"
@@ -353,5 +362,21 @@ describe('TeamDashboard page renders', () => {
     view.rerender(<TeamDashboard plc={team} activeSection="docs" {...props} />);
     fireEvent.click(screen.getByRole('button', { name: 'Go to resources' }));
     expect(mocks.spaNavigate).toHaveBeenCalledWith('/plc/p1/resources');
+  });
+
+  it('hands the page the new team and drops lead controls', () => {
+    const view = render(
+      <TeamDashboard plc={team} activeSection="docs" {...props} />
+    );
+    expect(mocks.pageProps?.isLead).toBe(true);
+    expect(mocks.pageProps?.onChangeHero).toBeTypeOf('function');
+
+    const renamed = { ...team, name: 'Grade 8 Math', leadUid: 'm-2' };
+    view.rerender(
+      <TeamDashboard plc={renamed} activeSection="docs" {...props} />
+    );
+    expect(mocks.pageProps?.plc).toBe(renamed);
+    expect(mocks.pageProps?.isLead).toBe(false);
+    expect(mocks.pageProps?.onChangeHero).toBeUndefined();
   });
 });

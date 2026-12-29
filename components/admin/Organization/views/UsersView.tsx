@@ -125,6 +125,19 @@ const ROLE_ICON_CLASSES: Record<RoleColor, string> = {
   teal: 'bg-teal-100 text-teal-700',
 };
 
+const canonicalCache = new WeakMap<UserRecord, UserRecord>();
+
+function canonicalUser(user: UserRecord): UserRecord {
+  const cached = canonicalCache.get(user);
+  if (cached) return cached;
+  const canonical = {
+    ...user,
+    buildingIds: canonicalizeBuildingIds(user.buildingIds),
+  };
+  canonicalCache.set(user, canonical);
+  return canonical;
+}
+
 export const UsersView: React.FC<Props> = ({
   users,
   roles,
@@ -157,14 +170,7 @@ export const UsersView: React.FC<Props> = ({
   const [showBulkBuilding, setShowBulkBuilding] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
 
-  const canonicalUsers = useMemo(
-    () =>
-      users.map((u) => ({
-        ...u,
-        buildingIds: canonicalizeBuildingIds(u.buildingIds),
-      })),
-    [users]
-  );
+  const canonicalUsers = useMemo(() => users.map(canonicalUser), [users]);
 
   const editingUser = useMemo(
     () => canonicalUsers.find((u) => u.id === editingUserId) ?? null,
