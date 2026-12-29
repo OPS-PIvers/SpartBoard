@@ -394,11 +394,45 @@ jobs:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}
           service_account: ${{ env.DEV_DEPLOY_SA }}
 
+      # Only this workflow's own push and manual runs count, so a fork's pull request can't supply files.
+      - name: Fetch the last deploy's assets from GitHub
+        if: env.SUPERSEDED != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Docs-only runs deploy no hosting and save nothing, so look back past them.
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/firebase-dev-deploy.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=20" \
+            --jq '[.workflow_runs[] | select((.event == "push" or .event == "workflow_dispatch") and .head_repository.full_name == .repository.full_name)][:8][].id')
+          for run_id in $runs; do
+            if gh run download "$run_id" -R "$GITHUB_REPOSITORY" -n "hosting-assets-$SITE" -D "$RUNNER_TEMP/last-assets-tar"; then
+              mkdir -p "$RUNNER_TEMP/last-assets"
+              tar -xf "$RUNNER_TEMP/last-assets-tar/assets.tar" -C "$RUNNER_TEMP/last-assets"
+              echo "Reusing assets saved by run $run_id."
+              exit 0
+            fi
+          done
+          echo "No saved assets to reuse; the next step downloads them from the live site."
+
       # Open tabs on an older build still lazy-load their own chunks instead of reloading mid-lesson.
       - name: Carry recent builds' assets forward
         if: env.SUPERSEDED != 'true'
-        # Dev deploys dozens of times a day, so it keeps fewer builds than prod to cut Hosting egress.
-        run: node scripts/carryForwardAssets.mjs "https://${SITE}.web.app" dist 10
+        # Dev deploys dozens of times a day, so it keeps fewer builds than prod and downloads from the live site only what the last deploy's copy lacks.
+        run: |
+          node scripts/carryForwardAssets.mjs "https://${SITE}.web.app" dist 10 "$RUNNER_TEMP/last-assets"
+          dirs=(assets)
+          [[ ! -d dist/mcp-app/assets ]] || dirs+=(mcp-app/assets)
+          tar -cf "$RUNNER_TEMP/assets.tar" -C dist "${dirs[@]}"
+
+      - name: Save these assets for the next deploy
+        if: env.SUPERSEDED != 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosting-assets-${{ env.SITE }}
+          path: ${{ runner.temp }}/assets.tar
+          retention-days: 7
+          overwrite: true
 
       - name: Deploy Hosting
         if: env.SUPERSEDED != 'true'
@@ -511,12 +545,16 @@ jobs:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}
           service_account: ${{ env.DEV_DEPLOY_SA }}
 
-      # Every functions deploy rebuilds all ~195 images; without this policy they pile up in Artifact Registry.
+      # Deployed functions never read these images. The file is the whole policy: a keep rule added by hand overrides the delete rule, so it is replaced here.
       - name: Keep only a day of function images
         if: contains(needs.plan.outputs.deploy_only, 'functions')
         run: |
-          pnpm exec firebase functions:artifacts:setpolicy --days 1 --force --project "$DEV_PROJECT_ID" ||
-            echo "::warning::Could not set the Artifact Registry cleanup policy on spartboard-dev; old function images will keep piling up."
+          repo=(gcf-artifacts --location=us-central1 --project="$DEV_PROJECT_ID")
+          {
+            extra=$(gcloud artifacts repositories list-cleanup-policies "${repo[@]}" --format=json | jq -r '[.[].name | select(. != "firebase-functions-cleanup")] | join(",")') &&
+              gcloud artifacts repositories set-cleanup-policies "${repo[@]}" --policy=.github/function-image-cleanup.json --no-dry-run --quiet &&
+              { [[ -z "$extra" ]] || gcloud artifacts repositories delete-cleanup-policies "${repo[@]}" --policynames="$extra" --quiet; }
+          } || echo "::warning::Could not set the Artifact Registry cleanup policy on spartboard-dev; old function images will keep piling up."
 
       # releaseFirestoreRules.mjs proves the minified rules with the compiler in the emulator jar.
       - name: Setup Java

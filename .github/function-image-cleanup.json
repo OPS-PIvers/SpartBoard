@@ -1,0 +1,7 @@
+[
+  {
+    "name": "firebase-functions-cleanup",
+    "action": { "type": "Delete" },
+    "condition": { "tagState": "any", "olderThan": "1d" }
+  }
+]
