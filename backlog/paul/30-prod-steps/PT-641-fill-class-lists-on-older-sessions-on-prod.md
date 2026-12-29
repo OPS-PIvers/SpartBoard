@@ -1,4 +1,4 @@
-- [ ] **PT-641 🤖 Fill in the class list on older sessions, on dev, then prod** (cost; unblocks AB-58). Older quiz, video, Guided Learning and Activity Wall sessions name their class in one old field, so each student's page runs a second set of queries to find them. `scripts/backfill-session-class-ids.mjs` copies that class into the newer list. Nobody has run it yet. It is safe to stop and run again.
+- [ ] **PT-641 🤖 Fill in the class list on older sessions on prod** (cost; unblocks AB-58). Older quiz, video, Guided Learning and Activity Wall sessions name their class in one old field, so each student's page runs a second set of queries to find them. `scripts/backfill-session-class-ids.mjs` copies that class into the newer list. It has not run on prod. It is safe to stop and run again.
 
   It writes one field, but that field changes how the rules treat the session, ended sessions included:
   - Only signed-in students in the class get in, to join or to see their work. Today any signed-in student with the link can.
@@ -15,10 +15,8 @@
 
   `--include-outside-students` fills the `outsideStudents` ones too and can cost those students their session and result. Don't OK a command that includes it unless you mean that.
 
-  Dev first. In a cloud session in your own environment (the team environment has no Firestore):
+  Dev is done: the dry run there on 2026-12-28 found 0 to fill and 0 held in all four collections.
 
-  > Run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dev, dry run) and show me the counts. Then run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again, and confirm all four collections report 0 to fill.
-
-  Then prod. Every prod command, the dry run included, needs your typed OK in the thread naming the script and its exact arguments, and the agent shows you the dry-run output before you OK `--apply`. The commands: `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dry run), then `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again. On the PC with the prod key, use `node scripts/backfill-session-class-ids.mjs --project prod` instead. Run `--apply` outside school hours: a student who joins between the script's check and its write isn't seen.
+  In a cloud session in your own environment (the team environment has no Firestore), every prod command, the dry run included, needs your typed OK in the thread naming the script and its exact arguments, and the agent shows you the dry-run output before you OK `--apply`. The commands: `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dry run), then `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again. On the PC with the prod key, use `node scripts/backfill-session-class-ids.mjs --project prod` instead. Run `--apply` outside school hours: a student who joins between the script's check and its write isn't seen.
 
   The dry run says how many sessions to fill are not ended. Walls have no ended state, so it gives no such count for them. Afterwards, tell an agent to move AB-58 back to Ready and give it the held counts.
