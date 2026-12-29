@@ -1,0 +1,1 @@
+- [ ] **PT-643 You: delete two duplicate skills from your claude.ai account.** In your claude.ai skills settings, delete your own copies of `spartboard` and `consolidate-planning-docs`. Keep the plugin's copies. Your `spartboard` copy is older than the plugin's.
