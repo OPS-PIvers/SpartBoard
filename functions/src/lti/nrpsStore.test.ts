@@ -330,6 +330,32 @@ describe('persistLtiLaunchContext — quiz', () => {
     expect(sess?.data.classId).toBeUndefined();
   });
 
+  it.each([
+    [undefined, ['CL-CLASS-A', 'schoology:ctx-1']],
+    [[], ['schoology:ctx-1']],
+  ])(
+    'keeps the class of a session with only classId (classIds %j)',
+    async (classIds, expected) => {
+      quizSessions = [
+        {
+          id: 'sess-1',
+          data: {
+            code: 'ABC123',
+            status: 'active',
+            startedAt: 100,
+            teacherUid: 'teacher-1',
+            classId: 'CL-CLASS-A',
+            ...(classIds ? { classIds } : {}),
+          },
+        },
+      ];
+      await persistLtiLaunchContext(db(), QUIZ_ARGS);
+      expect(
+        writeAt(`${QUIZ_SESSIONS_COLLECTION}/sess-1`)?.data.classIds
+      ).toEqual(expected);
+    }
+  );
+
   it('skips the classIds union when the launch was bridged to a ClassLink class already on the session', async () => {
     quizSessions = [
       {
