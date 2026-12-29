@@ -454,20 +454,26 @@ export async function persistLtiLaunchContext(
   const archive: Record<string, unknown> = {};
 
   const classId = `schoology:${contextId}`;
-  const currentClassIds = Array.isArray(sessionData.classIds)
-    ? (sessionData.classIds as unknown[]).filter(
-        (c): c is string => typeof c === 'string' && !!c
-      )
-    : [];
+  const listedClassIds = stringList(sessionData.classIds);
+  const legacyClassIds = Array.isArray(sessionData.classIds)
+    ? []
+    : stringList([sessionData.classId]).map((id) =>
+        sessionClassId(sessionData, id)
+      );
+  const currentClassIds = [...listedClassIds, ...legacyClassIds];
   const admittedByBridge =
     !!args.bridgedClassId &&
     (currentClassIds.includes(args.bridgedClassId) ||
       currentClassIds.includes(
         sessionClassId(sessionData, args.bridgedClassId)
       ));
-  if (!currentClassIds.includes(classId) && !admittedByBridge) {
-    update.classIds = FieldValue.arrayUnion(classId);
-    archive.classIds = FieldValue.arrayUnion(...currentClassIds, classId);
+  const addsSection = !currentClassIds.includes(classId) && !admittedByBridge;
+  const addedClassIds = [...legacyClassIds, ...(addsSection ? [classId] : [])];
+  if (addedClassIds.length > 0) {
+    update.classIds = FieldValue.arrayUnion(...addedClassIds);
+    archive.classIds = FieldValue.arrayUnion(
+      ...new Set([...currentClassIds, ...addedClassIds])
+    );
   }
 
   if (args.contextTitle) {
