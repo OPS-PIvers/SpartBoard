@@ -548,7 +548,7 @@ export const FlashcardSetEditorModal: React.FC<
       isDirty={false}
       onSave={persistDraft}
       autosave={{ draftToken, resetKey: set.id, enabled: checkingCount === 0 }}
-      incompleteNotice={hasContent ? incompleteNotice : null}
+      incompleteNotice={hasContent && !error ? incompleteNotice : null}
       onClose={() => void finishAndClose()}
       bodyClassName="p-0! overflow-hidden! relative flex flex-col"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}

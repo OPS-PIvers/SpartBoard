@@ -90,7 +90,7 @@ export const TourMaterialPicks: React.FC<Props> = ({
                         ? t('tours.materials.choose')
                         : t('tours.materials.noneYet')
                       : failed.includes(m.kind)
-                        ? t('tours.materials.notLoaded')
+                        ? t('tours.materials.choose')
                         : t('common.loading')}
                   </option>
                   {(list ?? []).map((item) => (
