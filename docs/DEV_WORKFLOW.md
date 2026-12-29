@@ -29,7 +29,7 @@ Day to day, use the repo skills in the Claude desktop app; [ONBOARDING.md](ONBOA
 Once you're happy with your change:
 
 1. Feature and fix PRs go into `dev-paul` (`/ship`). Rulesets require the `summary` check; there's no approval step.
-2. Paul opens the release PR, `dev-paul` into `main`, and merges it. Only Paul can merge into `main`.
+2. The scheduled morning promote, or a `/promote` Paul starts, opens the release PR from `dev-paul` into `main` and merges it. Nothing else merges into `main` without Paul's OK.
 3. The prod deploy reuses the release PR's checks when the tree is identical, deploys changed backend targets, smoke-tests https://spartboard.web.app and rolls hosting back if the smoke test fails.
 
 ### Merging into dev-paul without restarting CI

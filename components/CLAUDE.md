@@ -46,7 +46,7 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 - A label and its control need no sentence under them. Add a hint only when it states a prerequisite ("Signed-in students only."), a number or limit the label lacks, or the consequence of a destructive action.
 - Detail that is needed but rarely goes in the control's `title` tooltip, not in a new permanent line.
 - Empty states get a title and at most one short sentence naming the next action.
-- No em dashes, "Tip:" or "Note:" boxes, marketing words, or mechanics (Firestore, JSON, CSS, sync internals, flag names) in UI text. Run `ui-copy` on new strings (it overrides `deslop --writing`, which rejoins clauses).
+- No em dashes, "Tip:" or "Note:" boxes, marketing words, or mechanics (Firestore, JSON, CSS, sync internals, flag names) in UI text.
 - A student's go at a quiz, card or recording is an "attempt" ("Attempts per card", "Attempt 2 of 3", "First-attempt accuracy"), never a "try" or "take". "Try again" and verbs like "Take a photo" are fine. `tests/copyGuard.test.ts` fails on the noun in `locales/*.json` and in strings under `components/`, `utils/`, `hooks/`, `context/` and `config/`, with no baseline.
 - `tests/copyGuard.test.ts` fails on new em dashes, Tip/Note prefixes and strings over 30 words. Shorten the string. Never add to `tests/fixtures/copyGuardBaseline.json`, which may only shrink.
 
@@ -96,44 +96,13 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 - Component tests sit beside the source; cross-cutting tests go in `tests/`. Use accessible queries (`getByRole`, `getByLabelText`) and mock `useDashboard` explicitly.
 - Playwright specs (`tests/e2e/`) disable animations in `beforeEach`; ones that need saving go in `tests/e2e-emulator/`. Skip a visual E2E check only when the element can't be reached (camera, microphone) and say why in the PR.
 
-## Design Context
+## Design direction
 
-### Users
+Teachers use this live, on a projector, a 50" touchscreen or a laptop, while running a class. Students use lighter screens on their own devices. The product should feel clean, professional and calm.
 
-Teachers (K-12) managing live classrooms on projected screens, tablets, and desktops. They are often multitasking -- running a lesson, managing behavior, and tracking time simultaneously. The tool must be instantly legible at a glance, even from across a room on a projector. Students interact through separate lightweight views (quiz, activity wall, guided learning) on personal devices.
-
-### Brand Personality
-
-**Clean. Professional. Calm.**
-SpartBoard is the quiet, competent tool that just works. It doesn't demand attention -- it gives teachers control. Every surface should feel considered and deliberate, never cluttered or decorative for decoration's sake.
-
-### Aesthetic Direction
-
-- **Visual tone**: Premium, restrained, Apple/Arc Browser-caliber polish. Surfaces feel like frosted glass (glassmorphism is already the core visual language). Generous whitespace, subtle depth via shadows and blur, minimal ornamentation.
-- **Theme**: Dark mode primary (slate-900 base), light mode for student-facing and login screens. Widgets float on transparent/glass surfaces over user-chosen backgrounds.
-- **Typography**: Lexend for UI (clean, high-legibility), Patrick Hand for classroom warmth where appropriate. Type hierarchy is the primary tool for visual organization -- not borders, dividers, or heavy color blocks.
-- **Color**: Brand blue (#2d3f89) and brand red (#ad2122) as anchors. Widget accent colors from the Tailwind palette. Color is used sparingly and purposefully -- to indicate state, draw attention, or differentiate widgets. Never decorative noise.
-- **Motion**: Subtle and purposeful. Transitions ease state changes; nothing bounces, jiggles, or pulses unless it's communicating urgency (e.g., timer alarm). Respect `prefers-reduced-motion`.
-- **Anti-references**: Must NOT feel overwhelming like Canva. No rainbow palettes, no competing visual elements, no "everything is customizable" overload. Also not sterile like a spreadsheet -- the glassmorphism and careful shadows provide warmth without clutter.
-
-### Design Principles
-
-1. **Clarity over cleverness** -- Every element earns its place. If it doesn't help the teacher understand or act, remove it. UI should be self-explanatory: a teacher can use a control without its tooltip, which holds only rarely needed detail.
-
-2. **Calm confidence** -- The interface should feel like a deep breath. Neutral surfaces, consistent spacing, predictable interactions. Teachers are managing 30 kids -- the tool must never add cognitive load.
-
-3. **Glanceable at distance** -- Content must be legible on a projected screen from across a classroom. Strong type hierarchy, high contrast where it matters, container-query scaling that actually fills the widget. No tiny metadata that only works on a laptop.
-
-4. **Purposeful restraint** -- Use color, motion, and decoration only when they communicate something. A red badge means something is wrong. A subtle fade means something changed. Silence is the default.
-
-5. **Premium materiality** -- Glassmorphism, soft shadows, and backdrop blur create depth without heaviness. Surfaces feel like they exist in physical space -- layered, translucent, real. This is the visual signature that makes SpartBoard feel high-end.
-
-### Accessibility Baseline
-
-- **WCAG AA compliance** as the minimum standard
-- Sufficient contrast ratios on all text (4.5:1 for normal text, 3:1 for large text)
-- Keyboard navigation support for all interactive elements
-- Respect `prefers-reduced-motion` -- disable non-essential animations
-- Focus indicators visible on all interactive elements
-- Screen reader labels on icon-only buttons
-- Projector-friendly: designs must hold up on washed-out, low-contrast display environments
+- Readable across a room: strong type hierarchy, content that fills the widget, no tiny metadata.
+- Every element earns its place. A teacher can use a control without its tooltip.
+- Color, motion and decoration only when they mean something. Brand blue `#2d3f89` and red `#ad2122` are the anchors. Lexend is the UI font.
+- The board is dark glass over the teacher's background. Library, admin, login and student screens are light.
+- No gradients, heavy banners, accent bars, cards inside cards or walls of pills. Use hairline rows.
+- WCAG AA contrast, keyboard access, visible focus and `prefers-reduced-motion`. It must also hold up on a washed-out projector.

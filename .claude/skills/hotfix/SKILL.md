@@ -42,7 +42,7 @@ Fix anything PR Validation reports. Never skip or bypass a check.
 
 ## 4. Merge and watch the deploy
 
-- Paul merges with a merge commit: `gh pr merge --merge`. If main hasn't moved since the branch was cut, the deploy reuses the PR's checks and only builds and deploys (about 5 minutes).
+- Once Paul OKs it in the thread, merge with a merge commit: `gh pr merge --merge`. Don't send him to press the button. If main hasn't moved since the branch was cut, the deploy reuses the PR's checks and only builds and deploys (about 5 minutes).
 - Watch the Deployment run: `gh run watch $(gh run list --workflow firebase-deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')`.
 - The smoke test runs after hosting. If it fails, hosting rolls back automatically and an issue is opened. Read it before trying again.
 

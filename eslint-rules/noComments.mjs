@@ -42,7 +42,7 @@ const rule = {
     schema: [],
     messages: {
       banned:
-        'Comments are banned. Delete it, or move a lasting decision to docs/adr. See the delete-comment skill.',
+        'Comments are banned. Delete it, or move a lasting decision to docs/adr.',
     },
   },
   create(context) {
