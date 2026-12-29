@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   applyAttemptWrite: vi.fn(),
   applyDocWrite: vi.fn(),
   markPlcDirty: vi.fn(),
+  heldAnswers: vi.fn(),
 }));
 
 vi.mock('../firebaseAdmin', () => ({
@@ -33,6 +34,9 @@ vi.mock('../quizAttemptHistory', () => ({
 }));
 vi.mock('../markPlcAssessmentDirty', () => ({
   handleResponseWrite: mocks.markPlcDirty,
+}));
+vi.mock('../quizHeldAnswers', () => ({
+  handleHeldAnswersResponse: mocks.heldAnswers,
 }));
 vi.mock('./gradeIndexQueue', async (orig) => ({
   ...(await orig<typeof import('./gradeIndexQueue')>()),
@@ -77,6 +81,8 @@ describe('handleQuizResponseWrite', () => {
     mocks.stampModificationLevel.mockImplementation((...a: unknown[]) => a[3]);
     mocks.markPlcDirty.mockReset();
     mocks.markPlcDirty.mockResolvedValue(undefined);
+    mocks.heldAnswers.mockReset();
+    mocks.heldAnswers.mockResolvedValue(false);
   });
 
   it('still runs the index step, then fails the event when the attempt copy fails', async () => {
@@ -112,6 +118,19 @@ describe('handleQuizResponseWrite', () => {
   it('resolves when both steps succeed', async () => {
     mocks.applyAttemptWrite.mockResolvedValue(undefined);
     await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
+  });
+
+  it('settles the held answers even when the grade work fails', async () => {
+    mocks.applyAttemptWrite.mockRejectedValue(new Error('copy failed'));
+    mocks.heldAnswers.mockRejectedValue(new Error('held failed'));
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('copy failed');
+    expect(mocks.heldAnswers).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a fresh held-answers failure', async () => {
+    mocks.heldAnswers.mockRejectedValue(new Error('held failed'));
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('held failed');
+    expect(mocks.applyDocWrite).toHaveBeenCalledTimes(1);
   });
 
   it('hands the PLC mark the written response, not the stamped one', async () => {

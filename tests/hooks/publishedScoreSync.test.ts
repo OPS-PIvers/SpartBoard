@@ -54,6 +54,10 @@ vi.mock('firebase/firestore', async (importOriginal) => {
         data: () => store.get(ref.path),
       })
     ),
+    setDoc: vi.fn((ref: { path: string }, data: object) => {
+      store.set(ref.path, data);
+      return Promise.resolve();
+    }),
     runTransaction: vi.fn(
       async (
         _db: unknown,
@@ -97,10 +101,6 @@ vi.mock('@/utils/firestorePaging', () => ({
 vi.mock('@/hooks/quizAssignments/refreshScoreKey', () => ({
   refreshScoreOnSubmitKey: vi.fn(() => Promise.resolve(false)),
 }));
-vi.mock('@/hooks/quizAssignments/writers', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/quizAssignments/writers')>()),
-  readSessionSections: vi.fn(() => Promise.resolve(undefined)),
-}));
 
 const mc = (over: Partial<QuizQuestion> = {}): QuizQuestion => ({
   id: 'q1',
@@ -135,7 +135,11 @@ const assignmentPath = `users/${T}/quiz_assignments/${A}`;
 const responsePath = (key: string) => `quiz_sessions/${A}/responses/${key}`;
 const publish = (level: string, extra: object = {}) => {
   store.set(assignmentPath, { scoreVisibility: level, ...extra });
-  store.set(`quiz_sessions/${A}`, { scoreVisibility: level });
+  store.set(`quiz_sessions/${A}`, {
+    scoreVisibility: level,
+    status: 'active',
+    attemptLimit: 1,
+  });
 };
 
 const response = (over: Partial<QuizResponse> = {}): QuizResponse =>
@@ -416,6 +420,64 @@ describe('videoActivityPublishedSource', () => {
         updatedAt: expect.any(Number) as number,
       })
     );
+  });
+});
+
+describe('the answer key while attempts remain', () => {
+  const answersLevel = 'score-responses-and-answers';
+  const sync = () =>
+    syncPublishedQuizScores({
+      userId: T,
+      assignmentId: A,
+      quizData: quiz(mc()),
+    });
+  const session = (over: object) =>
+    store.set(`quiz_sessions/${A}`, {
+      scoreVisibility: answersLevel,
+      status: 'active',
+      attemptLimit: 2,
+      ...over,
+    });
+
+  it('scores the student without the key and stores the key privately', async () => {
+    publish(answersLevel);
+    session({});
+    store.set(responsePath('s1'), response());
+    await sync();
+    const saved = store.get(responsePath('s1')) as QuizResponse;
+    expect(saved.score).toBe(100);
+    expect(saved.answers[0].isCorrect).toBe(true);
+    expect(saved).not.toHaveProperty('revealedAnswers');
+    expect(store.get(`${assignmentPath}/key/published`)).toEqual({
+      revealedAnswers: { q1: 'a' },
+    });
+  });
+
+  it('leaves a key the server released alone', async () => {
+    publish(answersLevel);
+    session({ closeAt: 1 });
+    store.set(responsePath('s1'), response({ revealedAnswers: { q1: 'a' } }));
+    await sync();
+    expect(store.get(responsePath('s1'))).toMatchObject({
+      revealedAnswers: { q1: 'a' },
+      score: 100,
+    });
+  });
+
+  it('writes the key after the last attempt or once the run ends', async () => {
+    publish(answersLevel);
+    session({});
+    store.set(responsePath('s1'), response({ completedAttempts: 2 }));
+    await sync();
+    expect(store.get(responsePath('s1'))).toMatchObject({
+      revealedAnswers: { q1: 'a' },
+    });
+    session({ status: 'ended', attemptLimit: null });
+    store.set(responsePath('s2'), response());
+    await sync();
+    expect(store.get(responsePath('s2'))).toMatchObject({
+      revealedAnswers: { q1: 'a' },
+    });
   });
 });
 

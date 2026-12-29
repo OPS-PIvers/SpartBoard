@@ -108,6 +108,7 @@ describe('useQuizAssignments — publishAssignmentScores protection mirroring', 
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
       commit: batchCommit,
     });
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });

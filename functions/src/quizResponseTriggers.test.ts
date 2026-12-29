@@ -137,4 +137,30 @@ describe('quiz response triggers', () => {
     expect(stub.writes.filter((w) => w.path === ASSESSMENT)).toHaveLength(1);
     expect(stub.get(ASSESSMENT)?.dirtyAt).toEqual(expect.any(Number));
   });
+
+  it('releases a published answer key on the last attempt only', async () => {
+    const submitWith = async (attemptLimit: number) => {
+      stub.store.set('quiz_sessions/qs1', {
+        ...stub.get('quiz_sessions/qs1'),
+        attemptLimit,
+        scoreVisibility: 'score-responses-and-answers',
+      });
+      stub.store.set('users/tA/quiz_assignments/qs1/key/published', {
+        revealedAnswers: { q1: 'A' },
+      });
+      stub.store.set(RESPONSE, DRAFT);
+      const { invoked } = await writeResponse(stub, {
+        ...DRAFT,
+        status: 'completed',
+        completedAttempts: 1,
+        submittedAt: Date.now(),
+      });
+      expect(new Set(invoked)).toEqual(
+        new Set(['gradeIndexQuizResponse', 'plStaffQuizResponse'])
+      );
+      return stub.get(RESPONSE)?.revealedAnswers;
+    };
+    expect(await submitWith(2)).toBeUndefined();
+    expect(await submitWith(1)).toEqual({ q1: 'A' });
+  });
 });

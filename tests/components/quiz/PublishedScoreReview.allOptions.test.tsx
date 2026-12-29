@@ -136,6 +136,27 @@ describe('PublishedScoreReview all answer options', () => {
     ]);
   });
 
+  it('shows the picks and verdicts while the key is held back', () => {
+    const { container } = render(
+      <PublishedScoreReview
+        session={makeSession()}
+        myResponse={response}
+        visibility="score-responses-and-answers"
+        revealedAnswers={{}}
+        pin=""
+      />
+    );
+    expect(marks(container).map(([, m]) => m)).toEqual([
+      'wrong',
+      'none',
+      'none',
+      'picked',
+      'picked',
+      'none',
+    ]);
+    expect(screen.queryByText('Correct answer')).toBeNull();
+  });
+
   it('leaves out options this student had hidden', () => {
     const override = {
       hiddenOptionIdsByQuestion: { q1: ['Outer core'] },

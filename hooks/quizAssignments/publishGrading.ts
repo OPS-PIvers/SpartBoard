@@ -53,6 +53,7 @@ import {
   visibilityShowsResponses,
 } from '@/utils/quizResultsVisibility';
 import { wellFormedAnswers } from '@/utils/quizResponseShape';
+import { isAtAttemptCap } from '@/utils/quizStudentPhase';
 import { gradeAnswer, isPaperWrittenSlotAwaiting } from '../useQuizSession';
 import { quizGradeDoc, type QuizGradeDoc } from './gradeDocs';
 export type QuizTranslationsByLocale = Record<string, QuizTranslation>;
@@ -587,12 +588,30 @@ export function verdictsPatch(
   return shown ? graded.answers : answersWithoutVerdicts(graded.answers);
 }
 
+export type AnswerHoldSession = Pick<QuizSession, 'attemptLimit' | 'status'>;
+
+export function holdsAnswerKey(
+  session: AnswerHoldSession | undefined,
+  response: Pick<QuizResponse, 'completedAttempts' | 'discardedAttempts'>
+): boolean {
+  if (session?.status === 'ended') return false;
+  const completedAttempts = Math.max(1, response.completedAttempts ?? 0);
+  return !isAtAttemptCap(session ?? {}, { ...response, completedAttempts });
+}
+
+export const HELD_KEY_FIELDS = [
+  'revealedAnswers',
+  'revealedRubricExamples',
+  'revealedExplanations',
+] as const;
+
 export function classPublishPatch(
   data: QuizResponse,
   graded: PublishGrade,
   opts: {
     visibility: QuizScoreVisibility;
     now: number;
+    session: AnswerHoldSession | undefined;
     answerKey: Record<string, string> | null;
     rubricExamples: RevealedRubricExamples | null;
     explanations: RevealedExplanations | null;
@@ -600,6 +619,7 @@ export function classPublishPatch(
   }
 ): Record<string, unknown> & { answers: QuizResponseAnswer[] } {
   const withhold = withholdsPublishedResults(data, opts.now);
+  const withholdKey = withhold || holdsAnswerKey(opts.session, data);
   const override = activeResultsOverride(data.resultsOverride, opts.now);
   const keepVerdicts =
     !withhold &&
@@ -612,15 +632,16 @@ export function classPublishPatch(
       ? graded.answers
       : answersWithoutVerdicts(graded.answers),
     revealedAnswers:
-      (withhold ? null : limitKeyToServed(opts.answerKey, graded.servedIds)) ??
-      deleteField(),
+      (withholdKey
+        ? null
+        : limitKeyToServed(opts.answerKey, graded.servedIds)) ?? deleteField(),
     revealedRubricExamples:
-      (withhold
+      (withholdKey
         ? null
         : limitKeyToServed(opts.rubricExamples, graded.servedIds)) ??
       deleteField(),
     revealedExplanations:
-      (withhold
+      (withholdKey
         ? null
         : limitKeyToServed(opts.explanations, graded.servedIds)) ??
       deleteField(),
@@ -659,8 +680,13 @@ export function classPublishWriter(
     visibility: QuizScoreVisibility;
     now: number | (() => number);
     showExplanations: boolean;
+    session: AnswerHoldSession | undefined;
   }
-): (data: QuizResponse, responseKey: string) => PublishWrite {
+): (
+  data: QuizResponse,
+  responseKey: string,
+  session?: AnswerHoldSession
+) => PublishWrite {
   const { visibility } = opts;
   const clock = opts.now;
   const answers = visibility === 'score-responses-and-answers';
@@ -673,12 +699,13 @@ export function classPublishWriter(
     answers && opts.showExplanations
       ? buildRevealedExplanations(quizData)
       : null;
-  return (data, responseKey) => {
+  return (data, responseKey, session = opts.session) => {
     const now = typeof clock === 'number' ? clock : clock();
     const graded = gradeResponseForPublish(data, ctx, responseKey);
     const patch = classPublishPatch(data, graded, {
       visibility,
       now,
+      session,
       answerKey: withCalcRevealed(
         answerKey,
         ctx.questionsById.values(),

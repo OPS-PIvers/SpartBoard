@@ -44,6 +44,7 @@ import {
   applyAttemptGradeWrite,
   applyAttemptWrite,
 } from '../quizAttemptHistory';
+import { handleHeldAnswersResponse } from '../quizHeldAnswers';
 import { stampTurnIn } from '../quizTurnIn';
 import { handleResponseWrite as markPlcDirtyForResponse } from '../markPlcAssessmentDirty';
 import { QUIZ_GRADES_COLLECTION } from '../quizGradeDocs';
@@ -174,7 +175,22 @@ export async function handleQuizResponseWrite(
     })
   );
   try {
-    await recordQuizResponseWrite(event);
+    const [recorded] = await Promise.allSettled([
+      recordQuizResponseWrite(event),
+    ]);
+    const [held] = await Promise.allSettled([
+      failUnlessStale(event.time, async () => {
+        await handleHeldAnswersResponse(
+          admin.firestore(),
+          sessionId,
+          event.params.docId,
+          dataOf(event.data?.before),
+          dataOf(event.data?.after)
+        );
+      }),
+    ]);
+    if (recorded.status === 'rejected') throw recorded.reason;
+    if (held.status === 'rejected') throw held.reason;
   } finally {
     await plcMark;
   }

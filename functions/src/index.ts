@@ -328,6 +328,7 @@ export {
   claimPollCodeV1,
 } from './pollCodeResolve';
 export { guidedLearningLateRevealKey } from './guidedLearningRevealKey';
+export { quizHeldAnswersSession } from './quizHeldAnswers';
 
 export {
   gradeIndexQuizResponse,

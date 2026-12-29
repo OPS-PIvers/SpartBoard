@@ -38,6 +38,7 @@ import { legacyRowId, rowId } from './gradebook/gradeRowMath';
 import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
 import { quizGradeRef } from './quizGradeDocs';
+import { holdsAnswers } from './quizHeldAnswers';
 import { readQuizGrade } from './readQuizGrade';
 import { asRecord, finiteOrNull, nonEmptyStringsIn } from './utils/guards';
 import { isShortId } from './utils/ids';
@@ -306,6 +307,9 @@ export async function handleGetMyQuizAttempts(
   const level = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
   const extraPicks = session.extraPickScoring === true;
   const list = listSnap.data();
+  const showsKey =
+    visibility === 'score-responses-and-answers' &&
+    !holdsAnswers(session, response, deps.now());
 
   const attempts = copies.map((copy): MyAttempt => {
     const n = Number(copy.n);
@@ -325,7 +329,7 @@ export async function handleGetMyQuizAttempts(
       completedAttempts: n,
     });
     const calcAnswers: Record<string, string> = {};
-    if (visibility === 'score-responses-and-answers')
+    if (showsKey)
       for (const q of byId.values()) {
         const own = withLevelCalcValues(q, attemptKey, level);
         if (own.calc && own.calcValues)

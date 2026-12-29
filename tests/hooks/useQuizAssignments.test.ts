@@ -2835,6 +2835,7 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
 describe('useQuizAssignments - publishAssignmentScores', () => {
   const batchUpdate = vi.fn();
   const batchCommit = vi.fn();
+  const batchSet = vi.fn();
   const mockGetDocs = getDocs as Mock;
 
   const quizData = {
@@ -2877,7 +2878,7 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
-      set: vi.fn(),
+      set: batchSet,
       delete: vi.fn(),
       commit: batchCommit,
     });
@@ -3129,11 +3130,29 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
   it('writes the answer key to each response, not the session, on score-responses-and-answers publish', async () => {
     const ref = { id: 'r1' };
     const openRef = { id: 'r-open' };
+    const heldRef = { id: 'r-held' };
+    mockGetDoc.mockResolvedValue({
+      data: () => ({ status: 'active', attemptLimit: 2 }),
+    });
     mockGetDocs.mockResolvedValueOnce({
       docs: [
         {
           ref,
-          data: () => ({ studentUid: 's1', status: 'completed', answers: [] }),
+          data: () => ({
+            studentUid: 's1',
+            status: 'completed',
+            completedAttempts: 2,
+            answers: [],
+          }),
+        },
+        {
+          ref: heldRef,
+          data: () => ({
+            studentUid: 's3',
+            status: 'completed',
+            completedAttempts: 1,
+            answers: [],
+          }),
         },
         {
           ref: openRef,
@@ -3169,6 +3188,13 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
     expect(
       batchUpdate.mock.calls.find(([r]) => r === openRef)?.[1]
     ).toMatchObject({ revealedAnswers: DELETE_FIELD_SENTINEL });
+    expect(
+      batchUpdate.mock.calls.find(([r]) => r === heldRef)?.[1]
+    ).toMatchObject({ score: 0, revealedAnswers: DELETE_FIELD_SENTINEL });
+    expect(batchSet).toHaveBeenCalledWith(
+      `users/${TEACHER_UID}/quiz_assignments/${ASSIGNMENT_ID}/key/published`,
+      expect.objectContaining({ revealedAnswers: { q0: 'a', q1: 'b' } })
+    );
   });
 
   it('chunks response writes across multiple batches when there are more than 398 responses', async () => {

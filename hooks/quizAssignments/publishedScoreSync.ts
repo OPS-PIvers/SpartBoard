@@ -6,6 +6,7 @@ import {
   FieldValue,
   getDoc,
   runTransaction,
+  type DocumentData,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type {
@@ -25,18 +26,23 @@ import { QUIZ_SESSIONS_COLLECTION } from '@/hooks/quizSession/collections';
 import {
   buildResponseGradingContext,
   classPublishWriter,
+  HELD_KEY_FIELDS,
+  holdsAnswerKey,
+  type AnswerHoldSession,
 } from './publishGrading';
+import { refreshPublishedKey } from './publishedKey';
 import { quizGradeRef, type GradeWrite } from './gradeDocs';
 import { refreshScoreOnSubmitKey } from './refreshScoreKey';
 import {
   applyGradeWrite,
   QUIZ_ASSIGNMENTS_COLLECTION,
-  readSessionSections,
+  readPublishSession,
 } from './writers';
 
 export type PublishPatcher<T> = (
   data: T,
-  responseKey: string
+  responseKey: string,
+  session?: DocumentData
 ) => Record<string, unknown>;
 
 export interface PublishedScoreSource<T> {
@@ -105,7 +111,10 @@ export async function syncPublishedResponses<T extends object>(
           const snap = await tx.get(ref);
           const data = snap.data() as T | undefined;
           if (!data || !source.syncs(data)) return false;
-          const drift = publishDrift(data, patcher(data, snap.id));
+          const drift = publishDrift(
+            data,
+            patcher(data, snap.id, session.data())
+          );
           if (!drift) return false;
           tx.update(ref, drift);
           if (published.grade)
@@ -128,9 +137,9 @@ export async function loadPublishedPatcher(
   assignmentId: string,
   quizData: QuizData
 ): Promise<PublishedPatcher<QuizResponse> | null> {
-  const [assignmentSnap, sections] = await Promise.all([
+  const [assignmentSnap, { session, sections }] = await Promise.all([
     getDoc(doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)),
-    readSessionSections(assignmentId),
+    readPublishSession(assignmentId),
   ]);
   const assignment = assignmentSnap.data();
   const visibility = assignment?.scoreVisibility as
@@ -141,11 +150,14 @@ export async function loadPublishedPatcher(
     !hasEveryCurrentAnswerKey(quizData)
   )
     return null;
+  if (visibility === 'score-responses-and-answers')
+    await refreshPublishedKey(userId, assignmentId, quizData);
   const write = classPublishWriter(
     quizData,
     { ...buildResponseGradingContext(quizData, assignment), sections },
     {
       visibility,
+      session,
       now: Date.now,
       showExplanations:
         (assignment.sessionOptions as QuizSessionOptions | undefined)
@@ -154,7 +166,15 @@ export async function loadPublishedPatcher(
   );
   return {
     visibility,
-    patch: (data, key) => write(data, key).patch,
+    patch: (data, key, live = session) => {
+      const { patch } = write(data, key, live as AnswerHoldSession);
+      if (
+        data.status === 'completed' &&
+        holdsAnswerKey(live as AnswerHoldSession | undefined, data)
+      )
+        for (const field of HELD_KEY_FIELDS) delete patch[field];
+      return patch;
+    },
     grade: (data, key) => ({
       ref: quizGradeRef(assignmentId, key),
       data: write(data, key).grade,

@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   onSnapshot,
+  setDoc,
   runTransaction,
   writeBatch,
 } from 'firebase/firestore';
@@ -19,6 +20,7 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   deleteField: vi.fn(() => DELETE_FIELD_SENTINEL),
   doc: vi.fn(),
+  setDoc: vi.fn(() => Promise.resolve()),
   documentId: vi.fn(() => '__documentId'),
   getDoc: vi.fn(),
   getDocs: vi.fn(),
@@ -124,7 +126,12 @@ describe('useQuizAssignments — per-student results publishing', () => {
           data: () => data ?? undefined,
         });
       }
-      return Promise.resolve({ data: () => ({}) });
+      return Promise.resolve({
+        data: () =>
+          path === `quiz_sessions/${ASSIGNMENT_ID}`
+            ? { status: 'active', attemptLimit: 1 }
+            : {},
+      });
     });
     (runTransaction as Mock).mockImplementation(
       (_db: unknown, fn: (tx: unknown) => Promise<unknown>) =>
@@ -186,6 +193,48 @@ describe('useQuizAssignments — per-student results publishing', () => {
           String(ref).startsWith(`users/${TEACHER_UID}`)
       )
     ).toBe(false);
+  });
+
+  it('holds the key for a student with attempts left and stores it privately', async () => {
+    responseDocs['pin-a'] = {
+      studentUid: 's1',
+      status: 'completed',
+      completedAttempts: 1,
+      answers: [{ questionId: 'q0', answer: 'a', answeredAt: 1 }],
+    };
+    const responses = (getDoc as Mock).getMockImplementation();
+    (getDoc as Mock).mockImplementation((path: string): unknown =>
+      path === `quiz_sessions/${ASSIGNMENT_ID}`
+        ? Promise.resolve({
+            data: () => ({ status: 'active', attemptLimit: 2 }),
+          })
+        : responses?.(path)
+    );
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.publishResultsForStudents(
+        ASSIGNMENT_ID,
+        quizData,
+        ['pin-a'],
+        'score-responses-and-answers',
+        5000
+      );
+    });
+    const patch = patchFor('pin-a') as {
+      score: number;
+      resultsOverride: Record<string, unknown>;
+    };
+    expect(patch.score).toBe(50);
+    expect(patch.resultsOverride).toEqual({
+      mode: 'shown',
+      visibility: 'score-responses-and-answers',
+      publishedAt: expect.any(Number),
+      expiresAt: 5000,
+    });
+    expect(setDoc).toHaveBeenCalledWith(
+      `users/${TEACHER_UID}/quiz_assignments/${ASSIGNMENT_ID}/key/published`,
+      { revealedAnswers: { q0: 'a', q1: '' } }
+    );
   });
 
   it('limits the key to the questions the student was dealt', async () => {
@@ -356,7 +405,10 @@ describe('useQuizAssignments — per-student results publishing', () => {
       }
       if (path === `quiz_sessions/${ASSIGNMENT_ID}`)
         return Promise.resolve({
-          data: () => ({ scoreVisibility: 'score-responses-and-answers' }),
+          data: () => ({
+            scoreVisibility: 'score-responses-and-answers',
+            attemptLimit: 1,
+          }),
         });
       return Promise.resolve({ data: () => ({}) });
     });
@@ -380,6 +432,7 @@ describe('classPublishPatch', () => {
   const opts = {
     visibility: 'score-responses-and-answers' as const,
     now: 10,
+    session: { attemptLimit: 1, status: 'active' as const },
     answerKey: { q0: 'a' },
     rubricExamples: null,
     explanations: null,
