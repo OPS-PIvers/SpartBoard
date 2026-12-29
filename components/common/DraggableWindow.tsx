@@ -1393,7 +1393,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     e.stopPropagation();
     control.focus({ preventScroll: true });
     if (control instanceof HTMLSelectElement) {
-      if (!openSelectMenu(control)) control.showPicker?.();
+      openSelectMenu(control);
       return;
     }
     control.dispatchEvent(

@@ -1546,6 +1546,17 @@ describe('DraggableWindow', () => {
       );
     });
 
+    it('leaves a dropdown closed when the app list refuses it', () => {
+      vi.mocked(openSelectMenu).mockReturnValueOnce(false);
+      const showPicker = vi.fn();
+      renderComponent({}, <select aria-label="Class" disabled />);
+      const select = screen.getByLabelText<HTMLSelectElement>('Class');
+      select.showPicker = showPicker;
+      stack = (s) => [s, select];
+      press('touch');
+      expect(showPicker).not.toHaveBeenCalled();
+    });
+
     it('drags from the strip over a draggable item, as it did before', () => {
       renderComponent({}, <div draggable>Card</div>);
       stack = (s) => [s, screen.getByText('Card')];
