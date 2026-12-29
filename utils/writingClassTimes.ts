@@ -13,6 +13,7 @@ import {
   windowBaselineFor,
   type WindowBaseline,
 } from '@/utils/assignmentWindowEdit';
+import { byRawClassId, sameClassId } from '@/utils/districtClassMatch';
 import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 
 export interface WritingStoredWindow {
@@ -46,11 +47,13 @@ export function writingHasClassTimes(
 
 function duesByRosterId(
   dueAtByClassId: Record<string, number> | undefined,
-  rosters: readonly ClassRoster[]
+  rosters: readonly ClassRoster[],
+  orgId: string | null | undefined
 ): Record<string, number> | undefined {
+  const dues = byRawClassId(dueAtByClassId, orgId);
   const entries = rosters.flatMap((r) => {
     const due = [r.classlinkClassId, r.testClassId]
-      .map((id) => (id ? dueAtByClassId?.[id] : undefined))
+      .map((id) => (id ? dues[id] : undefined))
       .find((at) => at != null);
     return due == null ? [] : [[r.id, due] as const];
   });
@@ -59,12 +62,13 @@ function duesByRosterId(
 
 export function writingClassTimesBaseline(
   stored: WritingStoredWindow,
-  rosters: readonly ClassRoster[]
+  rosters: readonly ClassRoster[],
+  orgId?: string | null
 ): WindowBaseline {
   return windowBaselineFor(
     {
       ...stored,
-      dueAtByRosterId: duesByRosterId(stored.dueAtByClassId, rosters),
+      dueAtByRosterId: duesByRosterId(stored.dueAtByClassId, rosters, orgId),
     },
     rosters
   );
@@ -88,14 +92,27 @@ function sessionTime(
 
 function currentClassDues(
   stored: WritingStoredWindow,
-  dues: Record<string, number>
+  rosterDues: Record<string, number>,
+  orgId: string | null | undefined
 ): Record<string, number> {
-  const current = new Set([
-    ...(stored.classIds ?? []),
-    ...Object.keys(stored.periodAccess ?? {}),
-  ]);
+  const current = [
+    ...new Set([
+      ...(stored.classIds ?? []),
+      ...Object.keys(stored.periodAccess ?? {}),
+    ]),
+  ];
+  const storedForm = (id: string) =>
+    current.includes(id)
+      ? id
+      : (current.find((other) => sameClassId(other, id, orgId)) ?? id);
+  const dues = {
+    ...stored.dueAtByClassId,
+    ...Object.fromEntries(
+      Object.entries(rosterDues).map(([id, at]) => [storedForm(id), at])
+    ),
+  };
   return Object.fromEntries(
-    Object.entries(dues).filter(([id]) => current.has(id))
+    Object.entries(dues).filter(([id]) => current.includes(id))
   );
 }
 
@@ -137,10 +154,11 @@ export function writingClassTimesEdit({
     : edit.due.dueAt;
   if (dueAt !== (stored.dueAt ?? null)) out.window.dueAt = dueAt;
   out.classDues = perClass
-    ? currentClassDues(stored, {
-        ...stored.dueAtByClassId,
-        ...dueAtByClassIdFromRosters(perClass, rosters),
-      })
+    ? currentClassDues(
+        stored,
+        dueAtByClassIdFromRosters(perClass, rosters),
+        orgId
+      )
     : null;
   return out;
 }

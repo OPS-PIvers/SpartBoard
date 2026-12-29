@@ -2323,6 +2323,28 @@ describe('handleSetAssignmentTargets — mixed class and student targets', () =>
     ]);
   });
 
+  it('narrows a class the session stores with its district', async () => {
+    state.docs.set(sessionPath, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+      classIds: [`lakeview:${CLASS_A}`, `lakeview:${CLASS_B}`],
+      classId: `lakeview:${CLASS_A}`,
+    });
+    const result = await runMixed(
+      baseInput({
+        targetMode: 'class',
+        add: [{ kind: 'classlink', sourcedId: SOURCED_C }],
+        excludedTargets: [{ kind: 'classlink', sourcedId: SOURCED_A }],
+        studentTargetClassIds: [CLASS_B],
+      })
+    );
+    expect(result.skipped).toEqual([]);
+    expect(session().studentTargetClassIds).toEqual([`lakeview:${CLASS_B}`]);
+    expect(assignment().studentTargetClassIds).toEqual([`lakeview:${CLASS_B}`]);
+    expect(pointerFor(SOURCED_C).classId).toBe(`lakeview:${CLASS_B}`);
+    expect(pointerFor(SOURCED_A).classId).toBe(`lakeview:${CLASS_A}`);
+  });
+
   it('skips a picked student whose class the run does not target, with no pointer', async () => {
     state.docs.set(sessionPath, {
       teacherUid: TEACHER_UID,

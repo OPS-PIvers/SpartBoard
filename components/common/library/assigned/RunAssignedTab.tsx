@@ -210,7 +210,7 @@ export function RunAssignedTab<A extends RunAssignment>(
     onBulkPublish,
     page = false,
   } = props;
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, orgId } = useAuth();
   const now = useNow();
   const assignments = normalize ? stored.map((a) => normalize(a, now)) : stored;
   const wants = (a: A) => wantsLiveData(a, viewOnly(a), publishes?.(a) ?? true);
@@ -231,13 +231,13 @@ export function RunAssignedTab<A extends RunAssignment>(
     for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
       bells[k] = bellFor({ rosterId: row.rosterId ?? k });
     }
-    const picked = pickedStudents(a, rosters);
+    const picked = pickedStudents(a, rosters, orgId);
     const status = deriveAssignedStatus(
       toInput(a, {
         responses,
         needsGrading: 0,
         countsKnown: loaded != null || viewOnly(a),
-        classSizes: assignedClassSizes(a, rosters),
+        classSizes: assignedClassSizes(a, rosters, orgId),
         bellFor,
       }),
       now
@@ -416,7 +416,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
   asPage?: boolean;
 }): React.ReactElement {
   const { assignment: a, status, bells } = row;
-  const { user } = useAuth();
+  const { user, orgId } = useAuth();
   const { addToast } = useDashboard();
   const lifecycle = lifecycleProp ?? NO_LIFECYCLE;
   const actions = useAssignmentClassActions(a, collections, lifecycle, rosters);
@@ -637,7 +637,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
                     <AssignedHeldStudents
                       run={{
                         id: a.sessionId ?? a.id,
-                        classIds: runClassIds(a, rosters),
+                        classIds: runClassIds(a, rosters, orgId),
                         targetMode: a.targetMode,
                         targetStudents: a.targetStudents,
                       }}

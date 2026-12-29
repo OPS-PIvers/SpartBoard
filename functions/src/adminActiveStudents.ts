@@ -8,6 +8,7 @@ import {
   CLASSLINK_TENANT_URL,
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from './secrets';
+import { qualifyClassId } from './districtClassId';
 import { chunk } from './utils/chunk';
 import { googleProfileName } from './staffName';
 import { mapWithConcurrency } from './utils/mapWithConcurrency';
@@ -57,6 +58,15 @@ export function selectMonthlyActive(
   return students
     .filter((s) => s.lastSignInMs > 0 && now - s.lastSignInMs <= MONTH_MS)
     .sort((a, b) => b.lastSignInMs - a.lastSignInMs);
+}
+
+export function storedSectionIds(
+  orgId: string,
+  sectionIds: readonly string[]
+): string[] {
+  return [
+    ...new Set(sectionIds.flatMap((id) => [id, qualifyClassId(orgId, id)])),
+  ];
 }
 
 export function orderSectionsForNameLookup(
@@ -442,7 +452,13 @@ async function computeActiveStudents(
   const allSections = [...new Set(active.flatMap((s) => s.sectionIds))];
 
   const [teachers, names] = await Promise.all([
-    loadTeachers(db, active, allSections, now - MONTH_MS, queryDeadline),
+    loadTeachers(
+      db,
+      active,
+      storedSectionIds(orgId, allSections),
+      now - MONTH_MS,
+      queryDeadline
+    ),
     loadNames(db, active, allSections, queryDeadline, deadline),
   ]);
 
@@ -474,7 +490,7 @@ async function computeActiveStudents(
 async function loadTeachers(
   db: admin.firestore.Firestore,
   active: readonly ActiveStudentInput[],
-  allSections: readonly string[],
+  sessionClassIds: readonly string[],
   sinceMs: number,
   queryDeadline: number
 ): Promise<{
@@ -485,7 +501,7 @@ async function loadTeachers(
   const collected = await collectAssignmentOpens(
     db,
     active.map((s) => s.uid),
-    allSections,
+    sessionClassIds,
     sinceMs,
     queryDeadline
   );

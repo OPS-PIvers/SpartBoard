@@ -1,4 +1,5 @@
 import type { ClassRoster, StudentOverride, StudentTargetRef } from '@/types';
+import { rawClassIdSet } from '@/utils/districtClassMatch';
 import {
   buildSetAssignmentTargetsPayload,
   classStudentRows,
@@ -112,9 +113,10 @@ export function savedStudentsByClass(
     targetStudents?: StudentTargetRef[];
     studentTargetClassIds?: string[];
   },
-  rosters: ClassRoster[]
+  rosters: ClassRoster[],
+  orgId?: string | null
 ): Record<string, StudentTargetRef[]> {
-  const narrowed = new Set(saved.studentTargetClassIds ?? []);
+  const narrowed = rawClassIdSet(saved.studentTargetClassIds ?? [], orgId);
   const targets = new Set(
     (saved.targetStudents ?? []).map(studentTargetRefKey)
   );

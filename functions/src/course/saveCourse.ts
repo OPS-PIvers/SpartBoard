@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
+import { qualifyClassId } from '../districtClassId';
+import { isOperatorEmail } from '../issuerClassId';
 import {
   CLASS_PAGES_COLLECTION,
   CLASS_PAGE_TEACHERS_SUBCOLLECTION,
@@ -179,25 +181,30 @@ async function requireTeacher(
       'permission-denied',
       'Courses are not turned on for your account.'
     );
+  const isOperator = isOperatorEmail(caller.email);
   return {
     uid: caller.uid,
     email: caller.email,
     name: cleanCourseText(caller.name, COURSE_MAX_NAME_LENGTH),
     orgId:
       caller.orgId ??
-      (await deps.resolveOrgId(db, caller.email).catch(() => null)) ??
+      (await deps.resolveOrgId(db, caller.email).catch((err: unknown) => {
+        if (isOperator) return null;
+        throw err;
+      })) ??
       '',
   };
 }
 
 async function confirmClasses(
   db: Firestore,
-  teacher: { uid: string; email: string },
+  teacher: Pick<Teacher, 'uid' | 'email' | 'orgId'>,
   rosters: Map<string, Data>,
   known: Record<string, string>,
   deps: CourseDeps
 ): Promise<{ map: Record<string, string>; classLinkUnavailable: boolean }> {
   const map: Record<string, string> = {};
+  const issuedId = (id: string) => qualifyClassId(teacher.orgId, id);
   let classLinkUnavailable = false;
   const wantsClassLink = [...rosters.values()].some((r) =>
     isClassId(r.classlinkClassId)
@@ -222,15 +229,19 @@ async function confirmClasses(
   for (const [rosterId, r] of rosters) {
     if (isClassId(r.classlinkClassId)) {
       const id = r.classlinkClassId;
-      if (taught?.has(id) || (classLinkUnavailable && known[rosterId] === id))
-        map[rosterId] = id;
+      const issued = issuedId(id);
+      if (
+        taught?.has(id) ||
+        (classLinkUnavailable && [id, issued].includes(known[rosterId]))
+      )
+        map[rosterId] = issued;
     } else if (isClassId(r.testClassId) && testOrg) {
       const exists = (
         await db
           .doc(`organizations/${testOrg}/testClasses/${r.testClassId}`)
           .get()
       ).exists;
-      if (exists) map[rosterId] = r.testClassId;
+      if (exists) map[rosterId] = issuedId(r.testClassId);
     }
   }
   return { map, classLinkUnavailable };

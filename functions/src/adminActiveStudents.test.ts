@@ -12,6 +12,7 @@ import {
   latestOpensByStudent,
   orderSectionsForNameLookup,
   selectMonthlyActive,
+  storedSectionIds,
 } from './adminActiveStudents';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,6 +30,17 @@ describe('selectMonthlyActive', () => {
       NOW
     );
     expect(result.map((s) => s.uid)).toEqual(['b', 'a']);
+  });
+});
+
+describe('storedSectionIds', () => {
+  it('asks for both stored forms outside Orono and the raw ids in Orono', () => {
+    expect(storedSectionIds('lakeview', ['s1', 'schoology:2'])).toEqual([
+      's1',
+      'lakeview:s1',
+      'schoology:2',
+    ]);
+    expect(storedSectionIds('orono', ['s1', 's2'])).toEqual(['s1', 's2']);
   });
 });
 

@@ -54,6 +54,8 @@ import {
   type ToolColumnRecord,
 } from './toolColumns';
 import { isActiveInstructor } from './linkSectionByUrl';
+import { rawClassId } from '../districtClassId';
+import { teacherIssuerOrgs } from '../issuerClassId';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
 import { safeErr } from '../safeLog';
@@ -200,7 +202,10 @@ export async function targetSections(
     .collection(LTI_COURSE_LINKS_COLLECTION)
     .where('teacherUid', '==', uid)
     .get();
-  const classIds = new Set(session.classIds);
+  const orgId = await teacherIssuerOrgs(db)(uid, session.classIds);
+  const classIds = new Set(
+    session.classIds.flatMap((id) => [id, rawClassId(id, orgId)])
+  );
   const rosterIds = new Set(session.rosterIds);
   const out: TargetSection[] = [];
   for (const d of snap.docs) {

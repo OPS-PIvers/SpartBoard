@@ -1,5 +1,6 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useContext, useState } from 'react';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
+import { AuthContext } from '@/context/AuthContextValue';
 import {
   hasGradebookResultsView,
   resultsClassFor,
@@ -46,6 +47,7 @@ export const GradebookPopovers: React.FC<GradebookPopoversProps> = ({
   onCellClose,
 }) => {
   const { allColumns, roster, students, getCell } = useGradebook();
+  const orgId = useContext(AuthContext)?.orgId;
   const [results, setResults] = useState<OpenResults | null>(null);
   const column = allColumns.find((c) => c.sessionId === results?.sessionId);
   return (
@@ -64,7 +66,8 @@ export const GradebookPopovers: React.FC<GradebookPopoversProps> = ({
                 students.map((s) => getCell(column.sessionId, s.uid).row),
                 results.gradeStudentUid
                   ? getCell(column.sessionId, results.gradeStudentUid).row
-                  : null
+                  : null,
+                orgId
               )}
               onClose={() => setResults(null)}
             />

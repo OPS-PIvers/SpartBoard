@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useRef, useState } from 'react';
+import React, { useContext, useId, useMemo, useRef, useState } from 'react';
 import { FilterSelect } from './AssignedFilterSelect';
 import { AssignedFocusClassContext } from './assignedFilterContext';
 import {
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import type { ClassRoster } from '@/types';
@@ -160,6 +161,7 @@ export function AssignedList<T extends AssignedListItem>({
     setDismissed(next);
   };
   const [query, setQuery] = useState('');
+  const orgId = useContext(AuthContext)?.orgId;
   const [classFilter, setClassFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
   const classLabels = useMemo(
@@ -173,8 +175,9 @@ export function AssignedList<T extends AssignedListItem>({
   const filtering = !!query.trim() || !!focusClass || !!statusFilter;
   const studentSearch = !!targetsOf && !!rosters;
   const byStudent = useMemo(
-    () => (studentSearch && rosters ? studentMatcher(rosters, query) : null),
-    [studentSearch, rosters, query]
+    () =>
+      studentSearch && rosters ? studentMatcher(rosters, query, orgId) : null,
+    [studentSearch, rosters, query, orgId]
   );
   const matches = (item: T) => {
     const q = query.trim().toLowerCase();

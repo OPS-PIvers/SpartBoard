@@ -136,6 +136,32 @@ describe('useProjectRun — ensureRun clearing an already-imported rubric/dueAt'
     expect(mockSetDoc).not.toHaveBeenCalled();
   });
 
+  it('shows a lakeview run by roster class ids and never writes them back', async () => {
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    act(() =>
+      runDocListener?.({
+        exists: () => true,
+        id: RUN_ID,
+        data: () => ({
+          orgId: 'lakeview',
+          classIds: ['lakeview:class-a', 'local:r9'],
+          classNames: { 'lakeview:class-a': 'Period 1' },
+        }),
+      })
+    );
+    expect(result.current.run).toMatchObject({
+      classIds: ['class-a', 'local:r9'],
+      classNames: { 'class-a': 'Period 1' },
+    });
+    await act(async () => {
+      await result.current.ensureRun(baseProject);
+    });
+    expect(mockSetDoc.mock.calls[0][1]).not.toHaveProperty('classIds');
+    expect(mockSetDoc.mock.calls[0][1]).not.toHaveProperty('classNames');
+  });
+
   it('never resets classIds on a run whose snapshot has not arrived', async () => {
     mockGetDoc.mockResolvedValue({
       exists: () => true,

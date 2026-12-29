@@ -14,6 +14,18 @@ export function mayCarryDistrictPrefix(id: string): boolean {
   return id.includes(':') && !NEVER_QUALIFIED.some((p) => id.startsWith(p));
 }
 
+const withoutDistrictPrefix = (id: string): string =>
+  mayCarryDistrictPrefix(id) ? id.slice(id.indexOf(':') + 1) : id;
+
+export const withoutDistrictPrefixes = (ids: Iterable<string>): Set<string> =>
+  new Set([...ids].map(withoutDistrictPrefix));
+
+export function storedClassId(storedIds: Iterable<string>, id: string): string {
+  const stored = [...storedIds];
+  if (stored.includes(id)) return id;
+  return stored.find((other) => withoutDistrictPrefix(other) === id) ?? id;
+}
+
 export async function issuerOrgForEmail(
   db: admin.firestore.Firestore,
   email: string

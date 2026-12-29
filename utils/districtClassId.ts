@@ -10,7 +10,7 @@ function qualifies(orgId: string | null | undefined): orgId is string {
   return true;
 }
 
-function isSourcePrefixed(id: string): boolean {
+export function isSourcePrefixed(id: string): boolean {
   return SOURCE_PREFIXES.some((p) => id.startsWith(p));
 }
 

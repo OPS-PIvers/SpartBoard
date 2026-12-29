@@ -3,6 +3,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
+import { storedClassId, withoutDistrictPrefixes } from './issuerClassId';
 import type { StudentWindowsMarker } from './studentWindow';
 import { quizPassChanges, type PassHold } from './quizStudentPasses';
 import {
@@ -805,7 +806,8 @@ export async function handleSetAssignmentTargets(
       : [];
   })();
   const sessionClassIds = sessionClassIdsOf(sessionSnap);
-  const narrowedClassIds = input.studentTargetClassIds;
+  const inSessionForm = (id: string) => storedClassId(sessionClassIds, id);
+  const narrowedClassIds = input.studentTargetClassIds?.map(inSessionForm);
   if (narrowedClassIds?.some((id) => !sessionClassIds.has(id))) {
     throw new HttpsError(
       'failed-precondition',
@@ -819,7 +821,17 @@ export async function handleSetAssignmentTargets(
 
   const ctx = await loadContext();
   const excludedKeys = new Set((input.excludedTargets ?? []).map(refKey));
-  const excludedResolved = resolveTargets(
+  const resolveInSession = (...args: Parameters<typeof resolveTargets>) => {
+    const { resolved, skipped } = resolveTargets(...args);
+    return {
+      resolved: resolved.map((t) => ({
+        ...t,
+        classId: inSessionForm(t.classId),
+      })),
+      skipped,
+    };
+  };
+  const excludedResolved = resolveInSession(
     input.excludedTargets ?? [],
     ctx,
     hmacSecret
@@ -827,9 +839,9 @@ export async function handleSetAssignmentTargets(
   const gateClassIds =
     CLASS_GATED_KINDS.has(input.kind) &&
     ![...sessionClassIds].some((id) => id.startsWith('schoology:'))
-      ? sessionClassIds
+      ? withoutDistrictPrefixes(sessionClassIds)
       : undefined;
-  const addResolved = resolveTargets(
+  const addResolved = resolveInSession(
     input.add.filter((ref) => !excludedKeys.has(refKey(ref))),
     ctx,
     hmacSecret,

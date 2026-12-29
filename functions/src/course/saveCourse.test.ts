@@ -93,19 +93,61 @@ describe('saveCourseV1 save', () => {
 
   it('stamps the district on Class page copies outside Orono only', async () => {
     await save({ ...base, rosterIds: ['p2'] }, { ...caller, orgId: 'orono' });
-    expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.orgId).toBeUndefined();
+    const at = (id: string) => doc(`class_pages/${id}/teachers/${UID}`);
+    expect(at('cl-p2')).toBeDefined();
+    expect(at('cl-p2')?.orgId).toBeUndefined();
     await save(
       { id: 'id1', rosterIds: ['p2', 'p5'] },
       { ...caller, orgId: 'lakeview' }
     );
-    expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.orgId).toBe('lakeview');
-    expect(doc(`class_pages/cl-p5/teachers/${UID}`)?.orgId).toBe('lakeview');
+    expect(at('cl-p2')).toBeUndefined();
+    expect(at('lakeview:cl-p2')?.orgId).toBe('lakeview');
+    expect(at('lakeview:cl-p5')?.orgId).toBe('lakeview');
     expect(doc('course_page_links/id2')).toEqual({
-      classIds: ['cl-p2', 'cl-p5'],
+      classIds: ['lakeview:cl-p2', 'lakeview:cl-p5'],
     });
     await db.doc(`users/${UID}/rosters/p5`).delete();
     await dropDeletedRoster(db, UID, 'p5', 3000, 'lakeview');
-    expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.orgId).toBe('lakeview');
+    expect(at('lakeview:cl-p2')?.orgId).toBe('lakeview');
+    expect(at('lakeview:cl-p5')).toBeUndefined();
+  });
+
+  it('keeps a lakeview Class page while ClassLink is down, and qualifies a mock class', async () => {
+    const lakeview = { ...caller, email: 't@lakeview.org', orgId: 'lakeview' };
+    await save({ ...base, rosterIds: ['p2'] }, lakeview);
+    classLinkDown = true;
+    const reply = await save(
+      { ...base, id: 'id1', rosterIds: ['p2', 'p5'] },
+      lakeview
+    );
+    expect(reply.rostersWithoutClassPage).toEqual(['p5']);
+    expect(paths('class_pages/')).toEqual([
+      `class_pages/lakeview:cl-p2/teachers/${UID}`,
+    ]);
+
+    await roster('mock', { testClassId: 'mock-1' });
+    await db.doc('organizations/lakeview/testClasses/mock-1').set({});
+    deps.resolveOrgId = () => Promise.resolve('lakeview');
+    deps.isTestClassAuthority = vi.fn(() => Promise.resolve(true));
+    await save({ ...base, id: 'id1', rosterIds: ['mock'] }, lakeview);
+    expect(paths('class_pages/')).toEqual([
+      `class_pages/lakeview:mock-1/teachers/${UID}`,
+    ]);
+  });
+
+  it('refuses to save outside Orono while the district is unknown, and still saves in Orono', async () => {
+    deps.resolveOrgId = () => Promise.reject(new Error('down'));
+    await expect(
+      save(
+        { ...base, rosterIds: ['p2'] },
+        { ...caller, email: 't@lakeview.org' }
+      )
+    ).rejects.toThrow('down');
+    expect(paths('class_pages/')).toEqual([]);
+    await save({ ...base, rosterIds: ['p2'] });
+    expect(paths('class_pages/')).toEqual([
+      `class_pages/cl-p2/teachers/${UID}`,
+    ]);
   });
 
   it('never writes a copy for a class ClassLink says the teacher does not teach', async () => {

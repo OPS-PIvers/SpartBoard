@@ -87,6 +87,16 @@ const group = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+const asLakeviewStudent = (uid: string) =>
+  testEnv
+    .authenticatedContext(uid, {
+      studentRole: true,
+      classIds: [`lakeview:${CLASS_ID}`],
+      orgId: 'lakeview',
+      firebase: { sign_in_provider: 'custom' },
+    })
+    .firestore();
+
 const deactivateTeacher = async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(
@@ -141,6 +151,26 @@ describe('project library', () => {
     createdAt: 1,
     updatedAt: 1,
   };
+
+  it('opens a run stored with district class ids to a lakeview student holding only those', async () => {
+    const classId = `lakeview:${CLASS_ID}`;
+    await seed({ classIds: [classId], orgId: 'lakeview' }, { classId });
+    const db = asLakeviewStudent(MEMBER_UID);
+    await assertSucceeds(getDoc(doc(db, 'project_runs', RUN_ID)));
+    await assertSucceeds(getDoc(doc(db, GROUP_PATH)));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, 'project_runs'),
+          where('orgId', '==', 'lakeview'),
+          where('classIds', 'array-contains-any', [classId])
+        )
+      )
+    );
+    await assertFails(
+      getDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), 'project_runs', RUN_ID))
+    );
+  });
 
   it('allows the owner and denies another teacher', async () => {
     await assertSucceeds(setDoc(doc(asTeacher(TEACHER_UID), path), definition));
