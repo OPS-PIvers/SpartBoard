@@ -317,6 +317,26 @@ describe('backfill-session-class-ids', () => {
       },
     ],
     [
+      'an outside student who only stepped through a Guided Learning set',
+      GL,
+      { classId: 'c1' },
+      {
+        'student_sections/in': student('c1'),
+        'student_sections/u': student('c3'),
+        'responses/in': {},
+        'progress/u': { furthestStepIdx: 2 },
+      },
+    ],
+    [
+      'an outside student who only liked a wall post',
+      WALL,
+      { classId: 'c1' },
+      {
+        'student_sections/u': student('c3'),
+        'likes/x__u': { submissionId: 'x', authorUid: 'u' },
+      },
+    ],
+    [
       'an outside student who only commented on a wall',
       WALL,
       { classId: 'c1' },

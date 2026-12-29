@@ -57,6 +57,10 @@ export const COLLECTIONS = [
 const WALLS = 'activity_wall_sessions';
 const GUIDED = 'guided_learning_sessions';
 const SECTIONS = 'student_sections';
+const WORK = {
+  [GUIDED]: ['responses', 'progress'],
+  [WALLS]: ['submissions', 'comments', 'likes'],
+};
 const KEYED_FIELDS = ['classPeriodByClassId', 'dueAtByClassId', 'periodAccess'];
 const FIELDS = [
   'classId',
@@ -152,13 +156,14 @@ const BY_HAND = [
  * The students with work in a session, as `{ uid, anonymousOk }`. A `pin-` key
  * is an anonymous join, which the class gate never checks; its uid is still
  * looked up as a safeguard, though only anonymous callers can claim one today.
- * On a wall, comments count as well as posts. The teacher's own work never counts.
+ * `WORK` names what a student can write under the class gate before a response
+ * exists; quiz and video seats need a response first. The teacher's own work never counts.
  */
 export async function studentsWithWork(name, session, teacherUid) {
   const wall = name === WALLS;
   const field = wall ? 'authorUid' : 'studentUid';
   const snaps = await Promise.all(
-    (wall ? ['submissions', 'comments'] : ['responses']).map((sub) =>
+    (WORK[name] ?? ['responses']).map((sub) =>
       session.collection(sub).select(field).get()
     )
   );
