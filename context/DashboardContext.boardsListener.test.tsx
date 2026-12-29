@@ -268,6 +268,29 @@ describe('DashboardProvider boards listener', () => {
     expect(listens).toHaveLength(1);
   });
 
+  it('clears the welcome message on its own', async () => {
+    const { setAuth } = mount(teacher);
+    await setAuth(teacher);
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        latest().snapshot([]);
+        await vi.advanceTimersByTimeAsync(20);
+      });
+      const welcome = () =>
+        seen.current?.toasts.filter(
+          (t) => t.message === 'Welcome! Board created'
+        );
+      expect(welcome()).toHaveLength(1);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(welcome()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('asks again instead of making a first board when the empty list came from the cache', async () => {
     const { setAuth } = mount();
     await step(() => latest().snapshot([], true));

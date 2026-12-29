@@ -1,5 +1,6 @@
 import { TextAreaField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
+import { useLatestCallback } from '@/hooks/useLatestCallback';
 import { AlertCircle, FileWarning, X } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { MathText } from '@/components/common/MathText';
@@ -240,6 +241,7 @@ const ReviewTable: React.FC<
     setAllQuestions(next);
     emit(excluded, next);
   };
+  const applyToLatestQuestions = useLatestCallback(applyTargets);
 
   const toggle = (id: string, include: boolean): void => {
     const next = new Set(excluded);
@@ -316,7 +318,7 @@ const ReviewTable: React.FC<
         </label>
       )}
 
-      {targetSlots?.header(allQuestions, applyTargets)}
+      {targetSlots?.header(allQuestions, applyToLatestQuestions)}
       {standardSlots?.header(allQuestions, applyTargets)}
 
       <ul className="max-h-88 space-y-2 overflow-y-auto pb-1">
@@ -454,7 +456,7 @@ const ReviewTable: React.FC<
                     {stemSpill && <SpillNote warning={stemSpill} />}
 
                     {targetSlots?.row(q, shownNumber(q, index), (tag) =>
-                      applyTargets(new Map([[q.id, tag]]))
+                      applyToLatestQuestions(new Map([[q.id, tag]]))
                     )}
                     {standardSlots?.row(q, shownNumber(q, index), (tag) =>
                       applyTargets(new Map([[q.id, tag]]))

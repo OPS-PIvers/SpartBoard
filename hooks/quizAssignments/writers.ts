@@ -124,12 +124,16 @@ export async function allocateJoinCode(): Promise<string> {
   return candidate();
 }
 
-export async function readSessionSections(
-  assignmentId: string
-): Promise<QuizSessionSection[] | undefined> {
+export async function readPublishSession(assignmentId: string): Promise<{
+  session: QuizSession | undefined;
+  sections: QuizSessionSection[] | undefined;
+}> {
   const snap = await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId));
-  const sections = (snap.data() as QuizSession | undefined)?.sections;
-  return sections?.length ? sections : undefined;
+  const session = snap.data() as QuizSession | undefined;
+  return {
+    session,
+    sections: session?.sections?.length ? session.sections : undefined,
+  };
 }
 
 const RESPONSE_BATCH_WRITES = 400;

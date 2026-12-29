@@ -9,6 +9,7 @@ import {
   buildResponseGradingContext,
   classPublishPatch,
   gradeResponseForPublish,
+  holdsAnswerKey,
   refreshedKeyFields,
 } from '@/hooks/quizAssignments/publishGrading';
 
@@ -40,6 +41,7 @@ const response = (extra: Partial<QuizResponse> = {}) =>
 const opts = {
   visibility: 'score-responses-and-answers' as const,
   now: 1,
+  session: { attemptLimit: 1, status: 'active' as const },
   answerKey: { q0: 'a', q1: 'b', q2: 'c' },
   rubricExamples: null,
   explanations: null,
@@ -181,4 +183,77 @@ describe('answer key limited to served questions', () => {
       )
     ).toEqual({});
   });
+});
+
+describe('answer key held while attempts remain', () => {
+  const publish = (
+    session: Parameters<typeof holdsAnswerKey>[0],
+    extra: Partial<QuizResponse> = {}
+  ) => {
+    const data = response({ completedAttempts: 1, ...extra });
+    const ctx = buildResponseGradingContext(quiz, undefined);
+    return classPublishPatch(data, gradeResponseForPublish(data, ctx, 'k'), {
+      ...opts,
+      explanations: { q0: { explanation: 'why q0' } },
+      session,
+    });
+  };
+
+  it('publishes the score and verdicts without the key', () => {
+    const patch = publish({ attemptLimit: 2, status: 'active' });
+    expect(patch.revealedAnswers).toBe('__delete__');
+    expect(patch.revealedExplanations).toBe('__delete__');
+    expect(patch.score).toBe(33);
+    expect(patch.answers[0].isCorrect).toBe(true);
+  });
+
+  it.each([
+    ['unlimited attempts', { attemptLimit: null, status: 'active' }, 5],
+    ['a paused run', { attemptLimit: 2, status: 'paused' }, 1],
+    [
+      'a run that ended a moment ago',
+      { attemptLimit: 2, status: 'ended', endedAt: Date.now() },
+      1,
+    ],
+  ] as const)('holds the key for %s', (_name, session, completedAttempts) => {
+    expect(publish(session, { completedAttempts }).revealedAnswers).toBe(
+      '__delete__'
+    );
+  });
+
+  it.each([
+    ['the last attempt is used', { attemptLimit: 2, status: 'active' }, 2, 0],
+    [
+      'a dropped blank attempt used the last slot',
+      { attemptLimit: 2, status: 'active' },
+      1,
+      1,
+    ],
+    [
+      'the run ended',
+      { attemptLimit: null, status: 'ended', endedAt: Date.now() - 120_000 },
+      1,
+      0,
+    ],
+    [
+      'the run ended with no time saved',
+      { attemptLimit: null, status: 'ended', endedAt: null },
+      1,
+      0,
+    ],
+    [
+      'the last attempt is used as the run ends',
+      { attemptLimit: 1, status: 'ended', endedAt: Date.now() },
+      1,
+      0,
+    ],
+  ] as const)(
+    'gives the key when %s',
+    (_name, session, completedAttempts, discardedAttempts) => {
+      expect(
+        publish(session, { completedAttempts, discardedAttempts })
+          .revealedAnswers
+      ).toEqual(opts.answerKey);
+    }
+  );
 });

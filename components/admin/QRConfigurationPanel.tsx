@@ -6,9 +6,13 @@ import { QRGlobalConfig } from '@/types';
 import { QrCode, Link, Palette } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { toQrHex } from '@/components/widgets/QRWidget/qrColors';
+import { HexColorField } from './HexColorField';
+import { fieldClass } from '@/components/common/fieldStyles';
 
-import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+const SWATCH_CLASS =
+  'w-8 h-8 rounded-sm border border-slate-200 cursor-pointer p-0.5 bg-white shrink-0';
 interface QRConfigurationPanelProps {
   config: QRGlobalConfig;
   onChange: (newConfig: QRGlobalConfig) => void;
@@ -89,54 +93,32 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
               >
                 QR Code Color
               </label>
-              <div className="flex items-center gap-2">
-                <input
-                  {...tourFieldAttr(
+              <HexColorField
+                id={`${fieldId}-qr-color`}
+                ariaLabel="QR Code Color"
+                value={currentBuildingConfig.qrColor}
+                fallback="#000000"
+                onChange={(qrColor) => handleUpdateBuilding({ qrColor })}
+                swatchClassName={SWATCH_CLASS}
+                inputClassName={`flex-1 min-w-0 ${fieldClass({ size: 'xs', variant: 'mono', fullWidth: false })}`}
+                anchors={{
+                  swatch: tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
                     'qrColor'
-                  )}
-                  type="color"
-                  value={currentBuildingConfig.qrColor ?? '#000000'}
-                  onChange={(e) =>
-                    handleUpdateBuilding({ qrColor: e.target.value })
-                  }
-                  className="w-8 h-8 rounded-sm border border-slate-200 cursor-pointer p-0.5 bg-white"
-                  title="Pick color"
-                />
-                <TextField
-                  id={`${fieldId}-qr-color`}
-                  anchor={tourFieldAttr(
+                  ),
+                  input: tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
                     'qrColorText'
-                  )}
-                  value={currentBuildingConfig.qrColor ?? ''}
-                  onChange={(v) =>
-                    handleUpdateBuilding({
-                      qrColor: v || undefined,
-                    })
-                  }
-                  placeholder="#000000"
-                  size="xs"
-                  variant="mono"
-                  className="flex-1"
-                />
-                {currentBuildingConfig.qrColor && (
-                  <TextLinkButton
-                    onClick={() => handleUpdateBuilding({ qrColor: undefined })}
-                    anchor={tourFieldAttr(
-                      'admin.widget-config.field',
-                      'qr',
-                      'clearQrColor'
-                    )}
-                    tone="danger-hover"
-                    size="xxs"
-                  >
-                    Clear
-                  </TextLinkButton>
-                )}
-              </div>
+                  ),
+                  clear: tourFieldAttr(
+                    'admin.widget-config.field',
+                    'qr',
+                    'clearQrColor'
+                  ),
+                }}
+              />
             </div>
 
             {/* Background Color */}
@@ -147,56 +129,32 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
               >
                 Background Color
               </label>
-              <div className="flex items-center gap-2">
-                <input
-                  {...tourFieldAttr(
+              <HexColorField
+                id={`${fieldId}-background-color`}
+                ariaLabel="Background Color"
+                value={currentBuildingConfig.qrBgColor}
+                fallback="#ffffff"
+                onChange={(qrBgColor) => handleUpdateBuilding({ qrBgColor })}
+                swatchClassName={SWATCH_CLASS}
+                inputClassName={`flex-1 min-w-0 ${fieldClass({ size: 'xs', variant: 'mono', fullWidth: false })}`}
+                anchors={{
+                  swatch: tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
                     'qrBgColor'
-                  )}
-                  type="color"
-                  value={currentBuildingConfig.qrBgColor ?? '#ffffff'}
-                  onChange={(e) =>
-                    handleUpdateBuilding({ qrBgColor: e.target.value })
-                  }
-                  className="w-8 h-8 rounded-sm border border-slate-200 cursor-pointer p-0.5 bg-white"
-                  title="Pick background color"
-                />
-                <TextField
-                  id={`${fieldId}-background-color`}
-                  anchor={tourFieldAttr(
+                  ),
+                  input: tourFieldAttr(
                     'admin.widget-config.field',
                     'qr',
                     'qrBgColorText'
-                  )}
-                  value={currentBuildingConfig.qrBgColor ?? ''}
-                  onChange={(v) =>
-                    handleUpdateBuilding({
-                      qrBgColor: v || undefined,
-                    })
-                  }
-                  placeholder="#ffffff"
-                  size="xs"
-                  variant="mono"
-                  className="flex-1"
-                />
-                {currentBuildingConfig.qrBgColor && (
-                  <TextLinkButton
-                    onClick={() =>
-                      handleUpdateBuilding({ qrBgColor: undefined })
-                    }
-                    anchor={tourFieldAttr(
-                      'admin.widget-config.field',
-                      'qr',
-                      'clearQrBgColor'
-                    )}
-                    tone="danger-hover"
-                    size="xxs"
-                  >
-                    Clear
-                  </TextLinkButton>
-                )}
-              </div>
+                  ),
+                  clear: tourFieldAttr(
+                    'admin.widget-config.field',
+                    'qr',
+                    'clearQrBgColor'
+                  ),
+                }}
+              />
             </div>
           </div>
 
@@ -204,13 +162,13 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
             <div
               className="w-20 h-20 rounded-sm shadow-xs border border-slate-200 flex items-center justify-center"
               style={{
-                backgroundColor: currentBuildingConfig.qrBgColor ?? '#ffffff',
+                backgroundColor: `#${toQrHex(currentBuildingConfig.qrBgColor, 'ffffff')}`,
               }}
             >
               <QrCode
                 className="w-16 h-16"
                 style={{
-                  color: currentBuildingConfig.qrColor ?? '#000000',
+                  color: `#${toQrHex(currentBuildingConfig.qrColor, '000000')}`,
                 }}
               />
             </div>

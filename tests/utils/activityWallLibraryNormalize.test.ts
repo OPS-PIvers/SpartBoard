@@ -420,6 +420,14 @@ describe('mirrorSessionFromEntry', () => {
     expect(session.driveVisibility).toBe('domain');
   });
 
+  it('writes a class list for a wall saved with only classId', () => {
+    const session = mirrorSessionFromEntry(
+      { ...buildDefaultWall(), classId: 'class-a' },
+      'teacher-uid'
+    );
+    expect(session.classIds).toEqual(['class-a']);
+  });
+
   it('carries classIds/sections/mapCenter onto the session when present', () => {
     const entry = {
       ...buildDefaultWall(),

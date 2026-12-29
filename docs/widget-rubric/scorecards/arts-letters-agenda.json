@@ -59,7 +59,7 @@
       "note": "Section names grow about 2.5× and the three rows fill the 1400×900 card with readable line lengths, though rows have spare space with short notes and long notes clip mid-line.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -274,7 +274,7 @@
       "note": "The type is clean and bold, but white boxes on a flat gray card, outlined square checkboxes and mixed corner radii with a pill button look plain and dated.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -311,7 +311,7 @@
       "note": "The bold section names lead, with smaller italic notes and a quiet reset button below, although the title is nearly as heavy as the section names.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 3,
@@ -363,7 +363,7 @@
       "note": "Launch, Learn, Land and Reset checks are short and plain, with one icon library and no copy violations.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,
@@ -381,7 +381,7 @@
       "note": "Notes are editable and the drawer offers Simple or Detailed plus a Style tab, but the title, the section names and the count of three show no setting to change them.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

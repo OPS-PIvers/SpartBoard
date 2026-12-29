@@ -24,6 +24,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isTeacherShapedToken, type AiCallerToken } from './aiCallerGate';
 import { loadClassStudentIds, loadTeacherClassIds } from './studentIdentity';
+import { qualifyClassId, rawClassId } from './districtClassId';
 
 const MAX_GROUPS = 32;
 const MAX_MEMBERS_PER_GROUP = 40;
@@ -280,8 +281,8 @@ export const commitProjectGroupsV1 = onCall(
     }
     const deleteGroupIds = parseDeleteIds(rawData.deleteGroupIds);
     const incomingClassNames = parseClassNames(rawData.classNames);
-    const groups = parseGroups(rawData.groups, deleteGroupIds.length > 0);
-    if (groups.some((g) => deleteGroupIds.includes(g.id))) {
+    const parsedGroups = parseGroups(rawData.groups, deleteGroupIds.length > 0);
+    if (parsedGroups.some((g) => deleteGroupIds.includes(g.id))) {
       throw new HttpsError(
         'invalid-argument',
         'A group cannot be both written and deleted.'
@@ -302,6 +303,12 @@ export const commitProjectGroupsV1 = onCall(
     if (runSnap.data()?.teacherUid !== request.auth.uid) {
       throw new HttpsError('permission-denied', 'Not your project run.');
     }
+    const orgId = asString(runSnap.data()?.orgId) || null;
+    const rawId = (classId: string) => rawClassId(classId, orgId);
+    const groups = parsedGroups.map((g) => ({
+      ...g,
+      classId: rawId(g.classId),
+    }));
 
     const stepStates: Record<string, string> = {};
     for (const step of (runSnap.data()?.steps ?? []) as { id?: unknown }[]) {
@@ -327,9 +334,11 @@ export const commitProjectGroupsV1 = onCall(
     const storedClass = new Map(
       existing
         .filter((snap) => snap.exists)
-        .map((snap) => [snap.id, asString(snap.data()?.classId)])
+        .map((snap) => [snap.id, rawId(asString(snap.data()?.classId))])
     );
-    const vettedClassIds = new Set(stringList(runSnap.data()?.classIds));
+    const vettedClassIds = new Set(
+      stringList(runSnap.data()?.classIds).map(rawId)
+    );
     const isVetted = (classId: string) =>
       isLocalClass(classId) || vettedClassIds.has(classId);
     const placesClass = (g: CommitProjectGroupEntry) =>
@@ -344,7 +353,7 @@ export const commitProjectGroupsV1 = onCall(
       .get();
     const untouchedClassIds = storedGroups.docs
       .filter((snap) => !deleted.has(snap.id) && !written.has(snap.id))
-      .map((snap) => asString(snap.get('classId')))
+      .map((snap) => rawId(asString(snap.get('classId'))))
       .filter(Boolean);
 
     const testMembers = await allowedTestEmails(
@@ -413,7 +422,7 @@ export const commitProjectGroupsV1 = onCall(
       if (alreadyTracked.has(group.id)) {
         batch.update(ref, {
           name: group.name,
-          classId: group.classId,
+          classId: qualifyClassId(orgId, group.classId),
           memberUids,
           order: group.order,
           ...(group.color ? { color: group.color } : {}),
@@ -423,7 +432,7 @@ export const commitProjectGroupsV1 = onCall(
         batch.set(ref, {
           id: group.id,
           name: group.name,
-          classId: group.classId,
+          classId: qualifyClassId(orgId, group.classId),
           memberUids,
           order: group.order,
           ...(group.color ? { color: group.color } : {}),
@@ -437,16 +446,19 @@ export const commitProjectGroupsV1 = onCall(
     for (const classId of untouchedClassIds) {
       if (isVetted(classId)) remaining.add(classId);
     }
-    const classIds = Array.from(remaining);
+    const classIds = Array.from(remaining, (id) => qualifyClassId(orgId, id));
 
     const storedNames: unknown = runSnap.data()?.classNames;
-    const mergedNames = {
-      ...parseClassNames(storedNames),
-      ...incomingClassNames,
-    };
+    const mergedNames = new Map(
+      [
+        ...Object.entries(parseClassNames(storedNames)),
+        ...Object.entries(incomingClassNames),
+      ].map(([classId, name]) => [qualifyClassId(orgId, classId), name])
+    );
     const classNames: Record<string, string> = {};
     for (const classId of classIds) {
-      if (mergedNames[classId]) classNames[classId] = mergedNames[classId];
+      const name = mergedNames.get(classId);
+      if (name) classNames[classId] = name;
     }
     batch.update(runRef, { classIds, classNames, updatedAt: now });
     for (const groupId of deleteGroupIds) {

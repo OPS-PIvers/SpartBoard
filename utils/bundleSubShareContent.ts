@@ -6,6 +6,7 @@ import { resolveQuizAssignContent } from '@/utils/quizAssignBankDraw';
 import type { BankContent } from '@/utils/questionBanks';
 import { subShareQuizTranslations } from '@/utils/subShareQuizTranslations';
 import { sessionSectionsFor } from '@/utils/quizSections';
+import { rawProjectGroups, rawProjectRun } from '@/utils/projectRunClasses';
 import { RUNS_COLLECTION, runIdFor } from '@/utils/projectRunWrites';
 import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
 import { normalizeGuidedLearningSet } from '@/components/widgets/GuidedLearning/utils/setMigration';
@@ -226,10 +227,12 @@ async function bundleProject(
 }
 
 export function projectShareView(
-  run: Partial<ProjectRun> & { id: string },
+  storedRun: Partial<ProjectRun> & { id: string },
   projectId: string,
-  groups: ProjectGroup[]
+  storedGroups: ProjectGroup[]
 ): SubShareProjectPayload {
+  const run = rawProjectRun(storedRun);
+  const groups = rawProjectGroups(storedRun, storedGroups);
   return {
     run: {
       id: run.id,

@@ -197,6 +197,7 @@ import {
   classPublishWriter,
   gradeResponseForPublish,
   hiddenResultsPatch,
+  holdsAnswerKey,
   limitKeyToServed,
   revealedRubricsFor,
   publishScoreFields,
@@ -227,6 +228,11 @@ import {
   publishSubmitLevelWrites,
 } from './quizAssignments/sessionPatch';
 
+import {
+  buildPublishedKey,
+  publishedKeyRef,
+  refreshPublishedKey,
+} from './quizAssignments/publishedKey';
 import { reopenFields } from './quizAssignments/reopenFields';
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
 import { quizGradeDoc, quizGradeRef } from './quizAssignments/gradeDocs';
@@ -237,7 +243,7 @@ import {
   commitQuizLifecycle,
   commitResponsePatches,
   QUIZ_ASSIGNMENTS_COLLECTION,
-  readSessionSections,
+  readPublishSession,
   type ResponsePatch,
   type ResponseWrite,
 } from './quizAssignments/writers';
@@ -1181,6 +1187,7 @@ export const useQuizAssignments = (
         doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)
       );
       batch.delete(scoreKeyRef(userId, assignmentId));
+      batch.delete(publishedKeyRef(userId, assignmentId));
       await batch.commit();
     },
     [userId]
@@ -2353,9 +2360,9 @@ export const useQuizAssignments = (
       );
       const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId);
 
-      const [assignmentSnap, sections] = await Promise.all([
+      const [assignmentSnap, { session, sections }] = await Promise.all([
         getDoc(assignmentRef),
-        readSessionSections(assignmentId),
+        readPublishSession(assignmentId),
       ]);
       const ctx: ResponseGradingContext = {
         ...buildResponseGradingContext(quizData, assignmentSnap.data()),
@@ -2383,6 +2390,7 @@ export const useQuizAssignments = (
       const buildPublishWrite = classPublishWriter(quizData, ctx, {
         visibility,
         now,
+        session,
         showExplanations:
           (
             assignmentSnap.data() as
@@ -2464,10 +2472,16 @@ export const useQuizAssignments = (
         });
       }
 
+      if (visibility === 'score-responses-and-answers')
+        firstBatch.set(
+          publishedKeyRef(userId, assignmentId),
+          buildPublishedKey(quizData)
+        );
+
       const RESPONSES_PER_BATCH = MAX_BATCH_WRITES / 2;
       const firstChunkSize = Math.min(
         updates.length,
-        Math.floor((MAX_BATCH_WRITES - (refreshServerKey ? 3 : 2)) / 2)
+        Math.floor((MAX_BATCH_WRITES - (refreshServerKey ? 4 : 3)) / 2)
       );
       const writeUpdate = (
         target: ReturnType<typeof writeBatch>,
@@ -2596,6 +2610,7 @@ export const useQuizAssignments = (
       );
       const buildStudentPatch = (data: QuizResponse, responseKey: string) => {
         const graded = gradeResponseForPublish(data, ctx, responseKey);
+        const held = holdsAnswerKey(session, data);
         const answersForStudent = limitKeyToServed(
           withCalcRevealed(
             revealedAnswers ?? null,
@@ -2626,11 +2641,13 @@ export const useQuizAssignments = (
           visibility,
           publishedAt: now,
           expiresAt,
-          ...(answersForStudent ? { revealedAnswers: answersForStudent } : {}),
-          ...(examplesForStudent
+          ...(answersForStudent && !held
+            ? { revealedAnswers: answersForStudent }
+            : {}),
+          ...(examplesForStudent && !held
             ? { revealedRubricExamples: examplesForStudent }
             : {}),
-          ...(explanationsForStudent
+          ...(explanationsForStudent && !held
             ? { revealedExplanations: explanationsForStudent }
             : {}),
           ...(rubricsForStudent ? { revealedRubrics: rubricsForStudent } : {}),
@@ -2690,6 +2707,8 @@ export const useQuizAssignments = (
       }
       let paperWritten = 0;
       try {
+        if (visibility === 'score-responses-and-answers')
+          await refreshPublishedKey(userId, assignmentId, quizData);
         if (paperWrittenRefs.length > 0) {
           paperWritten = await commitPaperWrittenPatches(
             paperWrittenRefs,
@@ -2828,8 +2847,10 @@ export const useQuizAssignments = (
         sections: sections?.length ? sections : undefined,
       };
       const withKey = visibility === 'score-responses-and-answers';
+      if (withKey) await refreshPublishedKey(userId, assignmentId, quizData);
       const opts = {
         visibility,
+        session: session as QuizSession,
         now: Date.now(),
         answerKey: withKey ? buildRevealedAnswers(quizData) : null,
         rubricExamples: withKey ? buildRevealedRubricExamples(quizData) : null,

@@ -17,8 +17,8 @@ import {
   type KindConfig,
   type SessionKind,
 } from '@/hooks/useStudentAssignments';
-import { qualifyClassId } from '@/utils/districtClassId';
-import { sameClassId } from '@/utils/districtClassMatch';
+import { qualifyClassId, rawClassId } from '@/utils/districtClassId';
+import { rawClassIdSet } from '@/utils/districtClassMatch';
 
 export type ClassPreviewStatus = 'loading' | 'ready' | 'error';
 
@@ -65,7 +65,7 @@ export function classPreviewAssignments(
   for (const { kind, id, data } of docs) {
     if (!studentPageListsSession(kind, data)) continue;
     const config = KIND_CONFIG[kind];
-    const row = buildAssignmentSummary(
+    const stored = buildAssignmentSummary(
       kind,
       channelForHydratedData(config, data),
       config,
@@ -73,9 +73,13 @@ export function classPreviewAssignments(
       data,
       classIds
     );
+    const row = {
+      ...stored,
+      classIds: [...rawClassIdSet(stored.classIds, orgId)],
+    };
     if (
       row.individualTargeting ||
-      !row.classIds.some((c) => sameClassId(c, classId, orgId))
+      !row.classIds.includes(rawClassId(classId, orgId))
     )
       continue;
     if (row.channel === 'ended') {

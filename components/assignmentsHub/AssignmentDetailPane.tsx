@@ -406,7 +406,8 @@ export const AssignmentDetailPane: React.FC<{
     !!classContext &&
     writingHasClassTimes(row, timedRosters);
   const storedClassTimes = perClassTimes
-    ? (classTimes?.baseline ?? writingClassTimesBaseline(row, timedRosters))
+    ? (classTimes?.baseline ??
+      writingClassTimesBaseline(row, timedRosters, orgId))
     : null;
   const classTimesValue = perClassTimes
     ? (classTimes?.value ?? storedClassTimes?.value)

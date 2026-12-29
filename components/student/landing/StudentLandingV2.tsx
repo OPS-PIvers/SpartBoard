@@ -52,6 +52,7 @@ interface StudentLandingV2Props extends Pick<
   recheck: (a: AssignmentSummary) => Promise<void>;
   onSignOut: () => void;
   orgId?: string | null;
+  issuedClassId?: string | null;
 }
 
 const LOCKED_MESSAGE =
@@ -74,12 +75,13 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
   onSignOut,
   notice,
   orgId = null,
+  issuedClassId = selectedClassId,
 }) => {
   const nowMs = useServerNow(60_000);
   const { showAlert } = useDialog();
   const gradesOn = gradesEnabled && !!pseudonymUid;
-  const grades = useStudentGrades(pseudonymUid, selectedClassId, gradesOn);
-  const classPage = useClassPageAgendas(selectedClassId, undefined, orgId);
+  const grades = useStudentGrades(pseudonymUid, issuedClassId, gradesOn);
+  const classPage = useClassPageAgendas(issuedClassId, undefined, orgId);
 
   const landingClasses = useMemo<LandingClass[]>(
     () =>

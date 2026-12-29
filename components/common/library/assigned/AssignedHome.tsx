@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SearchField } from '@/components/common/SearchField';
 import { Spinner } from '@/components/common/Spinner';
+import { AuthContext } from '@/context/AuthContextValue';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   studentMatcher,
@@ -53,6 +54,7 @@ export function AssignedHome<R extends HomeTabRow>({
   host,
 }: AssignedHomeProps<R>): React.ReactElement {
   const words = homeWords(tourWidgetType);
+  const orgId = useContext(AuthContext)?.orgId;
   const [place, setPlace] = useState<AssignedPlace | null>(() =>
     assignedPlace(tourWidgetType)
   );
@@ -122,7 +124,7 @@ export function AssignedHome<R extends HomeTabRow>({
     );
 
   const q = query.trim().toLowerCase();
-  const byStudent = studentMatcher(rosters, query);
+  const byStudent = studentMatcher(rosters, query, orgId);
   const shown = rows
     .filter(
       (r) =>

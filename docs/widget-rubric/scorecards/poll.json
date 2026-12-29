@@ -51,7 +51,7 @@
       "note": "At 1400×900 the text and bars keep their default size (1.01× growth) at the top, while the bars stretch across the full width and most of the card below them is empty.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:04.739Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -287,7 +287,7 @@
       "note": "The layout is clean, but Reset Poll is faint gray text on a gray background and every label is in all caps, which looks dated.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:04.739Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -324,7 +324,7 @@
       "note": "The bold question is clearly the main element, the option labels and bars step down from it, and Reset Poll stays small.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:04.739Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -376,7 +376,7 @@
       "note": "Reset Poll and the other labels are short and plain with lucide icons only, though the drawer shows Import class twice in one box.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:04.739Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,

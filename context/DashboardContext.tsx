@@ -108,6 +108,7 @@ import { markFirstRun } from '@/utils/gettingStartedProgress';
 import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
 import {
   editedOnSavedCopy,
+  holdsUnsavedEdit,
   hasSavedDock,
   readCachedDock,
   readProfileUntilReachable,
@@ -182,6 +183,8 @@ import {
   importedConnections,
   sanitizeBoardSnapshot,
   withoutDriveFileId,
+  forDriveBackup,
+  sharesDriveBackup,
 } from '@/utils/dashboardSanitize';
 import { grantedRosters, subShareWarner } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
@@ -1223,6 +1226,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const dockBaselineRef = useRef<
     (ReturnType<typeof readCachedDock> & { uid: string }) | null
   >(null);
+  const tabDockRef = useRef({ dockItems, libraryOrder, hiddenTools });
+  useLayoutEffect(() => {
+    tabDockRef.current = { dockItems, libraryOrder, hiddenTools };
+  }, [dockItems, libraryOrder, hiddenTools]);
   if (dockReadUid !== null && dockReadUid !== user?.uid) setDockReadUid(null);
   if (user && user.uid !== dockOwnerUid) {
     setDockOwnerUid(user.uid);
@@ -1619,34 +1626,54 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         cloudDock !== null &&
         !(
           cloudDock.length > 0 &&
-          editedOnSavedCopy('classroom_dock_items', cached.dockItems, cloudDock)
+          editedOnSavedCopy(
+            'classroom_dock_items',
+            cached.dockItems,
+            cloudDock,
+            tabDockRef.current.dockItems
+          )
         )
       ) {
         setDockItems(cloudDock);
-        localStorage.setItem('classroom_dock_items', JSON.stringify(cloudDock));
-
         const derivedVisible = cloudDock.flatMap((item) =>
           item.type === 'tool' ? item.toolType : item.folder.items
         );
         setVisibleTools(derivedVisible);
-        localStorage.setItem(
-          'classroom_visible_tools',
-          JSON.stringify(derivedVisible)
-        );
+        if (
+          !holdsUnsavedEdit('classroom_dock_items', cached.dockItems, cloudDock)
+        ) {
+          localStorage.setItem(
+            'classroom_dock_items',
+            JSON.stringify(cloudDock)
+          );
+          localStorage.setItem(
+            'classroom_visible_tools',
+            JSON.stringify(derivedVisible)
+          );
+        }
       }
       if (
         cloudLibrary !== null &&
         !editedOnSavedCopy(
           'spartboard_library_order',
           cached.libraryOrder,
-          cloudLibrary
+          cloudLibrary,
+          tabDockRef.current.libraryOrder
         )
       ) {
         setLibraryOrder(cloudLibrary);
-        localStorage.setItem(
-          'spartboard_library_order',
-          JSON.stringify(cloudLibrary)
-        );
+        if (
+          !holdsUnsavedEdit(
+            'spartboard_library_order',
+            cached.libraryOrder,
+            cloudLibrary
+          )
+        ) {
+          localStorage.setItem(
+            'spartboard_library_order',
+            JSON.stringify(cloudLibrary)
+          );
+        }
       }
       const cloudHidden =
         data && Array.isArray(data.hiddenTools) ? data.hiddenTools : null;
@@ -1655,14 +1682,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         !editedOnSavedCopy(
           'spartboard_hidden_tools',
           cached.hiddenTools,
-          cloudHidden
+          cloudHidden,
+          tabDockRef.current.hiddenTools
         )
       ) {
         setHiddenTools(cloudHidden);
-        localStorage.setItem(
-          'spartboard_hidden_tools',
-          JSON.stringify(cloudHidden)
-        );
+        if (
+          !holdsUnsavedEdit(
+            'spartboard_hidden_tools',
+            cached.hiddenTools,
+            cloudHidden
+          )
+        ) {
+          localStorage.setItem(
+            'spartboard_hidden_tools',
+            JSON.stringify(cloudHidden)
+          );
+        }
       }
       if (hasSavedDock(data)) {
         setIsDockInitialized(true);
@@ -2151,7 +2187,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         void (async () => {
           for (const db of dashboardsToSave) {
             try {
-              await driveService.exportDashboard(db);
+              await driveService.exportDashboard(
+                forDriveBackup(db, dashboardsRef.current)
+              );
             } catch (e) {
               console.error(
                 `Failed to export dashboard ${db.name} to Drive:`,
@@ -2171,17 +2209,40 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  const deletingBoardsRef = useRef(new Map<string, Dashboard>());
+  const confirmedDeletesRef = useRef(new Set<string>());
+
   const handleDeleteDashboard = useCallback(
     async (id: string) => {
       const dashboard = dashboards.find((d) => d.id === id);
-      if (!isAdmin && driveService && dashboard?.driveFileId) {
+      const backupInUse = (board: Dashboard) =>
+        sharesDriveBackup(
+          board,
+          [
+            ...dashboardsRef.current,
+            ...deletingBoardsRef.current.values(),
+          ].filter((d) => !confirmedDeletesRef.current.has(d.id))
+        );
+      const removeBackup = async (board: Dashboard) => {
+        if (isAdmin || !driveService || !board.driveFileId) return;
+        if (backupInUse(board)) return;
         try {
-          await driveService.deleteFile(dashboard.driveFileId);
+          await driveService.deleteFile(board.driveFileId);
         } catch (e) {
           console.error('Failed to delete dashboard from Drive:', e);
         }
+      };
+
+      const shared = dashboard ? backupInUse(dashboard) : false;
+      if (dashboard) deletingBoardsRef.current.set(id, dashboard);
+      try {
+        if (dashboard && !shared) await removeBackup(dashboard);
+        await deleteDashboardFirestore(id);
+        confirmedDeletesRef.current.add(id);
+      } finally {
+        deletingBoardsRef.current.delete(id);
       }
-      await deleteDashboardFirestore(id);
+      if (dashboard && shared) await removeBackup(dashboard);
       piiDriveFileIdRef.current.delete(id);
     },
     [isAdmin, driveService, dashboards, deleteDashboardFirestore]
@@ -2476,14 +2537,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         if (savedAt === 0) return;
         const created = user.metadata.creationTime;
         void markFirstRun(uid, created ? Date.parse(created) : null);
-        setToasts((prev) => [
-          ...prev,
-          {
-            id: crypto.randomUUID(),
-            message: 'Welcome! Board created',
-            type: 'info' as const,
-          },
-        ]);
+        addToast('Welcome! Board created');
       })
       .catch((err) => {
         console.error(err);
@@ -2962,7 +3016,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
         setDashboards(newDashboards);
 
-        const activeOnServer = migratedDashboards.find(
+        const activeOnServer = newDashboards.find(
           (d) => d.id === activeIdRef.current
         );
         if (activeOnServer?.libraryOrder) {
@@ -3576,7 +3630,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     driveSyncTimerRef.current = setTimeout(() => {
       pendingExportDataRef.current = null;
       void driveService
-        .exportDashboard(withoutTransient(active))
+        .exportDashboard(forDriveBackup(withoutTransient(active), dashboards))
         .then((newFileId) => {
           lastExportedDataRef.current = currentData;
           if (
@@ -4977,6 +5031,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             isPinned: false,
           };
 
+      confirmedDeletesRef.current.delete(newDb.id);
       try {
         await saveDashboard(newDb);
         if (!options?.silent) {

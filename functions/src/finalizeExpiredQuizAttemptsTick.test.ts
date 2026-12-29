@@ -43,6 +43,9 @@ vi.mock('./expireActivityWallShares', () => ({
     sessionsRelocked: 0,
   }),
 }));
+vi.mock('./quizHeldAnswers', () => ({
+  runReleaseHeldAnswers: h.step('answers', {}),
+}));
 vi.mock('./endHeldRuns', () => ({ runEndHeldRuns: h.step('held', {}) }));
 vi.mock('./finalizeIdleQuizAttempts', () => ({
   runFinalizeIdleQuizAttempts: h.step('idle', {}),
@@ -58,7 +61,7 @@ const MINUTE = 60 * SECOND;
 const HOUR_START = Date.parse('2026-12-25T10:00:00Z');
 const HOURLY = '2026-12-25T10:30:02.123456Z';
 const ORDINARY = '2026-12-25T10:35:02.123456Z';
-const ALL = ['expired', 'held', 'idle', 'shares'];
+const ALL = ['expired', 'answers', 'held', 'idle', 'shares'];
 
 const hourOfTicks = (offsetMs: number, driftMs: (i: number) => number) =>
   Array.from({ length: 12 }, (_, i) =>
@@ -115,9 +118,9 @@ describe('finalizeExpiredQuizAttempts schedule', () => {
     expect(h.calls).toEqual(ALL);
   });
 
-  it('runs only the expired pass on the other ticks', async () => {
+  it('runs only the expired and held-answer passes on the other ticks', async () => {
     await tick(ORDINARY);
-    expect(h.calls).toEqual(['expired']);
+    expect(h.calls).toEqual(['expired', 'answers']);
   });
 
   it('goes by the scheduled time when the run starts late', async () => {
@@ -127,11 +130,12 @@ describe('finalizeExpiredQuizAttempts schedule', () => {
     h.calls.length = 0;
     vi.setSystemTime(Date.parse(HOURLY));
     await tick(ORDINARY);
-    expect(h.calls).toEqual(['expired']);
+    expect(h.calls).toEqual(['expired', 'answers']);
   });
 
   it.each([
     ['expired', 'expired attempts'],
+    ['answers', 'held answers'],
     ['shares', 'lapsed wall shares'],
     ['held', 'held runs'],
     ['idle', 'idle attempts'],
@@ -144,13 +148,13 @@ describe('finalizeExpiredQuizAttempts schedule', () => {
   it('names every step that failed', async () => {
     ALL.forEach((step) => h.broken.add(step));
     await expect(tick(HOURLY)).rejects.toThrow(
-      'failed steps: expired attempts, held runs, idle attempts, lapsed wall shares'
+      'failed steps: expired attempts, held answers, held runs, idle attempts, lapsed wall shares'
     );
   });
 
   it('fails an ordinary tick when the expired pass breaks', async () => {
     h.broken.add('expired');
     await expect(tick(ORDINARY)).rejects.toThrow('expired attempts');
-    expect(h.calls).toEqual(['expired']);
+    expect(h.calls).toEqual(['expired', 'answers']);
   });
 });

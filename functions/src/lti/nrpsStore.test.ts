@@ -330,6 +330,65 @@ describe('persistLtiLaunchContext — quiz', () => {
     expect(sess?.data.classId).toBeUndefined();
   });
 
+  it.each([
+    [undefined, ['CL-CLASS-A', 'schoology:ctx-1']],
+    [[], ['schoology:ctx-1']],
+  ])(
+    'keeps the class of a session with only classId (classIds %j)',
+    async (classIds, expected) => {
+      quizSessions = [
+        {
+          id: 'sess-1',
+          data: {
+            code: 'ABC123',
+            status: 'active',
+            startedAt: 100,
+            teacherUid: 'teacher-1',
+            classId: 'CL-CLASS-A',
+            ...(classIds ? { classIds } : {}),
+          },
+        },
+      ];
+      await persistLtiLaunchContext(db(), QUIZ_ARGS);
+      expect(
+        writeAt(`${QUIZ_SESSIONS_COLLECTION}/sess-1`)?.data.classIds
+      ).toEqual(expected);
+    }
+  );
+
+  it.each([
+    [undefined, 'CL-CLASS-A', 'CL-CLASS-A'],
+    ['wayzata', 'CL-CLASS-A', 'wayzata:CL-CLASS-A'],
+    ['wayzata', 'wayzata:CL-CLASS-A', 'wayzata:CL-CLASS-A'],
+  ])(
+    'writes the class list when a launch is bridged to the only class (district %s, classId %s)',
+    async (orgId, classId, expected) => {
+      quizSessions = [
+        {
+          id: 'sess-1',
+          data: {
+            code: 'ABC123',
+            status: 'active',
+            startedAt: 100,
+            teacherUid: 'teacher-1',
+            classId,
+            ...(orgId ? { orgId } : {}),
+          },
+        },
+      ];
+      await persistLtiLaunchContext(db(), {
+        ...QUIZ_ARGS,
+        bridgedClassId: 'CL-CLASS-A',
+      });
+      expect(
+        writeAt(`${QUIZ_SESSIONS_COLLECTION}/sess-1`)?.data.classIds
+      ).toEqual([expected]);
+      expect(
+        writeAt('users/teacher-1/quiz_assignments/sess-1')?.data.classIds
+      ).toEqual([expected]);
+    }
+  );
+
   it('skips the classIds union when the launch was bridged to a ClassLink class already on the session', async () => {
     quizSessions = [
       {

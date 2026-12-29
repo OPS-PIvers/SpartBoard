@@ -113,6 +113,13 @@ describe('walls saved with the older single class field', () => {
     expect(finalizeWall(old(), 2).classId).toBe('c1');
   });
 
+  it('writes a class list on its session', () => {
+    expect(sessionMirror(finalizeWall(old(), 2), 'u1', 2)).toMatchObject({
+      classId: 'c1',
+      classIds: ['c1'],
+    });
+  });
+
   it('drops it when the class list is saved empty', () => {
     expect(finalizeWall({ ...old(), classIds: [] }, 2)).not.toHaveProperty(
       'classId'

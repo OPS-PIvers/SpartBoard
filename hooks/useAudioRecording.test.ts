@@ -331,6 +331,37 @@ describe('useAudioRecording mic unavailable', () => {
     expect(result.current.micState).toBe('unavailable');
     expect(deps.createRecorder).not.toHaveBeenCalled();
   });
+
+  it.each(['build', 'start'] as const)(
+    'releases the mic when the recorder fails to %s',
+    async (failure) => {
+      const track = liveTrack();
+      const refuse = () => {
+        throw new DOMException('refused', 'NotSupportedError');
+      };
+      const deps = makeDeps({
+        getStream: vi.fn(() => Promise.resolve(makeStream(track))),
+        createRecorder: vi.fn(() => {
+          if (failure === 'build') refuse();
+          const recorder = new FakeRecorder();
+          recorder.start = refuse;
+          return recorder as unknown as MediaRecorder;
+        }),
+      });
+      const { result } = renderHook(() =>
+        useAudioRecording({
+          config: config({ prepSeconds: 0 }),
+          enabled: true,
+          deps,
+        })
+      );
+      await act(async () => {
+        await result.current.start();
+      });
+      expect(result.current.phase).toBe('capture-unavailable');
+      expect(track.stop).toHaveBeenCalled();
+    }
+  );
 });
 
 describe('useAudioRecording mic on', () => {

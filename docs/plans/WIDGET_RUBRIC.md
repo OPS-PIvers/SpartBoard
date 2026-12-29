@@ -86,8 +86,8 @@ envelope minimum) + Judge (did the widget choose what to keep).
 the primary element) + Judge.
 
 - 1: Content stays at its default size in a corner or the middle, leaving most of the card empty.
-- 2: Content grows, but proportions break: stretched controls, giant gaps, or lines too long to read.
-- 3: Content grows proportionally and fills the card; line lengths stay readable.
+- 2: Content grows, but proportions break: stretched controls, giant gaps, lines too long to read, or text (secondary details included) that stops growing while the card still has room.
+- 3: Content grows proportionally and fills the card, secondary details included, so a student at the back of the room can read them; line lengths stay readable.
 - 4: The large layout adds value, such as showing more items or detail, rather than only zooming.
 
 **S3 Aspect ratio.** Applies to all. Method: Script (dead band area at the widest and tallest aspect)
@@ -211,10 +211,10 @@ level and the ban list:
 - inconsistent corner radii
 - crowded rows of pills or chips
 - decorative helper text
-- purple or violet gradients, or large purple fills
+- purple or violet gradients
 - decorative accent bars, coloured edge strips or heavy coloured banners
 
-Colour-coded zones on K-5 student-touched widgets (Lunch Count) are function, not decoration.
+Colour-coded zones on K-5 student-touched widgets (Lunch Count) are function, not decoration. Flat purple is fine.
 
 Levels:
 
@@ -236,8 +236,8 @@ and a holistic busy-ness rating. Proxy thresholds are set from the first full sw
 **V3 Hierarchy.** Applies to all. Method: Judge.
 
 - 1: No primary element; everything competes.
-- 2: A primary element exists but secondary elements, including controls, are equally heavy.
-- 3: One clear primary element; secondary and tertiary elements step down in size and weight, and controls never grow to compete with the primary content.
+- 2: A primary element exists but secondary elements, including controls, are equally heavy; or items of the same kind (names, readings, columns) show at different text sizes; or controls are so faint they read as missing.
+- 3: One clear primary element; secondary and tertiary elements step down in size and weight, and controls never grow to compete with the primary content. Items of the same kind share one text size, and controls are quiet but easy to find.
 - 4: As 3, and the eye path matches the order a teacher uses it.
 
 **V4 Consistency.** Applies to all. Method: Script (imports of shared components for buttons, inputs,
@@ -260,18 +260,18 @@ font and window radius honored; standard appearance keys used and wired).
 use) + Judge (wording).
 
 - 1: Copy guard violations or mixed icon styles.
-- 2: Compliant but wordy or unclear labels, or legacy terms such as "Flip".
-- 3: Short, plain labels in the app's own words (Select, attempts, Submitted, Missing); one icon style.
+- 2: Compliant but wordy or unclear labels, or legacy terms such as "Flip", or menu and button labels ending in "...", or sentences that join two ideas ("X, so Y").
+- 3: Short, plain labels in the app's own words (Select, attempts, Submitted, Missing), one idea per sentence; one icon style.
 - 4: Labels a teacher would write; icons need no label to be understood where used alone.
 
 ### Configurability (15)
 
 **C1 Coverage.** Applies to all. Method: Judge (list every hardcoded content, structure or visual
-choice on the face; decide which a teacher would plausibly vary).
+choice on the face; decide which a teacher would plausibly vary). Grade face editing with the widget-face-edit preview on. Poll and Reveal are exempt from it until Paul asks for it (docs/plans/WIDGET_FACE_EDITING.md, F14).
 
 - 1: Structure and content are hardcoded; settings cover little.
-- 2: Main choices configurable; notable plausible ones hardcoded, or settings bloated with choices nobody needs.
-- 3: Every plausible choice is configurable; no bloat.
+- 2: Main choices configurable; notable plausible ones hardcoded, or settings bloated with choices nobody needs, or everyday content (words, items, links, counts) can only be changed in the drawer.
+- 3: Every plausible choice is configurable; no bloat. Everyday content can be changed on the face once the widget is selected, and selecting it does not move the content.
 - 4: As 3, and settings anticipate classroom variants (grade level, multiple sections, sub use).
 
 **C2 Drawer organization.** Applies when the widget has settings. Method: Judge (drawer screenshots)

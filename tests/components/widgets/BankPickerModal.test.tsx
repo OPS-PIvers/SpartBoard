@@ -143,3 +143,55 @@ describe('BankPickerModal bank loading', () => {
     expect(loadBankContent).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('BankPickerModal switching banks', () => {
+  it('drops the DOK level picked for the last bank', async () => {
+    const other: BankSource = {
+      ...source,
+      key: 'bank-2',
+      bankId: 'bank-2',
+      title: 'Decimals bank',
+    };
+    loadBankContent.mockReset();
+    loadBankContent.mockImplementation((s) =>
+      Promise.resolve({
+        id: s.bankId,
+        title: s.title,
+        questions: [
+          { ...question(`${s.bankId}-a`), dok: 3 },
+          { ...question(`${s.bankId}-b`), dok: 1 },
+        ],
+      })
+    );
+    const onAddSlot = vi.fn<(slot: object) => void>();
+    render(
+      <BankPickerModal
+        bankApi={{
+          sources: [source, other],
+          loadBankContent,
+          appendQuestionsToBank: vi.fn(),
+        }}
+        onClose={vi.fn()}
+        onInsertQuestions={vi.fn()}
+        onAddSlot={onAddSlot}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /fractions bank/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /random draw/i }));
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'DOK level' }),
+      { target: { value: '3' } }
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('of 1 eligible');
+
+    fireEvent.click(screen.getByRole('button', { name: /back to banks/i }));
+    fireEvent.click(screen.getByRole('button', { name: /decimals bank/i }));
+
+    expect(
+      await screen.findByRole('combobox', { name: 'DOK level' })
+    ).toHaveValue('');
+    expect(screen.getByRole('status')).toHaveTextContent('of 2 eligible');
+    fireEvent.click(screen.getByRole('button', { name: /add random draw/i }));
+    expect(onAddSlot.mock.calls[0][0]).not.toHaveProperty('dokFilter');
+  });
+});

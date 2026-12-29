@@ -1,5 +1,6 @@
 import type { ClassroomAttachmentLink } from '@/types';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
+import { qualifyClassId } from '@/utils/districtClassId';
 import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
 
 export type GradebookPushKind = Extract<
@@ -31,15 +32,19 @@ export function schoologyLinkedTargets(
     ltiContextId?: string;
     classlinkClassId?: string;
     testClassId?: string;
-  }[]
+  }[],
+  orgId?: string | null
 ): SchoologyLinkedTargets {
   const rosterIds = new Set<string>();
   const classIds = new Set<string>();
   for (const r of rosters) {
     if (!r.ltiContextId) continue;
     rosterIds.add(r.id);
-    if (r.classlinkClassId) classIds.add(r.classlinkClassId);
-    if (r.testClassId) classIds.add(r.testClassId);
+    for (const id of [r.classlinkClassId, r.testClassId]) {
+      if (!id) continue;
+      classIds.add(id);
+      classIds.add(qualifyClassId(orgId, id));
+    }
   }
   return { rosterIds, classIds };
 }

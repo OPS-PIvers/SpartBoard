@@ -253,7 +253,7 @@
       "note": "The flat pastel rulers are clean, but the tiny monospace numbers collide with the tick lines and the plain yellow and green strips on gray look dated.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -290,7 +290,7 @@
       "note": "The inch and centimeter rulers carry equal size and weight, and the numbers are weaker than the tick marks around them.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -342,7 +342,7 @@
       "note": "There are no copy violations, but the \"in\" and \"cm\" unit labels are cut off at default size, so nothing on the face says which ruler is which.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,
@@ -360,7 +360,7 @@
       "note": "Tool type, units and calibration can be set, but ruler length, number size and tick detail appear fixed with no setting shown for them.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

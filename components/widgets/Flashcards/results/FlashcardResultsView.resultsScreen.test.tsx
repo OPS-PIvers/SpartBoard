@@ -2,15 +2,20 @@ import '@testing-library/jest-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { FlashcardAssignment, FlashcardSession } from '@/types';
+import { qualifyClassId } from '@/utils/districtClassId';
 
-const state = vi.hoisted((): { session: unknown; results: object[] } => ({
-  session: null,
-  results: [],
-}));
+const state = vi.hoisted(
+  (): {
+    session: unknown;
+    results: object[];
+    orgId: string | null;
+    rosters: object[];
+  } => ({ session: null, results: [], orgId: null, rosters: [] })
+);
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
-    orgId: null,
+    orgId: state.orgId,
     user: { uid: 'teacher-1' },
     isExternalUser: false,
     ensureGoogleScope: vi.fn(),
@@ -18,7 +23,7 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 vi.mock('@/context/useDashboard', () => ({
-  useDashboard: () => ({ rosters: [], addToast: vi.fn() }),
+  useDashboard: () => ({ rosters: state.rosters, addToast: vi.fn() }),
 }));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn() }),
@@ -90,6 +95,8 @@ describe('FlashcardResultsView screens', () => {
   beforeEach(() => {
     state.session = session();
     state.results = [];
+    state.orgId = null;
+    state.rosters = [];
   });
 
   it('opens the Results screen for a Check', () => {
@@ -127,6 +134,30 @@ describe('FlashcardResultsView screens', () => {
       />
     );
     expect(screen.getByLabelText('Class')).toHaveValue('c2');
+  });
+
+  it.each(['orono', 'lakeview'])('names each class in %s', (orgId) => {
+    const ids = ['c1', 'c2'].map((id) => qualifyClassId(orgId, id));
+    state.orgId = orgId;
+    state.rosters = [
+      { id: 'r1', name: 'Period 1', classlinkClassId: 'c1' },
+      { id: 'r2', name: 'Period 2', testClassId: 'c2' },
+    ];
+    state.session = session({ classIds: ids });
+    state.results = ids.map((classId, i) => ({
+      studentUid: `u${i}`,
+      classId,
+      submittedAt: 1,
+      score: 1,
+      total: 1,
+    }));
+    show('results');
+    expect(
+      screen.getByRole('option', { name: /^Period 1/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: /^Period 2/ })
+    ).toBeInTheDocument();
   });
 
   it('opens Results on the class picked on the row and keeps it after a look at Students', () => {

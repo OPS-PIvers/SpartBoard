@@ -36,6 +36,10 @@ const T = 'teacher-1';
 const R = 'roster-1';
 const C = 'class-1';
 const uid = (sid: string) => `uid-${sid}`;
+const LAKEVIEW_DOMAIN: StubData = {
+  domain: '@lakeview.org',
+  status: 'verified',
+};
 
 function grant(
   sid: string,
@@ -301,6 +305,28 @@ describe('buildCaseloadStudent', () => {
       pinnedLinks: [],
     });
     expect(JSON.stringify(classes)).not.toContain(uid('s3'));
+  });
+
+  it('reads the Class page a lakeview teacher shared, stored with its district', async () => {
+    const staff = 'para@lakeview.org';
+    const s = Object.fromEntries([
+      grant('s1', { staffEmail: staff }),
+      [`users/${T}/rosters/${R}`, { name: 'Period 3 Math' }],
+      ['organizations/lakeview/domains/d1', LAKEVIEW_DOMAIN],
+      [`class_pages/${C}/teachers/${T}`, { teacherName: 'Raw copy' }],
+      [
+        `class_pages/lakeview:${C}/teachers/${T}`,
+        { teacherName: 'Ms. Lee', agenda: null, pinnedLinks: [] },
+      ],
+    ]);
+    const { db } = makeStubFirestore(s);
+    const { classes } = await buildCaseloadStudent(
+      db as unknown as Firestore,
+      staff,
+      's1',
+      studentDeps
+    );
+    expect(classes[0].classPage?.teacherName).toBe('Ms. Lee');
   });
 
   it('refuses a student the caller is not attached to', async () => {

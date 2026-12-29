@@ -77,6 +77,7 @@ const opts = (
 ) => ({
   visibility,
   now: 1,
+  session: { attemptLimit: 1, status: 'active' as const },
   answerKey: null,
   rubricExamples: null,
   explanations: null,

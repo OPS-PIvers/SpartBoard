@@ -18,6 +18,7 @@ const TEACHER_UID = 'teacher-uid-sos';
 const OTHER_TEACHER_UID = 'teacher-uid-other';
 const STUDENT_UID = 'anon-student-sos';
 const KEY_PATH = `users/${TEACHER_UID}/quiz_assignments/a1/key/answers`;
+const PUBLISHED_KEY_PATH = `users/${TEACHER_UID}/quiz_assignments/a1/key/published`;
 const KEY = {
   questions: [
     {
@@ -79,6 +80,59 @@ describe('score-on-submit answer key', () => {
   it('denies signed-out reads', async () => {
     const db = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(db, KEY_PATH)));
+  });
+});
+
+describe('published answer key held for students with attempts left', () => {
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, PUBLISHED_KEY_PATH), {
+        revealedAnswers: { q1: 'Paris' },
+      });
+      await setDoc(doc(db, 'quiz_sessions/a1'), {
+        teacherUid: TEACHER_UID,
+        assignmentId: 'a1',
+        status: 'active',
+        attemptLimit: 2,
+        code: 'HELD',
+        scoreVisibility: 'score-responses-and-answers',
+        answerHold: { until: 5000 },
+      });
+      await setDoc(doc(db, `quiz_sessions/a1/responses/${STUDENT_UID}`), {
+        studentUid: STUDENT_UID,
+        joinedAt: 1000,
+        score: 80,
+        answers: [{ questionId: 'q1', answer: 'Paris', answeredAt: 1 }],
+        status: 'completed',
+        completedAttempts: 1,
+        preSyncVersion: 0,
+      });
+    });
+  });
+
+  it('lets only the owning teacher read or write it', async () => {
+    const teacher = doc(asTeacher(), PUBLISHED_KEY_PATH);
+    await assertSucceeds(getDoc(teacher));
+    await assertSucceeds(setDoc(teacher, { revealedAnswers: { q1: 'Rome' } }));
+    await assertFails(getDoc(doc(asStudent(), PUBLISHED_KEY_PATH)));
+    await assertFails(
+      getDoc(doc(asTeacher(OTHER_TEACHER_UID), PUBLISHED_KEY_PATH))
+    );
+  });
+
+  it('lets the student retake, and never write themselves a key', async () => {
+    const mine = doc(asStudent(), `quiz_sessions/a1/responses/${STUDENT_UID}`);
+    await assertSucceeds(getDoc(mine));
+    await assertFails(updateDoc(mine, { revealedAnswers: { q1: 'Paris' } }));
+    await assertSucceeds(
+      updateDoc(mine, {
+        status: 'joined',
+        answers: [],
+        score: null,
+        submittedAt: null,
+      })
+    );
   });
 });
 

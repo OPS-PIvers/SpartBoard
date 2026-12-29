@@ -397,6 +397,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const isViewOnly = assignmentMode === 'view-only';
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
   const auth = React.useContext(AuthContext);
+  const orgId = auth?.orgId;
   const aiAuthoring =
     !!auth?.canAccessFeature('gemini-functions') &&
     !!auth?.canAccessFeature('guided-learning-ai');
@@ -1098,7 +1099,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       });
     }
 
-    const picked = pickedStudents(a, rosters);
+    const picked = pickedStudents(a, rosters, orgId);
     const subtitle = (
       <span className="inline-flex items-center gap-2">
         <span>

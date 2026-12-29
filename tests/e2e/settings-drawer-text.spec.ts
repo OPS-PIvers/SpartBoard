@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectDrawerFieldsLoaded } from './helpers/drawerTabbing';
 
 const addNoteWidget = async (page: Page) => {
   await page.addStyleTag({
@@ -78,6 +79,7 @@ test.describe('Note settings drawer at 1280x800', () => {
     await page.goto('/');
     await addNoteWidget(page);
     const drawer = await openDrawer(page);
+    await expectDrawerFieldsLoaded(drawer);
 
     const heading = drawer.getByRole('heading').first();
     await heading.focus();

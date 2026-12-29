@@ -44,6 +44,7 @@ import { canTryAgain } from '@/components/flashcards/checkAttempt';
 import { FlashcardMonitor } from './FlashcardMonitor';
 import { FlashcardResultsScreen } from './FlashcardResultsScreen';
 import { useSyncPlcFlashcardResult } from './useSyncPlcFlashcardResult';
+import { qualifyClassId } from '@/utils/districtClassId';
 import { lastFirst } from '@/utils/studentName';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { notStartedStudents } from '@/components/widgets/QuizWidget/components/monitor/notStartedRows';
@@ -181,12 +182,14 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   const classLabels = useMemo(() => {
     const labels: Record<string, string> = {};
     for (const roster of rosters) {
-      if (roster.classlinkClassId)
-        labels[roster.classlinkClassId] = roster.name;
-      if (roster.testClassId) labels[roster.testClassId] = roster.name;
+      for (const id of [roster.classlinkClassId, roster.testClassId]) {
+        if (!id) continue;
+        labels[id] = roster.name;
+        labels[qualifyClassId(orgId, id)] = roster.name;
+      }
     }
     return labels;
-  }, [rosters]);
+  }, [rosters, orgId]);
 
   const presentClassIds = useMemo(() => {
     const ids = new Set<string>();

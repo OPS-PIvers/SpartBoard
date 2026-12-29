@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
+import { qualifyClassId } from '../districtClassId';
+import { isOperatorEmail } from '../issuerClassId';
 import {
   CLASS_PAGES_COLLECTION,
   CLASS_PAGE_TEACHERS_SUBCOLLECTION,
@@ -163,11 +165,28 @@ interface Teacher {
   orgId: string;
 }
 
+async function courseOrgId(
+  db: Firestore,
+  email: string,
+  deps: CourseDeps
+): Promise<string> {
+  let orgId: string | null;
+  try {
+    orgId = await deps.resolveOrgId(db, email);
+  } catch {
+    if (isOperatorEmail(email)) return '';
+    throw new HttpsError('unavailable', 'Couldn’t save the Course. Try again.');
+  }
+  if (!orgId && !isOperatorEmail(email))
+    throw new HttpsError('permission-denied', 'District account required.');
+  return orgId ?? '';
+}
+
 async function requireTeacher(
   db: Firestore,
   caller: CourseCaller | null,
   deps: CourseDeps,
-  gated: boolean
+  { gated, writesClassIds }: { gated: boolean; writesClassIds: boolean }
 ): Promise<Teacher> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (!caller.email)
@@ -184,20 +203,20 @@ async function requireTeacher(
     email: caller.email,
     name: cleanCourseText(caller.name, COURSE_MAX_NAME_LENGTH),
     orgId:
-      caller.orgId ??
-      (await deps.resolveOrgId(db, caller.email).catch(() => null)) ??
-      '',
+      caller.orgId ||
+      (writesClassIds ? await courseOrgId(db, caller.email, deps) : ''),
   };
 }
 
 async function confirmClasses(
   db: Firestore,
-  teacher: { uid: string; email: string },
+  teacher: Pick<Teacher, 'uid' | 'email' | 'orgId'>,
   rosters: Map<string, Data>,
   known: Record<string, string>,
   deps: CourseDeps
 ): Promise<{ map: Record<string, string>; classLinkUnavailable: boolean }> {
   const map: Record<string, string> = {};
+  const issuedId = (id: string) => qualifyClassId(teacher.orgId, id);
   let classLinkUnavailable = false;
   const wantsClassLink = [...rosters.values()].some((r) =>
     isClassId(r.classlinkClassId)
@@ -222,15 +241,19 @@ async function confirmClasses(
   for (const [rosterId, r] of rosters) {
     if (isClassId(r.classlinkClassId)) {
       const id = r.classlinkClassId;
-      if (taught?.has(id) || (classLinkUnavailable && known[rosterId] === id))
-        map[rosterId] = id;
+      const issued = issuedId(id);
+      if (
+        taught?.has(id) ||
+        (classLinkUnavailable && [id, issued].includes(known[rosterId]))
+      )
+        map[rosterId] = issued;
     } else if (isClassId(r.testClassId) && testOrg) {
       const exists = (
         await db
           .doc(`organizations/${testOrg}/testClasses/${r.testClassId}`)
           .get()
       ).exists;
-      if (exists) map[rosterId] = r.testClassId;
+      if (exists) map[rosterId] = issuedId(r.testClassId);
     }
   }
   return { map, classLinkUnavailable };
@@ -713,12 +736,10 @@ export async function handleSaveCourse(
     string,
     unknown
   > & { action?: SaveCourseRequest['action'] };
-  const teacher = await requireTeacher(
-    db,
-    caller,
-    deps,
-    req.action !== 'delete'
-  );
+  const teacher = await requireTeacher(db, caller, deps, {
+    gated: req.action !== 'delete',
+    writesClassIds: req.action === 'save' || req.action === 'unlink',
+  });
   switch (req.action) {
     case 'save': {
       const course = req.course;

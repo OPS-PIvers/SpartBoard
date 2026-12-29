@@ -44,6 +44,11 @@ import {
   applyAttemptGradeWrite,
   applyAttemptWrite,
 } from '../quizAttemptHistory';
+import {
+  handleHeldAnswersKey,
+  handleHeldAnswersResponse,
+  PUBLISHED_KEY_DOC,
+} from '../quizHeldAnswers';
 import { stampTurnIn } from '../quizTurnIn';
 import { handleResponseWrite as markPlcDirtyForResponse } from '../markPlcAssessmentDirty';
 import { QUIZ_GRADES_COLLECTION } from '../quizGradeDocs';
@@ -174,7 +179,22 @@ export async function handleQuizResponseWrite(
     })
   );
   try {
-    await recordQuizResponseWrite(event);
+    const [recorded] = await Promise.allSettled([
+      recordQuizResponseWrite(event),
+    ]);
+    const [held] = await Promise.allSettled([
+      failUnlessStale(event.time, async () => {
+        await handleHeldAnswersResponse(
+          admin.firestore(),
+          sessionId,
+          event.params.docId,
+          dataOf(event.data?.before),
+          dataOf(event.data?.after)
+        );
+      }),
+    ]);
+    if (recorded.status === 'rejected') throw recorded.reason;
+    if (held.status === 'rejected') throw held.reason;
   } finally {
     await plcMark;
   }
@@ -356,19 +376,25 @@ export async function handleSideDocWrite(
   });
 }
 
+export async function handleQuizKeyWrite(event: WriteEvent): Promise<void> {
+  const { uid, assignmentId, keyDoc } = event.params;
+  if (keyDoc !== PUBLISHED_KEY_DOC)
+    return handleSideDocWrite('quiz', assignmentId, event, ['questions'], uid);
+  if (!dataOf(event.data?.after)) return;
+  await failUnlessStale(event.time, async () => {
+    await handleHeldAnswersKey(admin.firestore(), uid, assignmentId);
+  });
+}
+
 export const gradeIndexQuizKey = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
+    memory: '512MiB',
+    retry: true,
+    timeoutSeconds: 300,
     document: 'users/{uid}/quiz_assignments/{assignmentId}/key/{keyDoc}',
   },
-  (event) =>
-    handleSideDocWrite(
-      'quiz',
-      event.params.assignmentId,
-      event,
-      ['questions'],
-      event.params.uid
-    )
+  (event) => handleQuizKeyWrite(event)
 );
 
 export const gradeIndexQuizAssignment = onDocumentWritten(

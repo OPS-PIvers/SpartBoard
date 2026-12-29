@@ -2,6 +2,8 @@ import type {
   GradebookKind,
   GradeIndexRow,
 } from '@/utils/gradebook/gradebookCore';
+import { qualifyClassId } from '@/utils/districtClassId';
+import { sameClassId } from '@/utils/districtClassMatch';
 import { periodKeyForRoster } from '@/utils/periodPlan';
 import type { ClassRoster } from '@/types';
 
@@ -24,14 +26,16 @@ export interface ResultsClass {
 export function resultsClassFor(
   roster: Pick<ClassRoster, 'id' | 'name' | 'classlinkClassId' | 'testClassId'>,
   rows: readonly (GradeIndexRow | null)[],
-  gradeRow: GradeIndexRow | null = null
+  gradeRow: GradeIndexRow | null = null,
+  orgId?: string | null
 ): ResultsClass | null {
   const counts = new Map<string, number>();
   for (const r of rows)
     if (r?.classId) counts.set(r.classId, (counts.get(r.classId) ?? 0) + 1);
   const key =
     [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ??
-    periodKeyForRoster(roster);
-  if (gradeRow?.classId && gradeRow.classId !== key) return null;
+    qualifyClassId(orgId, periodKeyForRoster(roster));
+  if (gradeRow?.classId && !sameClassId(gradeRow.classId, key, orgId))
+    return null;
   return { key, name: roster.name };
 }

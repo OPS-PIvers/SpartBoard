@@ -317,7 +317,7 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
   const status = statusToBadge(assignment.status, assignmentIsViewOnly);
 
   const isLiveActive = mode === 'active' && assignment.status === 'active';
-  const { canAccessFeature } = useAuth();
+  const { canAccessFeature, orgId } = useAuth();
   const canCopyLink =
     assignmentIsViewOnly || canAccessFeature('anonymous-join');
   const primaryAction: { label: string; icon: typeof Copy } | null =
@@ -371,7 +371,7 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
               assignment.periodNames ??
               (assignment.periodName ? [assignment.periodName] : [])
             }
-            picked={pickedStudents(assignment, rosters)}
+            picked={pickedStudents(assignment, rosters, orgId)}
           />
         </>
       }
@@ -463,7 +463,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   classLifecycle,
 }) => {
   const { showConfirm } = useDialog();
-  const { canAccessFeature } = useAuth();
+  const { canAccessFeature, orgId } = useAuth();
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
   const openInputs = (activityId: string) =>
     openInputsFor(
@@ -539,7 +539,11 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       const legacySingle = lastClassIdByActivityId?.[assignTarget.id];
       const legacyClassIds =
         legacyMulti ?? (legacySingle ? [legacySingle] : undefined);
-      rememberedRosters = mapLegacyClassIdsToRosterIds(legacyClassIds, rosters);
+      rememberedRosters = mapLegacyClassIdsToRosterIds(
+        legacyClassIds,
+        rosters,
+        orgId
+      );
     }
     setPickerValue({
       rosterIds: activePending

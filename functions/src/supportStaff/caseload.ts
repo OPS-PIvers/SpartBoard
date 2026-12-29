@@ -15,8 +15,12 @@ import {
   CLASS_PAGE_TEACHERS_SUBCOLLECTION,
 } from '../course/shared.gen';
 import { isForeignPointer } from '../pointerOwnership';
-import { rawClassId } from '../districtClassId';
-import { teacherIssuerOrgs } from '../issuerClassId';
+import { qualifyClassId, rawClassId } from '../districtClassId';
+import {
+  isOperatorEmail,
+  issuerOrgForEmail,
+  teacherIssuerOrgs,
+} from '../issuerClassId';
 import {
   activeAtOf,
   detailOf,
@@ -1073,9 +1077,10 @@ export async function buildCaseloadStudent(
     schoolYearStart(deps.now)
   );
   const issuerOrgs = teacherIssuerOrgs(db);
-  const [pointers, seen] = await Promise.all([
+  const [pointers, seen, pageOrgId] = await Promise.all([
     loadPointers(db, uid),
     loadSeen(db, staffEmail, deps.now),
+    isOperatorEmail(staffEmail) ? null : issuerOrgForEmail(db, staffEmail),
   ]);
   const rows = new Map<
     string,
@@ -1111,7 +1116,7 @@ export async function buildCaseloadStudent(
         sessionsByTeacher.get(group.teacherUid) ?? Promise.resolve([]),
         db
           .collection(CLASS_PAGES_COLLECTION)
-          .doc(group.classlinkClassId)
+          .doc(qualifyClassId(pageOrgId, group.classlinkClassId))
           .collection(CLASS_PAGE_TEACHERS_SUBCOLLECTION)
           .doc(group.teacherUid)
           .get(),

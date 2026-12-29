@@ -32,6 +32,7 @@ import {
 } from '@/utils/studentPagePreviewLoad';
 import { StudentItemPreview } from './StudentItemPreview';
 import { logError } from '@/utils/logError';
+import { qualifyClassId } from '@/utils/districtClassId';
 import { studentPageClassId } from '@/utils/studentPageClassId';
 import {
   useClassPageAgendas,
@@ -63,14 +64,17 @@ export const ClassStudentPagePreview: React.FC<
   const { user, orgId, canAccessFeature, canAccessWidget } = useAuth();
   const [pickedId, setPickedId] = useState(initial.id);
   const roster = sections?.find((s) => s.id === pickedId) ?? initial;
+  const classId = studentPageClassId(roster);
   const { status, assignments } = useClassStudentPagePreview(
     user?.uid,
-    studentPageClassId(roster) ?? '',
+    classId ?? '',
     canAccessWidget('writing'),
     orgId
   );
   const classPage = useClassPageAgendas(
-    canAccessFeature('course-agenda') ? studentPageClassId(roster) : null,
+    canAccessFeature('course-agenda') && classId
+      ? qualifyClassId(orgId, classId)
+      : null,
     user?.uid ?? null
   );
   return (

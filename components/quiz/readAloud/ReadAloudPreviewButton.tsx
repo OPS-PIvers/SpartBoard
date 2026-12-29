@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Square, Volume2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -11,6 +11,7 @@ import { Spinner } from '@/components/common/Spinner';
 type State = 'idle' | 'loading' | 'playing' | 'error';
 
 let previewAudio: HTMLAudioElement | null = null;
+let releaseCurrentSample: (() => void) | null = null;
 const previewAudioEl = (): HTMLAudioElement | null => {
   if (typeof Audio === 'undefined') return null;
   previewAudio ??= new Audio();
@@ -28,12 +29,19 @@ export const ReadAloudPreviewButton: React.FC<{
   const [state, setState] = useState<State>('idle');
   const seqRef = useRef(0);
 
+  const release = useCallback(() => {
+    seqRef.current += 1;
+    setState('idle');
+  }, []);
+
   useEffect(
     () => () => {
       seqRef.current += 1;
+      if (releaseCurrentSample !== release) return;
+      releaseCurrentSample = null;
       previewAudio?.pause();
     },
-    []
+    [release]
   );
 
   const stop = () => {
@@ -43,6 +51,11 @@ export const ReadAloudPreviewButton: React.FC<{
   };
 
   const play = async () => {
+    if (releaseCurrentSample !== release) {
+      releaseCurrentSample?.();
+      previewAudio?.pause();
+      releaseCurrentSample = release;
+    }
     const seq = ++seqRef.current;
     setState('loading');
     try {

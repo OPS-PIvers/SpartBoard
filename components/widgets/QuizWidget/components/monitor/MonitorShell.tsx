@@ -1546,7 +1546,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         <AssignedHeldDialog
           run={{
             id: assignedAssignment.id,
-            classIds: runClassIds(assignedAssignment, rosters),
+            classIds: runClassIds(
+              assignedAssignment,
+              rosters,
+              authContext?.orgId
+            ),
             targetMode: assignedAssignment.targetMode,
             targetStudents: assignedAssignment.targetStudents,
           }}

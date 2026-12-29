@@ -121,6 +121,15 @@ describe('Video activity Results — Quiz results layout', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('names the right and wrong marks on each student row', () => {
+    renderResults();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Students.*3 students/ })
+    );
+    expect(screen.getAllByRole('img', { name: 'Correct' })).toHaveLength(4);
+    expect(screen.getAllByRole('img', { name: 'Incorrect' })).toHaveLength(1);
+  });
+
   it('offers Export to Sheets in the footer, off with no students', () => {
     renderResults();
     expect(

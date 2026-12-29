@@ -107,8 +107,23 @@ function collectionRef(path: string): FakeCollection {
   };
 }
 
+const lakeviewDomains = {
+  where: () => lakeviewDomains,
+  get: async () => ({
+    docs: [
+      {
+        ref: {
+          path: 'organizations/lakeview/domains/d1',
+          parent: { parent: { id: 'lakeview' } },
+        },
+      },
+    ],
+  }),
+};
+
 const fakeDb = {
   collection: collectionRef,
+  collectionGroup: () => lakeviewDomains,
   doc: docRef,
   getAll: async (...refs: FakeDoc[]) => refs.map((r) => snapOf(r.path)),
   runTransaction: async <T>(
@@ -130,6 +145,9 @@ const fakeDb = {
 vi.mock('../firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
+  auth: () => ({
+    getUser: async () => ({ email: 't@lakeview.org', emailVerified: true }),
+  }),
   firestore: vi.fn(() => fakeDb),
 }));
 
@@ -365,6 +383,19 @@ describe('ltiPushToolColumnV1', () => {
     expect(calls[1].categoryId).toBeNull();
     expect(res).toMatchObject({ pushed: 2, total: 2 });
     expect(docs.get('quiz_sessions/S1')?.ltiToolColumn).toBe(true);
+  });
+
+  it('targets the linked section of a class stored with its district', async () => {
+    docs.set('quiz_sessions/S1', {
+      teacherUid: 'teacher-1',
+      classIds: ['lakeview:cl-1', 'other:cl-3'],
+    });
+    await push({ auth: T, data: pushData });
+    expect(
+      pushSectionMock.mock.calls.map(
+        (c) => (c[1] as { section: { contextId: string } }).section.contextId
+      )
+    ).toEqual(['111']);
   });
 
   it('targets a paper session through its printed stack’s classes', async () => {

@@ -87,3 +87,18 @@ export const withoutDriveFileId = (board: Dashboard): Dashboard => {
   const { driveFileId: _driveFileId, ...rest } = board;
   return rest;
 };
+
+export const sharesDriveBackup = (
+  board: Dashboard,
+  boards: Dashboard[]
+): boolean =>
+  Boolean(board.driveFileId) &&
+  boards.some(
+    (other) => other.id !== board.id && other.driveFileId === board.driveFileId
+  );
+
+export const forDriveBackup = (
+  board: Dashboard,
+  boards: Dashboard[]
+): Dashboard =>
+  sharesDriveBackup(board, boards) ? withoutDriveFileId(board) : board;

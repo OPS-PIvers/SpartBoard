@@ -50,7 +50,7 @@
       },
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -285,7 +285,7 @@
       "note": "Clean flat list with one icon style, light dividers and restrained color, though the solid teal header keeps it short of the glass look.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 2,
@@ -322,7 +322,7 @@
       "note": "Bold quiz titles lead the list, but the teal tab bar, New Quiz button, toolbar and folder sidebar carry equal or greater weight.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 3,
@@ -374,7 +374,7 @@
       "note": "Labels such as Library, In Progress, Archive, Start and New Quiz are short and plain with one lucide icon style, though \"QS\" is a clipped abbreviation.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,
@@ -392,7 +392,7 @@
       "note": "Sorting, folders and search can be changed on the face, but the settings panel offers no choices for the review itself or how the list is shown.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-28T05:03:08.675Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,
