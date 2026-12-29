@@ -26,7 +26,7 @@ If the session is already on a branch with no commits of its own, move it instea
 
 ## 3. Behind a flag if teachers would notice
 
-Follow CLAUDE.md "Releasing a feature" exactly:
+Follow `.claude/rules/feature-flags.md`:
 
 - **Not a widget:** add an id to `GlobalFeature` (`types.ts`), a `FEATURE_DEFAULTS` entry (`config/featureDefaults.ts`, `defaultAccessLevel: 'admin'`, `stage: 'preview'`), the id in `functions/src/featureMissingDoc.ts`, and gate every entry point with `canAccessFeature('<id>')`.
 - **New widget:** use the `new-widget` skill; it ships at access level `admin`.
