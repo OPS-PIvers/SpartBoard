@@ -457,7 +457,9 @@ export async function persistLtiLaunchContext(
   const listedClassIds = stringList(sessionData.classIds);
   const legacyClassIds = Array.isArray(sessionData.classIds)
     ? []
-    : stringList([sessionData.classId]);
+    : stringList([sessionData.classId]).map((id) =>
+        sessionClassId(sessionData, id)
+      );
   const currentClassIds = [...listedClassIds, ...legacyClassIds];
   const admittedByBridge =
     !!args.bridgedClassId &&
@@ -465,9 +467,13 @@ export async function persistLtiLaunchContext(
       currentClassIds.includes(
         sessionClassId(sessionData, args.bridgedClassId)
       ));
-  if (!currentClassIds.includes(classId) && !admittedByBridge) {
-    update.classIds = FieldValue.arrayUnion(...legacyClassIds, classId);
-    archive.classIds = FieldValue.arrayUnion(...currentClassIds, classId);
+  const addsSection = !currentClassIds.includes(classId) && !admittedByBridge;
+  const addedClassIds = [...legacyClassIds, ...(addsSection ? [classId] : [])];
+  if (addedClassIds.length > 0) {
+    update.classIds = FieldValue.arrayUnion(...addedClassIds);
+    archive.classIds = FieldValue.arrayUnion(
+      ...new Set([...currentClassIds, ...addedClassIds])
+    );
   }
 
   if (args.contextTitle) {

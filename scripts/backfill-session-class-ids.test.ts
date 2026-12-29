@@ -20,6 +20,7 @@ class FakeDb {
   writes: { path: string; data: Doc }[] = [];
   beforeWrite: (path: string) => void = () => undefined;
   failWrites = new Set<string>();
+  sectionReads: string[] = [];
 
   constructor(seed: Record<string, Doc>) {
     for (const [path, data] of Object.entries(seed)) this.put(path, data);
@@ -30,8 +31,18 @@ class FakeDb {
     this.docs.set(path, { data, version });
   }
 
+  async getAll(...args: { path?: string }[]) {
+    return args.flatMap(({ path }) => {
+      if (!path) return [];
+      this.sectionReads.push(path);
+      const doc = this.docs.get(path);
+      return [{ exists: !!doc, data: () => doc?.data }];
+    });
+  }
+
   collection(name: string) {
     const query = {
+      doc: (id: string) => ({ path: `${name}/${id}` }),
       after: null as string | null,
       size: Infinity,
       fields: [] as string[],
@@ -50,11 +61,14 @@ class FakeDb {
       },
       get: async () => {
         const docs = [...this.docs]
-          .filter(([path]) => path.startsWith(`${name}/`))
+          .filter(([path]) => path.slice(0, path.lastIndexOf('/')) === name)
           .sort(([a], [b]) => (a < b ? -1 : 1))
           .map(([path, { data, version }]) => ({
-            id: path.split('/')[1],
-            ref: { path },
+            id: path.slice(path.lastIndexOf('/') + 1),
+            ref: {
+              path,
+              collection: (sub: string) => this.collection(`${path}/${sub}`),
+            },
             updateTime: version,
             data: () =>
               Object.fromEntries(
@@ -104,8 +118,18 @@ const seed = (): Record<string, Doc> => ({
   'mini_app_sessions/a': { classId: 'c1' },
 });
 
-const run = (db: FakeDb, opts: { apply?: boolean; pageSize?: number } = {}) =>
+interface RunOptions {
+  apply?: boolean;
+  includeOutsideStudents?: boolean;
+  pageSize?: number;
+  log?: (line: string) => void;
+}
+
+const run = (db: FakeDb, opts: RunOptions = {}) =>
   runBackfill(db as never, { log: () => undefined, ...opts });
+
+const GL = 'guided_learning_sessions';
+const student = (...classIds: string[]) => ({ orgId: 'orono', classIds });
 
 describe('backfill-session-class-ids', () => {
   it('covers every collection the student list queries by classId', () => {
@@ -195,6 +219,12 @@ describe('backfill-session-class-ids', () => {
     ['differs', { classId: 'c1', classIds: ['schoology:9'] }],
     ['odd', { classId: 'c1', classIds: 'c1' }],
     ['otherClasses', { classId: 'c1', periodAccess: { c1: {}, c2: {} } }],
+    ['otherClasses', { classId: 'c1', studentTargetClassIds: ['c2'] }],
+    ['missing', { classId: 'c1', studentTargetClassIds: ['c1'] }],
+    ['otherClasses', { classId: 'c1', periodNames: ['P1', 'P3'] }],
+    ['otherClasses', { classId: 'c1', rosterIds: ['r1', 'r3'] }],
+    ['missing', { classId: 'c1', periodNames: ['P1'], rosterIds: ['r1'] }],
+    ['targeted', { classId: 'c1', individualTargeting: true }],
     ['otherClasses', { classId: 'c1', memberClassIds: { uid: ['c2'] } }],
     ['wrongDistrict', { classId: 'c1', orgId: 'wayzata' }],
     ['wrongDistrict', { classId: 'wayzata:c1' }],
@@ -214,6 +244,124 @@ describe('backfill-session-class-ids', () => {
     }
   );
 
+  it.each<[string, string, Doc, Record<string, Doc>]>([
+    [
+      'a student from another class',
+      QUIZ,
+      { classId: 'c1' },
+      { 'student_sections/u': student('c3'), 'responses/u': {} },
+    ],
+    [
+      'a student from another class whose response claims this one',
+      QUIZ,
+      { classId: 'c1' },
+      { 'student_sections/u': student('c3'), 'responses/u': { classId: 'c1' } },
+    ],
+    [
+      'a student with no student_sections doc',
+      'video_activity_sessions',
+      { classId: 'c1' },
+      { 'responses/u': { studentUid: 'u' } },
+    ],
+    [
+      'an anonymous Guided Learning uid',
+      GL,
+      { classId: 'c1' },
+      { 'responses/anon': { studentAnonymousId: 'anon', pin: '12' } },
+    ],
+    [
+      'an outside student who claimed a PIN seat',
+      QUIZ,
+      { classId: 'c1' },
+      {
+        'student_sections/u': student('c3'),
+        'responses/pin-p1-12': { studentUid: 'u' },
+      },
+    ],
+    [
+      'the same section id in another district',
+      QUIZ,
+      { classId: 'wayzata:c1', orgId: 'wayzata' },
+      { 'student_sections/u': student('c1'), 'responses/u': {} },
+    ],
+    [
+      'an outside wall author',
+      WALL,
+      { classId: 'c1' },
+      {
+        'student_sections/u': student('c3'),
+        'submissions/x': { authorUid: 'u' },
+      },
+    ],
+    [
+      'a wall post with no author',
+      WALL,
+      { classId: 'c1' },
+      { 'submissions/x': {} },
+    ],
+  ])('holds a session with work from %s', async (_c, name, session, docs) => {
+    const db = new FakeDb({
+      [`${name}/s`]: session,
+      ...Object.fromEntries(
+        Object.entries(docs).map(([path, data]) => [
+          path.startsWith('student_sections/') ? path : `${name}/s/${path}`,
+          data,
+        ])
+      ),
+    });
+    const lines: string[] = [];
+    const log = (line: string) => lines.push(line);
+    const held = await run(db, { apply: true, log });
+    expect(db.writes).toEqual([]);
+    expect(held[name]).toMatchObject({ outsideStudents: 1, missing: 0 });
+    expect(lines).toContain(`  ${name}/s: outsideStudents`);
+
+    const forced = await run(db, { apply: true, includeOutsideStudents: true });
+    expect(db.writes).toEqual([
+      { path: `${name}/s`, data: { classIds: [session.classId] } },
+    ]);
+    expect(forced[name]).toMatchObject({ outsideStudents: 0, written: 1 });
+  });
+
+  it('holds a one-class session whose other period joined by code, even with the override', async () => {
+    const db = new FakeDb({
+      [`${QUIZ}/s`]: { classId: 'c1', periodNames: ['P1', 'P3'] },
+      [`${QUIZ}/s/responses/u`]: {},
+      'student_sections/u': student('c3'),
+    });
+    const totals = await run(db, { apply: true, includeOutsideStudents: true });
+    expect(db.writes).toEqual([]);
+    expect(totals[QUIZ].otherClasses).toBe(1);
+  });
+
+  it('fills a session whose work is all from its class, its teacher or a PIN', async () => {
+    const db = new FakeDb({
+      [`${QUIZ}/s`]: { classId: 'c1', teacherUid: 't' },
+      [`${QUIZ}/s/responses/u`]: { studentUid: 'u' },
+      [`${QUIZ}/s/responses/pin-p1-12`]: { studentUid: 'anon' },
+      [`${QUIZ}/w`]: { classId: 'wayzata:c1', orgId: 'wayzata' },
+      [`${QUIZ}/w/responses/raw`]: {},
+      [`${QUIZ}/w/responses/qualified`]: {},
+      [`${WALL}/s`]: { classId: 'c1', teacherUid: 't' },
+      [`${WALL}/s/submissions/x`]: { authorUid: 'u' },
+      [`${WALL}/s/submissions/y`]: { authorUid: 't' },
+      'student_sections/u': student('c0', 'c1'),
+      'student_sections/raw': { orgId: 'wayzata', classIds: ['c1'] },
+      'student_sections/qualified': {
+        orgId: 'wayzata',
+        classIds: ['wayzata:c1'],
+      },
+    });
+    const totals = await run(db, { apply: true, pageSize: 1 });
+    expect(db.writes.map((w) => w.path)).toEqual([
+      `${QUIZ}/s`,
+      `${QUIZ}/w`,
+      `${WALL}/s`,
+    ]);
+    expect(totals[QUIZ].outsideStudents).toBe(0);
+    expect(db.sectionReads.filter((p) => p.endsWith('/u'))).toHaveLength(1);
+  });
+
   it('needs a project and refuses one that does not match cloud-run', () => {
     const env = {
       FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ type: 'cloud-proxy' }),
@@ -222,10 +370,12 @@ describe('backfill-session-class-ids', () => {
     expect(() => parseArgs([])).toThrow('--project');
     expect(parseArgs(['--project', 'prod'])).toEqual({
       apply: false,
+      includeOutsideStudents: false,
       projectId: 'spartboard',
     });
-    expect(parseArgs(['--apply'], env)).toEqual({
+    expect(parseArgs(['--apply', '--include-outside-students'], env)).toEqual({
       apply: true,
+      includeOutsideStudents: true,
       projectId: 'spartboard-dev',
     });
     expect(() => parseArgs(['--project', 'prod'], env)).toThrow('match');

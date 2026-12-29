@@ -3,12 +3,23 @@
  * the older `classId`, so the student list can use one query (AB-58). Covers
  * the four collections useStudentAssignments queries by `classId`.
  *
- * It only fills in a missing `classIds` and touches no other field. A doc it
- * can't fill safely is listed and left alone; see `classListState`.
+ * The script writes only `classIds`, and only where it is missing. Filling it
+ * changes how the rules treat the session, ended ones included:
+ * - Only signed-in students in the class get in, to join or to see their work.
+ * - Quiz and video sessions refuse a PIN of 6 or more characters and a retired
+ *   PIN (`pinOpen` in firestore.rules).
+ * - On quizzes, support-staff start holds begin to apply.
+ * - Each write refreshes gradebook and PLC figures, and can move the answer key
+ *   off an ended video session (scrubVideoActivitySessionKeyV1).
  *
- * A session with a class list admits only students in that class. Until its
- * list is filled, a `classId`-only session also admits a signed-in student from
- * another class who has the link.
+ * A session holding work from someone not known to be in its class is listed
+ * as `outsideStudents` and left alone, unless --include-outside-students is
+ * passed; that flag can cost those students their session and result. Student
+ * classes come from `student_sections`, as of each student's last sign-in.
+ * An anonymous uid has no such doc, and neither does a student who only ever
+ * came in from Schoology, Classroom or a PIN sign-in, so both hold a session.
+ * `pin-` responses hold one only when a known outside student has claimed them.
+ * The other states left alone are listed at `classListState`.
  *
  * Usage:
  *   node scripts/backfill-session-class-ids.mjs --project dev            # dry run
@@ -39,16 +50,25 @@ export const COLLECTIONS = [
   'guided_learning_sessions',
   'activity_wall_sessions',
 ];
+const WALLS = 'activity_wall_sessions';
+const SECTIONS = 'student_sections';
 const KEYED_FIELDS = ['classPeriodByClassId', 'dueAtByClassId', 'periodAccess'];
 const FIELDS = [
   'classId',
   'classIds',
   'orgId',
   'status',
+  'teacherUid',
+  'individualTargeting',
+  'studentTargetClassIds',
+  'periodNames',
+  'rosterIds',
   'memberClassIds',
   ...KEYED_FIELDS,
 ];
 const PAGE = 200;
+const READS_AT_ONCE = 20;
+const GET_ALL_MAX = 300;
 const NOT_FOUND = 5;
 const FAILED_PRECONDITION = 9;
 
@@ -76,7 +96,8 @@ export function classIdFitsDistrict(classId, orgId) {
  * Listed and left alone:
  * - `cleared`: `classIds` is an empty list, so the teacher took the classes off.
  * - `differs`: `classIds` names other classes than `classId`.
- * - `otherClasses`: another field names a class besides `classId`.
+ * - `targeted`: assigned to picked students, not a whole class.
+ * - `otherClasses`: another field names a class besides `classId`, or it has several periods or rosters.
  * - `wrongDistrict`: `classId` isn't in the form its district uses.
  * - `odd`: `classIds` holds something other than a list.
  */
@@ -89,7 +110,11 @@ export function classListState(data) {
   }
   if (classIds !== undefined && classIds !== null) return 'odd';
   if (!classIdFitsDistrict(classId, orgId)) return 'wrongDistrict';
+  if (data.individualTargeting === true) return 'targeted';
   const named = [
+    ...(Array.isArray(data.studentTargetClassIds)
+      ? data.studentTargetClassIds
+      : []),
     ...KEYED_FIELDS.flatMap((f) =>
       isRecord(data[f]) ? Object.keys(data[f]) : []
     ),
@@ -97,10 +122,99 @@ export function classListState(data) {
       ? Object.values(data.memberClassIds).flat()
       : []),
   ];
-  return named.some((id) => id !== classId) ? 'otherClasses' : 'missing';
+  const several = ['periodNames', 'rosterIds'].some(
+    (f) => Array.isArray(data[f]) && new Set(data[f]).size > 1
+  );
+  return several || named.some((id) => id !== classId)
+    ? 'otherClasses'
+    : 'missing';
 }
 
-const BY_HAND = ['cleared', 'differs', 'otherClasses', 'wrongDistrict', 'odd'];
+const BY_HAND = [
+  'cleared',
+  'differs',
+  'targeted',
+  'otherClasses',
+  'wrongDistrict',
+  'odd',
+];
+
+/**
+ * The students with work in a session, as `{ uid, anonymousOk }`. A `pin-` key
+ * is an anonymous join, which the class gate never checks, unless a signed-in
+ * student claimed it. The teacher's own work never counts.
+ */
+export async function studentsWithWork(name, session, teacherUid) {
+  const wall = name === WALLS;
+  const field = wall ? 'authorUid' : 'studentUid';
+  const snap = await session
+    .collection(wall ? 'submissions' : 'responses')
+    .select(field)
+    .get();
+  return snap.docs
+    .map((d) => {
+      const owner = d.data()[field];
+      const named = typeof owner === 'string' && owner !== '';
+      return {
+        uid: named ? owner : wall ? null : d.id,
+        anonymousOk: !wall && d.id.startsWith('pin-'),
+      };
+    })
+    .filter((s) => s.uid === null || s.uid !== teacherUid);
+}
+
+const districtOf = (orgId) => orgId ?? ORONO;
+
+/** Whether a student_sections doc puts its student in the session's class; ids there may be raw. */
+export function inSessionClass(sections, { classId, orgId }) {
+  if (!Array.isArray(sections?.classIds)) return false;
+  const district = districtOf(orgId);
+  if (districtOf(sections.orgId) !== district) return false;
+  return sections.classIds.some(
+    (id) =>
+      id === classId || (district !== ORONO && `${district}:${id}` === classId)
+  );
+}
+
+async function loadSections(db, uids, cache) {
+  const unread = [...new Set(uids)].filter((uid) => !cache.has(uid));
+  for (let i = 0; i < unread.length; i += GET_ALL_MAX) {
+    const ids = unread.slice(i, i + GET_ALL_MAX);
+    const snaps = await db.getAll(
+      ...ids.map((uid) => db.collection(SECTIONS).doc(uid)),
+      { fieldMask: ['classIds', 'orgId'] }
+    );
+    snaps.forEach((snap, k) =>
+      cache.set(ids[k], snap.exists ? snap.data() : null)
+    );
+  }
+}
+
+/** The ids of the sessions among `docs` with work from someone not known to be in the class. */
+async function sessionsWithOutsiders(db, name, docs, cache) {
+  const work = [];
+  for (let i = 0; i < docs.length; i += READS_AT_ONCE)
+    work.push(
+      ...(await Promise.all(
+        docs
+          .slice(i, i + READS_AT_ONCE)
+          .map((d) => studentsWithWork(name, d.ref, d.data().teacherUid))
+      ))
+    );
+  const uids = work.flat().flatMap((s) => (s.uid === null ? [] : [s.uid]));
+  await loadSections(db, uids, cache);
+  return new Set(
+    docs
+      .filter((doc, i) =>
+        work[i].some(({ uid, anonymousOk }) => {
+          const sections = uid === null ? null : cache.get(uid);
+          if (!sections) return !anonymousOk;
+          return !inSessionClass(sections, doc.data());
+        })
+      )
+      .map((d) => d.id)
+  );
+}
 
 export function emptyTotals() {
   return {
@@ -109,8 +223,10 @@ export function emptyTotals() {
     listed: 0,
     missing: 0,
     missingNotEnded: 0,
+    outsideStudents: 0,
     cleared: 0,
     differs: 0,
+    targeted: 0,
     otherClasses: 0,
     wrongDistrict: 0,
     odd: 0,
@@ -120,7 +236,11 @@ export function emptyTotals() {
   };
 }
 
-async function backfillCollection(db, name, { apply, log, pageSize }) {
+async function backfillCollection(
+  db,
+  name,
+  { apply, includeOutsideStudents, log, pageSize, sections }
+) {
   const totals = emptyTotals();
   const writer = apply ? db.bulkWriter() : null;
   writer?.onWriteError(
@@ -139,15 +259,26 @@ async function backfillCollection(db, name, { apply, log, pageSize }) {
     if (cursor) query = query.startAfter(cursor);
     const page = await query.get();
     if (page.empty) break;
+    const outsiders = await sessionsWithOutsiders(
+      db,
+      name,
+      page.docs.filter((d) => classListState(d.data()) === 'missing'),
+      sections
+    );
     const writes = [];
     for (const doc of page.docs) {
       const data = doc.data();
-      const state = classListState(data);
+      const held = outsiders.has(doc.id);
+      const state =
+        held && !includeOutsideStudents
+          ? 'outsideStudents'
+          : classListState(data);
       totals.docs++;
+      if (held) log(`  ${name}/${doc.id}: outsideStudents`);
       totals[state]++;
       if (BY_HAND.includes(state)) log(`  ${name}/${doc.id}: ${state}`);
       if (state !== 'missing') continue;
-      if (data.status !== 'ended') totals.missingNotEnded++;
+      if (name !== WALLS && data.status !== 'ended') totals.missingNotEnded++;
       if (!writer) continue;
       writes.push(
         writer
@@ -174,9 +305,11 @@ async function backfillCollection(db, name, { apply, log, pageSize }) {
   }
   await writer?.close();
   log(
-    `${name}: ${totals.docs} docs. ${totals.missing} with only classId ` +
-      `(${totals.missingNotEnded} not ended), ${totals.listed} already listed, ` +
-      `${totals.none} with no classId. To check by hand: ` +
+    `${name}: ${totals.docs} docs. ${totals.missing} ` +
+      `to fill${name === WALLS ? '' : ` (${totals.missingNotEnded} not ended)`}, ` +
+      `${totals.outsideStudents} held for outsideStudents, ` +
+      `${totals.listed} already listed, ${totals.none} with no classId. ` +
+      `To check by hand: ` +
       `${BY_HAND.map((s) => `${totals[s]} ${s}`).join(', ')}.` +
       (apply
         ? ` Filled ${totals.written}; ${totals.changedMeanwhile} changed meanwhile; ${totals.failed} failed.`
@@ -187,11 +320,23 @@ async function backfillCollection(db, name, { apply, log, pageSize }) {
 
 /** Walks the four collections; with apply, fills `classIds` on the docs that need it. Returns totals by collection. */
 export async function runBackfill(db, opts) {
-  const { apply = false, log = console.log, pageSize = PAGE } = opts ?? {};
+  const {
+    apply = false,
+    includeOutsideStudents = false,
+    log = console.log,
+    pageSize = PAGE,
+  } = opts ?? {};
+  const sections = new Map();
   /** @type {Record<string, ReturnType<typeof emptyTotals>>} */
   const totals = {};
   for (const name of COLLECTIONS)
-    totals[name] = await backfillCollection(db, name, { apply, log, pageSize });
+    totals[name] = await backfillCollection(db, name, {
+      apply,
+      includeOutsideStudents,
+      log,
+      pageSize,
+      sections,
+    });
   return totals;
 }
 
@@ -200,11 +345,17 @@ export function exitCode(totals) {
 }
 
 export function parseArgs(argv, env = {}) {
-  /** @type {{ apply: boolean, projectId: string | null }} */
-  const args = { apply: false, projectId: null };
+  /** @type {{ apply: boolean, includeOutsideStudents: boolean, projectId: string | null }} */
+  const args = {
+    apply: false,
+    includeOutsideStudents: false,
+    projectId: null,
+  };
   let project = null;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--apply') args.apply = true;
+    else if (argv[i] === '--include-outside-students')
+      args.includeOutsideStudents = true;
     else if (argv[i] === '--project') {
       project = argv[++i];
       if (!project || project.startsWith('--'))
@@ -252,7 +403,7 @@ async function main() {
   } catch (err) {
     console.error(err.message);
     console.error(
-      'Usage: node scripts/backfill-session-class-ids.mjs --project dev|prod [--apply]'
+      'Usage: node scripts/backfill-session-class-ids.mjs --project dev|prod [--apply] [--include-outside-students]'
     );
     process.exit(1);
   }
@@ -263,14 +414,15 @@ async function main() {
   console.log(
     `${args.projectId}: ${args.apply ? 'filling classIds' : 'dry run, nothing written'}.`
   );
-  const totals = await runBackfill(getFirestore(), { apply: args.apply });
+  const totals = await runBackfill(getFirestore(), {
+    apply: args.apply,
+    includeOutsideStudents: args.includeOutsideStudents,
+  });
   if (!args.apply) {
     console.log('Dry run: nothing changed. Re-run with --apply to fill.');
     return;
   }
-  console.log(
-    'Run the dry run again; every count with only classId should be 0.'
-  );
+  console.log('Run the dry run again; every count to fill should be 0.');
   process.exitCode = exitCode(totals);
 }
 

@@ -1,11 +1,22 @@
-- [ ] **PT-641 🤖 Fill in the class list on older sessions, on dev, then prod** (cost; unblocks AB-58). Older quiz, video, Guided Learning and Activity Wall sessions name their class in one old field, so each student's page runs a second set of queries to find them. `scripts/backfill-session-class-ids.mjs` copies that class into the newer list. It changes nothing else, and it is safe to stop and run again.
+- [ ] **PT-641 🤖 Fill in the class list on older sessions, on dev, then prod** (cost; unblocks AB-58). Older quiz, video, Guided Learning and Activity Wall sessions name their class in one old field, so each student's page runs a second set of queries to find them. `scripts/backfill-session-class-ids.mjs` copies that class into the newer list. Nobody has run it yet. It is safe to stop and run again.
 
-  One effect to know before `--apply`: an older session with no list lets in a signed-in student from any class who has the link. Once filled, only students in its class get in, the same as every newer session, and a student who joined from another class can't open it or their result there. The dry run counts how many of these sessions are not ended.
+  It writes one field, but that field changes how the rules treat the session, ended sessions included:
+  - Only signed-in students in the class get in, to join or to see their work. Today any signed-in student with the link can.
+  - Quiz and video sessions refuse a join with a PIN of 6 or more characters, and one with a retired PIN.
+  - On quizzes, support-staff start holds begin to apply.
+  - Each write refreshes gradebook and PLC figures, and can move the answer key off an ended video session.
 
-  Dev first, unless the AB-13 PR already records the dev run. In a cloud session in your own environment (the team environment has no Firestore):
+  **Sessions it holds back.** It lists these by session id and leaves them alone:
+  - `outsideStudents`: someone not known to be in the class has work there. That includes anonymous Guided Learning and wall work, and students who only ever came in from Schoology, Classroom or a PIN, so expect a lot of them. Class membership is as of each student's last sign-in, so a student who has changed classes since then can be missed.
+  - `targeted`, `otherClasses`, `differs`, `wrongDistrict`, `odd`: the one old field doesn't tell the whole story.
+  - `cleared`: a wall whose classes the teacher took off. Expected.
 
-  > Run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dev, dry run) and show me the counts. Then run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again, and confirm all four collections report 0 with only classId.
+  `--include-outside-students` fills the `outsideStudents` ones too and can cost those students their session and result. Don't OK a command that includes it unless you mean that.
 
-  Then prod. Every prod command, the dry run included, needs your typed OK in the thread naming the script and its exact arguments, and the agent shows you the dry-run output before you OK `--apply`. The commands: `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dry run), then `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again. On the PC with the prod key, use `node scripts/backfill-session-class-ids.mjs --project prod` instead. Run `--apply` outside school hours: each filled session also refreshes its gradebook rows.
+  Dev first. In a cloud session in your own environment (the team environment has no Firestore):
 
-  The script leaves alone and lists any session it can't fill safely. `cleared` is expected (a wall whose classes the teacher took off). Have the agent look at any `differs`, `otherClasses`, `wrongDistrict` or `odd` with you. Afterwards, tell an agent to move AB-58 back to Ready and give it those counts.
+  > Run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dev, dry run) and show me the counts. Then run `scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again, and confirm all four collections report 0 to fill.
+
+  Then prod. Every prod command, the dry run included, needs your typed OK in the thread naming the script and its exact arguments, and the agent shows you the dry-run output before you OK `--apply`. The commands: `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs` (dry run), then `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-session-class-ids.mjs --apply`, then the dry run again. On the PC with the prod key, use `node scripts/backfill-session-class-ids.mjs --project prod` instead. Run `--apply` outside school hours.
+
+  The dry run says how many sessions to fill are not ended. Walls have no ended state, so it gives no such count for them. Afterwards, tell an agent to move AB-58 back to Ready and give it the held counts.
