@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "version": "2026.12.30.1",
+      "date": "2026-12-30",
+      "title": "Fixes on student pages",
+      "overview": [
+        {
+          "type": "fix",
+          "subtitle": "Activity Wall",
+          "items": [
+            { "text": "Students can see the Add post button on a Map wall." },
+            { "text": "Students can post a link without typing https." }
+          ]
+        },
+        {
+          "type": "fix",
+          "subtitle": "Guided Learning",
+          "items": [
+            { "text": "Long matching terms now show in full." },
+            { "text": "Signed-in students are no longer asked for a PIN." }
+          ]
+        },
+        {
+          "type": "fix",
+          "subtitle": "Flashcards",
+          "items": [
+            {
+              "text": "Written answers ignore \"the\", \"a\" and \"an\" at the start when Strict mode is off."
+            }
+          ]
+        }
+      ],
+      "details": []
+    }
+  ]
+}

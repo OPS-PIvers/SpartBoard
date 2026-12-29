@@ -557,12 +557,12 @@ export const FlashcardSetEditorModal: React.FC<
       }
       onClose={() => void finishAndClose()}
       canClose={canClose}
-      bodyClassName="p-0! overflow-hidden! relative flex flex-col"
+      bodyClassName="p-0! overflow-hidden! relative flex"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}
       asPage={asPage}
     >
       <div
-        className="min-h-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"
         inert={checkingCount > 0}
         style={{ containerType: 'inline-size' }}
       >

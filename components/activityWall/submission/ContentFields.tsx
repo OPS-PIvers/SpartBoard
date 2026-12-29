@@ -116,8 +116,11 @@ export const LinkField: React.FC<LinkFieldProps> = ({
         <input
           id="aw-url"
           {...tour(tourAttr('student.activity-wall.link-url'))}
-          type="url"
+          type="text"
           inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className={INPUT_CLASS}
           value={url}
           placeholder="https://example.com/article"

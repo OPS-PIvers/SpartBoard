@@ -197,7 +197,7 @@ export const MiniAppTryAsStudent: React.FC<{
                 srcDoc={srcDoc}
                 title={title}
                 sandbox="allow-scripts allow-forms allow-modals"
-                className="min-h-48 flex-1 min-w-0 border-0 bg-slate-900"
+                className="min-h-48 flex-1 min-w-0 border-0 bg-white"
                 onLoad={handleLoad}
               />
               <aside

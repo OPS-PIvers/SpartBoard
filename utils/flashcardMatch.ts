@@ -17,6 +17,7 @@ export interface FlashcardMatchOptions {
 }
 
 const ARTICLES: Record<string, string[]> = {
+  en: ['the', 'a', 'an'],
   es: ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'],
   fr: ['le', 'la', 'les', "l'", 'un', 'une', 'des'],
   de: [
@@ -94,11 +95,13 @@ const dropLeadingArticle = (value: string, language: string): string => {
   return value;
 };
 
-const normalizeRelaxed = (value: string, language: string): string =>
-  dropLeadingArticle(
-    stripDiacritics(normalizeAlways(value, language)),
-    language
-  );
+const relaxedForms = (value: string, language: string): string[] => {
+  const whole = stripDiacritics(normalizeAlways(value, language));
+  const withoutArticle = dropLeadingArticle(whole, language);
+  return primaryLanguage(language) === 'en'
+    ? [withoutArticle, whole]
+    : [withoutArticle];
+};
 
 const MAX_OPTIONAL_VARIANTS = 64;
 
@@ -401,14 +404,14 @@ export const matchFlashcardAnswer = (
   );
 
   if (!strict) {
-    const relaxedResponse = normalizeRelaxed(response, language);
+    const responseForms = relaxedForms(response, language);
     for (const variant of variants) {
-      const relaxedExpected = normalizeRelaxed(variant, language);
-      const distance = flashcardEditDistance(relaxedResponse, relaxedExpected);
-      if (
-        relaxedResponse === relaxedExpected ||
-        distance <= typoThreshold(Array.from(relaxedExpected).length)
-      ) {
+      const accepted = relaxedForms(variant, language).some(
+        (form, index) =>
+          flashcardEditDistance(responseForms[index], form) <=
+          typoThreshold(Array.from(form).length)
+      );
+      if (accepted) {
         return {
           result: 'accepted',
           expected: variant,

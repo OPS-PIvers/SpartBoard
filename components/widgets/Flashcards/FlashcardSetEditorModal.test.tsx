@@ -106,6 +106,16 @@ afterEach(() => {
 });
 
 describe('FlashcardSetEditorModal', () => {
+  it('opens Paste cards beside the cards, not under them', () => {
+    renderModal({});
+    fireEvent.click(screen.getByRole('button', { name: 'Paste cards' }));
+    const cardsPane = document.querySelector('.min-w-0.pb-6.bg-slate-50');
+    expect(cardsPane).toContainElement(screen.getByLabelText('Term 1'));
+    const body = cardsPane?.closest('.flex.relative');
+    expect(body).toHaveClass('overflow-hidden!');
+    expect(body).not.toHaveClass('flex-col');
+  });
+
   it('autosaves edits without a Speak lookup, then looks up and saves on Close', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { onPersist, onClose } = renderModal({ speak: true });

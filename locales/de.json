@@ -4886,8 +4886,8 @@
     "minutes": "{{minutes}} min {{seconds}} s"
   },
   "glStudentProgress": {
-    "slide": "Folie {{current}}",
-    "slideOf": "Folie {{current}} von {{total}}",
+    "slide": "Schritt {{current}}",
+    "slideOf": "Schritt {{current}} von {{total}}",
     "notTracked": "Nicht erfasst",
     "activeNow": "gerade aktiv",
     "activeMinutes_one": "vor {{count}} Minute aktiv",

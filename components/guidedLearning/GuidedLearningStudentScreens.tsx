@@ -60,6 +60,7 @@ export const StartScreen: React.FC<{
   selectedPeriod: string | null;
   onPeriodChange: (v: string | null) => void;
   isViewOnly: boolean;
+  signedIn?: boolean;
   staffName?: string;
   onStart: () => void;
   error?: string | null;
@@ -71,6 +72,7 @@ export const StartScreen: React.FC<{
   selectedPeriod,
   onPeriodChange,
   isViewOnly,
+  signedIn = false,
   staffName,
   onStart,
   error = null,
@@ -154,7 +156,7 @@ export const StartScreen: React.FC<{
         </p>
       )}
 
-      {!isViewOnly && staffName === undefined && (
+      {!isViewOnly && !signedIn && staffName === undefined && (
         <div className="mt-6">
           <label
             htmlFor="gl-student-pin"

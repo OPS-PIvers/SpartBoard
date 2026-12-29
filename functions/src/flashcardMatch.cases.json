@@ -48,6 +48,38 @@
     "result": "accepted"
   },
   {
+    "name": "accepts a missing English article in relaxed mode",
+    "response": "apple",
+    "expected": "the apple",
+    "language": "en-US",
+    "strict": false,
+    "result": "accepted"
+  },
+  {
+    "name": "still allows a typo in the English article itself",
+    "response": "teh sun",
+    "expected": "the sun",
+    "language": "en-US",
+    "strict": false,
+    "result": "accepted"
+  },
+  {
+    "name": "still allows a typo in a short word after an English article",
+    "response": "the cta",
+    "expected": "the cat",
+    "language": "en-US",
+    "strict": false,
+    "result": "accepted"
+  },
+  {
+    "name": "rejects a missing English article in strict mode",
+    "response": "apple",
+    "expected": "the apple",
+    "language": "en-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
     "name": "accepts a missing article in relaxed mode",
     "response": "casa",
     "expected": "la casa",

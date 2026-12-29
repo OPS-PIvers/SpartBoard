@@ -350,7 +350,7 @@ describe('wall layouts', () => {
       render(
         <WallLayout
           session={makeSession()}
-          mode="student"
+          mode="widget"
           showNames={false}
           submissions={[]}
           onAddAt={vi.fn()}
@@ -483,7 +483,7 @@ describe('wall layouts', () => {
       const { unmount } = render(
         <WallLayout
           session={makeSession()}
-          mode="student"
+          mode="widget"
           showNames={false}
           submissions={[makeSubmission()]}
           onAddAt={onAddAt}
@@ -509,6 +509,29 @@ describe('wall layouts', () => {
       );
       expect(placements()).toEqual([{}]);
       expect(screen.getByTestId('aw-add-spot').className).toContain('absolute');
+    });
+
+    it('leaves the corner to the Add post button for students', () => {
+      const props = {
+        mode: 'student' as const,
+        showNames: false,
+        submissions: [],
+        onAddAt: vi.fn(),
+      };
+      const { rerender } = render(
+        <WallLayout session={makeSession()} {...props} />
+      );
+      expect(screen.queryByTestId('aw-add-spot')).not.toBeInTheDocument();
+      expect(screen.getByTestId('aw-layout-wall').style.paddingBottom).toBe(
+        '5.5rem'
+      );
+      rerender(
+        <WordCloudLayout
+          session={makeSession({ layout: 'wordcloud' })}
+          {...props}
+        />
+      );
+      expect(screen.queryByTestId('aw-add-spot')).not.toBeInTheDocument();
     });
   });
 

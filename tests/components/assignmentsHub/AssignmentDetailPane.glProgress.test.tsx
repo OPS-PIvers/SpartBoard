@@ -130,14 +130,14 @@ describe('AssignmentDetailPane: Guided Learning student progress', () => {
   it('shows the slide for a started student and nothing for one who has not started', () => {
     arrange({ playerV2: true });
     render(<AssignmentDetailPane row={row} />);
-    expect(screen.getByText('Slide 7 of 12')).toBeInTheDocument();
-    expect(screen.getAllByText(/Slide \d/)).toHaveLength(1);
+    expect(screen.getByText('Step 7 of 12')).toBeInTheDocument();
+    expect(screen.getAllByText(/Step \d/)).toHaveLength(1);
   });
 
   it('shows recorded progress on a session started before the v2 player', () => {
     arrange({ playerV2: false });
     render(<AssignmentDetailPane row={row} />);
-    expect(screen.getByText('Slide 7 of 12')).toBeInTheDocument();
+    expect(screen.getByText('Step 7 of 12')).toBeInTheDocument();
     expect(screen.queryByText('Not tracked')).not.toBeInTheDocument();
   });
 
