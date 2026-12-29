@@ -111,9 +111,6 @@ const EMPTY_OCCUPIED_CELLS: ReadonlySet<string> = new Set();
 const INTERACTIVE_ELEMENTS_SELECTOR =
   'button, input, textarea, select, canvas, iframe, label, a, summary, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"], .cursor-pointer, [contenteditable="true"]';
 
-const RESIZE_PASSTHROUGH_SELECTOR =
-  'button, input, textarea, select, a, label, summary, [role="button"], [role="checkbox"], [role="switch"], [role="tab"], [role="menuitem"]';
-
 const SCROLLABLE_ELEMENTS_SELECTOR =
   '.overflow-y-auto, .overflow-auto, .overflow-x-auto, [data-scrollable="true"], [style*="overflow:auto"], [style*="overflow: auto"], [style*="overflow-y:auto"], [style*="overflow-y: auto"], [style*="overflow-x:auto"], [style*="overflow-x: auto"]';
 
@@ -154,6 +151,7 @@ const PINNED_TOOLTIP_DURATION_MS = 3500;
 const INNER_EDGE_PAD = 16;
 const INNER_EDGE_CORNER_INSET = 24;
 const RESIZE_PRIORITY_INSET = 16;
+const RESIZE_TAP_SLOP_PX = 5;
 
 interface DraggableWindowProps {
   widget: WidgetData;
@@ -1398,11 +1396,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     direction: string,
     force = false
   ) => {
+    stripPressRef.current = null;
     if (isMaximized) return;
     if (isLocked || isPinned) return;
-    if (widget.groupId) return;
+    if (widget.groupId) {
+      stripPressRef.current = controlUnderStrip(e.clientX, e.clientY);
+      return;
+    }
 
-    const resizeEl = e.currentTarget as HTMLElement;
     const windowEl = windowRef.current;
     let inPriorityZone = false;
     if (windowEl) {
@@ -1421,24 +1422,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         e.clientY <= rect.top + RESIZE_PRIORITY_INSET;
       inPriorityZone = eastOk && westOk && southOk && northOk;
     }
-    if (!inPriorityZone && !force) {
-      const elementsAtPoint = document.elementsFromPoint(e.clientX, e.clientY);
-      for (const el of elementsAtPoint) {
-        if (el === resizeEl) continue;
-        if (el instanceof HTMLIFrameElement || el instanceof HTMLCanvasElement)
-          continue;
-        if (el instanceof HTMLElement && el.isContentEditable) continue;
-        if (
-          el.matches?.(RESIZE_PASSTHROUGH_SELECTOR) ||
-          el.closest?.(RESIZE_PASSTHROUGH_SELECTOR)
-        ) {
-          resizeEl.style.pointerEvents = 'none';
-          requestAnimationFrame(() => {
-            resizeEl.style.pointerEvents = '';
-          });
-          return;
-        }
-      }
+    const gripIsVisible = direction === 'se';
+    if (!force && !(inPriorityZone && gripIsVisible)) {
+      stripPressRef.current = controlUnderStrip(e.clientX, e.clientY);
+      if (!inPriorityZone && stripPressRef.current) return;
     }
 
     e.stopPropagation();
@@ -1519,6 +1506,15 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       if (moveEvent.pointerType === 'mouse' && moveEvent.buttons === 0) {
         onPointerUp(moveEvent);
         return;
+      }
+
+      if (stripPressRef.current) {
+        const travel = Math.hypot(
+          moveEvent.clientX - startX,
+          moveEvent.clientY - startY
+        );
+        if (travel < RESIZE_TAP_SLOP_PX) return;
+        stripPressRef.current = null;
       }
 
       hasMoved = true;
@@ -2530,6 +2526,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         <>
           <div
             onPointerDown={(e) => handleResizeStart(e, 'nw')}
+            onClick={handleInnerStripClick}
             className="resize-handle cursor-nw-resize z-widget-resize"
             style={{
               position: 'absolute',
@@ -2542,6 +2539,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           />
           <div
             onPointerDown={(e) => handleResizeStart(e, 'ne')}
+            onClick={handleInnerStripClick}
             className="resize-handle cursor-ne-resize z-widget-resize"
             style={{
               position: 'absolute',
@@ -2554,6 +2552,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           />
           <div
             onPointerDown={(e) => handleResizeStart(e, 'sw')}
+            onClick={handleInnerStripClick}
             className="resize-handle cursor-sw-resize z-widget-resize"
             style={{
               position: 'absolute',
@@ -2567,6 +2566,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           <div
             {...tourAttr('widget.resize-handle', widget.id, widget.type)}
             onPointerDown={(e) => handleResizeStart(e, 'se')}
+            onClick={handleInnerStripClick}
             className="resize-handle group/resize cursor-se-resize z-widget-resize"
             style={{
               position: 'absolute',
