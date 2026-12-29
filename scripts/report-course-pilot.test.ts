@@ -4,6 +4,7 @@ import {
   firstRecentDay,
   formatReport,
   parseArgs,
+  projectMismatch,
   readPilot,
 } from './report-course-pilot.mjs';
 
@@ -30,7 +31,7 @@ describe('parseArgs', () => {
     );
     expect(parseArgs(['--project', 'dev'])).toMatchObject({
       project: 'spartboard-dev',
-      days: 3,
+      days: 5,
       error: null,
     });
   });
@@ -42,6 +43,16 @@ describe('parseArgs', () => {
       ['--apply'],
     ])
       expect(parseArgs(['--project', 'prod', ...extra]).error).toBeTruthy();
+  });
+});
+
+describe('projectMismatch', () => {
+  it('refuses a GOOGLE_CLOUD_PROJECT that differs from --project', () => {
+    expect(projectMismatch('spartboard', 'spartboard-dev')).toContain(
+      'refusing to run'
+    );
+    expect(projectMismatch('spartboard', 'spartboard')).toBeNull();
+    expect(projectMismatch('spartboard-dev', undefined)).toBeNull();
   });
 });
 
@@ -61,6 +72,19 @@ describe('courseRow', () => {
 
   it('is current when a recently checked deck changed recently', () => {
     expect(status(course('2026-12-14T14:00:00Z', '2026-12-10T14:00:00Z'))).toBe(
+      'current'
+    );
+  });
+
+  it('keeps one verdict for as long as the check counts', () => {
+    const data = course('2026-12-14T14:00:00Z', '2026-12-11T21:00:00Z');
+    for (const now of ['2026-12-14T18:00:00Z', '2026-12-17T18:00:00Z'])
+      expect(courseRow(data, at(now), 3).status).toBe('current');
+  });
+
+  it('is current for a deck prepared Sunday and checked Thursday', () => {
+    const data = course('2026-12-17T14:00:00Z', '2026-12-14T00:00:00Z');
+    expect(courseRow(data, at('2026-12-17T18:00:00Z'), 5).status).toBe(
       'current'
     );
   });
@@ -156,7 +180,9 @@ describe('readPilot', () => {
       { emails: ['pat@example.org'], days: 3 },
       NOW
     );
-    const report = formatReport(teachers, NOW, 3);
+    const report = formatReport(teachers, NOW, 3, 'spartboard-dev');
+    expect(report).toContain('Courses and Agenda pilot, spartboard-dev,');
+    expect(report).toContain('Holidays are not skipped; use --days');
     expect(report).toContain(
       'Biology | current | deck modified Mon, Dec 14, 2026'
     );

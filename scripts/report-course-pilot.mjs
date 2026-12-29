@@ -6,12 +6,15 @@
  * Pilot teachers are the Beta users on global_permissions/course-agenda, or the
  * addresses passed with --teacher-email.
  *
- * A Course is "not known" when its deck was not checked in the last --days
- * school days (default 3, Monday to Friday, holidays not skipped).
+ * A Course is "current" when its deck changed in the --days school days before
+ * its last check, and "not known" when that check is itself older than --days
+ * school days (default 5, Monday to Friday, holidays not skipped).
  *
  * Usage:
  *   node scripts/report-course-pilot.mjs --project <dev|prod> [--teacher-email <email>]... [--days <n>]
- * Cloud sessions: scripts/cloud-run.sh scripts/report-course-pilot.mjs ...
+ * Cloud sessions:
+ *   scripts/cloud-run.sh scripts/report-course-pilot.mjs --project dev
+ *   CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/report-course-pilot.mjs --project prod
  */
 
 import { resolve, dirname, join } from 'path';
@@ -22,7 +25,7 @@ const __filename = fileURLToPath(import.meta.url);
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 const FEATURE_ID = 'course-agenda';
 const TIME_ZONE = 'America/Chicago';
-const DEFAULT_DAYS = 3;
+const DEFAULT_DAYS = 5;
 const USAGE =
   'Usage: node scripts/report-course-pilot.mjs --project <dev|prod> [--teacher-email <email>]... [--days <n>]';
 
@@ -55,6 +58,11 @@ export function parseArgs(argv) {
   }
   if (!args.project && !args.error) args.error = '--project is required.';
   return args;
+}
+
+export function projectMismatch(project, envProject) {
+  if (!envProject || envProject === project) return null;
+  return `--project ${project} disagrees with GOOGLE_CLOUD_PROJECT=${envProject}; refusing to run.`;
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', {
@@ -91,12 +99,17 @@ export function courseRow(data, now, days) {
   const check = data?.deckCheck;
   const checkedAt = isTime(check?.checkedAt) ? check.checkedAt : null;
   const modifiedAt = isTime(check?.modifiedAt) ? check.modifiedAt : null;
-  const since = firstRecentDay(now, days);
-  const recent = (ms) => ms !== null && dayFormat.format(ms) >= since;
+  const onOrAfter = (ms, from) =>
+    dayFormat.format(ms) >= firstRecentDay(from, days);
   let status;
   if (!data?.agenda) status = 'no deck';
-  else if (!recent(checkedAt) || modifiedAt === null) status = 'not known';
-  else status = recent(modifiedAt) ? 'current' : 'not current';
+  else if (
+    checkedAt === null ||
+    modifiedAt === null ||
+    !onOrAfter(checkedAt, now)
+  )
+    status = 'not known';
+  else status = onOrAfter(modifiedAt, checkedAt) ? 'current' : 'not current';
   return {
     name: typeof data?.name === 'string' ? data.name : '(unnamed)',
     status,
@@ -136,17 +149,19 @@ export async function readPilot(db, args, now) {
   return teachers;
 }
 
-export function formatReport(teachers, now, days) {
+export function formatReport(teachers, now, days, project) {
   if (teachers.length === 0)
-    return `No pilot teachers: no Beta users on ${FEATURE_ID}. Pass --teacher-email.`;
+    return `No pilot teachers: no Beta users on ${FEATURE_ID} in ${project}. Pass --teacher-email.`;
   const lines = [
-    `Courses and Agenda pilot, ${when(now)} (${TIME_ZONE})`,
-    `Recent means on or after ${firstRecentDay(now, days)} (${days} school days before today).`,
+    `Courses and Agenda pilot, ${project}, ${when(now)} (${TIME_ZONE})`,
+    `current: the deck changed in the ${days} school days before its last check.`,
+    `not known: no check on or after ${firstRecentDay(now, days)}, or no modified time.`,
+    'Holidays are not skipped; use --days after a break.',
   ];
   const totals = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   for (const t of teachers) {
     lines.push('', t.email);
-    if (!t.found) lines.push('  No account with this email.');
+    if (!t.found) lines.push('  No account found for this exact address.');
     else if (t.courses.length === 0) lines.push('  No Course.');
     for (const c of t.courses) {
       totals[c.status]++;
@@ -169,6 +184,14 @@ async function main() {
   if (args.help || args.error) {
     console.log(args.help ? USAGE : `${args.error}\n${USAGE}`);
     process.exit(args.help ? 0 : 1);
+  }
+  const mismatch = projectMismatch(
+    args.project,
+    process.env.GOOGLE_CLOUD_PROJECT
+  );
+  if (mismatch) {
+    console.error(mismatch);
+    process.exit(1);
   }
   const { initializeApp, cert, applicationDefault } =
     await import('firebase-admin/app');
@@ -195,7 +218,7 @@ async function main() {
   initializeApp({ credential: credential(), projectId: args.project });
   const now = Date.now();
   const teachers = await readPilot(getFirestore(), args, now);
-  console.log(formatReport(teachers, now, args.days));
+  console.log(formatReport(teachers, now, args.days, args.project));
 }
 
 if (resolve(process.argv[1] ?? '') === __filename) {
