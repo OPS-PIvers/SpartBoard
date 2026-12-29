@@ -17,6 +17,7 @@ export interface FlashcardMatchOptions {
 }
 
 const ARTICLES: Record<string, string[]> = {
+  en: ['the', 'a', 'an'],
   es: ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'],
   fr: ['le', 'la', 'les', "l'", 'un', 'une', 'des'],
   de: [

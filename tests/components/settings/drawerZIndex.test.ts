@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Z_INDEX } from '@/config/zIndex';
 
+describe('Z_INDEX.toast', () => {
+  it('sits above dialogs, so an error raised from one can be read', () => {
+    expect(Z_INDEX.toast).toBeGreaterThan(Z_INDEX.dialog);
+    expect(Z_INDEX.toast).toBeLessThan(Z_INDEX.groupReminder);
+  });
+});
+
 describe('Z_INDEX.drawer (D19)', () => {
   it('sits above annotation chrome and below every overlay that can open from it', () => {
     expect(Z_INDEX.drawer).toBe(9980);

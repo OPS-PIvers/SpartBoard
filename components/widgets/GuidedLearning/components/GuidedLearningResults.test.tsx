@@ -281,7 +281,7 @@ describe('GuidedLearningResults student progress', () => {
       <GuidedLearningResults set={stepsSet} sessionId="s1" onClose={vi.fn()} />
     );
     await openBucket('In progress');
-    expect(await screen.findByText('Slide 7 of 12')).toBeInTheDocument();
+    expect(await screen.findByText('Step 7 of 12')).toBeInTheDocument();
   });
 
   it('shows recorded progress on sessions started before Player v2', async () => {
@@ -290,7 +290,7 @@ describe('GuidedLearningResults student progress', () => {
       <GuidedLearningResults set={stepsSet} sessionId="s1" onClose={vi.fn()} />
     );
     await openBucket('In progress');
-    expect(await screen.findByText('Slide 7 of 12')).toBeInTheDocument();
+    expect(await screen.findByText('Step 7 of 12')).toBeInTheDocument();
     expect(screen.queryByText('Not tracked')).not.toBeInTheDocument();
   });
 
@@ -304,7 +304,7 @@ describe('GuidedLearningResults student progress', () => {
       <GuidedLearningResults set={stepsSet} sessionId="s1" onClose={vi.fn()} />
     );
     await openBucket('In progress');
-    expect(await screen.findByText('Slide 7 of 12')).toBeInTheDocument();
+    expect(await screen.findByText('Step 7 of 12')).toBeInTheDocument();
     await openBucket('Done');
     expect(await screen.findByText('Not tracked')).toBeInTheDocument();
   });

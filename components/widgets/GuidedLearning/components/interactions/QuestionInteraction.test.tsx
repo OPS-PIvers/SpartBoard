@@ -94,10 +94,8 @@ describe('QuestionInteraction from the author’s copy', () => {
     );
     const lefts = screen
       .getAllByRole('combobox')
-      .map(
-        (s) =>
-          s.parentElement?.parentElement?.querySelector('span')?.textContent
-      );
+      .map((s) => s.getAttribute('aria-label'));
+    expect(screen.getByText('Dog')).not.toHaveClass('truncate');
     expect(lefts).toEqual(['Dog', 'Cat']);
     expect(
       within(screen.getAllByRole('combobox')[0])

@@ -91,10 +91,10 @@ export const WriteMode: React.FC<WriteModeProps> = ({
     [answerLanguage, cards, showFirst]
   );
 
-  const advance = (isCorrect: boolean, judged: string): void => {
+  const advance = (isCorrect: boolean, judged = ''): void => {
     if (!card) return;
     onRecord(card.id, isCorrect);
-    check?.onAnswer(card.id, judged, isCorrect);
+    if (isCorrect) check?.onAnswer(card.id, judged, true);
     const nextQueue = check && !isCorrect ? [...queue, card] : queue;
     if (nextQueue !== queue) setQueue(nextQueue);
     if (isCorrect) setCorrect((count) => count + 1);
@@ -120,6 +120,7 @@ export const WriteMode: React.FC<WriteModeProps> = ({
     });
     if (match.result === 'wrong') {
       setWrongReview({ response, match });
+      check?.onAnswer(card.id, response, false);
       window.requestAnimationFrame(() => retypeRef.current?.focus());
       return;
     }
@@ -155,7 +156,7 @@ export const WriteMode: React.FC<WriteModeProps> = ({
       language: answerLanguage,
       strict: true,
     });
-    if (result.result === 'exact') advance(false, wrongReview.response);
+    if (result.result === 'exact') advance(false);
     else setRetypeError(true);
   };
 

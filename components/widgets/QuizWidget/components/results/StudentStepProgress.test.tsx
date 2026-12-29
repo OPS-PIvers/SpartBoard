@@ -21,7 +21,7 @@ function renderLine(
 }
 
 describe('StudentStepProgress', () => {
-  it('reads "Slide 7 of 12 · active 2 days ago"', () => {
+  it('reads "Step 7 of 12 · active 2 days ago"', () => {
     renderLine({
       progress: {
         furthestStepIdx: 6,
@@ -30,7 +30,7 @@ describe('StudentStepProgress', () => {
       },
     });
     expect(
-      screen.getByText('Slide 7 of 12 · active 2 days ago')
+      screen.getByText('Step 7 of 12 · active 2 days ago')
     ).toBeInTheDocument();
   });
 
@@ -44,26 +44,26 @@ describe('StudentStepProgress', () => {
     renderLine({
       progress: { furthestStepIdx: 0, updatedAt: NOW - age },
     });
-    expect(screen.getByText(`Slide 1 of 12 · ${label}`)).toBeInTheDocument();
+    expect(screen.getByText(`Step 1 of 12 · ${label}`)).toBeInTheDocument();
   });
 
   it('drops the time while the server timestamp is pending', () => {
     renderLine({
       progress: { furthestStepIdx: 2, updatedAt: null },
     });
-    expect(screen.getByText('Slide 3 of 12')).toBeInTheDocument();
+    expect(screen.getByText('Step 3 of 12')).toBeInTheDocument();
   });
 
   it('never shows a slide past the last one', () => {
     renderLine({
       progress: { furthestStepIdx: 40, updatedAt: null },
     });
-    expect(screen.getByText('Slide 12 of 12')).toBeInTheDocument();
+    expect(screen.getByText('Step 12 of 12')).toBeInTheDocument();
   });
 
   it('omits the total when the step count is unknown', () => {
     renderLine({ stepCount: null });
-    expect(screen.getByText('Slide 7 · active just now')).toBeInTheDocument();
+    expect(screen.getByText('Step 7 · active just now')).toBeInTheDocument();
   });
 
   it('says "Not tracked" for a student with no progress on an older session', () => {
@@ -74,7 +74,7 @@ describe('StudentStepProgress', () => {
   it('shows progress recorded on an older session', () => {
     renderLine({ tracked: false });
     expect(
-      screen.getByText('Slide 7 of 12 · active just now')
+      screen.getByText('Step 7 of 12 · active just now')
     ).toBeInTheDocument();
   });
 

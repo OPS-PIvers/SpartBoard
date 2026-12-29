@@ -48,6 +48,22 @@
     "result": "accepted"
   },
   {
+    "name": "accepts a missing English article in relaxed mode",
+    "response": "apple",
+    "expected": "the apple",
+    "language": "en-US",
+    "strict": false,
+    "result": "accepted"
+  },
+  {
+    "name": "rejects a missing English article in strict mode",
+    "response": "apple",
+    "expected": "the apple",
+    "language": "en-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
     "name": "accepts a missing article in relaxed mode",
     "response": "casa",
     "expected": "la casa",

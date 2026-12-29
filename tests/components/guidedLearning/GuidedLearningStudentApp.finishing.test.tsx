@@ -203,6 +203,30 @@ describe('GuidedLearningStudentApp finishing', () => {
     expect(screen.getByTestId('gl-player')).toBeInTheDocument();
   });
 
+  it.each([
+    [true, 0],
+    [false, 1],
+  ])(
+    'asks for a PIN only when the student is not signed in (signed in: %s)',
+    async (studentRole, fields) => {
+      const joined = mockAuth.currentUser;
+      mockAuth.currentUser = {
+        uid: 'stu-1',
+        isAnonymous: !studentRole,
+        getIdTokenResult: () => Promise.resolve({ claims: { studentRole } }),
+      } as typeof joined;
+      try {
+        render(<GuidedLearningStudentApp />);
+        await screen.findByRole('button', { name: /start/i });
+        expect(
+          screen.queryAllByPlaceholderText('Enter your class PIN')
+        ).toHaveLength(fields);
+      } finally {
+        mockAuth.currentUser = joined;
+      }
+    }
+  );
+
   it('asks before submitting early, and stays when the student declines', async () => {
     hookState.session = session({
       publicSteps: [
@@ -226,6 +250,28 @@ describe('GuidedLearningStudentApp finishing', () => {
     expect(
       await screen.findByText('Your responses have been submitted.')
     ).toBeInTheDocument();
+  });
+
+  it('submits from the last step without saying the end is still ahead', async () => {
+    hookState.session = session({
+      publicSteps: [
+        { id: 's1', xPct: 0, yPct: 0, imageIndex: 0 },
+        { id: 's2', xPct: 0, yPct: 0, imageIndex: 0 },
+      ] as GuidedLearningSession['publicSteps'],
+    });
+    await startPlayer();
+    const onStepEvent = playerProps.current?.onStepEvent as (e: {
+      stepId: string;
+      type: string;
+      mode: null;
+      ms: number;
+    }) => void;
+    act(() => onStepEvent({ stepId: 's2', type: 'enter', mode: null, ms: 0 }));
+    fireEvent.click(screen.getByRole('button', { name: /I.m Done/ }));
+    expect(
+      await screen.findByText('Your responses have been submitted.')
+    ).toBeInTheDocument();
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it('asks with the unanswered count, even from the end card', async () => {

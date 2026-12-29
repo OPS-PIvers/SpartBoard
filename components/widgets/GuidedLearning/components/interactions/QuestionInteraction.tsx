@@ -131,6 +131,13 @@ export const QuestionInteraction: React.FC<Props> = ({
     setSubmitted(true);
     onAnswer(answer, correct);
   };
+  const longest = (texts: string[]) =>
+    Math.max(0, ...texts.map((text) => text.length));
+  const matchTermEm =
+    1.5 +
+    0.55 *
+      longest((shown?.matchingLeft ?? []).flatMap((term) => term.split(/\s+/)));
+  const matchSelectEm = 3 + 0.5 * longest(shown?.matchingRight ?? []);
   const showRecorded = studentMode || recorded !== undefined;
 
   const canSubmit = (() => {
@@ -155,7 +162,10 @@ export const QuestionInteraction: React.FC<Props> = ({
       <div
         className={`${chromeSurface} rounded-2xl w-full max-h-full overflow-y-auto`}
         style={{
-          maxWidth: 'var(--gl-question-max-w, min(420px, 90cqw))',
+          maxWidth:
+            q.type === 'matching'
+              ? 'min(calc(var(--gl-question-max-w, 420px) * 1.75), 90cqw)'
+              : 'var(--gl-question-max-w, min(420px, 90cqw))',
           padding: 'min(14px, 3.5cqmin)',
         }}
       >
@@ -212,12 +222,17 @@ export const QuestionInteraction: React.FC<Props> = ({
                 {(shown?.matchingLeft ?? []).map((left) => (
                   <div
                     key={left}
-                    className="flex items-center"
-                    style={{ gap: 'min(8px, 2cqmin)' }}
+                    className="flex flex-wrap items-center"
+                    style={{
+                      gap: 'min(8px, 2cqmin)',
+                      fontSize:
+                        'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
+                    }}
                   >
                     <span
-                      className="text-slate-900 font-bold flex-1 bg-slate-50 border border-slate-200 rounded-lg truncate"
+                      className="text-slate-900 font-bold min-w-0 bg-slate-50 border border-slate-200 rounded-lg wrap-break-word"
                       style={{
+                        flex: `1 1 ${matchTermEm}em`,
                         padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
                         fontSize:
                           'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
@@ -235,36 +250,41 @@ export const QuestionInteraction: React.FC<Props> = ({
                     >
                       →
                     </span>
-                    <Select
-                      aria-label={left}
-                      anchor={tourAttr('gl-player.match-select')}
-                      size="scaled"
-                      scaledFontSize={
-                        'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))'
-                      }
-                      className="flex-1"
-                      style={{
-                        padding:
-                          'min(6px, 1.5cqmin) 2em min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                      }}
-                      value={matchingAnswers[left] ?? ''}
-                      onChange={(value) =>
-                        setMatchingAnswers((prev) => ({
-                          ...prev,
-                          [left]: value,
-                        }))
-                      }
-                      options={[
-                        {
-                          value: '',
-                          label: t('glPlayer.question.selectPlaceholder'),
-                        },
-                        ...(shown?.matchingRight ?? []).map((r) => ({
-                          value: r,
-                          label: r,
-                        })),
-                      ]}
-                    />
+                    <div
+                      className="min-w-0"
+                      style={{ flex: `3 1 ${matchSelectEm}em` }}
+                    >
+                      <Select
+                        aria-label={left}
+                        anchor={tourAttr('gl-player.match-select')}
+                        size="scaled"
+                        scaledFontSize={
+                          'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))'
+                        }
+                        className="w-full"
+                        style={{
+                          padding:
+                            'min(6px, 1.5cqmin) 2em min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
+                        }}
+                        value={matchingAnswers[left] ?? ''}
+                        onChange={(value) =>
+                          setMatchingAnswers((prev) => ({
+                            ...prev,
+                            [left]: value,
+                          }))
+                        }
+                        options={[
+                          {
+                            value: '',
+                            label: t('glPlayer.question.selectPlaceholder'),
+                          },
+                          ...(shown?.matchingRight ?? []).map((r) => ({
+                            value: r,
+                            label: r,
+                          })),
+                        ]}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -302,7 +322,7 @@ export const QuestionInteraction: React.FC<Props> = ({
                       {idx + 1}
                     </span>
                     <span
-                      className="flex-1 text-slate-900 font-bold truncate"
+                      className="flex-1 min-w-0 text-slate-900 font-bold wrap-break-word"
                       style={{
                         fontSize:
                           'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',

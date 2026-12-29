@@ -4888,8 +4888,8 @@
     "minutes": "{{minutes}} min {{seconds}} s"
   },
   "glStudentProgress": {
-    "slide": "Diapositiva {{current}}",
-    "slideOf": "Diapositiva {{current}} de {{total}}",
+    "slide": "Paso {{current}}",
+    "slideOf": "Paso {{current}} de {{total}}",
     "notTracked": "Sin seguimiento",
     "activeNow": "activo hace un momento",
     "activeMinutes_one": "activo hace {{count}} minuto",
