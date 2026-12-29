@@ -165,11 +165,28 @@ interface Teacher {
   orgId: string;
 }
 
+async function courseOrgId(
+  db: Firestore,
+  email: string,
+  deps: CourseDeps
+): Promise<string> {
+  let orgId: string | null;
+  try {
+    orgId = await deps.resolveOrgId(db, email);
+  } catch {
+    if (isOperatorEmail(email)) return '';
+    throw new HttpsError('unavailable', 'Couldn’t save the Course. Try again.');
+  }
+  if (!orgId && !isOperatorEmail(email))
+    throw new HttpsError('permission-denied', 'District account required.');
+  return orgId ?? '';
+}
+
 async function requireTeacher(
   db: Firestore,
   caller: CourseCaller | null,
   deps: CourseDeps,
-  gated: boolean
+  { gated, writesClassIds }: { gated: boolean; writesClassIds: boolean }
 ): Promise<Teacher> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (!caller.email)
@@ -181,18 +198,13 @@ async function requireTeacher(
       'permission-denied',
       'Courses are not turned on for your account.'
     );
-  const isOperator = isOperatorEmail(caller.email);
   return {
     uid: caller.uid,
     email: caller.email,
     name: cleanCourseText(caller.name, COURSE_MAX_NAME_LENGTH),
     orgId:
-      caller.orgId ??
-      (await deps.resolveOrgId(db, caller.email).catch((err: unknown) => {
-        if (isOperator) return null;
-        throw err;
-      })) ??
-      '',
+      caller.orgId ||
+      (writesClassIds ? await courseOrgId(db, caller.email, deps) : ''),
   };
 }
 
@@ -724,12 +736,10 @@ export async function handleSaveCourse(
     string,
     unknown
   > & { action?: SaveCourseRequest['action'] };
-  const teacher = await requireTeacher(
-    db,
-    caller,
-    deps,
-    req.action !== 'delete'
-  );
+  const teacher = await requireTeacher(db, caller, deps, {
+    gated: req.action !== 'delete',
+    writesClassIds: req.action === 'save' || req.action === 'unlink',
+  });
   switch (req.action) {
     case 'save': {
       const course = req.course;

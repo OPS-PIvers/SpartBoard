@@ -807,7 +807,9 @@ export async function handleSetAssignmentTargets(
   })();
   const sessionClassIds = sessionClassIdsOf(sessionSnap);
   const inSessionForm = (id: string) => storedClassId(sessionClassIds, id);
-  const narrowedClassIds = input.studentTargetClassIds?.map(inSessionForm);
+  const narrowedClassIds = input.studentTargetClassIds && [
+    ...new Set(input.studentTargetClassIds.map(inSessionForm)),
+  ];
   if (narrowedClassIds?.some((id) => !sessionClassIds.has(id))) {
     throw new HttpsError(
       'failed-precondition',

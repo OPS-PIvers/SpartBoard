@@ -136,18 +136,24 @@ describe('saveCourseV1 save', () => {
   });
 
   it('refuses to save outside Orono while the district is unknown, and still saves in Orono', async () => {
-    deps.resolveOrgId = () => Promise.reject(new Error('down'));
-    await expect(
-      save(
-        { ...base, rosterIds: ['p2'] },
-        { ...caller, email: 't@lakeview.org' }
-      )
-    ).rejects.toThrow('down');
-    expect(paths('class_pages/')).toEqual([]);
-    await save({ ...base, rosterIds: ['p2'] });
-    expect(paths('class_pages/')).toEqual([
-      `class_pages/cl-p2/teachers/${UID}`,
-    ]);
+    const outside = { ...caller, email: 't@lakeview.org' };
+    const lookups: [CourseDeps['resolveOrgId'], string][] = [
+      [() => Promise.reject(new Error('down')), 'unavailable'],
+      [() => Promise.resolve(null), 'permission-denied'],
+    ];
+    for (const [resolveOrgId, code] of lookups) {
+      deps.resolveOrgId = resolveOrgId;
+      await expect(
+        save({ ...base, rosterIds: ['p2'] }, outside)
+      ).rejects.toMatchObject({ code });
+      expect(paths('class_pages/')).toEqual([]);
+      const { courseId } = await save({ ...base, rosterIds: ['p2'] });
+      expect(paths('class_pages/')).toEqual([
+        `class_pages/cl-p2/teachers/${UID}`,
+      ]);
+      await handleSaveCourse(db, outside, { action: 'delete', courseId }, deps);
+      expect(paths('class_pages/')).toEqual([]);
+    }
   });
 
   it('never writes a copy for a class ClassLink says the teacher does not teach', async () => {

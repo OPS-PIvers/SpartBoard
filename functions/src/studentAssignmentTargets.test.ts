@@ -2335,7 +2335,7 @@ describe('handleSetAssignmentTargets — mixed class and student targets', () =>
         targetMode: 'class',
         add: [{ kind: 'classlink', sourcedId: SOURCED_C }],
         excludedTargets: [{ kind: 'classlink', sourcedId: SOURCED_A }],
-        studentTargetClassIds: [CLASS_B],
+        studentTargetClassIds: [CLASS_B, `lakeview:${CLASS_B}`],
       })
     );
     expect(result.skipped).toEqual([]);
