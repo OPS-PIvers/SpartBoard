@@ -274,16 +274,19 @@ export const FlashcardSetEditorModal: React.FC<
     persistedRef.current = true;
   };
 
+  const canClose = (): boolean => {
+    const blocked =
+      persistedRef.current && Boolean(set.publicShareId) && !title.trim();
+    if (blocked) document.getElementById('editor-modal-shell-title')?.focus();
+    return !blocked;
+  };
+
   const finishAndClose = async (): Promise<void> => {
     if (closingRef.current) return;
     const cleaned = cleanFlashcards(cards);
     const prefilledNew = isNew && set.cards.length > 0 && hasContent;
     if (!persistedRef.current && !prefilledNew) {
       onClose();
-      return;
-    }
-    if (set.publicShareId && !title.trim()) {
-      setError(`Not ready to use yet: ${incompleteNotice}`);
       return;
     }
     closingRef.current = true;
@@ -548,8 +551,9 @@ export const FlashcardSetEditorModal: React.FC<
       isDirty={false}
       onSave={persistDraft}
       autosave={{ draftToken, resetKey: set.id, enabled: checkingCount === 0 }}
-      incompleteNotice={hasContent && !error ? incompleteNotice : null}
+      incompleteNotice={hasContent ? incompleteNotice : null}
       onClose={() => void finishAndClose()}
+      canClose={canClose}
       bodyClassName="p-0! overflow-hidden! relative flex flex-col"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}
       asPage={asPage}

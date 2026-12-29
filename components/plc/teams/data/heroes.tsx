@@ -74,8 +74,9 @@ export const TargetHeroFromInput: React.FC<{
   model: DataOverviewModel;
   targetId: string;
   isLead: boolean;
+  pinned?: boolean;
   pinnedBy?: string;
-}> = ({ input, model, targetId, isLead, pinnedBy }) => {
+}> = ({ input, model, targetId, isLead, pinned, pinnedBy }) => {
   const { openLayoutEditor } = useTeamShellActions();
   const titles: Record<string, string> = {};
   for (const a of input.masteryAssessments ?? input.assessments)
@@ -92,6 +93,7 @@ export const TargetHeroFromInput: React.FC<{
       shortTitles={shortTitles}
       cutoffs={model.cutoffs}
       isLead={isLead}
+      pinned={pinned}
       pinnedBy={pinnedBy}
       onChange={openLayoutEditor}
     />
@@ -121,6 +123,7 @@ export const TargetHero: React.FC<TeamHeroProps> = ({
       model={model}
       targetId={targetId}
       isLead={isLead}
+      pinned={heroRef?.kind === 'target'}
       pinnedBy={pinnedBy?.name}
     />
   );

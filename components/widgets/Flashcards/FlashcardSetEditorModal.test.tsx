@@ -145,9 +145,12 @@ describe('FlashcardSetEditorModal', () => {
     });
     await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(1));
     clickClose();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Not ready to use yet: Set title is required'
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Set title')).toHaveFocus()
     );
+    expect(
+      screen.getByText('Not ready to use yet: Set title is required')
+    ).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(onPersist).toHaveBeenCalledTimes(1);
     expect(showConfirm).not.toHaveBeenCalled();

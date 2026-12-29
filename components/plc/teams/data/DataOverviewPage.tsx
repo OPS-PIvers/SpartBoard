@@ -98,6 +98,7 @@ export default function DataOverviewPage({
       model={model}
       targetId={targetId}
       isLead={isLead}
+      pinned={heroRef?.kind === 'target'}
       pinnedBy={heroRef ? layout.hero.pinnedBy?.name : undefined}
     />
   ) : goalLeads ? (

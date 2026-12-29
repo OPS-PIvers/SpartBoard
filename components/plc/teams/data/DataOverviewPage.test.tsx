@@ -30,7 +30,9 @@ vi.mock('./heroes', () => ({
   ),
   GoalSection: ({ hero }: { hero?: boolean }) =>
     hero ? <div data-testid="goal-hero" /> : null,
-  TargetHeroFromInput: () => <div data-testid="target-hero" />,
+  TargetHeroFromInput: ({ pinned }: { pinned?: boolean }) => (
+    <div data-testid="target-hero">{pinned ? 'pinned' : 'default'}</div>
+  ),
 }));
 vi.mock('./dataOverviewModel', async (orig) => ({
   ...(await orig<object>()),
@@ -154,7 +156,7 @@ describe('DataOverviewPage team default', () => {
 
   it('leads with the lowest learning target', () => {
     renderRule('lowestTarget');
-    expect(screen.getByTestId('target-hero')).toBeTruthy();
+    expect(screen.getByTestId('target-hero').textContent).toBe('default');
     expect(screen.queryByTestId('assessment-hero')).toBeNull();
   });
 

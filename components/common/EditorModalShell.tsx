@@ -117,6 +117,7 @@ interface EditorModalShellProps extends Pick<
   hideSaveButton?: boolean;
   footerEnd?: React.ReactNode;
   hideHeaderClose?: boolean;
+  canClose?: () => boolean;
   bodyClassName?: string;
   allowFullscreen?: boolean;
   allowPopOut?: boolean;
@@ -142,6 +143,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   autosave,
   incompleteNotice,
   onClose,
+  canClose,
   confirmDiscardMessage = 'You have unsaved changes. Discard them?',
   confirmDiscardTitle = 'Discard changes?',
   maxWidth = 'max-w-7xl',
@@ -164,9 +166,11 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
 
   const onSaveRef = useRef(onSave);
   const onCloseRef = useRef(onClose);
+  const canCloseRef = useRef(canClose);
   useLayoutEffect(() => {
     onSaveRef.current = onSave;
     onCloseRef.current = onClose;
+    canCloseRef.current = canClose;
   });
 
   const autosaveOn = autosave !== undefined && (autosave.enabled ?? true);
@@ -208,6 +212,8 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
           }
         );
         if (!leave) return false;
+      } else if (canCloseRef.current?.() === false) {
+        return false;
       }
       onCloseRef.current();
       return true;
