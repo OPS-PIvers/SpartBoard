@@ -228,3 +228,31 @@ describe('suggested targets in the import review', () => {
     );
   });
 });
+
+describe('edits made while new targets save', () => {
+  const slowSave = () => {
+    let finish: () => void = () => undefined;
+    personalSave.mockImplementation(
+      () => new Promise<void>((resolve) => (finish = resolve))
+    );
+    return () => finish();
+  };
+
+  it.each([
+    ['Add all', 'Add all 1 suggested target'],
+    ['Create target', 'Create target ELT 1.1 · explain the water cycle'],
+  ])('keeps a question text fix made during "%s"', async (_, name) => {
+    const finish = slowSave();
+    const { latest } = setup([q('a')], new Map([['a', water]]));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
+
+    fireEvent.change(screen.getByDisplayValue('Question a'), {
+      target: { value: 'Fixed question' },
+    });
+    finish();
+
+    await waitFor(() => expect(latest().questions[0].targets).toHaveLength(1));
+    expect(latest().questions[0].text).toBe('Fixed question');
+    expect(screen.getByDisplayValue('Fixed question')).toBeTruthy();
+  });
+});

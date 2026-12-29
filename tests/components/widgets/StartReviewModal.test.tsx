@@ -124,3 +124,32 @@ describe('StartReviewModal', () => {
     expect(onStart.mock.calls[0][1]).toEqual(['c1', 'c2']);
   });
 });
+
+describe('StartReviewModal custom length box', () => {
+  const openCustom = () => {
+    fireEvent.click(screen.getByRole('button', { name: /Self-paced game/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Game length' }), {
+      target: { value: 'custom' },
+    });
+    return screen.getByRole('spinbutton', { name: 'Minutes' });
+  };
+
+  it('stays empty when cleared so a new number can be typed', async () => {
+    const { onStart } = renderModal();
+    const box = openCustom();
+    fireEvent.change(box, { target: { value: '' } });
+    expect(box).toHaveValue(null);
+    fireEvent.change(box, { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Start$/ }));
+    await waitFor(() => expect(onStart).toHaveBeenCalled());
+    expect(onStart.mock.calls[0][0].gameMinutes).toBe(5);
+  });
+
+  it('shows the last length again when left empty', () => {
+    renderModal();
+    const box = openCustom();
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.blur(box);
+    expect(box).toHaveValue(10);
+  });
+});

@@ -139,3 +139,39 @@ describe('paper (E15)', () => {
     expect(overAnsweredSections([section], new Set(['q1', 'q2']))).toEqual([]);
   });
 });
+
+describe('useQuizEditorState selection beside a section heading', () => {
+  const headed: QuizData = {
+    ...quiz,
+    sections: [{ id: 's1', title: 'Part 2' }],
+    order: [
+      { kind: 'question', id: 'q1' },
+      { kind: 'question', id: 'q2' },
+      { kind: 'section', id: 's1' },
+      { kind: 'question', id: 'q3' },
+    ],
+  };
+
+  it('opens a neighbor after deleting the last question above a heading', () => {
+    const { result } = renderHook(() => useQuizEditorState({ quiz: headed }));
+    act(() => result.current.setSelectedId('q2'));
+    act(() => result.current.deleteQuestion('q2'));
+    expect(result.current.selectedId).toBe('q3');
+  });
+
+  it('opens a question, not the heading, after deleting checked ones', () => {
+    const leading: QuizData = {
+      ...headed,
+      order: [
+        { kind: 'section', id: 's1' },
+        { kind: 'question', id: 'q1' },
+        { kind: 'question', id: 'q2' },
+        { kind: 'question', id: 'q3' },
+      ],
+    };
+    const { result } = renderHook(() => useQuizEditorState({ quiz: leading }));
+    act(() => result.current.toggleChecked('q1'));
+    act(() => result.current.deleteChecked());
+    expect(result.current.selectedId).toBe('q2');
+  });
+});

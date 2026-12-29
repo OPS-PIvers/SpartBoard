@@ -79,6 +79,7 @@ export const StartReviewModal: React.FC<StartReviewModalProps> = ({
   );
   const setGameMinutes = (value: number) =>
     setSettings((prev) => ({ ...prev, gameMinutes: value }));
+  const [emptiedMinutes, setEmptiedMinutes] = useState(false);
 
   const modes: AssignModeOption[] = [
     {
@@ -171,12 +172,16 @@ export const StartReviewModal: React.FC<StartReviewModalProps> = ({
                     type="number"
                     min={1}
                     max={MAX_GAME_MINUTES}
-                    value={gameMinutes}
+                    value={emptiedMinutes ? '' : gameMinutes}
                     aria-label={t('reviewStart.customMinutes', 'Minutes')}
                     {...tourAttr('review-start.custom-minutes')}
-                    onChange={(e) =>
-                      setGameMinutes(clampGameMinutes(Number(e.target.value)))
-                    }
+                    onChange={(e) => {
+                      const typed = e.target.value;
+                      setEmptiedMinutes(typed === '');
+                      if (typed !== '')
+                        setGameMinutes(clampGameMinutes(Number(typed)));
+                    }}
+                    onBlur={() => setEmptiedMinutes(false)}
                     className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-sm font-bold tabular-nums text-slate-700"
                   />
                 )}
