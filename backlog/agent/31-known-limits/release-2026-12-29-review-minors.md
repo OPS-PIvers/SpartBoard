@@ -1,0 +1,4 @@
+- Release 2026.12.29 review (#8364), left as they are:
+  - A quiz results tab left open from before the release can still give the answers to a student with attempts left, or put back an older version of a corrected answer. A new tab's score sync fixes both (`functions/src/quizHeldAnswers.ts`).
+  - Two offline tabs that both edit the Dock can lose both edits when one closes before the connection returns (`utils/savedDock.ts`).
+  - Outside Orono only: a site admin whose email has no district can't save a Course (`functions/src/course/saveCourse.ts`). One failed district lookup fails the whole caseload student view (`functions/src/supportStaff/caseload.ts`). Class pages saved before the release stay blank until the teacher saves the Course again.
