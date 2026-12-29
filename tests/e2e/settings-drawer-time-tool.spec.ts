@@ -1,5 +1,8 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { expectTabOrderStaysInDrawer } from './helpers/drawerTabbing';
+import {
+  expectDrawerFieldsLoaded,
+  expectTabOrderStaysInDrawer,
+} from './helpers/drawerTabbing';
 import { dismissWelcomeToast } from './helpers/dismissWelcomeToast';
 
 const addTimerWidget = async (page: Page): Promise<Locator> => {
@@ -140,6 +143,7 @@ test.describe('time-tool settings drawer at 1280x800', () => {
     await page.goto('/');
     await addTimerWidget(page);
     const drawer = await openDrawer(page);
+    await expectDrawerFieldsLoaded(drawer);
 
     const tabbableKeys = await drawer
       .locator('[data-field-key]')
