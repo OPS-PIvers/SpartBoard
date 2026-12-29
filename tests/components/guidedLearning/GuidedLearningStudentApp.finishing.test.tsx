@@ -217,7 +217,11 @@ describe('GuidedLearningStudentApp finishing', () => {
       } as typeof joined;
       try {
         render(<GuidedLearningStudentApp />);
-        await screen.findByRole('button', { name: /start/i });
+        await waitFor(() => expect(listener.next).not.toBeNull());
+        act(() => {
+          listener.next?.({ exists: () => false, data: () => null });
+        });
+        await screen.findByRole('button', { name: /^start/i });
         expect(
           screen.queryAllByPlaceholderText('Enter your class PIN')
         ).toHaveLength(fields);
