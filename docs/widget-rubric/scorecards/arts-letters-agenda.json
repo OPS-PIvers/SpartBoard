@@ -1,45 +1,45 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "arts-letters-agenda",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-07T20:14:31.900Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-12-28T05:03:08.675Z",
   "stale": false,
   "criteria": {
     "S6": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S1": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\envelope-min__empty.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\envelope-min__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/envelope-min__stress.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "At 150×100 the title, descriptions and Reset button drop away and only the three checkable names remain, though the checkboxes are small (about 14 px).",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
-      "stale": true
+      "note": "At 150×100 the title and notes hide and Launch, Learn and Land stay readable with small round checks, but the Reset checks button and the note text are gone from the card and the check circles are only about 14 px.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
+      "stale": false
     },
     "S2": {
       "score": 3,
@@ -50,15 +50,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\large-1400x900__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/large-1400x900__stress.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "At 1400×900 the title, names, descriptions and checkboxes all scale and fill the card with readable line lengths, though each row card keeps empty space under its text.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "Section names grow about 2.5× and the three rows fill the 1400×900 card with readable line lengths, though rows have spare space with short notes and long notes clip mid-line.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "S3": {
@@ -70,17 +70,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\widest-aspect__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\widest-aspect__stress.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\tallest-aspect__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/tallest-aspect__stress.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The three items sit in a row at 1400×350 and stack in a column at 225×900, so the layout reflows at both extremes, though the tall cards are mostly empty.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
-      "stale": true
+      "note": "The rows become three side-by-side columns at 1400×350 and stack at 225×900, but the tall version keeps tiny text in mostly empty boxes.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
+      "stale": false
     },
     "S4": {
       "score": 3,
@@ -90,12 +90,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S5": {
@@ -106,14 +106,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__empty.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__stress.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S7": {
@@ -125,14 +125,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\envelope-min__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Three short checkable names plus a title fit at 150×100, so the minimum matches what the content needs.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The widget goes down to the 150×100 floor with all three section names and checks still readable, which matches what the content needs.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S8": {
@@ -144,15 +144,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\maximized-1920x1080__empty.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\maximized-1920x1080__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/maximized-1920x1080__stress.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Maximized fills the screen with larger type but is the default card stretched, with text pinned to the top of tall white cards and large empty space below.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "Maximized fills the screen with large type but is the same card enlarged, with half-empty rows, a tiny reset button and long notes cut off mid-line.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I1": {
@@ -163,12 +163,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I2": {
@@ -179,12 +179,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I3": {
@@ -196,46 +196,46 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I4": {
-      "score": 3,
+      "score": 2,
       "source": "script",
       "candidates": {
-        "script": 3
+        "script": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I6": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The checked state is clearly shown in green with strikethrough, and Reset visibly dims when disabled, using the shared Button and IconButton.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "Checked rows show a clear green check and strikethrough and Reset checks dims when unused, but no pressed or focus state is visible for the text boxes or the button.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I7": {
@@ -246,34 +246,34 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\envelope-min__typical__selected.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical__selected.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\large-1400x900__typical__selected.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\widest-aspect__typical__selected.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/tallest-aspect__typical__selected.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V1": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The face is a clean glass panel with white cards and one accent color, with no gradients, emoji or crowded pills.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The type is clean and bold, but white boxes on a flat gray card, outlined square checkboxes and mixed corner radii with a pill button look plain and dated.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "V2": {
@@ -285,14 +285,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__stress.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The purpose (a three-step agenda with checks) is readable at a glance and the face has few elements, although every row sits in its own box.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The title, three checkable rows and one reset button read as an agenda within three seconds, with little on the face that is extra.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V3": {
@@ -304,13 +304,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The step names are the largest, heaviest text, with the italic descriptions and the small Reset pill stepping down, though the title is close to the names in weight.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The bold section names lead, with smaller italic notes and a quiet reset button below, although the title is nearly as heavy as the section names.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "V4": {
@@ -322,13 +322,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The shared Button and IconButton are used with no one-off colors or radii, but there is one raw checkbox control and no scaled empty state.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The face and drawer use shared Button, IconButton and SegmentedControl with no one-off colors or radii and only one raw control.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V5": {
@@ -339,12 +339,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V6": {
@@ -356,13 +356,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Labels are short and plain (Launch, Learn, Land, Reset checks) and the only icon is a lucide checkmark.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "Launch, Learn, Land and Reset checks are short and plain, with one icon library and no copy violations.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "C1": {
@@ -374,13 +374,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Step names and descriptions look editable, but nothing visible shows control over the number of steps, the title, the Reset button or other plausible variants.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "Notes are editable and the drawer offers Simple or Detailed plus a Style tab, but the title, the section names and the count of three show no setting to change them.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "C2": {
@@ -388,7 +388,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 2,
+        "judge": 3,
         "paul": 2
       },
       "evidence": {
@@ -410,13 +410,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__empty.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__empty.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The default Launch, Learn and Land steps give a usable widget, though the cards sit empty with a disabled Reset button.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "A fresh widget already shows the title, the three named sections and working checks, so it is usable and tidy without setup.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "C5": {
@@ -428,13 +428,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__empty.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__empty.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The empty face shows three blank cards under the title but gives no hint to add descriptions or where to edit.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The empty face shows the named sections and checks, but the blank white boxes have no placeholder or hint telling a teacher to tap and type.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "R1": {
@@ -446,14 +446,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__empty.png",
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The widget has no async data, and the empty and checked states are both designed using shared components.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The empty and filled states both look designed, Reset checks dims when there is nothing to reset, and this local widget shows no raw errors or blank cards.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "R2": {
@@ -464,12 +464,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "R3": {
@@ -480,12 +480,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "R4": {
@@ -497,13 +497,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The face contains only teacher-authored agenda text and no student data.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "The face shows only lesson agenda text and checks, with no student names or other protected data.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "E1": {
@@ -515,13 +515,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The face shows no links to other widgets, and obvious candidates such as schedule, timer or lesson planning are not visibly connected.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "Nothing on the face or in the drawer shows a connection, and useful ones such as starting a timer for a section or advancing with the schedule are missing; propose adding those two and removing none.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "E3": {
@@ -533,13 +533,45 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts\\widget-grader\\out\\grade-2026-10-07e\\screenshots\\arts-letters-agenda\\default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical.png"
         ],
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "There are 2 folder tests, 5 source files with a max of 161 lines, and no any, useDashboard or derived-state effect violations.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-07T20:14:31.900Z",
+      "note": "Three folder tests cover seven small files totaling 510 lines, with no any types, no useDashboard calls and no derived-state effects.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
+      "stale": false
+    },
+    "C4": {
+      "score": 3,
+      "source": "script",
+      "candidates": {
+        "script": 3
+      },
+      "evidence": {
+        "screenshots": [
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical__settings.png"
+        ],
+        "runId": "loop-regrade-2026-12-28"
+      },
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
+      "stale": false
+    },
+    "C6": {
+      "score": 4,
+      "source": "script",
+      "candidates": {
+        "script": 4
+      },
+      "evidence": {
+        "screenshots": [
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/arts-letters-agenda/default__typical__settings.png"
+        ],
+        "runId": "loop-regrade-2026-12-28"
+      },
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     }
   },
@@ -547,30 +579,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-07T20:14:31.900Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-07T20:14:31.900Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-07T20:14:31.900Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "grade-2026-10-07e"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-07T20:14:31.900Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     }
   }
 }
