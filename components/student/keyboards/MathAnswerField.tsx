@@ -83,8 +83,7 @@ const MathAnswerField: React.FC<MathAnswerFieldProps> = ({
           'hsl(212, 40%, 49%)'
         );
         mf.style.setProperty('--smart-fence-color', 'currentColor');
-        mf.value =
-          start.initialLatex ?? ml.convertAsciiMathToLatex(start.value);
+        if (start.initialLatex !== undefined) mf.value = start.initialLatex;
         const current = mf;
         current.addEventListener('input', () => emitChange(current));
         current.addEventListener('keydown', (e) => {
@@ -94,6 +93,14 @@ const MathAnswerField: React.FC<MathAnswerFieldProps> = ({
           }
         });
         host.append(current);
+        if (start.initialLatex === undefined && start.value) {
+          current.setValue(start.value, {
+            format: 'ascii-math',
+            mode: 'math',
+            selectionMode: 'after',
+            silenceNotifications: true,
+          });
+        }
         current.menuItems = [];
         fieldRef.current = current;
         setReady(true);

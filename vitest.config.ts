@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig, mergeConfig, configDefaults } from 'vitest/config';
 import { weightedShardSequencer } from './scripts/weightedShardSequencer.ts';
 import viteConfig from './vite.config';
@@ -10,6 +11,17 @@ const domTests = domTestFiles(import.meta.dirname);
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    resolve: {
+      alias: [
+        {
+          find: /^mathlive$/,
+          replacement: resolve(
+            import.meta.dirname,
+            'node_modules/mathlive/mathlive.min.mjs'
+          ),
+        },
+      ],
+    },
     test: {
       globals: true,
       pool: 'threads',

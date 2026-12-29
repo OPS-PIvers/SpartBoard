@@ -101,8 +101,8 @@ importers:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       mathlive:
-        specifier: 0.111.4
-        version: 0.111.4
+        specifier: 0.112.1
+        version: 0.112.1
       onnxruntime-web-1-31:
         specifier: npm:onnxruntime-web@1.31.1
         version: onnxruntime-web@1.31.1
@@ -3988,8 +3988,8 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
-  mathlive@0.111.4:
-    resolution: {integrity: sha512-1E5EOQnUHWn+KfEXaDTmuyxRWZrZw4WlQFyZLzJmjKEPdaX4WAnFqVfZb36mhulykcIl7/W7gKkTmutP2/9wjQ==}
+  mathlive@0.112.1:
+    resolution: {integrity: sha512-DErJzYBcgsM2bUrffI+AxZgULIht/2InGIGCWyfd95/PIvvsanwsNYRPURSoNehxfaGKXcydIcVPjvRAQvHs7A==}
 
   media-typer@0.3.0:
     resolution: {integrity: sha512-dq+qelQ9akHpcOl/gUVRTxVIOkAJ1wR3QAvb4RsVjS8oVoFjDGTc679wJYmUmknUF5HwMLOgb5O+a3KxfWapPQ==}
@@ -9615,7 +9615,7 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  mathlive@0.111.4: {}
+  mathlive@0.112.1: {}
 
   media-typer@0.3.0: {}
 
