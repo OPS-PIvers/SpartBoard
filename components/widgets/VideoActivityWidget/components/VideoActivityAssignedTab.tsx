@@ -122,7 +122,7 @@ export const VideoActivityAssignedTab: React.FC<
   page,
   ...handlers
 }) => {
-  const { featurePermissions, user } = useAuth();
+  const { featurePermissions, user, orgId } = useAuth();
   const now = useNow();
   const [asked, askCounts] = useAskedCounts();
   const loadedIds = useMemo(
@@ -149,7 +149,7 @@ export const VideoActivityAssignedTab: React.FC<
       for (const [k, row] of Object.entries(a.periodAccess ?? {})) {
         bells[k] = bellFor({ rosterId: row.rosterId ?? k });
       }
-      const picked = pickedStudents(a, rosters);
+      const picked = pickedStudents(a, rosters, orgId);
       const status = deriveAssignedStatus(
         videoActivityAssignedInput(
           { ...a, className: videoClassLine(a, titles) },
@@ -157,7 +157,7 @@ export const VideoActivityAssignedTab: React.FC<
             responses: counted?.responses ?? (live ? null : []),
             needsGrading,
             countsKnown: loaded != null || (!live && a.mode === 'view-only'),
-            classSizes: assignedClassSizes(a, rosters),
+            classSizes: assignedClassSizes(a, rosters, orgId),
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
           }
         ),
@@ -194,7 +194,7 @@ export const VideoActivityAssignedTab: React.FC<
         ),
       };
     });
-  }, [assignments, countsById, rosters, featurePermissions, now]);
+  }, [assignments, countsById, rosters, orgId, featurePermissions, now]);
 
   const uid = user?.uid;
   const turnIns = rows
@@ -380,7 +380,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
 }) => {
   const { assignment: a, status, needsGrading, bells } = row;
   const page = asPage;
-  const { user } = useAuth();
+  const { user, orgId } = useAuth();
   const { addToast } = useDashboard();
   const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
   const run = usePeriodRunner('VideoActivityAssignedTab.class');
@@ -599,7 +599,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
                     <AssignedHeldStudents
                       run={{
                         id: a.id,
-                        classIds: runClassIds(a, rosters),
+                        classIds: runClassIds(a, rosters, orgId),
                         targetMode: a.targetMode,
                         targetStudents: a.targetStudents,
                       }}

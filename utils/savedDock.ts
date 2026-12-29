@@ -83,9 +83,25 @@ const matchesJson = (raw: string, value: unknown): boolean => {
   }
 };
 
-export const editedOnSavedCopy = (
+export const holdsUnsavedEdit = (
   key: string,
   cached: string | null,
   saved: unknown
+): boolean => {
+  const current = readRaw(key);
+  return (
+    cached !== null &&
+    current !== null &&
+    current !== cached &&
+    matchesJson(cached, saved)
+  );
+};
+
+export const editedOnSavedCopy = (
+  key: string,
+  cached: string | null,
+  saved: unknown,
+  inThisTab: unknown
 ): boolean =>
-  cached !== null && readRaw(key) !== cached && matchesJson(cached, saved);
+  holdsUnsavedEdit(key, cached, saved) &&
+  matchesJson(readRaw(key) ?? '', inThisTab);

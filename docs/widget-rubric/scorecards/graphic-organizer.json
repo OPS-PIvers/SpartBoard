@@ -51,7 +51,7 @@
       "note": "At 1400×900 the quadrants stretch to fill the card but the text stays at 14px in the top-left of each box, leaving huge white gaps.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:17.884Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 2,
@@ -287,7 +287,7 @@
       "note": "Clean overall, but every quadrant sits in a bordered box on a gray frame, labels are tiny gray caps, and the topic circle overlaps the NON-EXAMPLES label and its first item (\"ock\").",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:17.884Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -324,7 +324,7 @@
       "note": "The topic circle should lead, but its 14px \"Plant\" weighs the same as the quadrant text, and all four boxes compete equally.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:17.884Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 3,
@@ -395,7 +395,7 @@
       "note": "The template type is the only content setting, so quadrant labels, text size and the number of sections, all things a teacher would change, are hardcoded.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-21T05:12:17.884Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

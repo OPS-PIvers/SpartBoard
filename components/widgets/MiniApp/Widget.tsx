@@ -215,7 +215,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         ? ids
         : mapLegacyClassIdsToRosterIds(
             config.lastClassIdsByAppId?.[appId],
-            rosters
+            rosters,
+            orgId
           );
     },
     rememberRosters: (appId, rosterIds) => {

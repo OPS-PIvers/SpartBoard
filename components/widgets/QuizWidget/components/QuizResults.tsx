@@ -71,6 +71,7 @@ import {
   type QuizLiveLogEntry,
   type Rubric,
 } from '@/types';
+import { rawClassId } from '@/utils/districtClassId';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   buildReviewRanking,
@@ -747,12 +748,12 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       const r = wellFormedQuizResponse(raw);
       if (r.classPeriod) return r;
       if (r.classId) {
-        const resolved = classIdToPeriodName.get(r.classId);
+        const resolved = classIdToPeriodName.get(rawClassId(r.classId, orgId));
         if (resolved) return { ...r, classPeriod: resolved };
       }
       return r;
     });
-  }, [rawResponses, classIdToPeriodName]);
+  }, [rawResponses, classIdToPeriodName, orgId]);
   const paperPrivate = usePaperPrivateAnswers(
     session?.id,
     responses,
@@ -2239,8 +2240,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     classroomAttachments.length > 0 &&
     canAccessFeature('google-classroom');
   const schoologyTargets = useMemo(
-    () => schoologyLinkedTargets(rosters),
-    [rosters]
+    () => schoologyLinkedTargets(rosters, orgId),
+    [rosters, orgId]
   );
   const lmsLink = readLmsLink(
     session && !session.rosterIds?.length && paperRosterIds?.length

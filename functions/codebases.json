@@ -261,6 +261,7 @@
       "mintPollCodeV1",
       "pinLoginV1",
       "pollCodePointer",
+      "quizHeldAnswersSession",
       "reportStudentLoadIssueV1",
       "resolvePollCodeV1",
       "setQuizPasswordsV1",

@@ -4510,7 +4510,15 @@ service cloud.firestore {
       // Only the teacher (session owner, never an anonymous or student account) writes the session.
       // sessionId is formatted as [teacherUid]_[widgetId]
       function nuKeys() {
-        return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease', 'orgId'];
+        return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease', 'orgId', 'classIds'];
+      }
+      // A signed-in student joins only their own district's queue. A queue that names classes takes only their signed-in
+      // members; one that names none (every queue the app starts today) stays open to anyone holding its link.
+      function nuJoinOk(s) {
+        let c = s.get('classIds', []);
+        return s.get('isActive', false) == true && orgKept(s) &&
+          (!isStudentRoleUser() || studentDistrictOk(s)) &&
+          (c.size() == 0 || (isStudentRoleUser() && c.hasAny(request.auth.token.get('classIds', []))));
       }
       // Hosting is staff-only (sessionStaff), and the owner's teacherUid is pinned to the caller.
       allow create, update: if nuOk(authUid()) &&
@@ -4530,8 +4538,7 @@ service cloud.firestore {
         // One entry per caller, keyed by their uid; rejoining before the drain rewrites it.
         allow create, update: if signedIn() && entryId == authUid() &&
           dbExists('nextup_sessions', sessionId) &&
-          dbGet('nextup_sessions', sessionId).data.get('isActive', false) == true &&
-          orgKept(dbGet('nextup_sessions', sessionId).data) &&
+          nuJoinOk(dbGet('nextup_sessions', sessionId).data) &&
           newKeys().hasOnly(['name', 'joinedAt', 'orgId']) &&
           isStr('name') &&
           incoming().name.size() > 0 &&

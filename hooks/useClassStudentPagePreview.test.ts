@@ -146,6 +146,9 @@ describe('district-qualified class ids', () => {
         .sort()
     ).toEqual(['qualified', 'raw']);
     expect(
+      classPreviewAssignments(docs, CLASS, 'lakeview').map((r) => r.classIds)
+    ).toEqual([[CLASS], [CLASS]]);
+    expect(
       classPreviewAssignments(docs, CLASS, 'orono').map((r) => r.sessionId)
     ).toEqual(['raw']);
   });

@@ -1,4 +1,6 @@
 import type { ClassRoster, Student, StudentTargetRef } from '@/types';
+import { qualifyClassId, rawClassId } from '@/utils/districtClassId';
+import { rawClassIdSet } from '@/utils/districtClassMatch';
 
 export interface AssignmentTargetInput {
   rosterIds?: string[];
@@ -130,7 +132,8 @@ export function runClassIds(
     rosterIds?: readonly string[] | null;
     periodAccess?: Readonly<Record<string, { rosterId?: string }>> | null;
   },
-  rosters: readonly ClassRoster[]
+  rosters: readonly ClassRoster[],
+  orgId?: string | null
 ): string[] {
   const rosterIds = new Set([
     ...(run.rosterIds ?? []),
@@ -141,12 +144,22 @@ export function runClassIds(
   const derived = deriveTargetsFromRosterList(
     rosters.filter((r) => rosterIds.has(r.id))
   ).classIds;
-  return Array.from(new Set([...(run.classIds ?? []), ...derived]));
+  const stored = run.classIds ?? [];
+  const known = rawClassIdSet(stored, orgId);
+  return Array.from(
+    new Set([
+      ...stored,
+      ...derived
+        .filter((id) => !known.has(id))
+        .map((id) => qualifyClassId(orgId, id)),
+    ])
+  );
 }
 
 export function mapLegacyClassIdsToRosterIds(
   legacyClassIds: string[] | undefined,
-  rosters: ClassRoster[]
+  rosters: ClassRoster[],
+  orgId?: string | null
 ): string[] {
   if (!legacyClassIds || legacyClassIds.length === 0) return [];
   const rosterByClassLinkId = new Map<string, string>();
@@ -158,7 +171,7 @@ export function mapLegacyClassIdsToRosterIds(
   const mapped: string[] = [];
   const seen = new Set<string>();
   for (const cid of legacyClassIds) {
-    const rosterId = rosterByClassLinkId.get(cid);
+    const rosterId = rosterByClassLinkId.get(rawClassId(cid, orgId));
     if (rosterId && !seen.has(rosterId)) {
       mapped.push(rosterId);
       seen.add(rosterId);

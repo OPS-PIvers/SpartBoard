@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   applyAttemptWrite: vi.fn(),
   applyDocWrite: vi.fn(),
   markPlcDirty: vi.fn(),
+  heldAnswers: vi.fn(),
+  heldKey: vi.fn(),
 }));
 
 vi.mock('../firebaseAdmin', () => ({
@@ -34,6 +36,11 @@ vi.mock('../quizAttemptHistory', () => ({
 vi.mock('../markPlcAssessmentDirty', () => ({
   handleResponseWrite: mocks.markPlcDirty,
 }));
+vi.mock('../quizHeldAnswers', () => ({
+  handleHeldAnswersResponse: mocks.heldAnswers,
+  handleHeldAnswersKey: mocks.heldKey,
+  PUBLISHED_KEY_DOC: 'published',
+}));
 vi.mock('./gradeIndexQueue', async (orig) => ({
   ...(await orig<typeof import('./gradeIndexQueue')>()),
   isGradeIndexEnabled: vi.fn().mockResolvedValue(true),
@@ -51,6 +58,7 @@ import {
   gradeIndexMark,
   gradeIndexProjectGrade,
   gradeIndexProjection,
+  handleQuizKeyWrite,
   handleQuizResponseWrite,
   handleVideoResponseWrite,
 } from './gradeIndexTriggers';
@@ -77,6 +85,8 @@ describe('handleQuizResponseWrite', () => {
     mocks.stampModificationLevel.mockImplementation((...a: unknown[]) => a[3]);
     mocks.markPlcDirty.mockReset();
     mocks.markPlcDirty.mockResolvedValue(undefined);
+    mocks.heldAnswers.mockReset();
+    mocks.heldAnswers.mockResolvedValue(false);
   });
 
   it('still runs the index step, then fails the event when the attempt copy fails', async () => {
@@ -114,6 +124,19 @@ describe('handleQuizResponseWrite', () => {
     await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
   });
 
+  it('settles the held answers even when the grade work fails', async () => {
+    mocks.applyAttemptWrite.mockRejectedValue(new Error('copy failed'));
+    mocks.heldAnswers.mockRejectedValue(new Error('held failed'));
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('copy failed');
+    expect(mocks.heldAnswers).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a fresh held-answers failure', async () => {
+    mocks.heldAnswers.mockRejectedValue(new Error('held failed'));
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('held failed');
+    expect(mocks.applyDocWrite).toHaveBeenCalledTimes(1);
+  });
+
   it('hands the PLC mark the written response, not the stamped one', async () => {
     mocks.stampTurnIn.mockResolvedValue({ status: 'completed', turnIn: {} });
     await handleQuizResponseWrite(event);
@@ -145,6 +168,31 @@ describe('handleQuizResponseWrite', () => {
     await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
     expect(mocks.applyAttemptWrite).toHaveBeenCalledTimes(1);
     expect(mocks.applyDocWrite).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('handleQuizKeyWrite', () => {
+  const write = (keyDoc: string, after: Record<string, unknown> | undefined) =>
+    handleQuizKeyWrite({
+      params: { uid: 't1', assignmentId: 'qs1', keyDoc },
+      time: new Date().toISOString(),
+      data: { before: doc({}), after: doc(after) },
+    });
+  beforeEach(() => {
+    mocks.heldKey.mockReset();
+  });
+
+  it('settles the class when the published key changes', async () => {
+    await write('published', { revealedAnswers: {} });
+    expect(mocks.heldKey.mock.calls[0].slice(1)).toEqual(['t1', 'qs1']);
+    mocks.heldKey.mockRejectedValue(new Error('contention'));
+    await expect(write('published', {})).rejects.toThrow('contention');
+  });
+
+  it('settles nothing for the grading key or a deleted one', async () => {
+    await write('answers', {});
+    await write('published', undefined);
+    expect(mocks.heldKey).not.toHaveBeenCalled();
   });
 });
 

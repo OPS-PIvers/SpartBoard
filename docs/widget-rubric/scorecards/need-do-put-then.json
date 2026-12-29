@@ -51,7 +51,7 @@
       "note": "At 1400×900 the typical step text stays near its default size while the rows spread out with giant gaps and full-width underlines, and only the stress fixture fills the card well.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:14:59.577Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 2,
@@ -287,7 +287,7 @@
       "note": "The step list is clean, but clipped coloured strips from the neighbouring panels sit along both edges and the empty state is faint tiny text on grey.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:14:59.577Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 2,
@@ -324,7 +324,7 @@
       "note": "The bold numbered steps are the clear primary element, the grey title steps down, and the chevrons stay small.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:14:59.577Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -376,7 +376,7 @@
       "note": "Step and section labels are short and plain with one icon library, but the empty state still says \"Flip to set up each section\" and the drawer is titled \"Need-do-put-then\".",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:14:59.577Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 3,
@@ -394,7 +394,7 @@
       "note": "The drawer lets a teacher toggle, rename, recolour, re-icon, add and delete every item in each section and edit each step, with a separate Style tab and no obvious bloat.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-11-23T05:14:59.577Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 1,

@@ -5,6 +5,7 @@ import {
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
 import { sessionClassIds } from '@/utils/assignedStudents';
+import { rawClassIdSet } from '@/utils/districtClassMatch';
 
 export interface AssignedTargets extends PickedTargetFields {
   periodAccess?: Record<string, { rosterId?: string }>;
@@ -38,7 +39,8 @@ const runRosterIds = (a: AssignedTargets): string[] => [
 
 export function studentMatcher(
   rosters: readonly ClassRoster[],
-  query: string
+  query: string,
+  orgId?: string | null
 ): StudentMatcher | null {
   const q = fold(query);
   if (!q) return null;
@@ -65,7 +67,7 @@ export function studentMatcher(
       !!picks && [...set].some((k) => k !== '' && picks.has(k));
     if (a.targetMode === 'students')
       return !!picks && [...hits.values()].some(picked);
-    const narrowed = new Set(a.studentTargetClassIds ?? []);
+    const narrowed = rawClassIdSet(a.studentTargetClassIds ?? [], orgId);
     return runRosterIds(a).some((id) => {
       const set = hits.get(id);
       if (!set) return false;

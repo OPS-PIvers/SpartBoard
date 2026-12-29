@@ -248,6 +248,50 @@ describe('handleGetMyQuizAttempts', () => {
     expect(attempts[0].answers).toBeUndefined();
   });
 
+  it('holds calculated answers while the student can still retake', async () => {
+    const calcKey = {
+      questions: [
+        {
+          id: 'q1',
+          type: 'FIB',
+          text: 'Twice {a}',
+          correctAnswer: '',
+          points: 1,
+          calc: {
+            seed: 's',
+            variables: [{ name: 'a', min: 4, max: 4, decimals: 0 }],
+            formula: '2*a',
+            tolerance: { kind: 'absolute', amount: 0 },
+          },
+        },
+      ],
+    };
+    const shown = async (over: StubData) =>
+      (
+        await call(
+          seed({
+            'quiz_sessions/qs1': session({
+              scoreVisibility: 'score-responses-and-answers',
+              status: 'active',
+              ...over,
+            }),
+            'users/t1/quiz_assignments/qs1/key/answers': calcKey,
+          })
+        )
+      ).attempts;
+    const held = await shown({ attemptLimit: 5 });
+    expect(held).toHaveLength(2);
+    expect(held[0].answers).toBeDefined();
+    expect(held.map((a) => a.calcAnswers)).toEqual([undefined, undefined]);
+    const spent = await shown({ attemptLimit: 3 });
+    expect(spent.map((a) => a.calcAnswers)).toEqual([
+      { q1: '8.00' },
+      { q1: '8.00' },
+    ]);
+    const ended = await shown({ attemptLimit: null, status: 'ended' });
+    expect(ended[0].calcAnswers).toEqual({ q1: '8.00' });
+  });
+
   it('follows a student override that hides results', async () => {
     const { attempts } = await call(
       seed({

@@ -124,7 +124,9 @@ describe('useQuizAssignments — publishAssignmentScores duplicate question id (
       delete: vi.fn(),
       commit: batchCommit,
     });
-    (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
+    (getDoc as Mock).mockResolvedValue({
+      data: () => ({ attemptLimit: 1 }),
+    });
   });
 
   it('grades against the FIRST occurrence of a duplicated question id, not the last', async () => {

@@ -51,7 +51,7 @@
       "note": "At 1400×900 the image and its pins scale up proportionally and fill the card apart from thin letterbox strips, but nothing extra appears.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:53.037Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 1,
@@ -281,7 +281,7 @@
       "note": "The typical face is clean: the image fills the card, the round pins use lucide icons, and there are no borders, gradients or chip rows.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:53.037Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 4,
@@ -318,7 +318,7 @@
       "note": "The image is clearly primary and the small pins sit on top of it without competing.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:53.037Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 3,
@@ -370,7 +370,7 @@
       "note": "The copy guard passes and all icons come from lucide, but the drawer title shows the raw id \"Hotspot-image\" instead of a plain name.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:53.037Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 3,
@@ -388,7 +388,7 @@
       "note": "The image, each pin's title, detail text and icon, a saved library and a Style tab cover the plausible choices without bloat.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:53.037Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 3,

@@ -59,7 +59,7 @@
       "note": "At 1400×900 the tiles stretch to fill the card, but the icon and label only grow 1.22×, leaving each one tiny in the middle of a huge empty coloured block.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:55.231Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -274,7 +274,7 @@
       "note": "The bright tiles are clean, but there is a large purple fill (Drumroll), text shadows on every label and every element is centered.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:55.231Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 4,
@@ -311,7 +311,7 @@
       "note": "The tile grid is the primary content, with a clear icon-then-label order on each tile, and no secondary controls compete with it.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:55.231Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -363,7 +363,7 @@
       "note": "The empty-state subtitle still says \"Flip to set up your board.\", using the old \"Flip\" term, though icons come only from lucide.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:55.231Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 2,
@@ -381,7 +381,7 @@
       "note": "Teachers choose which sounds appear, but the tile colour, the icon and the layout on the face appear fixed with no setting to change them.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-14T05:04:55.231Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 2,

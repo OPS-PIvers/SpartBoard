@@ -1,4 +1,4 @@
-import { rawClassId } from '@/utils/districtClassId';
+import { isSourcePrefixed, rawClassId } from '@/utils/districtClassId';
 
 export function sameClassId(
   a: string,
@@ -13,6 +13,17 @@ export function rawClassIdSet(
   orgId: string | null | undefined
 ): Set<string> {
   return new Set([...ids].map((id) => rawClassId(id, orgId)));
+}
+
+export function issuedClassId(id: string, issuedIds: Iterable<string>): string {
+  return (
+    [...issuedIds].find(
+      (other) =>
+        !isSourcePrefixed(other) &&
+        other.includes(':') &&
+        other.slice(other.indexOf(':') + 1) === id
+    ) ?? id
+  );
 }
 
 export function byRawClassId<T>(

@@ -3,6 +3,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { ProjectRun } from '@/types';
 import { logError } from '@/utils/logError';
+import { rawProjectRun } from '@/utils/projectRunClasses';
 import { RUNS_COLLECTION } from '@/utils/projectRunWrites';
 
 export interface UseProjectRunsResult {
@@ -36,10 +37,12 @@ export function useProjectRuns(
       (snapshot) => {
         setRuns(
           snapshot.docs
-            .map((snapshotDoc) => ({
-              ...(snapshotDoc.data() as Omit<ProjectRun, 'id'>),
-              id: snapshotDoc.id,
-            }))
+            .map((snapshotDoc) =>
+              rawProjectRun({
+                ...(snapshotDoc.data() as Omit<ProjectRun, 'id'>),
+                id: snapshotDoc.id,
+              })
+            )
             .sort((a, b) => b.updatedAt - a.updatedAt)
         );
         setError(null);

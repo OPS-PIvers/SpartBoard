@@ -108,6 +108,7 @@ import { markFirstRun } from '@/utils/gettingStartedProgress';
 import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
 import {
   editedOnSavedCopy,
+  holdsUnsavedEdit,
   hasSavedDock,
   readCachedDock,
   readProfileUntilReachable,
@@ -1223,6 +1224,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const dockBaselineRef = useRef<
     (ReturnType<typeof readCachedDock> & { uid: string }) | null
   >(null);
+  const tabDockRef = useRef({ dockItems, libraryOrder, hiddenTools });
+  useLayoutEffect(() => {
+    tabDockRef.current = { dockItems, libraryOrder, hiddenTools };
+  }, [dockItems, libraryOrder, hiddenTools]);
   if (dockReadUid !== null && dockReadUid !== user?.uid) setDockReadUid(null);
   if (user && user.uid !== dockOwnerUid) {
     setDockOwnerUid(user.uid);
@@ -1619,34 +1624,54 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         cloudDock !== null &&
         !(
           cloudDock.length > 0 &&
-          editedOnSavedCopy('classroom_dock_items', cached.dockItems, cloudDock)
+          editedOnSavedCopy(
+            'classroom_dock_items',
+            cached.dockItems,
+            cloudDock,
+            tabDockRef.current.dockItems
+          )
         )
       ) {
         setDockItems(cloudDock);
-        localStorage.setItem('classroom_dock_items', JSON.stringify(cloudDock));
-
         const derivedVisible = cloudDock.flatMap((item) =>
           item.type === 'tool' ? item.toolType : item.folder.items
         );
         setVisibleTools(derivedVisible);
-        localStorage.setItem(
-          'classroom_visible_tools',
-          JSON.stringify(derivedVisible)
-        );
+        if (
+          !holdsUnsavedEdit('classroom_dock_items', cached.dockItems, cloudDock)
+        ) {
+          localStorage.setItem(
+            'classroom_dock_items',
+            JSON.stringify(cloudDock)
+          );
+          localStorage.setItem(
+            'classroom_visible_tools',
+            JSON.stringify(derivedVisible)
+          );
+        }
       }
       if (
         cloudLibrary !== null &&
         !editedOnSavedCopy(
           'spartboard_library_order',
           cached.libraryOrder,
-          cloudLibrary
+          cloudLibrary,
+          tabDockRef.current.libraryOrder
         )
       ) {
         setLibraryOrder(cloudLibrary);
-        localStorage.setItem(
-          'spartboard_library_order',
-          JSON.stringify(cloudLibrary)
-        );
+        if (
+          !holdsUnsavedEdit(
+            'spartboard_library_order',
+            cached.libraryOrder,
+            cloudLibrary
+          )
+        ) {
+          localStorage.setItem(
+            'spartboard_library_order',
+            JSON.stringify(cloudLibrary)
+          );
+        }
       }
       const cloudHidden =
         data && Array.isArray(data.hiddenTools) ? data.hiddenTools : null;
@@ -1655,14 +1680,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         !editedOnSavedCopy(
           'spartboard_hidden_tools',
           cached.hiddenTools,
-          cloudHidden
+          cloudHidden,
+          tabDockRef.current.hiddenTools
         )
       ) {
         setHiddenTools(cloudHidden);
-        localStorage.setItem(
-          'spartboard_hidden_tools',
-          JSON.stringify(cloudHidden)
-        );
+        if (
+          !holdsUnsavedEdit(
+            'spartboard_hidden_tools',
+            cached.hiddenTools,
+            cloudHidden
+          )
+        ) {
+          localStorage.setItem(
+            'spartboard_hidden_tools',
+            JSON.stringify(cloudHidden)
+          );
+        }
       }
       if (hasSavedDock(data)) {
         setIsDockInitialized(true);
@@ -2962,7 +2996,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
         setDashboards(newDashboards);
 
-        const activeOnServer = migratedDashboards.find(
+        const activeOnServer = newDashboards.find(
           (d) => d.id === activeIdRef.current
         );
         if (activeOnServer?.libraryOrder) {

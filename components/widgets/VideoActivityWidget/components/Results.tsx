@@ -597,8 +597,8 @@ export const Results: React.FC<ResultsProps> = ({
   const showClassroomPush =
     classroomAttachments.length > 0 && canAccessFeature('google-classroom');
   const schoologyTargets = useMemo(
-    () => schoologyLinkedTargets(rosters),
-    [rosters]
+    () => schoologyLinkedTargets(rosters, orgId),
+    [rosters, orgId]
   );
   const lmsLink = readLmsLink(session, schoologyTargets);
   const toolColumnMode =

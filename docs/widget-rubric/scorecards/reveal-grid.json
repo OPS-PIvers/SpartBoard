@@ -51,7 +51,7 @@
       "note": "At 1400×900 the cards and their text grow in proportion and fill 97% of the card, but the layout only zooms and shows no extra detail.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:11.002Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 3,
@@ -284,7 +284,7 @@
       "note": "Soft pastel cards with consistent radii and no gradients, banners or emoji make a clean modern face, even though every card is bordered and centred.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:11.002Z",
-      "stale": false
+      "stale": true
     },
     "V2": {
       "score": 3,
@@ -321,7 +321,7 @@
       "note": "The cards are clearly primary, and the small title and Show Answers toggle step well down in size and weight.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:11.002Z",
-      "stale": false
+      "stale": true
     },
     "V4": {
       "score": 2,
@@ -373,7 +373,7 @@
       "note": "Face labels such as Show Answers, Add cards and No cards yet are short and plain, using only Lucide icons, though the drawer title shows the raw id \"Reveal-grid\".",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:11.002Z",
-      "stale": false
+      "stale": true
     },
     "C1": {
       "score": 3,
@@ -391,7 +391,7 @@
       "note": "Set name, cards, import from sheet or CSV, an AI generator, memory mode, reveal mode and a Style tab cover the plausible choices without bloat.",
       "rubricVersion": "1.2.0",
       "gradedAt": "2026-12-07T05:06:11.002Z",
-      "stale": false
+      "stale": true
     },
     "C2": {
       "score": 3,

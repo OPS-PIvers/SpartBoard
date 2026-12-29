@@ -15,6 +15,12 @@ const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   framed: false,
   here: [] as { uid: string; section: string }[],
+  pageRenders: 0,
+  pageProps: null as null | {
+    plc: { name: string };
+    isLead: boolean;
+    onChangeHero?: () => void;
+  },
 }));
 
 vi.mock('@/hooks/usePageFrame', () => ({
@@ -84,15 +90,27 @@ vi.mock('@/components/plc/teams/notes/useTeamNotes', () => ({
 }));
 vi.mock('@/components/plc/teams/pageRegistry', async () => {
   const { FileText } = await import('lucide-react');
-  const Page = () => (
-    <div data-testid="team-page">
-      <input aria-label="Field" />
-      <div
-        data-testid="editor"
-        contentEditable
-        suppressContentEditableWarning
-      />
-    </div>
+  const Page = (props: {
+    plc: { name: string };
+    isLead: boolean;
+    onChangeHero?: () => void;
+    onNavigate: (page: 'resources') => void;
+  }) => (
+    mocks.pageRenders++,
+    (mocks.pageProps = props),
+    (
+      <div data-testid="team-page">
+        <button onClick={() => props.onNavigate('resources')}>
+          Go to resources
+        </button>
+        <input aria-label="Field" />
+        <div
+          data-testid="editor"
+          contentEditable
+          suppressContentEditableWarning
+        />
+      </div>
+    )
   );
   const entry = { icon: FileText, Component: Page };
   return {
@@ -305,5 +323,60 @@ describe('TeamDashboard members in the page frame', () => {
     const list = screen.getByRole('list', { name: 'Here now' });
     expect(within(list).getByText('Ben Ortiz')).toBeInTheDocument();
     expect(within(list).queryByText('Ada Lee')).not.toBeInTheDocument();
+  });
+});
+
+describe('TeamDashboard page renders', () => {
+  beforeEach(() => {
+    mocks.framed = true;
+    mocks.here = [];
+    mocks.spaNavigate.mockClear();
+  });
+
+  const team = plc();
+
+  it('leaves the page alone when the shell renders again', () => {
+    const view = render(
+      <TeamDashboard plc={team} activeSection="docs" {...props} />
+    );
+    mocks.pageRenders = 0;
+    for (let tick = 0; tick < 10; tick++) {
+      mocks.here = [{ uid: 'm-2', section: 'docs' }];
+      view.rerender(
+        <TeamDashboard
+          plc={team}
+          activeSection="docs"
+          {...props}
+          onClose={vi.fn()}
+        />
+      );
+    }
+    fireEvent.click(screen.getAllByRole('button', { name: 'Team menu' })[0]);
+    expect(mocks.pageRenders).toBe(0);
+  });
+
+  it('still navigates from the page after the shell renders again', () => {
+    const view = render(
+      <TeamDashboard plc={team} activeSection="docs" {...props} />
+    );
+    view.rerender(<TeamDashboard plc={team} activeSection="docs" {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to resources' }));
+    expect(mocks.spaNavigate).toHaveBeenCalledWith('/plc/p1/resources');
+  });
+
+  it('hands the page the new team and drops lead controls', () => {
+    const view = render(
+      <TeamDashboard plc={team} activeSection="docs" {...props} />
+    );
+    expect(mocks.pageProps?.isLead).toBe(true);
+    expect(mocks.pageProps?.onChangeHero).toBeTypeOf('function');
+
+    const renamed = { ...team, name: 'Grade 8 Math', leadUid: 'm-2' };
+    view.rerender(
+      <TeamDashboard plc={renamed} activeSection="docs" {...props} />
+    );
+    expect(mocks.pageProps?.plc).toBe(renamed);
+    expect(mocks.pageProps?.isLead).toBe(false);
+    expect(mocks.pageProps?.onChangeHero).toBeUndefined();
   });
 });

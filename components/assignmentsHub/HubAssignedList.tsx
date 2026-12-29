@@ -259,7 +259,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
   opensPages = false,
   kindLabel,
 }) => {
-  const { user, featurePermissions } = useAuth();
+  const { user, featurePermissions, orgId } = useAuth();
   const uid = user?.uid;
   const fixture = useContext(UnifiedAssignmentsFixture);
   const library = useQuiz(fixture ? undefined : uid);
@@ -355,12 +355,12 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
           : byClassApp && docs?.length
             ? null
             : (counted?.needsGrading ?? null);
-        const picked = pickedStudents(run, rosters);
+        const picked = pickedStudents(run, rosters, orgId);
         const extras: AssignedExtras = {
           responses: counted?.responses ?? null,
           needsGrading,
           countsKnown: loaded != null,
-          classSizes: assignedClassSizes(run, rosters),
+          classSizes: assignedClassSizes(run, rosters, orgId),
           bellFor: (access) =>
             todaysBell(access, rosters, featurePermissions, now),
         };
@@ -381,6 +381,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
       videoCounts,
       writingGrading,
       rosters,
+      orgId,
       featurePermissions,
       now,
       asked,

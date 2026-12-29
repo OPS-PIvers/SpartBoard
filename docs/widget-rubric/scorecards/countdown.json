@@ -83,7 +83,7 @@
       "note": "At 1400×900 the number and title scale up in proportion and fill the card, and the stress grid fills it edge to edge with readable tiles.",
       "rubricVersion": "1.1.0",
       "gradedAt": "2026-10-27T04:15:06.101Z",
-      "stale": false
+      "stale": true
     },
     "S3": {
       "score": 2,
