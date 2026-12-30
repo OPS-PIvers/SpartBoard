@@ -1203,7 +1203,40 @@ const UsersPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
 
 type KpiSortKey = 'email' | 'building' | 'lastActive';
 
-const KpiUserModal: React.FC<{
+const KpiUserRow = React.memo(function KpiUserRow({
+  user,
+  knownBuildings,
+  lastActiveLabel,
+}: {
+  user: KpiUser;
+  knownBuildings: KnownBuildingLookup;
+  lastActiveLabel: string;
+}) {
+  return (
+    <tr className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+      <td className="px-4 py-2.5 text-slate-800 font-medium">{user.email}</td>
+      <td className="px-4 py-2.5 text-slate-600">
+        {user.buildings.length > 0
+          ? user.buildings
+              .map((b) => knownBuildings.lookup(b)?.name ?? `Unknown (${b})`)
+              .join(', ')
+          : '—'}
+      </td>
+      <td
+        className="px-4 py-2.5 text-slate-600"
+        title={
+          lastActiveOf(user) > 0
+            ? new Date(lastActiveOf(user)).toLocaleString()
+            : undefined
+        }
+      >
+        {lastActiveLabel}
+      </td>
+    </tr>
+  );
+});
+
+export const KpiUserModal: React.FC<{
   onClose: () => void;
   category: KpiCategory;
   users: KpiUser[];
@@ -1403,35 +1436,12 @@ const KpiUserModal: React.FC<{
                 </tr>
               ) : (
                 displayUsers.map((u) => (
-                  <tr
+                  <KpiUserRow
                     key={u.email}
-                    className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
-                  >
-                    <td className="px-4 py-2.5 text-slate-800 font-medium">
-                      {u.email}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-600">
-                      {u.buildings.length > 0
-                        ? u.buildings
-                            .map(
-                              (b) =>
-                                KNOWN_BUILDINGS.lookup(b)?.name ??
-                                `Unknown (${b})`
-                            )
-                            .join(', ')
-                        : '—'}
-                    </td>
-                    <td
-                      className="px-4 py-2.5 text-slate-600"
-                      title={
-                        lastActiveOf(u) > 0
-                          ? new Date(lastActiveOf(u)).toLocaleString()
-                          : undefined
-                      }
-                    >
-                      {formatRelativeTime(lastActiveOf(u))}
-                    </td>
-                  </tr>
+                    user={u}
+                    knownBuildings={KNOWN_BUILDINGS}
+                    lastActiveLabel={formatRelativeTime(lastActiveOf(u))}
+                  />
                 ))
               )}
             </tbody>

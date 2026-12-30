@@ -33,6 +33,35 @@ export const ChangeLabel: React.FC<{
   return <span className={`${tone} font-normal`}> ({formatChange(pct)})</span>;
 };
 
+const UserUsageRow = React.memo(function UserUsageRow({
+  user,
+  buildingName,
+  lastUsedLabel,
+}: {
+  user: { email: string; lastUsedMs: number; buildingIds: string[] };
+  buildingName: (id: string) => string;
+  lastUsedLabel: string;
+}) {
+  return (
+    <tr className="border-b border-slate-100 last:border-b-0">
+      <td className="px-4 py-2.5 text-slate-800 font-medium">{user.email}</td>
+      <td className="px-4 py-2.5 text-slate-600">
+        {user.buildingIds.map(buildingName).join(', ')}
+      </td>
+      <td
+        className="px-4 py-2.5 text-slate-600"
+        title={
+          user.lastUsedMs > 0
+            ? new Date(user.lastUsedMs).toLocaleString()
+            : undefined
+        }
+      >
+        {lastUsedLabel}
+      </td>
+    </tr>
+  );
+});
+
 export const WidgetUsersModal: React.FC<{
   row: WidgetUsersRow;
   buildingsByEmail: Map<string, string[]>;
@@ -240,29 +269,16 @@ export const WidgetUsersModal: React.FC<{
                     </tr>
                   ) : (
                     displayUsers.map((u) => (
-                      <tr
+                      <UserUsageRow
                         key={u.email}
-                        className="border-b border-slate-100 last:border-b-0"
-                      >
-                        <td className="px-4 py-2.5 text-slate-800 font-medium">
-                          {u.email}
-                        </td>
-                        <td className="px-4 py-2.5 text-slate-600">
-                          {u.buildingIds.map(buildingName).join(', ')}
-                        </td>
-                        <td
-                          className="px-4 py-2.5 text-slate-600"
-                          title={
-                            u.lastUsedMs > 0
-                              ? new Date(u.lastUsedMs).toLocaleString()
-                              : undefined
-                          }
-                        >
-                          {u.lastUsedMs > 0
+                        user={u}
+                        buildingName={buildingName}
+                        lastUsedLabel={
+                          u.lastUsedMs > 0
                             ? formatRelativeTime(u.lastUsedMs)
-                            : 'Not yet'}
-                        </td>
-                      </tr>
+                            : 'Not yet'
+                        }
+                      />
                     ))
                   )}
                 </tbody>
