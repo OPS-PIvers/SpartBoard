@@ -424,8 +424,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Docs-only runs deploy no hosting and save nothing, so look back past them.
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/firebase-dev-deploy.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=20" \
-            --jq '[.workflow_runs[] | select((.event == "push" or .event == "workflow_dispatch") and .head_repository.full_name == .repository.full_name)][:8][].id')
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/firebase-dev-deploy.yml/runs?branch=$GITHUB_REF_NAME&per_page=100" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and (.event == "push" or .event == "workflow_dispatch") and .head_repository.full_name == .repository.full_name)][:8][].id')
           for run_id in $runs; do
             if gh run download "$run_id" -R "$GITHUB_REPOSITORY" -n "hosting-assets-$SITE" -D "$RUNNER_TEMP/last-assets-tar"; then
               mkdir -p "$RUNNER_TEMP/last-assets"
