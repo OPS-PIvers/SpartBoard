@@ -457,7 +457,10 @@ export function usePeriodAccess(
           new FieldPath('studentAccess', uid),
           time ? time.until : deleteField(),
           new FieldPath('studentAccessFrom', uid),
-          time ? time.from : deleteField()
+          time ? time.from : deleteField(),
+          ...(!time && session?.studentOwnTimes?.[uid]
+            ? [new FieldPath('studentOwnTimes', uid), deleteField()]
+            : [])
         );
       await refreshHold(uid, time);
     },
@@ -470,6 +473,7 @@ export function usePeriodAccess(
       sessionId,
       sessionCollection,
       session?.reopenedFor,
+      session?.studentOwnTimes,
     ]
   );
 

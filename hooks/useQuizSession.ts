@@ -1110,6 +1110,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         auth.currentUser
           ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
           : null,
+        auth.currentUser
+          ? (session?.studentOwnTimes?.[auth.currentUser.uid] ?? null)
+          : null,
         contentReviewKey(session, myResponse),
       ])
     : '';

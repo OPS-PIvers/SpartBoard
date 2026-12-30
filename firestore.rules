@@ -464,7 +464,11 @@ service cloud.firestore {
     // A student paused alone (pausedStudents) works for 15 s more, so the page's last save lands.
     function mayWork(s, u, c) {
       return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
-             (studentLetInU(s, u) || periodOpen(s, c));
+             (studentLetInU(s, u) || (ownOpenOk(s, u) && periodOpen(s, c)));
+    }
+    // A student's own Opens (Modifications; setAssignmentTargetsV1 writes it) replaces the class's: a later one keeps them out of an open class.
+    function ownOpenOk(s, u) {
+      return s.get(['studentOwnTimes', u, 'openAt'], 0) <= request.time.toMillis() + 120000;
     }
     function studentLetInU(s, u) {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
@@ -3793,15 +3797,11 @@ service cloud.firestore {
              // The pass comes first: a student with one skips the class check.
              ((s.get('studentAccess', {}).get(resource.data.studentUid, 0) > request.time.toMillis() &&
                s.get('studentAccessFrom', {}).get(resource.data.studentUid, 0) <= request.time.toMillis() + 120000) ||
-              periodOpen(s, resource.data.get('classId', null)))) ||
+              (s.get(['studentOwnTimes', resource.data.studentUid, 'openAt'], 0) <= request.time.toMillis() + 120000 &&
+               periodOpen(s, resource.data.get('classId', null))))) ||
             frozenWriteOk(s, resource.data.get('classId', null))) &&
            request.resource.data.studentUid == resource.data.studentUid &&
-           // SSO studentRole responses omit `pin` entirely, so direct dot-access on
-           // `resource.data.pin` would throw a Null-value error and deny the write. Use
-           // `.get(_, null)` so the immutability check tolerates the field being absent on
-           // both sides - the `hasOnly([...])` clause below still blocks adding/changing it.
-           request.resource.data.get('pin', null) == resource.data.get('pin', null) &&
-           request.resource.data.get('joinedAt', null) == resource.data.get('joinedAt', null) &&
+           // `pin` and `joinedAt` are off the `k.hasOnly([...])` list below, which refuses adding, changing or removing them.
            // Score may stay unchanged OR transition to null (rejoin reset). Students can never
            // write a non-null score they didn't already have - blocks forgery while allowing
            // mid-quiz writes (null on both sides) and post-publish results-protection writes

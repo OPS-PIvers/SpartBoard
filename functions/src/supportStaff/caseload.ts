@@ -98,6 +98,7 @@ export const SESSION_FIELDS = [
   'accessMode',
   'studentAccess',
   'studentAccessFrom',
+  'studentOwnTimes',
   'studentLetIn',
   'pausedStudents',
   'absentUntil',
@@ -898,6 +899,7 @@ export const CASELOAD_STUDENT_KEY = 'caseload-student';
 const PER_STUDENT_MAPS = [
   'studentAccess',
   'studentAccessFrom',
+  'studentOwnTimes',
   'studentLetIn',
   'absentUntil',
   'pausedStudents',

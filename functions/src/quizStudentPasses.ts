@@ -33,6 +33,24 @@ export interface QuizPassChanges {
   hold: PassHold | undefined;
 }
 
+export function holdWithPasses(
+  hold: PassHold | null | undefined,
+  passes: ReadonlyMap<string, StudentPass | null>,
+  now: number
+): PassHold {
+  const students: Record<string, HeldPass> = { ...(hold?.students ?? {}) };
+  for (const [uid, pass] of passes) {
+    if (pass)
+      students[uid] = {
+        from: pass.from > now ? pass.from : null,
+        until: pass.until,
+      };
+    else delete students[uid];
+  }
+  const untils = Object.values(students).map((p) => p.until);
+  return { until: untils.length > 0 ? Math.max(...untils) : now, students };
+}
+
 export function quizPassChanges({
   prior,
   next,
@@ -66,19 +84,8 @@ export function quizPassChanges({
     }
     if (was && samePass(was, current)) passes.set(uid, null);
   }
-  if (passes.size === 0) return { passes, hold: undefined };
-  const students: Record<string, HeldPass> = { ...(hold?.students ?? {}) };
-  for (const [uid, pass] of passes) {
-    if (pass)
-      students[uid] = {
-        from: pass.from > now ? pass.from : null,
-        until: pass.until,
-      };
-    else delete students[uid];
-  }
-  const untils = Object.values(students).map((p) => p.until);
   return {
     passes,
-    hold: { until: untils.length > 0 ? Math.max(...untils) : now, students },
+    hold: passes.size > 0 ? holdWithPasses(hold, passes, now) : undefined,
   };
 }

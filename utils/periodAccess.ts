@@ -68,6 +68,15 @@ export function pendingPasses(
   return until > 0 ? { until, students } : null;
 }
 
+export function ownOpenAhead(
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string | null | undefined,
+  nowMs: number
+): number | null {
+  const at = uid ? session?.studentOwnTimes?.[uid]?.openAt : undefined;
+  return typeof at === 'number' && at > nowMs ? at : null;
+}
+
 export function studentSetTime(
   session: PeriodAccessSessionFields | null | undefined,
   uid: string | null | undefined
@@ -127,6 +136,7 @@ export function studentCanEnter(
 ): boolean {
   if (!hasPeriodAccess(session)) return true;
   if (isLetIn(session, uid, nowMs)) return true;
+  if (ownOpenAhead(session, uid, nowMs) !== null) return false;
   return periodKeys.some((k) => {
     const access = session.periodAccess[k];
     return !!access && effectivePeriodState(access, nowMs) === 'open';
@@ -155,6 +165,8 @@ export function nextScheduledOpen(
   const own = studentSetTime(session, uid);
   let next: number | null =
     own && own.from > nowMs && own.until > own.from ? own.from : null;
+  const ownOpen = ownOpenAhead(session, uid, nowMs);
+  if (ownOpen !== null) return Math.min(next ?? ownOpen, ownOpen);
   for (const k of periodKeys) {
     const access = pa[k];
     if (!access || effectivePeriodState(access, nowMs) !== 'scheduled')

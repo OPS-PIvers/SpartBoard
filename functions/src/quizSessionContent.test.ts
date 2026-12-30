@@ -96,6 +96,21 @@ describe('isPeriodFrozen', () => {
     ).toBe(false);
   });
 
+  it('keeps a student with a later Opens out of their open class', () => {
+    const later = {
+      ...session,
+      studentOwnTimes: { u: { openAt: NOW + 10 * 60_000 } },
+    };
+    const r = { classId: 'A', studentUid: 'u' };
+    expect(isPeriodFrozen(session, r, NOW)).toBe(false);
+    expect(isPeriodFrozen(later, r, NOW)).toBe(true);
+    expect(isPeriodFrozen(later, { ...r, studentUid: 'v' }, NOW)).toBe(false);
+    expect(isPeriodFrozen(later, r, NOW + 10 * 60_000)).toBe(false);
+    expect(
+      isPeriodFrozen({ ...later, studentAccess: { u: NOW + 5 } }, r, NOW)
+    ).toBe(false);
+  });
+
   it('keeps a student frozen until the start of a time set for them', () => {
     const timed = {
       ...session,

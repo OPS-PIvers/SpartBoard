@@ -3677,13 +3677,53 @@ describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated q
     );
   });
 
-  it('writes no pass without the student-times mark or the class rows', async () => {
+  it('writes and clears a marked pass on an ordinary class run', async () => {
     gate(false);
+    state.docs.set(sessionPath, {
+      ...(state.docs.get(sessionPath) as Record<string, unknown>),
+      periodAccess: { [CLASS_A]: { state: 'open' } },
+    });
     await runPasses(windowed);
-    expect(
-      (state.docs.get(sessionPath) as Record<string, unknown>).passHold
-    ).toBeUndefined();
+    const saved = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(saved.studentAccess).toEqual({ other: 5_000, [uidA()]: 5e12 });
+    expect(saved.studentAccessFrom).toEqual({ other: 1_000, [uidA()]: 4e12 });
+    expect(saved.studentOwnTimes).toEqual({
+      [uidA()]: { openAt: 4e12, closeAt: 5e12, from: 4e12, until: 5e12 },
+    });
+    expect(saved.passHold).toBeUndefined();
 
+    await runPasses(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: { [`classlink:${SOURCED_A}`]: null },
+      })
+    );
+    const cleared = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(cleared.studentAccess).toEqual({ other: 5_000 });
+    expect(cleared.studentAccessFrom).toEqual({ other: 1_000 });
+    expect(cleared.studentOwnTimes).toEqual({});
+  });
+
+  it('runs an earlier Opens alone to the close of the class the student is in', async () => {
+    gate(false);
+    state.docs.set(sessionPath, {
+      ...(state.docs.get(sessionPath) as Record<string, unknown>),
+      periodAccess: {
+        [CLASS_A]: { state: 'open', openAt: 4.5e12, closeAt: 4.8e12 },
+      },
+    });
+    await runPasses(
+      baseInput({
+        window: {},
+        overridesBySourcedId: { [`classlink:${SOURCED_A}`]: { openAt: 4e12 } },
+      })
+    );
+    const saved = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(saved.studentAccess).toEqual({ other: 5_000, [uidA()]: 4.8e12 });
+  });
+
+  it('writes no pass without the class rows', async () => {
     state.docs.set(sessionPath, { teacherUid: TEACHER_UID, status: 'active' });
     await runPasses(windowed);
     expect(

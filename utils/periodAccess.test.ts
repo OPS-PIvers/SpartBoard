@@ -89,6 +89,25 @@ describe('studentCanEnter', () => {
     ).toBe(false);
   });
 
+  it('keeps a student with a later Opens out of their open class', () => {
+    const later = {
+      ...session,
+      studentOwnTimes: { u: { openAt: NOW + 5 } },
+    };
+    expect(studentCanEnter(later, ['A'], 'u', NOW)).toBe(false);
+    expect(studentCanEnter(later, ['A'], 'other', NOW)).toBe(true);
+    expect(studentCanEnter(later, ['A'], 'u', NOW + 5)).toBe(true);
+    expect(nextScheduledOpen(later, ['A'], NOW, 'u')).toBe(NOW + 5);
+    expect(
+      studentCanEnter(
+        { ...later, studentAccess: { u: NOW + 1 } },
+        ['A'],
+        'u',
+        NOW
+      )
+    ).toBe(true);
+  });
+
   it('waits for the start of a time set for the student', () => {
     const timed = {
       ...session,
