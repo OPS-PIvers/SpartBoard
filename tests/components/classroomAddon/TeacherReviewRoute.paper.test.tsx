@@ -218,6 +218,20 @@ describe('ClassroomAddonTeacherReview with paper written answers', () => {
     expect(updateDoc).not.toHaveBeenCalled();
   });
 
+  it('says when students with attempts left see the answers', async () => {
+    const line =
+      'Students with attempts left see correct answers after their last attempt or when the quiz ends.';
+    sessionOverrides = { status: 'active', attemptLimit: 2 };
+    responses = [{ ...typedResponse, completedAttempts: 1 }];
+    await renderRoute();
+    expect(screen.queryByText(line)).toBeNull();
+    await pickOption(
+      'What students can see',
+      'Score + answers + correct answers'
+    );
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+
   it('warns when transcripts are still pending', async () => {
     responses = [
       {

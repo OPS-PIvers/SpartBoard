@@ -27,6 +27,10 @@ export const PUBLISH_LEVEL_OPTIONS: VisibilityOption[] = [
   },
 ];
 
+export const ANSWERS_HELD_KEY = 'publishScores.answersHeld';
+export const ANSWERS_HELD_TEXT =
+  'Students with attempts left see correct answers after their last attempt or when the quiz ends.';
+
 export const WRITTEN_RETURN_OPTIONS: ReadonlyArray<{
   id: WrittenReturnMode;
   title: string;

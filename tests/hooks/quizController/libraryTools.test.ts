@@ -137,7 +137,10 @@ describe('useQuizMerge', () => {
 describe('useQuizPublishState', () => {
   it('asks first when the quiz is still running', () => {
     const { result } = renderHook(() =>
-      useQuizPublishState({ countPendingPaperTranscripts: vi.fn() })
+      useQuizPublishState({
+        countPendingPaperTranscripts: vi.fn(),
+        loadHasAttemptsLeft: vi.fn(),
+      })
     );
     const live = { id: 'a', status: 'active' } as QuizAssignment;
     const ended = { id: 'b', status: 'inactive' } as QuizAssignment;
@@ -151,7 +154,10 @@ describe('useQuizPublishState', () => {
   it('counts waiting paper answers across the chosen assignments', async () => {
     const count = vi.fn((id: string) => Promise.resolve(id === 'a' ? 2 : 3));
     const { result } = renderHook(() =>
-      useQuizPublishState({ countPendingPaperTranscripts: count })
+      useQuizPublishState({
+        countPendingPaperTranscripts: count,
+        loadHasAttemptsLeft: vi.fn(),
+      })
     );
     expect(result.current.publishWrittenReturn).toBeUndefined();
     act(() => {
@@ -164,6 +170,49 @@ describe('useQuizPublishState', () => {
     expect(await result.current.publishWrittenReturn?.loadPendingCount()).toBe(
       5
     );
+  });
+});
+
+describe('useQuizPublishState loadAnswersHeld', () => {
+  const live = { id: 'a', status: 'active' } as QuizAssignment;
+  const other = { id: 'b', status: 'paused' } as QuizAssignment;
+  const ended = { id: 'c', status: 'inactive' } as QuizAssignment;
+  const setup = (heldId: string) => {
+    const load = vi.fn((id: string) => Promise.resolve(id === heldId));
+    const { result } = renderHook(() =>
+      useQuizPublishState({
+        countPendingPaperTranscripts: vi.fn(),
+        loadHasAttemptsLeft: load,
+      })
+    );
+    return { load, result };
+  };
+
+  it('checks an open quiz, and skips one that has ended', async () => {
+    const { result } = setup('a');
+    expect(result.current.loadAnswersHeld).toBeUndefined();
+    act(() => result.current.setPublishingAssignment(live));
+    expect(await result.current.loadAnswersHeld?.()).toBe(true);
+    act(() => result.current.setPublishingAssignment(ended));
+    expect(result.current.loadAnswersHeld).toBeUndefined();
+  });
+
+  it('skips a quiz that this publish will end', () => {
+    const { result } = setup('a');
+    act(() => {
+      result.current.setPublishEndsAssignment(true);
+      result.current.setPublishingAssignment(live);
+    });
+    expect(result.current.loadAnswersHeld).toBeUndefined();
+  });
+
+  it('checks every open quiz in a bulk publish', async () => {
+    const { load, result } = setup('b');
+    act(() => {
+      void result.current.bulkPublish.request([live, other, ended]);
+    });
+    expect(await result.current.loadAnswersHeld?.()).toBe(true);
+    expect(load.mock.calls.map(([id]) => id)).toEqual(['a', 'b']);
   });
 });
 

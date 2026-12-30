@@ -9,6 +9,7 @@ import {
   buildResponseGradingContext,
   classPublishPatch,
   gradeResponseForPublish,
+  hasStudentsWithAttemptsLeft,
   holdsAnswerKey,
   refreshedKeyFields,
 } from '@/hooks/quizAssignments/publishGrading';
@@ -256,4 +257,30 @@ describe('answer key held while attempts remain', () => {
       ).toEqual(opts.answerKey);
     }
   );
+});
+
+describe('hasStudentsWithAttemptsLeft', () => {
+  const used = (completedAttempts: number) => ({ completedAttempts });
+
+  it.each([
+    ['one of two students has an attempt', 2, [used(2), used(1)], true],
+    ['every student used every attempt', 2, [used(2), used(2)], false],
+    ['attempts are unlimited', null, [used(9)], true],
+    ['nobody has started', 2, [], true],
+    ['nobody has started a single attempt quiz', 1, [], false],
+    ['a single attempt quiz is in progress', 1, [used(0)], false],
+  ])('when %s', (_name, attemptLimit, responses, expected) => {
+    expect(
+      hasStudentsWithAttemptsLeft({ attemptLimit, status: 'active' }, responses)
+    ).toBe(expected);
+  });
+
+  it('is false once the quiz ends, even inside the closing grace', () => {
+    expect(
+      hasStudentsWithAttemptsLeft(
+        { attemptLimit: null, status: 'ended', endedAt: Date.now() },
+        [used(1)]
+      )
+    ).toBe(false);
+  });
 });

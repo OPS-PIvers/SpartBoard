@@ -6,10 +6,12 @@ import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
 
 interface UseQuizPublishStateArgs {
   countPendingPaperTranscripts: UseQuizAssignmentsResult['countPendingPaperTranscripts'];
+  loadHasAttemptsLeft: (assignmentId: string) => Promise<boolean>;
 }
 
 export const useQuizPublishState = ({
   countPendingPaperTranscripts,
+  loadHasAttemptsLeft,
 }: UseQuizPublishStateArgs) => {
   const [publishingAssignment, setPublishingAssignment] =
     useState<QuizAssignment | null>(null);
@@ -52,6 +54,27 @@ export const useQuizPublishState = ({
       : undefined;
   }, [publishingAssignment, bulkPublishing, countPendingPaperTranscripts]);
 
+  const loadAnswersHeld = useMemo(() => {
+    const open = (
+      publishingAssignment
+        ? publishEndsAssignment
+          ? []
+          : [publishingAssignment]
+        : (bulkPublishing ?? [])
+    ).filter((a) => a.status !== 'inactive');
+    return open.length > 0
+      ? async () =>
+          (await Promise.all(open.map((a) => loadHasAttemptsLeft(a.id)))).some(
+            Boolean
+          )
+      : undefined;
+  }, [
+    publishingAssignment,
+    publishEndsAssignment,
+    bulkPublishing,
+    loadHasAttemptsLeft,
+  ]);
+
   return {
     publishingAssignment,
     setPublishingAssignment,
@@ -63,5 +86,6 @@ export const useQuizPublishState = ({
     bulkPublish,
     requestPublishScores,
     publishWrittenReturn,
+    loadAnswersHeld,
   };
 };

@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { doc, updateDoc } from 'firebase/firestore';
 import {
   AlertTriangle,
@@ -29,6 +30,7 @@ import {
   useQuizAssignments,
   countPendingPaperTranscripts,
 } from '@/hooks/useQuizAssignments';
+import { hasStudentsWithAttemptsLeft } from '@/hooks/quizAssignments/publishGrading';
 import {
   fibGradingFromAssignment,
   type FibGradingContext,
@@ -68,7 +70,11 @@ import {
 } from '@/utils/paperWritten';
 import { usePaperPrivateAnswers } from '@/hooks/usePaperPrivateAnswers';
 import { requestAndExchangeAuthCode } from '@/utils/googleOAuthRefresh';
-import { WRITTEN_RETURN_OPTIONS } from '@/components/common/library/publishScoreLevels';
+import {
+  ANSWERS_HELD_KEY,
+  ANSWERS_HELD_TEXT,
+  WRITTEN_RETURN_OPTIONS,
+} from '@/components/common/library/publishScoreLevels';
 import { formatGradePushToast } from '@/utils/classroomGradePush';
 import {
   runClassroomGradePush,
@@ -139,6 +145,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   kind: kindProp,
   platform = 'classroom',
 }) => {
+  const { t } = useTranslation();
   const params =
     typeof window === 'undefined'
       ? new URLSearchParams()
@@ -372,6 +379,9 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   const pendingTranscripts = hasPaperWritten
     ? countPendingPaperTranscripts(responses)
     : 0;
+  const answersHeld =
+    publishVisibility === 'score-responses-and-answers' &&
+    hasStudentsWithAttemptsLeft(session ?? undefined, responses);
   const [pickedReturnMode, setPickedReturnMode] =
     useState<WrittenReturnMode | null>(null);
   const writtenReturnMode =
@@ -834,6 +844,11 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                   Publish scores
                 </AddonButton>
               </div>
+              {answersHeld && (
+                <p role="status" className="mt-1.5 text-xs text-slate-600">
+                  {t(ANSWERS_HELD_KEY, { defaultValue: ANSWERS_HELD_TEXT })}
+                </p>
+              )}
               {hasPaperWritten && (
                 <div className="mt-3">
                   <label
