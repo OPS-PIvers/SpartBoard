@@ -412,36 +412,54 @@ function rescoreQuizGrade(
   before: Rubric[],
   after: Rubric,
   grade: WrittenAnswerGrade,
-  gradedOutOf: number
+  servedPoints: number | undefined
 ): WrittenAnswerGrade | null {
-  const typed =
-    grade.pointsMax !== undefined || !scoredFromLevels(before, grade);
-  const rescored = typed
-    ? rescoreGradeToTotal(before, after, grade, gradedOutOf)
-    : rescoreRubricGrades(before, after, { grade })[0]?.[1];
-  if (!rescored) return null;
+  if (grade.excused) return null;
+  const newMax = rubricTotalPoints(after);
+  const recordedMax =
+    grade.pointsMax !== undefined &&
+    grade.pointsAwarded <= grade.pointsMax &&
+    [newMax, ...before.map(rubricTotalPoints)].includes(grade.pointsMax)
+      ? grade.pointsMax
+      : undefined;
+  const oldMax = recordedMax ?? servedPoints ?? rubricTotalPoints(before[0]);
+  const rescored =
+    recordedMax === undefined && scoredFromLevels(before, grade)
+      ? rescoreRubricGrades(before, after, { grade })[0]?.[1]
+      : rescoreGradeToTotal(before, after, grade, oldMax);
   const { paperScore } = grade;
+  const scaledPaper =
+    paperScore &&
+    rescoreGradeToTotal(
+      before,
+      after,
+      { pointsAwarded: paperScore.score },
+      oldMax
+    )?.pointsAwarded;
+  const newPaper =
+    rescored && paperScore?.score === grade.pointsAwarded
+      ? rescored.pointsAwarded
+      : scaledPaper;
+  const staleMax = grade.pointsMax !== undefined && grade.pointsMax !== newMax;
+  if (!rescored && !staleMax && newPaper === undefined) return null;
   return {
-    ...rescored,
-    pointsMax: rubricTotalPoints(after),
-    ...(paperScore
-      ? {
-          paperScore: {
-            ...paperScore,
-            score:
-              paperScore.score === grade.pointsAwarded
-                ? rescored.pointsAwarded
-                : (rescoreGradeToTotal(
-                    before,
-                    after,
-                    { pointsAwarded: paperScore.score },
-                    gradedOutOf
-                  )?.pointsAwarded ?? paperScore.score),
-          },
-        }
+    ...(rescored ?? grade),
+    pointsMax: newMax,
+    ...(paperScore && newPaper !== undefined
+      ? { paperScore: { ...paperScore, score: newPaper } }
       : {}),
   };
 }
+
+const changesScore = (
+  grading: QuizResponse['grading'],
+  regraded: ReadonlyArray<[string, WrittenAnswerGrade]>
+): boolean =>
+  regraded.some(
+    ([key, grade]) =>
+      grade.pointsAwarded !== grading?.[key]?.pointsAwarded ||
+      grade.rubricScores !== grading?.[key]?.rubricScores
+  );
 
 function rubricGradeRescorer(opts: {
   rubric: Rubric;
@@ -449,7 +467,13 @@ function rubricGradeRescorer(opts: {
   quiz: QuizData;
   pointsById: PointsById;
 }) {
-  const using = new Set(questionIdsUsing(opts.quiz, opts.rubric));
+  const worthRubricTotal = new Set(
+    opts.quiz.questions
+      .filter(
+        (q) => q.rubricSnapshot && sameRubric(q.rubricSnapshot, opts.rubric)
+      )
+      .map((q) => q.id)
+  );
   const others = new Set(
     opts.quiz.questions
       .filter((q) => {
@@ -466,15 +490,13 @@ function rubricGradeRescorer(opts: {
     Object.entries(grading ?? {}).flatMap(([key, grade]) => {
       const id = questionIdOfGradingKey(key);
       if (others.has(id)) return [];
-      if (!using.has(id))
+      if (!worthRubricTotal.has(id))
         return rescoreRubricGrades(opts.before, opts.rubric, { [key]: grade });
       const rescored = rescoreQuizGrade(
         opts.before,
         opts.rubric,
         grade,
-        grade.pointsMax ??
-          opts.pointsById[id] ??
-          rubricTotalPoints(opts.before[0])
+        opts.pointsById[id]
       );
       return rescored ? [[key, rescored]] : [];
     });
@@ -642,12 +664,14 @@ export async function countRubricRecalculations(opts: {
   pointsById: PointsById;
 }): Promise<number> {
   const regrade = rubricGradeRescorer({ ...opts, before: [opts.before] });
+  const recalculates = (grading: QuizResponse['grading']) =>
+    changesScore(grading, regrade(grading));
   const changes = await Promise.all(
     opts.responses.map(async ({ key, response }) => {
-      if (regrade(response.grading).length > 0) return true;
+      if (recalculates(response.grading)) return true;
       if (!opts.sessionId || !hasEarlierAttempts(response)) return false;
-      return (await attemptCopiesOf(opts.sessionId, key)).some(
-        (copy) => regrade((copy.data() as QuizAttemptCopy).grading).length > 0
+      return (await attemptCopiesOf(opts.sessionId, key)).some((copy) =>
+        recalculates((copy.data() as QuizAttemptCopy).grading)
       );
     })
   );

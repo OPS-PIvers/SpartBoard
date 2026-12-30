@@ -40,7 +40,6 @@ function typedGrade(
 ): WrittenAnswerGrade {
   const kept: Partial<WrittenAnswerGrade> = { ...previous };
   delete kept.excused;
-  delete kept.pointsMax;
   if (
     previous &&
     (previous.pointsAwarded !== points ||
@@ -52,7 +51,7 @@ function typedGrade(
   return {
     ...kept,
     pointsAwarded: points,
-    ...(question.rubricSnapshot ? { pointsMax: question.points ?? 1 } : {}),
+    pointsMax: question.points ?? 1,
     gradedBy: teacherUid,
     gradedAt: Date.now(),
   };

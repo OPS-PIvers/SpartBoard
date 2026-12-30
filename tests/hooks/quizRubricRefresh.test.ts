@@ -788,6 +788,113 @@ describe('refreshRubricForSession', () => {
     });
   });
 
+  const lowLevels = {
+    pointsAwarded: 3,
+    pointsMax: 4,
+    rubricScores: [
+      { criterionId: 'c1', levelId: 'l1', points: 1 },
+      { criterionId: 'c2', levelId: 'l3', points: 2 },
+    ],
+  };
+
+  it('keeps a level score on its levels when the same rubric is edited twice', async () => {
+    seedSession('a1');
+    setResponse({ grading: { w1: lowLevels } });
+    await rescore();
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 3,
+      pointsMax: 7,
+    });
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(8),
+      before: rubric(5),
+      quiz: edited(8),
+    });
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 3,
+      pointsMax: 10,
+    });
+  });
+
+  it('does not count a student whose level score stays the same', async () => {
+    seedSession('a1');
+    expect(
+      await countRubricRecalculations({
+        sessionId: 'a1',
+        responses: [
+          {
+            key: 's1',
+            response: {
+              grading: { w1: lowLevels },
+            } as unknown as QuizResponse,
+          },
+        ],
+        rubric: rubric(5),
+        before: rubric(2),
+        quiz: edited(5),
+        pointsById: { w1: 4 },
+      })
+    ).toBe(0);
+  });
+
+  it('ignores a maximum an older tab left behind', async () => {
+    seedSession('a1');
+    await rescore();
+    setResponse({ grading: { w1: { pointsAwarded: 2, pointsMax: 4 } } });
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(8),
+      before: rubric(5),
+      quiz: edited(8),
+    });
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 2.86,
+      pointsMax: 10,
+    });
+  });
+
+  it('leaves typed scores alone when only the modified rubric changes', async () => {
+    seedSession('a1');
+    const main: Rubric = { ...rubric(8), id: 'main' };
+    const typed = { pointsAwarded: 7, pointsMax: 10 };
+    setResponse({ grading: { w1: typed } });
+    const quiz = edited(5);
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(2),
+      quiz: {
+        ...quiz,
+        questions: quiz.questions.map((q) =>
+          q.id === 'w1'
+            ? {
+                ...q,
+                points: 10,
+                rubricSnapshot: main,
+                modifiedRubricSnapshot: rubric(5),
+              }
+            : q
+        ),
+      },
+    });
+    expect(response('a1').grading.w1).toEqual(typed);
+  });
+
+  it('scales the paper score beside a typed 0', async () => {
+    seedSession('a1');
+    setResponse({
+      grading: {
+        w1: { pointsAwarded: 0, paperScore: { scanId: 'x', score: 4 } },
+      },
+    });
+    await rescore();
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 0,
+      paperScore: { score: 7 },
+    });
+  });
+
   it('leaves a score typed after the total already changed', async () => {
     seedSession('a1');
     setResponse({ grading: { w1: { pointsAwarded: 5, pointsMax: 7 } } });
