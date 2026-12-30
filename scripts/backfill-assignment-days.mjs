@@ -75,6 +75,45 @@ export function totalsByType(days) {
   return totals;
 }
 
+/**
+ * Pairs each member with an account, as the nightly run does. A member record
+ * can lack its uid, so those are found by email in `users`, only on domains
+ * that belong to this organization alone.
+ */
+export async function buildingsByAccount(db, members, isOwnEmail) {
+  const out = new Map();
+  const unlinked = new Map();
+  for (const m of members) {
+    const ids = m.get('buildingIds');
+    const buildings = Array.isArray(ids)
+      ? ids.filter((id) => typeof id === 'string' && id)
+      : [];
+    const uid = m.get('uid');
+    if (typeof uid === 'string' && uid) {
+      out.set(uid, buildings);
+      continue;
+    }
+    const saved = m.get('email');
+    const email = (typeof saved === 'string' ? saved : m.id).toLowerCase();
+    if (isOwnEmail(email)) unlinked.set(email, buildings);
+  }
+  const emails = [...unlinked.keys()];
+  const found = new Set();
+  for (let i = 0; i < emails.length; i += 30) {
+    const users = await db
+      .collection('users')
+      .where('email', 'in', emails.slice(i, i + 30))
+      .select('email')
+      .get();
+    for (const u of users.docs) {
+      const email = u.get('email');
+      found.add(email);
+      if (!out.has(u.id)) out.set(u.id, unlinked.get(email));
+    }
+  }
+  return { buildingsByUid: out, byEmail: found.size };
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const projectId = process.env.GOOGLE_CLOUD_PROJECT;
@@ -90,22 +129,23 @@ async function main() {
 
   const members = await db
     .collection(`organizations/${args.org}/members`)
-    .select('uid', 'buildingIds')
+    .select('uid', 'email', 'buildingIds')
     .get();
   if (members.empty) throw new Error(`No members in organization ${args.org}.`);
-  const buildingsByUid = new Map();
-  for (const m of members.docs) {
-    const uid = m.get('uid');
-    const ids = m.get('buildingIds');
-    if (typeof uid === 'string' && uid)
-      buildingsByUid.set(
-        uid,
-        Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []
-      );
-  }
+  const { loadExclusiveOrgDomains, isEmailOnDomains } =
+    await import('../functions/lib/orgDomainOwnership.js');
+  const domains = await loadExclusiveOrgDomains(db, args.org);
+  const { buildingsByUid, byEmail } = await buildingsByAccount(
+    db,
+    members.docs,
+    (email) => isEmailOnDomains(email, domains)
+  );
 
   console.log(
     `${projectId}, ${args.org}: ${args.apply ? 'writing' : 'dry run, nothing written'}.`
+  );
+  console.log(
+    `${members.size} members, ${buildingsByUid.size} with an account (${byEmail} found by email).`
   );
   const recorded = new Set(
     args.overwrite
