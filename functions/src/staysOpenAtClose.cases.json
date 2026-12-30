@@ -324,5 +324,19 @@
     },
     "blank": false,
     "expected": true
+  },
+  {
+    "name": "a student whose own Opens is still ahead stays open",
+    "session": { "studentOwnTimes": { "u1": { "openAt": 2000 } } },
+    "response": { "studentUid": "u1" },
+    "blank": false,
+    "expected": true
+  },
+  {
+    "name": "a student whose own Opens has passed closes with the class",
+    "session": { "studentOwnTimes": { "u1": { "openAt": 900 } } },
+    "response": { "studentUid": "u1" },
+    "blank": false,
+    "expected": false
   }
 ]

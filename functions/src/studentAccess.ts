@@ -139,12 +139,18 @@ function classGate(
   return best;
 }
 
+function ownOpenAt(input: StudentAccessInput): number | null {
+  const { session, uid, own } = input;
+  const ownTimes = uid ? recOf(recOf(session.studentOwnTimes)[uid]) : {};
+  return numOf(own?.openAt) ?? numOf(ownTimes.openAt);
+}
+
 function nextEdge(input: StudentAccessInput): number | null {
   const { session, uid, classKeys, own, now } = input;
   const times: unknown[] = [
     session.openAt,
     runCloseAt(session),
-    own?.openAt,
+    ownOpenAt(input),
     own?.closeAt,
   ];
   const pa = recOf(session.periodAccess);
@@ -199,7 +205,7 @@ function doorOf(
   if (needsPasswordFor(session, uid))
     return { door: 'not-open-yet', reason: 'password' };
   if (letIn) return { door: 'open', reason: 'let-in' };
-  const ownOpen = numOf(own?.openAt);
+  const ownOpen = ownOpenAt(input);
   const runOpen = numOf(session.openAt);
   if (ownOpen !== null && now < ownOpen)
     return { door: 'not-open-yet', reason: 'own-not-open' };

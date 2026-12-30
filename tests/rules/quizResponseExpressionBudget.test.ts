@@ -120,6 +120,7 @@ const session = (c: Case) => ({
             ? { state: 'open', closeAt: now - 600_000 }
             : { state: 'open' },
         },
+        studentOwnTimes: { [STUDENT]: { openAt: now - 600_000 } },
       }
     : {}),
   ...(c.letIn ? { studentAccess: { [STUDENT]: now + 3_600_000 } } : {}),

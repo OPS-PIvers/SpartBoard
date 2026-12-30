@@ -564,6 +564,7 @@ describe('usePeriodAccess', () => {
       {
         'studentAccess.u1': '__delete__',
         'studentAccessFrom.u1': '__delete__',
+        'studentOwnTimes.u1': '__delete__',
         reopenedFor: { remove: 'u1' },
       },
     ]);
@@ -594,6 +595,24 @@ describe('usePeriodAccess', () => {
     expect(letInWrites()).toEqual({
       'studentAccess.u1': '__delete__',
       'studentAccessFrom.u1': '__delete__',
+    });
+  });
+
+  it('clears the times from Modifications with the pass', async () => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        { ...session, studentOwnTimes: { u1: { openAt: at(9, 0) } } },
+        collections,
+        rosters
+      )
+    );
+    await act(async () => {
+      await result.current.setStudentTime('u1', null);
+    });
+    expect(letInWrites()).toEqual({
+      'studentAccess.u1': '__delete__',
+      'studentAccessFrom.u1': '__delete__',
+      'studentOwnTimes.u1': '__delete__',
     });
   });
 });

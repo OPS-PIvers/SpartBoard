@@ -5,6 +5,8 @@ import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import { storedClassId, withoutDistrictPrefixes } from './issuerClassId';
 import type { StudentWindowsMarker } from './studentWindow';
+import { savedOwnTimes, type OwnTimesChanges } from './quizOwnTimes';
+import { writePassChanges } from './quizPassWrites';
 import { quizPassChanges, type PassHold } from './quizStudentPasses';
 import {
   MAX_STORED_TARGET_REFS,
@@ -656,14 +658,14 @@ export async function assertPointerKeyUnclaimed(
   return () => claimRef.set({ teacherUid: callerUid, claimedAt: Date.now() });
 }
 
-const RESPONSE_IN_LIMIT = 30;
-
 async function writeQuizStudentPasses(
   db: admin.firestore.Firestore,
   sessionRef: admin.firestore.DocumentReference,
   assignmentRef: admin.firestore.DocumentReference,
   prior: ReadonlyMap<string, StudentOverride | null>,
-  next: ReadonlyMap<string, StudentOverride | null>
+  next: ReadonlyMap<string, StudentOverride | null>,
+  classIdByUid: ReadonlyMap<string, string>,
+  runCloseAt: number | null
 ): Promise<void> {
   if (next.size === 0) return;
   await db.runTransaction(async (tx) => {
@@ -672,82 +674,50 @@ async function writeQuizStudentPasses(
     if (typeof pa !== 'object' || pa === null || Object.keys(pa).length === 0)
       return;
     if (session.get('status') === 'ended') return;
-    if (session.get('studentTimes') !== true) return;
     const record = (field: string): Record<string, unknown> => {
       const raw: unknown = session.get(field);
       return typeof raw === 'object' && raw !== null
         ? (raw as Record<string, unknown>)
         : {};
     };
-    const { passes, hold } = quizPassChanges({
-      prior,
-      next,
-      access: record('studentAccess'),
-      accessFrom: record('studentAccessFrom'),
-      hold: (session.get('passHold') as PassHold | null | undefined) ?? null,
-      now: Date.now(),
-    });
-    if (!hold) return;
-    const reopened: unknown = session.get('reopenedFor');
-    const endedReopens = [...passes]
-      .filter(
-        ([uid, pass]) =>
-          pass === null && Array.isArray(reopened) && reopened.includes(uid)
-      )
-      .map(([uid]) => uid);
-    const reopenUnlocks: admin.firestore.DocumentReference[] = [];
-    for (let i = 0; i < endedReopens.length; i += RESPONSE_IN_LIMIT) {
-      const found = await tx.get(
-        sessionRef
-          .collection('responses')
-          .where(
-            'studentUid',
-            'in',
-            endedReopens.slice(i, i + RESPONSE_IN_LIMIT)
-          )
-      );
-      for (const d of found.docs)
-        if (d.get('unlocked') === true && d.get('unlockKind') === 'reopen')
-          reopenUnlocks.push(d.ref);
-    }
-    const del = admin.firestore.FieldValue.delete();
-    const FieldPath = admin.firestore.FieldPath;
-    const studentAccess: Record<string, unknown> = {};
-    const studentAccessFrom: Record<string, unknown> = {};
-    const fields: admin.firestore.FieldPath[] = [new FieldPath('passHold')];
-    for (const [uid, pass] of passes) {
-      studentAccess[uid] = pass ? pass.until : del;
-      studentAccessFrom[uid] = pass ? pass.from : del;
-      fields.push(
-        new FieldPath('studentAccess', uid),
-        new FieldPath('studentAccessFrom', uid)
-      );
-    }
-    const reopenChange =
-      endedReopens.length > 0
+    const now = Date.now();
+    const stored: unknown = (await tx.get(assignmentRef)).get(
+      'ownTimesByStudentUid'
+    );
+    const changes: OwnTimesChanges =
+      session.get('studentTimes') === true
         ? {
-            reopenedFor: admin.firestore.FieldValue.arrayRemove(
-              ...endedReopens
-            ),
+            ...quizPassChanges({
+              prior,
+              next,
+              access: record('studentAccess'),
+              accessFrom: record('studentAccessFrom'),
+              hold:
+                (session.get('passHold') as PassHold | null | undefined) ??
+                null,
+              now,
+            }),
+            opens: new Map(),
+            records: new Map(),
           }
-        : {};
-    const assignmentFields = [new FieldPath('passHold')];
-    if (endedReopens.length > 0) {
-      fields.push(new FieldPath('reopenedFor'));
-      assignmentFields.push(new FieldPath('reopenedFor'));
-    }
-    tx.set(
+        : savedOwnTimes({
+            session: session.data() ?? {},
+            stored:
+              typeof stored === 'object' && stored !== null
+                ? (stored as Record<string, unknown>)
+                : {},
+            next,
+            classIdByUid,
+            runCloseAt,
+            now,
+          });
+    await writePassChanges(
+      tx,
       sessionRef,
-      { studentAccess, studentAccessFrom, passHold: hold, ...reopenChange },
-      { mergeFields: fields }
-    );
-    tx.set(
       assignmentRef,
-      { passHold: hold, ...reopenChange },
-      { mergeFields: assignmentFields }
+      session.get('reopenedFor'),
+      changes
     );
-    for (const ref of reopenUnlocks)
-      tx.update(ref, { unlocked: false, unlockKind: del });
   });
 }
 
@@ -1278,12 +1248,19 @@ export async function handleSetAssignmentTargets(
       if (!conflicts.has(uid))
         next.set(uid, inactiveUids.has(uid) ? null : value);
     for (const uid of inactiveUids) if (!next.has(uid)) next.set(uid, null);
+    const classIdByUid = new Map<string, string>();
+    for (const [uid, pointer] of existingByUid)
+      if (typeof pointer.classId === 'string')
+        classIdByUid.set(uid, pointer.classId);
+    for (const t of landed) classIdByUid.set(t.uid, t.classId);
     await writeQuizStudentPasses(
       db,
       sessionRef,
       assignmentRef,
       priorOverrideByUid,
-      next
+      next,
+      classIdByUid,
+      assignmentCloseAt
     );
   }
 

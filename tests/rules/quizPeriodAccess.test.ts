@@ -5,6 +5,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  deleteField,
   deleteDoc,
   doc,
   getDoc,
@@ -694,6 +695,48 @@ describe('answer writes on a per-period session', () => {
     await assertSucceeds(writeAnswer());
   });
 
+  it('never lets a student change their PIN or join time', async () => {
+    await withPeriod({ state: 'open' });
+    await assertFails(updateDoc(resp(), { pin: '1234' }));
+    await assertFails(updateDoc(resp(), { joinedAt: 5 }));
+    await assertFails(updateDoc(resp(), { joinedAt: deleteField() }));
+    await assertSucceeds(updateDoc(resp(), { tabSwitchWarnings: 1 }));
+  });
+
+  it('refuses answers in an open class before the student own Opens', async () => {
+    const own = (openAt: number) => ({
+      studentOwnTimes: { [STUDENT_UID]: { openAt } },
+    });
+    await withPeriod({ state: 'open' }, own(FUTURE));
+    await assertFails(writeAnswer());
+    await withPeriod(
+      { state: 'open' },
+      { ...own(FUTURE), studentAccess: { [STUDENT_UID]: FUTURE } }
+    );
+    await assertSucceeds(writeAnswer());
+    await withPeriod({ state: 'open' }, own(PAST));
+    await assertSucceeds(writeAnswer());
+    await withPeriod({ state: 'closed' }, own(PAST));
+    await assertFails(
+      updateDoc(resp(), { answers: [answer, { ...answer, questionId: 'q2' }] })
+    );
+  });
+
+  it('pauses an Opens-only student with the class, not one with both times', async () => {
+    const own = { studentOwnTimes: { [STUDENT_UID]: { openAt: PAST } } };
+    await withPeriod({ state: 'paused' }, own);
+    await assertFails(writeAnswer());
+    await withPeriod(
+      { state: 'paused' },
+      {
+        ...own,
+        studentAccess: { [STUDENT_UID]: FUTURE },
+        studentAccessFrom: { [STUDENT_UID]: PAST },
+      }
+    );
+    await assertSucceeds(writeAnswer());
+  });
+
   it('refuses answers on a response with no period', async () => {
     await withPeriod({});
     await seedResponse(S, STUDENT_UID, {
@@ -822,6 +865,28 @@ describe('content/questions', () => {
       }
     );
     await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('hides it in an open class until the student own Opens', async () => {
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    const later = { studentOwnTimes: { [STUDENT_UID]: { openAt: FUTURE } } };
+    await withPeriod({ state: 'open' }, later);
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+    await withPeriod(
+      { state: 'open' },
+      { studentOwnTimes: { [OTHER_UID]: { openAt: FUTURE } } }
+    );
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+    await withPeriod(
+      { state: 'open' },
+      { ...later, studentAccess: { [STUDENT_UID]: FUTURE } }
+    );
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+    await assertFails(
+      updateDoc(doc(asStudent(), `quiz_sessions/${S}`), {
+        studentOwnTimes: {},
+      })
+    );
   });
 
   it('lets only the teacher set a time on the session', async () => {

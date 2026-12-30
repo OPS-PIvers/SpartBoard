@@ -262,6 +262,7 @@
       "pinLoginV1",
       "pollCodePointer",
       "quizHeldAnswersSession",
+      "quizOwnTimesSession",
       "reportStudentLoadIssueV1",
       "resolvePollCodeV1",
       "setQuizPasswordsV1",

@@ -281,6 +281,11 @@ async function processHeld(
   });
 }
 
+export const settleHeldQuiz = (
+  db: admin.firestore.Firestore,
+  sessionRef: Ref
+): Promise<Step> => processHeld(db, HELD_KINDS.quiz, sessionRef);
+
 async function noteFailure(
   snap: admin.firestore.QueryDocumentSnapshot
 ): Promise<void> {

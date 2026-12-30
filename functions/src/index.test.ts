@@ -3584,6 +3584,7 @@ describe('index barrel — deployed export set', () => {
     'claimPollCodeV1',
     'guidedLearningLateRevealKey',
     'quizHeldAnswersSession',
+    'quizOwnTimesSession',
     'gradeIndexQuizResponse',
     'gradeIndexQuizGrade',
     'gradeIndexGuidedLearningGrade',

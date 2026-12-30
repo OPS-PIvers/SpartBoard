@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import type { PeriodAccess } from '@/types';
+import { passesAtClose } from '@/utils/passesAtClose';
+
+const NOW = 1_000_000;
+const DAY = 24 * 3_600_000;
+const closed: PeriodAccess = {
+  state: 'closed',
+  openAt: null,
+  closeAt: null,
+  closedAt: NOW,
+  bellPeriodId: null,
+  verified: true,
+  label: 'P1',
+};
+const session = { periodAccess: { c: closed } };
+const mark = (openAt: number) => ({ studentOwnTimes: { u: { openAt } } });
+
+describe('passesAtClose', () => {
+  it('holds a run for a student whose own Opens is still ahead', () => {
+    const openAt = NOW + 5;
+    const hold = (closeAt?: number) =>
+      passesAtClose(
+        { ...session, ...mark(openAt) },
+        { u: { openAt, classId: 'c', ...(closeAt ? { closeAt } : {}) } },
+        NOW
+      );
+    expect(hold()).toEqual({
+      until: openAt + DAY,
+      students: { u: { from: openAt, until: openAt + DAY } },
+    });
+    expect(hold(NOW + 9)?.until).toBe(NOW + 9);
+  });
+
+  it('ends a run once an Opens-only student is already in', () => {
+    const openAt = NOW - 5;
+    const until = openAt + DAY;
+    const inNow = {
+      ...session,
+      ...mark(openAt),
+      studentAccess: { u: until },
+      studentAccessFrom: { u: openAt },
+    };
+    const own = { openAt, classId: 'c', from: openAt, until };
+    expect(passesAtClose(inNow, { u: own }, NOW)).toBeNull();
+    expect(
+      passesAtClose(inNow, { u: { ...own, closeAt: until } }, NOW)?.until
+    ).toBe(until);
+    const letIn = { ...inNow, studentAccess: { u: NOW + 7 } };
+    expect(passesAtClose(letIn, { u: own }, NOW)?.until).toBe(NOW + 7);
+    const before = { c: { ...closed, closedAt: openAt - 1 } };
+    expect(
+      passesAtClose({ ...inNow, periodAccess: before }, { u: own }, NOW)?.until
+    ).toBe(until);
+  });
+
+  it('leaves out a time the teacher took away and a class outside the run', () => {
+    const openAt = NOW + 5;
+    const marked = { ...session, ...mark(openAt) };
+    const own = { openAt, classId: 'c' };
+    expect(passesAtClose(session, { u: own }, NOW)).toBeNull();
+    expect(
+      passesAtClose(marked, { u: { ...own, until: openAt + DAY } }, NOW)
+    ).toBeNull();
+    expect(
+      passesAtClose(marked, { u: { ...own, classId: 'x' } }, NOW)
+    ).toBeNull();
+    expect(passesAtClose(marked, undefined, NOW)).toBeNull();
+  });
+});

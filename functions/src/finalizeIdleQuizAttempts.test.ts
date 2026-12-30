@@ -835,6 +835,25 @@ describe('runFinalizeIdleQuizAttempts - Manual due date', () => {
     ]);
   });
 
+  it('never turns in a student waiting for their own later Opens', async () => {
+    const { db, responses } = seed(
+      {
+        dueLocks: false,
+        periodAccess: { A: { state: 'open', openAt: null, closeAt: null } },
+        studentOwnTimes: { s1: { openAt: T + 60 * MIN } },
+      },
+      [
+        { id: 'waits', data: stale({ classId: 'A', studentUid: 's1' }) },
+        { id: 'other', data: stale({ classId: 'A', studentUid: 's2' }) },
+      ]
+    );
+    await runFinalizeIdleQuizAttempts(db, T);
+    expect(responses.map((r) => r.data.status)).toEqual([
+      'in-progress',
+      'completed',
+    ]);
+  });
+
   it('gives a set time that just started the idle threshold before turning in', async () => {
     const { db, responses } = seed(
       {

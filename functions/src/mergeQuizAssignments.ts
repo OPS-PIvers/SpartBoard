@@ -760,10 +760,13 @@ export function mergedTargeting(
       if (due !== null) dueAtByClassId[cls] = due;
     }
   }
-  const byUid = (field: string) => {
-    const out = mapOf(field, (a) => a.assignment);
+  const byUid = (
+    field: string,
+    of: (a: Loaded) => Doc = (a) => a.assignment
+  ) => {
+    const out = mapOf(field, of);
     for (const s of sources)
-      for (const [uid, v] of Object.entries(rec(s.assignment[field])))
+      for (const [uid, v] of Object.entries(rec(of(s)[field])))
         if (keptFromSource.has(uid)) out[uid] = v;
     return out;
   };
@@ -778,8 +781,11 @@ export function mergedTargeting(
     periodAccess,
     ...(allStudents ? {} : { studentTargetClassIds: narrowed }),
   };
+  const studentOwnTimes = byUid('studentOwnTimes', (a) => a.session);
+  const ownTimesByStudentUid = byUid('ownTimesByStudentUid');
   const session: Doc = {
     ...shared,
+    ...(Object.keys(studentOwnTimes).length > 0 ? { studentOwnTimes } : {}),
     ...(Object.keys(dueAtByClassId).length > 0 ? { dueAtByClassId } : {}),
     ...(all.some((a) => a.session.individualTargeting === true)
       ? { individualTargeting: true }
@@ -804,6 +810,9 @@ export function mergedTargeting(
     overridesBySourcedId: mapOf('overridesBySourcedId', (a) => a.assignment),
     overridesByStudentUid: byUid('overridesByStudentUid'),
     servedLanguageByStudentUid: byUid('servedLanguageByStudentUid'),
+    ...(Object.keys(ownTimesByStudentUid).length > 0
+      ? { ownTimesByStudentUid }
+      : {}),
   };
   return { session, assignment };
 }

@@ -77,6 +77,7 @@ interface QuizSessionDoc {
   periodAccess?: unknown;
   studentAccess?: unknown;
   studentAccessFrom?: unknown;
+  studentOwnTimes?: unknown;
   reopenedFor?: unknown;
 }
 
@@ -136,6 +137,7 @@ function overFlags(data: QuizSessionDoc, now: number): OverFlags {
       periodAccess: data.periodAccess,
       studentAccess: data.studentAccess,
       studentAccessFrom: data.studentAccessFrom,
+      studentOwnTimes: data.studentOwnTimes,
       reopenedFor: data.reopenedFor,
       closeAt: toMillis(data.closeAt),
     },

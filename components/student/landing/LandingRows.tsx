@@ -286,7 +286,7 @@ function periodLockLine(
     return !!access && effectivePeriodState(access, nowMs) === 'paused';
   });
   if (paused) return 'Paused';
-  const opensAt = nextScheduledOpen(gate, gate.periodKeys, nowMs);
+  const opensAt = nextScheduledOpen(gate, gate.periodKeys, nowMs, uid);
   if (opensAt != null) return formatOpensLabel(opensAt);
   return studentClassesClosed(gate, gate.periodKeys, uid, nowMs)
     ? 'Closed'
