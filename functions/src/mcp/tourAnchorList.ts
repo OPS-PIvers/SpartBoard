@@ -50667,8 +50667,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "panel",
         "path": [
           "sidebar.admin-settings",
-          "admin.settings.tab:admin#analytics"
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#staff"
         ],
+        "reveal": "admin.analytics.tab:admin#staff",
         "needs": [
           "admin"
         ]
