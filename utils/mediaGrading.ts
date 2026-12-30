@@ -26,6 +26,9 @@ export function gradingKey(questionId: string, slot: ArtifactSlot): string {
   return slot === 'primary' ? questionId : `${questionId}${SLOT_SEP}${slot}`;
 }
 
+export const questionIdOfGradingKey = (key: string): string =>
+  key.split(SLOT_SEP)[0];
+
 export function readSlotGrade(
   grading: Record<string, WrittenAnswerGrade> | undefined,
   questionId: string,

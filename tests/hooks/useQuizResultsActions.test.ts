@@ -148,6 +148,21 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       ).toBeLessThan(saveQuiz.mock.invocationCallOrder[0]);
     });
 
+    it('writes a bank-drawn question’s copy and leaves the quiz file alone', async () => {
+      loadQuizData.mockImplementation(() =>
+        Promise.resolve({ ...quiz(), questions: [] })
+      );
+      await render({
+        assignments: [active({ resolvedDriveFileId: 'drawn-1' })],
+      }).saveRubric(quiz(rubric(4)), rubric(4, { title: 'v2' }));
+      expect(writeRubricToFrozenCopy).toHaveBeenCalledWith(
+        'drawn-1',
+        expect.objectContaining({ title: 'v2' }),
+        expect.anything()
+      );
+      expect(saveQuiz).not.toHaveBeenCalled();
+    });
+
     it('leaves a library rubric alone when it has newer edits', async () => {
       vi.mocked(getRubricDoc).mockResolvedValue(rubric(4, { title: 'newer' }));
       await render().saveRubric(quiz(rubric(4)), rubric(4, { title: 'v2' }));

@@ -48,6 +48,12 @@ import {
   sameRubric,
   sameRubricContent,
 } from '@/utils/rubricPoints';
+import { questionIdOfGradingKey } from '@/utils/mediaGrading';
+import {
+  hasEarlierAttempts,
+  type QuizAttemptCopy,
+} from '@/hooks/useQuizResponseAttempts';
+import { recomputeQuizAttemptScores } from '@/utils/rescoreQuizAttempts';
 
 function repointRubricLevels(translated: Rubric, edited: Rubric): Rubric {
   const points = new Map(
@@ -373,15 +379,55 @@ async function readServedRubric(
 
 type FieldUpdate = [string | FieldPath, unknown];
 
+const questionRubrics = (q: QuizData['questions'][number]): Rubric[] =>
+  [
+    q.rubricSnapshot,
+    q.modifiedRubricSnapshot,
+    q.modifiedLevel2?.rubricSnapshot,
+  ].filter((r): r is Rubric => !!r);
+
+const questionIdsUsing = (quiz: QuizData, rubric: Rubric): string[] =>
+  quiz.questions
+    .filter((q) => questionRubrics(q).some((r) => sameRubric(r, rubric)))
+    .map((q) => q.id);
+
+function rubricGradeRescorer(opts: {
+  rubric: Rubric;
+  before: Rubric[];
+  quiz: QuizData;
+}) {
+  const others = new Set(
+    opts.quiz.questions
+      .filter((q) => {
+        const rubrics = questionRubrics(q);
+        return (
+          rubrics.length > 0 && !rubrics.some((r) => sameRubric(r, opts.rubric))
+        );
+      })
+      .map((q) => q.id)
+  );
+  return (grading: QuizResponse['grading']) =>
+    rescoreRubricGrades(
+      opts.before,
+      opts.rubric,
+      Object.fromEntries(
+        Object.entries(grading ?? {}).filter(
+          ([key]) => !others.has(questionIdOfGradingKey(key))
+        )
+      )
+    );
+}
+
 async function rescoreSessionResponses(opts: {
   sessionId: string;
   rubric: Rubric;
   before: Rubric[];
   quiz: QuizData;
-}): Promise<void> {
+}): Promise<string[]> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
-  if (!session) return;
+  if (!session) return [];
+  const regrade = rubricGradeRescorer(opts);
   const assignmentSnap = await getDoc(
     doc(
       db,
@@ -407,9 +453,7 @@ async function rescoreSessionResponses(opts: {
         runTransaction(db, async (tx) => {
           const data = (await tx.get(d.ref)).data() as QuizResponse | undefined;
           if (!data) return;
-          const regraded = data.grading
-            ? rescoreRubricGrades(opts.before, opts.rubric, data.grading)
-            : [];
+          const regraded = regrade(data.grading);
           const fields: FieldUpdate[] = regraded.map(([key, grade]) => [
             new FieldPath('grading', key),
             grade,
@@ -467,6 +511,48 @@ async function rescoreSessionResponses(opts: {
       if (r.status === 'rejected') failures.push(r.reason);
   }
   if (failures.length) throw failures[0];
+  return responses.docs
+    .filter((d) => hasEarlierAttempts(d.data() as QuizResponse))
+    .map((d) => d.id);
+}
+
+async function rescoreEarlierAttemptGrades(opts: {
+  sessionId: string;
+  responseKeys: string[];
+  rubric: Rubric;
+  before: Rubric[];
+  quiz: QuizData;
+}): Promise<void> {
+  const regrade = rubricGradeRescorer(opts);
+  for (const key of opts.responseKeys) {
+    const copies = await getDocs(
+      collection(
+        db,
+        QUIZ_SESSIONS_COLLECTION,
+        opts.sessionId,
+        RESPONSES_COLLECTION,
+        key,
+        'attempts'
+      )
+    );
+    for (const copy of copies.docs) {
+      if ((copy.data() as QuizAttemptCopy).closed !== true) continue;
+      await runTransaction(db, async (tx) => {
+        const data = (await tx.get(copy.ref)).data() as
+          QuizAttemptCopy | undefined;
+        if (data?.closed !== true) return;
+        const regraded = regrade(data.grading);
+        if (regraded.length === 0) return;
+        const [[field, value], ...rest] = regraded.map(
+          ([gradeKey, grade]): FieldUpdate => [
+            new FieldPath('grading', gradeKey),
+            grade,
+          ]
+        );
+        tx.update(copy.ref, field, value, ...rest.flat());
+      });
+    }
+  }
 }
 
 async function servedRubricState(
@@ -517,8 +603,18 @@ export async function refreshRubricForSession(opts: {
   );
   if (!rescore) return;
   await recordRubricAttempt(opts.sessionId, opts.rubric);
-  await rescoreSessionResponses({ ...opts, before });
+  const retaken = await rescoreSessionResponses({ ...opts, before });
+  await rescoreEarlierAttemptGrades({
+    ...opts,
+    before,
+    responseKeys: retaken,
+  });
   if (stale) await refreshAssignmentRubric(opts);
+  if (retaken.length > 0)
+    await recomputeQuizAttemptScores(
+      opts.sessionId,
+      questionIdsUsing(opts.quiz, opts.rubric)
+    );
   await clearRubricAttempts(opts.sessionId, opts.rubric.id);
 }
 

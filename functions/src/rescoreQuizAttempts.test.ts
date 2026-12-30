@@ -148,6 +148,82 @@ beforeEach(() => {
 });
 
 describe('handleRescoreQuizAttempts', () => {
+  const rubricSeed = (extra: Record<string, StubData> = {}) =>
+    seed({
+      [SESSION]: {
+        teacherUid: 't1',
+        assignmentId: 'qs1',
+        publicQuestions: [{ id: 'w1', type: 'free-response', points: 7 }],
+      },
+      'users/t1/quiz_assignments/qs1/key/answers': {
+        questions: [
+          {
+            id: 'w1',
+            type: 'free-response',
+            text: 'Explain',
+            correctAnswer: '',
+            points: 7,
+          },
+        ],
+      },
+      [COPY(1)]: attempt(1, {
+        closed: true,
+        answers: [{ questionId: 'w1', answer: 'Because', answeredAt: T }],
+        grading: { w1: { pointsAwarded: 1 } },
+      }),
+      [SCORES]: {
+        sessionId: 'qs1',
+        studentUid: 'u1',
+        attempts: [{ n: 1, at: T + 1, points: 1, max: 4, state: 'scored' }],
+      },
+      ...extra,
+    });
+  const rubricCall = (stub: ReturnType<typeof seed>, questionIds = ['w1']) =>
+    call(stub, teacher, { sessionId: 'qs1', questionIds });
+
+  it('moves a saved attempt score to the new rubric total, once', async () => {
+    const stub = rubricSeed();
+    const copy = stub.get(COPY(1));
+    for (let i = 0; i < 2; i++) {
+      await expect(rubricCall(stub)).resolves.toEqual({
+        attempts: 1,
+        failures: 0,
+      });
+      expect(stub.get(SCORES)?.attempts).toMatchObject([
+        { n: 1, points: 1, max: 7, state: 'scored' },
+      ]);
+    }
+    expect(stub.get(COPY(1))).toEqual(copy);
+  });
+
+  it('keeps an ungraded attempt waiting for a grade', async () => {
+    const stub = rubricSeed({
+      [COPY(1)]: attempt(1, {
+        closed: true,
+        score: null,
+        answers: [{ questionId: 'w1', answer: 'Because', answeredAt: T }],
+      }),
+    });
+    await rubricCall(stub);
+    expect(stub.get(SCORES)?.attempts).toMatchObject([
+      { n: 1, max: 7, state: 'awaiting-grade' },
+    ]);
+  });
+
+  it('leaves an attempt that was not served the question alone', async () => {
+    const stub = rubricSeed();
+    stub.store.set(COPY(1), {
+      ...stub.get(COPY(1)),
+      servedQuestionIds: ['other'],
+    });
+    const scores = stub.get(SCORES);
+    await expect(rubricCall(stub)).resolves.toEqual({
+      attempts: 0,
+      failures: 0,
+    });
+    expect(stub.get(SCORES)).toEqual(scores);
+  });
+
   it('rescores an earlier attempt copy and its saved score', async () => {
     const stub = seed();
     await expect(call(stub)).resolves.toEqual({ attempts: 1, failures: 0 });
