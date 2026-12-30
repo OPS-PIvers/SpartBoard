@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
 import { ClaudeUsagePanel } from './ClaudeUsagePanel';
-import type { ClaudeUsage } from './AnalyticsManager';
+import type { ClaudeUsage } from './analyticsData';
 
 const usage: ClaudeUsage = {
   windowDays: 30,

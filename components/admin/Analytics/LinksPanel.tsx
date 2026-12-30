@@ -1,14 +1,8 @@
 import { formatRelativeEpoch } from '../formatEpochDate';
-import { PanelCard } from './AnalyticsCards';
+import { MetricRow, Section } from './AnalyticsParts';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useMemo, useState } from 'react';
-import {
-  Link2,
-  MousePointerClick,
-  Sparkles,
-  AlertCircle,
-  ExternalLink,
-} from 'lucide-react';
+import { Link2, AlertCircle, ExternalLink } from 'lucide-react';
 
 import { useShortLinks, ADMIN_LIST_LIMIT } from '@/hooks/useShortLinks';
 import {
@@ -16,41 +10,11 @@ import {
   validateDestination,
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
-import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
-
-const KpiCard: React.FC<{
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  accentBg: string;
-  icon: React.ReactNode;
-}> = ({ title, value, subtitle, accentBg, icon }) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        <SectionLabel
-          as="p"
-          size="xs"
-          weight="semibold"
-          tracking="wider"
-          space="none"
-        >
-          {title}
-        </SectionLabel>
-        <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
-        {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
-      </div>
-      <div className="p-3 rounded-xl" style={{ background: accentBg }}>
-        {icon}
-      </div>
-    </div>
-  </div>
-);
 
 interface LinksKpis {
   totalLinks: number;
@@ -185,44 +149,37 @@ export const LinksPanel: React.FC = () => {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          title="Total Links"
-          value={formatNumber(kpis.totalLinks)}
-          subtitle={
-            isTruncated ? `Showing most recent ${ADMIN_LIST_LIMIT}` : undefined
-          }
-          accentBg="#e0e7ff"
-          icon={<Link2 className="w-5 h-5 text-brand-blue-primary" />}
+    <div className="space-y-4">
+      <Section
+        title="Short links"
+        note={
+          isTruncated
+            ? `Counts cover the newest ${formatNumber(ADMIN_LIST_LIMIT)} links.`
+            : undefined
+        }
+        flush
+        className="overflow-hidden"
+      >
+        <MetricRow
+          metrics={[
+            { label: 'Links', value: formatNumber(kpis.totalLinks) },
+            { label: 'Clicks', value: formatNumber(kpis.totalClicks) },
+            {
+              label: 'New this week',
+              value: formatNumber(kpis.createdLast7Days),
+            },
+            {
+              label: 'Never clicked',
+              value: formatNumber(kpis.zeroClickLinks),
+            },
+          ]}
         />
-        <KpiCard
-          title="Total Clicks"
-          value={formatNumber(kpis.totalClicks)}
-          subtitle={isTruncated ? 'Across most recent links' : undefined}
-          accentBg="#d1fae5"
-          icon={<MousePointerClick className="w-5 h-5 text-emerald-600" />}
-        />
-        <KpiCard
-          title="Created (7 days)"
-          value={formatNumber(kpis.createdLast7Days)}
-          subtitle="New links this week"
-          accentBg="#dbeafe"
-          icon={<Sparkles className="w-5 h-5 text-blue-600" />}
-        />
-        <KpiCard
-          title="Zero Clicks"
-          value={formatNumber(kpis.zeroClickLinks)}
-          subtitle="Cleanup candidates"
-          accentBg="#fef3c7"
-          icon={<AlertCircle className="w-5 h-5 text-amber-600" />}
-        />
-      </div>
+      </Section>
 
-      <PanelCard title="Top Links by Clicks">
+      <Section title="Most clicked">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-xs text-slate-600">
               <tr>
                 <th className="text-left px-4 py-2 font-semibold">Short URL</th>
                 <th className="text-left px-4 py-2 font-semibold">
@@ -255,9 +212,9 @@ export const LinksPanel: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </PanelCard>
+      </Section>
 
-      <PanelCard title="Recent Activity">
+      <Section title="Clicked lately">
         {recentLinks.length === 0 ? (
           <p className="text-sm text-slate-500 px-1 py-4">
             No clicks recorded yet. Activity appears here once a short link is
@@ -266,7 +223,7 @@ export const LinksPanel: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-xs text-slate-600">
                 <tr>
                   <th className="text-left px-4 py-2 font-semibold">
                     Short URL
@@ -302,7 +259,7 @@ export const LinksPanel: React.FC = () => {
             </table>
           </div>
         )}
-      </PanelCard>
+      </Section>
     </div>
   );
 };

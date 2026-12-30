@@ -1,6 +1,6 @@
 import React from 'react';
-import { tourFieldAttr } from '@/config/tourAnchors';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
   ANALYTICS_DAY_RANGES,
   ANALYTICS_NUMBER,
@@ -36,78 +36,24 @@ export const CustomTooltip = ({
   );
 };
 
-export const KpiCard: React.FC<{
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  onClick?: () => void;
-}> = ({ title, value, subtitle, onClick }) => (
-  <div
-    {...tourFieldAttr('admin.analytics.kpi-card', 'admin', title)}
-    className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-sm${onClick ? ' cursor-pointer hover:border-slate-300 hover:shadow-md transition-all' : ''}`}
-    onClick={onClick}
-    onKeyDown={
-      onClick
-        ? (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onClick();
-            }
-          }
-        : undefined
-    }
-    role={onClick ? 'button' : undefined}
-    tabIndex={onClick ? 0 : undefined}
-  >
-    <SectionLabel
-      as="p"
-      size="xs"
-      weight="semibold"
-      tracking="wider"
-      space="none"
-    >
-      {title}
-    </SectionLabel>
-    <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
-    {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
-  </div>
-);
-
-export const PanelCard: React.FC<
-  React.PropsWithChildren<{ title: string; className?: string }>
-> = ({ title, className = '', children }) => (
-  <div
-    className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-xs ${className}`}
-  >
-    <SectionLabel as="h3" size="sm" tracking="wider" tone="strong" space="xl">
-      {title}
-    </SectionLabel>
-    {children}
-  </div>
-);
-
 export const DayRangeToggle: React.FC<{
   value: AnalyticsDayRange;
   onChange: (days: AnalyticsDayRange) => void;
-  anchor?: (label: string) => Record<string, string>;
+  anchor: (label: string) => TourAnchorAttrs;
 }> = ({ value, onChange, anchor }) => (
-  <div className="flex gap-0.5 text-sm font-semibold" role="group">
-    {ANALYTICS_DAY_RANGES.map((r) => (
-      <button
-        // no-tour-anchor: callers pass their own anchor through `anchor`
-        {...anchor?.(r.label)}
-        key={r.days}
-        type="button"
-        aria-pressed={value === r.days}
-        onClick={() => onChange(r.days)}
-        className={`px-2.5 py-1 rounded-md transition-colors ${
-          value === r.days
-            ? 'bg-slate-200 text-slate-900'
-            : 'text-slate-500 hover:text-slate-900'
-        }`}
-      >
-        {r.label}
-      </button>
-    ))}
-  </div>
+  <SegmentedControl
+    size="sm"
+    role="radiogroup"
+    ariaLabel="Time range"
+    value={String(value)}
+    onChange={(next) => {
+      const picked = ANALYTICS_DAY_RANGES.find((r) => String(r.days) === next);
+      if (picked) onChange(picked.days);
+    }}
+    options={ANALYTICS_DAY_RANGES.map((r) => ({
+      value: String(r.days),
+      label: `${r.days} days`,
+      anchor: anchor(r.label),
+    }))}
+  />
 );

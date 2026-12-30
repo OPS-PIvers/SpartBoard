@@ -12,8 +12,16 @@ type UsageMap = Partial<Record<string, PreviewUsageCounts>>;
 export function usePreviewUsage(): UsageMap {
   const [counts, setCounts] = useState<UsageMap>({});
   useEffect(() => {
-    if (isAuthBypass) return;
     let live = true;
+    if (isAuthBypass) {
+      if (import.meta.env.DEV)
+        void import('@/components/dev/analyticsSample').then((m) => {
+          if (live) setCounts(m.samplePreviewUsage());
+        });
+      return () => {
+        live = false;
+      };
+    }
     httpsCallable<unknown, { counts: UsageMap }>(
       functions,
       'getPreviewUsageV1'

@@ -3,7 +3,7 @@ import {
   normalizeAnalyticsResponse,
   type ClaudeUsage,
   type RawAnalyticsData,
-} from './AnalyticsManager';
+} from './analyticsData';
 
 const claude: ClaudeUsage = {
   windowDays: 30,
