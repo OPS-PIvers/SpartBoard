@@ -385,7 +385,7 @@ export const matchFlashcardAnswer = (
 ): FlashcardMatch => {
   const variants = flashcardAnswerVariants(expected, language);
   const normalizedResponse = normalizeAlways(response, language);
-  const exact = variants.find(
+  const exact = [...variants, expected].find(
     (variant) => normalizeAlways(variant, language) === normalizedResponse
   );
   if (exact !== undefined) {

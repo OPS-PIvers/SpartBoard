@@ -614,5 +614,13 @@
     "language": "en-US",
     "strict": true,
     "result": "exact"
+  },
+  {
+    "name": "accepts both sides typed exactly as the card shows them",
+    "response": "House / home",
+    "expected": "house / home",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
   }
 ]
