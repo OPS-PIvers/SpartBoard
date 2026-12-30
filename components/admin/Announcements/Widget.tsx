@@ -515,6 +515,7 @@ const AnnouncementPreview: React.FC<{
       <div className="flex items-center justify-center p-4 bg-slate-800 min-h-[120px]">
         {WidgetComponent ? (
           <div
+            className={widgetType === 'text' ? 'bg-white' : undefined}
             style={{
               width: scaledW,
               height: scaledH,

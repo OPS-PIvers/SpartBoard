@@ -264,7 +264,8 @@ const AnnouncementWindow: React.FC<{
 
       {/* Widget content */}
       <div
-        className="bg-slate-900 overflow-hidden"
+        className={`overflow-hidden ${announcement.widgetType === 'text' ? 'bg-white' : 'bg-slate-900'}`}
+        data-testid="announcement-content"
         style={{ height: contentHeight, flex: isMaximized ? '1' : undefined }}
       >
         <AnnouncementWidgetContent announcement={announcement} />

@@ -925,6 +925,7 @@ export const SURFACES: TourSurfaceMap = {
       'components/admin/Analytics/AiSection.tsx',
       'components/admin/Analytics/AiModelSpendPanel.tsx',
       'components/admin/Analytics/PeopleModal.tsx',
+      'components/admin/Analytics/GroupMessageForm.tsx',
     ],
     opensWith: 'admin.settings.tab:admin#analytics',
     needs: ['admin'],
@@ -945,6 +946,13 @@ export const SURFACES: TourSurfaceMap = {
       'admin.analytics.spend-range': 'admin.analytics.tab:admin#ai',
       'admin.analytics.copy-emails':
         'admin.analytics.kpi-card:admin#Monthly Active',
+      'admin.analytics.message-group':
+        'admin.analytics.kpi-card:admin#Monthly Active',
+      'admin.analytics.message-title': 'admin.analytics.message-group',
+      'admin.analytics.message-text': 'admin.analytics.message-group',
+      'admin.analytics.message-until': 'admin.analytics.message-group',
+      'admin.analytics.message-send': 'admin.analytics.message-group',
+      'admin.analytics.message-back': 'admin.analytics.message-group',
       'admin.analytics.download-names':
         'admin.analytics.kpi-card:admin#Monthly Active',
       'admin.analytics.user-search':

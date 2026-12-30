@@ -118,6 +118,12 @@ describe('AnnouncementOverlay', () => {
     expect(screen.getByText('Test Announcement')).toBeInTheDocument();
   });
 
+  it('shows a text message on a light background', () => {
+    render(<AnnouncementOverlay />);
+    emitAnnouncements([{ ...BASE_ANNOUNCEMENT, widgetType: 'text' }]);
+    expect(screen.getByTestId('announcement-content')).toHaveClass('bg-white');
+  });
+
   it('renders nothing when isActive is false (manual activation)', () => {
     render(<AnnouncementOverlay />);
     emitAnnouncements([{ ...BASE_ANNOUNCEMENT, isActive: false }]);
