@@ -20,6 +20,66 @@ export interface AnalyticsSnapshotDoc {
   payload: AdminAnalyticsPayload;
 }
 
+const snapshotPath = (orgId: string) =>
+  `organizations/${orgId}/analytics/snapshot`;
+const trendsPath = (orgId: string) => `organizations/${orgId}/analytics/trends`;
+
+type TrendsPart = Pick<
+  AdminAnalyticsPayload,
+  'assignments' | 'onboarding' | 'buildingTrend'
+> & {
+  widgetTrend?: AdminAnalyticsPayload['widgets']['trend'];
+  teacherTags?: Record<string, { grades?: string[]; subjects?: string[] }>;
+};
+
+export function splitPayload(payload: AdminAnalyticsPayload): {
+  main: AdminAnalyticsPayload;
+  trends: TrendsPart;
+} {
+  const { assignments, onboarding, buildingTrend, ...rest } = payload;
+  const { trend, ...widgets } = rest.widgets;
+  const teacherTags: NonNullable<TrendsPart['teacherTags']> = {};
+  const userList = rest.users.userList.map(({ grades, subjects, ...user }) => {
+    if (grades ?? subjects)
+      teacherTags[user.email] = {
+        ...(grades ? { grades } : {}),
+        ...(subjects ? { subjects } : {}),
+      };
+    return user;
+  });
+  return {
+    main: { ...rest, users: { ...rest.users, userList }, widgets },
+    trends: {
+      ...(assignments ? { assignments } : {}),
+      ...(onboarding ? { onboarding } : {}),
+      ...(buildingTrend ? { buildingTrend } : {}),
+      ...(trend ? { widgetTrend: trend } : {}),
+      teacherTags,
+    },
+  };
+}
+
+export function joinPayload(
+  main: AdminAnalyticsPayload,
+  { widgetTrend, teacherTags, ...rest }: TrendsPart
+): AdminAnalyticsPayload {
+  return {
+    ...main,
+    ...rest,
+    users: {
+      ...main.users,
+      userList: main.users.userList.map((user) => ({
+        ...user,
+        ...teacherTags?.[user.email],
+      })),
+    },
+    widgets: {
+      ...main.widgets,
+      ...(widgetTrend ? { trend: widgetTrend } : {}),
+    },
+  };
+}
+
 export const recomputeAdminAnalytics = onSchedule(
   {
     schedule: '0 5,12,15 * * *',
@@ -71,14 +131,24 @@ export const recomputeAdminAnalytics = onSchedule(
 
       try {
         const computedAt = Date.now();
+        const { main, trends } = splitPayload(payload);
+        await db
+          .doc(trendsPath(orgId))
+          .set({ json: JSON.stringify(trends) })
+          .catch((err: unknown) =>
+            console.error('[recomputeAdminAnalytics] trends write failed', {
+              orgId,
+              error: err instanceof Error ? err.message : String(err),
+            })
+          );
         const snapshot: AnalyticsSnapshotDoc = {
           schemaVersion: SNAPSHOT_SCHEMA_VERSION,
           computedAt,
           nextRecomputeAt: nextChicagoHourMs(computedAt, RUN_HOURS),
           computeDurationMs: computedAt - orgStartedAt,
-          payload,
+          payload: main,
         };
-        await db.doc(`organizations/${orgId}/analytics/snapshot`).set(snapshot);
+        await db.doc(snapshotPath(orgId)).set(snapshot);
         succeeded += 1;
       } catch (err) {
         failed += 1;
@@ -119,7 +189,7 @@ export async function readAnalyticsSnapshot(
   orgId: string
 ): Promise<AnalyticsSnapshotDoc | null> {
   const db = admin.firestore();
-  const snap = await db.doc(`organizations/${orgId}/analytics/snapshot`).get();
+  const snap = await db.doc(snapshotPath(orgId)).get();
   if (!snap.exists) {
     console.debug('[readAnalyticsSnapshot] missing', { orgId });
     return null;
@@ -148,5 +218,20 @@ export async function readAnalyticsSnapshot(
     });
     return null;
   }
-  return data as AnalyticsSnapshotDoc;
+  const doc = data as AnalyticsSnapshotDoc;
+  const trends = await db
+    .doc(trendsPath(orgId))
+    .get()
+    .then((d) => {
+      const json: unknown = d.data()?.json;
+      return typeof json === 'string' ? (JSON.parse(json) as TrendsPart) : null;
+    })
+    .catch((err: unknown) => {
+      console.warn('[readAnalyticsSnapshot] trends read failed', {
+        orgId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    });
+  return trends ? { ...doc, payload: joinPayload(doc.payload, trends) } : doc;
 }

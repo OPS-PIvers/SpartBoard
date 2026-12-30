@@ -102,6 +102,7 @@ const ASSIGNMENT_SOURCES: readonly AssignmentSource[] = [
     },
   },
   { type: 'flashcards', collection: 'flashcard_assignments' },
+  { type: 'activity-wall', collection: 'activity_wall_assignments' },
 ];
 
 const ROOT_ASSIGNMENT_SOURCES = [

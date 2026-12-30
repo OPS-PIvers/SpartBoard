@@ -157,6 +157,7 @@ describe('firestore.indexes.json', () => {
         [c, 'scorePublishedAt'],
       ]),
       ['flashcard_assignments', 'createdAt'],
+      ['activity_wall_assignments', 'createdAt'],
     ];
     for (const [group, field] of needed) {
       const row = fieldOverrides.find(

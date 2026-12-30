@@ -2037,6 +2037,25 @@
       ]
     },
     {
+      "collectionGroup": "activity_wall_assignments",
+      "fieldPath": "createdAt",
+      "ttl": false,
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
       "collectionGroup": "flashcard_assignments",
       "fieldPath": "createdAt",
       "ttl": false,
