@@ -10,6 +10,9 @@ export function setErrorSink(sink: ErrorSink | null): void {
   errorSink = sink;
 }
 
+export const reportToErrorSink: ErrorSink = (scope, error) =>
+  errorSink?.(scope, error);
+
 export function logError(
   scope: string,
   error: unknown,

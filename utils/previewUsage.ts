@@ -1,8 +1,5 @@
 import type { GlobalFeature } from '@/types';
-import {
-  PREVIEW_USE_ANCHORS,
-  previewsUsedByAnchor,
-} from '@/config/previewUseAnchors';
+import { loadOptionalChunk } from '@/utils/chunkLoadError';
 
 const STORE_KEY = 'spart.previewUsage.v1';
 const FLUSH_MS = 5000;
@@ -81,9 +78,13 @@ function countAnchorClick(event: MouseEvent): void {
   if (!(target instanceof Element)) return;
   const anchor = target.closest('[data-tour]')?.getAttribute('data-tour');
   if (!anchor) return;
-  previewsUsedByAnchor(anchor)
-    .filter((id) => switchedOn.has(id))
-    .forEach(markPreviewUsed);
+  void loadOptionalChunk(() => import('@/config/previewUseAnchors'))
+    .then(({ previewsUsedByAnchor }) =>
+      previewsUsedByAnchor(anchor)
+        .filter((id) => switchedOn.has(id))
+        .forEach(markPreviewUsed)
+    )
+    .catch(() => undefined);
 }
 
 export function reportPreviewReach(ids: readonly GlobalFeature[]): void {
@@ -98,13 +99,6 @@ export function reportPreviewReach(ids: readonly GlobalFeature[]): void {
   }
   schedule();
 }
-
-export const PREVIEW_USE_TRACKED: ReadonlySet<GlobalFeature> =
-  new Set<GlobalFeature>([
-    'quiz-live-view',
-    'clock-analog-face',
-    ...(Object.keys(PREVIEW_USE_ANCHORS) as GlobalFeature[]),
-  ]);
 
 export function markPreviewUsed(id: GlobalFeature): void {
   pending.used.add(id);

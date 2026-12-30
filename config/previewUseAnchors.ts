@@ -73,3 +73,10 @@ export const previewsUsedByAnchor = (anchor: string): GlobalFeature[] =>
   entries
     .filter(([, patterns]) => patterns.some((p) => anchorMatches(p, anchor)))
     .map(([id]) => id);
+
+export const PREVIEW_USE_TRACKED: ReadonlySet<GlobalFeature> =
+  new Set<GlobalFeature>([
+    'quiz-live-view',
+    'clock-analog-face',
+    ...entries.map(([id]) => id),
+  ]);

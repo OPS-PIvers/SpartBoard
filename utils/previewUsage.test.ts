@@ -59,6 +59,8 @@ describe('previewUsage', () => {
     document
       .querySelector('[data-tour="dice.roll"]')
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await import('@/config/previewUseAnchors');
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await flushPreviewUsageForTest();
     expect(call).toHaveBeenCalledWith({
       reach: ['embed-reload'],
