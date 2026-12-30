@@ -22,6 +22,8 @@ import * as clientName from '@/utils/studentName';
 import * as serverName from '@/functions/src/studentName.gen';
 import { isAllowedLocatorCss as clientLocatorCss } from '@/components/tours/web/locatorCss';
 import { isAllowedLocatorCss as serverLocatorCss } from '@/functions/src/webTourLocatorCss';
+import * as clientLive from '@/utils/videoActivityState';
+import * as serverLive from '@/functions/src/subLivePacing';
 
 describe('building id aliases', () => {
   it('match config/buildings.ts', () => {
@@ -388,5 +390,39 @@ describe('web tour locator css', () => {
     expect(
       readFileSync(resolve('functions/src/webTourLocatorCss.ts'), 'utf8')
     ).toBe(readFileSync(resolve('components/tours/web/locatorCss.ts'), 'utf8'));
+  });
+});
+
+describe('live video pacing steps', () => {
+  const ops = {
+    arrayUnion: (...values: string[]) => ({ union: values }),
+    arrayRemove: (...values: string[]) => ({ remove: values }),
+  };
+  const events: clientLive.VaLiveEvent[] = [
+    { type: 'start' },
+    { type: 'open', questionId: 'q1', playheadSeconds: 12 },
+    { type: 'resume', playheadSeconds: 30 },
+    { type: 'showResults', shown: true },
+    { type: 'reveal', revealed: true, correctAnswer: 'Light' },
+    { type: 'reveal', revealed: false },
+    { type: 'skip', questionIds: ['q2', 'q3'], playheadSeconds: 40 },
+    { type: 'skip', questionIds: [], playheadSeconds: 40 },
+    { type: 'end', playheadSeconds: 99 },
+  ];
+
+  it.each(events)('match the board player for $type', (event) => {
+    const key = [
+      { id: 'q1', correctAnswer: 'Light' },
+      { id: 'q2', correctAnswer: 'Leaf' },
+      { id: 'q3', correctAnswer: 'Root' },
+    ];
+    const resolved = serverLive.resolveLiveEvent(
+      serverLive.parseLiveEvent(event),
+      key,
+      'q1'
+    );
+    expect(serverLive.liveEventPatch(resolved, 1000, ops)).toEqual(
+      clientLive.livePacingPatch(event, 1000, ops)
+    );
   });
 });

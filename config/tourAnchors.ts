@@ -23691,6 +23691,14 @@ export const TOUR_ANCHORS = {
     label: 'Start button in the substitute launch panel',
     persists: true,
   },
+  'sub-launch.start-live': {
+    label: 'Start live button in the substitute launch panel (video activity)',
+    persists: true,
+  },
+  'sub-launch.open-live': {
+    label: 'Open live mode button for a substitute-started live video activity',
+    panel: true,
+  },
   'sub-launch.class': {
     label: 'Class choice in the substitute launch panel, keyed class-N',
     perField: true,

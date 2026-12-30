@@ -31,7 +31,10 @@ import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
-import { useVideoActivityLiveControls } from '@/hooks/useVideoActivityLiveControls';
+import {
+  useVideoActivityLiveControls,
+  type VideoActivityLiveControls,
+} from '@/hooks/useVideoActivityLiveControls';
 import { useCaptionsPreference } from '@/hooks/useCaptionsPreference';
 import { VideoPlayer } from '@/components/videoActivity/VideoPlayer';
 import { NoteOverlay } from '@/components/videoActivity/NoteOverlay';
@@ -68,6 +71,7 @@ interface VideoActivityLivePlayerProps {
   responses: VideoActivityResponse[];
   onEnd: () => Promise<void>;
   onBack?: () => void;
+  controls?: VideoActivityLiveControls;
 }
 
 const SEEK_SETTLE_TICKS = 12;
@@ -99,7 +103,7 @@ const answersFor = (
 
 export const VideoActivityLivePlayer: React.FC<
   VideoActivityLivePlayerProps
-> = ({ session, responses, onEnd, onBack }) => {
+> = ({ session, responses, onEnd, onBack, controls: controlsOverride }) => {
   const auth = useAuth();
   const { orgId } = auth;
   const { rosters, addToast } = useDashboard();
@@ -109,7 +113,10 @@ export const VideoActivityLivePlayer: React.FC<
   );
   const { showConfirm } = useDialog();
   const outward = useViewAsOutward();
-  const controls = useVideoActivityLiveControls(session.id);
+  const ownControls = useVideoActivityLiveControls(
+    controlsOverride ? null : session.id
+  );
+  const controls = controlsOverride ?? ownControls;
   const live = session.live ?? initialVideoActivityLiveState(0);
   const { questions: keyQuestions } = useVideoActivityKeyQuestions(session);
 
