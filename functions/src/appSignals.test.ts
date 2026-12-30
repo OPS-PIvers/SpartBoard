@@ -1,10 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type * as admin from './firebaseAdmin';
+
+const staff = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock('./aiCallerGate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./aiCallerGate')>()),
+  isAiTeacherCaller: staff,
+}));
+
 import {
   cleanHelpQuery,
   maskIds,
   mergeSignals,
   personKey,
   parseAppSignals,
+  signalAudience,
   signalDocId,
   underDailyCap,
 } from './appSignals';
@@ -59,6 +68,22 @@ describe('privacy guards', () => {
   it('masks document ids in a scope', () => {
     expect(maskIds('board.a1B2c3D4e5F6g7H8.save')).toBe('board.id.save');
     expect(maskIds('useQuizAssignments.load')).toBe('useQuizAssignments.load');
+  });
+});
+
+describe('signalAudience', () => {
+  const db = {} as admin.firestore.Firestore;
+  const token = { email: 'a@example.org', email_verified: true };
+
+  it('counts staff as teachers and ignores other email accounts', async () => {
+    staff.mockResolvedValueOnce(true);
+    expect(await signalAudience(db, token)).toBe('teacher');
+    staff.mockResolvedValueOnce(false);
+    expect(await signalAudience(db, token)).toBeNull();
+  });
+
+  it('counts a student sign-in as a student', async () => {
+    expect(await signalAudience(db, { studentRole: true })).toBe('student');
   });
 });
 
