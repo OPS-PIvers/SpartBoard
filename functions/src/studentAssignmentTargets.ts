@@ -5,7 +5,8 @@ import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import { storedClassId, withoutDistrictPrefixes } from './issuerClassId';
 import type { StudentWindowsMarker } from './studentWindow';
-import { ownTimesChanges, type OwnTimesChanges } from './quizOwnTimes';
+import { savedOwnTimes, type OwnTimesChanges } from './quizOwnTimes';
+import { writePassChanges } from './quizPassWrites';
 import { quizPassChanges, type PassHold } from './quizStudentPasses';
 import {
   MAX_STORED_TARGET_REFS,
@@ -657,8 +658,6 @@ export async function assertPointerKeyUnclaimed(
   return () => claimRef.set({ teacherUid: callerUid, claimedAt: Date.now() });
 }
 
-const RESPONSE_IN_LIMIT = 30;
-
 async function writeQuizStudentPasses(
   db: admin.firestore.Firestore,
   sessionRef: admin.firestore.DocumentReference,
@@ -682,7 +681,10 @@ async function writeQuizStudentPasses(
         : {};
     };
     const now = Date.now();
-    const { passes, hold, marks }: OwnTimesChanges =
+    const stored: unknown = (await tx.get(assignmentRef)).get(
+      'ownTimesByStudentUid'
+    );
+    const changes: OwnTimesChanges =
       session.get('studentTimes') === true
         ? {
             ...quizPassChanges({
@@ -695,92 +697,27 @@ async function writeQuizStudentPasses(
                 null,
               now,
             }),
-            marks: new Map(),
+            opens: new Map(),
+            records: new Map(),
           }
-        : ownTimesChanges({
+        : savedOwnTimes({
             session: session.data() ?? {},
+            stored:
+              typeof stored === 'object' && stored !== null
+                ? (stored as Record<string, unknown>)
+                : {},
             next,
             classIdByUid,
             runCloseAt,
             now,
           });
-    if (passes.size === 0 && marks.size === 0) return;
-    const reopened: unknown = session.get('reopenedFor');
-    const endedReopens = [...passes]
-      .filter(
-        ([uid, pass]) =>
-          pass === null && Array.isArray(reopened) && reopened.includes(uid)
-      )
-      .map(([uid]) => uid);
-    const reopenUnlocks: admin.firestore.DocumentReference[] = [];
-    for (let i = 0; i < endedReopens.length; i += RESPONSE_IN_LIMIT) {
-      const found = await tx.get(
-        sessionRef
-          .collection('responses')
-          .where(
-            'studentUid',
-            'in',
-            endedReopens.slice(i, i + RESPONSE_IN_LIMIT)
-          )
-      );
-      for (const d of found.docs)
-        if (d.get('unlocked') === true && d.get('unlockKind') === 'reopen')
-          reopenUnlocks.push(d.ref);
-    }
-    const del = admin.firestore.FieldValue.delete();
-    const FieldPath = admin.firestore.FieldPath;
-    const studentAccess: Record<string, unknown> = {};
-    const studentAccessFrom: Record<string, unknown> = {};
-    const studentOwnTimes: Record<string, unknown> = {};
-    const fields: admin.firestore.FieldPath[] = [];
-    for (const [uid, mark] of marks) {
-      studentOwnTimes[uid] = mark ?? del;
-      fields.push(new FieldPath('studentOwnTimes', uid));
-    }
-    for (const [uid, pass] of passes) {
-      studentAccess[uid] = pass ? pass.until : del;
-      studentAccessFrom[uid] = pass ? pass.from : del;
-      fields.push(
-        new FieldPath('studentAccess', uid),
-        new FieldPath('studentAccessFrom', uid)
-      );
-    }
-    const reopenChange =
-      endedReopens.length > 0
-        ? {
-            reopenedFor: admin.firestore.FieldValue.arrayRemove(
-              ...endedReopens
-            ),
-          }
-        : {};
-    const holdChange = hold ? { passHold: hold } : {};
-    const assignmentFields: admin.firestore.FieldPath[] = [];
-    if (hold) {
-      fields.push(new FieldPath('passHold'));
-      assignmentFields.push(new FieldPath('passHold'));
-    }
-    if (endedReopens.length > 0) {
-      fields.push(new FieldPath('reopenedFor'));
-      assignmentFields.push(new FieldPath('reopenedFor'));
-    }
-    tx.set(
+    await writePassChanges(
+      tx,
       sessionRef,
-      {
-        ...(passes.size > 0 ? { studentAccess, studentAccessFrom } : {}),
-        ...(marks.size > 0 ? { studentOwnTimes } : {}),
-        ...holdChange,
-        ...reopenChange,
-      },
-      { mergeFields: fields }
+      assignmentRef,
+      session.get('reopenedFor'),
+      changes
     );
-    if (assignmentFields.length > 0)
-      tx.set(
-        assignmentRef,
-        { ...holdChange, ...reopenChange },
-        { mergeFields: assignmentFields }
-      );
-    for (const ref of reopenUnlocks)
-      tx.update(ref, { unlocked: false, unlockKind: del });
   });
 }
 

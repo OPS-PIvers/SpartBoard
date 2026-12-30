@@ -10,136 +10,225 @@ import type { StudentOverride } from './studentAssignmentTargets';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface OwnTimesMark {
+type Doc = Record<string, unknown>;
+
+export interface OwnTimesRecord {
   openAt: number;
   closeAt?: number;
+  classId: string;
   from?: number;
   until?: number;
+}
+
+export interface OwnTimesChanges extends QuizPassChanges {
+  opens: Map<string, number | null>;
+  records: Map<string, OwnTimesRecord | null>;
 }
 
 const num = (raw: unknown): number | null =>
   typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
 
-const rec = (raw: unknown): Record<string, unknown> =>
-  typeof raw === 'object' && raw !== null
-    ? (raw as Record<string, unknown>)
-    : {};
+const rec = (raw: unknown): Doc =>
+  typeof raw === 'object' && raw !== null ? (raw as Doc) : {};
 
-function ownTimesOf(
-  override: StudentOverride | null | undefined
-): { openAt: number; closeAt: number | null } | null {
-  const openAt = num(override?.openAt);
+const same = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+interface OwnTimes {
+  openAt: number;
+  closeAt: number | null;
+}
+
+function ownTimesOf(raw: Doc): OwnTimes | null {
+  const openAt = num(raw.openAt);
   if (openAt === null) return null;
-  const closeAt = num(override?.closeAt);
+  const closeAt = num(raw.closeAt);
   return closeAt !== null && closeAt <= openAt ? null : { openAt, closeAt };
 }
 
-function passUntilClassClose(
+function classEndFor(
   from: number,
-  row: Record<string, unknown>,
+  row: Doc,
   runCloses: readonly (number | null)[]
-): number | null {
-  const rowOpen = num(row.openAt);
-  const rowClose = num(row.closeAt);
-  const closedAt = num(row.closedAt);
-  if (row.state === 'open' || row.state === 'paused') {
-    const classStillGoing = rowClose === null || from < rowClose;
-    if (classStillGoing && (rowOpen === null || from >= rowOpen)) return null;
-  } else if (closedAt !== null && closedAt > from) return null;
+): number {
+  const closedAt = row.state === 'closed' ? num(row.closedAt) : null;
+  if (closedAt !== null && closedAt > from) return closedAt;
+  const rowClose = closedAt === null ? num(row.closeAt) : null;
+  const rowOpen = closedAt === null ? num(row.openAt) : null;
   const close = [rowClose, ...runCloses].find((c) => c !== null && c > from);
   return close ?? Math.max(from + DAY_MS, rowOpen ?? 0);
 }
 
 export function ownTimesPass(
-  override: StudentOverride | null | undefined,
-  row: Record<string, unknown>,
-  runCloses: readonly (number | null)[],
-  now: number
+  raw: { openAt?: unknown; closeAt?: unknown } | null | undefined,
+  row: Doc | null,
+  runCloses: readonly (number | null)[]
 ): StudentPass | null {
-  const own = ownTimesOf(override);
-  if (!own) return null;
-  const pass =
-    own.closeAt !== null
-      ? overridePass(override)
-      : (() => {
-          const until = passUntilClassClose(own.openAt, row, runCloses);
-          return until === null ? null : { from: own.openAt, until };
-        })();
-  return pass && pass.until > now ? pass : null;
+  const own = ownTimesOf(rec(raw));
+  if (!own || !row) return null;
+  if (own.closeAt !== null)
+    return overridePass({ openAt: own.openAt, closeAt: own.closeAt });
+  return { from: own.openAt, until: classEndFor(own.openAt, row, runCloses) };
 }
 
-export interface OwnTimesChanges extends QuizPassChanges {
-  marks: Map<string, OwnTimesMark | null>;
-}
-
-export function ownTimesChanges({
-  session,
-  next,
-  classIdByUid,
-  runCloseAt,
-  now,
-}: {
-  session: Record<string, unknown>;
-  next: ReadonlyMap<string, StudentOverride | null>;
-  classIdByUid: ReadonlyMap<string, string>;
-  runCloseAt: number | null;
-  now: number;
-}): OwnTimesChanges {
+function planner(session: Doc, runCloseAt: number | null, now: number) {
   const access = rec(session.studentAccess);
   const accessFrom = rec(session.studentAccessFrom);
-  const stored = rec(session.studentOwnTimes);
   const rows = rec(session.periodAccess);
+  const hold = (session.passHold as PassHold | null | undefined) ?? null;
   const runCloses = [
     runCloseAt,
     session.dueLocks === true ? num(session.dueAt) : null,
   ];
   const passes = new Map<string, StudentPass | null>();
-  const marks = new Map<string, OwnTimesMark | null>();
-  for (const [uid, override] of next) {
-    const mark = uid in stored ? rec(stored[uid]) : null;
+  const opens = new Map<string, number | null>();
+  const records = new Map<string, OwnTimesRecord | null>();
+  const overInHold = new Map<string, null>();
+
+  const slot = (uid: string, stored: Doc) => {
     const until = num(access[uid]);
-    const wroteThisPass =
+    const ours =
       until !== null &&
-      mark?.until === until &&
-      mark.from === num(accessFrom[uid]);
-    const own = ownTimesOf(override);
-    if (!own) {
-      if (mark) marks.set(uid, null);
-      if (wroteThisPass) passes.set(uid, null);
-      continue;
-    }
-    const sameTimes =
-      mark?.openAt === own.openAt && num(mark.closeAt) === own.closeAt;
-    if (sameTimes && num(mark.until) !== null) continue;
-    const teacherPassRunning = until !== null && until > now && !wroteThisPass;
-    const pass = teacherPassRunning
-      ? null
-      : ownTimesPass(
-          override,
-          rec(rows[classIdByUid.get(uid) ?? '']),
-          runCloses,
-          now
-        );
-    if (sameTimes && !pass) continue;
-    marks.set(uid, {
+      until === num(stored.until) &&
+      num(accessFrom[uid]) === num(stored.from);
+    return {
+      empty: until === null,
+      ours,
+      running: until !== null && until > now,
+    };
+  };
+
+  const settle = (
+    uid: string,
+    own: OwnTimes,
+    classId: string,
+    stored: Doc
+  ): void => {
+    const { ours, running } = slot(uid, stored);
+    const record: OwnTimesRecord = {
       openAt: own.openAt,
       ...(own.closeAt !== null ? { closeAt: own.closeAt } : {}),
-      ...pass,
-    });
-    if (pass) passes.set(uid, pass);
-    else if (wroteThisPass) passes.set(uid, null);
-  }
-  const hold = (session.passHold as PassHold | null | undefined) ?? null;
-  const holdsRun =
-    hold !== null ||
-    ([...passes.values()].some((p) => p !== null) &&
-      allClassesClosed(session.periodAccess, now));
-  return {
-    passes,
-    marks,
-    hold:
-      passes.size > 0 && holdsRun
-        ? holdWithPasses(hold, passes, now)
-        : undefined,
+      classId,
+    };
+    const kept = ours
+      ? { from: num(stored.from) ?? 0, until: num(stored.until) ?? 0 }
+      : null;
+    let pass = kept;
+    if (!running || ours) {
+      const want = ownTimesPass(
+        own,
+        classId in rows ? rec(rows[classId]) : null,
+        runCloses
+      );
+      const live = want !== null && want.until > now;
+      if (live || (ours && running)) {
+        pass = want;
+        if (!same(want, kept)) passes.set(uid, want);
+      }
+    }
+    if (!pass || pass.until <= now) {
+      const held = num(rec(rec(hold?.students)[uid]).until);
+      if ((!running || ours) && held !== null) overInHold.set(uid, null);
+    }
+    const next = { ...record, ...pass };
+    const known = {
+      openAt: num(stored.openAt),
+      closeAt: num(stored.closeAt),
+      classId: stored.classId,
+      from: num(stored.from),
+      until: num(stored.until),
+    };
+    const wanted = {
+      openAt: next.openAt,
+      closeAt: next.closeAt ?? null,
+      classId,
+      from: next.from ?? null,
+      until: next.until ?? null,
+    };
+    if (!same(known, wanted)) records.set(uid, next);
   };
+
+  const clear = (uid: string, stored: Doc | null): void => {
+    if (uid in rec(session.studentOwnTimes)) opens.set(uid, null);
+    if (!stored) return;
+    records.set(uid, null);
+    if (slot(uid, stored).ours) passes.set(uid, null);
+  };
+
+  const result = (): OwnTimesChanges => {
+    const held = new Map<string, StudentPass | null>([
+      ...overInHold,
+      ...passes,
+    ]);
+    const holdsRun =
+      hold !== null ||
+      ([...passes.values()].some((p) => p !== null && p.until > now) &&
+        allClassesClosed(rows, now));
+    return {
+      passes,
+      opens,
+      records,
+      hold:
+        held.size > 0 && holdsRun ? holdWithPasses(hold, held, now) : undefined,
+    };
+  };
+
+  return { rows, slot, settle, clear, opens, result };
+}
+
+export function savedOwnTimes({
+  session,
+  stored,
+  next,
+  classIdByUid,
+  runCloseAt,
+  now,
+}: {
+  session: Doc;
+  stored: Doc;
+  next: ReadonlyMap<string, StudentOverride | null>;
+  classIdByUid: ReadonlyMap<string, string>;
+  runCloseAt: number | null;
+  now: number;
+}): OwnTimesChanges {
+  const plan = planner(session, runCloseAt, now);
+  const opensNow = rec(session.studentOwnTimes);
+  for (const [uid, override] of next) {
+    const before = uid in stored ? rec(stored[uid]) : null;
+    const own = ownTimesOf(rec(override));
+    const classId = classIdByUid.get(uid) ?? '';
+    if (!own || !(classId in plan.rows)) {
+      plan.clear(uid, before);
+      continue;
+    }
+    if (num(rec(opensNow[uid]).openAt) !== own.openAt)
+      plan.opens.set(uid, own.openAt);
+    plan.settle(uid, own, classId, before ?? {});
+  }
+  return plan.result();
+}
+
+export function classChangeOwnTimes({
+  session,
+  stored,
+  runCloseAt,
+  now,
+}: {
+  session: Doc;
+  stored: Doc;
+  runCloseAt: number | null;
+  now: number;
+}): OwnTimesChanges {
+  const plan = planner(session, runCloseAt, now);
+  const opensNow = rec(session.studentOwnTimes);
+  for (const [uid, raw] of Object.entries(stored)) {
+    const record = rec(raw);
+    const own = ownTimesOf(record);
+    if (!own || own.closeAt !== null || !(uid in opensNow)) continue;
+    const teacherRemovedIt =
+      num(record.until) !== null && plan.slot(uid, record).empty;
+    if (teacherRemovedIt || typeof record.classId !== 'string') continue;
+    plan.settle(uid, own, record.classId, record);
+  }
+  return plan.result();
 }

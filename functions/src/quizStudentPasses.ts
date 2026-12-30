@@ -40,7 +40,7 @@ export function holdWithPasses(
 ): PassHold {
   const students: Record<string, HeldPass> = { ...(hold?.students ?? {}) };
   for (const [uid, pass] of passes) {
-    if (pass)
+    if (pass && pass.until > now)
       students[uid] = {
         from: pass.from > now ? pass.from : null,
         until: pass.until,

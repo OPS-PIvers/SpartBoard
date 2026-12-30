@@ -564,6 +564,7 @@ describe('usePeriodAccess', () => {
       {
         'studentAccess.u1': '__delete__',
         'studentAccessFrom.u1': '__delete__',
+        'studentOwnTimes.u1': '__delete__',
         reopenedFor: { remove: 'u1' },
       },
     ]);

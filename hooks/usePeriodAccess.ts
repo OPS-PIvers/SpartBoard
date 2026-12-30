@@ -176,6 +176,8 @@ async function endReopenFor(
     deleteField(),
     new FieldPath('studentAccessFrom', uid),
     deleteField(),
+    new FieldPath('studentOwnTimes', uid),
+    deleteField(),
     new FieldPath('reopenedFor'),
     arrayRemove(uid)
   );

@@ -329,6 +329,7 @@ export {
 } from './pollCodeResolve';
 export { guidedLearningLateRevealKey } from './guidedLearningRevealKey';
 export { quizHeldAnswersSession } from './quizHeldAnswers';
+export { quizOwnTimesSession } from './quizOwnTimesSession';
 
 export {
   gradeIndexQuizResponse,

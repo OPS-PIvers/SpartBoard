@@ -1,3 +1,4 @@
+import { handleQuizClassChange } from './quizOwnTimesSession';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -3688,7 +3689,16 @@ describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated q
     expect(saved.studentAccess).toEqual({ other: 5_000, [uidA()]: 5e12 });
     expect(saved.studentAccessFrom).toEqual({ other: 1_000, [uidA()]: 4e12 });
     expect(saved.studentOwnTimes).toEqual({
-      [uidA()]: { openAt: 4e12, closeAt: 5e12, from: 4e12, until: 5e12 },
+      [uidA()]: { openAt: 4e12 },
+    });
+    expect(state.docs.get(assignmentPath())?.ownTimesByStudentUid).toEqual({
+      [uidA()]: {
+        openAt: 4e12,
+        closeAt: 5e12,
+        classId: CLASS_A,
+        from: 4e12,
+        until: 5e12,
+      },
     });
     expect(saved.passHold).toBeUndefined();
 
@@ -3721,6 +3731,62 @@ describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated q
     );
     const saved = state.docs.get(sessionPath) as Record<string, unknown>;
     expect(saved.studentAccess).toEqual({ other: 5_000, [uidA()]: 4.8e12 });
+  });
+
+  it('settles an Opens-only pass when the class closes, whoever closes it', async () => {
+    gate(false);
+    const openRow = { [CLASS_A]: { state: 'open', closedAt: null } };
+    state.docs.set(sessionPath, {
+      ...(state.docs.get(sessionPath) as Record<string, unknown>),
+      periodAccess: openRow,
+    });
+    await runPasses(
+      baseInput({
+        window: {},
+        overridesBySourcedId: { [`classlink:${SOURCED_A}`]: { openAt: 4e12 } },
+      })
+    );
+    const before = state.docs.get(sessionPath) as Record<string, unknown>;
+    const day = 4e12 + 24 * 3_600_000;
+    const access = () =>
+      (state.docs.get(sessionPath) as { studentAccess: Record<string, number> })
+        .studentAccess;
+    expect(access()[uidA()]).toBe(day);
+    const closeAt = async (closedAt: number) => {
+      const after = {
+        ...before,
+        periodAccess: { [CLASS_A]: { state: 'closed', closedAt } },
+      };
+      state.docs.set(sessionPath, after);
+      await handleQuizClassChange(
+        makeDb(state) as never,
+        ASSIGNMENT_ID,
+        before,
+        after,
+        () => closedAt
+      );
+    };
+    await closeAt(4e12 - 1);
+    expect(access()).toEqual({ other: 5_000, [uidA()]: day });
+    await closeAt(4e12 + 5);
+    expect(access()).toEqual({ other: 5_000, [uidA()]: 4e12 + 5 });
+    expect(state.docs.get(assignmentPath())?.ownTimesByStudentUid).toEqual({
+      [uidA()]: {
+        openAt: 4e12,
+        classId: CLASS_A,
+        from: 4e12,
+        until: 4e12 + 5,
+      },
+    });
+    const writes = state.writes.length;
+    const settled = state.docs.get(sessionPath);
+    await handleQuizClassChange(
+      makeDb(state) as never,
+      ASSIGNMENT_ID,
+      settled,
+      { ...settled, studentAccess: {} }
+    );
+    expect(state.writes.length).toBe(writes);
   });
 
   it('writes no pass without the class rows', async () => {

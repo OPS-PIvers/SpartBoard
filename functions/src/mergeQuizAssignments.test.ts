@@ -421,6 +421,27 @@ describe('applyMerge', () => {
     expect(stub.has('quiz_join_codes/CODEa1/sessions/a1')).toBe(true);
   });
 
+  it('keeps own times, each from the assignment whose result is kept', async () => {
+    const data = seed();
+    const put = (id: string, own: Record<string, StubData>) => {
+      data[`quiz_sessions/${id}`].studentOwnTimes = own;
+      data[`users/t1/quiz_assignments/${id}`].ownTimesByStudentUid = own;
+    };
+    put('a1', { u2: { openAt: T }, u3: { openAt: T } });
+    put('a2', { u2: { openAt: T + 1 }, u3: { openAt: T + 1 } });
+    const { deps, stub } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    const kept = { u2: { openAt: T }, u3: { openAt: T + 1 } };
+    expect(stub.get('quiz_sessions/a1')?.studentOwnTimes).toEqual(kept);
+    expect(
+      stub.get('users/t1/quiz_assignments/a1')?.ownTimesByStudentUid
+    ).toEqual(kept);
+  });
+
   it('keeps the target result and its pointer when the teacher picks it', async () => {
     const data = seed();
     data['student_assignments/u2/items/a1'] = {

@@ -1,0 +1,85 @@
+import * as admin from './firebaseAdmin';
+import type { OwnTimesChanges } from './quizOwnTimes';
+
+const RESPONSE_IN_LIMIT = 30;
+
+export async function writePassChanges(
+  tx: admin.firestore.Transaction,
+  sessionRef: admin.firestore.DocumentReference,
+  assignmentRef: admin.firestore.DocumentReference,
+  reopened: unknown,
+  { passes, hold, opens, records }: OwnTimesChanges
+): Promise<void> {
+  if (passes.size + opens.size + records.size === 0 && !hold) return;
+  const endedReopens = [...passes]
+    .filter(
+      ([uid, pass]) =>
+        pass === null && Array.isArray(reopened) && reopened.includes(uid)
+    )
+    .map(([uid]) => uid);
+  const reopenUnlocks: admin.firestore.DocumentReference[] = [];
+  for (let i = 0; i < endedReopens.length; i += RESPONSE_IN_LIMIT) {
+    const found = await tx.get(
+      sessionRef
+        .collection('responses')
+        .where('studentUid', 'in', endedReopens.slice(i, i + RESPONSE_IN_LIMIT))
+    );
+    for (const d of found.docs)
+      if (d.get('unlocked') === true && d.get('unlockKind') === 'reopen')
+        reopenUnlocks.push(d.ref);
+  }
+  const del = admin.firestore.FieldValue.delete();
+  const FieldPath = admin.firestore.FieldPath;
+  const studentAccess: Record<string, unknown> = {};
+  const studentAccessFrom: Record<string, unknown> = {};
+  const studentOwnTimes: Record<string, unknown> = {};
+  const ownTimesByStudentUid: Record<string, unknown> = {};
+  const sessionFields: admin.firestore.FieldPath[] = [];
+  const assignmentFields: admin.firestore.FieldPath[] = [];
+  for (const [uid, openAt] of opens) {
+    studentOwnTimes[uid] = openAt === null ? del : { openAt };
+    sessionFields.push(new FieldPath('studentOwnTimes', uid));
+  }
+  for (const [uid, pass] of passes) {
+    studentAccess[uid] = pass ? pass.until : del;
+    studentAccessFrom[uid] = pass ? pass.from : del;
+    sessionFields.push(
+      new FieldPath('studentAccess', uid),
+      new FieldPath('studentAccessFrom', uid)
+    );
+  }
+  for (const [uid, record] of records) {
+    ownTimesByStudentUid[uid] = record ?? del;
+    assignmentFields.push(new FieldPath('ownTimesByStudentUid', uid));
+  }
+  const shared: Record<string, unknown> = {
+    ...(hold ? { passHold: hold } : {}),
+    ...(endedReopens.length > 0
+      ? {
+          reopenedFor: admin.firestore.FieldValue.arrayRemove(...endedReopens),
+        }
+      : {}),
+  };
+  for (const key of Object.keys(shared)) {
+    sessionFields.push(new FieldPath(key));
+    assignmentFields.push(new FieldPath(key));
+  }
+  if (sessionFields.length > 0)
+    tx.set(
+      sessionRef,
+      {
+        ...(passes.size > 0 ? { studentAccess, studentAccessFrom } : {}),
+        ...(opens.size > 0 ? { studentOwnTimes } : {}),
+        ...shared,
+      },
+      { mergeFields: sessionFields }
+    );
+  if (assignmentFields.length > 0)
+    tx.set(
+      assignmentRef,
+      { ...(records.size > 0 ? { ownTimesByStudentUid } : {}), ...shared },
+      { mergeFields: assignmentFields }
+    );
+  for (const ref of reopenUnlocks)
+    tx.update(ref, { unlocked: false, unlockKind: del });
+}
