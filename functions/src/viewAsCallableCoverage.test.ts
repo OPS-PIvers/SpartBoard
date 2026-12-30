@@ -54,6 +54,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   recordPreviewUseV1: 'read',
   logLmsExportFailureV1: 'read',
   recordTourPromptsV1: 'read',
+  recordAppSignalsV1: 'read',
   getPreviewUsageV1: 'read',
   getTeammatePrintContextV1: 'read',
   getViewAsDriveTokenV1: 'read',

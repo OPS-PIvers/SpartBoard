@@ -5,7 +5,11 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import { i18nReady } from './i18n';
-import { handlePreloadError, notePageLeaving } from './utils/chunkLoadError';
+import {
+  handlePreloadError,
+  loadOptionalChunk,
+  notePageLeaving,
+} from './utils/chunkLoadError';
 import { installTranslateDomGuard } from './utils/translateDomGuard';
 import { installSelectMenus } from './utils/selectMenu';
 import { installDatePickers } from './utils/datePicker';
@@ -16,6 +20,9 @@ import { StudentContextMenuGuard } from './components/student/StudentContextMenu
 window.addEventListener('vite:preloadError', handlePreloadError);
 window.addEventListener('beforeunload', notePageLeaving);
 
+void loadOptionalChunk(() => import('./utils/appSignals'))
+  .then((m) => m.installAppSignals())
+  .catch(() => undefined);
 installTranslateDomGuard();
 installSelectMenus();
 installDatePickers();

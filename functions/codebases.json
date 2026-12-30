@@ -27,6 +27,7 @@
       "organizationMemberCounters",
       "organizationMembersSync",
       "recomputeAdminAnalytics",
+      "recordAppSignalsV1",
       "recordPreviewUseV1",
       "recordTourPromptsV1",
       "resetOrganizationUserPassword",

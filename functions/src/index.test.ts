@@ -3538,6 +3538,7 @@ describe('index barrel — deployed export set', () => {
     'setPreviewOptInV1',
     'recordPreviewUseV1',
     'recordTourPromptsV1',
+    'recordAppSignalsV1',
     'getPreviewUsageV1',
     'startViewAsSessionV1',
     'updateViewAsSessionV1',

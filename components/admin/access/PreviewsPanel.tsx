@@ -25,7 +25,7 @@ import { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
 import { useRolloutSwitch } from './useRolloutSwitch';
 import { previewStatus, usageSuffix } from './previewStatus';
 import { usePreviewUsage, type PreviewUsageCounts } from './usePreviewUsage';
-import { PREVIEW_USE_TRACKED } from '@/utils/previewUsage';
+import { PREVIEW_USE_TRACKED } from '@/config/previewUseAnchors';
 import { retireIssueUrl, retireSwitchIssueUrl } from './retireIssue';
 import { DistrictSwitch, WrapUpMenu, RolloutOnlyRow } from './DistrictSwitch';
 import { useGraduatedSwitches } from './useGraduatedSwitches';
