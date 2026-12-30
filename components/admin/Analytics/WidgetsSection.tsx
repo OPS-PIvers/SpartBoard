@@ -76,7 +76,7 @@ const PreviewUse: React.FC<{
       note="Staff who used each preview, out of staff who have it."
     >
       {rows.length === 0 ? (
-        <EmptyNote>No previews are open to staff.</EmptyNote>
+        <EmptyNote>No preview use to show this week.</EmptyNote>
       ) : (
         <ul className="divide-y divide-slate-100">
           {rows.map((r, i) => (

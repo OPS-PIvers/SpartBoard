@@ -109,14 +109,16 @@ export const StaffSection: React.FC<{
     };
   }, [users, byId]);
 
+  const activeGrade = grades.includes(grade) ? grade : 'all';
+  const activeSubject = subjects.includes(subject) ? subject : 'all';
   const shown = useMemo(
     () =>
       users.filter(
         (u) =>
-          (grade === 'all' || u.grades?.includes(grade)) &&
-          (subject === 'all' || u.subjects?.includes(subject))
+          (activeGrade === 'all' || u.grades?.includes(activeGrade)) &&
+          (activeSubject === 'all' || u.subjects?.includes(activeSubject))
       ),
-    [users, grade, subject]
+    [users, activeGrade, activeSubject]
   );
 
   const filters = (grades.length > 0 || subjects.length > 0) && (
@@ -127,7 +129,7 @@ export const StaffSection: React.FC<{
           aria-label="Filter by grade"
           size="sm"
           className="w-full sm:w-auto"
-          value={grade}
+          value={activeGrade}
           onChange={setGrade}
         >
           <option value="all">All grades</option>
@@ -144,7 +146,7 @@ export const StaffSection: React.FC<{
           aria-label="Filter by subject"
           size="sm"
           className="w-full sm:w-auto"
-          value={subject}
+          value={activeSubject}
           onChange={setSubject}
         >
           <option value="all">All subjects</option>
