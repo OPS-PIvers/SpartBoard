@@ -41,6 +41,7 @@ import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
 import { usePlcVideoActivities } from '@/hooks/usePlcVideoActivities';
 import { useSyncedQuizGroupsByIds } from '@/hooks/useSyncedQuizGroups';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
+import { useLatestCallback } from '@/hooks/useLatestCallback';
 import {
   OverflowMenu,
   type OverflowMenuItem,
@@ -206,7 +207,7 @@ const InLibraryChip: React.FC = () => {
   );
 };
 
-const AssessmentRow: React.FC<RowProps> = ({
+const AssessmentRow = React.memo(function AssessmentRow({
   row,
   canEdit,
   folders,
@@ -224,7 +225,7 @@ const AssessmentRow: React.FC<RowProps> = ({
   onRestore,
   onMoveToFolder,
   onShowInQuiz,
-}) => {
+}: RowProps) {
   const { t, i18n } = useTranslation();
   const {
     attributes,
@@ -596,7 +597,7 @@ const AssessmentRow: React.FC<RowProps> = ({
       )}
     </li>
   );
-};
+});
 
 function toActionTarget(row: AssessmentListRow): PlcQuizActionTarget | null {
   if (!row.plcQuizId) return null;
@@ -624,7 +625,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
   } = useDashboard();
   const { showPrompt } = useDialog();
   const { user, getAssignmentMode, canAccessFeature } = useAuth();
-  const showInQuiz = useCallback(
+  const showInQuiz = useLatestCallback(
     (row: AssessmentListRow, target: 'monitor' | 'library') => {
       const quizWidget = activeDashboard?.widgets.find(
         (w) => w.type === 'quiz'
@@ -643,15 +644,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
         addWidget('quiz');
       }
       onCloseDashboard();
-    },
-    [
-      activeDashboard,
-      setPendingQuizReveal,
-      updateWidget,
-      bringToFront,
-      addWidget,
-      onCloseDashboard,
-    ]
+    }
   );
   const { updateAssessment, archiveQuiz, restoreQuiz } = usePlcActions();
   const canEdit = useCanEditPlcContent();
@@ -1030,6 +1023,36 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     [visibleRows, t]
   );
 
+  const assignRow = useLatestCallback((row: AssessmentListRow) => {
+    handleAssign(row);
+  });
+  const importRow = useLatestCallback((row: AssessmentListRow) => {
+    const target = toActionTarget(row);
+    if (target) importQuiz(target);
+  });
+  const editRow = useLatestCallback((row: AssessmentListRow) => {
+    const target = toActionTarget(row);
+    if (target) editQuiz(target);
+  });
+  const openRowHistory = useLatestCallback((row: AssessmentListRow) => {
+    const target = toActionTarget(row);
+    if (target) quizActions.openVersionHistory(target);
+  });
+  const renameRow = useLatestCallback((row: AssessmentListRow) => {
+    void handleRename(row);
+  });
+  const archiveRow = useLatestCallback((row: AssessmentListRow) => {
+    void handleArchive(row);
+  });
+  const restoreRow = useLatestCallback((row: AssessmentListRow) => {
+    void handleRestore(row);
+  });
+  const moveRowToFolder = useLatestCallback(
+    (row: AssessmentListRow, folderId: string | null) => {
+      void moveRow(row, folderId);
+    }
+  );
+
   const isEmpty = !loading && !error && rows.length === 0;
   const isFolderEmpty = folderView?.emptyFolder ?? false;
 
@@ -1234,25 +1257,16 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
                   inLibrary={quizActions.isInLibrary(row.syncGroupId)}
                   busy={quizActions.busy}
                   onOpen={handleOpen}
-                  onAssign={(r) => void handleAssign(r)}
-                  onImport={(r) => {
-                    const target = toActionTarget(r);
-                    if (target) importQuiz(target);
-                  }}
-                  onEdit={(r) => {
-                    const target = toActionTarget(r);
-                    if (target) editQuiz(target);
-                  }}
+                  onAssign={assignRow}
+                  onImport={importRow}
+                  onEdit={editRow}
                   canPrintForTeammate={canPrintForTeammate}
                   onPrintForTeammate={setTeammatePrintRow}
-                  onVersionHistory={(r) => {
-                    const target = toActionTarget(r);
-                    if (target) quizActions.openVersionHistory(target);
-                  }}
-                  onRename={(r) => void handleRename(r)}
-                  onArchive={(r) => void handleArchive(r)}
-                  onRestore={(r) => void handleRestore(r)}
-                  onMoveToFolder={(r, folderId) => void moveRow(r, folderId)}
+                  onVersionHistory={openRowHistory}
+                  onRename={renameRow}
+                  onArchive={archiveRow}
+                  onRestore={restoreRow}
+                  onMoveToFolder={moveRowToFolder}
                   onShowInQuiz={
                     quizActions.isInLibrary(row.syncGroupId)
                       ? showInQuiz
