@@ -1413,6 +1413,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
+  'flashcard-matching': {
+    label: 'Flashcards: Matching',
+    icon: Shuffle,
+    description:
+      'Flashcard tests can include matching. Students pair each term with its definition.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'flashcards',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'flashcards-ai': {
     label: 'Flashcards: AI',
     icon: Sparkles,

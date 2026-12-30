@@ -47,7 +47,7 @@ export function rescoredSubmission(
     if (!card || entry.response === '' || entry.type === 'speak') return entry;
     if (grader.answerFor(card).trim() === '') return entry;
     const correct =
-      entry.type === 'mc'
+      entry.type === 'mc' || entry.type === 'matching'
         ? entry.correct === true || entry.response === grader.answerFor(card)
         : grader.typedCorrect(entry.response, card);
     if (correct === entry.correct) return entry;

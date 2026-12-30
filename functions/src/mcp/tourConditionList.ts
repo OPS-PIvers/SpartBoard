@@ -58,6 +58,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'drawing-ai',
   'embed-reload',
   'excluded-student-count',
+  'flashcard-matching',
   'flashcards-ai',
   'flashcards-speak',
   'focus-sessions',

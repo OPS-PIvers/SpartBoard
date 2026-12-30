@@ -23,4 +23,19 @@ export const FLASHCARD_TEST_TYPE_OPTIONS: Array<{
 }> = [
   { value: 'mc', label: 'Multiple choice' },
   { value: 'fib', label: 'Fill in the blank' },
+  { value: 'matching', label: 'Matching' },
 ];
+
+export const flashcardTestTypeOptions = (matchingAvailable: boolean) =>
+  matchingAvailable
+    ? FLASHCARD_TEST_TYPE_OPTIONS
+    : FLASHCARD_TEST_TYPE_OPTIONS.filter(
+        (option) => option.value !== 'matching'
+      );
+
+export const flashcardTestTypeUnavailableTitle = (
+  type: FlashcardTestType
+): string =>
+  type === 'matching'
+    ? 'Matching needs at least 4 cards.'
+    : 'Multiple choice needs at least 4 cards.';
