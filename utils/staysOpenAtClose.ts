@@ -1,5 +1,5 @@
 import type { PeriodAccessSessionFields } from '@/types';
-import { isLetIn, studentSetTime } from '@/utils/periodAccess';
+import { isLetIn, ownOpenAhead, studentSetTime } from '@/utils/periodAccess';
 import { handedBack, UNLOCK_CLOCK_SLACK_MS } from '@/utils/studentAccess';
 
 export interface StaysOpenResponse {
@@ -11,7 +11,7 @@ export interface StaysOpenResponse {
 
 type StaysOpenSession = Pick<
   PeriodAccessSessionFields,
-  'studentAccess' | 'studentAccessFrom' | 'reopenedFor'
+  'studentAccess' | 'studentAccessFrom' | 'studentOwnTimes' | 'reopenedFor'
 >;
 
 function reopenPassEnded(
@@ -50,6 +50,7 @@ export function staysOpenAtClose(
     typeof session.studentAccess?.[uid] !== 'number'
   )
     return true;
+  if (ownOpenAhead(session, uid, now) !== null) return true;
   if (isLetIn(session, uid, now)) return true;
   return (studentSetTime(session, uid)?.until ?? 0) > now;
 }

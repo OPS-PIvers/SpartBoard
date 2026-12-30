@@ -81,6 +81,14 @@ export function isPeriodFrozen(
   const uid =
     typeof response.studentUid === 'string' ? response.studentUid : '';
   if (passActive(session, uid, nowMs)) return false;
+  const ownTimes = session.studentOwnTimes as
+    Record<string, { openAt?: unknown } | undefined> | undefined;
+  const ownOpenAt = ownTimes?.[uid]?.openAt;
+  if (
+    typeof ownOpenAt === 'number' &&
+    nowMs < ownOpenAt - PERIOD_WINDOW_GRACE_MS
+  )
+    return true;
   const p = typeof response.classId === 'string' ? pa[response.classId] : null;
   if (!p || p.state !== 'open') return true;
   if (typeof p.openAt === 'number' && nowMs < p.openAt - PERIOD_WINDOW_GRACE_MS)

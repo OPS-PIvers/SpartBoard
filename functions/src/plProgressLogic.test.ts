@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_UPLOAD_BYTES,
+  readUpload,
   assignmentReaches,
   certificateCode,
   CODE_LENGTH,
@@ -84,7 +86,7 @@ describe('completePart', () => {
     const later: PlModule = {
       ...module,
       parts: [
-        { id: 'up', kind: 'upload', itemId: '', requirement: req('submit') },
+        { id: 'up', kind: 'essay', itemId: '', requirement: req('submit') },
       ],
     };
     expect(completePart(later, null, input('up'), 1)).toBe('not-self-serve');
@@ -92,6 +94,45 @@ describe('completePart', () => {
       completePart({ ...module, status: 'draft' }, null, input('read'), 1)
     ).toBe('not-available');
     expect(completePart(module, null, input('gone'), 1)).toBe('not-found');
+  });
+
+  it('needs a file for an Upload Part and finishes the module with it', () => {
+    const upload: PlModule = {
+      ...module,
+      parts: [
+        { id: 'up', kind: 'upload', itemId: '', requirement: req('submit') },
+      ],
+    };
+    const file = { id: '1AbCdEfGhIjKlMnOpQrSt', name: 'cert.pdf', size: 10 };
+    expect(completePart(upload, null, input('up'), 1)).toBe('file-required');
+    const next = completePart(upload, null, { ...input('up'), file }, 2);
+    expect(next).toMatchObject({
+      state: 'completed',
+      parts: { up: { at: 2, file } },
+    });
+    expect(readProgress(next)?.parts.up.file).toEqual(file);
+  });
+
+  it('accepts only a Drive file with a bounded name and size', () => {
+    const file = { id: '1AbCdEfGhIjKlMnOpQrSt', name: 'cert.pdf', size: 10 };
+    expect(readUpload({ ...file, url: 'https://evil.example' })).toEqual(file);
+    expect(readUpload({ ...file, name: 'a'.repeat(500) })?.name).toHaveLength(
+      200
+    );
+    for (const bad of [
+      null,
+      { ...file, id: 'https://evil.example/x' },
+      { ...file, id: 'short' },
+      { ...file, id: 'a'.repeat(129) },
+      { ...file, name: '  ' },
+      { ...file, size: 0 },
+      { ...file, size: -1 },
+      { ...file, size: 1.5 },
+      { ...file, size: MAX_UPLOAD_BYTES + 1 },
+      { ...file, size: '10' },
+    ]) {
+      expect(readUpload(bad)).toBeNull();
+    }
   });
 
   it('checks an activity Part against the learner response', () => {

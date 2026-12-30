@@ -30,6 +30,7 @@ import {
   readEventCodes,
   isFoldedModule,
   readModuleInfo,
+  readUpload,
   SESSION_KINDS,
   assignmentReaches,
   completePart,
@@ -42,6 +43,7 @@ import {
   sessionVariant,
   type ActivityResult,
   type PlProgress,
+  type PlUpload,
   type PlPart,
   type PlModule,
   FRESH_KINDS,
@@ -142,6 +144,10 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
   ],
   locked: ['failed-precondition', 'Finish the Parts before this one first.'],
   'text-required': ['invalid-argument', 'Write a reflection first.'],
+  'file-required': [
+    'failed-precondition',
+    'That file couldn’t be uploaded. Try again.',
+  ],
   'already-completed': [
     'failed-precondition',
     'This module is already completed.',
@@ -361,7 +367,8 @@ export async function recordPart(
   moduleId: string,
   partId: string,
   text: string,
-  code = ''
+  code = '',
+  file: PlUpload | null = null
 ): Promise<RecordOutcome> {
   const { email } = who;
   const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
@@ -428,7 +435,7 @@ export async function recordPart(
     const next = completePart(
       module,
       prior,
-      { moduleId, partId, text, assignmentId },
+      { moduleId, partId, text, file, assignmentId },
       now,
       result
     );
@@ -579,7 +586,8 @@ export const plProgressV1 = onCall(
       moduleId,
       partId,
       str(data.text, 20000),
-      str(data.code, 40)
+      str(data.code, 40),
+      readUpload(data.file)
     );
     if (!outcome.ok)
       throw new HttpsError(outcome.code, outcome.message, outcome.details);

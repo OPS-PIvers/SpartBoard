@@ -35,4 +35,18 @@ describe('writingRescoreCount', () => {
     expect(writingRescoreCount(rubric(3), rubric(4), drafts)).toBe(1);
     expect(writingRescoreCount(rubric(3), rubric(3), drafts)).toBe(0);
   });
+
+  it('counts a typed score when the total points change', () => {
+    const typed = (points: number) => ({
+      feedback: { pointsAwarded: points },
+      grade: { maxPoints: 3 },
+    });
+    const drafts = new Map([
+      ['u1', [typed(2)]],
+      ['u2', [typed(0)]],
+    ]);
+    const after = { ...rubric(3), totalPoints: 20 };
+    expect(writingRescoreCount(rubric(3), after, drafts)).toBe(1);
+    expect(writingRescoreCount(rubric(3), rubric(3), drafts)).toBe(0);
+  });
 });

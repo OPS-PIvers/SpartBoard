@@ -1,4 +1,10 @@
-import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import { getBytes, getMetadata, ref } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import type { GuidedLearningSet } from '@/types';
@@ -70,6 +76,8 @@ const seedListeners = new Map<
   Set<(r: PublicLinkRecord | null) => void>
 >();
 
+const seedAllListeners = new Set<() => void>();
+
 const seedWrite = (
   seed: PublicLinkDevSeed,
   setId: string,
@@ -77,6 +85,7 @@ const seedWrite = (
 ) => {
   seed.records = { ...seed.records, [setId]: r };
   seedListeners.get(setId)?.forEach((fn) => fn(r));
+  seedAllListeners.forEach((fn) => fn());
 };
 
 const parse = (v: unknown): PublicLinkRecord | null => {
@@ -109,6 +118,37 @@ export function watchPublicLink(
       logError('watchPublicLink', err, { setId });
       onError();
     }
+  );
+}
+
+export function watchAllPublicLinks(
+  onChange: (records: Record<string, PublicLinkRecord>) => void,
+  onError: (err: unknown) => void
+): () => void {
+  const records = (entries: readonly (readonly [string, unknown])[]) =>
+    Object.fromEntries(
+      entries.flatMap(([id, data]) => {
+        const record = parse(data);
+        return record ? [[id, record] as const] : [];
+      })
+    );
+  const seed = publicLinkDevSeed();
+  if (seed) {
+    const emit = () => onChange(records(Object.entries(seed.records ?? {})));
+    seedAllListeners.add(emit);
+    emit();
+    return () => seedAllListeners.delete(emit);
+  }
+  let confirmed = false;
+  return onSnapshot(
+    collection(db, PUBLIC_LINKS_DOC, PUBLIC_LINKS_SUBCOLLECTION),
+    { includeMetadataChanges: true },
+    (snap) => {
+      confirmed ||= !snap.metadata.fromCache;
+      if (confirmed)
+        onChange(records(snap.docs.map((d) => [d.id, d.data()] as const)));
+    },
+    onError
   );
 }
 

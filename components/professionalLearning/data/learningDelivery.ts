@@ -34,6 +34,7 @@ import {
   type LearningAssignment,
   type LearningProgress,
   type PartSession,
+  type PartUpload,
 } from '@/config/professionalLearningDelivery';
 import {
   PL_RECORDS_COLLECTION,
@@ -180,10 +181,16 @@ export function watchMyMember(
 export async function completePart(
   moduleId: string,
   partId: string,
-  reply: { text?: string; code?: string } = {}
+  reply: { text?: string; code?: string; file?: PartUpload } = {}
 ): Promise<'in-progress' | 'completed'> {
   const call = httpsCallable<
-    { moduleId: string; partId: string; text?: string; code?: string },
+    {
+      moduleId: string;
+      partId: string;
+      text?: string;
+      code?: string;
+      file?: PartUpload;
+    },
     { state: 'in-progress' | 'completed' }
   >(functions, 'plProgressV1');
   const res = await call({ moduleId, partId, ...reply });

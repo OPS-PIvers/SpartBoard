@@ -106,6 +106,8 @@ export function buildGradeFromDraft(
   ctx: GradeDraftContext,
   now: number = Date.now()
 ): BuildGradeResult {
+  const pointsMax =
+    ctx.maxPoints > 0 && !ctx.scoreless ? { pointsMax: ctx.maxPoints } : {};
   if (ctx.kind === 'media' && ctx.captureUnavailable) {
     if (draft.adjudication === 'none')
       return { ok: false, error: 'chooseOutcome' };
@@ -120,7 +122,7 @@ export function buildGradeFromDraft(
       ok: true,
       grade: {
         pointsAwarded: clampPoints(raw, ctx.maxPoints),
-        ...(draft.adjudication === 'excuse' ? { excused: true } : {}),
+        ...(draft.adjudication === 'excuse' ? { excused: true } : pointsMax),
         ...(draft.adjudication === 'substitute'
           ? { overallComment: draft.comment.trim() }
           : {}),
@@ -162,6 +164,7 @@ export function buildGradeFromDraft(
       ok: true,
       grade: {
         pointsAwarded: points,
+        ...pointsMax,
         overallComment: draft.comment.trim() || undefined,
         annotations: cleaned.length > 0 ? cleaned : undefined,
         ...(cleaned.length > 0 ? { annotationUnit: 'ms' as const } : {}),
@@ -180,6 +183,7 @@ export function buildGradeFromDraft(
     ok: true,
     grade: {
       pointsAwarded: points,
+      ...pointsMax,
       overallComment: draft.comment.trim() || undefined,
       annotations: hasAnnotations ? draft.annotations : undefined,
       gradingSnapshot: hasAnnotations

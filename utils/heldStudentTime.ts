@@ -116,7 +116,10 @@ export async function setHeldStudentTime(
     new FieldPath('studentAccessFrom', uid),
     time ? time.from : deleteField(),
     new FieldPath('passHold'),
-    next
+    next,
+    ...(!time && docs.sessionCollection === 'quiz_sessions'
+      ? [new FieldPath('studentOwnTimes', uid), deleteField()]
+      : [])
   );
   batch.update(assignment, { passHold: next });
   await batch.commit();

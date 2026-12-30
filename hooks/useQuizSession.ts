@@ -239,6 +239,8 @@ import {
   getErrorCode,
   logQuizJoinFirestoreError,
   NOT_IN_CLASS_MESSAGE,
+  PIN_CANNOT_JOIN_MESSAGE,
+  isPinRefusedByClassQuiz,
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
@@ -1110,6 +1112,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         auth.currentUser
           ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
           : null,
+        auth.currentUser
+          ? (session?.studentOwnTimes?.[auth.currentUser.uid] ?? null)
+          : null,
         contentReviewKey(session, myResponse),
       ])
     : '';
@@ -1328,6 +1333,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       setError(null);
       lastHistorySnapshotAtRef.current.clear();
       committedAnswersRef.current = null;
+      let pinRefused = false;
       try {
         const normCode = normalizeQuizCode(code);
         if (!normCode) throw new Error('Invalid code');
@@ -1493,6 +1499,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             ? startLedgerRead(sessionDoc.id, studentUid)
             : null;
         const { key: responseKey, snap: existingSnap } = await responseRead;
+        pinRefused =
+          isAnonymous &&
+          !existingSnap?.exists() &&
+          isPinRefusedByClassQuiz(sessionData.classIds, sanitizedPin);
 
         if (
           !existingSnap?.exists() &&
@@ -1874,7 +1884,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       } catch (err) {
         if (err instanceof QuizPasswordRequiredError) throw err;
         let msg: string;
-        if (
+        if (getErrorCode(err) === 'permission-denied' && pinRefused) {
+          msg = PIN_CANNOT_JOIN_MESSAGE;
+        } else if (
           getErrorCode(err) === 'permission-denied' &&
           auth.currentUser?.isAnonymous
         ) {

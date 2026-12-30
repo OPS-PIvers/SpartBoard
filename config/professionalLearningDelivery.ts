@@ -149,10 +149,30 @@ export function assignmentCycle(
   };
 }
 
+export interface PartUpload {
+  id: string;
+  name: string;
+  size: number;
+}
+
+export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+export const MAX_UPLOAD_NAME = 200;
+
+const parseUpload = (raw: unknown): PartUpload | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const f: Record<string, unknown> = { ...raw };
+  return typeof f.id === 'string' &&
+    typeof f.name === 'string' &&
+    typeof f.size === 'number'
+    ? { id: f.id, name: f.name, size: f.size }
+    : null;
+};
+
 export interface PartDone {
   at: number;
   text?: string;
   score?: number;
+  file?: PartUpload;
 }
 
 export interface PartAttempts {
@@ -242,10 +262,12 @@ export function parseProgress(
       if (!raw || typeof raw !== 'object') continue;
       const p: Record<string, unknown> = { ...raw };
       if (typeof p.at !== 'number') continue;
+      const file = parseUpload(p.file);
       parts[id] = {
         at: p.at,
         ...(typeof p.text === 'string' ? { text: p.text } : {}),
         ...(typeof p.score === 'number' ? { score: p.score } : {}),
+        ...(file ? { file } : {}),
       };
     }
   }
@@ -558,6 +580,7 @@ export const requirementLine = (part: ModulePart): string => {
   const req = part.requirement;
   if (part.kind === 'reflection') return 'Submit your reflection';
   if (part.kind === 'event') return 'Enter the check-in codes';
+  if (part.kind === 'upload') return 'Upload a file';
   if (part.kind === 'link') return 'Open the link';
   if (req.kind === 'score') return `Score ${req.minPercent}% or higher`;
   if (req.kind === 'submit') return 'Submit to finish';
@@ -572,6 +595,7 @@ export const requirementText = (part: ModulePart): string => {
     return 'Enter the check-in and check-out codes the presenter shows.';
   }
   if (part.kind === 'link') return 'Open the link to finish.';
+  if (part.kind === 'upload') return 'Upload a file to finish.';
   if (req.kind === 'score') {
     return `Score ${req.minPercent}% or higher on this ${kind} to finish.`;
   }

@@ -19,9 +19,12 @@ import { runStatus } from '@/utils/assignedStatus';
 import {
   effectivePeriodState,
   isClassClosed,
-  pendingPasses,
   rowsKeepingRunWindow,
 } from '@/utils/periodAccess';
+import {
+  passesAtClose,
+  type OwnTimesByStudentUid,
+} from '@/utils/passesAtClose';
 
 export interface AssignmentRun extends PeriodAccessSessionFields {
   id: string;
@@ -33,6 +36,7 @@ export interface AssignmentRun extends PeriodAccessSessionFields {
   closedAt?: number | null;
   doneAt?: number | null;
   openedAt?: number | null;
+  ownTimesByStudentUid?: OwnTimesByStudentUid;
 }
 
 export interface AssignmentClassCollections {
@@ -301,7 +305,11 @@ export function useAssignmentClassActions(
       const a = await fresh();
       if (a && !ended(a)) {
         const snap = await getDoc(owned().session);
-        const hold = pendingPasses(snap.data(), Date.now());
+        const hold = passesAtClose(
+          snap.data(),
+          a.ownTimesByStudentUid,
+          Date.now()
+        );
         if (hold) {
           await writeHold(hold);
           return hold;
@@ -424,7 +432,14 @@ export function useAssignmentClassActions(
           ([k, row]) => k === key || isClassClosed(row, now)
         );
         const last = othersClosed && !!a && !ended(a);
-        const hold = last ? pendingPasses(s, now) : null;
+        const shut = { ...rows, [key]: { ...rows[key], ...closedRow(now) } };
+        const hold = last
+          ? passesAtClose(
+              s && { ...s, periodAccess: shut },
+              a.ownTimesByStudentUid,
+              now
+            )
+          : null;
         const [first, firstValue, ...rest] = [
           ...Object.entries(closedRow(now)).flatMap(([f, v]) => [
             new FieldPath('periodAccess', key, f),

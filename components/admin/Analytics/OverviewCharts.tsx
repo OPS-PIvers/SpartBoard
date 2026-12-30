@@ -4,8 +4,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  ComposedChart,
   Line,
   LineChart,
   ReferenceArea,
@@ -18,7 +16,6 @@ import {
   type ActivityPoint,
   type ActivityRange,
   type ActivityUser,
-  type ChartWeek,
   type CohortRow,
   type MonthCount,
   type Retention,
@@ -30,47 +27,21 @@ import {
   formatDay,
   formatCohortKey,
   formatMonth,
-  joinWeeks,
   legacyRetentionRows,
-  recencyBuckets,
+  recencyGroups,
   toWeekly,
 } from './overviewMetrics';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { BarRow, Section } from './AnalyticsParts';
+import { INK } from './analyticsTheme';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
-const NAVY = '#2d3f89';
-const WEEKLY = '#7486cc';
-const BRAND_RED = '#ad2122';
 const SKY = '#0ea5e9';
-const AMBER_DARK = '#b45309';
-const ORANGE = '#ea580c';
-const AMBER = '#f59e0b';
-const STUDENT_DASH = '6 4';
-const MUTED = '#94a3b8';
 const GRID = '#e2e8f0';
 const AXIS = '#64748b';
 const ESTIMATED_FILL = '#f1f5f9';
 
 const NUMBER = new Intl.NumberFormat();
-
-const Panel: React.FC<
-  React.PropsWithChildren<{ title: string; actions?: React.ReactNode }>
-> = ({ title, actions, children }) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-      <SectionLabel
-        as="h3"
-        size="sm"
-        tracking="wider"
-        tone="strong"
-        space="none"
-      >
-        {title}
-      </SectionLabel>
-      {actions}
-    </div>
-    {children}
-  </div>
-);
 
 const LegendLine: React.FC<{
   color: string;
@@ -105,34 +76,41 @@ const RANGES: { id: ActivityRange; label: string }[] = [
   { id: 'all', label: 'All' },
 ];
 
+type ActivityGroup = 'staff' | 'students';
+
+interface ActivityRow {
+  week: string;
+  monthly?: number;
+  weekly?: number;
+  daily?: number;
+  estimated: boolean;
+}
+
+const ACTIVITY_LINES = [
+  { key: 'monthly', label: 'Monthly', color: INK.navy },
+  { key: 'weekly', label: 'Weekly', color: INK.mid },
+  { key: 'daily', label: 'Daily average', color: SKY },
+] as const;
+
 const ActivityTooltip = ({
   active,
   payload,
 }: {
   active?: boolean;
-  payload?: Array<{ payload?: ChartWeek }>;
+  payload?: Array<{ payload?: ActivityRow }>;
 }) => {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
   return (
     <div className="rounded-xl bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg">
-      <p className="mb-1 text-slate-400">
+      <p className="mb-1 text-slate-300">
         Week of {formatDay(point.week)}
-        {point.estimated ? ' · Estimated' : ''}
+        {point.estimated ? ' (estimated)' : ''}
       </p>
-      {(
-        [
-          ['Staff monthly active', point.mau],
-          ['Staff weekly active', point.wau],
-          ['Staff avg daily active', point.dau],
-          ['Student monthly active', point.studentMau],
-          ['Student weekly active', point.studentWau],
-          ['Student avg daily active', point.studentDau],
-        ] as const
-      ).map(([label, value]) =>
-        value === undefined ? null : (
-          <p key={label} className="font-semibold">
-            {label}: {NUMBER.format(value)}
+      {ACTIVITY_LINES.map(({ key, label }) =>
+        point[key] === undefined ? null : (
+          <p key={key} className="font-semibold">
+            {label}: {NUMBER.format(point[key])}
           </p>
         )
       )}
@@ -144,105 +122,106 @@ export const ActiveUsersPanel: React.FC<{
   days: ActivityPoint[];
   studentDays?: ActivityPoint[];
 }> = ({ days, studentDays }) => {
-  const [range, setRange] = useState<ActivityRange>('all');
-  const weeks = useMemo(
-    () =>
-      joinWeeks(
-        toWeekly(filterRange(days, range)),
-        toWeekly(filterRange(studentDays ?? [], range))
-      ),
-    [days, studentDays, range]
-  );
+  const [range, setRange] = useState<ActivityRange>('1y');
+  const [group, setGroup] = useState<ActivityGroup>('staff');
+  const reducedMotion = usePrefersReducedMotion();
   const hasStudents = (studentDays?.length ?? 0) > 0;
-  const hasWeekly = weeks.some((w) => w.wau !== undefined);
-  const hasStudentWeekly = weeks.some((w) => w.studentWau !== undefined);
-  const stats = useMemo(() => activityStats(days), [days]);
-  const estimatedWeeks = weeks.filter((w) => w.estimated);
-  const hasEstimated = estimatedWeeks.length > 0;
+  const source = group === 'students' && studentDays ? studentDays : days;
+  const rows = useMemo(
+    () =>
+      toWeekly(filterRange(source, range)).map((w): ActivityRow => ({
+        week: w.week,
+        monthly: w.mau,
+        weekly: w.wau,
+        daily: w.dau,
+        estimated: w.estimated,
+      })),
+    [source, range]
+  );
+  const stats = useMemo(() => activityStats(source), [source]);
+  const monthTicks = rows
+    .filter(
+      (r, i) => i > 0 && r.week.slice(0, 7) !== rows[i - 1].week.slice(0, 7)
+    )
+    .map((r) => r.week);
+  const lines = ACTIVITY_LINES.filter(({ key }) =>
+    rows.some((r) => r[key] !== undefined)
+  );
+  const estimated = rows.filter((r) => r.estimated);
 
   return (
-    <Panel
-      title="Active Users"
+    <Section
+      title="Active users"
       actions={
-        <div className="flex flex-wrap items-center gap-5 text-xs text-slate-600">
-          <LegendLine color={NAVY} label="Staff monthly active" />
-          {hasWeekly && (
-            <LegendLine color={WEEKLY} label="Staff weekly active" />
-          )}
-          <LegendLine color={SKY} label="Staff avg daily active" />
+        <div className="flex flex-wrap gap-2">
           {hasStudents && (
-            <>
-              <LegendLine
-                color={AMBER_DARK}
-                label="Student monthly active"
-                dashed
-              />
-              {hasStudentWeekly && (
-                <LegendLine
-                  color={ORANGE}
-                  label="Student weekly active"
-                  dashed
-                />
-              )}
-              <LegendLine
-                color={AMBER}
-                label="Student avg daily active"
-                dashed
-              />
-            </>
+            <SegmentedControl
+              size="sm"
+              role="radiogroup"
+              ariaLabel="Staff or students"
+              value={group}
+              onChange={setGroup}
+              options={[
+                {
+                  value: 'staff',
+                  label: 'Staff',
+                  anchor: tourFieldAttr(
+                    'admin.analytics.active-group',
+                    'admin',
+                    'staff'
+                  ),
+                },
+                {
+                  value: 'students',
+                  label: 'Students',
+                  anchor: tourFieldAttr(
+                    'admin.analytics.active-group',
+                    'admin',
+                    'students'
+                  ),
+                },
+              ]}
+            />
           )}
-          {hasEstimated && <LegendSwatch color={GRID} label="Estimated" />}
-          <div className="flex gap-0.5 font-semibold" role="group">
-            {RANGES.map((r) => (
-              <button
-                {...tourFieldAttr('admin.analytics.range', 'admin', r.id)}
-                key={r.id}
-                type="button"
-                aria-pressed={range === r.id}
-                onClick={() => setRange(r.id)}
-                className={`px-2.5 py-1 rounded-md transition-colors ${
-                  range === r.id
-                    ? 'bg-slate-200 text-slate-900'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            size="sm"
+            role="radiogroup"
+            ariaLabel="Time range"
+            value={range}
+            onChange={setRange}
+            options={RANGES.map((r) => ({
+              value: r.id,
+              label: r.label,
+              anchor: tourFieldAttr('admin.analytics.range', 'admin', r.id),
+            }))}
+          />
         </div>
       }
     >
-      <div className="flex flex-wrap gap-8 mb-3">
-        <div className="text-xs text-slate-500">
-          <p className="text-xl font-extrabold text-slate-900">
-            {stats.stickiness !== null ? `${stats.stickiness}%` : '—'}
-          </p>
-          Staff DAU / MAU
-        </div>
-        <div className="text-xs text-slate-500">
-          <p className="text-xl font-extrabold text-slate-900">
-            {stats.mauChange !== null
-              ? `${stats.mauChange >= 0 ? '+' : ''}${NUMBER.format(stats.mauChange)}`
-              : '—'}
-          </p>
-          Staff MAU vs 30 days ago
-        </div>
-        <div className="text-xs text-slate-500">
-          <p className="text-xl font-extrabold text-slate-900">
-            {stats.peak ? NUMBER.format(stats.peak.dau) : '—'}
-          </p>
-          {stats.peak
-            ? `Staff peak DAU · ${formatDay(stats.peak.date)}`
-            : 'Staff peak DAU'}
-        </div>
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-slate-600">
+        {lines.map((l) => (
+          <span key={l.key} className="text-xs">
+            <LegendLine color={l.color} label={l.label} />
+          </span>
+        ))}
+        {estimated.length > 0 && (
+          <span className="text-xs">
+            <LegendSwatch color={GRID} label="Estimated" />
+          </span>
+        )}
+        {stats.stickiness !== null && (
+          <span className="sm:ml-auto">
+            <b className="text-slate-900 tabular-nums">{stats.stickiness}%</b>{' '}
+            of monthly users come back on an average school day
+          </span>
+        )}
       </div>
-      <ResponsiveContainer width="100%" height={300}>
-        <LineChart data={weeks} margin={{ left: 0, right: 12, top: 8 }}>
-          {hasEstimated && (
+      <ResponsiveContainer width="100%" height={280}>
+        <LineChart data={rows} margin={{ left: 0, right: 12, top: 8 }}>
+          {estimated.length > 0 && (
             <ReferenceArea
-              x1={estimatedWeeks[0].week}
-              x2={estimatedWeeks[estimatedWeeks.length - 1].week}
+              x1={estimated[0].week}
+              x2={estimated[estimated.length - 1].week}
               fill={ESTIMATED_FILL}
               fillOpacity={1}
               ifOverflow="hidden"
@@ -251,86 +230,40 @@ export const ActiveUsersPanel: React.FC<{
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis
             dataKey="week"
-            tick={{ fill: AXIS, fontSize: 11 }}
+            tick={{ fill: AXIS, fontSize: 12 }}
             tickFormatter={(w: string) =>
               formatMonth(w.slice(0, 7), w.slice(5, 7) === '01')
             }
-            minTickGap={40}
+            ticks={monthTicks}
+            tickLine={false}
+            minTickGap={24}
           />
           <YAxis
             allowDecimals={false}
-            tick={{ fill: AXIS, fontSize: 11 }}
+            tick={{ fill: AXIS, fontSize: 12 }}
+            tickLine={false}
+            axisLine={false}
             width={40}
           />
           <Tooltip content={<ActivityTooltip />} />
-          <Line
-            type="monotone"
-            dataKey="mau"
-            name="Staff monthly active"
-            stroke={NAVY}
-            strokeWidth={2.4}
-            dot={false}
-            isAnimationActive={false}
-          />
-          {hasWeekly && (
+          {lines.map((l) => (
             <Line
+              key={l.key}
               type="monotone"
-              dataKey="wau"
-              name="Staff weekly active"
-              stroke={WEEKLY}
-              strokeWidth={2.2}
-              dot={false}
-              isAnimationActive={false}
-            />
-          )}
-          <Line
-            type="monotone"
-            dataKey="dau"
-            name="Staff avg daily active"
-            stroke={SKY}
-            strokeWidth={2}
-            dot={false}
-            isAnimationActive={false}
-          />
-          {hasStudents && (
-            <Line
-              type="monotone"
-              dataKey="studentMau"
-              name="Student monthly active"
-              stroke={AMBER_DARK}
-              strokeWidth={2.4}
-              strokeDasharray={STUDENT_DASH}
-              dot={false}
-              isAnimationActive={false}
-            />
-          )}
-          {hasStudentWeekly && (
-            <Line
-              type="monotone"
-              dataKey="studentWau"
-              name="Student weekly active"
-              stroke={ORANGE}
-              strokeWidth={2.2}
-              strokeDasharray={STUDENT_DASH}
-              dot={false}
-              isAnimationActive={false}
-            />
-          )}
-          {hasStudents && (
-            <Line
-              type="monotone"
-              dataKey="studentDau"
-              name="Student avg daily active"
-              stroke={AMBER}
+              dataKey={l.key}
+              name={l.label}
+              stroke={l.color}
               strokeWidth={2}
-              strokeDasharray={STUDENT_DASH}
               dot={false}
-              isAnimationActive={false}
+              activeDot={{ r: 4 }}
+              isAnimationActive={!reducedMotion}
+              animationDuration={450}
+              animationEasing="ease-out"
             />
-          )}
+          ))}
         </LineChart>
       </ResponsiveContainer>
-    </Panel>
+    </Section>
   );
 };
 
@@ -348,6 +281,10 @@ const HEATMAP_GROUPS: { id: HeatmapGroup; label: string }[] = [
   { id: 'staff', label: 'Staff' },
   { id: 'students', label: 'Students' },
 ];
+
+const showNewest = (el: HTMLDivElement | null) => {
+  if (el) el.scrollLeft = el.scrollWidth;
+};
 
 export const DailyHeatmapPanel: React.FC<{
   days: ActivityPoint[];
@@ -397,29 +334,23 @@ export const DailyHeatmapPanel: React.FC<{
       : monthStarts;
 
   return (
-    <Panel
-      title="Daily Active Users by Day"
+    <Section
+      title="Daily active users by day"
       actions={
         <div className="flex flex-wrap items-center gap-5 text-xs text-slate-500">
           {hasStudents && (
-            <div className="flex gap-0.5 font-semibold" role="group">
-              {HEATMAP_GROUPS.map((g) => (
-                <button
-                  {...tourFieldAttr('admin.analytics.group', 'admin', g.id)}
-                  key={g.id}
-                  type="button"
-                  aria-pressed={group === g.id}
-                  onClick={() => setGroup(g.id)}
-                  className={`px-2.5 py-1 rounded-md transition-colors ${
-                    group === g.id
-                      ? 'bg-slate-200 text-slate-900'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              size="sm"
+              role="radiogroup"
+              ariaLabel="Staff or students"
+              value={group}
+              onChange={setGroup}
+              options={HEATMAP_GROUPS.map((g) => ({
+                value: g.id,
+                label: g.label,
+                anchor: tourFieldAttr('admin.analytics.group', 'admin', g.id),
+              }))}
+            />
           )}
           <div className="flex items-center gap-1">
             0
@@ -435,7 +366,7 @@ export const DailyHeatmapPanel: React.FC<{
         </div>
       }
     >
-      <div className="overflow-x-auto">
+      <div ref={showNewest} className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           width="100%"
@@ -480,124 +411,92 @@ export const DailyHeatmapPanel: React.FC<{
           ))}
         </svg>
       </div>
-    </Panel>
+    </Section>
   );
 };
 
-export const LastActivePanel: React.FC<{
-  users: ActivityUser[];
+export const LastActivePanel = <T extends ActivityUser>({
+  users,
+  asOfMs,
+  actions,
+  onOpen,
+}: {
+  users: T[];
   asOfMs: number;
-}> = ({ users, asOfMs }) => {
-  const rows = useMemo(() => recencyBuckets(users, asOfMs), [users, asOfMs]);
+  actions?: React.ReactNode;
+  onOpen: (title: string, users: T[]) => void;
+}): React.ReactElement => {
+  const rows = useMemo(() => recencyGroups(users, asOfMs), [users, asOfMs]);
+  const max = Math.max(1, ...rows.map((r) => r.users.length));
   return (
-    <Panel title="Last Active">
-      <ResponsiveContainer width="100%" height={230}>
-        <BarChart data={rows} layout="vertical" margin={{ left: 0, right: 36 }}>
-          <XAxis type="number" hide allowDecimals={false} />
-          <YAxis
-            type="category"
-            dataKey="name"
-            width={112}
-            tickLine={false}
-            axisLine={false}
-            tick={{ fill: '#334155', fontSize: 12 }}
+    <Section
+      title="Last active"
+      note="Select a group to see the names."
+      actions={actions}
+    >
+      <div className="divide-y divide-slate-100">
+        {rows.map((r, i) => (
+          <BarRow
+            key={r.name}
+            label={r.name}
+            value={r.users.length}
+            max={max}
+            index={i}
+            color={i < 3 ? INK.navy : INK.muted}
+            anchor={tourFieldAttr('admin.analytics.recency', 'admin', r.name)}
+            onClick={
+              r.users.length > 0 ? () => onOpen(r.name, r.users) : undefined
+            }
           />
-          <Tooltip
-            cursor={{ fill: ESTIMATED_FILL }}
-            formatter={(v) => NUMBER.format(Number(v))}
-          />
-          <Bar
-            dataKey="value"
-            name="Users"
-            barSize={20}
-            radius={[0, 4, 4, 0]}
-            isAnimationActive={false}
-            label={{
-              position: 'right',
-              fill: '#0f172a',
-              fontSize: 12,
-              fontWeight: 700,
-            }}
-          >
-            {rows.map((row, i) => (
-              <Cell key={row.name} fill={i < 3 ? NAVY : MUTED} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </Panel>
+        ))}
+      </div>
+    </Section>
   );
 };
 
 export const NewUsersPanel: React.FC<{ months: MonthCount[] }> = ({
   months,
 }) => {
-  const data = useMemo(
-    () =>
-      months.map((m, i) => ({
-        ...m,
-        total: months.slice(0, i + 1).reduce((sum, x) => sum + x.count, 0),
-      })),
-    [months]
-  );
+  const reducedMotion = usePrefersReducedMotion();
   return (
-    <Panel
-      title="New Users by Month"
-      actions={
-        <div className="flex gap-4 text-xs text-slate-600">
-          <LegendSwatch color={NAVY} label="New" />
-          <LegendLine color={SKY} label="Total" />
-        </div>
-      }
-    >
+    <Section title="New users by month">
       <ResponsiveContainer width="100%" height={230}>
-        <ComposedChart data={data} margin={{ left: 0, right: 0, top: 8 }}>
+        <BarChart data={months} margin={{ left: 0, right: 0, top: 8 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis
             dataKey="month"
-            tick={{ fill: AXIS, fontSize: 10 }}
-            tickFormatter={(m: string) => formatMonth(m, m.endsWith('-01'))}
-            minTickGap={16}
+            tick={{ fill: AXIS, fontSize: 12 }}
+            tickFormatter={(m: string) => formatMonth(m, false)}
+            tickLine={false}
+            minTickGap={4}
           />
           <YAxis
-            yAxisId="new"
             allowDecimals={false}
-            tick={{ fill: AXIS, fontSize: 10 }}
-            width={32}
-          />
-          <YAxis
-            yAxisId="total"
-            orientation="right"
-            allowDecimals={false}
-            tick={{ fill: '#0284c7', fontSize: 10 }}
+            tick={{ fill: AXIS, fontSize: 12 }}
+            tickLine={false}
+            axisLine={false}
             width={36}
           />
           <Tooltip
+            cursor={{ fill: ESTIMATED_FILL }}
             labelFormatter={(m) =>
               typeof m === 'string' ? formatMonth(m) : ''
             }
             formatter={(v) => NUMBER.format(Number(v))}
           />
           <Bar
-            yAxisId="new"
             dataKey="count"
-            name="New"
-            fill={NAVY}
-            radius={[3, 3, 0, 0]}
-            isAnimationActive={false}
+            name="New users"
+            fill={INK.navy}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={28}
+            isAnimationActive={!reducedMotion}
+            animationDuration={450}
+            animationEasing="ease-out"
           />
-          <Line
-            yAxisId="total"
-            dataKey="total"
-            name="Total"
-            stroke={SKY}
-            strokeWidth={2.2}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
+        </BarChart>
       </ResponsiveContainer>
-    </Panel>
+    </Section>
   );
 };
 
@@ -658,40 +557,30 @@ export const CohortPanel: React.FC<{
   const hasReturn = returnYear !== undefined;
   const overall = retention?.fallReturn;
   return (
-    <Panel
+    <Section
       title={
         retention
-          ? 'Still Active by School Month'
-          : 'Still Active by Sign-up Month'
+          ? 'Still active by school month'
+          : 'Still active by sign-up month'
       }
       actions={
         retention && (
-          <div
-            className="flex gap-0.5 text-xs font-semibold"
-            role="group"
-            aria-label="Group cohorts"
-          >
-            {COHORT_GROUPS.map((g) => (
-              <button
-                {...tourFieldAttr(
-                  'admin.analytics.cohort-group',
-                  'admin',
-                  g.id
-                )}
-                key={g.id}
-                type="button"
-                aria-pressed={group === g.id}
-                onClick={() => setGroup(g.id)}
-                className={`px-2.5 py-1 rounded-md transition-colors ${
-                  group === g.id
-                    ? 'bg-slate-200 text-slate-900'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                {g.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            size="sm"
+            role="radiogroup"
+            ariaLabel="Group by"
+            value={group}
+            onChange={setGroup}
+            options={COHORT_GROUPS.map((g) => ({
+              value: g.id,
+              label: g.label,
+              anchor: tourFieldAttr(
+                'admin.analytics.cohort-group',
+                'admin',
+                g.id
+              ),
+            }))}
+          />
         )
       }
     >
@@ -748,7 +637,7 @@ export const CohortPanel: React.FC<{
                   return (
                     <td
                       key={i}
-                      className="text-center h-6 rounded-sm tabular-nums"
+                      className="text-center h-6 min-w-10 rounded-sm tabular-nums"
                       style={cohortCellStyle(cell)}
                       title={`${cell.active} of ${cell.n} teachers`}
                     >
@@ -794,120 +683,6 @@ export const CohortPanel: React.FC<{
           </span>
         )}
       </div>
-    </Panel>
-  );
-};
-
-export interface BuildingAdoptionRow {
-  name: string;
-  total: number;
-  monthly: number;
-  weekly: number;
-  daily: number;
-}
-
-const ADOPTION_SERIES = [
-  {
-    key: 'daily',
-    color: BRAND_RED,
-    label: 'Daily active',
-    col: 'col-start-2 [@container(min-width:36rem)]:col-start-3',
-  },
-  {
-    key: 'weekly',
-    color: WEEKLY,
-    label: 'Weekly active',
-    col: 'col-start-3 [@container(min-width:36rem)]:col-start-4',
-  },
-  {
-    key: 'monthly',
-    color: NAVY,
-    label: 'Monthly active',
-    col: 'col-start-4 [@container(min-width:36rem)]:col-start-5',
-  },
-  {
-    key: 'total',
-    color: GRID,
-    label: 'Members',
-    col: 'col-start-5 [@container(min-width:36rem)]:col-start-6',
-  },
-] as const;
-
-const ADOPTION_BARS = [...ADOPTION_SERIES].reverse();
-
-const ADOPTION_GRID =
-  'grid grid-cols-[minmax(0,1fr)_repeat(4,2.25rem)] [@container(min-width:36rem)]:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_repeat(4,2.75rem)] items-center gap-x-2 [@container(min-width:36rem)]:gap-x-3 gap-y-1';
-
-export const BuildingAdoptionPanel: React.FC<{
-  rows: BuildingAdoptionRow[];
-}> = ({ rows }) => {
-  const max = Math.max(1, ...rows.map((r) => r.total));
-  return (
-    <Panel
-      title="Adoption by Building"
-      actions={
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-          {ADOPTION_SERIES.map((s) => (
-            <LegendSwatch key={s.key} color={s.color} label={s.label} />
-          ))}
-        </div>
-      }
-    >
-      <div className="[container-type:inline-size]">
-        <div className={`${ADOPTION_GRID} mb-1`} aria-hidden="true">
-          {ADOPTION_SERIES.map((s) => (
-            <span
-              key={s.key}
-              className={`${s.col} row-start-1 flex justify-end`}
-            >
-              <span
-                className="inline-block w-3 h-3 rounded-xs"
-                style={{ background: s.color }}
-              />
-            </span>
-          ))}
-        </div>
-        <div className="space-y-3">
-          {rows.map((r) => (
-            <div
-              key={r.name}
-              className={`${ADOPTION_GRID} text-xs`}
-              title={`${r.name}: ${r.daily} daily, ${r.weekly} weekly, ${r.monthly} monthly active of ${r.total} members`}
-            >
-              <span
-                className="col-start-1 row-start-1 text-slate-700 [@container(min-width:36rem)]:truncate [@container(min-width:36rem)]:text-right"
-                title={r.name}
-              >
-                {r.name}
-              </span>
-              <div className="relative h-5 col-span-full row-start-2 [@container(min-width:36rem)]:col-span-1 [@container(min-width:36rem)]:col-start-2 [@container(min-width:36rem)]:row-start-1">
-                {ADOPTION_BARS.map((s) => (
-                  <div
-                    key={s.key}
-                    className="absolute inset-y-0 left-0 rounded-sm"
-                    style={{
-                      width: `${(r[s.key] / max) * 100}%`,
-                      background: s.color,
-                    }}
-                  />
-                ))}
-              </div>
-              {ADOPTION_SERIES.map((s) => (
-                <span
-                  key={s.key}
-                  className={`${s.col} row-start-1 text-right tabular-nums ${
-                    s.key === 'total'
-                      ? 'text-slate-500'
-                      : 'font-semibold text-slate-900'
-                  }`}
-                >
-                  {NUMBER.format(r[s.key])}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </Panel>
+    </Section>
   );
 };

@@ -3936,6 +3936,7 @@ export interface PeriodAccessSessionFields {
   periodAccess?: Record<string, PeriodAccess>;
   studentAccess?: Record<string, number>;
   studentAccessFrom?: Record<string, number>;
+  studentOwnTimes?: Record<string, { openAt: number }>;
   studentLetIn?: Record<string, { at: number; until: number }>;
   pausedAt?: number;
   dueLocks?: boolean;
@@ -4605,6 +4606,7 @@ export interface PaperPendingWritten {
 
 export interface WrittenAnswerGrade {
   pointsAwarded: number;
+  pointsMax?: number;
   paperScore?: { scanId: string; score: number };
   paperRubric?: PaperRubricScore;
   overallComment?: string;
@@ -8153,6 +8155,7 @@ export interface Announcement {
   scheduledEndTime?: string;
   isActive: boolean;
   activatedAt: number | null;
+  showOnNextOpen?: boolean;
   dismissalType: AnnouncementDismissalType;
   scheduledDismissalTime?: string;
   dismissalDurationSeconds?: number;

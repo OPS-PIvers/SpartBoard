@@ -15,6 +15,7 @@ import {
 
 export {
   criterionMaxPoints,
+  rescoreGradeToTotal,
   rescoreRubricGrades,
   rubricConverts,
   rubricMaxPoints,
@@ -23,6 +24,7 @@ export {
   rubricScoresToScore,
   rubricScoreToScore,
   rubricTotalPoints,
+  scoredFromLevels,
   sumRubricScorePoints,
 } from '@/utils/rubricRescore';
 

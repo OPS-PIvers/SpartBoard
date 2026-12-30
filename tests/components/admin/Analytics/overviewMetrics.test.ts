@@ -3,9 +3,8 @@ import {
   activityStats,
   combineDays,
   filterRange,
-  joinWeeks,
   lastActiveOf,
-  recencyBuckets,
+  recencyGroups,
   toWeekly,
   type ActivityPoint,
 } from '@/components/admin/Analytics/overviewMetrics';
@@ -51,41 +50,10 @@ describe('overviewMetrics', () => {
     expect(toWeekly(series('2026-09-13', [1]))[0]).not.toHaveProperty('wau');
   });
 
-  it('carries staff and student WAU into the joined weeks', () => {
-    const joined = joinWeeks(
-      [{ week: '2026-09-13', dau: 3, wau: 6, mau: 9, estimated: false }],
-      [{ week: '2026-09-13', dau: 20, wau: 40, mau: 50, estimated: false }]
-    );
-    expect(joined[0]).toMatchObject({ wau: 6, studentWau: 40 });
-  });
-
   it('marks a week estimated when any day in it is', () => {
     const days = series('2026-09-13', [1, 2]);
     days[0].estimated = true;
     expect(toWeekly(days)[0].estimated).toBe(true);
-  });
-
-  it('joins staff and student weeks, leaving gaps where a series has none', () => {
-    const staff = [
-      { week: '2026-09-13', dau: 3, mau: 9, estimated: true },
-      { week: '2026-09-20', dau: 4, mau: 10, estimated: false },
-    ];
-    const students = [
-      { week: '2026-09-06', dau: 20, mau: 50, estimated: false },
-      { week: '2026-09-20', dau: 30, mau: 60, estimated: true },
-    ];
-    expect(joinWeeks(staff, students)).toEqual([
-      { week: '2026-09-06', studentDau: 20, studentMau: 50, estimated: false },
-      { week: '2026-09-13', dau: 3, mau: 9, estimated: true },
-      {
-        week: '2026-09-20',
-        dau: 4,
-        mau: 10,
-        studentDau: 30,
-        studentMau: 60,
-        estimated: true,
-      },
-    ]);
   });
 
   it('adds staff and student days, keeping days only one side has', () => {
@@ -142,7 +110,7 @@ describe('overviewMetrics', () => {
       lastEditMs: 0,
       lastActiveMs: now - daysAgo * DAY,
     });
-    const rows = recencyBuckets(
+    const rows = recencyGroups(
       [
         at(0.5),
         at(3),
@@ -153,6 +121,6 @@ describe('overviewMetrics', () => {
       ],
       now
     );
-    expect(rows.map((r) => r.value)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(rows.map((r) => r.users.length)).toEqual([1, 1, 1, 1, 1, 1]);
   });
 });

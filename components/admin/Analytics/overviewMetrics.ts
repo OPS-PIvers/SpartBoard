@@ -119,34 +119,6 @@ export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
   });
 }
 
-export interface ChartWeek {
-  week: string;
-  dau?: number;
-  wau?: number;
-  mau?: number;
-  studentDau?: number;
-  studentWau?: number;
-  studentMau?: number;
-  estimated: boolean;
-}
-
-export function joinWeeks(
-  staff: WeekPoint[],
-  students: WeekPoint[]
-): ChartWeek[] {
-  const out = new Map<string, ChartWeek>();
-  for (const w of staff) out.set(w.week, { ...w });
-  for (const w of students) {
-    const row = out.get(w.week) ?? { week: w.week, estimated: false };
-    row.studentDau = w.dau;
-    if (w.wau !== undefined) row.studentWau = w.wau;
-    row.studentMau = w.mau;
-    row.estimated = row.estimated || w.estimated;
-    out.set(w.week, row);
-  }
-  return [...out.values()].sort((a, b) => a.week.localeCompare(b.week));
-}
-
 export function combineDays(
   a: ActivityPoint[],
   b: ActivityPoint[]
@@ -201,34 +173,28 @@ export const RECENCY_BUCKETS = [
   'Today',
   'This week',
   'This month',
-  '1–3 months',
-  'Over 3 months',
+  '1 to 3 months ago',
+  'Over 3 months ago',
   'Never signed in',
 ] as const;
 
-export function recencyBuckets(
-  users: ActivityUser[],
+const recencyIndex = (last: number, asOfMs: number): number => {
+  if (last <= 0) return 5;
+  const age = asOfMs - last;
+  if (age <= DAY_MS) return 0;
+  if (age <= 7 * DAY_MS) return 1;
+  if (age <= 30 * DAY_MS) return 2;
+  return age <= 90 * DAY_MS ? 3 : 4;
+};
+
+export function recencyGroups<T extends ActivityUser>(
+  users: readonly T[],
   asOfMs: number
-): { name: (typeof RECENCY_BUCKETS)[number]; value: number }[] {
-  const counts = RECENCY_BUCKETS.map(() => 0);
-  for (const u of users) {
-    const last = lastActiveOf(u);
-    const age = asOfMs - last;
-    const idx =
-      last <= 0
-        ? 5
-        : age <= DAY_MS
-          ? 0
-          : age <= 7 * DAY_MS
-            ? 1
-            : age <= 30 * DAY_MS
-              ? 2
-              : age <= 90 * DAY_MS
-                ? 3
-                : 4;
-    counts[idx] += 1;
-  }
-  return RECENCY_BUCKETS.map((name, i) => ({ name, value: counts[i] }));
+): { name: (typeof RECENCY_BUCKETS)[number]; users: T[] }[] {
+  const groups = RECENCY_BUCKETS.map((name) => ({ name, users: [] as T[] }));
+  for (const u of users)
+    groups[recencyIndex(lastActiveOf(u), asOfMs)].users.push(u);
+  return groups;
 }
 
 export const formatMonth = (month: string, withYear = true): string =>

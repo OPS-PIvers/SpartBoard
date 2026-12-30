@@ -182,4 +182,127 @@ describe('WritingGrader rubric table Edit', () => {
     fireEvent.click(screen.getByRole('button', { name: /View rubric/ }));
     expect(screen.getByRole('button', { name: /^Edit$/ })).toBeTruthy();
   });
+
+  const rescored = (
+    total: number | undefined,
+    given: WritingFeedback,
+    onSaveRubric?: () => Promise<void>,
+    other?: WritingFeedback
+  ) => (
+    <WritingGrader
+      session={
+        {
+          id: 's1',
+          title: 'Essay',
+          prompt: 'Write.',
+          grading: {
+            mode: 'rubric',
+            rubricId: 'r1',
+            rubricSnapshot: { ...rubric, totalPoints: total },
+          },
+          studentCanViewRecord: false,
+        } as unknown as React.ComponentProps<typeof WritingGrader>['session']
+      }
+      rows={other ? [row, { ...row, studentUid: 'u2', name: 'Yu, Bo' }] : [row]}
+      initialUid="u1"
+      draftsByStudent={
+        new Map([
+          ['u1', [draft(1, { feedback: given })]],
+          ['u2', other ? [draft(1, { feedback: other })] : []],
+        ])
+      }
+      teacherUid="t1"
+      onSaveFeedback={onSave}
+      onSaveRubric={onSaveRubric}
+      onReturn={() => Promise.resolve()}
+      onClose={onClose}
+    />
+  );
+  const picked = [{ criterionId: 'c1', levelId: 'l2', points: 3 }];
+
+  it.each([
+    ['typed', 8, 16, undefined],
+    ['picked from levels', 10, 20, picked],
+  ])(
+    'shows the recalculated score for the open student and never saves the old one (%s)',
+    async (_name, before, after, rubricScores) => {
+      const given = (pointsAwarded: number) => ({
+        ...feedback,
+        pointsAwarded,
+        ...(rubricScores ? { rubricScores } : {}),
+      });
+      const { rerender } = render(rescored(10, given(before)));
+      await settle();
+      expect(score().value).toBe(String(before));
+      rerender(rescored(20, given(before)));
+      rerender(rescored(20, given(after)));
+      await settle();
+      expect(score().value).toBe(String(after));
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      await settle();
+      expect(onSave).not.toHaveBeenCalled();
+    }
+  );
+
+  it('keeps a comment being typed when the score is recalculated', async () => {
+    const given = { ...feedback, pointsAwarded: 8 };
+    const { rerender } = render(rescored(10, given));
+    await settle();
+    fireEvent.change(comment(), { target: { value: 'Add two quotes' } });
+    rerender(rescored(20, { ...given, pointsAwarded: 16 }));
+    await settle();
+    expect(comment().value).toBe('Add two quotes');
+    expect(score().value).toBe('16');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await settle();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0].feedback).toMatchObject({
+      pointsAwarded: 16,
+      overallComment: 'Add two quotes',
+    });
+  });
+
+  it('saves a typed score before the rubric, then shows it recalculated', async () => {
+    const given = (pointsAwarded: number) => ({ ...feedback, pointsAwarded });
+    const order: string[] = [];
+    onSave.mockImplementation((input) => {
+      order.push(`score ${input.feedback.pointsAwarded}`);
+      return Promise.resolve({ counts: true });
+    });
+    const saveRubric = () => {
+      order.push('rubric');
+      return Promise.resolve();
+    };
+    const { rerender } = render(rescored(10, given(6), saveRubric));
+    await settle();
+    fireEvent.change(score(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: /View rubric/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Edit$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+    await settle();
+    expect(order).toEqual(['score 8', 'rubric']);
+    rerender(rescored(20, given(16), saveRubric));
+    await settle();
+    expect(score().value).toBe('16');
+  });
+
+  it('saves the earlier number again when it is retyped after a recalculation', async () => {
+    const given = (pointsAwarded: number) => ({ ...feedback, pointsAwarded });
+    const go = async (name: string) => {
+      fireEvent.click(screen.getByText(name));
+      await settle();
+    };
+    const type8 = () => fireEvent.change(score(), { target: { value: '8' } });
+    const { rerender } = render(rescored(10, given(6), undefined, given(1)));
+    await settle();
+    type8();
+    await go('Yu, Bo');
+    expect(onSave).toHaveBeenCalledTimes(1);
+    rerender(rescored(20, given(16), undefined, given(2)));
+    await go('Lee, Ana');
+    expect(score().value).toBe('16');
+    type8();
+    await go('Yu, Bo');
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
 });

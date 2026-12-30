@@ -14,12 +14,14 @@ import { db, isAuthBypass } from '@/config/firebase';
 import { aiModelLabel } from '@/config/aiModels';
 import { logError } from '@/utils/logError';
 import { fillSpendDays, formatUsd, summarizeModelSpend } from './aiModelSpend';
-import { SectionLabel } from '@/components/common/SectionLabel';
-import { CustomTooltip, DayRangeToggle, KpiCard } from './AnalyticsCards';
+import { tourFieldAttr } from '@/config/tourAnchors';
+import { formatDay } from './overviewMetrics';
+import { EmptyNote, MetricRow, Section } from './AnalyticsParts';
+import { CustomTooltip, DayRangeToggle } from './AnalyticsCards';
 import { ANALYTICS_DAY_RANGES, type AnalyticsDayRange } from './analyticsTheme';
 
 const NAVY = '#2d3f89';
-const RED = '#ad2122';
+const SKY = '#0284c7';
 const GRID = '#e2e8f0';
 const AXIS = '#64748b';
 const NUMBER = new Intl.NumberFormat();
@@ -29,14 +31,24 @@ const isoDay = (msAgo: number) =>
 
 export const AiModelSpendPanel: React.FC = () => {
   const [range, setRange] = useState<AnalyticsDayRange>(30);
-  const [rows, setRows] = useState<Record<string, unknown>[] | null>(
-    isAuthBypass ? [] : null
-  );
+  const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (isAuthBypass) return;
     let cancelled = false;
+    if (isAuthBypass) {
+      const sample = import.meta.env.DEV
+        ? import('@/components/dev/analyticsSample').then((m) =>
+            m.sampleAiCalls()
+          )
+        : Promise.resolve([]);
+      void sample.then((calls) => {
+        if (!cancelled) setRows(calls);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const since = isoDay(
       (ANALYTICS_DAY_RANGES[ANALYTICS_DAY_RANGES.length - 1].days - 1) *
         86_400_000
@@ -75,172 +87,169 @@ export const AiModelSpendPanel: React.FC = () => {
           if (model.startsWith('claude-')) claude += cost;
           else gemini += cost;
         }
-        return { day: d.date.slice(5), Claude: claude, Gemini: gemini };
+        return {
+          day: formatDay(d.date).replace(/, \d{4}$/, ''),
+          Claude: claude,
+          Gemini: gemini,
+        };
       }),
     [summary.days, since, today]
   );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionLabel
-          as="h3"
-          size="sm"
-          tracking="wider"
-          tone="strong"
-          space="none"
-          title="Tokens times each model's list price. Your Google Cloud and Anthropic bills are the exact figures. Per-model logging began October 12, 2026."
-        >
-          Usage and estimated spend by model
-        </SectionLabel>
-        <DayRangeToggle value={range} onChange={setRange} />
-      </div>
-
-      {failed ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-          <p className="text-sm text-slate-500">Couldn&apos;t load AI usage.</p>
-        </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-            <KpiCard
-              title="Estimated spend"
-              value={formatUsd(summary.totalCost)}
-            />
-            <KpiCard
-              title="Gemini spend"
-              value={formatUsd(summary.costByProvider.gemini)}
-            />
-            <KpiCard
-              title="Claude spend"
-              value={formatUsd(summary.costByProvider.claude)}
-            />
-            <KpiCard
-              title="Model calls"
-              value={NUMBER.format(summary.totalCalls)}
-            />
+    <div className="space-y-4">
+      <Section
+        title="Estimated spend"
+        note="List prices since October 12, 2026. The Google Cloud and Anthropic bills are exact."
+        flush
+        className="overflow-hidden"
+        actions={
+          <DayRangeToggle
+            value={range}
+            onChange={setRange}
+            anchor={(label) =>
+              tourFieldAttr('admin.analytics.spend-range', 'admin', label)
+            }
+          />
+        }
+      >
+        {failed ? (
+          <div className="px-4 pb-4 sm:px-5">
+            <EmptyNote>
+              AI spend did not load. Reload the page to try again.
+            </EmptyNote>
           </div>
-
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-            <SectionLabel
-              as="h3"
-              size="sm"
-              tracking="wider"
-              tone="strong"
-              space="xl"
-            >
-              Daily estimated spend
-            </SectionLabel>
-            {rows === null ? (
-              <p className="text-sm text-slate-500">Loading…</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={chartDays} margin={{ left: 0, right: 12 }}>
-                  <CartesianGrid stroke={GRID} vertical={false} />
-                  <XAxis
-                    dataKey="day"
-                    tick={{ fill: AXIS, fontSize: 12 }}
-                    minTickGap={16}
-                  />
-                  <YAxis
-                    tick={{ fill: AXIS, fontSize: 12 }}
-                    tickFormatter={(v: number) => `$${v.toFixed(2)}`}
-                    width={56}
-                  />
-                  <Tooltip
-                    content={
-                      <CustomTooltip format={formatUsd} rowsClassName="" />
-                    }
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="Gemini" stackId="spend" fill={NAVY} />
-                  <Bar
-                    dataKey="Claude"
-                    stackId="spend"
-                    fill={RED}
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
-            <SectionLabel
-              as="h3"
-              size="sm"
-              tracking="wider"
-              tone="strong"
-              space="xl"
-            >
-              By model
-            </SectionLabel>
-            {rows !== null && summary.models.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No AI calls logged in this range.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                      <th className="py-2 pr-4">Model</th>
-                      <th className="py-2 pr-4 text-right">Calls</th>
-                      <th className="py-2 pr-4 text-right">Input tokens</th>
-                      <th className="py-2 pr-4 text-right">Output tokens</th>
-                      <th className="py-2 pr-4 text-right">Est. spend</th>
-                      <th
-                        className="py-2 pr-4 text-right"
-                        title="Calls this Gemini model answered after a Claude attempt failed"
+        ) : (
+          <>
+            <MetricRow
+              metrics={[
+                { label: 'Total', value: formatUsd(summary.totalCost) },
+                {
+                  label: 'Gemini',
+                  value: formatUsd(summary.costByProvider.gemini),
+                },
+                {
+                  label: 'Claude',
+                  value: formatUsd(summary.costByProvider.claude),
+                },
+                { label: 'Calls', value: NUMBER.format(summary.totalCalls) },
+              ]}
+            />
+            <div className="border-t border-slate-200 px-4 py-4 sm:px-5">
+              {rows === null ? (
+                <EmptyNote>Loading AI spend</EmptyNote>
+              ) : (
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart
+                    data={chartDays}
+                    margin={{ left: 0, right: 20, top: 8 }}
+                  >
+                    <CartesianGrid stroke={GRID} vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fill: AXIS, fontSize: 12 }}
+                      tickLine={false}
+                      minTickGap={24}
+                    />
+                    <YAxis
+                      tick={{ fill: AXIS, fontSize: 12 }}
+                      tickFormatter={(v: number) => `$${v.toFixed(2)}`}
+                      width={56}
+                    />
+                    <Tooltip
+                      content={
+                        <CustomTooltip format={formatUsd} rowsClassName="" />
+                      }
+                    />
+                    <Legend
+                      wrapperStyle={{ fontSize: 12 }}
+                      formatter={(name: string) => (
+                        <span className="text-slate-600">{name}</span>
+                      )}
+                    />
+                    <Bar dataKey="Gemini" stackId="spend" fill={NAVY} />
+                    <Bar
+                      dataKey="Claude"
+                      stackId="spend"
+                      fill={SKY}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </>
+        )}
+      </Section>
+      {!failed && (
+        <Section title="Spend by model">
+          {rows !== null && summary.models.length === 0 ? (
+            <EmptyNote>No AI calls in this time.</EmptyNote>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs font-semibold text-slate-600 border-b border-slate-200">
+                    <th className="py-2 pr-4">Model</th>
+                    <th className="py-2 pr-4 text-right">Calls</th>
+                    <th className="hidden py-2 pr-4 text-right sm:table-cell">
+                      Input tokens
+                    </th>
+                    <th className="hidden py-2 pr-4 text-right sm:table-cell">
+                      Output tokens
+                    </th>
+                    <th className="py-2 pr-4 text-right">Est. spend</th>
+                    <th
+                      className="py-2 pr-4 text-right"
+                      title="Calls this Gemini model answered after a Claude attempt failed"
+                    >
+                      Fallbacks
+                    </th>
+                    <th className="py-2 text-right">Failed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.models.map((m) => (
+                    <tr
+                      key={m.model}
+                      className="border-b border-slate-100 last:border-0"
+                    >
+                      <td className="py-2 pr-4 font-medium text-slate-800">
+                        {aiModelLabel(m.model)}
+                      </td>
+                      <td className="py-2 pr-4 text-right tabular-nums">
+                        {NUMBER.format(m.calls)}
+                      </td>
+                      <td className="hidden sm:table-cell py-2 pr-4 text-right tabular-nums">
+                        {NUMBER.format(m.inputTokens)}
+                      </td>
+                      <td className="hidden sm:table-cell py-2 pr-4 text-right tabular-nums">
+                        {NUMBER.format(m.outputTokens)}
+                      </td>
+                      <td className="py-2 pr-4 text-right tabular-nums font-semibold text-slate-900">
+                        {formatUsd(m.cost)}
+                      </td>
+                      <td className="py-2 pr-4 text-right tabular-nums">
+                        {m.provider === 'gemini'
+                          ? NUMBER.format(m.fallbacks)
+                          : ''}
+                      </td>
+                      <td
+                        className={`py-2 text-right tabular-nums ${
+                          m.errors > 0
+                            ? 'font-semibold text-brand-red-primary'
+                            : ''
+                        }`}
                       >
-                        Fallbacks
-                      </th>
-                      <th className="py-2 text-right">Failed</th>
+                        {NUMBER.format(m.errors)}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {summary.models.map((m) => (
-                      <tr
-                        key={m.model}
-                        className="border-b border-slate-100 last:border-0"
-                      >
-                        <td className="py-2 pr-4 font-medium text-slate-800">
-                          {aiModelLabel(m.model)}
-                        </td>
-                        <td className="py-2 pr-4 text-right tabular-nums">
-                          {NUMBER.format(m.calls)}
-                        </td>
-                        <td className="py-2 pr-4 text-right tabular-nums">
-                          {NUMBER.format(m.inputTokens)}
-                        </td>
-                        <td className="py-2 pr-4 text-right tabular-nums">
-                          {NUMBER.format(m.outputTokens)}
-                        </td>
-                        <td className="py-2 pr-4 text-right tabular-nums font-semibold text-slate-900">
-                          {formatUsd(m.cost)}
-                        </td>
-                        <td className="py-2 pr-4 text-right tabular-nums">
-                          {m.provider === 'gemini'
-                            ? NUMBER.format(m.fallbacks)
-                            : ''}
-                        </td>
-                        <td
-                          className={`py-2 text-right tabular-nums ${
-                            m.errors > 0
-                              ? 'font-semibold text-brand-red-primary'
-                              : ''
-                          }`}
-                        >
-                          {NUMBER.format(m.errors)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Section>
       )}
     </div>
   );

@@ -17,6 +17,7 @@ import {
   type QuizResponse,
   type QuizSession,
   type Rubric,
+  type WrittenAnswerGrade,
 } from '@/types';
 import { projectRubricForStudents } from '@/hooks/useQuizSession';
 import {
@@ -43,8 +44,10 @@ import { SCORE_ON_SUBMIT_KEY_DOC } from '@/utils/quizScoreOnSubmit';
 import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import {
   applyRubricEdit,
+  rescoreGradeToTotal,
   rescoreRubricGrades,
   rubricTotalPoints,
+  scoredFromLevels,
   rubricPointsChanged,
   sameRubric,
   sameRubricContent,
@@ -392,11 +395,86 @@ const questionIdsUsing = (quiz: QuizData, rubric: Rubric): string[] =>
     .filter((q) => questionRubrics(q).some((r) => sameRubric(r, rubric)))
     .map((q) => q.id);
 
+const gradedWithAnotherRubric = (
+  rubrics: Rubric[],
+  grade: WrittenAnswerGrade
+): boolean => {
+  if (!grade.rubricScores?.length) return false;
+  const ids = new Set(rubrics.flatMap((r) => r.criteria.map((c) => c.id)));
+  return !grade.rubricScores.some((s) => ids.has(s.criterionId));
+};
+
+function rescoreQuizGrade(
+  before: Rubric[],
+  after: Rubric,
+  grade: WrittenAnswerGrade
+): WrittenAnswerGrade | null {
+  if (grade.excused || gradedWithAnotherRubric([...before, after], grade))
+    return null;
+  const newMax = rubricTotalPoints(after);
+  const recordedMax =
+    grade.pointsMax !== undefined &&
+    grade.pointsAwarded <= grade.pointsMax &&
+    [newMax, ...before.map(rubricTotalPoints)].includes(grade.pointsMax)
+      ? grade.pointsMax
+      : null;
+  const fromLevels = recordedMax === null && scoredFromLevels(before, grade);
+  const rescored = fromLevels
+    ? rescoreRubricGrades(before, after, { grade })[0]?.[1]
+    : rescoreGradeToTotal(before, after, grade, recordedMax);
+  if (recordedMax === null && !fromLevels) {
+    if (!rescored) return null;
+    if (rescored.pointsAwarded === grade.pointsAwarded) return rescored;
+    const { pointsMax: _unknown, ...unstamped } = rescored;
+    return unstamped;
+  }
+  const { paperScore } = grade;
+  const scaledPaper =
+    paperScore && recordedMax !== null
+      ? rescoreGradeToTotal(
+          before,
+          after,
+          { pointsAwarded: paperScore.score },
+          recordedMax
+        )?.pointsAwarded
+      : undefined;
+  const newPaper =
+    rescored && paperScore?.score === grade.pointsAwarded
+      ? rescored.pointsAwarded
+      : scaledPaper;
+  const staleMax = grade.pointsMax !== undefined && grade.pointsMax !== newMax;
+  if (!rescored && !staleMax && newPaper === undefined) return null;
+  return {
+    ...(rescored ?? grade),
+    pointsMax: newMax,
+    ...(paperScore && newPaper !== undefined
+      ? { paperScore: { ...paperScore, score: newPaper } }
+      : {}),
+  };
+}
+
+const changesScore = (
+  grading: QuizResponse['grading'],
+  regraded: ReadonlyArray<[string, WrittenAnswerGrade]>
+): boolean =>
+  regraded.some(
+    ([key, grade]) =>
+      grade.pointsAwarded !== grading?.[key]?.pointsAwarded ||
+      grade.rubricScores !== grading?.[key]?.rubricScores
+  );
+
 function rubricGradeRescorer(opts: {
   rubric: Rubric;
   before: Rubric[];
   quiz: QuizData;
 }) {
+  const worthRubricTotal = new Set(
+    opts.quiz.questions
+      .filter(
+        (q) => q.rubricSnapshot && sameRubric(q.rubricSnapshot, opts.rubric)
+      )
+      .map((q) => q.id)
+  );
   const others = new Set(
     opts.quiz.questions
       .filter((q) => {
@@ -407,16 +485,17 @@ function rubricGradeRescorer(opts: {
       })
       .map((q) => q.id)
   );
-  return (grading: QuizResponse['grading']) =>
-    rescoreRubricGrades(
-      opts.before,
-      opts.rubric,
-      Object.fromEntries(
-        Object.entries(grading ?? {}).filter(
-          ([key]) => !others.has(questionIdOfGradingKey(key))
-        )
-      )
-    );
+  return (
+    grading: QuizResponse['grading']
+  ): Array<[string, WrittenAnswerGrade]> =>
+    Object.entries(grading ?? {}).flatMap(([key, grade]) => {
+      const id = questionIdOfGradingKey(key);
+      if (others.has(id)) return [];
+      if (!worthRubricTotal.has(id))
+        return rescoreRubricGrades(opts.before, opts.rubric, { [key]: grade });
+      const rescored = rescoreQuizGrade(opts.before, opts.rubric, grade);
+      return rescored ? [[key, rescored]] : [];
+    });
 }
 
 async function rescoreSessionResponses(opts: {
@@ -577,13 +656,18 @@ export async function countRubricRecalculations(opts: {
   before: Rubric;
   quiz: QuizData;
 }): Promise<number> {
-  const regrade = rubricGradeRescorer({ ...opts, before: [opts.before] });
+  const { before } = opts.sessionId
+    ? await servedRubricState(opts.sessionId, opts.rubric, opts.before)
+    : { before: [opts.before] };
+  const regrade = rubricGradeRescorer({ ...opts, before });
+  const recalculates = (grading: QuizResponse['grading']) =>
+    changesScore(grading, regrade(grading));
   const changes = await Promise.all(
     opts.responses.map(async ({ key, response }) => {
-      if (regrade(response.grading).length > 0) return true;
+      if (recalculates(response.grading)) return true;
       if (!opts.sessionId || !hasEarlierAttempts(response)) return false;
-      return (await attemptCopiesOf(opts.sessionId, key)).some(
-        (copy) => regrade((copy.data() as QuizAttemptCopy).grading).length > 0
+      return (await attemptCopiesOf(opts.sessionId, key)).some((copy) =>
+        recalculates((copy.data() as QuizAttemptCopy).grading)
       );
     })
   );
@@ -638,7 +722,10 @@ export async function refreshRubricForSession(opts: {
   );
   if (!rescore) return;
   await recordRubricAttempt(opts.sessionId, opts.rubric);
-  const retaken = await rescoreSessionResponses({ ...opts, before });
+  const retaken = await rescoreSessionResponses({
+    ...opts,
+    before,
+  });
   await rescoreEarlierAttemptGrades({
     ...opts,
     before,

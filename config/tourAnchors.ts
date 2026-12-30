@@ -11911,18 +11911,92 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'admin.analytics.tour-range': {
-    label: 'Time range buttons for tour prompts in Analytics',
-    perField: true,
-    panel: true,
-  },
   'admin.analytics.tab': {
     label: 'Analytics tabs',
     perField: true,
     panel: true,
   },
-  'admin.analytics.table-sort': {
-    label: 'Sortable column buttons in Analytics tables',
+  'admin.analytics.active-group': {
+    label: 'Staff or students buttons on the active users chart',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.recency': {
+    label: 'Rows in the last active chart, open the names',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.insight': {
+    label: 'Rows in the needs attention list in Analytics',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.section-select': {
+    label: 'Section dropdown in Analytics on a phone',
+    panel: true,
+  },
+  'admin.analytics.grade-filter': {
+    label: 'Grade filter dropdown in the Analytics staff section',
+    panel: true,
+  },
+  'admin.analytics.subject-filter': {
+    label: 'Subject filter dropdown in the Analytics staff section',
+    panel: true,
+  },
+  'admin.analytics.copy-emails': {
+    label: 'Copy emails button in an Analytics name list',
+    panel: true,
+  },
+  'admin.analytics.message-group': {
+    label: 'Message group button in an Analytics name list',
+    panel: true,
+  },
+  'admin.analytics.message-title': {
+    label: 'Title field in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-text': {
+    label: 'Message field in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-until': {
+    label: 'Show until date in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-send': {
+    label: 'Send button in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-back': {
+    label: 'Button back to the name list in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.download-names': {
+    label: 'Download button in an Analytics name list',
+    panel: true,
+  },
+  'admin.analytics.building-widget': {
+    label: 'Widget gaps listed for a building in Analytics',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.widget-view': {
+    label: 'Activity or By building buttons in the widget table',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.widget-filter': {
+    label: 'All, Growing and Falling buttons in the widget table',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.ai-range': {
+    label: 'Time range buttons for AI requests by feature',
+    perField: true,
+    panel: true,
+  },
+  'admin.analytics.spend-range': {
+    label: 'Time range buttons for estimated AI spend',
     perField: true,
     panel: true,
   },
@@ -13153,6 +13227,31 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
     persists: true,
+  },
+  'learning.part-upload': {
+    label:
+      "An Upload Part's Upload file button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-connect-drive': {
+    label:
+      "An Upload Part's Connect Google Drive button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-upload-retry': {
+    label:
+      "An Upload Part's Try again button, shown when the uploaded file was not saved to the module",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-uploaded-file': {
+    label:
+      'The uploaded file link on a finished Upload Part in Professional Learning',
+    perField: true,
+    panel: true,
   },
   'learning.part-event-code': {
     label:

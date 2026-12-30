@@ -1,25 +1,28 @@
-import type { Rubric, WritingFeedback } from '@/types';
-import { rescoreRubricGrades } from '@/utils/rubricRescore';
+import type { Rubric, WritingFeedback, WritingGrade } from '@/types';
+import { rescoreGradeToTotal } from '@/utils/rubricRescore';
+
+export interface RescorableDraft {
+  feedback?: Pick<WritingFeedback, 'pointsAwarded' | 'rubricScores'>;
+  grade?: Pick<WritingGrade, 'maxPoints'>;
+}
 
 export const writingRescoreCount = (
   before: Rubric,
   after: Rubric,
-  draftsByStudent: ReadonlyMap<
-    string,
-    readonly {
-      feedback?: Pick<WritingFeedback, 'pointsAwarded' | 'rubricScores'>;
-    }[]
-  >
+  draftsByStudent: ReadonlyMap<string, readonly RescorableDraft[]>
 ): number =>
   [...draftsByStudent.values()].filter((drafts) =>
     drafts.some(
-      ({ feedback }) =>
+      ({ feedback, grade }) =>
         typeof feedback?.pointsAwarded === 'number' &&
-        rescoreRubricGrades(before, after, {
-          draft: {
+        rescoreGradeToTotal(
+          [before],
+          after,
+          {
             pointsAwarded: feedback.pointsAwarded,
             rubricScores: feedback.rubricScores,
           },
-        }).length > 0
+          grade?.maxPoints ?? null
+        ) !== null
     )
   ).length;

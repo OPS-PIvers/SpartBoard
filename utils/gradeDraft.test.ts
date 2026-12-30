@@ -116,6 +116,7 @@ describe('buildGradeFromDraft', () => {
       ok: true,
       grade: {
         pointsAwarded: 7,
+        pointsMax: 10,
         overallComment: undefined,
         annotations: undefined,
         gradingSnapshot: undefined,
@@ -124,6 +125,24 @@ describe('buildGradeFromDraft', () => {
         gradedAt: 5,
       },
     });
+  });
+
+  it('records what a score is out of', () => {
+    const built = (over: Partial<GradeDraftContext>) =>
+      buildGradeFromDraft(
+        draft({
+          pointsInput: '7',
+          adjudication: 'substitute',
+          comment: 'heard it',
+        }),
+        ctx(over)
+      );
+    expect(built({})).toMatchObject({ grade: { pointsMax: 10 } });
+    expect(built({ kind: 'media', captureUnavailable: true })).toMatchObject({
+      grade: { pointsAwarded: 7, pointsMax: 10 },
+    });
+    const scoreless = built({ scoreless: true });
+    expect(scoreless.ok && scoreless.grade).not.toHaveProperty('pointsMax');
   });
 
   it('marks a score on an auto-scored question as an override', () => {
@@ -264,6 +283,7 @@ describe('buildGradeFromDraft', () => {
       ok: true,
       grade: {
         pointsAwarded: 2,
+        pointsMax: 10,
         overallComment: 'heard it',
         gradedBy: 't1',
         gradedAt: 1,

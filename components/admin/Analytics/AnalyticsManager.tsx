@@ -1,5 +1,3 @@
-import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -7,1652 +5,130 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { auth } from '@/config/firebase';
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowDownUp,
-  ArrowUp,
-  ArrowDown,
   BarChart2,
-  Bot,
-  Clock,
-  Footprints,
-  Info,
+  ClipboardCheck,
   LayoutGrid,
   Link2,
   School,
+  TriangleAlert,
+  Users,
   WandSparkles,
   type LucideIcon,
 } from 'lucide-react';
-import { logError } from '@/utils/logError';
-import { Modal } from '@/components/common/Modal';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { useAuth } from '@/context/useAuth';
-import {
-  canonicalBuildingId,
-  canonicalizeBuildingIds,
-  type Building,
-} from '@/config/buildings';
-import { LinksPanel } from './LinksPanel';
-import { CustomTooltip, KpiCard, PanelCard } from './AnalyticsCards';
-import { chartTheme } from './analyticsTheme';
-import { TourPromptsPanel } from './TourPromptsPanel';
-import { ActiveStudentsModal } from './ActiveStudentsModal';
-import { type StudentKpiCategory } from './activeStudents';
-import { AI_FEATURE_LABELS } from './aiFeatureLabels';
-import { AiModelSpendPanel } from './AiModelSpendPanel';
-import { ClaudeUsagePanel } from './ClaudeUsagePanel';
-import { WIDGET_LABELS } from './widgetLabels';
-import {
-  foldUsageBuildings,
-  usageBuildingColumns,
-  type WidgetUsage,
-} from './widgetUsage';
-import { ChangeLabel, WidgetUsersModal } from './WidgetUsersModal';
-import {
-  type AnalyticsHistory,
-  formatRelativeTime,
-  lastActiveOf,
-} from './overviewMetrics';
-import {
-  ActiveUsersPanel,
-  BuildingAdoptionPanel,
-  CohortPanel,
-  DailyHeatmapPanel,
-  LastActivePanel,
-  NewUsersPanel,
-} from './OverviewCharts';
-import { SearchField } from '@/components/common/SearchField';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import { auth, isAuthBypass } from '@/config/firebase';
+import { canonicalBuildingId } from '@/config/buildings';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Select } from '@/components/common/Select';
-
-interface EngagementCounts {
-  total: number;
-  monthly: number;
-  weekly: number;
-  daily: number;
-}
-
-type RawEngagementCounts = Omit<EngagementCounts, 'weekly'> & {
-  weekly?: number;
-};
-
-interface KpiUser {
-  email: string;
-  buildings: string[];
-  lastSignInMs: number;
-  lastEditMs: number;
-  lastActiveMs?: number;
-  hasAccount?: boolean;
-  hasDashboard: boolean;
-  isMonthlyActive: boolean;
-  isWeeklyActive: boolean;
-  isDailyActive: boolean;
-}
-
-type KpiCategory =
-  'registered' | 'monthlyActive' | 'weeklyActive' | 'dailyActive';
-
-const KPI_TITLES: Record<KpiCategory, string> = {
-  registered: 'Registered Users',
-  monthlyActive: 'Monthly Active Users',
-  weeklyActive: 'Weekly Active Users',
-  dailyActive: 'Daily Active Users',
-};
-
-export interface StudentCounts {
-  total?: number;
-  monthly: number;
-  weekly?: number;
-  daily: number;
-}
-
-export interface ClaudeUsage {
-  windowDays: 30;
-  connected: number;
-  makers: number;
-  changes: number;
-  byItemType: Record<string, number>;
-  byAction: { create: number; update: number; restore: number };
-  days: { date: string; changes: number; users: number }[];
-  users: {
-    email: string;
-    changes: number;
-    creates: number;
-    lastAt: number;
-    connected: boolean;
-  }[];
-}
-
-export interface AnalyticsData {
-  users: {
-    total: number;
-    registered: number;
-    registeredIsFallback?: boolean;
-    monthly: number;
-    weekly: number;
-    daily: number;
-    withDashboards: number;
-    domains: Record<string, EngagementCounts>;
-    buildings: Record<string, EngagementCounts>;
-    domainBuilding: Record<string, Record<string, EngagementCounts>>;
-    userList?: KpiUser[];
-  };
-  widgets: {
-    totalInstances: Record<string, number>;
-    activeInstances: Record<string, number>;
-    usersByType?: Record<string, { count: number; emails: string[] }>;
-    usage?: Record<string, WidgetUsage>;
-  };
-  dashboards: {
-    total: number;
-    avgWidgetsPerDashboard: number;
-  };
-  api: {
-    totalCalls: number;
-    activeUsers: number;
-    topUsers: { uid: string; count: number; email: string }[];
-    avgDailyCalls: number;
-    avgDailyCallsPerUser: number;
-    byFeature: Record<string, number>;
-  };
-  students?: StudentCounts;
-  history?: AnalyticsHistory;
-  claude?: ClaudeUsage;
-  meta?: {
-    computedAt: number;
-    nextRecomputeAt: number;
-    computeDurationMs: number;
-    partial?: boolean;
-  };
-}
+import { useAuth } from '@/context/useAuth';
+import { logError } from '@/utils/logError';
+import { usePreviewUsage } from '../access/usePreviewUsage';
+import { ActiveStudentsModal } from './ActiveStudentsModal';
+import type { StudentKpiCategory } from './activeStudents';
+import { AiSection } from './AiSection';
+import {
+  normalizeAnalyticsResponse,
+  type AnalyticsData,
+  type EngagementCounts,
+  type KpiUser,
+  type RawAnalyticsData,
+} from './analyticsData';
+import { AssignmentsSection } from './AssignmentsSection';
+import { BuildingsSection } from './BuildingsSection';
+import { useBuildingNames } from './buildingNames';
+import { buildInsights, type InsightTarget } from './insights';
+import { LinksPanel } from './LinksPanel';
+import { OverviewSection, type StaffMetric } from './OverviewSection';
+import { PeopleModal } from './PeopleModal';
+import { ProblemsSection } from './ProblemsSection';
+import { StaffSection } from './StaffSection';
+import { useAppSignals } from './useAppSignals';
+import { WIDGET_LABELS } from './widgetLabels';
+import { WidgetsSection } from './WidgetsSection';
+import { WidgetUsersModal } from './WidgetUsersModal';
 
 type AnalyticsErrorState =
   { kind: 'cold-start'; message: string } | { kind: 'fatal'; message: string };
 
 type AnalyticsTab =
-  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'tours' | 'links';
+  | 'overview'
+  | 'staff'
+  | 'buildings'
+  | 'widgets'
+  | 'assignments'
+  | 'ai'
+  | 'problems'
+  | 'links';
 
-const SnapshotFreshnessBadge: React.FC<{
-  meta?: { computedAt: number; nextRecomputeAt: number };
-}> = ({ meta }) => {
-  if (!meta) return null;
-  const updated = formatRelativeTimeAgo(meta.computedAt);
-  const nextAt = new Date(meta.nextRecomputeAt).toLocaleTimeString([], {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-  return (
-    <div
-      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600"
-      title={`Computed ${new Date(meta.computedAt).toLocaleString()} · Next refresh ${new Date(meta.nextRecomputeAt).toLocaleString()}`}
-    >
-      <Clock className="w-3.5 h-3.5 text-slate-400" />
-      <span>
-        Updated {updated} · Next update at {nextAt}
-      </span>
-    </div>
-  );
+const TABS: { id: AnalyticsTab; label: string; icon: LucideIcon }[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutGrid },
+  { id: 'staff', label: 'Staff', icon: Users },
+  { id: 'buildings', label: 'Buildings', icon: School },
+  { id: 'widgets', label: 'Widgets', icon: BarChart2 },
+  { id: 'assignments', label: 'Assignments', icon: ClipboardCheck },
+  { id: 'ai', label: 'AI', icon: WandSparkles },
+  { id: 'problems', label: 'Problems', icon: TriangleAlert },
+  { id: 'links', label: 'Links', icon: Link2 },
+];
+
+const FILTERED_TABS: ReadonlySet<AnalyticsTab> = new Set([
+  'overview',
+  'staff',
+  'assignments',
+]);
+
+const STAFF_METRICS: Record<
+  StaffMetric,
+  { title: string; has: (u: KpiUser) => boolean }
+> = {
+  registered: { title: 'Signed up', has: (u) => u.hasAccount ?? true },
+  monthly: { title: 'Active this month', has: (u) => u.isMonthlyActive },
+  weekly: { title: 'Active this week', has: (u) => u.isWeeklyActive },
+  daily: { title: 'Active today', has: (u) => u.isDailyActive },
 };
 
-function formatRelativeTimeAgo(timestampMs: number): string {
-  const diffMs = Date.now() - timestampMs;
-  const minutes = Math.floor(diffMs / 60_000);
-  const fmt = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-  if (minutes < 1) return fmt.format(0, 'minute');
-  if (minutes < 60) return fmt.format(-minutes, 'minute');
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return fmt.format(-hours, 'hour');
-  const days = Math.floor(hours / 24);
-  return fmt.format(-days, 'day');
-}
+const ZERO: EngagementCounts = { total: 0, monthly: 0, weekly: 0, daily: 0 };
 
-function foldBuildingsByCanonical(
-  buckets: Record<string, EngagementCounts>
-): Record<string, EngagementCounts> {
-  const out: Record<string, EngagementCounts> = {};
-  for (const [rawId, counts] of Object.entries(buckets)) {
-    const id = rawId === 'none' ? 'none' : canonicalBuildingId(rawId);
-    const existing = out[id];
-    if (existing) {
-      out[id] = {
-        total: existing.total + counts.total,
-        monthly: existing.monthly + counts.monthly,
-        weekly: existing.weekly + counts.weekly,
-        daily: existing.daily + counts.daily,
-      };
-    } else {
-      out[id] = { ...counts };
-    }
-  }
-  return out;
-}
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-function foldDomainBuildingsByCanonical(
-  buckets: Record<string, Record<string, EngagementCounts>>
-): Record<string, Record<string, EngagementCounts>> {
-  const out: Record<string, Record<string, EngagementCounts>> = {};
-  for (const [domain, inner] of Object.entries(buckets)) {
-    out[domain] = foldBuildingsByCanonical(inner);
-  }
-  return out;
-}
-
-interface KnownBuildingLookup {
-  lookup(id: string): Building | undefined;
-}
-const useKnownBuildings = (): KnownBuildingLookup => {
-  const buildings = useAdminBuildings();
-  return React.useMemo<KnownBuildingLookup>(() => {
-    const byId = new Map(buildings.map((b) => [b.id, b]));
-    return {
-      lookup: (id: string) => byId.get(canonicalBuildingId(id)),
-    };
-  }, [buildings]);
+const updatedText = (meta: { computedAt: number }) => {
+  const sameDay =
+    new Date(meta.computedAt).toDateString() === new Date().toDateString();
+  const day = sameDay
+    ? 'today'
+    : new Date(meta.computedAt).toLocaleDateString([], {
+        month: 'short',
+        day: 'numeric',
+      });
+  return `Updated ${day} at ${clock(meta.computedAt)}`;
 };
-const NUMBER_FORMATTER = new Intl.NumberFormat();
-const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
-const formatRate = (value: number) =>
-  Number.isFinite(value) ? `${value.toFixed(1)}%` : '0.0%';
-
-type RawKpiUser = Omit<KpiUser, 'isWeeklyActive'> & {
-  isWeeklyActive?: boolean;
-};
-
-export type RawAnalyticsData = Omit<Partial<AnalyticsData>, 'users'> & {
-  users?: Partial<
-    Omit<
-      AnalyticsData['users'],
-      'domains' | 'buildings' | 'domainBuilding' | 'userList'
-    >
-  > & {
-    domains?: Record<string, RawEngagementCounts>;
-    buildings?: Record<string, RawEngagementCounts>;
-    domainBuilding?: Record<string, Record<string, RawEngagementCounts>>;
-    userList?: RawKpiUser[];
-  };
-};
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-function withWeeklyFlag(user: RawKpiUser, asOfMs: number): KpiUser {
-  if (user.isWeeklyActive !== undefined) {
-    return { ...user, isWeeklyActive: user.isWeeklyActive };
-  }
-  const last = lastActiveOf(user);
-  return {
-    ...user,
-    isWeeklyActive: asOfMs > 0 && last > 0 && asOfMs - last <= WEEK_MS,
-  };
-}
-
-interface WeeklyCounts {
-  total: number;
-  domains: Record<string, number>;
-  buildings: Record<string, number>;
-  domainBuilding: Record<string, Record<string, number>>;
-}
-
-function weeklyCountsFrom(users: readonly KpiUser[]): WeeklyCounts {
-  const out: WeeklyCounts = {
-    total: 0,
-    domains: {},
-    buildings: {},
-    domainBuilding: {},
-  };
-  for (const u of users) {
-    if (!u.isWeeklyActive) continue;
-    const domain = u.email.includes('@') ? u.email.split('@')[1] : 'unknown';
-    out.total += 1;
-    out.domains[domain] = (out.domains[domain] ?? 0) + 1;
-    const inner = (out.domainBuilding[domain] ??= {});
-    const ids = u.buildings.length > 0 ? new Set(u.buildings) : ['none'];
-    for (const id of ids) {
-      out.buildings[id] = (out.buildings[id] ?? 0) + 1;
-      inner[id] = (inner[id] ?? 0) + 1;
-    }
-  }
-  return out;
-}
-
-function withWeekly(
-  buckets: Record<string, RawEngagementCounts>,
-  fallback?: Record<string, number>
-): Record<string, EngagementCounts> {
-  return Object.fromEntries(
-    Object.entries(buckets).map(([key, counts]) => [
-      key,
-      {
-        ...counts,
-        weekly: fallback ? (fallback[key] ?? 0) : (counts.weekly ?? 0),
-      },
-    ])
-  );
-}
-
-const OverviewPanel: React.FC<{
-  data: AnalyticsData;
-  filteredTotalUsers: number;
-  filteredMonthly: number;
-  filteredWeekly: number;
-  filteredDaily: number;
-  registeredUsers: number;
-  registeredIsFallback: boolean;
-  users: KpiUser[];
-  buildingBuckets: Record<string, EngagementCounts>;
-  onKpiClick?: (category: KpiCategory) => void;
-  onStudentKpiClick?: (category: StudentKpiCategory) => void;
-}> = ({
-  data,
-  users,
-  buildingBuckets,
-  filteredTotalUsers,
-  filteredMonthly,
-  filteredWeekly,
-  filteredDaily,
-  registeredUsers,
-  registeredIsFallback,
-  onKpiClick,
-  onStudentKpiClick,
-}) => {
-  const KNOWN_BUILDINGS = useKnownBuildings();
-  const history = data.history;
-  const asOfMs = data.meta?.computedAt ?? 0;
-  const students = data.students;
-  const percentOfVisible = (count: number) =>
-    `${formatRate(filteredTotalUsers > 0 ? (count / filteredTotalUsers) * 100 : 0)} of visible users`;
-  const percentOfStudents = (count: number | undefined) =>
-    count !== undefined && students?.total
-      ? `${formatRate((count / students.total) * 100)} of students`
-      : undefined;
-  const buildingRows = useMemo(
-    () =>
-      Object.entries(buildingBuckets)
-        .filter(([id]) => id !== 'none')
-        .map(([id, counts]) => ({
-          name: KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`,
-          total: counts.total,
-          monthly: counts.monthly,
-          weekly: counts.weekly,
-          daily: counts.daily,
-        }))
-        .sort((a, b) => b.total - a.total),
-    [buildingBuckets, KNOWN_BUILDINGS]
-  );
-
-  const domainRows = useMemo(
-    () =>
-      Object.entries(data.users.domains)
-        .map(([domain, counts]) => ({
-          domain,
-          total: counts.total,
-          monthly: counts.monthly,
-        }))
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 10),
-    [data.users.domains]
-  );
-
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          title={registeredIsFallback ? 'Known User Docs' : 'Registered Users'}
-          value={formatNumber(registeredUsers)}
-          subtitle={
-            registeredIsFallback
-              ? 'Fallback: Firestore user profiles'
-              : 'Firebase Auth'
-          }
-          onClick={onKpiClick ? () => onKpiClick('registered') : undefined}
-        />
-        <KpiCard
-          title="Monthly Active"
-          value={formatNumber(filteredMonthly)}
-          subtitle={percentOfVisible(filteredMonthly)}
-          onClick={onKpiClick ? () => onKpiClick('monthlyActive') : undefined}
-        />
-        <KpiCard
-          title="Weekly Active"
-          value={formatNumber(filteredWeekly)}
-          subtitle={percentOfVisible(filteredWeekly)}
-          onClick={onKpiClick ? () => onKpiClick('weeklyActive') : undefined}
-        />
-        <KpiCard
-          title="Daily Active"
-          value={formatNumber(filteredDaily)}
-          subtitle={percentOfVisible(filteredDaily)}
-          onClick={onKpiClick ? () => onKpiClick('dailyActive') : undefined}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          title="Students"
-          value={
-            students?.total !== undefined ? formatNumber(students.total) : '—'
-          }
-          subtitle="Signed in at least once"
-        />
-        <KpiCard
-          title="Monthly Active Students"
-          value={students ? formatNumber(students.monthly) : '—'}
-          subtitle={percentOfStudents(students?.monthly)}
-          onClick={
-            onStudentKpiClick
-              ? () => onStudentKpiClick('monthlyStudents')
-              : undefined
-          }
-        />
-        <KpiCard
-          title="Weekly Active Students"
-          value={
-            students?.weekly !== undefined ? formatNumber(students.weekly) : '—'
-          }
-          subtitle={percentOfStudents(students?.weekly)}
-          onClick={
-            onStudentKpiClick && students?.weekly !== undefined
-              ? () => onStudentKpiClick('weeklyStudents')
-              : undefined
-          }
-        />
-        <KpiCard
-          title="Daily Active Students"
-          value={students ? formatNumber(students.daily) : '—'}
-          subtitle={percentOfStudents(students?.daily)}
-          onClick={
-            onStudentKpiClick
-              ? () => onStudentKpiClick('dailyStudents')
-              : undefined
-          }
-        />
-      </div>
-
-      {history && history.days.length > 0 && (
-        <>
-          <ActiveUsersPanel
-            days={history.days}
-            studentDays={history.studentDays}
-          />
-          <DailyHeatmapPanel
-            days={history.days}
-            studentDays={history.studentDays}
-          />
-        </>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {users.length > 0 && asOfMs > 0 && (
-          <LastActivePanel users={users} asOfMs={asOfMs} />
-        )}
-        {history && history.newUsersByMonth.length > 0 && (
-          <NewUsersPanel months={history.newUsersByMonth} />
-        )}
-        {history && (history.cohorts.length > 0 || history.retention) && (
-          <CohortPanel
-            cohorts={history.cohorts}
-            retention={history.retention}
-          />
-        )}
-        {buildingRows.length > 0 && (
-          <BuildingAdoptionPanel rows={buildingRows} />
-        )}
-      </div>
-
-      {domainRows.length > 1 && (
-        <PanelCard title="Top Domains (Total vs Monthly Active)">
-          <ResponsiveContainer
-            width="100%"
-            height={Math.max(280, domainRows.length * 34)}
-          >
-            <BarChart
-              data={domainRows}
-              layout="vertical"
-              margin={{ left: 10, right: 24 }}
-            >
-              <CartesianGrid stroke={chartTheme.grid} horizontal={false} />
-              <XAxis
-                type="number"
-                tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-              />
-              <YAxis
-                type="category"
-                dataKey="domain"
-                width={130}
-                tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Legend wrapperStyle={{ color: chartTheme.axisText }} />
-              <Bar
-                dataKey="total"
-                fill="#2d3f89"
-                name="Total"
-                radius={[0, 8, 8, 0]}
-                barSize={16}
-              />
-              <Bar
-                dataKey="monthly"
-                fill="#3b82f6"
-                name="Monthly Active"
-                radius={[0, 8, 8, 0]}
-                barSize={16}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </PanelCard>
-      )}
-    </div>
-  );
-};
-
-type WidgetSortKey =
-  'name' | 'total' | 'daily' | 'monthly' | 'users' | `b:${string}`;
-
-interface WidgetTableRow {
-  name: string;
-  total: number;
-  daily: number;
-  monthly: number;
-  users: number;
-  usage?: WidgetUsage;
-}
-
-const widgetSortValue = (
-  row: WidgetTableRow,
-  key: WidgetSortKey
-): string | number => {
-  switch (key) {
-    case 'name':
-      return row.name;
-    case 'total':
-      return row.total;
-    case 'daily':
-      return row.daily;
-    case 'monthly':
-      return row.monthly;
-    case 'users':
-      return row.users;
-    default:
-      return row.usage?.buildings[key.slice(2)] ?? 0;
-  }
-};
-
-export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
-  const KNOWN_BUILDINGS = useKnownBuildings();
-  const orgBuildings = useAdminBuildings();
-  const [openWidget, setOpenWidget] = useState<string | null>(null);
-  const [widgetSearch, setWidgetSearch] = useState('');
-  const [widgetSort, setWidgetSort] = useState<{
-    key: WidgetSortKey;
-    dir: 'asc' | 'desc';
-  }>({ key: 'total', dir: 'desc' });
-
-  const usage = data.widgets.usage;
-  const rows = useMemo(() => {
-    const usersByType = data.widgets.usersByType;
-    return Object.entries(data.widgets.totalInstances)
-      .map(([type, total]) => {
-        const u = usage?.[type];
-        return {
-          type,
-          name: WIDGET_LABELS[type] ?? type,
-          total,
-          active: data.widgets.activeInstances[type] ?? 0,
-          users: usersByType?.[type]?.count ?? 0,
-          usage: u,
-          daily: u?.daily ?? -1,
-          monthly: u?.monthly ?? -1,
-        };
-      })
-      .sort((a, b) => b.total - a.total);
-  }, [data.widgets, usage]);
-
-  const buildingColumns = useMemo(
-    () =>
-      usageBuildingColumns(
-        usage,
-        orgBuildings.map((b) => b.id)
-      ),
-    [usage, orgBuildings]
-  );
-
-  const buildingsByEmail = useMemo(
-    () =>
-      new Map(
-        (data.users.userList ?? []).map((u) => [
-          u.email.toLowerCase(),
-          u.buildings,
-        ])
-      ),
-    [data.users.userList]
-  );
-
-  const filteredRows = useMemo(() => {
-    let result = rows;
-    if (widgetSearch) {
-      const q = widgetSearch.toLowerCase();
-      result = result.filter((r) => r.name.toLowerCase().includes(q));
-    }
-    const { key, dir } = widgetSort;
-    return [...result].sort((a, b) => {
-      const av = widgetSortValue(a, key);
-      const bv = widgetSortValue(b, key);
-      if (typeof av === 'string' && typeof bv === 'string') {
-        return dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
-      }
-      return dir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av);
-    });
-  }, [rows, widgetSearch, widgetSort]);
-
-  const chartRows = useMemo(
-    () =>
-      rows.slice(0, 12).map((r) => ({
-        name: r.name,
-        total: r.total,
-        active: r.active,
-        users: r.users,
-      })),
-    [rows]
-  );
-
-  const toggleWidgetSort = (key: WidgetSortKey) => {
-    setWidgetSort((prev) =>
-      prev.key === key
-        ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' }
-        : { key, dir: key === 'name' ? 'asc' : 'desc' }
-    );
-  };
-
-  const buildingLabel = (id: string) =>
-    id === 'none'
-      ? 'No building'
-      : (KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`);
-
-  const hasBuildingRow = buildingColumns.length > 0;
-
-  const widgetHeader = (
-    label: string,
-    key: WidgetSortKey,
-    align = 'text-right',
-    extra = ''
-  ) => {
-    const ariaSort =
-      widgetSort.key === key
-        ? widgetSort.dir === 'desc'
-          ? 'descending'
-          : 'ascending'
-        : 'none';
-    return (
-      <th
-        key={key}
-        scope="col"
-        rowSpan={hasBuildingRow && !key.startsWith('b:') ? 2 : undefined}
-        aria-sort={ariaSort}
-        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 align-bottom ${align} ${extra}`}
-      >
-        <button
-          {...tourFieldAttr('admin.analytics.widget-sort', 'admin', key)}
-          type="button"
-          onClick={() => toggleWidgetSort(key)}
-          className="hover:text-slate-900 transition-colors uppercase"
-        >
-          {label}
-          {widgetSort.key === key
-            ? widgetSort.dir === 'desc'
-              ? ' ↓'
-              : ' ↑'
-            : ' ↕'}
-        </button>
-      </th>
-    );
-  };
-
-  const openRow = rows.find((r) => r.type === openWidget);
-  const colCount = 6 + buildingColumns.length;
-
-  return (
-    <div className="space-y-5">
-      <PanelCard title="Top Widgets (Total / Active / Users)">
-        <ResponsiveContainer
-          width="100%"
-          height={Math.max(300, chartRows.length * 38)}
-        >
-          <BarChart
-            data={chartRows}
-            layout="vertical"
-            margin={{ left: 120, right: 30 }}
-          >
-            <CartesianGrid stroke={chartTheme.grid} horizontal={false} />
-            <XAxis
-              type="number"
-              tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-            />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={120}
-              tick={{ fill: chartTheme.axisText, fontSize: 11 }}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Legend wrapperStyle={{ color: chartTheme.axisText }} />
-            <Bar
-              dataKey="total"
-              name="Total"
-              fill="#2d3f89"
-              barSize={20}
-              radius={[0, 8, 8, 0]}
-            />
-            <Bar
-              dataKey="active"
-              name="Active (30d)"
-              fill="#3b82f6"
-              barSize={20}
-              radius={[0, 8, 8, 0]}
-            />
-            <Bar
-              dataKey="users"
-              name="Users"
-              fill="#10b981"
-              barSize={20}
-              radius={[0, 8, 8, 0]}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </PanelCard>
-
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <SectionLabel
-            as="h3"
-            size="sm"
-            tracking="wider"
-            tone="strong"
-            space="none"
-          >
-            All Widgets
-          </SectionLabel>
-          <TextField
-            anchor={tourAttr('admin.analytics.widget-search')}
-            placeholder="Search widgets..."
-            value={widgetSearch}
-            onChange={setWidgetSearch}
-            className="w-48"
-          />
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px]">
-            <thead className="border-b border-slate-200 bg-slate-50">
-              <tr>
-                <th
-                  scope="col"
-                  rowSpan={hasBuildingRow ? 2 : undefined}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 text-right w-12 align-bottom"
-                >
-                  #
-                </th>
-                {widgetHeader('Widget Name', 'name', 'text-left')}
-                {widgetHeader('Total Open', 'total')}
-                {widgetHeader('Daily Users', 'daily')}
-                {widgetHeader('Monthly Users', 'monthly')}
-                {widgetHeader('Users', 'users')}
-                {hasBuildingRow && (
-                  <th
-                    scope="colgroup"
-                    colSpan={buildingColumns.length}
-                    className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 text-center border-l border-slate-200"
-                  >
-                    Users by Building
-                  </th>
-                )}
-              </tr>
-              {hasBuildingRow && (
-                <tr>
-                  {buildingColumns.map((id, i) =>
-                    widgetHeader(
-                      buildingLabel(id),
-                      `b:${id}`,
-                      'text-right',
-                      `pt-1 normal-case tracking-normal max-w-32 whitespace-normal leading-tight ${i === 0 ? 'border-l border-slate-200' : ''}`
-                    )
-                  )}
-                </tr>
-              )}
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredRows.map((row, index) => (
-                <tr
-                  key={row.type}
-                  onClick={() => setOpenWidget(row.type)}
-                  className="hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <td className="px-4 py-3 text-sm text-slate-500 text-right">
-                    {index + 1}
-                  </td>
-                  <td className="px-4 py-3 text-sm font-medium text-slate-900">
-                    <button
-                      {...tourFieldAttr(
-                        'admin.analytics.widget-users-toggle',
-                        'admin',
-                        row.type
-                      )}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOpenWidget(row.type);
-                      }}
-                      className="text-left hover:text-blue-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm"
-                    >
-                      {row.name}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-700 text-right font-semibold">
-                    {formatNumber(row.total)}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-700 text-right whitespace-nowrap">
-                    {row.usage ? (
-                      <>
-                        {formatNumber(row.usage.daily)}
-                        <ChangeLabel
-                          current={row.usage.daily}
-                          prev={row.usage.dailyPrev}
-                        />
-                      </>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-700 text-right whitespace-nowrap">
-                    {row.usage ? (
-                      <>
-                        {formatNumber(row.usage.monthly)}
-                        <ChangeLabel
-                          current={row.usage.monthly}
-                          prev={row.usage.monthlyPrev}
-                        />
-                      </>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-700 text-right">
-                    {formatNumber(row.users)}
-                  </td>
-                  {buildingColumns.map((id, i) => (
-                    <td
-                      key={id}
-                      className={`px-4 py-3 text-sm text-slate-600 text-right ${i === 0 ? 'border-l border-slate-200' : ''}`}
-                    >
-                      {formatNumber(row.usage?.buildings[id] ?? 0)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-              {filteredRows.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={colCount}
-                    className="px-4 py-8 text-center text-slate-500 text-sm"
-                  >
-                    No widgets found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {openRow && (
-        <WidgetUsersModal
-          row={openRow}
-          buildingsByEmail={buildingsByEmail}
-          onClose={() => setOpenWidget(null)}
-        />
-      )}
-    </div>
-  );
-};
-
-const AiPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
-  const featureRows = useMemo(() => {
-    const byLabel = new Map<string, number>();
-    for (const [feature, count] of Object.entries(data.api.byFeature ?? {})) {
-      const label = AI_FEATURE_LABELS[feature] ?? feature;
-      byLabel.set(label, (byLabel.get(label) ?? 0) + count);
-    }
-    return [...byLabel]
-      .map(([feature, count]) => ({ feature, count }))
-      .filter((row) => row.count > 0)
-      .sort((a, b) => b.count - a.count);
-  }, [data.api.byFeature]);
-
-  const userRows = useMemo(
-    () =>
-      data.api.topUsers.slice(0, 10).map((u) => ({
-        email: u.email,
-        calls: u.count,
-      })),
-    [data.api.topUsers]
-  );
-
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          title="Total API Calls"
-          value={formatNumber(data.api.totalCalls)}
-        />
-        <KpiCard
-          title="Active AI Users"
-          value={formatNumber(data.api.activeUsers)}
-        />
-        <KpiCard
-          title="Avg Daily Calls"
-          value={formatNumber(data.api.avgDailyCalls)}
-        />
-        <KpiCard
-          title="Avg Per User/Day"
-          value={data.api.avgDailyCallsPerUser.toFixed(1)}
-        />
-      </div>
-
-      <AiModelSpendPanel />
-
-      <PanelCard title="AI Feature Breakdown">
-        {featureRows.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            No feature-level usage data available yet.
-          </p>
-        ) : (
-          <ResponsiveContainer
-            width="100%"
-            height={Math.max(260, featureRows.length * 36)}
-          >
-            <BarChart
-              data={featureRows}
-              layout="vertical"
-              margin={{ left: 120, right: 20 }}
-            >
-              <CartesianGrid stroke={chartTheme.grid} horizontal={false} />
-              <XAxis
-                type="number"
-                tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-              />
-              <YAxis
-                type="category"
-                dataKey="feature"
-                width={120}
-                tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar
-                dataKey="count"
-                fill="#ad2122"
-                radius={[0, 8, 8, 0]}
-                barSize={20}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </PanelCard>
-
-      <PanelCard title="Top AI Users">
-        {userRows.length === 0 ? (
-          <p className="text-sm text-slate-500">No AI users found.</p>
-        ) : (
-          <ResponsiveContainer
-            width="100%"
-            height={Math.max(260, userRows.length * 36)}
-          >
-            <BarChart
-              data={userRows}
-              layout="vertical"
-              margin={{ left: 90, right: 20 }}
-            >
-              <defs>
-                <linearGradient
-                  id="aiUsersGradient"
-                  x1="0"
-                  y1="0"
-                  x2="1"
-                  y2="0"
-                >
-                  <stop offset="0%" stopColor="#ad2122" />
-                  <stop offset="100%" stopColor="#c13435" />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke={chartTheme.grid} horizontal={false} />
-              <XAxis
-                type="number"
-                tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-              />
-              <YAxis
-                type="category"
-                dataKey="email"
-                width={180}
-                tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar
-                dataKey="calls"
-                fill="url(#aiUsersGradient)"
-                radius={[0, 8, 8, 0]}
-                barSize={20}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </PanelCard>
-    </div>
-  );
-};
-
-type SortKey =
-  'name' | 'total' | 'monthly' | 'weekly' | 'daily' | 'monthlyRate';
-type SortState = { key: SortKey; dir: 'asc' | 'desc' };
-
-type SortableRow = {
-  name: string;
-  total: number;
-  monthly: number;
-  weekly: number;
-  daily: number;
-  monthlyRate: number;
-};
-
-function sortRows<T extends SortableRow>(rows: T[], sort: SortState): T[] {
-  const { key, dir } = sort;
-  return [...rows].sort((a, b) => {
-    const av = a[key];
-    const bv = b[key];
-    if (typeof av === 'string' && typeof bv === 'string') {
-      return dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
-    }
-    return dir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av);
-  });
-}
-
-const UsersPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
-  const KNOWN_BUILDINGS = useKnownBuildings();
-  const [domainSort, setDomainSort] = useState<SortState>({
-    key: 'total',
-    dir: 'desc',
-  });
-  const [buildingSort, setBuildingSort] = useState<SortState>({
-    key: 'total',
-    dir: 'desc',
-  });
-
-  const domainRows = useMemo(
-    () =>
-      sortRows(
-        Object.entries(data.users.domains).map(([domain, counts]) => ({
-          name: domain,
-          ...counts,
-          monthlyRate:
-            counts.total > 0 ? (counts.monthly / counts.total) * 100 : 0,
-        })),
-        domainSort
-      ),
-    [data.users.domains, domainSort]
-  );
-
-  const buildingRows = useMemo(
-    () =>
-      sortRows(
-        Object.entries(data.users.buildings).map(([id, counts]) => ({
-          name:
-            id === 'none'
-              ? 'No Building Assigned'
-              : (KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`),
-          ...counts,
-          monthlyRate:
-            counts.total > 0 ? (counts.monthly / counts.total) * 100 : 0,
-        })),
-        buildingSort
-      ),
-    [data.users.buildings, buildingSort, KNOWN_BUILDINGS]
-  );
-
-  const buildingChartRows = useMemo(
-    () =>
-      Object.entries(data.users.buildings)
-        .map(([id, counts]) => ({
-          name:
-            id === 'none'
-              ? 'No Building Assigned'
-              : (KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`),
-          total: counts.total,
-        }))
-        .sort((a, b) => b.total - a.total),
-    [data.users.buildings, KNOWN_BUILDINGS]
-  );
-
-  const toggleSort = (
-    setter: React.Dispatch<React.SetStateAction<SortState>>,
-    key: SortKey
-  ) => {
-    setter((prev) =>
-      prev.key === key
-        ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' }
-        : { key, dir: 'desc' }
-    );
-  };
-
-  return (
-    <div className="space-y-5">
-      <PanelCard title="Users by Building (Distribution)">
-        <ResponsiveContainer
-          width="100%"
-          height={Math.max(260, buildingChartRows.length * 36)}
-        >
-          <BarChart
-            data={buildingChartRows}
-            layout="vertical"
-            margin={{ left: 120, right: 20 }}
-          >
-            <CartesianGrid stroke={chartTheme.grid} horizontal={false} />
-            <XAxis
-              type="number"
-              tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-            />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={120}
-              tick={{ fill: chartTheme.axisText, fontSize: 12 }}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar
-              dataKey="total"
-              fill="#2d3f89"
-              radius={[0, 8, 8, 0]}
-              barSize={20}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </PanelCard>
-
-      <DataTable
-        title="Users by Domain"
-        rows={domainRows}
-        sort={domainSort}
-        onSort={(key) => toggleSort(setDomainSort, key)}
-      />
-      <DataTable
-        title="Users by Building"
-        rows={buildingRows}
-        sort={buildingSort}
-        onSort={(key) => toggleSort(setBuildingSort, key)}
-      />
-    </div>
-  );
-};
-
-type KpiSortKey = 'email' | 'building' | 'lastActive';
-
-const KpiUserRow = React.memo(function KpiUserRow({
-  user,
-  knownBuildings,
-  lastActiveLabel,
-}: {
-  user: KpiUser;
-  knownBuildings: KnownBuildingLookup;
-  lastActiveLabel: string;
-}) {
-  return (
-    <tr className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
-      <td className="px-4 py-2.5 text-slate-800 font-medium">{user.email}</td>
-      <td className="px-4 py-2.5 text-slate-600">
-        {user.buildings.length > 0
-          ? user.buildings
-              .map((b) => knownBuildings.lookup(b)?.name ?? `Unknown (${b})`)
-              .join(', ')
-          : '—'}
-      </td>
-      <td
-        className="px-4 py-2.5 text-slate-600"
-        title={
-          lastActiveOf(user) > 0
-            ? new Date(lastActiveOf(user)).toLocaleString()
-            : undefined
-        }
-      >
-        {lastActiveLabel}
-      </td>
-    </tr>
-  );
-});
-
-export const KpiUserModal: React.FC<{
-  onClose: () => void;
-  category: KpiCategory;
-  users: KpiUser[];
-}> = ({ onClose, category, users }) => {
-  const KNOWN_BUILDINGS = useKnownBuildings();
-  const [emailSearch, setEmailSearch] = useState('');
-  const [buildingFilter, setBuildingFilter] = useState('all');
-  const [sortKey, setSortKey] = useState<KpiSortKey>('email');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
-
-  const handleSort = (key: KpiSortKey) => {
-    if (sortKey === key) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortKey(key);
-      setSortDir('asc');
-    }
-  };
-
-  const renderSortIcon = (column: KpiSortKey) => {
-    if (sortKey !== column)
-      return <ArrowDownUp className="w-3.5 h-3.5 text-slate-400" />;
-    return sortDir === 'asc' ? (
-      <ArrowUp className="w-3.5 h-3.5 text-slate-700" />
-    ) : (
-      <ArrowDown className="w-3.5 h-3.5 text-slate-700" />
-    );
-  };
-
-  const categoryUsers = useMemo(() => {
-    switch (category) {
-      case 'registered':
-        return users.filter((u) => u.hasAccount ?? true);
-      case 'monthlyActive':
-        return users.filter((u) => u.isMonthlyActive);
-      case 'weeklyActive':
-        return users.filter((u) => u.isWeeklyActive);
-      case 'dailyActive':
-        return users.filter((u) => u.isDailyActive);
-    }
-  }, [users, category]);
-
-  const availableBuildings = useMemo(() => {
-    const ids = new Set<string>();
-    categoryUsers.forEach((u) =>
-      u.buildings.length > 0
-        ? u.buildings.forEach((b) => ids.add(b))
-        : ids.add('none')
-    );
-    return Array.from(ids).sort();
-  }, [categoryUsers]);
-
-  const displayUsers = useMemo(() => {
-    let list = categoryUsers;
-
-    if (emailSearch) {
-      const q = emailSearch.toLowerCase();
-      list = list.filter((u) => u.email.toLowerCase().includes(q));
-    }
-
-    if (buildingFilter !== 'all') {
-      list = list.filter((u) =>
-        buildingFilter === 'none'
-          ? u.buildings.length === 0
-          : u.buildings.some((b) => canonicalBuildingId(b) === buildingFilter)
-      );
-    }
-
-    const sorted = [...list];
-    sorted.sort((a, b) => {
-      let cmp = 0;
-      switch (sortKey) {
-        case 'email':
-          cmp = a.email.localeCompare(b.email);
-          break;
-        case 'building': {
-          const aName = a.buildings[0]
-            ? (KNOWN_BUILDINGS.lookup(a.buildings[0])?.name ?? a.buildings[0])
-            : '';
-          const bName = b.buildings[0]
-            ? (KNOWN_BUILDINGS.lookup(b.buildings[0])?.name ?? b.buildings[0])
-            : '';
-          cmp = aName.localeCompare(bName);
-          break;
-        }
-        case 'lastActive':
-          cmp = lastActiveOf(a) - lastActiveOf(b);
-          break;
-      }
-      return sortDir === 'asc' ? cmp : -cmp;
-    });
-    return sorted;
-  }, [
-    categoryUsers,
-    emailSearch,
-    buildingFilter,
-    sortKey,
-    sortDir,
-    KNOWN_BUILDINGS,
-  ]);
-
-  return (
-    <Modal
-      isOpen={true}
-      onClose={onClose}
-      title={KPI_TITLES[category]}
-      maxWidth="max-w-3xl"
-    >
-      <div className="space-y-4 pb-4">
-        {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <SearchField
-            value={emailSearch}
-            onChange={setEmailSearch}
-            placeholder="Search by email…"
-            anchor={tourAttr('admin.analytics.user-search')}
-            className="flex-1"
-          />
-          <Select
-            anchor={tourAttr('admin.analytics.user-building-filter')}
-            value={buildingFilter}
-            onChange={(next) => setBuildingFilter(next)}
-            className="w-auto"
-          >
-            <option value="all">All Buildings</option>
-            {availableBuildings.map((id) => (
-              <option key={id} value={id}>
-                {id === 'none'
-                  ? 'No Building Assigned'
-                  : (KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`)}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        {/* Count */}
-        <p className="text-xs text-slate-500">
-          Showing {formatNumber(displayUsers.length)} of{' '}
-          {formatNumber(categoryUsers.length)} users
-        </p>
-
-        {/* Table */}
-        <div className="overflow-x-auto border border-slate-200 rounded-lg">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th
-                  {...tourFieldAttr(
-                    'admin.analytics.user-sort',
-                    'admin',
-                    'email'
-                  )}
-                  className="text-left px-4 py-2.5 font-semibold text-slate-600 cursor-pointer select-none hover:bg-slate-100 transition-colors"
-                  onClick={() => handleSort('email')}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    Email {renderSortIcon('email')}
-                  </span>
-                </th>
-                <th
-                  {...tourFieldAttr(
-                    'admin.analytics.user-sort',
-                    'admin',
-                    'building'
-                  )}
-                  className="text-left px-4 py-2.5 font-semibold text-slate-600 cursor-pointer select-none hover:bg-slate-100 transition-colors"
-                  onClick={() => handleSort('building')}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    Building {renderSortIcon('building')}
-                  </span>
-                </th>
-                <th
-                  {...tourFieldAttr(
-                    'admin.analytics.user-sort',
-                    'admin',
-                    'lastActive'
-                  )}
-                  className="text-left px-4 py-2.5 font-semibold text-slate-600 cursor-pointer select-none hover:bg-slate-100 transition-colors"
-                  onClick={() => handleSort('lastActive')}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    Last Active {renderSortIcon('lastActive')}
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {displayUsers.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="text-center py-8 text-slate-500 text-sm"
-                  >
-                    No users match the current filters.
-                  </td>
-                </tr>
-              ) : (
-                displayUsers.map((u) => (
-                  <KpiUserRow
-                    key={u.email}
-                    user={u}
-                    knownBuildings={KNOWN_BUILDINGS}
-                    lastActiveLabel={formatRelativeTime(lastActiveOf(u))}
-                  />
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </Modal>
-  );
-};
-
-const DataTable: React.FC<{
-  title: string;
-  rows: SortableRow[];
-  sort: SortState;
-  onSort: (key: SortKey) => void;
-}> = ({ title, rows, sort, onSort }) => {
-  const header = (label: string, key: SortKey, align = 'text-right') => {
-    const ariaSort =
-      sort.key === key
-        ? sort.dir === 'desc'
-          ? 'descending'
-          : 'ascending'
-        : 'none';
-    return (
-      <th
-        scope="col"
-        aria-sort={ariaSort}
-        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 ${align}`}
-      >
-        <button
-          {...tourFieldAttr('admin.analytics.table-sort', 'admin', key)}
-          type="button"
-          onClick={() => onSort(key)}
-          className="hover:text-slate-900 transition-colors"
-        >
-          {label}
-          {sort.key === key ? (sort.dir === 'desc' ? ' ↓' : ' ↑') : ' ↕'}
-        </button>
-      </th>
-    );
-  };
-
-  return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-200">
-        <SectionLabel
-          as="h3"
-          size="sm"
-          tracking="wider"
-          tone="strong"
-          space="none"
-        >
-          {title}
-        </SectionLabel>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px]">
-          <thead className="border-b border-slate-200 bg-slate-50">
-            <tr>
-              {header('Name', 'name', 'text-left')}
-              {header('Total', 'total')}
-              {header('Monthly', 'monthly')}
-              {header('MAU %', 'monthlyRate')}
-              {header('Weekly', 'weekly')}
-              {header('Daily', 'daily')}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((row) => (
-              <tr
-                key={row.name}
-                className="hover:bg-slate-50 transition-colors"
-              >
-                <td className="px-4 py-3 text-sm font-medium text-slate-900">
-                  {row.name}
-                </td>
-                <td className="px-4 py-3 text-sm text-slate-700 text-right">
-                  {formatNumber(row.total)}
-                </td>
-                <td className="px-4 py-3 text-sm text-slate-700 text-right">
-                  {formatNumber(row.monthly)}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="inline-flex items-center gap-2 w-32 justify-end">
-                    <span className="text-sm text-blue-600">
-                      {formatRate(row.monthlyRate)}
-                    </span>
-                    <span className="relative h-1.5 w-12 rounded-full bg-slate-200 overflow-hidden">
-                      <span
-                        className="absolute inset-y-0 left-0 rounded-full bg-blue-500"
-                        style={{ width: `${Math.min(100, row.monthlyRate)}%` }}
-                      />
-                    </span>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-sm text-slate-700 text-right">
-                  {formatNumber(row.weekly)}
-                </td>
-                <td className="px-4 py-3 text-sm text-slate-700 text-right">
-                  {formatNumber(row.daily)}
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-4 py-8 text-center text-slate-500 text-sm"
-                >
-                  No data available.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-};
-
-// eslint-disable-next-line react-refresh/only-export-components -- pure helper exported for its test
-export function normalizeAnalyticsResponse(
-  raw: RawAnalyticsData
-): AnalyticsData {
-  const userList = raw.users?.userList?.map((u) =>
-    withWeeklyFlag(
-      { ...u, buildings: canonicalizeBuildingIds(u.buildings) },
-      raw.meta?.computedAt ?? 0
-    )
-  );
-  const weeklyFallback =
-    raw.users?.weekly === undefined
-      ? weeklyCountsFrom(userList ?? [])
-      : undefined;
-  return {
-    users: {
-      total: raw.users?.total ?? 0,
-      registered: raw.users?.registered ?? raw.users?.total ?? 0,
-      registeredIsFallback:
-        raw.users?.registeredIsFallback ?? raw.users?.registered === undefined,
-      monthly: raw.users?.monthly ?? 0,
-      weekly: raw.users?.weekly ?? weeklyFallback?.total ?? 0,
-      daily: raw.users?.daily ?? 0,
-      withDashboards: raw.users?.withDashboards ?? 0,
-      domains: withWeekly(raw.users?.domains ?? {}, weeklyFallback?.domains),
-      buildings: withWeekly(
-        foldBuildingsByCanonical(withWeekly(raw.users?.buildings ?? {})),
-        weeklyFallback?.buildings
-      ),
-      domainBuilding: Object.fromEntries(
-        Object.entries(
-          foldDomainBuildingsByCanonical(
-            Object.fromEntries(
-              Object.entries(raw.users?.domainBuilding ?? {}).map(
-                ([domain, inner]) => [domain, withWeekly(inner)]
-              )
-            )
-          )
-        ).map(([domain, inner]) => [
-          domain,
-          withWeekly(
-            inner,
-            weeklyFallback?.domainBuilding[domain] ??
-              (weeklyFallback ? {} : undefined)
-          ),
-        ])
-      ),
-      userList,
-    },
-    widgets: {
-      totalInstances: raw.widgets?.totalInstances ?? {},
-      activeInstances: raw.widgets?.activeInstances ?? {},
-      usersByType: raw.widgets?.usersByType,
-      usage: raw.widgets?.usage
-        ? Object.fromEntries(
-            Object.entries(raw.widgets.usage).map(([type, u]) => [
-              type,
-              { ...u, buildings: foldUsageBuildings(u.buildings ?? {}) },
-            ])
-          )
-        : undefined,
-    },
-    dashboards: raw.dashboards ?? { total: 0, avgWidgetsPerDashboard: 0 },
-    api: {
-      totalCalls: raw.api?.totalCalls ?? 0,
-      activeUsers: raw.api?.activeUsers ?? 0,
-      topUsers: raw.api?.topUsers ?? [],
-      avgDailyCalls: raw.api?.avgDailyCalls ?? 0,
-      avgDailyCallsPerUser: raw.api?.avgDailyCallsPerUser ?? 0,
-      byFeature: raw.api?.byFeature ?? {},
-    },
-    students: raw.students,
-    history: raw.history,
-    claude: raw.claude,
-    meta: raw.meta,
-  };
-}
 
 export const AnalyticsManager: React.FC = () => {
-  const KNOWN_BUILDINGS = useKnownBuildings();
+  const { nameOf } = useBuildingNames();
   const { orgId, roleId } = useAuth();
+  const signals = useAppSignals();
+  const previewUsage = usePreviewUsage();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [error, setError] = useState<AnalyticsErrorState | null>(null);
-  const [selectedTab, setSelectedTab] = useState<AnalyticsTab>('overview');
+  const [tab, setTab] = useState<AnalyticsTab>('overview');
+  const [widgetFilter, setWidgetFilter] = useState<'all' | 'falling'>('all');
   const [selectedDomain, setSelectedDomain] = useState('all');
   const [selectedBuilding, setSelectedBuilding] = useState('all');
-  const [kpiModal, setKpiModal] = useState<KpiCategory | null>(null);
+  const [people, setPeople] = useState<{
+    title: string;
+    users: KpiUser[];
+  } | null>(null);
+  const [openWidget, setOpenWidget] = useState<string | null>(null);
   const [studentModal, setStudentModal] = useState<StudentKpiCategory | null>(
     null
   );
+  const topRef = useRef<HTMLDivElement>(null);
 
   const requestSequenceRef = useRef(0);
   const isMountedRef = useRef(true);
@@ -1685,6 +161,14 @@ export const AnalyticsManager: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
+
+      if (import.meta.env.DEV && isAuthBypass) {
+        const { sampleAnalytics } =
+          await import('@/components/dev/analyticsSample');
+        if (isMountedRef.current && requestId === requestSequenceRef.current)
+          setData(normalizeAnalyticsResponse(sampleAnalytics()));
+        return;
+      }
 
       const user = auth.currentUser;
       if (!user) throw new Error('Not authenticated');
@@ -1749,58 +233,19 @@ export const AnalyticsManager: React.FC = () => {
     void fetchAnalytics();
   }, [fetchAnalytics]);
 
-  const { filteredTotalUsers, filteredMonthly, filteredWeekly, filteredDaily } =
-    useMemo(() => {
-      if (!data)
-        return {
-          filteredTotalUsers: 0,
-          filteredMonthly: 0,
-          filteredWeekly: 0,
-          filteredDaily: 0,
-        };
+  const counts = useMemo((): EngagementCounts => {
+    if (!data) return ZERO;
+    const { users } = data;
+    if (selectedDomain === 'all')
+      return selectedBuilding === 'all'
+        ? users
+        : (users.buildings[selectedBuilding] ?? ZERO);
+    return selectedBuilding === 'all'
+      ? (users.domains[selectedDomain] ?? ZERO)
+      : (users.domainBuilding[selectedDomain]?.[selectedBuilding] ?? ZERO);
+  }, [data, selectedBuilding, selectedDomain]);
 
-      if (selectedDomain === 'all' && selectedBuilding === 'all') {
-        return {
-          filteredTotalUsers: data.users.total,
-          filteredMonthly: data.users.monthly,
-          filteredWeekly: data.users.weekly,
-          filteredDaily: data.users.daily,
-        };
-      }
-
-      if (selectedDomain === 'all') {
-        const bucket = data.users.buildings[selectedBuilding];
-        return {
-          filteredTotalUsers: bucket?.total ?? 0,
-          filteredMonthly: bucket?.monthly ?? 0,
-          filteredWeekly: bucket?.weekly ?? 0,
-          filteredDaily: bucket?.daily ?? 0,
-        };
-      }
-
-      if (selectedBuilding === 'all') {
-        const bucket = data.users.domains[selectedDomain];
-        return {
-          filteredTotalUsers: bucket?.total ?? 0,
-          filteredMonthly: bucket?.monthly ?? 0,
-          filteredWeekly: bucket?.weekly ?? 0,
-          filteredDaily: bucket?.daily ?? 0,
-        };
-      }
-
-      const bucket =
-        data.users.domainBuilding[selectedDomain]?.[selectedBuilding];
-      return {
-        filteredTotalUsers: bucket?.total ?? 0,
-        filteredMonthly: bucket?.monthly ?? 0,
-        filteredWeekly: bucket?.weekly ?? 0,
-        filteredDaily: bucket?.daily ?? 0,
-      };
-    }, [data, selectedBuilding, selectedDomain]);
-
-  const isFiltered =
-    (selectedDomain !== 'all' || selectedBuilding !== 'all') &&
-    (data?.users.userList?.length ?? 0) > 0;
+  const filtered = selectedDomain !== 'all' || selectedBuilding !== 'all';
   const filteredUserList = useMemo(() => {
     const list = data?.users.userList ?? [];
     if (selectedDomain === 'all' && selectedBuilding === 'all') return list;
@@ -1827,245 +272,267 @@ export const AnalyticsManager: React.FC = () => {
     });
   }, [data, selectedDomain, selectedBuilding]);
 
-  const uniqueDomains = useMemo(
+  const domains = useMemo(
     () => (data ? Object.keys(data.users.domains).filter(Boolean).sort() : []),
     [data]
   );
+  const buildingOptions = useMemo(
+    () =>
+      Object.keys(data?.users.buildings ?? {})
+        .filter((id) => id !== 'none')
+        .sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+    [data, nameOf]
+  );
+  const buildingsByEmail = useMemo(
+    () =>
+      new Map(
+        (data?.users.userList ?? []).map((u) => [
+          u.email.toLowerCase(),
+          u.buildings,
+        ])
+      ),
+    [data]
+  );
+  const insights = useMemo(
+    () =>
+      data
+        ? buildInsights({
+            data,
+            users: filteredUserList,
+            errors: signals.status === 'ready' ? signals.summary.errors : [],
+            searches:
+              signals.status === 'ready' ? signals.summary.searches : [],
+          })
+        : [],
+    [data, filteredUserList, signals]
+  );
 
-  const buildingOptions = useMemo(() => {
-    if (!data) return [];
-    const seen = new Set<string>();
-    const options: { id: string; name: string }[] = [];
-    for (const rawId of Object.keys(data.users.buildings)) {
-      if (rawId === 'none') continue;
-      const id = canonicalBuildingId(rawId);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      options.push({
-        id,
-        name: KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`,
-      });
+  const goTo = (next: AnalyticsTab) => {
+    setTab(next);
+    topRef.current?.scrollIntoView({ block: 'start' });
+  };
+  const openInsight = (target: InsightTarget) => {
+    if (target.kind === 'people') {
+      setPeople({ title: target.title, users: target.users });
+      return;
     }
-    options.sort((a, b) => a.name.localeCompare(b.name));
-    return options;
-  }, [data, KNOWN_BUILDINGS]);
+    setWidgetFilter(target.section === 'widgets' ? 'falling' : 'all');
+    goTo(target.section);
+  };
 
-  const hasNoBuildingUsers = Boolean(data?.users.buildings.none);
-
-  const tabs: { id: AnalyticsTab; label: string; icon: LucideIcon }[] = [
-    { id: 'overview', label: 'Overview', icon: LayoutGrid },
-    { id: 'widgets', label: 'Widgets', icon: BarChart2 },
-    { id: 'ai', label: 'AI Usage', icon: WandSparkles },
-    { id: 'claude', label: 'Claude', icon: Bot },
-    { id: 'users', label: 'Users', icon: School },
-    { id: 'tours', label: 'Tours', icon: Footprints },
-    { id: 'links', label: 'Links', icon: Link2 },
-  ];
-
-  const tabBar = (
-    <div className="sticky top-0 z-10">
-      <SegmentedControl
-        fullWidth
-        ariaLabel="Analytics sections"
-        value={selectedTab}
-        onChange={setSelectedTab}
-        tabId={(id) => `tab-${id}`}
-        panelId={(id) => `panel-${id}`}
-        options={tabs.map((tab) => ({
-          value: tab.id,
-          label: tab.label,
-          icon: tab.icon,
-          anchor: tourFieldAttr('admin.analytics.tab', 'admin', tab.id),
-        }))}
+  const nav = (
+    <>
+      <div className="hidden lg:block">
+        <SegmentedControl
+          fullWidth
+          ariaLabel="Analytics sections"
+          value={tab}
+          onChange={(next) => {
+            setWidgetFilter('all');
+            setTab(next);
+          }}
+          tabId={(id) => `analytics-tab-${id}`}
+          panelId={(id) => `analytics-panel-${id}`}
+          options={TABS.map((t) => ({
+            value: t.id,
+            label: t.label,
+            icon: t.icon,
+            anchor: tourFieldAttr('admin.analytics.tab', 'admin', t.id),
+          }))}
+        />
+      </div>
+      <Select
+        anchor={tourAttr('admin.analytics.section-select')}
+        aria-label="Analytics section"
+        size="lg"
+        className="lg:hidden"
+        value={tab}
+        onChange={(next) => {
+          setWidgetFilter('all');
+          setTab(next);
+        }}
+        options={TABS.map((t) => ({ value: t.id, label: t.label }))}
       />
+    </>
+  );
+
+  const showFilters = data !== null && FILTERED_TABS.has(tab);
+  const filters = showFilters && (
+    <div className="flex flex-wrap gap-2">
+      <Select
+        anchor={tourAttr('admin.analytics.building-filter')}
+        aria-label="Filter by building"
+        value={selectedBuilding}
+        onChange={setSelectedBuilding}
+        className="w-auto"
+      >
+        <option value="all">All buildings</option>
+        {buildingOptions.map((id) => (
+          <option key={id} value={id}>
+            {nameOf(id)}
+          </option>
+        ))}
+        {data.users.buildings.none && <option value="none">No building</option>}
+      </Select>
+      {domains.length > 1 && tab !== 'assignments' && (
+        <Select
+          anchor={tourAttr('admin.analytics.domain-filter')}
+          aria-label="Filter by email domain"
+          value={selectedDomain}
+          onChange={setSelectedDomain}
+          className="w-auto"
+        >
+          <option value="all">All email domains</option>
+          {domains.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </Select>
+      )}
     </div>
   );
 
-  if (selectedTab === 'links') {
-    return (
-      <div className="space-y-5 pb-12">
-        {tabBar}
-        <div role="tabpanel" id="panel-links" aria-labelledby="tab-links">
-          <LinksPanel />
-        </div>
-      </div>
-    );
-  }
-
-  if (selectedTab === 'tours') {
-    return (
-      <div className="space-y-5 pb-12">
-        {tabBar}
-        <div role="tabpanel" id="panel-tours" aria-labelledby="tab-tours">
-          <TourPromptsPanel />
-        </div>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        {tabBar}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs animate-pulse"
-            >
-              <div className="h-3 w-20 bg-slate-200 rounded-sm mb-3" />
-              <div className="h-8 w-16 bg-slate-200 rounded-sm" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    if (error.kind === 'cold-start') {
+  const section = (): React.ReactNode => {
+    if (tab === 'links') return <LinksPanel />;
+    if (tab === 'problems') return <ProblemsSection signals={signals} />;
+    if (loading)
       return (
-        <div className="space-y-4">
-          {tabBar}
-          <div className="bg-slate-50 border border-slate-200 text-slate-700 p-6 rounded-2xl flex items-start gap-3">
-            <Info className="w-6 h-6 shrink-0 mt-0.5 text-slate-400" />
-            <div>
-              <h3 className="font-bold mb-1 text-slate-900">
-                Analytics not ready yet
-              </h3>
-              <p className="text-sm">{error.message}</p>
-            </div>
+        <PageSkeleton
+          layout="cards"
+          toolbar={false}
+          padded={false}
+          plain
+          rows={4}
+          label="Loading analytics"
+        />
+      );
+    if (error)
+      return (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5"
+        >
+          <AlertCircle
+            aria-hidden
+            className={`mt-0.5 h-5 w-5 shrink-0 ${error.kind === 'fatal' ? 'text-red-700' : 'text-slate-400'}`}
+          />
+          <div>
+            <h3 className="font-bold text-slate-900">
+              {error.kind === 'fatal'
+                ? 'Analytics did not load'
+                : 'Analytics are not ready yet'}
+            </h3>
+            <p className="text-sm text-slate-600">{error.message}</p>
           </div>
         </div>
       );
-    }
-    return (
-      <div className="space-y-4">
-        {tabBar}
-        <div className="bg-red-50 border border-red-200 text-red-800 p-6 rounded-2xl flex items-start gap-3">
-          <AlertCircle className="w-6 h-6 shrink-0 mt-0.5" />
-          <div>
-            <h3 className="font-bold mb-1">Failed to Load Analytics</h3>
-            <p className="text-sm">{error.message}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!data) return null;
-
-  return (
-    <div className="space-y-5 pb-12">
-      {data.meta?.partial && (
-        <div
-          role="status"
-          className="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-2xl flex items-start gap-3"
-        >
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
-          <div>
-            <h3 className="font-semibold mb-0.5">Partial data</h3>
-            <p className="text-sm">
-              Some user data didn&apos;t load. Counts may be low.
-            </p>
-          </div>
-        </div>
-      )}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <Select
-            anchor={tourAttr('admin.analytics.domain-filter')}
-            value={selectedDomain}
-            onChange={(next) => setSelectedDomain(next)}
-            aria-label="Filter by domain"
-            className="w-auto"
-          >
-            <option value="all">All Domains</option>
-            {uniqueDomains.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </Select>
-          <Select
-            anchor={tourAttr('admin.analytics.building-filter')}
-            value={selectedBuilding}
-            onChange={(next) => setSelectedBuilding(next)}
-            aria-label="Filter by building"
-            className="w-auto"
-          >
-            <option value="all">All Buildings</option>
-            {hasNoBuildingUsers && (
-              <option value="none">No Building Assigned</option>
-            )}
-            {buildingOptions.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <SnapshotFreshnessBadge meta={data?.meta} />
-      </div>
-
-      {tabBar}
-
-      {selectedTab === 'overview' && (
-        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
-          <OverviewPanel
+    if (!data) return null;
+    switch (tab) {
+      case 'overview':
+        return (
+          <OverviewSection
             data={data}
-            filteredTotalUsers={filteredTotalUsers}
-            filteredMonthly={filteredMonthly}
-            filteredWeekly={filteredWeekly}
-            filteredDaily={filteredDaily}
-            registeredUsers={
-              isFiltered
+            counts={counts}
+            registered={
+              filtered && (data.users.userList?.length ?? 0) > 0
                 ? filteredUserList.filter((u) => u.hasAccount ?? true).length
-                : (data.users.registered ?? data.users.total)
+                : data.users.registered
             }
-            registeredIsFallback={data.users.registeredIsFallback ?? false}
-            users={filteredUserList}
-            buildingBuckets={
-              selectedDomain === 'all'
-                ? data.users.buildings
-                : (data.users.domainBuilding[selectedDomain] ?? {})
+            insights={insights}
+            onInsight={openInsight}
+            onStaffMetric={
+              filteredUserList.length > 0
+                ? (metric) =>
+                    setPeople({
+                      title: STAFF_METRICS[metric].title,
+                      users: filteredUserList.filter(STAFF_METRICS[metric].has),
+                    })
+                : undefined
             }
-            onKpiClick={filteredUserList.length > 0 ? setKpiModal : undefined}
-            onStudentKpiClick={
+            onStudentMetric={
               data.students && roleId !== 'building_admin'
                 ? setStudentModal
                 : undefined
             }
           />
-        </div>
-      )}
-      {selectedTab === 'widgets' && (
-        <div role="tabpanel" id="panel-widgets" aria-labelledby="tab-widgets">
-          <WidgetsPanel data={data} />
-        </div>
-      )}
-      {selectedTab === 'ai' && (
-        <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai">
-          <AiPanel data={data} />
-        </div>
-      )}
-      {selectedTab === 'claude' && (
-        <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
-          <ClaudeUsagePanel usage={data.claude} />
-        </div>
-      )}
-      {selectedTab === 'users' && (
-        <div role="tabpanel" id="panel-users" aria-labelledby="tab-users">
-          <UsersPanel data={data} />
-        </div>
-      )}
+        );
+      case 'staff':
+        return (
+          <StaffSection
+            data={data}
+            users={filteredUserList}
+            onPeople={(title, users) => setPeople({ title, users })}
+          />
+        );
+      case 'buildings':
+        return <BuildingsSection data={data} onWidget={setOpenWidget} />;
+      case 'widgets':
+        return (
+          <WidgetsSection
+            data={data}
+            previewUsage={previewUsage}
+            initialFilter={widgetFilter}
+            onOpen={setOpenWidget}
+          />
+        );
+      case 'assignments':
+        return <AssignmentsSection data={data} building={selectedBuilding} />;
+      case 'ai':
+        return <AiSection data={data} />;
+    }
+  };
 
-      {kpiModal && (
-        <KpiUserModal
-          onClose={() => setKpiModal(null)}
-          category={kpiModal}
-          users={filteredUserList}
+  const widgetUsage = openWidget
+    ? data?.widgets.usage?.[openWidget]
+    : undefined;
+
+  return (
+    <div ref={topRef} className="scroll-mt-4 space-y-4 pb-12">
+      <div className="sticky top-0 z-10">{nav}</div>
+      {(showFilters || data?.meta) && tab !== 'links' && tab !== 'problems' && (
+        <div className="flex flex-col gap-x-4 gap-y-2 sm:flex-row sm:items-center">
+          {filters}
+          {data?.meta && (
+            <p className="text-sm text-slate-500 sm:ml-auto">
+              {updatedText(data.meta)}
+            </p>
+          )}
+        </div>
+      )}
+      {data?.meta?.partial && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <AlertTriangle
+            aria-hidden
+            className="h-4 w-4 shrink-0 text-amber-700"
+          />
+          Some staff data did not load. Counts may be low.
+        </p>
+      )}
+      <div
+        key={tab}
+        role="tabpanel"
+        id={`analytics-panel-${tab}`}
+        aria-label={TABS.find((t) => t.id === tab)?.label}
+        className="transition-[opacity,translate] duration-200 ease-out-strong starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none"
+      >
+        {section()}
+      </div>
+
+      {people && <PeopleModal {...people} onClose={() => setPeople(null)} />}
+      {openWidget && data && (
+        <WidgetUsersModal
+          row={{
+            name: WIDGET_LABELS[openWidget] ?? openWidget,
+            total: data.widgets.totalInstances[openWidget] ?? 0,
+            users: data.widgets.usersByType?.[openWidget]?.count ?? 0,
+            usage: widgetUsage,
+          }}
+          buildingsByEmail={buildingsByEmail}
+          onClose={() => setOpenWidget(null)}
         />
       )}
       {studentModal && orgId && (

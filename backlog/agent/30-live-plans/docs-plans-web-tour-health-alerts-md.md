@@ -1,1 +1,1 @@
-| `docs/plans/WEB_TOUR_HEALTH_ALERTS.md` | Approved; slice 1 built, slice 2 (list) next | AB-743, PT-636 |
+| `docs/plans/WEB_TOUR_HEALTH_ALERTS.md` | Approved; slices 1 and 2 (list) built, slice 3 (daily email) next | AB-743, PT-636 |

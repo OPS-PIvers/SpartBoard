@@ -50627,8 +50627,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "panel",
         "path": [
           "sidebar.admin-settings",
-          "admin.settings.tab:admin#analytics"
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#staff"
         ],
+        "reveal": "admin.analytics.tab:admin#staff",
         "needs": [
           "admin"
         ]
@@ -50665,8 +50667,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "panel",
         "path": [
           "sidebar.admin-settings",
-          "admin.settings.tab:admin#analytics"
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#staff"
         ],
+        "reveal": "admin.analytics.tab:admin#staff",
         "needs": [
           "admin"
         ]
@@ -50712,27 +50716,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "admin.analytics.tour-range",
-    "label": "Time range buttons for tour prompts in Analytics",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "admin.analytics",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#analytics",
-          "admin.analytics.tab:admin#tours"
-        ],
-        "reveal": "admin.analytics.tab:admin#tours",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
     "id": "admin.analytics.tab",
     "label": "Analytics tabs",
     "scope": "field",
@@ -50752,8 +50735,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "admin.analytics.table-sort",
-    "label": "Sortable column buttons in Analytics tables",
+    "id": "admin.analytics.active-group",
+    "label": "Staff or students buttons on the active users chart",
+    "scope": "field",
+    "panel": true,
+    "keys": [
+      "admin#staff",
+      "admin#students"
+    ],
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.recency",
+    "label": "Rows in the last active chart, open the names",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -50763,9 +50769,375 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#analytics",
-          "admin.analytics.tab:admin#users"
+          "admin.analytics.tab:admin#staff"
         ],
-        "reveal": "admin.analytics.tab:admin#users",
+        "reveal": "admin.analytics.tab:admin#staff",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.insight",
+    "label": "Rows in the needs attention list in Analytics",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.section-select",
+    "label": "Section dropdown in Analytics on a phone",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.grade-filter",
+    "label": "Grade filter dropdown in the Analytics staff section",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#staff"
+        ],
+        "reveal": "admin.analytics.tab:admin#staff",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.subject-filter",
+    "label": "Subject filter dropdown in the Analytics staff section",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#staff"
+        ],
+        "reveal": "admin.analytics.tab:admin#staff",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.copy-emails",
+    "label": "Copy emails button in an Analytics name list",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active"
+        ],
+        "reveal": "admin.analytics.kpi-card:admin#Monthly Active",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-group",
+    "label": "Message group button in an Analytics name list",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active"
+        ],
+        "reveal": "admin.analytics.kpi-card:admin#Monthly Active",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-title",
+    "label": "Title field in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-text",
+    "label": "Message field in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-until",
+    "label": "Show until date in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-send",
+    "label": "Send button in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-back",
+    "label": "Button back to the name list in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.download-names",
+    "label": "Download button in an Analytics name list",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active"
+        ],
+        "reveal": "admin.analytics.kpi-card:admin#Monthly Active",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.building-widget",
+    "label": "Widget gaps listed for a building in Analytics",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#buildings"
+        ],
+        "reveal": "admin.analytics.tab:admin#buildings",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.widget-view",
+    "label": "Activity or By building buttons in the widget table",
+    "scope": "field",
+    "panel": true,
+    "keys": [
+      "admin#activity",
+      "admin#buildings"
+    ],
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#widgets"
+        ],
+        "reveal": "admin.analytics.tab:admin#widgets",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.widget-filter",
+    "label": "All, Growing and Falling buttons in the widget table",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#widgets"
+        ],
+        "reveal": "admin.analytics.tab:admin#widgets",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.ai-range",
+    "label": "Time range buttons for AI requests by feature",
+    "scope": "field",
+    "panel": true,
+    "keys": [
+      "admin#all",
+      "admin#recent"
+    ],
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#ai"
+        ],
+        "reveal": "admin.analytics.tab:admin#ai",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.spend-range",
+    "label": "Time range buttons for estimated AI spend",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.tab:admin#ai"
+        ],
+        "reveal": "admin.analytics.tab:admin#ai",
         "needs": [
           "admin"
         ]
@@ -50798,11 +51170,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Sortable column headers in the users table",
     "scope": "field",
     "panel": true,
-    "keys": [
-      "admin#building",
-      "admin#email",
-      "admin#lastActive"
-    ],
     "routes": [
       {
         "surface": "admin.analytics",
@@ -55080,6 +55447,63 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-upload",
+    "label": "An Upload Part's Upload file button in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-connect-drive",
+    "label": "An Upload Part's Connect Google Drive button in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-upload-retry",
+    "label": "An Upload Part's Try again button, shown when the uploaded file was not saved to the module",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-uploaded-file",
+    "label": "The uploaded file link on a finished Upload Part in Professional Learning",
+    "scope": "field",
+    "panel": true,
     "routes": [
       {
         "surface": "board.professional-learning",

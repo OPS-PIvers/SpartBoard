@@ -36,7 +36,7 @@ import {
 } from './writingResponseState';
 import { isForeignPointer } from './pointerOwnership';
 import {
-  rescoreRubricGrades,
+  rescoreGradeToTotal,
   type RescoreRubric,
   type RescoreScore,
 } from './rubricRescore.gen';
@@ -723,7 +723,8 @@ const isRescoreScore = (s: unknown): s is RescoreScore =>
 function rescoredGrade(
   raw: unknown,
   before: RescoreRubric[],
-  after: RescoreRubric
+  after: RescoreRubric,
+  oldMax: number | null
 ): Data | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const grade: Data = { ...raw };
@@ -731,20 +732,19 @@ function rescoredGrade(
   const rubricScores = scores.filter(isRescoreScore);
   if (
     !isFiniteNumber(grade.pointsAwarded) ||
-    rubricScores.length === 0 ||
     rubricScores.length !== scores.length
   )
     return null;
-  const [hit] = rescoreRubricGrades(before, after, {
-    grade: { pointsAwarded: grade.pointsAwarded, rubricScores },
-  });
-  return hit
-    ? {
-        ...grade,
-        pointsAwarded: hit[1].pointsAwarded,
-        rubricScores: hit[1].rubricScores,
-      }
-    : null;
+  const rescored = rescoreGradeToTotal(
+    before,
+    after,
+    {
+      pointsAwarded: grade.pointsAwarded,
+      ...(rubricScores.length > 0 ? { rubricScores } : {}),
+    },
+    oldMax
+  );
+  return rescored ? { ...grade, ...rescored } : null;
 }
 
 export async function rescoreWritingResponse(
@@ -766,15 +766,18 @@ export async function rescoreWritingResponse(
     const chain = await draftChain(tx, ref, r.latestDraftId);
     let changed = false;
     const after = chain.map((c) => {
+      const old = c.data.grade;
+      const savedMax = (old as Data | null | undefined)?.maxPoints;
+      const oldMax = isFiniteNumber(savedMax) ? savedMax : null;
       const feedback = rescoredGrade(
         c.data.feedback,
         rubrics.before,
-        rubrics.after
+        rubrics.after,
+        oldMax
       );
-      const old = c.data.grade;
       const scored =
         typeof old === 'object' && old !== null
-          ? (rescoredGrade(old, rubrics.before, rubrics.after) ?? {
+          ? (rescoredGrade(old, rubrics.before, rubrics.after, oldMax) ?? {
               ...(old as Data),
             })
           : null;

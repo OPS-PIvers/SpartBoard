@@ -1444,6 +1444,17 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     WrittenAnswerRubricScore[]
   >([]);
   const [rubricReset, setRubricReset] = useState(0);
+  const scoringKey = JSON.stringify([
+    maxPoints,
+    effectiveRubric?.totalPoints ?? null,
+    effectiveRubric?.scale ?? null,
+    effectiveRubric?.criteria.map((c) => c.levels.map((l) => l.points)) ?? null,
+  ]);
+  const [scoredWithKey, setScoredWithKey] = useState(scoringKey);
+  const [syncedScore, setSyncedScore] = useState<{
+    points: string;
+    rubricScores: WrittenAnswerRubricScore[];
+  }>({ points: '', rubricScores: [] });
   const [pinnedTakeIndex, setPinnedTakeIndex] = useState<number | null>(null);
   const [adjudication, setAdjudication] = useState<Adjudication>('none');
   const [hydrationKey, setHydrationKey] = useState('');
@@ -1574,6 +1585,13 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     setComment(hydrated.comment);
     setDraftAnnotations(hydrated.annotations);
     setDraftRubricScores(hydrated.rubricScores);
+    setScoredWithKey(scoringKey);
+    // eslint-disable-next-line react-hooks/refs -- reset alongside the hydrate state adjust
+    lastWrittenRef.current.delete(targetKey);
+    setSyncedScore({
+      points: hydrated.pointsInput,
+      rubricScores: hydrated.rubricScores,
+    });
     setRubricReset(0);
     setActiveAnnotationId(null);
     setSeek({ ms: 0, nonce: 0 });
@@ -1603,6 +1621,40 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             )
           )
         : '';
+  } else if (hydrateKey === hydrationKey && savedGrade) {
+    const saved = draftFromGrade(savedGrade);
+    const isShown = (score: {
+      points: string;
+      rubricScores: typeof saved.rubricScores;
+    }) =>
+      score.points === pointsInput &&
+      rubricScoreListsEqual(draftRubricScores, score.rubricScores);
+    const savedScore = {
+      points: saved.pointsInput,
+      rubricScores: saved.rubricScores,
+    };
+    if (isShown(savedScore)) {
+      if (!isShown(syncedScore)) setSyncedScore(savedScore);
+    } else if (scoringKey !== scoredWithKey && isShown(syncedScore)) {
+      setSyncedScore(savedScore);
+      setPointsInput(saved.pointsInput);
+      if (!rubricScoreListsEqual(draftRubricScores, saved.rubricScores)) {
+        setDraftRubricScores(saved.rubricScores);
+        setRubricReset((n) => n + 1);
+      }
+      // eslint-disable-next-line react-hooks/refs -- reset alongside the recalculated score
+      lastWrittenRef.current.delete(targetKey);
+      // eslint-disable-next-line react-hooks/refs -- reset alongside the recalculated score
+      lastAutoFilledPointsRef.current =
+        effectiveRubric && saved.rubricScores.length > 0
+          ? String(
+              clampPoints(
+                rubricScoresToScore(effectiveRubric, saved.rubricScores),
+                maxPoints
+              )
+            )
+          : '';
+    }
   }
 
   const markupKey = `${targetKey}::${textEntry?.paperScanId ?? ''}`;
@@ -1739,6 +1791,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
     (scores: WrittenAnswerRubricScore[], derivedPoints: number) => {
       editSourceRef.current = 'rubric';
+      setScoredWithKey(scoringKey);
       setDraftRubricScores(scores);
       if (rubricCriteriaCount === 0 || scores.length !== rubricCriteriaCount)
         return;
@@ -1750,7 +1803,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       lastAutoFilledPointsRef.current = next;
       setPointsInput(next);
     },
-    [rubricCriteriaCount, maxPoints]
+    [rubricCriteriaCount, maxPoints, scoringKey]
   );
   const handleAnnotationsChange = useCallback(
     (next: WrittenAnswerAnnotation[]) => {
@@ -2319,6 +2372,21 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     const failures = await flushAll();
     return failures.length === 0;
   }, [cancelPendingWrite, commitDraft, flushAll]);
+
+  const saveRubricAfterScore = onSaveRubric
+    ? async (rubric: Rubric) => {
+        const { isDirty: unsaved, draft: open } = writeInfoRef.current;
+        if (unsaved) {
+          if (!(await flushForFooter()))
+            throw new Error(tg('errors.saveFailed'));
+          setSyncedScore({
+            points: open.pointsInput,
+            rubricScores: open.rubricScores,
+          });
+        }
+        await onSaveRubric(rubric);
+      }
+    : undefined;
 
   const handleExcuse = useCallback(() => {
     const info = writeInfoRef.current;
@@ -3656,6 +3724,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     value={pointsInput}
                     onChange={(e) => {
                       editSourceRef.current = 'points';
+                      setScoredWithKey(scoringKey);
                       setPointsInput(e.target.value);
                     }}
                     onKeyDown={handlePointsKeyDown}
@@ -3736,7 +3805,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       tagCounts={tagCounts}
                       onJumpToTagged={handleJumpToTagged}
                       tagCountKind={isMedia ? 'note' : 'highlight'}
-                      onSaveRubric={onSaveRubric}
+                      onSaveRubric={saveRubricAfterScore}
                       hideTotal
                     />
                   </div>

@@ -1,4 +1,5 @@
 import type { GlobalFeature } from '@/types';
+import { loadOptionalChunk } from '@/utils/chunkLoadError';
 
 const STORE_KEY = 'spart.previewUsage.v1';
 const FLUSH_MS = 5000;
@@ -69,13 +70,35 @@ function schedule(): void {
   timer = setTimeout(() => void flush(), FLUSH_MS);
 }
 
-export function reportPreviewReach(ids: readonly GlobalFeature[]): void {
-  ids.forEach((id) => pending.reach.add(id));
-  schedule();
+const switchedOn = new Set<GlobalFeature>();
+let listening = false;
+
+function countAnchorClick(event: MouseEvent): void {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const anchor = target.closest('[data-tour]')?.getAttribute('data-tour');
+  if (!anchor) return;
+  void loadOptionalChunk(() => import('@/config/previewUseAnchors'))
+    .then(({ previewsUsedByAnchor }) =>
+      previewsUsedByAnchor(anchor)
+        .filter((id) => switchedOn.has(id))
+        .forEach(markPreviewUsed)
+    )
+    .catch(() => undefined);
 }
 
-export const PREVIEW_USE_TRACKED: ReadonlySet<GlobalFeature> =
-  new Set<GlobalFeature>(['quiz-live-view', 'clock-analog-face']);
+export function reportPreviewReach(ids: readonly GlobalFeature[]): void {
+  switchedOn.clear();
+  ids.forEach((id) => {
+    pending.reach.add(id);
+    switchedOn.add(id);
+  });
+  if (!listening && typeof document !== 'undefined') {
+    listening = true;
+    document.addEventListener('click', countAnchorClick, true);
+  }
+  schedule();
+}
 
 export function markPreviewUsed(id: GlobalFeature): void {
   pending.used.add(id);

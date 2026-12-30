@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
@@ -197,6 +197,24 @@ export function useWritingAllDrafts(
     loading:
       key !== null && studentUids.some((uid) => current?.[uid] === undefined),
   };
+}
+
+export async function fetchWritingDrafts(
+  sessionId: string,
+  studentUids: readonly string[]
+): Promise<Map<string, WritingDraftWithId[]>> {
+  const entries = await Promise.all(
+    studentUids.map(async (uid): Promise<[string, WritingDraftWithId[]]> => {
+      const snap = await getDocs(
+        collection(db, SESSIONS, sessionId, 'responses', uid, 'drafts')
+      );
+      return [
+        uid,
+        snap.docs.map((d) => ({ ...d.data(), id: d.id }) as WritingDraftWithId),
+      ];
+    })
+  );
+  return new Map(entries);
 }
 
 export interface SaveWritingFeedbackInput {

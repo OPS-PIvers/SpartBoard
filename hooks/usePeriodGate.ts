@@ -46,6 +46,7 @@ export function usePeriodGate({
             periodAccess: session?.periodAccess,
             studentAccess: session?.studentAccess,
             studentAccessFrom: session?.studentAccessFrom,
+            studentOwnTimes: session?.studentOwnTimes,
             pausedStudents: session?.pausedStudents,
           },
           uid: uid ?? null,

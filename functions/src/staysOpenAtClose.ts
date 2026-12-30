@@ -45,6 +45,8 @@ export function staysOpenAtClose(
   if (!uid) return false;
   if (reopenedFor(session, uid) && num(session.studentAccess, uid) === null)
     return true;
+  const ownTimes = session.studentOwnTimes as Record<string, Doc> | undefined;
+  if ((num(ownTimes?.[uid], 'openAt') ?? 0) > now) return true;
   const until = num(session.studentAccess, uid);
   const from = num(session.studentAccessFrom, uid);
   if (until === null || until <= now) return false;

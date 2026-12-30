@@ -1,0 +1,386 @@
+import { describe, expect, it } from 'vitest';
+import { isPeriodFrozen } from './quizSessionContent';
+import {
+  classChangeOwnTimes,
+  ownTimesPass,
+  savedOwnTimes,
+} from './quizOwnTimes';
+
+const HOUR = 3_600_000;
+const NOW = 100 * HOUR;
+const at = (h: number) => NOW + h * HOUR;
+const scheduled = { state: 'open', openAt: at(2), closeAt: at(3) };
+const notStarted = { state: 'closed', closedAt: null };
+const manualOpen = { state: 'open', openAt: null, closeAt: null };
+const closed = (h: number) => ({ state: 'closed', closedAt: at(h) });
+
+type Times = { openAt?: number; closeAt?: number };
+
+describe('ownTimesPass', () => {
+  const pass = (
+    o: Times,
+    row: Record<string, unknown> | null,
+    runCloses: (number | null)[] = []
+  ) => ownTimesPass(o, row, runCloses, NOW);
+
+  it('uses both of the student times whatever the class does', () => {
+    for (const row of [scheduled, notStarted, manualOpen, closed(2)])
+      expect(pass({ openAt: at(1), closeAt: at(5) }, row)).toEqual({
+        from: at(1),
+        until: at(5),
+      });
+  });
+
+  it('writes nothing for a close-only or backwards shift, or a class outside the run', () => {
+    expect(pass({ closeAt: at(5) }, scheduled)).toBeNull();
+    expect(pass({ openAt: at(5), closeAt: at(1) }, scheduled)).toBeNull();
+    expect(pass({ openAt: at(1), closeAt: at(5) }, null)).toBeNull();
+    expect(pass({ openAt: at(1) }, null)).toBeNull();
+  });
+
+  it('gives an Opens-only student a head start up to the class close', () => {
+    for (const h of [1, 2.5])
+      expect(pass({ openAt: at(h) }, scheduled)).toEqual({
+        from: at(h),
+        until: at(3),
+      });
+    expect(pass({ openAt: at(1) }, notStarted, [at(4)])?.until).toBe(at(4));
+  });
+
+  it('leaves an Opens-only student to their class while it can cover them', () => {
+    for (const h of [-1, 1])
+      for (const row of [
+        manualOpen,
+        { ...manualOpen, state: 'paused' },
+        { ...scheduled, openAt: at(-2) },
+        { ...scheduled, openAt: at(-2), state: 'paused' },
+      ])
+        expect(pass({ openAt: at(h) }, row)).toBeNull();
+    expect(pass({ openAt: at(-4) }, closed(-2))).toBeNull();
+  });
+
+  it('ignores a due date that passed before the class was reopened', () => {
+    for (const state of ['open', 'paused']) {
+      const row = { ...manualOpen, state };
+      expect(pass({ openAt: at(1) }, row, [at(-1)])).toBeNull();
+      expect(pass({ openAt: at(1) }, row, [at(0.5)])).toEqual({
+        from: at(1),
+        until: at(25),
+      });
+    }
+  });
+
+  it('gives a day when no class close comes after the student opens', () => {
+    const day = { from: at(1), until: at(25) };
+    const early = { ...scheduled, openAt: at(-3), closeAt: at(0.5) };
+    for (const row of [
+      notStarted,
+      closed(-1),
+      early,
+      { ...early, state: 'paused' },
+      { ...early, closeAt: at(-2) },
+      { ...scheduled, ...closed(-1) },
+    ])
+      expect(pass({ openAt: at(1) }, row)).toEqual(day);
+  });
+});
+
+interface State {
+  session: Record<string, unknown>;
+  stored: Record<string, unknown>;
+}
+
+const start = (row: Record<string, unknown>, more = {}): State => ({
+  session: { periodAccess: { c: row }, ...more },
+  stored: {},
+});
+
+const apply = (
+  s: State,
+  out: ReturnType<typeof savedOwnTimes>,
+  uid = 'u'
+): State => {
+  const put = (map: unknown, v: unknown) => {
+    const next = { ...(map as Record<string, unknown> | undefined) };
+    if (v === undefined || v === null) delete next[uid];
+    else next[uid] = v;
+    return next;
+  };
+  const session = { ...s.session };
+  if (out.passes.has(uid)) {
+    const p = out.passes.get(uid);
+    session.studentAccess = put(session.studentAccess, p?.until);
+    session.studentAccessFrom = put(session.studentAccessFrom, p?.from);
+  }
+  if (out.opens.has(uid)) {
+    const openAt = out.opens.get(uid);
+    session.studentOwnTimes = put(
+      session.studentOwnTimes,
+      openAt == null ? null : { openAt }
+    );
+  }
+  if (out.hold) session.passHold = out.hold;
+  if (out.hold === null) delete session.passHold;
+  return {
+    session,
+    stored: out.records.has(uid)
+      ? put(s.stored, out.records.get(uid))
+      : s.stored,
+  };
+};
+
+const save = (s: State, override: Times | null, now = NOW, classId = 'c') =>
+  apply(
+    s,
+    savedOwnTimes({
+      ...s,
+      next: new Map([['u', override]]),
+      classIdByUid: new Map([['u', classId]]),
+      runCloseAt: null,
+      now,
+    })
+  );
+
+const classTo = (
+  s: State,
+  row: Record<string, unknown>,
+  now: number,
+  more: Record<string, unknown> = {}
+) => {
+  const next = {
+    ...s,
+    session: { ...s.session, ...more, periodAccess: { c: row } },
+  };
+  return apply(next, classChangeOwnTimes({ ...next, runCloseAt: null, now }));
+};
+
+const letIn = (s: State, until: number): State => ({
+  ...s,
+  session: {
+    ...s.session,
+    studentAccess: { u: until },
+    studentAccessFrom: {},
+  },
+});
+
+const passOf = ({ session }: State) => {
+  const until = (session.studentAccess as Record<string, number> | undefined)
+    ?.u;
+  const from = (session.studentAccessFrom as Record<string, number> | undefined)
+    ?.u;
+  return until === undefined ? null : { from, until };
+};
+
+describe('own times through a run', () => {
+  const later = { openAt: at(1) };
+  const day = { from: at(1), until: at(25) };
+
+  it('gives a later Opens its time whichever came first, the save or the close', () => {
+    const savedFirst = classTo(
+      save(start(manualOpen), later),
+      closed(0.5),
+      at(0.5)
+    );
+    const closedFirst = save(start(closed(0.5)), later, at(0.5));
+    expect(passOf(savedFirst)).toEqual(day);
+    expect(passOf(closedFirst)).toEqual(day);
+    const early = classTo(
+      save(start(scheduled), { openAt: at(2.5) }),
+      { ...scheduled, ...closed(2.2) },
+      at(2.2)
+    );
+    expect(passOf(early)).toEqual({ from: at(2.5), until: at(26.5) });
+  });
+
+  const paused = { ...manualOpen, state: 'paused' };
+  const frozen = (s: State, now: number) =>
+    isPeriodFrozen(s.session, { classId: 'c', studentUid: 'u' }, now);
+
+  it('follows the class from its start through pause, resume and close', () => {
+    let s = save(start(notStarted), later);
+    expect(passOf(s)).toEqual(day);
+    expect(frozen(s, at(1.5))).toBe(false);
+    s = classTo(s, manualOpen, at(2));
+    expect(passOf(s)).toBeNull();
+    expect(frozen(s, at(2))).toBe(false);
+    s = classTo(s, paused, at(3));
+    expect(frozen(s, at(3))).toBe(true);
+    s = classTo(s, manualOpen, at(4));
+    expect(frozen(s, at(4))).toBe(false);
+    s = classTo(s, closed(5), at(5));
+    expect(passOf(s)).toBeNull();
+    expect(frozen(s, at(5))).toBe(true);
+    expect(frozen(classTo(s, manualOpen, at(6)), at(6))).toBe(false);
+  });
+
+  it('pauses with a class that opened on its schedule', () => {
+    let s = save(start(scheduled), later);
+    expect(passOf(s)).toEqual({ from: at(1), until: at(3) });
+    expect(frozen(s, at(2.1))).toBe(false);
+    s = classTo(s, { ...scheduled, state: 'paused' }, at(2.2));
+    expect(passOf(s)).toBeNull();
+    expect(frozen(s, at(2.2))).toBe(true);
+    s = classTo(s, scheduled, at(2.3));
+    expect(passOf(s)).toBeNull();
+    expect(frozen(s, at(2.3))).toBe(false);
+  });
+
+  it('keeps a student with both times working through a pause', () => {
+    const both = { openAt: at(1), closeAt: at(5) };
+    const s = classTo(save(start(manualOpen), both), paused, at(2));
+    expect(passOf(s)).toEqual({ from: at(1), until: at(5) });
+    expect(frozen(s, at(2))).toBe(false);
+    expect(frozen(s, at(5))).toBe(true);
+  });
+
+  it('gives a later Opens its time after a class closes from a pause', () => {
+    let s = classTo(save(start(manualOpen), later), paused, at(0.3));
+    expect(passOf(s)).toBeNull();
+    s = classTo(s, closed(0.5), at(0.5), {
+      passHold: { until: day.until, students: { u: day } },
+    });
+    expect(passOf(s)).toEqual(day);
+    expect(s.session.passHold).toEqual({
+      until: day.until,
+      students: { u: day },
+    });
+    expect(frozen(s, at(0.9))).toBe(true);
+    expect(frozen(s, at(1))).toBe(false);
+  });
+
+  it('drops a student whose class closed from a hold an old tab wrote', () => {
+    const s = save(start(notStarted), later);
+    const out = classTo(s, closed(3), at(3), {
+      passHold: { until: day.until, students: { u: { ...day, from: null } } },
+    });
+    expect(passOf(out)).toBeNull();
+    expect(out.session.passHold).toEqual({ until: at(3), students: {} });
+    const again = classChangeOwnTimes({ ...out, runCloseAt: null, now: at(3) });
+    expect(again.hold).toBeUndefined();
+    expect(again.passes.size + again.records.size).toBe(0);
+  });
+
+  it('removes an emptied hold once a class is open again', () => {
+    const passHold = { until: day.until, students: { u: day } };
+    const held = classTo(save(start(closed(-1)), later), manualOpen, at(0.5));
+    expect(passOf(held)).toBeNull();
+    expect(held.session).not.toHaveProperty('passHold');
+    const leftover = classTo(
+      save(start(manualOpen), later),
+      manualOpen,
+      at(2),
+      {
+        passHold: { until: at(1), students: {} },
+      }
+    );
+    expect(leftover.session).not.toHaveProperty('passHold');
+    const other = { ...day, from: null };
+    const kept = classTo(save(start(closed(-1)), later), manualOpen, at(0.5), {
+      passHold: { ...passHold, students: { u: day, v: other } },
+    });
+    expect(kept.session.passHold).toEqual({
+      until: day.until,
+      students: { v: other },
+    });
+  });
+
+  it('follows a moved scheduled close', () => {
+    const s = save(start(scheduled), later);
+    const move = (h: number) =>
+      passOf(classTo(s, { ...scheduled, closeAt: at(h) }, at(0.5)));
+    expect(move(4)?.until).toBe(at(4));
+    expect(move(2.5)?.until).toBe(at(2.5));
+    const ahead = save(start({ ...scheduled, openAt: at(-1) }), later);
+    expect(passOf(ahead)).toBeNull();
+    expect(
+      passOf(
+        classTo(
+          ahead,
+          { ...scheduled, openAt: at(-1), closeAt: at(0.8) },
+          at(0.5)
+        )
+      )
+    ).toEqual(day);
+  });
+
+  it('keeps exact times and passes the teacher set when the class closes', () => {
+    const both = save(start(manualOpen), { openAt: at(1), closeAt: at(5) });
+    expect(passOf(classTo(both, closed(2), at(2)))).toEqual({
+      from: at(1),
+      until: at(5),
+    });
+    const teacher = letIn(save(start(manualOpen), later), at(4));
+    expect(passOf(classTo(teacher, closed(2), at(2)))?.until).toBe(at(4));
+    const removed = save(start(notStarted), later);
+    removed.session.studentAccess = {};
+    removed.session.studentAccessFrom = {};
+    expect(passOf(classTo(removed, closed(0.5), at(0.5)))).toBeNull();
+  });
+
+  it('writes the same times again once Let in is over', () => {
+    const own = { openAt: at(1), closeAt: at(5) };
+    const s = letIn(save(start(manualOpen), own), at(0.5));
+    expect(passOf(save(s, own, at(0.2)))?.until).toBe(at(0.5));
+    expect(passOf(save(s, own, at(0.6)))).toEqual({
+      from: at(1),
+      until: at(5),
+    });
+    expect(passOf(save(s, own, at(6)))?.until).toBe(at(0.5));
+    expect(passOf(classTo(s, closed(0.6), at(0.6)))).toEqual({
+      from: at(1),
+      until: at(5),
+    });
+    expect(
+      passOf(
+        classTo(
+          letIn(save(start(manualOpen), later), at(0.2)),
+          closed(0.5),
+          at(0.5)
+        )
+      )
+    ).toEqual(day);
+  });
+
+  it('shows students only the Opens', () => {
+    const s = save(start(manualOpen), { openAt: at(1), closeAt: at(5) });
+    expect(s.session.studentOwnTimes).toEqual({ u: { openAt: at(1) } });
+    expect(s.stored).toEqual({
+      u: {
+        openAt: at(1),
+        closeAt: at(5),
+        classId: 'c',
+        from: at(1),
+        until: at(5),
+      },
+    });
+  });
+
+  it('clears only what it wrote', () => {
+    const s = save(start(notStarted), later);
+    for (const gone of [save(s, null), save(s, { closeAt: at(6) })]) {
+      expect(passOf(gone)).toBeNull();
+      expect(gone.session.studentOwnTimes).toEqual({});
+      expect(gone.stored).toEqual({});
+    }
+    const teacher = save(letIn(s, at(4)), null);
+    expect(passOf(teacher)?.until).toBe(at(4));
+    expect(teacher.session.studentOwnTimes).toEqual({});
+  });
+
+  it('does nothing for a class outside the run or a student with no shift', () => {
+    for (const s of [
+      save(start(manualOpen), later, NOW, 'other'),
+      save(start(manualOpen), null),
+      save(start(manualOpen), { closeAt: at(6) }),
+    ])
+      expect(s).toEqual(start(manualOpen));
+  });
+
+  it('holds only a run whose classes are all closed', () => {
+    expect(save(start(manualOpen), later).session.passHold).toBeUndefined();
+    expect(save(start(closed(-1)), later).session.passHold).toEqual({
+      until: at(25),
+      students: { u: day },
+    });
+  });
+});

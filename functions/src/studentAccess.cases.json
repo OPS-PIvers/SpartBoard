@@ -876,5 +876,83 @@
       "canWork": true,
       "nextChangeAt": null
     }
+  },
+  {
+    "name": "a later own Opens keeps the student out of their open class",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c": {
+          "state": "open"
+        }
+      },
+      "studentOwnTimes": {
+        "a": {
+          "openAt": 2000
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c"],
+    "expected": {
+      "door": "not-open-yet",
+      "reason": "own-not-open",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "a classmate of a student with a later own Opens is in",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c": {
+          "state": "open"
+        }
+      },
+      "studentOwnTimes": {
+        "a": {
+          "openAt": 2000
+        }
+      }
+    },
+    "uid": "b",
+    "classKeys": ["c"],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "Let in now beats a later own Opens",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c": {
+          "state": "open"
+        }
+      },
+      "studentOwnTimes": {
+        "a": {
+          "openAt": 2000
+        }
+      },
+      "studentAccess": {
+        "a": 5000
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c"],
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 2000
+    }
   }
 ]

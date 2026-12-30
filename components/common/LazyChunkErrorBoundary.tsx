@@ -1,6 +1,7 @@
 import React from 'react';
 import { RotateCw } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { reportToErrorSink } from '@/utils/logError';
 import { attemptChunkReload, isChunkLoadError } from '@/utils/chunkLoadError';
 import { LazyChunkFailedTile } from './LazyChunkFailedTile';
 
@@ -49,6 +50,7 @@ export class LazyChunkErrorBoundary extends React.Component<
       }
       return;
     }
+    reportToErrorSink('widget-stopped-working', error);
     console.error(
       '[LazyChunkErrorBoundary] Widget render error',
       error,

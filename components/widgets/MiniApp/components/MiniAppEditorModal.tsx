@@ -2,6 +2,7 @@ import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useEffect, useMemo, useState } from 'react';
+import { markPreviewUsed } from '@/utils/previewUsage';
 import { Code2, Eye, FileText, Play, Undo2 } from 'lucide-react';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { injectMiniAppHelper, injectStorageShim } from '@/utils/miniAppHelper';
@@ -279,6 +280,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       );
       // Until the saved key loads, AI runs ungraded so it never drops or mixes answers.
       const graded = aiGraded && keyStatus === 'ready';
+      if (graded) markPreviewUsed('mini-app-ai-graded');
       const current = {
         collectsResults,
         manifest: draft.manifest,
