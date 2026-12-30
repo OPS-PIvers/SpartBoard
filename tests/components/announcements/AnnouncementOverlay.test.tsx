@@ -124,6 +124,20 @@ describe('AnnouncementOverlay', () => {
     expect(screen.getByTestId('announcement-content')).toHaveClass('bg-white');
   });
 
+  it('holds a next-open message until the page is opened again', () => {
+    render(<AnnouncementOverlay />);
+    emitAnnouncements([
+      {
+        ...BASE_ANNOUNCEMENT,
+        showOnNextOpen: true,
+        activatedAt: Date.now() + 60_000,
+      },
+    ]);
+    expect(screen.queryByText('Test Announcement')).not.toBeInTheDocument();
+    emitAnnouncements([{ ...BASE_ANNOUNCEMENT, showOnNextOpen: true }]);
+    expect(screen.getByText('Test Announcement')).toBeInTheDocument();
+  });
+
   it('renders nothing when isActive is false (manual activation)', () => {
     render(<AnnouncementOverlay />);
     emitAnnouncements([{ ...BASE_ANNOUNCEMENT, isActive: false }]);

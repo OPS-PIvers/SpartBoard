@@ -3,7 +3,7 @@ import { db } from '@/config/firebase';
 import { STICKY_NOTE_COLORS } from '@/config/colors';
 import type { Announcement, TextConfig } from '@/types';
 import { DEFAULT_DUE_TIME, getLocalIsoDate } from '@/utils/localDate';
-import { escapeHtml } from '@/utils/printHtmlDocument';
+import { plainTextToMarkup } from '@/utils/plainTextMarkup';
 
 export const MESSAGE_MAX_LENGTH = 500;
 export const TITLE_MAX_LENGTH = 60;
@@ -25,13 +25,6 @@ export const defaultShowUntil = (now: Date = new Date()): string =>
     )
   );
 
-const messageHtml = (message: string): string =>
-  message
-    .trim()
-    .split(/\r?\n/)
-    .map((line) => `<div>${escapeHtml(line) || '<br>'}</div>`)
-    .join('');
-
 export const buildGroupMessage = (
   draft: GroupMessageDraft,
   sender: { email: string; orgId: string | null },
@@ -39,7 +32,7 @@ export const buildGroupMessage = (
   now: number
 ): Omit<Announcement, 'orgId'> & { orgId: string | null } => {
   const config: TextConfig = {
-    content: messageHtml(draft.message),
+    content: plainTextToMarkup(draft.message.trim()),
     bgColor: STICKY_NOTE_COLORS.blue,
     fontSize: 18,
     fontFamily: 'global',
@@ -54,6 +47,7 @@ export const buildGroupMessage = (
     maximized: false,
     activationType: 'manual',
     isActive: true,
+    showOnNextOpen: true,
     activatedAt: now,
     scheduledEndDate: draft.showUntil,
     scheduledEndTime: DEFAULT_DUE_TIME,
