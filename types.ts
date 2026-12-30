@@ -4606,6 +4606,7 @@ export interface PaperPendingWritten {
 
 export interface WrittenAnswerGrade {
   pointsAwarded: number;
+  pointsMax?: number;
   paperScore?: { scanId: string; score: number };
   paperRubric?: PaperRubricScore;
   overallComment?: string;

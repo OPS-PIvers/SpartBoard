@@ -102,7 +102,7 @@ export const criterionMaxPoints = (criterion: RescoreCriterion): number =>
 
 const samePoints = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
 
-const scoredFromLevels = (
+export const scoredFromLevels = (
   befores: RescoreRubric[],
   grade: RescoreGrade
 ): boolean => {

@@ -51,6 +51,7 @@ function typedGrade(
   return {
     ...kept,
     pointsAwarded: points,
+    pointsMax: question.points ?? 1,
     gradedBy: teacherUid,
     gradedAt: Date.now(),
   };
