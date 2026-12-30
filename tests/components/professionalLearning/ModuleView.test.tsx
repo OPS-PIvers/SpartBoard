@@ -753,6 +753,29 @@ describe('ModuleView Upload Part', () => {
     expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
   });
 
+  it('keeps the upload label while saving, then stops the spinner', async () => {
+    open();
+    let done: (state: string) => void = () => undefined;
+    completePart.mockReturnValueOnce(
+      new Promise((resolve) => {
+        done = resolve;
+      })
+    );
+    choose(cert());
+    await waitFor(() => expect(completePart).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: /Upload file/ })).toHaveProperty(
+      'disabled',
+      true
+    );
+    expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
+    await act(async () => {
+      done('completed');
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('link', { name: 'cert.pdf' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Upload file/ })).toBeNull();
+  });
+
   it('retries only the save after it fails', async () => {
     open();
     completePart.mockRejectedValueOnce(new Error('offline'));

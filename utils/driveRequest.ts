@@ -17,6 +17,7 @@ export type DriveTokenRefresher = () => Promise<string | null>;
 export interface DriveRequestOptions {
   timeoutMs?: number;
   retryServerErrors?: boolean;
+  serverErrorRetries?: number;
   timeoutMessage?: string;
 }
 
@@ -103,6 +104,8 @@ export class DriveSession {
     const retryServerErrors = opts.retryServerErrors ?? method !== 'POST';
     const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const timeoutMessage = opts.timeoutMessage ?? TIMEOUT_MESSAGE;
+    const serverErrorRetries = opts.serverErrorRetries ?? Infinity;
+    let serverErrors = 0;
     let refreshed = false;
     for (let attempt = 1; ; attempt++) {
       const res = await fetchWithTimeout(
@@ -121,7 +124,9 @@ export class DriveSession {
       }
       const retryable =
         res.status === 429 ||
-        (retryServerErrors && res.status >= 500) ||
+        (retryServerErrors &&
+          res.status >= 500 &&
+          serverErrors++ < serverErrorRetries) ||
         (await isRateLimited(res));
       if (res.ok || !retryable || attempt >= MAX_ATTEMPTS) return res;
       const delay = retryBaseMs * 2 ** (attempt - 1);

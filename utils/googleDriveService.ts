@@ -437,7 +437,7 @@ export class GoogleDriveService {
         },
         {
           timeoutMs: uploadTimeoutMs(file.size),
-          retryServerErrors: file.size < LARGE_UPLOAD_BYTES,
+          ...(file.size < LARGE_UPLOAD_BYTES ? {} : { serverErrorRetries: 1 }),
         }
       );
       if (!uploadResponse.ok) {

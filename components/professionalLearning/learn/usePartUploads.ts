@@ -32,6 +32,8 @@ export interface PartUploadState {
   busy: boolean;
   error: string | null;
   file: PartUpload | null;
+  failed?: boolean;
+  saved?: boolean;
 }
 
 export interface PartUploads {
@@ -61,16 +63,17 @@ export function usePartUploads(
   const set = (partId: string, next: PartUploadState) =>
     setStates((all) => ({ ...all, [partId]: next }));
 
-  const save = async (partId: string, file: PartUpload) => {
-    set(partId, { busy: true, error: null, file });
+  const save = async (partId: string, file: PartUpload, failed = false) => {
+    set(partId, { busy: true, error: null, file, failed });
     try {
       await completePart(moduleId, partId, { file });
+      set(partId, { busy: false, error: null, file, saved: true });
     } catch (err) {
       logError('ProfessionalLearning save upload part', err, {
         moduleId,
         partId,
       });
-      set(partId, { busy: false, error: failText(err), file });
+      set(partId, { busy: false, error: failText(err), file, failed: true });
     }
   };
 
@@ -116,7 +119,7 @@ export function usePartUploads(
   const retry = (partId: string) =>
     once(partId, async () => {
       const file = states[partId]?.file;
-      if (file) await save(partId, file);
+      if (file) await save(partId, file, true);
     });
 
   return { states, pick, retry };

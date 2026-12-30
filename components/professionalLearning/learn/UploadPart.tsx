@@ -26,8 +26,12 @@ export const UploadPart: React.FC<Props> = ({
   const { driveService } = useGoogleDrive();
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = upload?.busy ?? false;
-  const unsaved = upload?.file ?? null;
+  const unsaved = upload?.failed ? upload.file : null;
   const error = upload?.error;
+
+  if (upload?.saved && upload.file) {
+    return <UploadedFile file={upload.file} anchorKey={anchorKey} />;
+  }
 
   return (
     <div className="flex flex-col items-center gap-3 py-12 text-center">
@@ -55,7 +59,7 @@ export const UploadPart: React.FC<Props> = ({
       ) : driveService ? (
         <>
           <p className="text-sm text-slate-600">
-            Your file is saved in your Google Drive.
+            Files save to your Google Drive.
           </p>
           {/* no-tour-anchor: hidden file input opened by the Upload file button */}
           <input

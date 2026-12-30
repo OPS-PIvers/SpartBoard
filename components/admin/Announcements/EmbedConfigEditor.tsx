@@ -27,6 +27,15 @@ import { ShortenUrlButton } from '@/components/admin/ShortenUrlButton';
 import { copyText } from '@/utils/copyText';
 import { Spinner } from '@/components/common/Spinner';
 
+const videoEmbedHtml = (file: {
+  webContentLink?: string;
+  webViewLink?: string;
+}): string => {
+  const url = file.webContentLink ?? file.webViewLink;
+  if (!url) throw new Error('Drive returned no link for the video');
+  return `<video src="${url}" controls style="width:100%;height:100%;object-fit:contain;"></video>`;
+};
+
 export const EmbedConfigEditor: React.FC<{
   config: Partial<EmbedConfig>;
   onChange: (config: Partial<EmbedConfig>) => void;
@@ -135,9 +144,7 @@ export const EmbedConfigEditor: React.FC<{
               audience: 'domain',
               domain: userDomain,
             });
-            const videoUrl =
-              driveFile.webContentLink ?? driveFile.webViewLink ?? '';
-            const html = `<video src="${videoUrl}" controls style="width:100%;height:100%;object-fit:contain;"></video>`;
+            const html = videoEmbedHtml(driveFile);
             onChange({ ...config, mode: 'code', html, url: '' });
             setRecordingUploadState('done');
           } else {
@@ -163,9 +170,7 @@ export const EmbedConfigEditor: React.FC<{
           audience: 'domain',
           domain: userDomain,
         });
-        const videoUrl =
-          driveFile.webContentLink ?? driveFile.webViewLink ?? '';
-        const html = `<video src="${videoUrl}" controls style="width:100%;height:100%;object-fit:contain;"></video>`;
+        const html = videoEmbedHtml(driveFile);
         onChange({ ...config, mode: 'code', html, url: '' });
       }
     } catch (err) {

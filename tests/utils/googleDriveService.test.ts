@@ -8,6 +8,7 @@ import {
   __resetDriveAuthErrorsForTests,
   setDriveAuthErrorHandler,
 } from '@/utils/driveAuthErrors';
+import { resetDriveRequestStateForTests } from '@/utils/driveRequest';
 
 const mockFetch = (
   response: Partial<Response> | Promise<Partial<Response>>
@@ -387,6 +388,16 @@ describe('GoogleDriveService', () => {
       await expect(
         service.uploadFile(new Blob(['x']), 'a.bin')
       ).rejects.toThrow('Failed to upload file content to Drive');
+    });
+
+    it('retries a server error once from 10 MB', async () => {
+      resetDriveRequestStateForTests();
+      const patch = vi.fn(() => Promise.resolve(reply({}, false, 500)));
+      drive(patch);
+      await expect(
+        service.uploadFile(new Blob([new Uint8Array(10 * MB)]), 'a.bin')
+      ).rejects.toThrow('Failed to upload file content to Drive');
+      expect(patch).toHaveBeenCalledTimes(2);
     });
 
     it('returns the created file when the details request fails', async () => {
