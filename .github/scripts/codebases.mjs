@@ -47,6 +47,13 @@ export const codebaseOf = (name, manifest) =>
 export const qualify = (names, manifest) =>
   names.map((name) => `functions:${codebaseOf(name, manifest)}:${name}`);
 
+/** True when any of these functions, exported before and after, changed codebase. */
+export function movesFunctions(before, after, exported) {
+  return exported.some(
+    (name) => codebaseOf(name, before) !== codebaseOf(name, after)
+  );
+}
+
 export function parseTarget(target, codebases) {
   if (target === 'functions') return { all: true };
   const [, first, second] = target.split(':');
@@ -69,11 +76,25 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     process.stdout.write(`${qualify(names, readManifest()).join(',')}\n`);
   } else if (command === 'list') {
     process.stdout.write(`${configCodebases().join('\n')}\n`);
+  } else if (command === 'moved') {
+    const [oldRoot, newRoot = '.'] = process.argv.slice(3);
+    const words = (root) =>
+      new Set(
+        readFileSync(join(root, 'functions/src/index.ts'), 'utf-8').match(
+          /\w+/g
+        )
+      );
+    const [before, after] = [readManifest(oldRoot), readManifest(newRoot)];
+    const [was, is] = [words(oldRoot), words(newRoot)];
+    const kept = [...new Set([...before.keys(), ...after.keys()])].filter(
+      (name) => was.has(name) && is.has(name)
+    );
+    process.stdout.write(`${movesFunctions(before, after, kept)}\n`);
   } else if (command === 'whole') {
     process.stdout.write(`${deploysWholeCodebase(arg, configCodebases())}\n`);
   } else {
     process.stderr.write(
-      'usage: codebases.mjs qualify <name,...> | whole <deploy-only> | list\n'
+      'usage: codebases.mjs qualify <name,...> | whole <deploy-only> | moved <old-root> [new-root] | list\n'
     );
     process.exit(2);
   }

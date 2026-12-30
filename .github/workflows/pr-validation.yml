@@ -146,6 +146,20 @@ jobs:
           { echo "### Merge tree differs from the PR head"; echo '```'; git diff --stat 'HEAD^2' HEAD; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           git diff --stat 'HEAD^2' HEAD
 
+  # Shared function changes can wait for a nightly dev deploy; none may reach prod before it.
+  functions-on-dev:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    name: Functions ran on dev
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/devFunctions.mjs release
+
   # A dev-* push already ran lint, type-check, unit tests, rules tests and the build on this exact
   # commit. When that run succeeds (waiting for it if it's still going), only E2E runs here.
   preflight:
@@ -746,6 +760,7 @@ jobs:
         tour-anchors,
         extension,
         extension-bench,
+        functions-on-dev,
       ]
     runs-on: ubuntu-24.04
     if: always()

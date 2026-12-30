@@ -14,6 +14,10 @@ on:
         description: Deploy this whole functions codebase (from firebase.json), after the same delete check
         type: string
         default: ''
+      deploy_waiting:
+        description: Deploy the functions waiting for the nightly deploy now (pnpm dev:functions deploy)
+        type: boolean
+        default: false
 
 # Hosting goes to the branch owner's own site once type-check and build pass; the shared backend
 # deploys only changed targets, after every check, and only from a branch containing dev-paul
@@ -21,6 +25,8 @@ on:
 # One run per branch at a time: a started run finishes and the rest wait. Each waiting run cancels itself
 # in plan's first step if the branch has moved on, so only the newest is checked and deployed. queue: max
 # keeps every waiting run, because GitHub doesn't promise queue order and the default could drop the newest.
+# On dev-paul, functions that only a widely shared file reaches wait for dev-functions-nightly.yml
+# (.github/scripts/waiting-functions.mjs says when they deploy now). A run that leaves some waiting runs functions-waiting.
 # plan's mode (.github/scripts/check-mode.mjs): full runs every check; reuse skips the checks PR
 # Validation already passed on this exact tree; units does the same but runs every unit test, for a PR that ran only the affected ones; docs skips app lint, type-check, rules tests and build, and deploys nothing.
 # Re-running only failed jobs skips plan, so the deploy jobs check again that the branch hasn't moved on.
@@ -285,15 +291,22 @@ jobs:
       indexes: ${{ steps.plan.outputs.indexes }}
       base_sha: ${{ steps.base.outputs.sha }}
       mode: ${{ steps.mode.outputs.mode }}
+      functions_wait: ${{ steps.plan.outputs.functions_wait }}
+      may_wait: ${{ steps.waiting.outputs.may_wait }}
     steps:
       # First, so a waiting run that is no longer the newest costs seconds.
       - name: Stop if a newer push superseded this one
         env:
           GH_TOKEN: ${{ github.token }}
+          DEPLOY_WAITING: ${{ inputs.deploy_waiting || false }}
         run: |
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$GITHUB_REF_NAME" --jq .status) || status=unknown
           if [[ "$status" == ahead ]]; then
             echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run checks and deploys it."
+            # The newer push would let functions wait, so ask again on the newest commit.
+            if [[ "$DEPLOY_WAITING" == true ]]; then
+              gh workflow run firebase-dev-deploy.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f deploy_waiting=true
+            fi
             gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
             sleep 120
             exit 1
@@ -325,8 +338,18 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == "dev-paul" && "${other:-0}" -gt 0 ]]; then
             echo "other_deployed_last=true" >> "$GITHUB_OUTPUT"
           fi
+      - id: waiting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          DEPLOY_WAITING: ${{ inputs.deploy_waiting || false }}
+          # Escape hatch: repo variable HOLD_FUNCTIONS=0 deploys every change at once.
+          HOLD_FUNCTIONS: ${{ vars.HOLD_FUNCTIONS }}
+        run: node .github/scripts/waiting-functions.mjs "$GITHUB_REF_NAME" "$BASE_SHA"
       - id: plan
         env:
+          MAY_WAIT: ${{ steps.waiting.outputs.may_wait }}
+          FUNCTIONS_BASE: ${{ steps.waiting.outputs.functions_base }}
           BASE_SHA: ${{ steps.base.outputs.sha }}
           OTHER_BRANCH_DEPLOYED_LAST: ${{ steps.last.outputs.other_deployed_last }}
           FULL: ${{ inputs.full_backend || false }}
@@ -469,6 +492,8 @@ jobs:
       contents: read
       actions: write
       id-token: write
+    outputs:
+      every_function: ${{ steps.targets.outputs.every_function }}
     steps:
       - name: Stop if a newer push superseded this one
         if: github.run_attempt > 1
@@ -516,6 +541,7 @@ jobs:
         id: targets
         env:
           DEPLOY_ONLY: ${{ needs.plan.outputs.deploy_only }}
+          FUNCTIONS_MAY_WAIT: ${{ needs.plan.outputs.may_wait }}
           BASE_SHA: ${{ needs.plan.outputs.base_sha }}
           GH_TOKEN: ${{ github.token }}
           # Loading the functions needs what the CLI sets during discovery (storage triggers read the bucket).
@@ -539,6 +565,7 @@ jobs:
           fi
           targets="$(node .github/scripts/function-targets.mjs "$DEPLOY_ONLY")"
           echo "deploy_only=$targets" >> "$GITHUB_OUTPUT"
+          if [[ ",$targets," == *,functions,* ]]; then echo "every_function=true" >> "$GITHUB_OUTPUT"; fi
 
       - uses: google-github-actions/auth@v2
         with:
@@ -618,3 +645,14 @@ jobs:
           echo "### Backend deployed to spartboard-dev" >> $GITHUB_STEP_SUMMARY
           echo "**Targets:** ${DEPLOY_ONLY:-none}; rules released: ${RULES}" >> $GITHUB_STEP_SUMMARY
           echo "**Branch:** ${GITHUB_REF#refs/heads/}" >> $GITHUB_STEP_SUMMARY
+
+  # waiting-functions.mjs reads this job by name: success means the run left functions waiting.
+  functions-waiting:
+    needs: [plan, deploy]
+    if: ${{ !cancelled() && needs.plan.outputs.functions_wait == 'true' && needs.deploy.outputs.every_function != 'true' }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: |
+          echo "### Some functions wait for tonight's deploy" >> $GITHUB_STEP_SUMMARY
+          echo "Run \`pnpm dev:functions\` to list them, or \`pnpm dev:functions deploy\` to deploy them now." >> $GITHUB_STEP_SUMMARY

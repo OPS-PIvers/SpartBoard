@@ -1,0 +1,26 @@
+name: Dev Functions Nightly
+
+# Deploys the functions that waited during the day (.github/scripts/waiting-functions.mjs) before the
+# 4:44 AM Central sweep and the morning release. The second run covers a late or failed first one, and does nothing if none wait.
+on:
+  schedule:
+    # 2:10 and 3:40 AM Central in winter, an hour later in summer.
+    - cron: '10 8 * * *'
+    - cron: '40 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  deploy-waiting:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: dev-paul
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/devFunctions.mjs deploy
