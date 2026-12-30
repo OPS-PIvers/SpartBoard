@@ -5563,3 +5563,16 @@ rather than "no data") is also still open.
 - Reviews posted: 1
   - #8352 (flaky fix for the settings-drawer tab-order tests): Ready. It waits for the lazily loaded schema's first field before reading or tabbing. The shared helper also covers the clock, embed and lunch count specs. CI is green.
   - #8349, #8348, #8250, #8227, #8226, #8225, #8224 and #7203 have the same heads as at their last reviews, so no new review was posted. Their verdicts stand.
+
+## 2026-12-30
+- PRs checked: 6 open PRs, all into `dev-paul`: #8386, #8385, #8383, #8381, #8362, #7203.
+  - #8352, #8349, #8348, #8250, #8227, #8226, #8225 and #8224 are no longer open. #8386, #8385, #8383, #8381 and #8362 are new to this log.
+- Comments processed: 6 inline threads, all already resolved (0 fixed, 0 needed a reply). The latest bot summaries carry only non-blocking notes, which are answered in each review.
+- Fixes pushed: none.
+- Reviews posted: 6
+  - #8386 (AB-743, web tour health list): Ready with minor notes. If the published-tours query fails, every row's status goes blank and only a log line records it. The summary path has not run against real Firestore.
+  - #8385 (AB-381, own times on class-gated quizzes): Ready with minor notes. It is a large behaviour change with no flag, so Paul should confirm the exemption. Check how often the new `quizOwnTimesSession` trigger runs after the dev deploy. The classmate-readable fields are AB-887.
+  - #8383 (AB-80, PIN refused message): Ready. The client check matches `pinOpen` and `pinKeyOk`.
+  - #8381 (AB-729, Upload Parts): Ready with minor notes. The server and client use different apostrophes in the upload error, and the new wording still needs Paul's OK.
+  - #8362 (mathlive 0.112.1): Ready with minor notes. The hold is cleared: npm still lists 0.112.1 as latest, with no newer or withdrawn release. A check on a real Chromebook is still worth doing.
+  - #7203 (Lunch Count release 2 of 2): no change since Dec 19. It still waits on Paul's release-order decision.
