@@ -25,12 +25,9 @@ import {
 } from '@/components/tours/webTours';
 import { logError } from '@/utils/logError';
 import { EDIT_WEB_TOUR_PARAM } from './tourLinks';
-import {
-  WebTourList,
-  type Notice,
-  type RowFacts,
-  type TourSort,
-} from './WebTourList';
+import { WebTourList, type Notice, type TourSort } from './WebTourList';
+import { useWebTourListData, type RowFacts } from './useWebTourListData';
+import { useTourAuthor } from './useTourAuthor';
 import { AuthContext } from '@/context/AuthContextValue';
 import { webTourSite } from './tourLinks';
 import { webToursDevSeed } from './webToursDevSeed';
@@ -156,7 +153,6 @@ export const WebToursPage: React.FC = () => {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<ListView>(readView);
   const myUid = useContext(AuthContext)?.user?.uid ?? null;
-  const [facts, setFacts] = useState<Record<string, RowFacts>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const noticeTimer = useRef<number | null>(null);
   const [creating, setCreating] = useState(false);
@@ -165,6 +161,10 @@ export const WebToursPage: React.FC = () => {
   const canFresh = useCanFreshserviceSettings();
   const articles = useFreshserviceArticles(useCanFreshservice());
   const fresh: FreshFilter = articles ? view.fresh : '';
+  const entries = useWebTourListData(tours, {
+    author: useTourAuthor().author,
+    articles,
+  });
   const [freshOpen, setFreshOpen] = useState(false);
   const auth = useContext(AuthContext);
   const adminEmail = auth?.isAdmin ? (auth.user?.email ?? null) : null;
@@ -217,18 +217,6 @@ export const WebToursPage: React.FC = () => {
     }
   };
 
-  const reportFacts = (setId: string, next: RowFacts) =>
-    setFacts((cur) => {
-      const was = cur[setId];
-      return was &&
-        was.publish === next.publish &&
-        was.status === next.status &&
-        was.publicOn === next.publicOn &&
-        was.fresh === next.fresh
-        ? cur
-        : { ...cur, [setId]: next };
-    });
-
   const changeView = (patch: Partial<ListView>) => {
     const next = { ...view, ...patch };
     writeView(next);
@@ -263,12 +251,15 @@ export const WebToursPage: React.FC = () => {
               .includes(q)) ||
           (site && webTourSite(t) !== site) ||
           (author && t.authorUid !== (author === ME ? myUid : author)) ||
-          !matchesFilter(filter, facts[t.id]) ||
-          !matchesFresh(fresh, facts[t.id])
+          !matchesFilter(filter, entries.get(t.id)?.facts) ||
+          !matchesFresh(fresh, entries.get(t.id)?.facts)
       )
       .map((t) => t.id)
   );
   const shown = (tours?.length ?? 0) - hiddenIds.size;
+  const needFixes = [...entries.values()].filter(
+    (e) => e.facts.status === 'issues'
+  ).length;
 
   useEffect(() => {
     if (!linkedId) return;
@@ -397,7 +388,9 @@ export const WebToursPage: React.FC = () => {
       >
         {FILTERS.map((f) => (
           <option key={f.value} value={f.value}>
-            {f.label}
+            {f.value === 'issues' && needFixes > 0
+              ? `${f.label} (${needFixes})`
+              : f.label}
           </option>
         ))}
       </Select>
@@ -458,7 +451,7 @@ export const WebToursPage: React.FC = () => {
         onCheck={check}
         onRename={rename}
         onNotice={showNotice}
-        onFacts={reportFacts}
+        entries={entries}
         articles={articles ?? undefined}
       />
       {tours.length > 0 && shown === 0 && (

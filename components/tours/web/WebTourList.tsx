@@ -4,7 +4,6 @@ import React, {
   useContext,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -25,19 +24,12 @@ import { useDialog } from '@/context/useDialog';
 import { deleteWebTourDraft } from '@/components/tours/webTours';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { chromeMuted, focusRing } from '@/components/common/lightChrome';
-import { usePublishedTour } from '@/components/tours/publishedTours';
-import {
-  tourPublishStatus,
-  type PublishedTour,
-  type TourPublishStatus,
-} from '@/components/tours/tourSnapshot';
 import { usePublicLinkControls } from '@/components/tours/publicLink/usePublicLinkControls';
-import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { logError } from '@/utils/logError';
 import { buildTourUrl, webTourSite } from './tourLinks';
 import { useCopyWebTourLink } from './useCopyWebTourLink';
-import { countsText, useTourCounts, type TourCounts } from './useTourCounts';
-import { webToursDevSeed } from './webToursDevSeed';
+import { countsText } from './useTourCounts';
+import type { WebTourListEntry } from './useWebTourListData';
 import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
 import {
   downloadHtml,
@@ -46,20 +38,9 @@ import {
 } from './stepsHtmlExport';
 import { useCanFreshservice } from './freshservice';
 import { useTourAuthor } from './useTourAuthor';
-import {
-  FRESH_LABEL,
-  freshStateOf,
-  type FreshArticle,
-  type FreshState,
-} from './freshserviceArticles';
+import { FRESH_LABEL, type FreshArticle } from './freshserviceArticles';
 import { AuthContext } from '@/context/AuthContextValue';
-import {
-  stepStatusRows,
-  tourStatus,
-  useWebTourField,
-  type StepStatusRow,
-  type TourStatus,
-} from './webTourStatus';
+import { stepStatusRows, type StepStatusRow } from './webTourStatus';
 import { copyText } from '@/utils/copyText';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -91,13 +72,6 @@ const LIST_GRID_FRESH =
   'lg:grid lg:gap-x-6 lg:grid-cols-[minmax(12rem,1fr)_repeat(3,auto)] 2xl:grid-cols-[minmax(12rem,1fr)_repeat(5,auto)]';
 const ROW_GRID =
   'lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-x-[normal]';
-
-export interface RowFacts {
-  publish: TourPublishStatus | null;
-  status: TourStatus;
-  publicOn: boolean;
-  fresh: FreshState;
-}
 
 export type Notice = { text: string; tone: 'success' | 'error' };
 
@@ -189,7 +163,8 @@ const ShareMenu: React.FC<{
   publicLink: ReturnType<typeof usePublicLinkControls>;
   copyLink: (setId: string, title: string) => Promise<boolean>;
   onNotice: (n: Notice) => void;
-}> = ({ set, title, live, publicLink, copyLink, onNotice }) => {
+  onHold: (setId: string | null) => void;
+}> = ({ set, title, live, publicLink, copyLink, onNotice, onHold }) => {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const menuId = useId();
@@ -290,7 +265,13 @@ const ShareMenu: React.FC<{
   const [freshOpen, setFreshOpen] = useState(false);
   const toFreshservice = () => {
     closeMenu();
-    if (live) setFreshOpen(true);
+    if (!live) return;
+    onHold(set.id);
+    setFreshOpen(true);
+  };
+  const closeFreshservice = () => {
+    onHold(null);
+    setFreshOpen(false);
   };
 
   const stepsReason = live ? null : 'Publish the tour first.';
@@ -400,9 +381,9 @@ const ShareMenu: React.FC<{
           <FreshserviceSendDialog
             set={live}
             labels={labels}
-            onClose={() => setFreshOpen(false)}
+            onClose={closeFreshservice}
             onDone={(notice) => {
-              setFreshOpen(false);
+              closeFreshservice();
               onNotice(notice);
             }}
           />
@@ -414,32 +395,29 @@ const ShareMenu: React.FC<{
 
 const WebTourRow: React.FC<{
   set: GuidedLearningSet;
+  entry: WebTourListEntry;
   onEdit: (set: GuidedLearningSet, stepId?: string, fix?: boolean) => void;
   onCheck: (set: GuidedLearningSet) => void;
   onRename: (set: GuidedLearningSet, title: string) => Promise<boolean>;
   copyLink: (setId: string, title: string) => Promise<boolean>;
   onNotice: (n: Notice) => void;
-  onFacts: (setId: string, facts: RowFacts) => void;
+  onHold: (setId: string | null) => void;
   hidden: boolean;
   articles?: Record<string, FreshArticle>;
 }> = ({
   set,
+  entry,
   onEdit,
   onCheck,
   onRename,
   copyLink,
   onNotice,
-  onFacts,
+  onHold,
   hidden,
   articles,
 }) => {
-  const seed = webToursDevSeed();
-  const watched = usePublishedTour(set.id);
-  const published: { loaded: boolean; tour: PublishedTour | null } = seed
-    ? { loaded: true, tour: seed.published[set.id] ?? null }
-    : watched;
-  const live =
-    published.tour && isWebTourSet(published.tour.set) ? published.tour : null;
+  const { live, loaded, counts, field, link } = entry.data;
+  const { publish, status, publicOn, fresh } = entry.facts;
   const access = useTourAuthor();
   const myUid = useContext(AuthContext)?.user?.uid ?? null;
   const canDelete = access.admin || (!!myUid && set.authorUid === myUid);
@@ -447,30 +425,11 @@ const WebTourRow: React.FC<{
     setId: set.id,
     menuCopies: true,
     author: access.author,
-    published: published.loaded ? (live?.set ?? null) : undefined,
+    published: loaded ? (live?.set ?? null) : undefined,
+    supplied: link,
   });
-  const watchedCounts = useTourCounts(set.id, !!live && !seed);
-  const counts: TourCounts | null = seed
-    ? live
-      ? (seed.counts[set.id] ?? null)
-      : null
-    : watchedCounts;
-  const field = useWebTourField(set.id, live?.publishedAt ?? null);
-  const rows = stepStatusRows(set, field);
-  const status = tourStatus(set, rows);
-  const problems = rows.filter((r) => r.problem);
-
-  const publish: TourPublishStatus | null = useMemo(
-    () => (published.loaded ? tourPublishStatus(set, live) : null),
-    [published.loaded, set, live]
-  );
-  const publicOn = publicLink.status.kind === 'on';
+  const problems = stepStatusRows(set, field).filter((r) => r.problem);
   const article = articles?.[set.id];
-  const fresh = freshStateOf(article, live?.publishedAt ?? null);
-  const report = React.useEffectEvent(() =>
-    onFacts(set.id, { publish, status, publicOn, fresh })
-  );
-  useEffect(() => report(), [publish, status, publicOn, fresh]);
 
   const title = set.title.trim() || 'Untitled web tour';
   const site = webTourSite(set);
@@ -565,6 +524,10 @@ const WebTourRow: React.FC<{
               anchor: tourFieldAttr('web-tours.check', 'web-tours', set.id),
             };
   const CheckIcon = check.icon;
+  const healthPending =
+    !!live &&
+    !field &&
+    (check.state === 'published' || check.state === 'ready');
   const checkControl = (
     <button
       type="button"
@@ -657,7 +620,9 @@ const WebTourRow: React.FC<{
         {set.authorName}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 pl-8 lg:contents">
-        <div className="lg:justify-self-center">{publish && checkControl}</div>
+        <div className="lg:justify-self-center">
+          {publish && !healthPending && checkControl}
+        </div>
         {articles && (
           <div data-testid="web-tour-fresh" className="lg:justify-self-center">
             {freshMark}
@@ -697,6 +662,7 @@ const WebTourRow: React.FC<{
           publicLink={publicLink}
           copyLink={copyLink}
           onNotice={onNotice}
+          onHold={onHold}
         />
         {canDelete && (
           <button
@@ -731,7 +697,7 @@ export const WebTourList: React.FC<{
   onCheck: (set: GuidedLearningSet) => void;
   onRename: (set: GuidedLearningSet, title: string) => Promise<boolean>;
   onNotice: (n: Notice) => void;
-  onFacts?: (setId: string, facts: RowFacts) => void;
+  entries: ReadonlyMap<string, WebTourListEntry>;
   articles?: Record<string, FreshArticle>;
 }> = ({
   tours,
@@ -742,9 +708,10 @@ export const WebTourList: React.FC<{
   onCheck,
   onRename,
   onNotice,
-  onFacts = () => undefined,
+  entries,
 }) => {
   const copyLink = useCopyWebTourLink();
+  const [heldId, setHeldId] = useState<string | null>(null);
   if (tours.length === 0)
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
@@ -769,20 +736,26 @@ export const WebTourList: React.FC<{
         {articles && <span className="text-center">FreshService</span>}
         <span />
       </li>
-      {[...tours].sort(sort === 'name' ? byName : byNewest).map((set) => (
-        <WebTourRow
-          key={set.id}
-          set={set}
-          hidden={!!hiddenIds?.has(set.id)}
-          onEdit={onEdit}
-          onCheck={onCheck}
-          onRename={onRename}
-          copyLink={copyLink}
-          onNotice={onNotice}
-          onFacts={onFacts}
-          articles={articles}
-        />
-      ))}
+      {[...tours].sort(sort === 'name' ? byName : byNewest).map((set) => {
+        const entry = entries.get(set.id);
+        const hidden = !!hiddenIds?.has(set.id);
+        if (!entry || (hidden && heldId !== set.id)) return null;
+        return (
+          <WebTourRow
+            key={set.id}
+            set={set}
+            entry={entry}
+            hidden={hidden}
+            onEdit={onEdit}
+            onCheck={onCheck}
+            onRename={onRename}
+            copyLink={copyLink}
+            onNotice={onNotice}
+            onHold={setHeldId}
+            articles={articles}
+          />
+        );
+      })}
     </ul>
   );
 };
