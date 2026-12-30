@@ -14,6 +14,7 @@ vi.mock('./firebaseAdmin', () => {
     firestore: { FieldValue: { delete: () => 'DELETE' }, FieldPath },
   };
 });
+vi.mock('./functionsInit', () => ({}));
 vi.mock('firebase-functions', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -26,6 +27,7 @@ import {
   heldRunStep,
   runEndHeldRuns,
 } from './endHeldRuns';
+import { handleQuizClassChange } from './quizOwnTimesSession';
 
 const NOW = 1_000_000;
 const closed = { state: 'closed', closedAt: 5 };
@@ -224,6 +226,11 @@ function fakeDb(docs: Map<string, Doc>) {
       fn: (tx: {
         get: (r: Ref) => Promise<Snap>;
         update: (r: Ref, ...args: unknown[]) => void;
+        set: (
+          r: Ref,
+          data: Doc,
+          opts: { mergeFields: { segments: string[] }[] }
+        ) => void;
       }) => Promise<T>
     ): Promise<T> => {
       const writes: Array<[string, unknown[]]> = [];
@@ -237,6 +244,15 @@ function fakeDb(docs: Map<string, Doc>) {
         },
         update: (r, ...args) => {
           writes.push([r.path, args]);
+        },
+        set: (r, data, { mergeFields }) => {
+          writes.push([
+            r.path,
+            mergeFields.flatMap((f) => [
+              f,
+              f.segments.reduce<unknown>((o, k) => (o as Doc)[k], data),
+            ]),
+          ]);
         },
       });
       for (const [p, a] of writes) apply(p, a);
@@ -381,6 +397,77 @@ describe('runEndHeldRuns: quiz', () => {
     ]);
     expect(await run(docs)).toMatchObject({ ended: 1, failed: 0 });
     expect(docs.get('quiz_sessions/s1')?.studentAccess).toEqual({});
+  });
+});
+
+describe('a class close that ends an Opens-only pass', () => {
+  const SESSION = 'quiz_sessions/a1';
+  const ROW = 'users/t1/quiz_assignments/a1';
+  const closedAt = PAST;
+  const from = PAST - 60_000;
+  const until = from + 24 * 3_600_000;
+  const setup = (more: Doc = {}, access: Doc = {}) => {
+    const passHold = { until, students: { s1: { from: null, until } } };
+    const session = heldSession({
+      periodAccess: { c1: { state: 'closed', closedAt }, ...more },
+      studentAccess: { s1: until, ...access },
+      studentAccessFrom: { s1: from },
+      studentOwnTimes: { s1: { openAt: from } },
+      passHold,
+    });
+    const own = { s1: { openAt: from, classId: 'c1', from, until } };
+    const docs = new Map<string, Doc>([
+      [SESSION, session],
+      [ROW, { status: 'active', passHold, ownTimesByStudentUid: own }],
+    ]);
+    const run = () =>
+      handleQuizClassChange(
+        fakeDb(docs) as never,
+        'a1',
+        { ...session, periodAccess: { c1: { state: 'open' } } },
+        session
+      );
+    return { docs, run };
+  };
+
+  it('ends the run straight away when nobody else has time left', async () => {
+    const { docs, run } = setup();
+    await run();
+    expect(docs.get(SESSION)).toMatchObject({
+      status: 'ended',
+      studentAccess: { s1: closedAt },
+    });
+    expect(docs.get(SESSION)).not.toHaveProperty('passHold');
+    expect(docs.get(ROW)?.status).toBe('inactive');
+  });
+
+  it('ends it on a retry after the pass was already trimmed', async () => {
+    const { docs, run } = setup();
+    await run();
+    docs.set(SESSION, {
+      ...docs.get(SESSION),
+      status: 'active',
+      passHold: { until: PAST, students: {} },
+    });
+    await run();
+    expect(docs.get(SESSION)?.status).toBe('ended');
+  });
+
+  it('leaves the run live for another class or another student', async () => {
+    const otherClass = setup({ c2: { state: 'open' } });
+    await otherClass.run();
+    expect(otherClass.docs.get(SESSION)?.status).toBe('active');
+    const later = Date.now() + 3_600_000;
+    const otherStudent = setup({}, { s2: later });
+    const held = { s2: { from: null, until: later } };
+    const session = otherStudent.docs.get(SESSION) as Doc;
+    const hold = session.passHold as { students: Doc };
+    hold.students = { ...hold.students, ...held };
+    await otherStudent.run();
+    expect(otherStudent.docs.get(SESSION)).toMatchObject({
+      status: 'active',
+      passHold: { until: later, students: held },
+    });
   });
 });
 

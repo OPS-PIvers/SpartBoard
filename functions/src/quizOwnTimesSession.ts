@@ -1,6 +1,8 @@
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
+import { settleHeldQuiz } from './endHeldRuns';
+import { allClassesClosed, type PassHold } from './heldPasses';
 import { classChangeOwnTimes } from './quizOwnTimes';
 import { writePassChanges } from './quizPassWrites';
 
@@ -41,32 +43,39 @@ export async function handleQuizClassChange(
   )
     return;
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
-  await db.runTransaction(async (tx) => {
+  const holdIsOver = await db.runTransaction(async (tx) => {
     const session = (await tx.get(sessionRef)).data();
-    if (!appliesTo(session)) return;
+    if (!appliesTo(session)) return false;
     const { teacherUid } = session;
-    if (typeof teacherUid !== 'string' || !teacherUid) return;
+    if (typeof teacherUid !== 'string' || !teacherUid) return false;
     const assignmentRef = db
       .collection('users')
       .doc(teacherUid)
       .collection('quiz_assignments')
       .doc(sessionId);
     const assignment = (await tx.get(assignmentRef)).data();
-    if (!hasEntries(assignment?.ownTimesByStudentUid)) return;
+    if (!hasEntries(assignment?.ownTimesByStudentUid)) return false;
     const { closeAt } = assignment as Doc;
+    const at = now();
+    const changes = classChangeOwnTimes({
+      session,
+      stored: assignment?.ownTimesByStudentUid as Doc,
+      runCloseAt: typeof closeAt === 'number' ? closeAt : null,
+      now: at,
+    });
     await writePassChanges(
       tx,
       sessionRef,
       assignmentRef,
       session.reopenedFor,
-      classChangeOwnTimes({
-        session,
-        stored: assignment?.ownTimesByStudentUid as Doc,
-        runCloseAt: typeof closeAt === 'number' ? closeAt : null,
-        now: now(),
-      })
+      changes
+    );
+    const hold = changes.hold ?? (session.passHold as PassHold | undefined);
+    return (
+      !!hold && hold.until <= at && allClassesClosed(session.periodAccess, at)
     );
   });
+  if (holdIsOver) await settleHeldQuiz(db, sessionRef);
 }
 
 export const quizOwnTimesSession = onDocumentUpdated(
