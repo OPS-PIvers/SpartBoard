@@ -33390,13 +33390,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "library-cards",
     "routes": [
       {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },

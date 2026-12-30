@@ -167,6 +167,12 @@ export const writingAssignedResponse = (
   submitted: r.status === 'turned-in' || r.status === 'returned',
 });
 
+export const writingWantsLiveData = (r: WritingAssignmentRecord & Marks) =>
+  !(r.status === 'ended' && r.doneAt != null) &&
+  (r.status !== 'ended' ||
+    r.closedAt != null ||
+    Object.values(r.periodAccess ?? {}).some((p) => p.closedAt != null));
+
 export function writingAssignedInput(
   record: WritingAssignmentRecord & Marks,
   session: Pick<

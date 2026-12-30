@@ -40,7 +40,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
   source,
 }) => {
   const { user, getAssignmentMode } = useAuth();
-  const { addToast } = useDashboard();
+  const { addToast, rosters } = useDashboard();
   const live = useMiniAppSync(addToast, !source);
   const library = source?.library ?? live.library;
   const globalLibrary = source?.globalLibrary ?? live.globalLibrary;
@@ -167,6 +167,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
       >
         <MiniAppManager
           userId={user?.uid}
+          rosters={rosters}
           tab={tab}
           onTabChange={setTab}
           visibleTabs={NO_TABS}
