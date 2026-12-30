@@ -47,4 +47,4 @@ If it's still red after two real attempts, stop. Summarize what fails and what y
 
 ## 5. After
 
-The merge deploys dev-paul to https://spartboard-dev.web.app. Tell the user it's in, and that it reaches teachers with Paul's next release.
+The merge deploys dev-paul to https://spartboard-dev.web.app. If the PR changed `functions/`, or you're about to ask someone to test, run `pnpm dev:functions` once the deploy finishes. If this change is listed, run `pnpm dev:functions deploy` and wait for that run to pass before you ask. If nobody is testing it yet, leave it for the nightly deploy. Tell the user it's in, and that it reaches teachers with Paul's next release.

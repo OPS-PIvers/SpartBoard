@@ -474,6 +474,84 @@ function affected(changed) {
   return names.sort();
 }
 
+/** The most functions one changed file may reach and still deploy right away. */
+const SHARED_FILE_REACH = 20;
+
+/** Every quoted name in the changed screens, so a function they call never waits. */
+function namesCalledByScreens(changed, exports) {
+  const sources = changed
+    .filter(
+      (path) =>
+        /\.tsx?$/.test(path) &&
+        !/^(functions|tests|scripts|extension)\//.test(path) &&
+        !/\.(test|spec)\.tsx?$/.test(path) &&
+        existsSync(join(repoRoot, path))
+    )
+    .map((path) => read(join(repoRoot, path)));
+  return [...exports.keys()].filter((name) =>
+    sources.some((source) =>
+      ["'", '"', '`'].some((q) => source.includes(`${q}${name}${q}`))
+    )
+  );
+}
+
+function newExports(exports) {
+  const before = barrelExports(read(process.env.AFFECTED_FUNCTIONS_OLD_INDEX));
+  return [...exports]
+    .filter(([name, entry]) => {
+      const old = before.get(name);
+      return !old || old.module !== entry.module || old.local !== entry.local;
+    })
+    .map(([name]) => name);
+}
+
+/** Splits what a push affects into functions to deploy now and functions that only a widely shared file reaches. */
+function split(changed) {
+  const exports = barrelExports();
+  let all;
+  try {
+    all = affected(changed);
+  } catch (error) {
+    if (!(error instanceof Ambiguous)) throw error;
+    process.stderr.write(`Every function is affected: ${error.message}\n`);
+    all = 'ALL';
+  }
+  if (all.length === 0) return { now: [], wait: [] };
+  for (const { module } of exports.values())
+    if (!closures.has(module)) closures.set(module, closure(module));
+  const now = new Set(
+    changed.includes('functions/src/index.ts') ? newExports(exports) : []
+  );
+  for (const path of changed) {
+    const file = join(repoRoot, path);
+    if (
+      !path.startsWith('functions/src/') ||
+      path === 'functions/src/index.ts' ||
+      NO_RUNTIME_EFFECT.some((re) => re.test(path)) ||
+      !existsSync(file)
+    )
+      continue;
+    const reached = [...exports].filter(([, { module }]) =>
+      closures.get(module).has(file)
+    );
+    const soon =
+      reached.length <= SHARED_FILE_REACH
+        ? reached
+        : reached.filter(([, { module }]) => module === file);
+    soon.forEach(([name]) => now.add(name));
+  }
+  const hit = (name) => all === 'ALL' || all.includes(name);
+  namesCalledByScreens(changed, exports)
+    .filter(hit)
+    .forEach((name) => now.add(name));
+  if (all !== 'ALL' && all.length <= SHARED_FILE_REACH)
+    all.forEach((name) => now.add(name));
+  return {
+    now: [...now].filter(hit).sort(),
+    wait: all === 'ALL' ? 'ALL' : all.filter((name) => !now.has(name)),
+  };
+}
+
 if (process.argv[3] === '--edges') {
   const edges = {};
   for (const path of process.argv.slice(4)) {
@@ -488,6 +566,10 @@ const changed = read(0)
   .split('\n')
   .map((line) => line.trim())
   .filter(Boolean);
+if (process.argv[3] === '--split') {
+  process.stdout.write(`${JSON.stringify(split(changed))}\n`);
+  process.exit(0);
+}
 try {
   process.stdout.write(`${affected(changed).join(',')}\n`);
 } catch (error) {

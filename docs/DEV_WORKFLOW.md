@@ -8,6 +8,7 @@ Dev branches deploy to a separate Firebase project, `spartboard-dev`, with its o
 
 - `dev-paul` deploys hosting to https://spartboard-dev.web.app and `dev-bailey` to https://spartboard-dev-bailey.web.app. Add a new developer's site in `.github/scripts/plan-deploy.sh`, create it with `firebase hosting:sites:create spartboard-dev-<name> --project spartboard-dev`, and add it to Auth authorized domains and `ALLOWED_ORIGINS` in `functions/src/classlinkShared.ts`.
 - Rules, indexes, Storage rules and functions are shared. A push deploys only the ones whose files changed, and only from a branch that already contains `origin/dev-paul`.
+- On `dev-paul`, a function reached only through widely shared code waits for a nightly deploy, because one shared change can redeploy hundreds. `pnpm dev:functions` lists what is waiting and `pnpm dev:functions deploy` deploys it now. The full rule is in [.claude/rules/ci.md](../.claude/rules/ci.md).
 
 ### How It Works
 

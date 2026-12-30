@@ -18,6 +18,10 @@ function plan(
     oldIndex = undefined as string | undefined,
     codebase = '',
     oldFeatureMissingDoc = undefined as string | undefined,
+    oldCodebases = undefined as string | undefined,
+    mayWait = undefined as boolean | undefined,
+    functionsBase = 'abc',
+    functionsFiles = files,
   } = {}
 ): Record<string, string> {
   const dir = mkdtempSync(join(tmpdir(), 'plan-deploy-'));
@@ -27,6 +31,8 @@ function plan(
   const oldFlagsFile = join(dir, 'old-feature-missing-doc.ts');
   if (oldFeatureMissingDoc !== undefined)
     writeFileSync(oldFlagsFile, oldFeatureMissingDoc);
+  const oldCodebasesFile = join(dir, 'old-codebases.json');
+  if (oldCodebases !== undefined) writeFileSync(oldCodebasesFile, oldCodebases);
   try {
     const result = spawnSync('bash', [script, branch, 'abc', String(full)], {
       env: {
@@ -39,6 +45,14 @@ function plan(
         CODEBASE: codebase,
         OLD_FEATURE_MISSING_DOC_FILE:
           oldFeatureMissingDoc === undefined ? '' : oldFlagsFile,
+        OLD_CODEBASES_FILE: oldCodebases === undefined ? '' : oldCodebasesFile,
+        ...(mayWait === undefined
+          ? {}
+          : {
+              MAY_WAIT: String(mayWait),
+              FUNCTIONS_BASE: functionsBase,
+              FUNCTIONS_CHANGED_FILES: functionsFiles.join('\n'),
+            }),
       },
     });
     expect(result.status).toBe(0);
@@ -275,5 +289,122 @@ describe('plan-deploy.sh', () => {
     });
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("no functions codebase named 'nope'");
+  });
+
+  describe('when shared function changes may wait', () => {
+    const index = readFileSync(
+      join(repoRoot, 'functions/src/index.ts'),
+      'utf-8'
+    );
+    const codebases = readFileSync(
+      join(repoRoot, 'functions/codebases.json'),
+      'utf-8'
+    );
+    const wait = { mayWait: true, oldIndex: index };
+    const SHARED = 'functions/src/safeLog.ts';
+
+    it('deploys a small change at once and leaves nothing waiting', () => {
+      expect(
+        plan('dev-paul', ['functions/src/linkPreview.ts'], wait)
+      ).toMatchObject({
+        deploy_only: 'functions:content:fetchLinkPreview',
+        functions_wait: 'false',
+      });
+    });
+
+    it('leaves functions reached only through shared code waiting', () => {
+      expect(plan('dev-paul', [SHARED], wait)).toMatchObject({
+        backend: 'false',
+        deploy_only: '',
+        functions_wait: 'true',
+      });
+    });
+
+    it('deploys the function a push changes itself, even beside a shared change', () => {
+      expect(
+        plan('dev-paul', [SHARED, 'functions/src/linkPreview.ts'], wait)
+      ).toMatchObject({
+        deploy_only: 'functions:content:fetchLinkPreview',
+        functions_wait: 'true',
+      });
+    });
+
+    it('releases changed rules at once while functions wait', () => {
+      expect(plan('dev-paul', [SHARED, 'firestore.rules'], wait)).toMatchObject(
+        {
+          backend: 'true',
+          release_rules: 'true',
+          functions_wait: 'true',
+        }
+      );
+    });
+
+    it('still says functions are waiting after a later push without any', () => {
+      const later = { ...wait, functionsBase: 'older' };
+      expect(plan('dev-paul', ['components/a.tsx'], later)).toMatchObject({
+        backend: 'false',
+        functions_wait: 'true',
+      });
+    });
+
+    it('deploys everything changed since the last full deploy when nothing may wait', () => {
+      const night = plan('dev-paul', [], {
+        mayWait: false,
+        oldIndex: index,
+        functionsBase: 'older',
+        functionsFiles: ['functions/src/linkPreview.ts', 'components/a.tsx'],
+      });
+      expect(night).toMatchObject({
+        backend: 'true',
+        deploy_only: 'functions:content:fetchLinkPreview',
+        functions_wait: 'false',
+      });
+    });
+
+    it('deploys every function when the last full deploy is unknown', () => {
+      expect(
+        plan('dev-paul', ['components/a.tsx'], {
+          mayWait: false,
+          functionsBase: '',
+          functionsFiles: ['__ALL__'],
+        })
+      ).toMatchObject({ deploy_only: 'functions', functions_wait: 'false' });
+    });
+
+    it.each([true, false])(
+      'deploys just a new function when the codebase list only gained it (may wait: %s)',
+      (mayWait) => {
+        const oldCodebases = codebases.replace(/\s*"fetchLinkPreview",/, '');
+        expect(oldCodebases).not.toBe(codebases);
+        const files = ['functions/src/index.ts', 'functions/codebases.json'];
+        expect(
+          plan('dev-paul', files, {
+            mayWait,
+            oldIndex: index.replace(/^.*\bfetchLinkPreview\b.*$/m, ''),
+            oldCodebases,
+          })
+        ).toMatchObject({
+          deploy_only: 'functions:content:fetchLinkPreview',
+          functions_wait: 'false',
+        });
+      }
+    );
+
+    it('deploys every codebase together when a function moved between them', () => {
+      expect(
+        plan('dev-paul', ['functions/codebases.json'], {
+          ...wait,
+          oldCodebases: codebases.replace(/\s*"fetchLinkPreview",/, ''),
+        })
+      ).toMatchObject({ deploy_only: 'functions', functions_wait: 'false' });
+    });
+
+    it('never lets functions wait on main or another dev branch', () => {
+      for (const branch of ['main', 'dev-bailey'])
+        expect(plan(branch, [SHARED], wait)).toMatchObject({
+          functions: 'true',
+          functions_wait: 'false',
+        });
+    });
   });
 });

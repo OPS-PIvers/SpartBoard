@@ -13,6 +13,9 @@
 # OTHER_BRANCH_DEPLOYED_LAST=true (dev-paul only) redeploys rules, indexes and Storage, which another branch may have overwritten.
 # For dev-paul and main the diff base is the last successfully deployed commit, so a cancelled or
 # failed run's backend changes carry into the next run instead of being dropped.
+# MAY_WAIT=true (dev-paul only, from waiting-functions.mjs) deploys the functions a push changes directly and
+# leaves the ones only a widely shared file reaches for the nightly deploy; functions_wait says some are waiting.
+# FUNCTIONS_BASE is the last commit that left none waiting; when nothing may wait, functions deploy everything changed since it.
 # Writes key=value lines to $GITHUB_OUTPUT (or stdout). CHANGED_FILES and
 # CONTAINS_DEV_PAUL override the git lookups, for tests; OLD_INDEX_FILE, OLD_PACKAGE_FILE and OLD_LOCKFILE_FILE stand in for the base commit's copies.
 
@@ -60,48 +63,109 @@ changed_files() {
 FILES="$(changed_files)"
 has() { grep -qE "$1" <<<"$FILES"; }
 
+functions_moved() {
+  local old moved
+  old="$(mktemp -d)"
+  mkdir -p "$old/functions/src"
+  if [[ -n "${OLD_CODEBASES_FILE:-}" ]]; then
+    cp "$OLD_CODEBASES_FILE" "$old/functions/codebases.json" && cp "$OLD_INDEX_FILE" "$old/functions/src/index.ts"
+  else
+    git show "${FUNCTION_BASE_SHA}:functions/codebases.json" >"$old/functions/codebases.json" 2>/dev/null &&
+      git show "${FUNCTION_BASE_SHA}:functions/src/index.ts" >"$old/functions/src/index.ts" 2>/dev/null
+  fi && moved="$(node "$SCRIPT_DIR/codebases.mjs" moved "$old" "$root")" || moved=true
+  rm -rf "$old"
+  [[ "$moved" == "true" ]]
+}
+
+# Every file touched since the functions base, even one later set back: a function may have deployed in between.
+functions_files() {
+  if [[ -n "${FUNCTIONS_CHANGED_FILES+set}" ]]; then
+    printf '%s\n' "$FUNCTIONS_CHANGED_FILES"
+  elif [[ -z "$FUNCTIONS_BASE" ]] || ! git merge-base --is-ancestor "$FUNCTIONS_BASE" HEAD 2>/dev/null; then
+    echo "__ALL__"
+  else
+    git log --first-parent -m --name-only --format= "$FUNCTIONS_BASE..HEAD" | sort -u
+  fi
+}
+MAY_WAIT="${MAY_WAIT:-false}"
+FUNCTIONS_WAIT=false
+FUNCTION_FILES="$FILES"
+FUNCTION_BASE_SHA="$BASE_SHA"
+if [[ "$BRANCH" != "dev-paul" ]]; then
+  MAY_WAIT=false
+elif [[ -n "${FUNCTIONS_BASE+set}" && "$FUNCTIONS_BASE" != "$BASE_SHA" ]]; then
+  if [[ "$MAY_WAIT" == "true" ]]; then
+    FUNCTIONS_WAIT=true
+  else
+    FUNCTION_FILES="$(functions_files)"
+    FUNCTION_BASE_SHA="$FUNCTIONS_BASE"
+  fi
+fi
+has_function_file() { grep -qE "$1" <<<"$FUNCTION_FILES"; }
+
 # What the functions target deploys: every function, or (dev-paul and main) just the affected ones.
 FUNCTION_TARGETS=functions
 DEPLOY_SCRIPTS='firebase-deploy-with-retry\.sh|affected-functions\.mjs|function-targets\.mjs|codebases\.mjs|function-delete-check\.mjs'
 if [[ "$FULL" == "true" ]] || has "^__ALL__\$|^\.github/scripts/(${DEPLOY_SCRIPTS})\$"; then
-  FUNCTIONS=true INDEXES=true STORAGE=true RULES=true
+  FUNCTIONS=true INDEXES=true STORAGE=true RULES=true FUNCTIONS_WAIT=false
 else
   FUNCTIONS=false INDEXES=false STORAGE=false RULES=false
   # Test files and docs never change what runs in the backend.
-  if grep -E '^functions/|^firebase\.json$' <<<"$FILES" | grep -qvE '\.(test|spec)\.ts$|\.md$'; then FUNCTIONS=true; fi
+  if has_function_file '^__ALL__$' || grep -E '^functions/|^firebase\.json$' <<<"$FUNCTION_FILES" | grep -qvE '\.(test|spec)\.ts$|\.md$'; then FUNCTIONS=true; fi
   if has '^firestore\.indexes\.json$'; then INDEXES=true; fi
   if has '^storage\.rules$'; then STORAGE=true; fi
   if has '^firestore\.rules$|^scripts/(releaseFirestoreRules|stripRulesComments|minifyRules)\.mjs$|^scripts/rulesAst/(RulesAst\.java|emulatorJar\.mjs)$'; then RULES=true; fi
 
   # Other dev branches deploy every function; any doubt (or a failed script) keeps every function.
   # A codebase change deploys every codebase in one command, so each moved name is claimed by its new one.
-  if [[ "$FUNCTIONS" == "true" && ( "$BRANCH" == "dev-paul" || "$BRANCH" == "main" ) ]] && ! has '^firebase\.json$|^functions/codebases\.json$'; then
-    root="${AFFECTED_FUNCTIONS_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
+  root="${AFFECTED_FUNCTIONS_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
+  # On dev-paul a codebase list that only gained or lost names moves nothing, so its functions are named like any others.
+  if [[ "$BRANCH" == "dev-paul" && -n "${FUNCTIONS_BASE:-}" ]] && has_function_file '^functions/codebases\.json$' && ! functions_moved; then
+    FUNCTION_FILES="$(grep -vx 'functions/codebases\.json' <<<"$FUNCTION_FILES" || true)"
+  fi
+  every='^__ALL__$|^firebase\.json$|^functions/codebases\.json$'
+  if [[ "$FUNCTIONS" == "true" ]] && has_function_file "$every"; then
+    FUNCTIONS_WAIT=false
+  elif [[ "$FUNCTIONS" == "true" && ( "$BRANCH" == "dev-paul" || "$BRANCH" == "main" ) ]]; then
     old_index="$(mktemp)"
     if [[ -n "${OLD_INDEX_FILE:-}" ]]; then
       cp "$OLD_INDEX_FILE" "$old_index"
-    elif ! git show "${BASE_SHA}:functions/src/index.ts" >"$old_index" 2>/dev/null; then
+    elif ! git show "${FUNCTION_BASE_SHA}:functions/src/index.ts" >"$old_index" 2>/dev/null; then
       rm -f "$old_index"
     fi
     old_flags="$(mktemp)"
     if [[ -n "${OLD_FEATURE_MISSING_DOC_FILE:-}" ]]; then
       cp "$OLD_FEATURE_MISSING_DOC_FILE" "$old_flags"
-    elif ! git show "${BASE_SHA}:functions/src/featureMissingDoc.ts" >"$old_flags" 2>/dev/null; then
+    elif ! git show "${FUNCTION_BASE_SHA}:functions/src/featureMissingDoc.ts" >"$old_flags" 2>/dev/null; then
       rm -f "$old_flags"
     fi
     old_package="$(mktemp)"
     if [[ -n "${OLD_PACKAGE_FILE:-}" ]]; then
       cp "$OLD_PACKAGE_FILE" "$old_package"
-    elif ! git show "${BASE_SHA}:functions/package.json" >"$old_package" 2>/dev/null; then
+    elif ! git show "${FUNCTION_BASE_SHA}:functions/package.json" >"$old_package" 2>/dev/null; then
       rm -f "$old_package"
     fi
     old_lock="$(mktemp)"
     if [[ -n "${OLD_LOCKFILE_FILE:-}" ]]; then
       cp "$OLD_LOCKFILE_FILE" "$old_lock"
-    elif ! git show "${BASE_SHA}:functions/pnpm-lock.yaml" >"$old_lock" 2>/dev/null; then
+    elif ! git show "${FUNCTION_BASE_SHA}:functions/pnpm-lock.yaml" >"$old_lock" 2>/dev/null; then
       rm -f "$old_lock"
     fi
-    names="$(grep '^functions/' <<<"$FILES" | AFFECTED_FUNCTIONS_OLD_INDEX="$old_index" AFFECTED_FUNCTIONS_OLD_FEATURE_MISSING_DOC="$old_flags" AFFECTED_FUNCTIONS_OLD_PACKAGE="$old_package" AFFECTED_FUNCTIONS_OLD_LOCKFILE="$old_lock" node "$(dirname "$0")/affected-functions.mjs" "$root")" || names=ALL
+    affected() {
+      AFFECTED_FUNCTIONS_OLD_INDEX="$old_index" AFFECTED_FUNCTIONS_OLD_FEATURE_MISSING_DOC="$old_flags" AFFECTED_FUNCTIONS_OLD_PACKAGE="$old_package" AFFECTED_FUNCTIONS_OLD_LOCKFILE="$old_lock" node "$SCRIPT_DIR/affected-functions.mjs" "$root" "$@"
+    }
+    if [[ "$MAY_WAIT" == "true" ]]; then
+      if split="$(affected --split <<<"$FUNCTION_FILES")"; then
+        names="$(jq -r '.now | join(",")' <<<"$split")"
+        waiting="$(jq -r '.wait | if type == "array" then join(",") else . end' <<<"$split")"
+        if [[ -n "$waiting" ]]; then FUNCTIONS_WAIT=true; fi
+        echo "Deploying now: ${names:-none}. Waiting for tonight: ${waiting:-none new}."
+      else
+        names=ALL FUNCTIONS_WAIT=false
+      fi
+    else
+      names="$(grep '^functions/' <<<"$FUNCTION_FILES" | affected)" || names=ALL
+    fi
     rm -f "$old_index" "$old_flags" "$old_package" "$old_lock"
     if [[ -z "$names" ]]; then
       FUNCTIONS=false
@@ -159,5 +223,6 @@ fi
   echo "deploy_only=$DEPLOY_ONLY"
   echo "release_rules=$RULES"
   echo "indexes=$INDEXES"
+  echo "functions_wait=$FUNCTIONS_WAIT"
   echo "functions=$([[ "$FUNCTIONS" == true && "$BACKEND" == true ]] && echo true || echo false)"
 } >>"$OUT"
