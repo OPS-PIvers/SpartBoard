@@ -6987,6 +6987,9 @@
       "strikes": "You left the page too many times. Your work has been submitted."
     }
   },
+  "publishScores": {
+    "answersHeld": "Students with attempts left see correct answers after their last attempt or when the quiz ends."
+  },
   "quizPaperPublish": {
     "noPinRecord": "No PIN record for {{names}}."
   }

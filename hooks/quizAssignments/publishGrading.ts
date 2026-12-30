@@ -608,6 +608,16 @@ export function holdsAnswerKey(
   return !isAtAttemptCap(session ?? {}, { ...response, completedAttempts });
 }
 
+export function hasStudentsWithAttemptsLeft(
+  session: AnswerHoldSession | undefined,
+  responses: Pick<QuizResponse, 'completedAttempts' | 'discardedAttempts'>[]
+): boolean {
+  if (!session || session.status === 'ended') return false;
+  return responses.length === 0
+    ? holdsAnswerKey(session, {})
+    : responses.some((r) => holdsAnswerKey(session, r));
+}
+
 export const HELD_KEY_FIELDS = [
   'revealedAnswers',
   'revealedRubricExamples',

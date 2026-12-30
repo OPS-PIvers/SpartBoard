@@ -77,6 +77,7 @@ import { useQuizPickers } from './useQuizPickers';
 import { useQuizBankLibrary } from './useQuizBankLibrary';
 import { useQuizImports } from './useQuizImports';
 import { useQuizDistrict } from './useQuizDistrict';
+import { loadHasAttemptsLeft } from '@/hooks/quizAssignments/attemptsLeft';
 import { useQuizPublishState } from './useQuizPublishState';
 import { useQuizSyncConflicts } from './useQuizSyncConflicts';
 import { useQuizReviewStart } from './useQuizReviewStart';
@@ -340,7 +341,10 @@ export const useQuizWidgetController = ({
   const [editingAssignment, setEditingAssignment] =
     useState<QuizAssignment | null>(null);
   const [inlineSettingsRev, setInlineSettingsRev] = useState(0);
-  const publishState = useQuizPublishState({ countPendingPaperTranscripts });
+  const publishState = useQuizPublishState({
+    countPendingPaperTranscripts,
+    loadHasAttemptsLeft,
+  });
   const {
     publishingAssignment,
     setPublishingAssignment,

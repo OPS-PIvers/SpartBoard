@@ -29,6 +29,7 @@ export const QuizPublishDialogs: React.FC<ControllerProps> = ({
     setPublishEndsAssignment,
     publishTargets,
     publishWrittenReturn,
+    loadAnswersHeld,
     closePublish,
     onConfirmPublish,
   } = controller.publish;
@@ -65,6 +66,7 @@ export const QuizPublishDialogs: React.FC<ControllerProps> = ({
           RESULTS_PROTECTION_DEFAULTS
         }
         writtenReturn={publishWrittenReturn}
+        loadAnswersHeld={loadAnswersHeld}
         onClose={closePublish}
         onConfirm={onConfirmPublish}
       />

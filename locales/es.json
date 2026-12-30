@@ -5445,6 +5445,9 @@
   "shareWithSub": {
     "addSubForCalendars": "Añade un sustituto para compartir estos calendarios."
   },
+  "publishScores": {
+    "answersHeld": "Los estudiantes con intentos restantes ven las respuestas correctas después de su último intento o cuando termina el cuestionario."
+  },
   "quizPaperPublish": {
     "noPinRecord": "No hay ningún registro de PIN para {{names}}."
   }
