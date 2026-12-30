@@ -208,7 +208,7 @@ describe('WritingGrader rubric table Edit', () => {
       draftsByStudent={
         new Map([
           ['u1', [draft(1, { feedback: given })]],
-          ...(other ? [['u2', [draft(1, { feedback: other })]] as const] : []),
+          ['u2', other ? [draft(1, { feedback: other })] : []],
         ])
       }
       teacherUid="t1"
