@@ -1744,6 +1744,19 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(q2?.paperScanId).toBe('scan-2');
     });
 
+    it('drops the old maximum when a rescan replaces a recalculated paper grade', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      gradeOf(docs).pointsMax = 8;
+      const result = await rescan(docs, 1);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toEqual({
+        pointsAwarded: 1,
+        gradedBy: UID,
+        gradedAt: NOW + 1,
+        paperScore: { scanId: 'scan-2', score: 1 },
+      });
+    });
+
     it("keeps a teacher's override and saves the newer paper score beside it", async () => {
       const { docs } = await callV2(scoredDocs(), [scored(3)]);
       (docs[RESP].grading as Record<string, Doc>).q2 = {

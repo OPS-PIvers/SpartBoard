@@ -150,6 +150,8 @@ export function buildGradeFromDraft(
   }
   const rubricScores =
     draft.rubricScores.length > 0 ? draft.rubricScores : undefined;
+  const pointsMax =
+    ctx.rubric && !ctx.scoreless ? { pointsMax: ctx.maxPoints } : {};
 
   if (ctx.kind === 'media') {
     const cleaned = draft.annotations.filter(
@@ -162,6 +164,7 @@ export function buildGradeFromDraft(
       ok: true,
       grade: {
         pointsAwarded: points,
+        ...pointsMax,
         overallComment: draft.comment.trim() || undefined,
         annotations: cleaned.length > 0 ? cleaned : undefined,
         ...(cleaned.length > 0 ? { annotationUnit: 'ms' as const } : {}),
@@ -180,6 +183,7 @@ export function buildGradeFromDraft(
     ok: true,
     grade: {
       pointsAwarded: points,
+      ...pointsMax,
       overallComment: draft.comment.trim() || undefined,
       annotations: hasAnnotations ? draft.annotations : undefined,
       gradingSnapshot: hasAnnotations

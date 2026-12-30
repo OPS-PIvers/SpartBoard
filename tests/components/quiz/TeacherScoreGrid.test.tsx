@@ -152,7 +152,11 @@ describe('TeacherScoreGrid', () => {
     it('drops the rubric scores when the total changes', async () => {
       const save = await type(['c1', 'c2'], ['5']);
       const saved = save.mock.calls[0][2] as object;
-      expect(saved).toMatchObject({ pointsAwarded: 5, overallComment: 'Nice' });
+      expect(saved).toMatchObject({
+        pointsAwarded: 5,
+        pointsMax: 6,
+        overallComment: 'Nice',
+      });
       expect(saved).not.toHaveProperty('rubricScores');
     });
 

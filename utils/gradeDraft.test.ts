@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
+import type { Rubric } from '@/types';
 import {
   buildGradeFromDraft,
   isGradeComplete,
@@ -124,6 +125,18 @@ describe('buildGradeFromDraft', () => {
         gradedAt: 5,
       },
     });
+  });
+
+  it('records what a rubric score is out of', () => {
+    const rubric = { id: 'r', title: 'R', criteria: [], createdAt: 0 };
+    const built = (over: Partial<GradeDraftContext>) =>
+      buildGradeFromDraft(
+        draft({ pointsInput: '7' }),
+        ctx({ rubric: rubric as unknown as Rubric, ...over })
+      );
+    expect(built({})).toMatchObject({ grade: { pointsMax: 10 } });
+    const scoreless = built({ scoreless: true });
+    expect(scoreless.ok && scoreless.grade).not.toHaveProperty('pointsMax');
   });
 
   it('marks a score on an auto-scored question as an override', () => {

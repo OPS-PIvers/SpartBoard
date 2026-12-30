@@ -73,6 +73,7 @@ type CropMime = (typeof CROP_MIMES)[number];
 
 const IMPORT_GRADE_KEYS = new Set([
   'pointsAwarded',
+  'pointsMax',
   'gradedBy',
   'gradedAt',
   'paperScore',
@@ -1323,6 +1324,7 @@ function applyRubricPages(
     }));
     const base = { ...(prev ?? {}) };
     delete base.paperScore;
+    delete base.pointsMax;
     paperGrades[questionId] = {
       ...base,
       rubricScores,
@@ -1427,15 +1429,17 @@ async function importSeat(
       const overridden =
         prev !== null &&
         (prevPaper === null || prev.pointsAwarded !== prevPaper.score);
-      if (!overridden)
+      if (!overridden) {
+        const base = { ...(prev ?? {}) };
+        delete base.pointsMax;
         paperGrades[box.questionId] = {
-          ...(prev ?? {}),
+          ...base,
           pointsAwarded: box.score,
           gradedBy: ctx.uid,
           gradedAt: ctx.now,
           paperScore,
         };
-      else {
+      } else {
         paperGrades[box.questionId] = { ...prev, paperScore };
         if (prev.pointsAwarded !== box.score)
           outcome.keptScores.push({

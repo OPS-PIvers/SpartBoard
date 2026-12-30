@@ -211,6 +211,7 @@ import { acceptFibAnswer } from '@/hooks/quizAcceptFibAnswer';
 import {
   refreshRubricForSession,
   countRubricRecalculations,
+  questionPoints,
 } from '@/hooks/quizRubricRefresh';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import { overAnsweredResponseSections } from '@/utils/quizSections';
@@ -989,6 +990,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             rubric,
             before,
             quiz: { ...quiz, questions: edited },
+            pointsById: questionPoints(quiz.questions),
           });
           if (!(await confirmRubricRecalculate(showConfirm, count, 'quiz')))
             throw new RubricSaveCancelled();

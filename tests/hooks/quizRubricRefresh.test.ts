@@ -725,10 +725,10 @@ describe('refreshRubricForSession', () => {
       ...patch,
     });
 
-  it('leaves a typed score alone and flips a shown full-marks verdict', async () => {
+  it('keeps the percent of a typed score and its shown verdict', async () => {
     seedSession('a1', { scoreVisibility: 'score-and-responses' });
     setResponse({
-      grading: { w1: { pointsAwarded: 4 } },
+      grading: { w1: { pointsAwarded: 2 } },
       answers: [
         { questionId: 'w1', answer: 'Because', answeredAt: 1, isCorrect: true },
         { questionId: 'm1', answer: 'a', answeredAt: 1, isCorrect: true },
@@ -736,13 +736,78 @@ describe('refreshRubricForSession', () => {
     });
     await rescore();
     const r = store.get('quiz_sessions/a1/responses/s1') as {
-      grading: { w1: { pointsAwarded: number } };
+      grading: { w1: { pointsAwarded: number; pointsMax: number } };
       scorePoints: { earned: number; possible: number };
       answers: Array<{ isCorrect?: boolean }>;
     };
-    expect(r.grading.w1.pointsAwarded).toBe(4);
-    expect(r.scorePoints).toMatchObject({ earned: 5, possible: 8 });
+    expect(r.grading.w1).toMatchObject({ pointsAwarded: 3.5, pointsMax: 7 });
+    expect(r.scorePoints).toMatchObject({ earned: 4.5, possible: 8 });
     expect(r.answers.map((a) => a.isCorrect)).toEqual([false, true]);
+  });
+
+  it('never scales a typed score twice when a partly failed edit is retried', async () => {
+    seedSession('a1');
+    setResponse({ grading: { w1: { pointsAwarded: 2 } } });
+    store.set('quiz_sessions/a1/responses/s2', {
+      ...store.get('quiz_sessions/a1/responses/s1'),
+      studentUid: 's2',
+    });
+    failRefreshFor.add('quiz_sessions/a1/responses/s2');
+    await expect(rescore()).rejects.toThrow('offline');
+    expect(response('a1').grading.w1.pointsAwarded).toBe(3.5);
+    failRefreshFor.clear();
+    await rescore();
+    const second = store.get('quiz_sessions/a1/responses/s2') as ReturnType<
+      typeof response
+    >;
+    expect(response('a1').grading.w1.pointsAwarded).toBe(3.5);
+    expect(second.grading.w1.pointsAwarded).toBe(3.5);
+  });
+
+  it('scales the paper score beside a score the teacher typed over it', async () => {
+    seedSession('a1');
+    setResponse({
+      grading: {
+        w1: { pointsAwarded: 2, paperScore: { scanId: 'x', score: 4 } },
+      },
+    });
+    await rescore();
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 3.5,
+      paperScore: { scanId: 'x', score: 7 },
+    });
+  });
+
+  it('leaves an excused score excused at 0', async () => {
+    seedSession('a1');
+    setResponse({ grading: { w1: { pointsAwarded: 0, excused: true } } });
+    await rescore();
+    expect(response('a1').grading.w1).toEqual({
+      pointsAwarded: 0,
+      excused: true,
+    });
+  });
+
+  it('leaves a score typed after the total already changed', async () => {
+    seedSession('a1');
+    setResponse({ grading: { w1: { pointsAwarded: 5, pointsMax: 7 } } });
+    await rescore();
+    expect(response('a1').grading.w1.pointsAwarded).toBe(5);
+  });
+
+  it('scales a bubbled paper score with its grade, and no other question', async () => {
+    seedSession('a1');
+    setResponse({
+      grading: {
+        w1: { pointsAwarded: 2, paperScore: { scanId: 'x', score: 2 } },
+        m1: { pointsAwarded: 1, override: true },
+      },
+    });
+    await rescore();
+    expect(response('a1').grading).toMatchObject({
+      w1: { pointsAwarded: 3.5, paperScore: { scanId: 'x', score: 3.5 } },
+      m1: { pointsAwarded: 1, override: true },
+    });
   });
 
   it('strips verdicts the student planted when the class sees only scores', async () => {
@@ -820,7 +885,7 @@ describe('refreshRubricForSession', () => {
 
   it('gives PLC the refreshed published score ahead of its own math', async () => {
     seedSession('a1');
-    setResponse({ grading: { w1: { pointsAwarded: 4 } } });
+    setResponse({ grading: { w1: { pointsAwarded: 2 } } });
     await rescore();
     const session = store.get('quiz_sessions/a1') as {
       publicQuestions: unknown[];
@@ -853,8 +918,8 @@ describe('refreshRubricForSession', () => {
         },
       ],
     });
-    expect(response('a1').score).toBe(63);
-    expect(agg.teamAveragePercent).toBe(63);
+    expect(response('a1').score).toBe(56);
+    expect(agg.teamAveragePercent).toBe(56);
   });
 
   it('feeds PLC and gradebook scoring the refreshed points', async () => {
@@ -1043,6 +1108,7 @@ describe('refreshRubricForSession with earlier attempts', () => {
         rubric: rubric(5),
         before: rubric(2),
         quiz: edited(5),
+        pointsById: { w1: 4 },
       });
     expect(await count()).toBe(1);
     store.set('quiz_sessions/a1/responses/s1', {
@@ -1052,6 +1118,37 @@ describe('refreshRubricForSession with earlier attempts', () => {
     expect(await count()).toBe(1);
     store.set(COPY(1), { ...store.get(COPY(1)), closed: false });
     expect(await count()).toBe(0);
+  });
+
+  it('scales a typed score on an earlier attempt and counts it', async () => {
+    seedRetake();
+    store.set(COPY(1), {
+      ...store.get(COPY(1)),
+      grading: { w1: { pointsAwarded: 2 } },
+    });
+    store.set('quiz_sessions/a1/responses/s1', {
+      ...store.get('quiz_sessions/a1/responses/s1'),
+      grading: undefined,
+    });
+    expect(
+      await countRubricRecalculations({
+        sessionId: 'a1',
+        responses: [
+          {
+            key: 's1',
+            response: store.get(
+              'quiz_sessions/a1/responses/s1'
+            ) as unknown as QuizResponse,
+          },
+        ],
+        rubric: rubric(5),
+        before: rubric(2),
+        quiz: edited(5),
+        pointsById: { w1: 4 },
+      })
+    ).toBe(1);
+    await run();
+    expect(grade(COPY(1)).pointsAwarded).toBe(3.5);
   });
 
   it('asks for no recompute when nobody has an earlier attempt', async () => {
