@@ -1335,6 +1335,27 @@ describe('forced submissions', () => {
     ).toEqual(['c1', 'c2', 'c3', 'c4']);
   });
 
+  it('counts an exact answer the typed matcher would split when time runs out', async () => {
+    const cards = (session().cards as Doc[]).map((card, i) =>
+      i === 0 ? { ...card, term: 'house / home' } : card
+    );
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: timed({ cards }),
+      [PROGRESS_PATH]: started(),
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      {
+        assignmentId: 'a1',
+        answerLog: [{ cardId: 'c1', response: 'house / home' }],
+        forced: 'time',
+      },
+      NOW
+    );
+    expect(result.score).toBe(1);
+  });
+
   it("accepts a tab submit the student's own tab rule forces", async () => {
     const tabSession = session({
       rules: {

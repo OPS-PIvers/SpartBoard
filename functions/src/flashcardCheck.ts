@@ -267,6 +267,7 @@ export function checkGrader(session: Record<string, unknown>) {
       : session.termLanguage;
   const language = typeof rawLanguage === 'string' ? rawLanguage : '';
   const typedCorrect = (response: string, card: FlashcardCard): boolean =>
+    response === answerFor(card) ||
     matchFlashcardAnswer(response, answerFor(card), {
       language,
       strict: settings.strict,
