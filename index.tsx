@@ -6,6 +6,7 @@ import App from './App';
 import './index.css';
 import { i18nReady } from './i18n';
 import { handlePreloadError, notePageLeaving } from './utils/chunkLoadError';
+import { installAppSignals } from './utils/appSignals';
 import { installTranslateDomGuard } from './utils/translateDomGuard';
 import { installSelectMenus } from './utils/selectMenu';
 import { installDatePickers } from './utils/datePicker';
@@ -16,6 +17,7 @@ import { StudentContextMenuGuard } from './components/student/StudentContextMenu
 window.addEventListener('vite:preloadError', handlePreloadError);
 window.addEventListener('beforeunload', notePageLeaving);
 
+installAppSignals();
 installTranslateDomGuard();
 installSelectMenus();
 installDatePickers();

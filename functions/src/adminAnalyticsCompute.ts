@@ -8,6 +8,7 @@ import {
   addDays,
   buildRetention,
   buildNewUsersByMonth,
+  chicagoDateKey,
   estimateActivityDays,
   measuredDateKey,
   readActivityDays,
@@ -27,6 +28,26 @@ import {
   writeWidgetDay,
 } from './adminWidgetUsage';
 import { type ClaudeUsage, readClaudeUsage } from './adminAnalyticsClaude';
+import {
+  type AssignmentTotals,
+  recordAndSummarizeAssignments,
+} from './adminAssignmentDays';
+import {
+  type BuildingTrend,
+  type OnboardingSummary,
+  type TeacherProfile,
+  type WidgetTrend,
+  buildBuildingTrend,
+  buildWidgetTrend,
+  readTeacherProfiles,
+  summarizeOnboarding,
+  widgetTrendDates,
+} from './adminAnalyticsProfiles';
+import {
+  type AiLimitsReached,
+  AiLimitTracker,
+  readAiLimits,
+} from './adminAiLimits';
 
 export interface AdminAnalyticsPayload {
   users: {
@@ -47,6 +68,7 @@ export interface AdminAnalyticsPayload {
     activeInstances: Record<string, number>;
     usersByType: Record<string, { count: number; emails: string[] }>;
     usage?: Record<string, WidgetUsage>;
+    trend?: WidgetTrend;
   };
   dashboards: {
     total: number;
@@ -59,10 +81,15 @@ export interface AdminAnalyticsPayload {
     avgDailyCalls: number;
     avgDailyCallsPerUser: number;
     byFeature: Record<string, number>;
+    recentByFeature?: Record<string, number>;
+    limitsReached?: AiLimitsReached;
   };
   students?: ActiveStudentCounts;
   history?: AnalyticsHistory;
   claude?: ClaudeUsage;
+  assignments?: AssignmentTotals;
+  onboarding?: OnboardingSummary;
+  buildingTrend?: BuildingTrend;
   meta?: {
     partial?: boolean;
   };
@@ -93,6 +120,8 @@ interface AnalyticsUserRow {
   isMonthlyActive: boolean;
   isWeeklyActive: boolean;
   isDailyActive: boolean;
+  grades?: string[];
+  subjects?: string[];
 }
 
 interface DashboardData {
@@ -411,12 +440,34 @@ export async function computeAnalyticsForOrg(
     }
   }
 
+  const optional = async <T>(
+    label: string,
+    work: () => Promise<T>
+  ): Promise<T | undefined> => {
+    try {
+      return await work();
+    } catch (err) {
+      console.error(`[getAdminAnalytics] ${label} failed`, {
+        ...logContext,
+        orgId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return undefined;
+    }
+  };
+
+  const profiles: Map<string, TeacherProfile> =
+    (await optional('teacher profiles', () =>
+      readTeacherProfiles(db, memberUids)
+    )) ?? new Map<string, TeacherProfile>();
+
   const userList: AnalyticsUserRow[] = members.map((member) => {
     const authInfo = member.uid ? authUsersMap.get(member.uid) : undefined;
     const lastSignInMs = authInfo?.lastSignInMs ?? 0;
     const lastEditMs = member.uid ? (lastEditByUser.get(member.uid) ?? 0) : 0;
     const lastActiveMs = lastActiveFor(member);
     const activity = activityOf(lastActiveMs);
+    const profile = member.uid ? profiles.get(member.uid) : undefined;
     return {
       email: member.email,
       buildings: member.buildingIds,
@@ -428,6 +479,12 @@ export async function computeAnalyticsForOrg(
       isMonthlyActive: activity.monthly,
       isWeeklyActive: activity.weekly,
       isDailyActive: activity.daily,
+      ...(profile && profile.grades.length > 0
+        ? { grades: profile.grades }
+        : {}),
+      ...(profile && profile.subjects.length > 0
+        ? { subjects: profile.subjects }
+        : {}),
     };
   });
 
@@ -539,6 +596,14 @@ export async function computeAnalyticsForOrg(
     'translation',
   ];
 
+  const limitTracker = await optional(
+    'ai limits',
+    async () =>
+      new AiLimitTracker(await readAiLimits(db, GEMINI_SPECIFIC_FEATURES), now)
+  );
+  const recentAiFrom = new Date(now - thirtyDaysMs).toISOString().slice(0, 10);
+  const recentAiByFeature: Record<string, number> = {};
+
   const aiUsageStream = db
     .collection('ai_usage')
     .select('count', 'backCount', 'readAloudCount')
@@ -565,6 +630,13 @@ export async function computeAnalyticsForOrg(
     const usageData = usageDoc.data();
     const count = typeof usageData.count === 'number' ? usageData.count : 0;
 
+    limitTracker?.add(
+      isSpecificFeature ? secondToLast : null,
+      uid,
+      datePart,
+      count
+    );
+
     let featureCalls = 0;
     if (isSpecificFeature) {
       const backCount =
@@ -579,6 +651,13 @@ export async function computeAnalyticsForOrg(
           (aiCallsByFeature[OCR_READ_ALOUD] ?? 0) + readAloud;
       aiCallsByFeature[secondToLast] =
         (aiCallsByFeature[secondToLast] ?? 0) + featureCalls - readAloud;
+      if (datePart > recentAiFrom) {
+        if (readAloud > 0)
+          recentAiByFeature[OCR_READ_ALOUD] =
+            (recentAiByFeature[OCR_READ_ALOUD] ?? 0) + readAloud;
+        recentAiByFeature[secondToLast] =
+          (recentAiByFeature[secondToLast] ?? 0) + featureCalls - readAloud;
+      }
     }
 
     const totalCalls = !isSpecificFeature
@@ -652,9 +731,10 @@ export async function computeAnalyticsForOrg(
   }
 
   let history: AnalyticsHistory | undefined;
+  let staffDays: DayActivityDoc[] = [];
   if (historyOptions.record) {
     try {
-      history = await recordAndBuildHistory({
+      ({ history, days: staffDays } = await recordAndBuildHistory({
         orgId,
         now,
         dailyActiveUids: members
@@ -665,7 +745,7 @@ export async function computeAnalyticsForOrg(
         datedEvents,
         saveDay: historyOptions.saveDay,
         estimateMarkerRef: estimateOwed ? estimateMarkerRef : null,
-      });
+      }));
     } catch (err) {
       console.error('[getAdminAnalytics] history failed', {
         ...logContext,
@@ -737,6 +817,38 @@ export async function computeAnalyticsForOrg(
     }
   }
 
+  const buildingsByUid = new Map(
+    [...memberByUid].map(([uid, m]) => [uid, m.buildingIds])
+  );
+  const buildingTrend =
+    staffDays.length > 0
+      ? buildBuildingTrend(staffDays, buildingsByUid, widgetDay)
+      : undefined;
+  const onboarding =
+    staffDays.length > 0 && profiles.size > 0
+      ? summarizeOnboarding(profiles, staffDays, widgetDay, chicagoDateKey)
+      : undefined;
+  const widgetTrend = historyOptions.record
+    ? await optional('widget trend', async () => {
+        const dates = widgetTrendDates(widgetDay);
+        const days = await Promise.all(
+          dates.map((date) => readWidgetDay(orgId, date))
+        );
+        return buildWidgetTrend(dates, days);
+      })
+    : undefined;
+  const assignments = historyOptions.record
+    ? await optional('assignment totals', () =>
+        recordAndSummarizeAssignments({
+          db,
+          orgId,
+          today: widgetDay,
+          saveDay: historyOptions.saveDay,
+          buildingsByUid,
+        })
+      )
+    : undefined;
+
   let claude: ClaudeUsage | undefined;
   try {
     const emailByUid = new Map<string, string>();
@@ -769,6 +881,7 @@ export async function computeAnalyticsForOrg(
       activeInstances: activeWidgetCounts,
       usersByType,
       ...(usage ? { usage } : {}),
+      ...(widgetTrend ? { trend: widgetTrend } : {}),
     },
     dashboards: {
       total: totalDashboards,
@@ -784,10 +897,15 @@ export async function computeAnalyticsForOrg(
       avgDailyCalls,
       avgDailyCallsPerUser,
       byFeature: aiCallsByFeature,
+      recentByFeature: recentAiByFeature,
+      ...(limitTracker ? { limitsReached: limitTracker.build() } : {}),
     },
     ...(students ? { students } : {}),
     ...(history ? { history } : {}),
     ...(claude ? { claude } : {}),
+    ...(assignments ? { assignments } : {}),
+    ...(onboarding ? { onboarding } : {}),
+    ...(buildingTrend ? { buildingTrend } : {}),
     ...(partial ? { meta: { partial: true } } : {}),
   };
 }
@@ -804,7 +922,7 @@ async function recordAndBuildHistory(input: {
   datedEvents: [string, number][];
   saveDay: boolean;
   estimateMarkerRef: admin.firestore.DocumentReference | null;
-}): Promise<AnalyticsHistory> {
+}): Promise<{ history: AnalyticsHistory; days: DayActivityDoc[] }> {
   const { orgId, now, memberUids, authUsersMap } = input;
   const today = measuredDateKey(now);
   const existing = await readActivityDays(orgId);
@@ -848,10 +966,13 @@ async function recordAndBuildHistory(input: {
 
   const retention = buildRetention(signupByUid, days, now);
   return {
-    days: buildActivitySeries(days),
-    newUsersByMonth: buildNewUsersByMonth([...signupByUid.values()], now),
-    cohorts: buildCohorts(signupByUid, days, now),
-    ...(retention ? { retention } : {}),
+    days,
+    history: {
+      days: buildActivitySeries(days),
+      newUsersByMonth: buildNewUsersByMonth([...signupByUid.values()], now),
+      cohorts: buildCohorts(signupByUid, days, now),
+      ...(retention ? { retention } : {}),
+    },
   };
 }
 

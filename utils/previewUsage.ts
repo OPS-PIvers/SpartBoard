@@ -1,4 +1,8 @@
 import type { GlobalFeature } from '@/types';
+import {
+  PREVIEW_USE_ANCHORS,
+  previewsUsedByAnchor,
+} from '@/config/previewUseAnchors';
 
 const STORE_KEY = 'spart.previewUsage.v1';
 const FLUSH_MS = 5000;
@@ -69,13 +73,38 @@ function schedule(): void {
   timer = setTimeout(() => void flush(), FLUSH_MS);
 }
 
+const switchedOn = new Set<GlobalFeature>();
+let listening = false;
+
+function countAnchorClick(event: MouseEvent): void {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const anchor = target.closest('[data-tour]')?.getAttribute('data-tour');
+  if (!anchor) return;
+  previewsUsedByAnchor(anchor)
+    .filter((id) => switchedOn.has(id))
+    .forEach(markPreviewUsed);
+}
+
 export function reportPreviewReach(ids: readonly GlobalFeature[]): void {
-  ids.forEach((id) => pending.reach.add(id));
+  switchedOn.clear();
+  ids.forEach((id) => {
+    pending.reach.add(id);
+    switchedOn.add(id);
+  });
+  if (!listening && typeof document !== 'undefined') {
+    listening = true;
+    document.addEventListener('click', countAnchorClick, true);
+  }
   schedule();
 }
 
 export const PREVIEW_USE_TRACKED: ReadonlySet<GlobalFeature> =
-  new Set<GlobalFeature>(['quiz-live-view', 'clock-analog-face']);
+  new Set<GlobalFeature>([
+    'quiz-live-view',
+    'clock-analog-face',
+    ...(Object.keys(PREVIEW_USE_ANCHORS) as GlobalFeature[]),
+  ]);
 
 export function markPreviewUsed(id: GlobalFeature): void {
   pending.used.add(id);

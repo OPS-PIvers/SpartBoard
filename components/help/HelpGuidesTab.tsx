@@ -13,6 +13,7 @@ import { HelpResourceViewer } from './HelpResourceViewer';
 import { HelpCopyLinkButton } from './HelpCopyLinkButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useRunnableTourIds } from '@/components/tours/useTourOffers';
+import { countEmptyHelpSearch } from '@/utils/appSignals';
 import { isTourRunnable } from '@/components/tours/publishedTours';
 import { useWebTourSites } from '@/components/tours/web/useWebTourSites';
 import { Sparty } from '@/components/sparty/Sparty';
@@ -157,6 +158,14 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
         : scopedItems,
     [fuse, trimmedQuery, scopedItems]
   );
+
+  const missedQuery =
+    !loading && items.length > 0 && searched.length === 0 ? trimmedQuery : '';
+  useEffect(() => {
+    if (!missedQuery) return;
+    const timer = setTimeout(() => countEmptyHelpSearch(missedQuery), 1500);
+    return () => clearTimeout(timer);
+  }, [missedQuery]);
 
   const effectiveCategoryId =
     categoryId !== 'all' &&

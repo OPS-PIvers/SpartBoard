@@ -2,6 +2,14 @@ interface LogErrorContext {
   [key: string]: string | number | boolean | null | undefined;
 }
 
+type ErrorSink = (scope: string, error: unknown) => void;
+
+let errorSink: ErrorSink | null = null;
+
+export function setErrorSink(sink: ErrorSink | null): void {
+  errorSink = sink;
+}
+
 export function logError(
   scope: string,
   error: unknown,
@@ -17,4 +25,5 @@ export function logError(
     },
     error
   );
+  errorSink?.(scope, error);
 }

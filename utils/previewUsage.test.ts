@@ -48,4 +48,21 @@ describe('previewUsage', () => {
     await flushPreviewUsageForTest();
     expect(call).toHaveBeenCalledTimes(2);
   });
+
+  it('counts a click on a mapped control only while its preview is on', async () => {
+    document.body.innerHTML =
+      '<button data-tour="embed.reload"><i></i></button><button data-tour="dice.roll"></button>';
+    reportPreviewReach(['embed-reload']);
+    document
+      .querySelector('i')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    document
+      .querySelector('[data-tour="dice.roll"]')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await flushPreviewUsageForTest();
+    expect(call).toHaveBeenCalledWith({
+      reach: ['embed-reload'],
+      used: ['embed-reload'],
+    });
+  });
 });

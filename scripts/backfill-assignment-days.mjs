@@ -1,0 +1,116 @@
+/**
+ * Fills past days of Admin Settings > Analytics assignment totals.
+ *
+ * The nightly analytics run (functions/src/adminAssignmentDays.ts) records
+ * only the last three days. This measures an earlier range with the same code
+ * and writes `organizations/{org}/analytics_assignment_days/{date}`: counts by
+ * building and assignment type, with no student ids, names or answers.
+ *
+ * Usage (build functions first with `pnpm -C functions run build`):
+ *   scripts/cloud-run.sh scripts/backfill-assignment-days.mjs --org orono --from 2026-07-01 --to 2026-12-30
+ *   add --apply to write; without it nothing is written.
+ *
+ * Reads one document per response in the range, plus each parent session.
+ * A second run over the same range rewrites the same days.
+ */
+
+import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { resolve } from 'path';
+import { fileURLToPath } from 'url';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STEP_DAYS = 14;
+
+export function parseArgs(argv) {
+  const args = { org: null, from: null, to: null, apply: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--apply') args.apply = true;
+    else if (a === '--org') args.org = argv[++i] ?? null;
+    else if (a === '--from') args.from = argv[++i] ?? null;
+    else if (a === '--to') args.to = argv[++i] ?? null;
+    else throw new Error(`Unknown argument ${a}.`);
+  }
+  if (!args.org) throw new Error('Pass --org <organization id>.');
+  if (!DATE.test(args.from ?? '') || !DATE.test(args.to ?? ''))
+    throw new Error('Pass --from and --to as YYYY-MM-DD.');
+  if (args.from > args.to) throw new Error('--from is after --to.');
+  return args;
+}
+
+const addDays = (date, n) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+
+export function dateSteps(from, to) {
+  const steps = [];
+  for (let start = from; start <= to; start = addDays(start, STEP_DAYS)) {
+    const end = addDays(start, STEP_DAYS - 1);
+    steps.push([start, end < to ? end : to]);
+  }
+  return steps;
+}
+
+export function totalsByType(days) {
+  const totals = {};
+  for (const day of days)
+    for (const [type, c] of Object.entries(day.buildings._all ?? {})) {
+      const t = (totals[type] ??= { created: 0, started: 0, submitted: 0 });
+      t.created += c.created;
+      t.started += c.started;
+      t.submitted += c.submitted;
+    }
+  return totals;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const projectId = process.env.GOOGLE_CLOUD_PROJECT;
+  if (!projectId) throw new Error('Set GOOGLE_CLOUD_PROJECT.');
+  const account = process.env.FIREBASE_SERVICE_ACCOUNT;
+  initializeApp({
+    credential: account ? cert(JSON.parse(account)) : applicationDefault(),
+    projectId,
+  });
+  const db = getFirestore();
+  const { measureAssignmentDays, writeAssignmentDays } =
+    await import('../functions/lib/adminAssignmentDays.js');
+
+  const members = await db
+    .collection(`organizations/${args.org}/members`)
+    .select('uid', 'buildingIds')
+    .get();
+  if (members.empty) throw new Error(`No members in organization ${args.org}.`);
+  const buildingsByUid = new Map();
+  for (const m of members.docs) {
+    const uid = m.get('uid');
+    const ids = m.get('buildingIds');
+    if (typeof uid === 'string' && uid)
+      buildingsByUid.set(
+        uid,
+        Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []
+      );
+  }
+
+  console.log(
+    `${projectId}, ${args.org}: ${args.apply ? 'writing' : 'dry run, nothing written'}.`
+  );
+  const all = [];
+  for (const [from, to] of dateSteps(args.from, args.to)) {
+    const days = await measureAssignmentDays(db, from, to, buildingsByUid);
+    if (args.apply) await writeAssignmentDays(db, args.org, days);
+    all.push(...days);
+    console.log(`${from} to ${to}:`, JSON.stringify(totalsByType(days)));
+  }
+  console.log(`${all.length} days ${args.apply ? 'written' : 'measured'}.`);
+  console.table(totalsByType(all));
+}
+
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url))
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
