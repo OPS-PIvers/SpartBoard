@@ -119,6 +119,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'share-link-tracking',
   'district-admins',
   'writing-student-results',
+  'writing-rubric-edit',
   'dice-modes',
   'assignment-passwords',
   'student-let-in',

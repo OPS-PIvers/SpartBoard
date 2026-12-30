@@ -316,6 +316,7 @@ describe('server mirror', () => {
 describe('one conversion', () => {
   const ALLOWED = new Set([
     'utils/rubricPoints.ts',
+    'utils/rubricRescore.ts',
     'utils/gradeDraft.ts',
     'utils/writingGrading.ts',
     'utils/writingResultsExport.ts',
