@@ -13154,6 +13154,25 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'learning.part-upload': {
+    label:
+      "An Upload Part's Upload file button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-connect-drive': {
+    label:
+      "An Upload Part's Connect Google Drive button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-uploaded-file': {
+    label:
+      'The uploaded file link on a finished Upload Part in Professional Learning',
+    perField: true,
+    panel: true,
+  },
   'learning.part-event-code': {
     label:
       "An Event Part's check-in or check-out code box in an open module on Professional Learning",

@@ -359,6 +359,48 @@ describe('a quiz Part with a passing score', () => {
   });
 });
 
+describe('an Upload Part', () => {
+  const setup = (emails: string[]) =>
+    fakeDb({
+      [`${ORG}/members/${who.email}`]: { positionId: '', buildingIds: [] },
+      'pl_modules/m1': {
+        title: 'Data privacy',
+        status: 'published',
+        catalog: false,
+        hours: 1,
+        parts: [{ id: 'up', kind: 'upload', requirement: { kind: 'submit' } }],
+        ownerEmail: 'ann@orono.k12.mn.us',
+      },
+      'pl_assignments/a1': {
+        moduleId: 'm1',
+        emails,
+        positionIds: [],
+        buildingIds: [],
+      },
+    });
+  const file = { id: '1AbCdEfGhIjKlMnOpQrSt', name: 'cert.pdf', size: 10 };
+
+  it('finishes the module with the file', async () => {
+    const { db, docs } = setup([who.email]);
+    expect(await recordPart(db, who, 'm1', 'up', '', '', file)).toEqual({
+      ok: true,
+      state: 'completed',
+    });
+    expect(docs[`pl_progress/${who.email}/items/m1`]).toMatchObject({
+      state: 'completed',
+      parts: { up: { file } },
+    });
+  });
+
+  it('refuses a learner the module does not reach', async () => {
+    const { db } = setup(['other@orono.k12.mn.us']);
+    expect(await recordPart(db, who, 'm1', 'up', '', '', file)).toMatchObject({
+      ok: false,
+      code: 'permission-denied',
+    });
+  });
+});
+
 describe('a module with a minimum time', () => {
   const progressPath = `pl_progress/${who.email}/items/m1`;
   const MIN = 60_000;

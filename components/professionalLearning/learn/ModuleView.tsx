@@ -38,6 +38,7 @@ import {
   type LearningProgress,
   type PartSession,
   type PartState,
+  type PartUpload,
 } from '@/config/professionalLearningDelivery';
 import {
   PL_CONTINUE_MESSAGE,
@@ -50,6 +51,7 @@ import {
   openModule,
   watchPartSessions,
 } from '../data/learningDelivery';
+import { UploadedFile, UploadPart } from './UploadPart';
 import { StateBadge } from './ModuleRow';
 import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 import { formatClockTime } from '@/utils/formatDates';
@@ -110,6 +112,7 @@ interface PartProps {
   doneAt?: number;
   doneText?: string;
   doneScore?: number;
+  doneFile?: PartUpload;
   checkedInAt?: number;
   attempts: AttemptStatus | null;
   author: string;
@@ -129,6 +132,7 @@ const PartPanel: React.FC<PartProps> = ({
   doneAt,
   doneText,
   doneScore,
+  doneFile,
   checkedInAt,
   attempts,
   author,
@@ -149,6 +153,7 @@ const PartPanel: React.FC<PartProps> = ({
   const available =
     part.kind === 'link' ||
     part.kind === 'reflection' ||
+    part.kind === 'upload' ||
     part.kind === 'event' ||
     !!activityUrl;
   const playable =
@@ -183,6 +188,7 @@ const PartPanel: React.FC<PartProps> = ({
   const finish = async (reply?: {
     text?: string;
     code?: string;
+    file?: PartUpload;
   }): Promise<{ takeAgain: boolean }> => {
     setBusy(true);
     setError(null);
@@ -436,6 +442,13 @@ const PartPanel: React.FC<PartProps> = ({
             </div>
           </div>
         )}
+        {state === 'open' && part.kind === 'upload' && (
+          <UploadPart
+            anchorKey={key}
+            saving={busy}
+            onUploaded={(file) => finish({ file })}
+          />
+        )}
         {state === 'open' && part.kind === 'event' && (
           <form
             className="flex flex-col items-center gap-3 py-12"
@@ -488,7 +501,10 @@ const PartPanel: React.FC<PartProps> = ({
             {doneText}
           </p>
         )}
-        {state === 'done' && !playable && !doneText && (
+        {state === 'done' && doneFile && (
+          <UploadedFile file={doneFile} anchorKey={key} />
+        )}
+        {state === 'done' && !playable && !doneText && !doneFile && (
           <p className="py-12 text-center text-sm text-slate-600">
             You finished this part.
           </p>
@@ -814,6 +830,7 @@ export const ModuleParts: React.FC<
       doneAt={progress?.parts[part.id]?.at}
       doneText={progress?.parts[part.id]?.text}
       doneScore={progress?.parts[part.id]?.score}
+      doneFile={progress?.parts[part.id]?.file}
       checkedInAt={progress?.checkedIn?.[part.id]}
       attempts={attemptStatus(part, progress?.attempts?.[part.id], now)}
       author={module.ownerName}

@@ -103,10 +103,42 @@ export interface PlMember {
   buildingIds: string[];
 }
 
+export interface PlUpload {
+  id: string;
+  name: string;
+  size: number;
+}
+
 export interface PlPartDone {
   at: number;
   text?: string;
   score?: number;
+  file?: PlUpload;
+}
+
+export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+export const MAX_UPLOAD_NAME = 200;
+const DRIVE_FILE_ID = /^[A-Za-z0-9_-]{15,128}$/;
+
+export function readUpload(raw: unknown): PlUpload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const f: Record<string, unknown> = { ...raw };
+  if (typeof f.id !== 'string' || !DRIVE_FILE_ID.test(f.id)) return null;
+  const name =
+    typeof f.name === 'string'
+      ? f.name.trim().slice(0, MAX_UPLOAD_NAME).trim()
+      : '';
+  const size = f.size;
+  if (
+    !name ||
+    typeof size !== 'number' ||
+    !Number.isInteger(size) ||
+    size < 0 ||
+    size > MAX_UPLOAD_BYTES
+  ) {
+    return null;
+  }
+  return { id: f.id, name, size };
 }
 
 export interface ActivityResult {
@@ -179,6 +211,7 @@ export function cycleSeed(
 export const SELF_SERVE_KINDS: readonly string[] = [
   'link',
   'reflection',
+  'upload',
   'event',
 ];
 export const SESSION_KINDS: readonly string[] = [
@@ -278,6 +311,7 @@ export type CompleteError =
   | 'not-self-serve'
   | 'locked'
   | 'text-required'
+  | 'file-required'
   | 'already-completed'
   | 'not-submitted'
   | 'score-pending'
@@ -388,6 +422,7 @@ export function completePart(
     moduleId: string;
     partId: string;
     text: string;
+    file?: PlUpload | null;
     assignmentId: string | null;
   },
   now: number,
@@ -419,6 +454,7 @@ export function completePart(
   }
   const text = input.text.trim().slice(0, MAX_REFLECTION);
   if (part.kind === 'reflection' && !text) return 'text-required';
+  if (part.kind === 'upload' && !input.file) return 'file-required';
   if (checked) {
     if (!result?.submitted) return 'not-submitted';
     if (
@@ -438,9 +474,11 @@ export function completePart(
   const entry: PlPartDone =
     part.kind === 'reflection'
       ? { at: now, text }
-      : result?.pct != null
-        ? { at: now, score: result.pct }
-        : { at: now };
+      : part.kind === 'upload' && input.file
+        ? { at: now, file: input.file }
+        : result?.pct != null
+          ? { at: now, score: result.pct }
+          : { at: now };
   const parts: Record<string, PlPartDone> = { ...done, [part.id]: entry };
   const attempts =
     checked && typeof result?.attempt === 'number' && result.attempt > 0
@@ -665,10 +703,12 @@ export function readProgress(data: unknown): PlProgress | null {
       if (!raw || typeof raw !== 'object') continue;
       const p: Record<string, unknown> = { ...raw };
       if (typeof p.at !== 'number') continue;
+      const file = readUpload(p.file);
       parts[id] = {
         at: p.at,
         ...(typeof p.text === 'string' ? { text: p.text } : {}),
         ...(typeof p.score === 'number' ? { score: p.score } : {}),
+        ...(file ? { file } : {}),
       };
     }
   }
