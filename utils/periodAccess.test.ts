@@ -6,6 +6,7 @@ import {
   nextScheduledOpen,
   pickPeriodKey,
   studentCanEnter,
+  studentClassesClosed,
   studentPeriodKeys,
   studentSetTime,
   summarizePeriods,
@@ -98,6 +99,15 @@ describe('studentCanEnter', () => {
     expect(studentCanEnter(later, ['A'], 'other', NOW)).toBe(true);
     expect(studentCanEnter(later, ['A'], 'u', NOW + 5)).toBe(true);
     expect(nextScheduledOpen(later, ['A'], NOW, 'u')).toBe(NOW + 5);
+    const shut = {
+      ...later,
+      periodAccess: {
+        A: period({ state: 'closed', closedAt: 1 }),
+      },
+    };
+    expect(studentClassesClosed(shut, ['A'], 'u', NOW)).toBe(false);
+    expect(studentClassesClosed(shut, ['A'], 'u', NOW + 5)).toBe(true);
+    expect(studentClassesClosed(shut, ['A'], 'other', NOW)).toBe(true);
     expect(
       studentCanEnter(
         { ...later, studentAccess: { u: NOW + 1 } },

@@ -722,6 +722,21 @@ describe('answer writes on a per-period session', () => {
     );
   });
 
+  it('pauses an Opens-only student with the class, not one with both times', async () => {
+    const own = { studentOwnTimes: { [STUDENT_UID]: { openAt: PAST } } };
+    await withPeriod({ state: 'paused' }, own);
+    await assertFails(writeAnswer());
+    await withPeriod(
+      { state: 'paused' },
+      {
+        ...own,
+        studentAccess: { [STUDENT_UID]: FUTURE },
+        studentAccessFrom: { [STUDENT_UID]: PAST },
+      }
+    );
+    await assertSucceeds(writeAnswer());
+  });
+
   it('refuses answers on a response with no period', async () => {
     await withPeriod({});
     await seedResponse(S, STUDENT_UID, {

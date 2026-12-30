@@ -435,7 +435,7 @@ describe('a class close that ends an Opens-only pass', () => {
     await run();
     expect(docs.get(SESSION)).toMatchObject({
       status: 'ended',
-      studentAccess: { s1: closedAt },
+      studentAccess: {},
     });
     expect(docs.get(SESSION)).not.toHaveProperty('passHold');
     expect(docs.get(ROW)?.status).toBe('inactive');

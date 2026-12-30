@@ -97,6 +97,7 @@ export function studentClassesClosed(
 ): boolean {
   if (!hasPeriodAccess(session)) return false;
   if (isLetIn(session, uid, nowMs)) return false;
+  if (ownOpenAhead(session, uid, nowMs) !== null) return false;
   const own = studentSetTime(session, uid);
   if (own && own.from > nowMs) return false;
   const rows = periodKeys.flatMap((k) => session.periodAccess[k] ?? []);

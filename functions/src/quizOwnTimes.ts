@@ -46,29 +46,39 @@ function ownTimesOf(raw: Doc): OwnTimes | null {
   return closeAt !== null && closeAt <= openAt ? null : { openAt, closeAt };
 }
 
-function classEndFor(
+function endWithoutClass(
   from: number,
   row: Doc,
-  runCloses: readonly (number | null)[]
-): number {
+  runCloses: readonly (number | null)[],
+  now: number
+): number | null {
+  const dayLater = from + DAY_MS;
   const closedAt = row.state === 'closed' ? num(row.closedAt) : null;
-  if (closedAt !== null && closedAt > from) return closedAt;
-  const rowClose = closedAt === null ? num(row.closeAt) : null;
-  const rowOpen = closedAt === null ? num(row.openAt) : null;
-  const close = [rowClose, ...runCloses].find((c) => c !== null && c > from);
-  return close ?? Math.max(from + DAY_MS, rowOpen ?? 0);
+  if (closedAt !== null)
+    return closedAt > from
+      ? null
+      : (runCloses.find((c) => c !== null && c > from) ?? dayLater);
+  const rowOpen = num(row.openAt);
+  const closes = [num(row.closeAt), ...runCloses].filter((c) => c !== null);
+  const started =
+    row.state === 'paused' ||
+    (row.state === 'open' && (rowOpen === null || rowOpen <= now));
+  if (started && (closes.length === 0 || closes[0] > from)) return null;
+  return closes.find((c) => c > from) ?? Math.max(dayLater, rowOpen ?? 0);
 }
 
 export function ownTimesPass(
   raw: { openAt?: unknown; closeAt?: unknown } | null | undefined,
   row: Doc | null,
-  runCloses: readonly (number | null)[]
+  runCloses: readonly (number | null)[],
+  now: number
 ): StudentPass | null {
   const own = ownTimesOf(rec(raw));
   if (!own || !row) return null;
   if (own.closeAt !== null)
     return overridePass({ openAt: own.openAt, closeAt: own.closeAt });
-  return { from: own.openAt, until: classEndFor(own.openAt, row, runCloses) };
+  const until = endWithoutClass(own.openAt, row, runCloses, now);
+  return until === null ? null : { from: own.openAt, until };
 }
 
 function planner(session: Doc, runCloseAt: number | null, now: number) {
@@ -118,12 +128,13 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       const want = ownTimesPass(
         own,
         classId in rows ? rec(rows[classId]) : null,
-        runCloses
+        runCloses,
+        now
       );
       const live = want !== null && want.until > now;
-      if (live || (ours && running)) {
-        pass = want;
-        if (!same(want, kept)) passes.set(uid, want);
+      if (live || (ours && (running || own.closeAt === null))) {
+        pass = live ? want : null;
+        if (!same(pass, kept)) passes.set(uid, pass);
       }
     }
     if (!pass || pass.until <= now) {
@@ -224,7 +235,7 @@ export function classChangeOwnTimes({
   for (const [uid, raw] of Object.entries(stored)) {
     const record = rec(raw);
     const own = ownTimesOf(record);
-    if (!own || own.closeAt !== null || !(uid in opensNow)) continue;
+    if (!own || !(uid in opensNow)) continue;
     const teacherRemovedIt =
       num(record.until) !== null && plan.slot(uid, record).empty;
     if (teacherRemovedIt || typeof record.classId !== 'string') continue;

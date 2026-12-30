@@ -413,6 +413,32 @@ describe('restoreRun', () => {
   });
 });
 
+describe('closing the last class with a later own Opens', () => {
+  it.each(['open', 'paused'] as const)(
+    'holds a run whose class is %s instead of ending it',
+    async (state) => {
+      const openAt = Date.now() + 3_600_000;
+      const until = openAt + 24 * 3_600_000;
+      const onHeld = vi.fn();
+      const lifecycle = lifecycleOf({ keepLiveForPasses: true, onHeld });
+      const own = {
+        ...run({ periodAccess: { c1: row({ state }) } }),
+        studentOwnTimes: { s1: { openAt } },
+        ownTimesByStudentUid: { s1: { openAt, classId: 'c1' } },
+      };
+      const x = setup(own, lifecycle);
+      await act(() => x.current.closeClass('c1'));
+      const hold = { until, students: { s1: { from: openAt, until } } };
+      expect(onHeld).toHaveBeenCalledWith(hold, 'c1');
+      expect(store.doc?.passHold).toEqual(hold);
+      expect(lifecycle.end).not.toHaveBeenCalled();
+      await act(() => x.current.closeAll());
+      expect(onHeld).toHaveBeenLastCalledWith(hold, null);
+      expect(lifecycle.end).not.toHaveBeenCalled();
+    }
+  );
+});
+
 describe('useAssignmentClassActions with a server writer (Writing)', () => {
   const HELD = { until: 9e12, students: { s1: { from: null, until: 9e12 } } };
   const sent: Array<[string, unknown]> = [];
