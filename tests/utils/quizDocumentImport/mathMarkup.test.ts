@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convertAsciiMathToLatex } from 'mathlive';
+import { renderMathInElement } from 'mathlive';
 import {
   markMath,
   mathMarker,
@@ -11,6 +11,13 @@ import type { ExtractedQuestion } from '@/utils/quizDocumentImport/types';
 
 const all = (text: string): string =>
   markMath(text, { numericFractions: true });
+
+const drawnLatex = (math: string): string => {
+  const holder = document.createElement('div');
+  holder.textContent = `\`${math}\``;
+  renderMathInElement(holder);
+  return holder.querySelector<HTMLElement>('[data-latex]')?.dataset.latex ?? '';
+};
 
 describe('math in a line of text', () => {
   it('marks a fraction with its sum and leaves the sentence around it', () => {
@@ -122,7 +129,7 @@ describe('math in a line of text', () => {
   it('writes math the equation box draws', () => {
     const drawn = (text: string): string[] =>
       splitPromptMath(all(text)).flatMap((p) =>
-        p.kind === 'math' ? [convertAsciiMathToLatex(p.math)] : []
+        p.kind === 'math' ? [drawnLatex(p.math)] : []
       );
     expect(drawn('Simplify 3x/(2y) .')).toEqual(['\\frac{3x}{2y}']);
     expect(drawn('Simplify √x/2.')).toEqual(['\\frac{\\sqrt{x}}{2}']);

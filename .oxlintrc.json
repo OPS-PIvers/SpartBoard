@@ -1,0 +1,185 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react"],
+  "categories": {
+    "correctness": "off"
+  },
+  "options": {
+    "typeAware": true
+  },
+  "ignorePatterns": [
+    "dist",
+    "dist-ssr",
+    "dist-devpreview",
+    ".claude",
+    "node_modules",
+    "**/*.config.js",
+    "**/*.config.ts",
+    "scripts",
+    ".github",
+    "functions",
+    "remotion",
+    "eslint-rules",
+    "extension",
+    "tests/fixtures/eslintWorkerMemoryProbe.mjs",
+    "coverage",
+    ".agents",
+    ".gemini",
+    ".pnpm-store"
+  ],
+  "rules": {
+    "typescript/await-thenable": "error",
+    "typescript/no-array-delete": "error",
+    "typescript/no-base-to-string": "error",
+    "typescript/no-duplicate-type-constituents": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-for-in-array": "error",
+    "typescript/no-implied-eval": "error",
+    "typescript/no-misused-promises": [
+      "error",
+      {
+        "checksVoidReturn": false
+      }
+    ],
+    "typescript/no-redundant-type-constituents": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-unary-minus": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-nullish-coalescing": "warn",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/require-await": "error",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/restrict-template-expressions": [
+      "warn",
+      {
+        "allowNumber": true,
+        "allowBoolean": true,
+        "allowNullish": true
+      }
+    ],
+    "typescript/unbound-method": "error",
+    "react/static-components": "error",
+    "react/use-memo": "error",
+    "react/preserve-manual-memoization": "error",
+    "react/incompatible-library": "warn",
+    "react/immutability": "error",
+    "react/globals": "error",
+    "react/refs": "error",
+    "react/set-state-in-effect": "error",
+    "react/error-boundaries": "error",
+    "react/purity": "error",
+    "react/set-state-in-render": "error",
+    "react/unsupported-syntax": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["tests/**/*.{ts,tsx}"],
+      "rules": {
+        "typescript/no-unsafe-assignment": "off"
+      }
+    },
+    {
+      "files": [
+        "components/common/MathText.tsx",
+        "components/dev/WebToursDevHarness.tsx",
+        "components/tours/LiveTourRunner.tsx",
+        "components/widgets/DrawingWidget/LaserOverlay.tsx",
+        "context/DashboardContext.tsx"
+      ],
+      "rules": {
+        "react/immutability": "off"
+      }
+    },
+    {
+      "files": [
+        "components/classroomAddon/TeacherDiscoveryRoute.tsx",
+        "components/layout/DashboardView.tsx",
+        "components/layout/sidebar/SidebarClasses.tsx",
+        "components/widgets/Embed/Widget.tsx",
+        "components/widgets/MiniApp/useMiniAppAssignFlow.tsx",
+        "components/widgets/Projects/components/ProjectSetupGroupsModal.tsx",
+        "components/widgets/QuizWidget/components/FreeResponseGrader.tsx",
+        "components/widgets/QuizWidget/components/QuizResults.tsx",
+        "context/AuthContext.tsx",
+        "context/DashboardContext.tsx"
+      ],
+      "rules": {
+        "react/preserve-manual-memoization": "off"
+      }
+    },
+    {
+      "files": [
+        "components/admin/First5ConfigurationPanel.tsx",
+        "components/admin/SpecialistScheduleConfigurationModal.tsx",
+        "components/analysis/AnalysisRouteHost.tsx",
+        "components/common/AbsentStudentsModal.tsx",
+        "components/common/PageHeader.tsx",
+        "components/dev/PronunciationDevHarness.tsx",
+        "components/landing/AboutPage.tsx",
+        "components/landing/RequestRolloutPage.tsx",
+        "components/legal/LegalPageLayout.tsx",
+        "components/remote/controls/RemoteScheduleControl.tsx",
+        "components/subs/TeacherDirectoryScreen.tsx",
+        "components/widgets/ActivityWall/ShareModal.tsx",
+        "components/widgets/Calendar/Widget.tsx",
+        "components/widgets/ClockWidget/Widget.tsx",
+        "components/widgets/LunchCount/MiddleHighLunchCount.tsx",
+        "components/widgets/LunchCount/redesign/useLunchCountModel.ts",
+        "components/widgets/Schedule/ScheduleWidget.tsx",
+        "components/widgets/SpecialistSchedule/SpecialistScheduleWidget.tsx",
+        "hooks/useLastAssignWhen.ts"
+      ],
+      "rules": {
+        "react/purity": "off"
+      }
+    },
+    {
+      "files": [
+        "components/widgets/Embed/EmbedVerifyControl.tsx",
+        "hooks/useMeetingRecorder.ts"
+      ],
+      "rules": {
+        "react/refs": "off"
+      }
+    },
+    {
+      "files": ["components/widgets/Embed/Widget.tsx"],
+      "rules": {
+        "react/set-state-in-effect": "off"
+      }
+    },
+    {
+      "files": [
+        "components/common/links/useOpenLinkTarget.ts",
+        "components/layout/AnnotationOverlay.tsx",
+        "components/settings/SettingsDrawerHost.tsx",
+        "components/widgets/CustomWidget/blockReducer.test.ts",
+        "components/widgets/DrawingWidget/Widget.tsx",
+        "components/widgets/DrawingWidget/useDrawingCanvas.test.ts",
+        "components/widgets/QuizWidget/components/QuizManager.tsx",
+        "context/DashboardContext.boardItemPicks.test.tsx",
+        "context/DashboardContext.tsx",
+        "context/StudentAuthContext.tsx",
+        "tests/hooks/publishedScoreSync.test.ts",
+        "tests/hooks/useQuizAssign.test.ts",
+        "tests/hooks/useStarterPacks.test.ts",
+        "utils/sharedBoardMerge.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["components/professionalLearning/learn/ModuleView.tsx"],
+      "rules": {
+        "typescript/no-unsafe-assignment": "off"
+      }
+    }
+  ]
+}

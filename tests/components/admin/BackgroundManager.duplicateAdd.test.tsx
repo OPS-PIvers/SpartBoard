@@ -6,6 +6,7 @@ import { BackgroundManager } from '@/components/admin/BackgroundManager';
 const store = vi.hoisted(() => ({
   emit: (_rows: { id: string }[]): void => undefined,
   dashboard: { addToast: vi.fn(), removeToast: vi.fn() },
+  showConfirm: vi.fn((_message: string) => Promise.resolve(false)),
 }));
 
 vi.mock('@/context/useDashboard', () => ({
@@ -16,7 +17,7 @@ vi.mock(
   () => ({ BoardBackgroundDefaultsPanel: () => null })
 );
 vi.mock('@/context/useDialog', () => ({
-  useDialog: () => ({ showConfirm: vi.fn() }),
+  useDialog: () => ({ showConfirm: store.showConfirm }),
 }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: { uid: 'a' }, canAccessFeature: () => false }),
@@ -73,5 +74,19 @@ describe('BackgroundManager adding a background', () => {
 
     await waitFor(() => expect(store.dashboard.addToast).toHaveBeenCalled());
     expect(screen.getAllByText('Rain Cafe')).toHaveLength(1);
+  });
+});
+
+describe('BackgroundManager restoring defaults', () => {
+  it('says how many stock images can be added', async () => {
+    render(<BackgroundManager />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Restore Defaults/ })
+    );
+
+    expect(store.showConfirm.mock.calls[0][0]).toBe(
+      'This will add any of the 11 stock images missing from your managed list. Continue?'
+    );
   });
 });

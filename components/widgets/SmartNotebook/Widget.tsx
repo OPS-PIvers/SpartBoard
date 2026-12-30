@@ -82,6 +82,7 @@ import {
 import { Viewer } from './components/Viewer';
 import { PageEditorOverlay } from './components/PageEditorOverlay';
 import { NOTEBOOK_ASSET_MIME } from './components/PageCanvas';
+import { countOf } from '@/utils/countOf';
 
 type NotebookLike = Pick<NotebookItem, 'id' | 'pageUrls' | 'pagePaths'>;
 
@@ -1120,7 +1121,7 @@ export const SmartNotebookWidget: React.FC<{
         deleteFile,
       });
       handedSlidesCancelRef.current = undefined;
-      addToast(`Imported ${parsed.pages.length} pages`, 'success');
+      addToast(`Imported ${countOf(parsed.pages.length, 'page')}`, 'success');
       updateWidget(
         widget.id,
         {

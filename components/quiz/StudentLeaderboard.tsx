@@ -71,7 +71,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({
       <div className="space-y-2">
         {rows.map((entry, index) => {
           const isMine = matchesMe(entry, myPin, myStudentUid);
-          const showDivider = !isMeInTopFive && index === 4;
+          const showDivider = !isMeInTopFive && !!myEntry && index === 4;
           const entryKey = `${entry.pin ?? entry.studentUid ?? 'anon'}-${entry.rank}`;
 
           return (

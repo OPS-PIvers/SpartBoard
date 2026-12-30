@@ -5,16 +5,17 @@ import userEvent from '@testing-library/user-event';
 
 const launch = vi.fn();
 const reset = vi.fn();
-let state = {
-  status: 'idle' as string,
-  result: null as { sessionId: string; code: string } | null,
-  error: null as string | null,
-};
+let state: {
+  status: string;
+  result: { sessionId: string; code: string } | null;
+  live?: boolean;
+  error: string | null;
+} = { status: 'idle', result: null, error: null };
 vi.mock('@/hooks/useSubLaunch', () => ({
   useSubLaunch: () => ({ ...state, launch, reset }),
 }));
 
-const control = vi.fn();
+const control = vi.fn((_action: string) => Promise.resolve(null));
 let runState = {
   state: 'active' as string,
   busy: false,
@@ -29,7 +30,7 @@ vi.mock('@/hooks/useSubLaunchAsTeacherSettings', () => ({
   useSubLaunchAsTeacherSettings: () => ({ enabled }),
 }));
 
-import { SubLaunchPanel } from './SubLaunchPanel';
+import { SubLaunchPanel, type SubLaunchLiveOption } from './SubLaunchPanel';
 import { SubShareContentContext } from '@/context/SubShareContentContextValue';
 import { subShareContextValue } from '@/tests/helpers/subShareContext';
 import type { SubstituteShareRoster } from '@/types';
@@ -53,7 +54,7 @@ const show = (
 beforeEach(() => {
   vi.clearAllMocks();
   enabled = true;
-  state = { status: 'idle', result: null, error: null };
+  state = { status: 'idle', result: null, live: false, error: null };
   runState = { state: 'active', busy: false, error: null };
 });
 
@@ -61,6 +62,7 @@ const launched = (code?: string) => {
   state = {
     status: 'launched',
     result: { sessionId: 's1', code } as { sessionId: string; code: string },
+    live: false,
     error: null,
   };
 };
@@ -115,7 +117,7 @@ describe('SubLaunchPanel', () => {
   });
 
   it('says what is happening while the run is starting', () => {
-    state = { status: 'launching', result: null, error: null };
+    state = { status: 'launching', result: null, live: false, error: null };
     show([roster('r1', 'Period 3')]);
 
     expect(screen.getByText('Starting quiz…')).toBeInTheDocument();
@@ -263,5 +265,118 @@ describe('SubLaunchPanel — controlling the run', () => {
     expect(
       screen.queryByRole('button', { name: 'Pause' })
     ).not.toBeInTheDocument();
+  });
+
+  describe('live video activity', () => {
+    const showVa = (
+      rosters: SubstituteShareRoster[],
+      live?: Partial<SubLaunchLiveOption>
+    ) =>
+      render(
+        <SubShareContentContext.Provider
+          value={subShareContextValue({ rosters })}
+        >
+          <SubLaunchPanel
+            kind="videoActivity"
+            widgetId="w1"
+            itemId="va-1"
+            label="video activity"
+            live={
+              live
+                ? {
+                    allowed: true,
+                    openSessionId: null,
+                    onOpen: vi.fn(),
+                    onEnded: vi.fn(),
+                    ...live,
+                  }
+                : undefined
+            }
+          />
+        </SubShareContentContext.Provider>
+      );
+
+    it('hides Start live when the teacher does not have live launch', () => {
+      showVa([roster('r1', 'Period 3')], { allowed: false });
+      expect(
+        screen.queryByRole('button', { name: /Start live/ })
+      ).not.toBeInTheDocument();
+    });
+
+    it('hides Start live when the widget cannot show the player', () => {
+      showVa([roster('r1', 'Period 3')]);
+      expect(
+        screen.queryByRole('button', { name: /Start live/ })
+      ).not.toBeInTheDocument();
+    });
+
+    it('starts live for one class and opens the player', async () => {
+      launch.mockResolvedValueOnce({ sessionId: 'live-1' });
+      const onOpen = vi.fn();
+      showVa([roster('r1', 'Period 3')], { onOpen });
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Start live with Period 3' })
+      );
+
+      expect(launch).toHaveBeenCalledWith(['r1'], { live: true });
+      expect(onOpen).toHaveBeenCalledWith('live-1');
+    });
+
+    it('asks which class, then starts live', async () => {
+      launch.mockResolvedValueOnce({ sessionId: 'live-2' });
+      const onOpen = vi.fn();
+      showVa([roster('r1', 'Period 3'), roster('r2', 'Period 5')], { onOpen });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Start live' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Period 5' }));
+
+      expect(launch).toHaveBeenCalledWith(['r2'], { live: true });
+      expect(onOpen).toHaveBeenCalledWith('live-2');
+    });
+
+    it('opens nothing when the live start fails', async () => {
+      launch.mockResolvedValueOnce(null);
+      const onOpen = vi.fn();
+      showVa([roster('r1', 'Period 3')], { onOpen });
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Start live with Period 3' })
+      );
+
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('offers the player again and End once a live run started', async () => {
+      state = {
+        status: 'launched',
+        result: { sessionId: 's1' } as { sessionId: string; code: string },
+        live: true,
+        error: null,
+      };
+      const onOpen = vi.fn();
+      showVa([roster('r1', 'Period 3')], { onOpen });
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Open live mode' })
+      );
+      expect(onOpen).toHaveBeenCalledWith('s1');
+      expect(
+        screen.getByRole('button', { name: 'End video activity' })
+      ).toBeVisible();
+    });
+
+    it('offers an open live run the sub started before a reload', async () => {
+      const onOpen = vi.fn();
+      showVa([roster('r1', 'Period 3')], { openSessionId: 'earlier', onOpen });
+
+      expect(
+        screen.queryByRole('button', { name: /Start/ })
+      ).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Open live mode' })
+      );
+      expect(onOpen).toHaveBeenCalledWith('earlier');
+    });
   });
 });

@@ -71,6 +71,28 @@ describe('rescoredSubmission', () => {
     ).toBeNull();
   });
 
+  it('re-grades a matching pair by its exact answer, never by the typo matcher', () => {
+    const next = rescoredSubmission(
+      {
+        submittedAt: 1,
+        answerLog: [
+          {
+            cardId: 'a',
+            response: 'respeto',
+            type: 'matching',
+            correct: false,
+          },
+          { cardId: 'b', response: 'pero', type: 'matching', correct: false },
+        ],
+      },
+      fixedCards,
+      grader
+    );
+    expect(next?.answerLog[0]).toMatchObject({ correct: true });
+    expect(next?.answerLog[1]).toMatchObject({ correct: false });
+    expect(next?.score).toBe(1);
+  });
+
   it('never takes a multiple choice point away and keeps accepted flags', () => {
     const next = rescoredSubmission(
       {

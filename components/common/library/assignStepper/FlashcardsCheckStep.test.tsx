@@ -18,7 +18,8 @@ const Harness: React.FC<{
   initial?: Partial<FlashcardsCheckValue>;
   cardCount?: number;
   termOnly?: boolean;
-}> = ({ initial, cardCount = 24, termOnly }) => {
+  matchingAvailable?: boolean;
+}> = ({ initial, cardCount = 24, termOnly, matchingAvailable }) => {
   const [value, setValue] = useState<FlashcardsCheckValue>({
     ...DEFAULTS,
     ...initial,
@@ -32,6 +33,7 @@ const Harness: React.FC<{
       }}
       cardCount={cardCount}
       termOnly={termOnly}
+      matchingAvailable={matchingAvailable}
     />
   );
 };
@@ -92,5 +94,30 @@ describe('FlashcardsCheckStep', () => {
     const mc = screen.getByRole('switch', { name: 'Multiple choice' });
     expect(mc.getAttribute('aria-checked')).toBe('false');
     expect((mc as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('offers matching only with the preview on, and not under 4 cards', () => {
+    const { unmount } = render(<Harness initial={{ checkMode: 'test' }} />);
+    expect(screen.queryByRole('switch', { name: 'Matching' })).toBeNull();
+    unmount();
+    render(<Harness initial={{ checkMode: 'test' }} matchingAvailable />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Matching' }));
+    expect(latest.testTypes).toEqual(['mc', 'fib', 'matching']);
+  });
+
+  it('disables matching under 4 cards', () => {
+    render(
+      <Harness
+        initial={{ checkMode: 'test', testTypes: ['matching'] }}
+        cardCount={3}
+        matchingAvailable
+      />
+    );
+    const matching = screen.getByRole('switch', { name: 'Matching' });
+    expect(matching.getAttribute('aria-checked')).toBe('false');
+    expect((matching as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Choose at least one question type.'
+    );
   });
 });

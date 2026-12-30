@@ -3,6 +3,14 @@ import type { QuizQuestion, QuizTranslation } from '@/types';
 import { hashQuestionForTranslation } from './quizTranslationHash';
 import { autoTranslateForAssign } from './quizAutoTranslate';
 
+vi.mock('./quizTranslationHash', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./quizTranslationHash')>();
+  return {
+    ...actual,
+    hashQuestionForTranslation: vi.fn(actual.hashQuestionForTranslation),
+  };
+});
+
 const q = (id: string, text: string) =>
   ({
     id,
@@ -133,6 +141,32 @@ describe('autoTranslateForAssign', () => {
     const retry = await autoTranslateForAssign(QUIZ, undefined, ['es'], d);
     expect(d.translate).toHaveBeenCalledTimes(2);
     expect(retry?.es?.driveFileId).toBe('file-1');
+  });
+
+  it('joins a run when the second caller would still be hashing', async () => {
+    const d = deps();
+    const actual = await vi.importActual<
+      typeof import('./quizTranslationHash')
+    >('./quizTranslationHash');
+    const copy = { ...QUIZ, questions: QUIZ.questions.map((x) => ({ ...x })) };
+    let release: () => void = () => undefined;
+    const firstDone = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.mocked(hashQuestionForTranslation).mockImplementation(async (x) => {
+      if (copy.questions.includes(x)) await firstDone;
+      return actual.hashQuestionForTranslation(x);
+    });
+    const first = autoTranslateForAssign(QUIZ, undefined, ['es'], d).finally(
+      release
+    );
+    const second = autoTranslateForAssign(copy, undefined, ['es'], d);
+    const [a, b] = await Promise.all([first, second]);
+    vi.mocked(hashQuestionForTranslation).mockImplementation(
+      actual.hashQuestionForTranslation
+    );
+    expect(d.translate).toHaveBeenCalledTimes(1);
+    expect(b).toEqual(a);
   });
 
   it('keeps English when translation fails', async () => {

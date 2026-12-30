@@ -15,7 +15,7 @@ import {
   waitForPendingWrites,
   writeBatch,
 } from 'firebase/firestore';
-import { db, isAuthBypass } from '@/config/firebase';
+import { db, isAuthBypass, isEmulatorBackend } from '@/config/firebase';
 import { BoardSaveError } from '@/utils/boardSaveError';
 import { assertViewAsCanWrite, isViewAsTab } from '@/utils/viewAsTab';
 import { logError } from '@/utils/logError';
@@ -56,6 +56,8 @@ import {
   hydrateBoardMiniApps,
   MAX_HYDRATED_BOARD_BYTES,
 } from '@/utils/hydrateMiniAppHtml';
+
+const usesMockBoards = isAuthBypass && !isEmulatorBackend;
 
 export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
@@ -436,7 +438,7 @@ export const useFirestore = (
 ) => {
   const dashboardsRef = useMemo(
     () =>
-      !isAuthBypass && userId
+      !usesMockBoards && userId
         ? collection(db, 'users', userId, 'dashboards')
         : null,
     [userId]
@@ -558,7 +560,7 @@ export const useFirestore = (
       shouldWrite?: () => boolean
     ): Promise<number> => {
       if (isViewAsTab) return Date.now();
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         if (
           createOnly &&
           mockStore.getDashboards().some((d) => d.id === dashboard.id)
@@ -603,7 +605,7 @@ export const useFirestore = (
       onDeferredWriteFailed?: (err: unknown) => void
     ): Promise<void> => {
       if (isViewAsTab) return;
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         mockStore.saveDashboards(dashboards);
         return Promise.resolve();
       }
@@ -683,7 +685,7 @@ export const useFirestore = (
   const deleteDashboard = useCallback(
     async (dashboardId: string): Promise<void> => {
       if (isViewAsTab) return;
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         mockStore.deleteDashboard(dashboardId);
         return Promise.resolve();
       }
@@ -705,7 +707,7 @@ export const useFirestore = (
       ) => void,
       onError?: () => void
     ) => {
-      if (isAuthBypass) {
+      if (usesMockBoards) {
         const unsubscribe = mockStore.addListener(callback);
         callback(mockStore.getDashboards(), false);
         return unsubscribe;

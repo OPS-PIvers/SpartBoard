@@ -15,6 +15,7 @@ import {
   withServerTurnIn,
 } from './quizTurnIn';
 import { safeErr } from './safeLog';
+import { keepCallablesWarm } from './warmCallables';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -323,6 +324,11 @@ export const finalizeExpiredQuizAttempts = onSchedule(
     region: 'us-central1',
   },
   async (event) => {
-    await runQuizAttemptTick(admin.firestore(), event.scheduleTime);
+    const warmed = keepCallablesWarm();
+    try {
+      await runQuizAttemptTick(admin.firestore(), event.scheduleTime);
+    } finally {
+      await warmed;
+    }
   }
 );

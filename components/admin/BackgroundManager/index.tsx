@@ -227,7 +227,7 @@ export const BackgroundManager: React.FC = () => {
 
   const restoreDefaults = async () => {
     const confirmed = await showConfirm(
-      'This will add the 6 stock images to your managed list. Continue?',
+      `This will add any of the ${DEFAULT_PRESETS.length} stock images missing from your managed list. Continue?`,
       { title: 'Restore Defaults', confirmLabel: 'Restore' }
     );
     if (!confirmed) return;

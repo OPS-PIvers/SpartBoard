@@ -298,6 +298,17 @@ describe('QuestionOverlay accessibility', () => {
     expect(two.getAttribute('aria-checked')).toBe('true');
   });
 
+  it('draws the tick in a different color from its box', () => {
+    renderOverlay(vi.fn(), ma);
+    const two = screen.getByRole('checkbox', { name: /2/ });
+    fireEvent.click(two);
+    const tick = two.querySelector('svg');
+    const box = tick?.parentElement;
+    expect(tick).toHaveClass('text-white');
+    expect(box).toHaveClass('bg-current');
+    expect(box).not.toHaveClass('text-white');
+  });
+
   it('labels a wrong multi-select pick and announces the result', async () => {
     const checkAnswer = vi
       .fn()

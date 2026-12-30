@@ -330,7 +330,7 @@ they are needed; register them in `config/tourAnchors.ts`.
 - **Schedule auto-level:** revisit after v1.
 - Student-app scale popover, 5 tips, Recommended Tools, and AI generation: declined for now.
 
-## 5. Flags & rollout (per CLAUDE.md "Releasing a feature")
+## 5. Flags & rollout (per `.claude/rules/feature-flags.md`)
 
 | Gate                             | Kind                                                                              | Starting level | Covers                                                                |
 | -------------------------------- | --------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------- |

@@ -1,10 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   KEEP_MS,
   MAX_BUILDS,
   MAX_MISSING_SHARE,
   MCP_PREFIX,
   assetLocation,
+  copySavedAsset,
   dropMissing,
   gradeMissing,
   isSafeAssetName,
@@ -194,5 +205,39 @@ describe('assetLocation', () => {
       NOW
     );
     expect(toFetch).toEqual([`${MCP_PREFIX}card-OLD.js`]);
+  });
+});
+
+describe('copySavedAsset', () => {
+  let root: string;
+  let saved: string;
+  let dist: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), 'carry-'));
+    saved = path.join(root, 'saved');
+    dist = path.join(root, 'dist');
+    mkdirSync(path.join(saved, 'assets'), { recursive: true });
+    mkdirSync(path.join(saved, 'mcp-app', 'assets'), { recursive: true });
+    writeFileSync(path.join(saved, 'assets', 'a-1.js'), 'app');
+    writeFileSync(path.join(saved, 'mcp-app', 'assets', 'm-1.js'), 'mcp');
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('copies app and mcp assets to where the site serves them', () => {
+    expect(copySavedAsset(saved, dist, 'a-1.js')).toBe(true);
+    expect(copySavedAsset(saved, dist, `${MCP_PREFIX}m-1.js`)).toBe(true);
+    expect(readFileSync(path.join(dist, 'assets', 'a-1.js'), 'utf8')).toBe(
+      'app'
+    );
+    expect(
+      readFileSync(path.join(dist, 'mcp-app', 'assets', 'm-1.js'), 'utf8')
+    ).toBe('mcp');
+  });
+
+  it('leaves a file the saved copy lacks to be downloaded', () => {
+    expect(copySavedAsset(saved, dist, 'gone.js')).toBe(false);
+    expect(copySavedAsset(undefined, dist, 'a-1.js')).toBe(false);
+    expect(existsSync(dist)).toBe(false);
   });
 });

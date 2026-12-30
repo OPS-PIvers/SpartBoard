@@ -61,11 +61,12 @@ jobs:
             for wf in pr-validation.yml firebase-dev-deploy.yml; do
               run="" url=""
               read -r run url < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$head2&status=success&per_page=1" --jq '.workflow_runs[0] // empty | "\(.id) \(.html_url)"') || true
-              # A PR into a dev branch runs only the unit tests it can affect and skips the count guard; that never counts for prod.
+              # A PR into a dev branch runs only the unit tests it can affect and skips the count guard, or runs only the fast lint; neither counts for prod.
               if [[ -n "$run" ]]; then
                 partial=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '
-                  ([.jobs[] | select(.name == "Unit Tests (count guard)" and .conclusion == "skipped")] | length > 0)
-                  and ([.jobs[] | select(.name | startswith("Unit Tests (shard ")) | select(.conclusion == "success")] | length > 0)') || partial=true
+                  (([.jobs[] | select(.name == "Unit Tests (count guard)" and .conclusion == "skipped")] | length > 0)
+                  and ([.jobs[] | select(.name | startswith("Unit Tests (shard ")) | select(.conclusion == "success")] | length > 0))
+                  or any(.jobs[]; .name == "Code Quality (lint-app-fast)")') || partial=true
                 [[ "$partial" == false ]] || url=""
               fi
               if [[ -n "$url" ]]; then
@@ -163,15 +164,15 @@ jobs:
     needs: preflight
     if: github.ref == 'refs/heads/main' && needs.preflight.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
-    name: test (shard ${{ matrix.shard }}/6)
+    name: test (shard ${{ matrix.shard }}/8)
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v6.0.3
       - uses: ./.github/actions/setup
-      - run: pnpm run test:shard --shard=${{ matrix.shard }}/6 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
+      - run: pnpm run test:shard --shard=${{ matrix.shard }}/8 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

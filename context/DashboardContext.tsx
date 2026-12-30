@@ -183,6 +183,8 @@ import {
   importedConnections,
   sanitizeBoardSnapshot,
   withoutDriveFileId,
+  forDriveBackup,
+  sharesDriveBackup,
 } from '@/utils/dashboardSanitize';
 import { grantedRosters, subShareWarner } from '@/utils/subShareDriveGrants';
 import { wallPostsReader } from '@/utils/subShareWallPosts';
@@ -2185,7 +2187,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         void (async () => {
           for (const db of dashboardsToSave) {
             try {
-              await driveService.exportDashboard(db);
+              await driveService.exportDashboard(
+                forDriveBackup(db, dashboardsRef.current)
+              );
             } catch (e) {
               console.error(
                 `Failed to export dashboard ${db.name} to Drive:`,
@@ -2205,17 +2209,40 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  const deletingBoardsRef = useRef(new Map<string, Dashboard>());
+  const confirmedDeletesRef = useRef(new Set<string>());
+
   const handleDeleteDashboard = useCallback(
     async (id: string) => {
       const dashboard = dashboards.find((d) => d.id === id);
-      if (!isAdmin && driveService && dashboard?.driveFileId) {
+      const backupInUse = (board: Dashboard) =>
+        sharesDriveBackup(
+          board,
+          [
+            ...dashboardsRef.current,
+            ...deletingBoardsRef.current.values(),
+          ].filter((d) => !confirmedDeletesRef.current.has(d.id))
+        );
+      const removeBackup = async (board: Dashboard) => {
+        if (isAdmin || !driveService || !board.driveFileId) return;
+        if (backupInUse(board)) return;
         try {
-          await driveService.deleteFile(dashboard.driveFileId);
+          await driveService.deleteFile(board.driveFileId);
         } catch (e) {
           console.error('Failed to delete dashboard from Drive:', e);
         }
+      };
+
+      const shared = dashboard ? backupInUse(dashboard) : false;
+      if (dashboard) deletingBoardsRef.current.set(id, dashboard);
+      try {
+        if (dashboard && !shared) await removeBackup(dashboard);
+        await deleteDashboardFirestore(id);
+        confirmedDeletesRef.current.add(id);
+      } finally {
+        deletingBoardsRef.current.delete(id);
       }
-      await deleteDashboardFirestore(id);
+      if (dashboard && shared) await removeBackup(dashboard);
       piiDriveFileIdRef.current.delete(id);
     },
     [isAdmin, driveService, dashboards, deleteDashboardFirestore]
@@ -2510,14 +2537,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         if (savedAt === 0) return;
         const created = user.metadata.creationTime;
         void markFirstRun(uid, created ? Date.parse(created) : null);
-        setToasts((prev) => [
-          ...prev,
-          {
-            id: crypto.randomUUID(),
-            message: 'Welcome! Board created',
-            type: 'info' as const,
-          },
-        ]);
+        addToast('Welcome! Board created');
       })
       .catch((err) => {
         console.error(err);
@@ -3610,7 +3630,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     driveSyncTimerRef.current = setTimeout(() => {
       pendingExportDataRef.current = null;
       void driveService
-        .exportDashboard(withoutTransient(active))
+        .exportDashboard(forDriveBackup(withoutTransient(active), dashboards))
         .then((newFileId) => {
           lastExportedDataRef.current = currentData;
           if (
@@ -5011,6 +5031,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             isPinned: false,
           };
 
+      confirmedDeletesRef.current.delete(newDb.id);
       try {
         await saveDashboard(newDb);
         if (!options?.silent) {

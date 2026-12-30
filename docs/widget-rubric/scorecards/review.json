@@ -1,16 +1,16 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "review",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-18T15:11:52.653Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-12-28T05:03:08.675Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S1": {
@@ -22,34 +22,34 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__empty.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__stress.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "At 150×100 the whole library face shrinks uniformly, with tab labels, the search box and list rows down to 2.7 px text and 6.8 px tap targets, and only one cut-off row shows.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
-      "stale": true
+      "note": "At 150×100 the header and toolbar take over half the card, only one quiz row shows, and text drops to 2.7 px with 6.84 px tap targets.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
+      "stale": false
     },
     "S2": {
       "score": 1,
       "source": "script",
       "candidates": {
         "script": 1,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/large-1400x900__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/large-1400x900__stress.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "S3": {
@@ -61,17 +61,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/widest-aspect__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/widest-aspect__stress.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/tallest-aspect__stress.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "At the tallest aspect the sidebar collapses, search and sort stack and Start becomes an icon, while the widest aspect keeps the same row layout with little dead band.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
-      "stale": true
+      "note": "The tall shape collapses the folder sidebar, wraps the toolbar and turns tabs and Start into icons, while the wide shape keeps the sidebar and full labels.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
+      "stale": false
     },
     "S4": {
       "score": 1,
@@ -81,12 +81,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S5": {
@@ -97,14 +97,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__empty.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/default__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__stress.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S6": {
@@ -115,17 +115,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__empty.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__stress.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/default__stress.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/large-1400x900__stress.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__stress.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__stress.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/large-1400x900__stress.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/maximized-1920x1080__stress.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S7": {
@@ -137,14 +137,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The 150×100 floor is not set too high: at default size the list, toolbar and tabs fit comfortably, though the content really needs more than the minimum gives it.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "The widget goes down to the global 150×100 floor, so the minimum is not set higher than a quiz list needs.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "S8": {
@@ -152,34 +152,34 @@
       "source": "script",
       "candidates": {
         "script": 1,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/maximized-1920x1080__stress.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I1": {
-      "score": 3,
+      "score": 4,
       "source": "script",
       "candidates": {
-        "script": 3
+        "script": 4
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I2": {
@@ -190,12 +190,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I3": {
@@ -207,12 +207,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I4": {
@@ -223,12 +223,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I6": {
@@ -240,13 +240,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The active tab and selected folder show state, but the pale gray Start buttons look disabled and no pressed or pending feedback is visible.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "The active tab and selected folder are clearly marked, but Start, Targets, Select and the row menus show no visible pressed or active state.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "I7": {
@@ -257,34 +257,34 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical__selected.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/tallest-aspect__typical__selected.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V1": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The header and list are clean, but tiny all-caps TARGETS/SELECT labels, tiny QS chips and gray-on-gray Start buttons are ban-list hits.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "Clean flat list with one icon style, light dividers and restrained color, though the solid teal header keeps it short of the glass look.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "V2": {
@@ -296,32 +296,32 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/default__stress.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__stress.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "It reads as a quiz library at a glance, but 28 visible controls, 13 colors and 30 boxes put the proxies over threshold.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "A list of quizzes with Start buttons reads at a glance, but 31 visible controls, 14 colors and 32 boxes across tabs, toolbar and sidebar are a lot for four quizzes.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V3": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Bold quiz titles are clearly primary, and the metadata, toolbar and ghosted Start buttons step down in weight.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "Bold quiz titles lead the list, but the teal tab bar, New Quiz button, toolbar and folder sidebar carry equal or greater weight.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "V4": {
@@ -333,13 +333,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The face is built from shared library components (LibraryShell, LibraryToolbar, LibraryItemCard, ScaledEmptyState) with only 3 one-off colors and no one-off radii.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "The face uses the shared library shell, toolbar, folder sidebar and row pieces with only 4 one-off colors and 3 one-off radii, despite many raw controls in the code.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V5": {
@@ -350,12 +350,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "V6": {
@@ -367,31 +367,31 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Labels are short and plain, and every icon is from lucide, though the 'QS' abbreviation is terse.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "Labels such as Library, In Progress, Archive, Start and New Quiz are short and plain with one lucide icon style, though \"QS\" is a clipped abbreviation.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "C1": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Sort order, direction, folders, search and tabs cover how a teacher organizes the library, and the face shows no hardcoded choice that obviously needs a setting.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "Sorting, folders and search can be changed on the face, but the settings panel offers no choices for the review itself or how the list is shown.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": true
     },
     "C2": {
@@ -399,7 +399,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 2,
+        "judge": 1,
         "paul": 2
       },
       "evidence": {
@@ -421,13 +421,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__empty.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__empty.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The empty default is a finished-looking library with tabs, search and a clear empty state.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "With no setup the widget opens as a finished library with working tabs, search, folders and a clear way to add a quiz.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "C5": {
@@ -439,32 +439,32 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__empty.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__empty.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "A ScaledEmptyState shows the title 'No quizzes yet', one sentence and a 'Start Importing' button as the next action.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "The empty state has an icon, the title \"No quizzes yet\", one short sentence and a Start Importing button, though creating a quiz means finding New Quiz in the header.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "R1": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__empty.png",
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__empty.png",
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The empty state is designed, but the screenshots give no evidence of designed loading, error, offline or no-roster views.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "The empty and filled views are both designed with shared components and the script lists loading, error, offline and no-roster states, but no recovery action is visible in these screenshots.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "R2": {
@@ -491,12 +491,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "R4": {
@@ -508,13 +508,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "The face shows only quiz titles and dates, with no student names or scores.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "The face shows only quiz titles, question counts and dates, with no student names or scores.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "E1": {
@@ -526,13 +526,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "note": "Banks, In Progress and Targets link the library to related workflows, but the face shows no link to a class or board context. Proposals: add a class or roster link shown on the face; remove nothing.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "note": "Nothing on the face shows a link to another widget, so likely connections such as a class roster, timer or scoreboard are missing or not discoverable.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     },
     "E3": {
@@ -544,12 +544,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-review/screenshots/review/default__typical.png"
+          "scripts/widget-grader/out/loop-regrade-2026-12-28/screenshots/review/default__typical.png"
         ],
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:11:52.653Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-28T05:03:08.675Z",
       "stale": false
     }
   },
@@ -557,30 +557,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-18T15:11:52.653Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-18T15:11:52.653Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-18T15:11:52.653Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     },
     "G4": {
-      "pass": false,
+      "pass": true,
       "evidence": {
-        "runId": "after-review"
+        "runId": "loop-regrade-2026-12-28"
       },
-      "gradedAt": "2026-10-18T15:11:52.653Z"
+      "gradedAt": "2026-12-28T05:03:08.675Z"
     }
   }
 }

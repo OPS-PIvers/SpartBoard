@@ -30,18 +30,31 @@ vi.mock('./heroes', () => ({
   ),
   GoalSection: ({ hero }: { hero?: boolean }) =>
     hero ? <div data-testid="goal-hero" /> : null,
-  TargetHeroFromInput: () => <div data-testid="target-hero" />,
+  TargetHeroFromInput: ({ pinned }: { pinned?: boolean }) => (
+    <div data-testid="target-hero">{pinned ? 'pinned' : 'default'}</div>
+  ),
 }));
+vi.mock('./dataOverviewModel', async (orig) => ({
+  ...(await orig<object>()),
+  lowestTargetId: () => mockLowest.id,
+}));
+const mockLowest = vi.hoisted((): { id: string | null } => ({ id: 't1' }));
 const viewProps = vi.hoisted(
-  (): { cards?: readonly string[]; onAllAssessments?: () => void } => ({})
+  (): {
+    cards?: readonly string[];
+    goal?: React.ReactNode;
+    onAllAssessments?: () => void;
+  } => ({})
 );
 vi.mock('./DataOverviewView', () => ({
   DataOverviewView: (props: {
     hero: React.ReactNode;
+    goal: React.ReactNode;
     cards: readonly string[];
     onAllAssessments?: () => void;
   }) => {
     viewProps.cards = props.cards;
+    viewProps.goal = props.goal;
     viewProps.onAllAssessments = props.onAllAssessments;
     return <div>{props.hero}</div>;
   },
@@ -121,6 +134,55 @@ describe('DataOverviewPage hero', () => {
     expect(screen.queryByTestId('assessment-hero')).toBeNull();
     expect(container.textContent).toBe('');
     mockModel.featured = {};
+  });
+});
+
+describe('DataOverviewPage team default', () => {
+  const renderRule = (heroRule: ResolvedTeamLayout['heroRule']) =>
+    render(
+      <DataOverviewPage
+        plc={plc}
+        layout={{ ...layoutWith({ mode: 'default' }), heroRule }}
+        isLead
+      />
+    );
+
+  it('leads with the team goal, and does not list the goal twice', () => {
+    renderRule('teamGoal');
+    expect(screen.getByTestId('goal-hero')).toBeTruthy();
+    expect(screen.queryByTestId('assessment-hero')).toBeNull();
+    expect(viewProps.goal).toBeNull();
+  });
+
+  it('leads with the lowest learning target', () => {
+    renderRule('lowestTarget');
+    expect(screen.getByTestId('target-hero').textContent).toBe('default');
+    expect(screen.queryByTestId('assessment-hero')).toBeNull();
+  });
+
+  it('falls back to the latest assessment when no target has results', () => {
+    mockLowest.id = null;
+    renderRule('lowestTarget');
+    expect(screen.getByTestId('assessment-hero')).toBeTruthy();
+    mockLowest.id = 't1';
+  });
+
+  it('keeps a team pin ahead of the default', () => {
+    render(
+      <DataOverviewPage
+        plc={plc}
+        layout={{
+          ...layoutWith({
+            mode: 'pinned',
+            ref: { kind: 'assessment', assessmentId: 'a1' },
+          }),
+          heroRule: 'teamGoal',
+        }}
+        isLead
+      />
+    );
+    expect(screen.getByTestId('assessment-hero')).toBeTruthy();
+    expect(screen.queryByTestId('goal-hero')).toBeNull();
   });
 });
 

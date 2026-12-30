@@ -120,6 +120,7 @@ import { Select } from '@/components/common/Select';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayYear } from '@/utils/formatDates';
+import { countOf } from '@/utils/countOf';
 
 const IMPORT_CHUNK = 200;
 const SAVE_DELAY_MS = 600;
@@ -1695,8 +1696,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                         ? `${printedGroupLabel(b.printedGroup.number, undefined, false, b.printedGroup.single, b.printedGroup.blank, b.printedGroup.copies)} · `
                         : ''}
                       {formatMonthDayYear(b.createdAt)} ·{' '}
-                      {Object.keys(b.seats).length + b.spareSeats.length} sheets
-                      · {b.questionCount} questions
+                      {countOf(
+                        Object.keys(b.seats).length + b.spareSeats.length,
+                        'sheet'
+                      )}{' '}
+                      · {countOf(b.questionCount, 'question')}
                       {b.printedByName
                         ? ` · printed by ${b.printedByName}`
                         : ''}

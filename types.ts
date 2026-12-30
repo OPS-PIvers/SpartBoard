@@ -6546,7 +6546,7 @@ export interface FlashcardsSpeakAdminConfig {
   unclearConfidence: number;
 }
 export type FlashcardSide = 'term' | 'definition';
-export type FlashcardTestType = 'mc' | 'fib';
+export type FlashcardTestType = 'mc' | 'fib' | 'matching';
 
 export interface FlashcardModeSettings {
   showFirst: FlashcardSide;
@@ -7772,6 +7772,7 @@ export type GlobalFeature =
   | 'claude-connector'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
   | 'video-activity-live'
+  | 'video-activity-live-launch'
   /** Quiz Student view: teachers take a quiz as students see it, with focus-mode toggles; nothing is saved. */
   | 'quiz-student-view'
   /** Quiz Monitor Live view: a teacher watches one student's in-progress attempt, redrawn from saved data. */
@@ -7921,6 +7922,7 @@ export type GlobalFeature =
   | 'district-admins'
   /** Writing results: show or hide one student's score and feedback apart from Return. */
   | 'writing-student-results'
+  | 'writing-rubric-edit'
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
@@ -7936,6 +7938,7 @@ export type GlobalFeature =
   | 'excluded-student-count'
   | 'schoology-unopened-scores'
   | 'quiz-skip-students'
+  | 'flashcard-matching'
   | 'starter-board';
 
 export interface SpeechToTextSettings {

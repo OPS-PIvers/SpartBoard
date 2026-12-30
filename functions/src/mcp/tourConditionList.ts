@@ -58,6 +58,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'drawing-ai',
   'embed-reload',
   'excluded-student-count',
+  'flashcard-matching',
   'flashcards-ai',
   'flashcards-speak',
   'focus-sessions',
@@ -190,6 +191,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'video-activity-ai',
   'video-activity-audio-transcription',
   'video-activity-live',
+  'video-activity-live-launch',
   'video-import-ai',
   'weather-details',
   'web-tours',
@@ -198,6 +200,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'widget-face-edit',
   'widget-links',
   'writing-peer-review',
+  'writing-rubric-edit',
   'writing-student-results',
 ];
 

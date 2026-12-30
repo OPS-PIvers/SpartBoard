@@ -27,7 +27,7 @@ const text = (x: number, y: number, value: string, anchor: string): string =>
 function ticks(min: number, max: number, step: number): number[] {
   const span = max - min;
   if (!(step > 0) || !(span > 0)) return [min, max];
-  const count = Math.min(Math.round(span / step), 200);
+  const count = Math.min(Math.max(1, Math.round(span / step)), 200);
   const safeStep = span / count;
   return Array.from({ length: count + 1 }, (_, i) => min + i * safeStep);
 }

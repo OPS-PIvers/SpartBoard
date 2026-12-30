@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -121,12 +122,23 @@ async function fetchAsset(siteUrl, urlDir, name, assetsDir) {
   return true;
 }
 
+/** Copies an asset from the last deploy's saved copy; false when that copy lacks it. */
+export function copySavedAsset(savedDir, dist, entry) {
+  if (!savedDir) return false;
+  const { name, dir } = assetLocation(entry);
+  const source = path.join(savedDir, dir, name);
+  if (!existsSync(source)) return false;
+  mkdirSync(path.join(dist, dir), { recursive: true });
+  copyFileSync(source, path.join(dist, dir, name));
+  return true;
+}
+
 async function main() {
-  const [siteArg, distArg = 'dist', maxArg] = process.argv.slice(2);
+  const [siteArg, distArg = 'dist', maxArg, savedDir] = process.argv.slice(2);
   const maxBuilds = Number.parseInt(maxArg ?? '', 10) || MAX_BUILDS;
   if (!siteArg) {
     console.error(
-      'Usage: carryForwardAssets.mjs <live-site-url> [dist-dir] [max-builds]'
+      'Usage: carryForwardAssets.mjs <live-site-url> [dist-dir] [max-builds] [saved-assets-dir]'
     );
     process.exit(1);
   }
@@ -156,7 +168,9 @@ async function main() {
   );
 
   const missing = [];
-  const queue = toFetch.filter((e) => isSafeAssetName(assetLocation(e).name));
+  const wanted = toFetch.filter((e) => isSafeAssetName(assetLocation(e).name));
+  const queue = wanted.filter((e) => !copySavedAsset(savedDir, dist, e));
+  const reused = wanted.length - queue.length;
   const worker = async () => {
     for (let name = queue.shift(); name; name = queue.shift()) {
       let ok = false;
@@ -180,7 +194,7 @@ async function main() {
     JSON.stringify(dropMissing(manifest, missing))
   );
   console.log(
-    `Carried forward ${toFetch.length - missing.length} asset(s) from ${manifest.builds.length - 1} previous build(s); ${missing.length} unavailable.`
+    `Carried forward ${toFetch.length - missing.length} asset(s) from ${manifest.builds.length - 1} previous build(s), ${reused} of them from the saved copy; ${missing.length} unavailable.`
   );
   const { level, message } = gradeMissing(missing.length, toFetch.length);
   if (message) console.log(message);

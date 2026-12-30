@@ -93,7 +93,7 @@ export function learnerCycle(
   const reopened = rows.flatMap((a) => lapsedAt(a) ?? []);
   const started =
     from && progress?.state === 'in-progress'
-      ? [Math.max(from, progress.startedAt)]
+      ? [Math.max(from, progress.openedAt ?? progress.startedAt)]
       : [];
   const opened = [...reopened, ...started];
   const openedSince = (createdAt: number) =>
@@ -168,6 +168,8 @@ export interface LearningProgress {
   checkedIn?: Record<string, number>;
   attempts?: Record<string, PartAttempts>;
   cycleFrom?: number;
+  openedAt?: number;
+  completesAt?: number;
   startedAt: number;
   completedAt: number | null;
 }
@@ -190,6 +192,16 @@ export const LEARNER_STATE_LABELS: Record<LearnerState, string> = {
 };
 
 export const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
+
+const minutesText = (m: number) => `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+
+export const durationText = (minutes: number): string => {
+  const whole = Math.max(0, Math.ceil(minutes));
+  if (whole <= 60) return minutesText(whole);
+  const hours = Math.floor(whole / 60);
+  const rest = whole % 60;
+  return rest ? `${hoursText(hours)} ${minutesText(rest)}` : hoursText(hours);
+};
 
 const strings = (v: unknown): string[] =>
   Array.isArray(v)
@@ -265,6 +277,10 @@ export function parseProgress(
     checkedIn,
     attempts,
     ...(typeof d.cycleFrom === 'number' ? { cycleFrom: d.cycleFrom } : {}),
+    ...(typeof d.openedAt === 'number' ? { openedAt: d.openedAt } : {}),
+    ...(typeof d.completesAt === 'number'
+      ? { completesAt: d.completesAt }
+      : {}),
     startedAt: typeof d.startedAt === 'number' ? d.startedAt : 0,
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
   };

@@ -9,6 +9,40 @@ import { resolveStimuli } from '@/utils/quizStimuli';
 import { sectionStartingAt } from '@/utils/reviewLaunch';
 import { usePresentTheme } from './presentTheme';
 
+interface PacedCountdownProps {
+  limit: number;
+  autoAt: number | null;
+  className: string;
+}
+
+const PacedCountdown: React.FC<PacedCountdownProps> = ({
+  limit,
+  autoAt,
+  className,
+}) => {
+  const [shownAt] = useState(() => Date.now());
+  const [now, setNow] = useState(shownAt);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, []);
+
+  const remaining = autoAt
+    ? Math.max(0, Math.ceil((autoAt - now) / 1000))
+    : Math.max(0, limit - Math.floor((now - shownAt) / 1000));
+
+  return (
+    <p
+      className={className}
+      style={{ fontSize: 'clamp(2rem, 6vw, 5rem)' }}
+      aria-label="Time remaining"
+    >
+      {remaining}s
+    </p>
+  );
+};
+
 interface PresentPacedAnsweringProps {
   session: QuizSession;
   question: QuizQuestion;
@@ -22,28 +56,8 @@ export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
   answered,
   total,
 }) => {
-  const [now, setNow] = useState(() => Date.now());
-  const [anchor, setAnchor] = useState(() => ({
-    id: question.id,
-    at: Date.now(),
-  }));
-  if (anchor.id !== question.id) setAnchor({ id: question.id, at: now });
-
   const limit = question.timeLimit ?? 0;
   const autoAt = session.autoProgressAt ?? null;
-  const ticking = limit > 0 || autoAt != null;
-
-  useEffect(() => {
-    if (!ticking) return;
-    const id = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(id);
-  }, [ticking]);
-
-  const remaining = autoAt
-    ? Math.max(0, Math.ceil((autoAt - now) / 1000))
-    : limit > 0
-      ? Math.max(0, limit - Math.floor((now - anchor.at) / 1000))
-      : null;
 
   const t = usePresentTheme();
   const stimuli = resolveStimuli(question.stimulusIds, session.stimuli);
@@ -109,14 +123,13 @@ export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
         </div>
       )}
       <div className="flex items-baseline" style={{ gap: '4vw' }}>
-        {remaining != null && (
-          <p
+        {(limit > 0 || !!autoAt) && (
+          <PacedCountdown
+            key={question.id}
+            limit={limit}
+            autoAt={autoAt}
             className={`font-sans font-bold tabular-nums ${t.strong}`}
-            style={{ fontSize: 'clamp(2rem, 6vw, 5rem)' }}
-            aria-label="Time remaining"
-          >
-            {remaining}s
-          </p>
+          />
         )}
         <p
           className={`font-sans tabular-nums ${t.muted}`}

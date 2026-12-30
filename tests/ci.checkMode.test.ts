@@ -190,8 +190,9 @@ describe('firebase-dev-deploy.yml check modes', () => {
       "(needs.rules.result == 'success' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules != 'true'))"
     );
     expect(deploy).toContain(
-      "(needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success'))"
+      "(needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.type-check.result == 'success' && needs.test-counts.result == 'success'))"
     );
+    expect(deploy).toContain("&& needs.lint.result == 'success'");
   });
 
   it('still tests the minified rules in reuse mode when rules changed', () => {
@@ -202,11 +203,19 @@ describe('firebase-dev-deploy.yml check modes', () => {
 
   it('keeps format and unit tests in docs mode', () => {
     expect(job('lint')).toContain(
-      "if: needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'"
+      "if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'"
     );
     expect(job('test')).toContain("if: needs.plan.outputs.mode != 'reuse'");
     expect(job('functions-test')).toContain(
       "if: needs.plan.outputs.mode != 'reuse'"
+    );
+  });
+
+  it('runs the full app lint after every merge, because a PR ran only the fast one', () => {
+    const lint = job('lint');
+    expect(lint).not.toMatch(/^ {4}if:/m);
+    expect(lint).toContain(
+      "if: matrix.check == 'app' && needs.plan.outputs.mode != 'docs'\n        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app"
     );
   });
 

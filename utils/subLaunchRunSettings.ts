@@ -49,7 +49,17 @@ function quizRunSettings(
   };
 }
 
-function videoActivityRunSettings(className: string): SubLaunchRunSettings {
+export const SUB_LAUNCH_LIVE_SESSION_MODE = 'teacher';
+
+export interface SubLaunchRunOptions {
+  live?: boolean;
+}
+
+function videoActivityRunSettings(
+  className: string,
+  live: boolean
+): SubLaunchRunSettings {
+  const pacing = live ? { sessionMode: SUB_LAUNCH_LIVE_SESSION_MODE } : {};
   const settings = {
     autoPlay: false,
     requireCorrectAnswer: false,
@@ -66,6 +76,7 @@ function videoActivityRunSettings(className: string): SubLaunchRunSettings {
       settings,
       sessionOptions,
       assignmentName: className,
+      ...pacing,
     },
     assignment: {
       status: 'active',
@@ -74,6 +85,7 @@ function videoActivityRunSettings(className: string): SubLaunchRunSettings {
       sessionSettings: settings,
       sessionOptions,
       scoreVisibility: 'score-only',
+      ...pacing,
     },
   };
 }
@@ -95,9 +107,11 @@ function flashcardRunSettings(): SubLaunchRunSettings {
 export function subLaunchRunSettings(
   kind: SubShareContentKind,
   className: string,
-  startedAt: number
+  startedAt: number,
+  options: SubLaunchRunOptions = {}
 ): SubLaunchRunSettings {
-  if (kind === 'videoActivity') return videoActivityRunSettings(className);
+  if (kind === 'videoActivity')
+    return videoActivityRunSettings(className, options.live === true);
   if (kind === 'guidedLearning') return guidedLearningRunSettings();
   if (kind === 'flashcards') return flashcardRunSettings();
   return quizRunSettings(className, startedAt);

@@ -14,6 +14,10 @@ on:
         description: Deploy this whole functions codebase (from firebase.json), after the same delete check
         type: string
         default: ''
+      deploy_waiting:
+        description: Deploy the functions waiting for the nightly deploy now (pnpm dev:functions deploy)
+        type: boolean
+        default: false
 
 # Hosting goes to the branch owner's own site once type-check and build pass; the shared backend
 # deploys only changed targets, after every check, and only from a branch containing dev-paul
@@ -21,6 +25,8 @@ on:
 # One run per branch at a time: a started run finishes and the rest wait. Each waiting run cancels itself
 # in plan's first step if the branch has moved on, so only the newest is checked and deployed. queue: max
 # keeps every waiting run, because GitHub doesn't promise queue order and the default could drop the newest.
+# On dev-paul, functions that only a widely shared file reaches wait for dev-functions-nightly.yml
+# (.github/scripts/waiting-functions.mjs says when they deploy now). A run that leaves some waiting runs functions-waiting.
 # plan's mode (.github/scripts/check-mode.mjs): full runs every check; reuse skips the checks PR
 # Validation already passed on this exact tree; units does the same but runs every unit test, for a PR that ran only the affected ones; docs skips app lint, type-check, rules tests and build, and deploys nothing.
 # Re-running only failed jobs skips plan, so the deploy jobs check again that the branch hasn't moved on.
@@ -51,10 +57,10 @@ env:
 
 jobs:
   # The app ESLint pass (type-aware, ~8 min unsplit) runs as 4 cost-balanced shards; the functions
-  # ESLint pass and Prettier share a fourth runner.
+  # ESLint pass and Prettier share a fifth runner. A PR ran only the fast app lint, so the full pass runs
+  # here in every mode but docs, even when the PR's other checks are reused.
   lint:
     needs: plan
-    if: needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
     runs-on: ubuntu-24.04
     name: lint (${{ matrix.check }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     strategy:
@@ -76,20 +82,20 @@ jobs:
       # (each gets Node's own default heap ceiling), so a worker touching this
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
-      - if: matrix.check == 'app' && needs.plan.outputs.mode == 'full'
+      - if: matrix.check == 'app' && needs.plan.outputs.mode != 'docs'
         run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
-      - if: matrix.check != 'app'
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
         uses: actions/cache@v4
         with:
           path: node_modules/.cache/prettier
           key: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-${{ github.sha }}
           restore-keys: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-
-      - if: matrix.check != 'app'
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
         run: pnpm run format:check --cache --cache-strategy content
-      - if: matrix.check != 'app' && !cancelled()
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units' && !cancelled()
         run: pnpm run lint:functions
-      - if: matrix.check != 'app' && !cancelled()
+      - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units' && !cancelled()
         run: pnpm run lint:extension
 
   type-check:
@@ -110,17 +116,17 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'reuse'
     runs-on: ubuntu-24.04
-    name: test (shard ${{ matrix.shard }}/6)
+    name: test (shard ${{ matrix.shard }}/8)
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
         with:
           model-files: 'false'
-      - run: pnpm run test:shard --shard=${{ matrix.shard }}/6 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
+      - run: pnpm run test:shard --shard=${{ matrix.shard }}/8 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -285,15 +291,22 @@ jobs:
       indexes: ${{ steps.plan.outputs.indexes }}
       base_sha: ${{ steps.base.outputs.sha }}
       mode: ${{ steps.mode.outputs.mode }}
+      functions_wait: ${{ steps.plan.outputs.functions_wait }}
+      may_wait: ${{ steps.waiting.outputs.may_wait }}
     steps:
       # First, so a waiting run that is no longer the newest costs seconds.
       - name: Stop if a newer push superseded this one
         env:
           GH_TOKEN: ${{ github.token }}
+          DEPLOY_WAITING: ${{ inputs.deploy_waiting || false }}
         run: |
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$GITHUB_REF_NAME" --jq .status) || status=unknown
           if [[ "$status" == ahead ]]; then
             echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run checks and deploys it."
+            # The newer push would let functions wait, so ask again on the newest commit.
+            if [[ "$DEPLOY_WAITING" == true ]]; then
+              gh workflow run firebase-dev-deploy.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f deploy_waiting=true
+            fi
             gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
             sleep 120
             exit 1
@@ -305,9 +318,8 @@ jobs:
       - id: base
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW: firebase-dev-deploy.yml
         run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?branch=$GITHUB_REF_NAME&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          sha=$(node .github/scripts/successful-runs.mjs newest "$GITHUB_REF_NAME")
           echo "Last successful deploy: ${sha:-none}"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       # Rules, indexes and Storage are shared by every dev branch; if another branch deployed last, dev-paul redeploys them.
@@ -325,8 +337,18 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == "dev-paul" && "${other:-0}" -gt 0 ]]; then
             echo "other_deployed_last=true" >> "$GITHUB_OUTPUT"
           fi
+      - id: waiting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          DEPLOY_WAITING: ${{ inputs.deploy_waiting || false }}
+          # Escape hatch: repo variable HOLD_FUNCTIONS=0 deploys every change at once.
+          HOLD_FUNCTIONS: ${{ vars.HOLD_FUNCTIONS }}
+        run: node .github/scripts/waiting-functions.mjs "$GITHUB_REF_NAME" "$BASE_SHA"
       - id: plan
         env:
+          MAY_WAIT: ${{ steps.waiting.outputs.may_wait }}
+          FUNCTIONS_BASE: ${{ steps.waiting.outputs.functions_base }}
           BASE_SHA: ${{ steps.base.outputs.sha }}
           OTHER_BRANCH_DEPLOYED_LAST: ${{ steps.last.outputs.other_deployed_last }}
           FULL: ${{ inputs.full_backend || false }}
@@ -394,11 +416,45 @@ jobs:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}
           service_account: ${{ env.DEV_DEPLOY_SA }}
 
+      # Only this workflow's own push and manual runs count, so a fork's pull request can't supply files.
+      - name: Fetch the last deploy's assets from GitHub
+        if: env.SUPERSEDED != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Docs-only runs deploy no hosting and save nothing, so look back past them.
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/firebase-dev-deploy.yml/runs?branch=$GITHUB_REF_NAME&per_page=100" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and (.event == "push" or .event == "workflow_dispatch") and .head_repository.full_name == .repository.full_name)][:8][].id')
+          for run_id in $runs; do
+            if gh run download "$run_id" -R "$GITHUB_REPOSITORY" -n "hosting-assets-$SITE" -D "$RUNNER_TEMP/last-assets-tar"; then
+              mkdir -p "$RUNNER_TEMP/last-assets"
+              tar -xf "$RUNNER_TEMP/last-assets-tar/assets.tar" -C "$RUNNER_TEMP/last-assets"
+              echo "Reusing assets saved by run $run_id."
+              exit 0
+            fi
+          done
+          echo "No saved assets to reuse; the next step downloads them from the live site."
+
       # Open tabs on an older build still lazy-load their own chunks instead of reloading mid-lesson.
       - name: Carry recent builds' assets forward
         if: env.SUPERSEDED != 'true'
-        # Dev deploys dozens of times a day, so it keeps fewer builds than prod to cut Hosting egress.
-        run: node scripts/carryForwardAssets.mjs "https://${SITE}.web.app" dist 10
+        # Dev deploys dozens of times a day, so it keeps fewer builds than prod and downloads from the live site only what the last deploy's copy lacks.
+        run: |
+          node scripts/carryForwardAssets.mjs "https://${SITE}.web.app" dist 10 "$RUNNER_TEMP/last-assets"
+          dirs=(assets)
+          [[ ! -d dist/mcp-app/assets ]] || dirs+=(mcp-app/assets)
+          tar -cf "$RUNNER_TEMP/assets.tar" -C dist "${dirs[@]}"
+
+      - name: Save these assets for the next deploy
+        if: env.SUPERSEDED != 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosting-assets-${{ env.SITE }}
+          path: ${{ runner.temp }}/assets.tar
+          retention-days: 7
+          overwrite: true
 
       - name: Deploy Hosting
         if: env.SUPERSEDED != 'true'
@@ -423,7 +479,8 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.plan.outputs.backend == 'true' && needs.build.result == 'success'
       && (needs.rules.result == 'success' || ((needs.plan.outputs.mode == 'reuse' || needs.plan.outputs.mode == 'units') && needs.plan.outputs.release_rules != 'true'))
-      && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.lint.result == 'success' && needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
+      && needs.lint.result == 'success'
+      && (needs.plan.outputs.mode == 'reuse' || (needs.plan.outputs.mode == 'units' && needs.test-counts.result == 'success') || (needs.type-check.result == 'success' && needs.test-counts.result == 'success')) }}
     runs-on: ubuntu-24.04
     # Never cancel a running deploy: a half-finished functions deploy leaves dev inconsistent.
     concurrency:
@@ -434,6 +491,8 @@ jobs:
       contents: read
       actions: write
       id-token: write
+    outputs:
+      every_function: ${{ steps.targets.outputs.every_function }}
     steps:
       - name: Stop if a newer push superseded this one
         if: github.run_attempt > 1
@@ -481,6 +540,7 @@ jobs:
         id: targets
         env:
           DEPLOY_ONLY: ${{ needs.plan.outputs.deploy_only }}
+          FUNCTIONS_MAY_WAIT: ${{ needs.plan.outputs.may_wait }}
           BASE_SHA: ${{ needs.plan.outputs.base_sha }}
           GH_TOKEN: ${{ github.token }}
           # Loading the functions needs what the CLI sets during discovery (storage triggers read the bucket).
@@ -488,7 +548,7 @@ jobs:
           GCLOUD_PROJECT: spartboard-dev
         run: |
           # A named deploy is only safe on top of dev-paul's own last deploy of the shared backend.
-          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/firebase-dev-deploy.yml/runs?status=success&per_page=20"             --jq '[.workflow_runs[]] | max_by(.updated_at) | "\(.head_branch) \(.head_sha)"') || last=""
+          last=$(node .github/scripts/successful-runs.mjs last) || last=""
           read -r last_branch last_sha <<<"$last"
           # A later dev-paul deploy between the plan's base and this commit is covered when every file it changed is also planned here.
           # A file it changed that this commit set back (a revert) is not, so that case deploys every function.
@@ -504,18 +564,23 @@ jobs:
           fi
           targets="$(node .github/scripts/function-targets.mjs "$DEPLOY_ONLY")"
           echo "deploy_only=$targets" >> "$GITHUB_OUTPUT"
+          if [[ ",$targets," == *,functions,* ]]; then echo "every_function=true" >> "$GITHUB_OUTPUT"; fi
 
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}
           service_account: ${{ env.DEV_DEPLOY_SA }}
 
-      # Every functions deploy rebuilds all ~195 images; without this policy they pile up in Artifact Registry.
+      # Deployed functions never read these images. The file is the whole policy: a keep rule added by hand overrides the delete rule, so it is replaced here.
       - name: Keep only a day of function images
         if: contains(needs.plan.outputs.deploy_only, 'functions')
         run: |
-          pnpm exec firebase functions:artifacts:setpolicy --days 1 --force --project "$DEV_PROJECT_ID" ||
-            echo "::warning::Could not set the Artifact Registry cleanup policy on spartboard-dev; old function images will keep piling up."
+          repo=(gcf-artifacts --location=us-central1 --project="$DEV_PROJECT_ID")
+          {
+            extra=$(gcloud artifacts repositories list-cleanup-policies "${repo[@]}" --format=json | jq -r '[.[].name | select(. != "firebase-functions-cleanup")] | join(",")') &&
+              gcloud artifacts repositories set-cleanup-policies "${repo[@]}" --policy=.github/function-image-cleanup.json --no-dry-run --quiet &&
+              { [[ -z "$extra" ]] || gcloud artifacts repositories delete-cleanup-policies "${repo[@]}" --policynames="$extra" --quiet; }
+          } || echo "::warning::Could not set the Artifact Registry cleanup policy on spartboard-dev; old function images will keep piling up."
 
       # releaseFirestoreRules.mjs proves the minified rules with the compiler in the emulator jar.
       - name: Setup Java
@@ -579,3 +644,14 @@ jobs:
           echo "### Backend deployed to spartboard-dev" >> $GITHUB_STEP_SUMMARY
           echo "**Targets:** ${DEPLOY_ONLY:-none}; rules released: ${RULES}" >> $GITHUB_STEP_SUMMARY
           echo "**Branch:** ${GITHUB_REF#refs/heads/}" >> $GITHUB_STEP_SUMMARY
+
+  # waiting-functions.mjs reads this job by name: success means the run left functions waiting.
+  functions-waiting:
+    needs: [plan, deploy]
+    if: ${{ !cancelled() && needs.plan.outputs.functions_wait == 'true' && needs.deploy.outputs.every_function != 'true' }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: |
+          echo "### Some functions wait for tonight's deploy" >> $GITHUB_STEP_SUMMARY
+          echo "Run \`pnpm dev:functions\` to list them, or \`pnpm dev:functions deploy\` to deploy them now." >> $GITHUB_STEP_SUMMARY

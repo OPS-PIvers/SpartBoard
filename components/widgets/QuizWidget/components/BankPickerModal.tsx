@@ -136,6 +136,7 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
     setPicked(new Set());
     setPickQuery('');
     setTargetFilter([]);
+    setDokFilter([]);
     setPoints(1);
   };
 

@@ -6,7 +6,7 @@ import {
   DashboardContextValue,
 } from '@/context/DashboardContextValue';
 import { useDialog } from '@/context/useDialog';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { resetSettingsCloseSignal } from '@/components/settings/settingsCloseSignal';
 import { Z_INDEX } from '@/config/zIndex';
 
@@ -427,6 +427,17 @@ describe('DraggableWindow (Tests folder)', () => {
   });
 
   describe('Pinned visual indicator', () => {
+    beforeEach(() => {
+      Object.defineProperty(document, 'elementsFromPoint', {
+        configurable: true,
+        value: () => [],
+      });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    });
+
     const renderWidget = (widgetOverrides: Partial<WidgetData> = {}) => {
       const widget = { ...mockWidget, ...widgetOverrides };
       return render(

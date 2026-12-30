@@ -61,6 +61,7 @@ import {
   type YTPlayer,
 } from '@/utils/youtube';
 import { tourAttr } from '@/config/tourAnchors';
+import { countOf } from '@/utils/countOf';
 
 export interface StimulusReadAloud {
   text: string;
@@ -1020,7 +1021,7 @@ const PdfStimulus: React.FC<InnerProps> = ({
         />
         <span className="truncate">
           {pdfName}
-          {pageCount > 0 ? ` · ${pageCount} pages` : ''}
+          {pageCount > 0 ? ` · ${countOf(pageCount, 'page')}` : ''}
         </span>
       </StimulusZoomBar>
       <div

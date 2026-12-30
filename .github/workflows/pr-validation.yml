@@ -107,7 +107,7 @@ jobs:
         env:
           AFFECTED_ONLY: ${{ github.event_name == 'pull_request' && startsWith(github.base_ref, 'dev-') }}
         run: |
-          all=$'unit_tests=all\nunit_shards=[1,2,3,4,5,6]\nunit_shard_count=6'
+          all=$'unit_tests=all\nunit_shards=[1,2,3,4,5,6,7,8]\nunit_shard_count=8'
           picked=$all
           [[ "$AFFECTED_ONLY" != true ]] || picked=$(node .github/scripts/affected-tests.mjs) || picked=$all
           echo "$picked" | tee -a "$GITHUB_OUTPUT"
@@ -145,6 +145,20 @@ jobs:
           echo "::warning::main has changes this branch lacks, so the merge ships an untested tree and the prod deploy reruns every check. Merge origin/main into this branch first."
           { echo "### Merge tree differs from the PR head"; echo '```'; git diff --stat 'HEAD^2' HEAD; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           git diff --stat 'HEAD^2' HEAD
+
+  # Shared function changes can wait for a nightly dev deploy; none may reach prod before it.
+  functions-on-dev:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    name: Functions ran on dev
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/devFunctions.mjs release
 
   # A dev-* push already ran lint, type-check, unit tests, rules tests and the build on this exact
   # commit. When that run succeeds (waiting for it if it's still going), only E2E runs here.
@@ -231,14 +245,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The type-aware app lint is the long pole, so it runs as 4 cost-balanced shards (scripts/lintApp.mjs);
-        # the three short checks share one runner to save job slots (20 concurrent on the free plan).
-        include:
-          - { check: lint-app, shard: 1 }
-          - { check: lint-app, shard: 2 }
-          - { check: lint-app, shard: 3 }
-          - { check: lint-app, shard: 4 }
-          - { check: type-check + format + lint-functions }
+        # A PR into dev-* runs the fast app lint (scripts/lintFast.mjs, about a minute). A PR into main runs
+        # the full type-aware ESLint as 4 cost-balanced shards (scripts/lintApp.mjs), and so does the push run
+        # on dev-* after the merge, so the few cases oxlint misses never reach a backend deploy.
+        include: >-
+          ${{ fromJSON(startsWith(github.base_ref, 'dev-')
+          && '[{"check":"lint-app-fast"},{"check":"type-check + format + lint-functions"}]'
+          || '[{"check":"lint-app","shard":1},{"check":"lint-app","shard":2},{"check":"lint-app","shard":3},{"check":"lint-app","shard":4},{"check":"type-check + format + lint-functions"}]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -255,20 +268,22 @@ jobs:
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'lint-app'
         run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
-      - if: matrix.check != 'lint-app'
+      - if: matrix.check == 'lint-app-fast'
+        run: pnpm run lint:fast
+      - if: startsWith(matrix.check, 'type-check')
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
-      - if: matrix.check != 'lint-app'
+      - if: startsWith(matrix.check, 'type-check')
         uses: actions/cache@v4
         with:
           path: node_modules/.cache/prettier
           key: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-${{ github.sha }}
           restore-keys: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-
-      - if: matrix.check != 'lint-app' && !cancelled()
+      - if: startsWith(matrix.check, 'type-check') && !cancelled()
         run: pnpm run format:check --cache --cache-strategy content
-      - if: matrix.check != 'lint-app' && !cancelled()
+      - if: startsWith(matrix.check, 'type-check') && !cancelled()
         run: pnpm run lint:functions
-      - if: matrix.check != 'lint-app' && !cancelled()
+      - if: startsWith(matrix.check, 'type-check') && !cancelled()
         run: pnpm run lint:extension
 
   # The root suite is ~840 jsdom files; sharding across runners cuts wall time
@@ -745,6 +760,7 @@ jobs:
         tour-anchors,
         extension,
         extension-bench,
+        functions-on-dev,
       ]
     runs-on: ubuntu-24.04
     if: always()

@@ -44,6 +44,12 @@ import {
   applyAttemptGradeWrite,
   applyAttemptWrite,
 } from '../quizAttemptHistory';
+import { productionDriveReader } from '../quizDriveKey';
+import {
+  GOOGLE_OAUTH_CLIENT_ID,
+  GOOGLE_OAUTH_CLIENT_SECRET,
+  GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+} from '../googleOAuth';
 import {
   handleHeldAnswersKey,
   handleHeldAnswersResponse,
@@ -268,20 +274,31 @@ export const quizAttemptGradeWrite = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
     retry: true,
+    timeoutSeconds: 120,
+    secrets: [
+      GOOGLE_OAUTH_CLIENT_ID,
+      GOOGLE_OAUTH_CLIENT_SECRET,
+      GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+    ],
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${STUDENT_SUBCOLLECTION.quiz}/{docId}/attempts/{n}`,
   },
   (event) => {
     const { sessionId, docId, n } = (
       event as unknown as { params: Record<string, string> }
     ).params;
+    const db = admin.firestore();
     return failUnlessStale((event as { time?: string }).time, () =>
-      applyAttemptGradeWrite(admin.firestore(), {
-        sessionId,
-        responseKey: docId,
-        n: Number(n),
-        before: dataOf(event.data?.before),
-        after: dataOf(event.data?.after),
-      })
+      applyAttemptGradeWrite(
+        db,
+        {
+          sessionId,
+          responseKey: docId,
+          n: Number(n),
+          before: dataOf(event.data?.before),
+          after: dataOf(event.data?.after),
+        },
+        productionDriveReader(db)
+      )
     );
   }
 );

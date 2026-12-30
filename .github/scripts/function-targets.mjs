@@ -59,7 +59,9 @@ try {
     result =
       kept.length > 0
         ? [...whole, ...qualified, ...others]
-        : everyFunction('no named target is a Cloud Function');
+        : process.env.FUNCTIONS_MAY_WAIT === 'true'
+          ? [...whole, ...others]
+          : everyFunction('no named target is a Cloud Function');
   }
 } catch (error) {
   result = functionTargets.length > 0 ? everyFunction(error.message) : targets;

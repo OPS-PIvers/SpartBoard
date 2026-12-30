@@ -24,6 +24,7 @@ import {
 import { uidForRef } from './studentTargetDirectory';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { WRITING_RESPONSES, WRITING_SESSIONS } from './writingResponses';
+import { editWritingRubric } from './writingRubricEdit';
 import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
 import {
   rubricExamplesByCriterion,
@@ -572,7 +573,13 @@ export async function handleUpdateWritingSession(
   data: unknown,
   now: number,
   hmacSecret = ''
-): Promise<{ updated: boolean; assignedTab?: true; held?: PassHold }> {
+): Promise<{
+  updated: boolean;
+  assignedTab?: true;
+  held?: PassHold;
+  rubricSaved?: true;
+  scoresFailed?: number;
+}> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (!caller.staff)
     throw new HttpsError('permission-denied', 'Teacher account required.');
@@ -586,6 +593,20 @@ export async function handleUpdateWritingSession(
     .doc(caller.uid)
     .collection(WRITING_RECORDS)
     .doc(sid);
+  if (d.rubric !== undefined) {
+    if (Object.keys(d).some((k) => k !== 'sessionId' && k !== 'rubric'))
+      throw new HttpsError(
+        'invalid-argument',
+        'A rubric edit is sent on its own.'
+      );
+    return editWritingRubric(
+      db,
+      { session: ref, record: recordRef },
+      caller.uid,
+      d.rubric,
+      now
+    );
+  }
   return db.runTransaction(async (tx) => {
     const [snap, recordSnap] = await Promise.all([
       tx.get(ref),

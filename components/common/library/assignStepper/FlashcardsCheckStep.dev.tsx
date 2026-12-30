@@ -27,6 +27,7 @@ const Demo: React.FC<{ initial: FlashcardsCheckValue; cardCount: number }> = ({
         value={value}
         onChange={setValue}
         cardCount={cardCount}
+        matchingAvailable
       />
     </div>
   );

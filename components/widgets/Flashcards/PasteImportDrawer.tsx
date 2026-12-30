@@ -8,6 +8,7 @@ import {
 } from './utils/flashcardImport';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
+import { countOf } from '@/utils/countOf';
 
 interface PasteImportDrawerProps {
   onClose: () => void;
@@ -205,7 +206,7 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
               }}
             >
               <span>Preview</span>
-              <span>{cards.length} cards</span>
+              <span>{countOf(cards.length, 'card')}</span>
             </div>
             <div
               className="max-h-44 overflow-y-auto"

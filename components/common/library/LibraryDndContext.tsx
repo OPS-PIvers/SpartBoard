@@ -43,6 +43,14 @@ import {
 
 const MERGE_HOLD_MS = 500;
 
+const DISTANCE_SENSOR_OPTIONS = { activationConstraint: { distance: 5 } };
+const TOUCH_SENSOR_OPTIONS = {
+  activationConstraint: { delay: 250, tolerance: 5 },
+};
+const KEYBOARD_SENSOR_OPTIONS = {
+  coordinateGetter: sortableKeyboardCoordinates,
+};
+
 export interface LibraryDndFolderActions {
   createFolder: (name: string, parentId: string | null) => Promise<string>;
   renameFolder: (folderId: string, nextName: string) => Promise<void>;
@@ -80,18 +88,10 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   children,
 }) => {
   const enabled = folderView != null;
-  const pointerSensor = useSensor(PointerSensor, {
-    activationConstraint: { distance: 5 },
-  });
-  const mouseSensor = useSensor(MouseSensor, {
-    activationConstraint: { distance: 5 },
-  });
-  const touchSensor = useSensor(TouchSensor, {
-    activationConstraint: { delay: 250, tolerance: 5 },
-  });
-  const keyboardSensor = useSensor(KeyboardSensor, {
-    coordinateGetter: sortableKeyboardCoordinates,
-  });
+  const pointerSensor = useSensor(PointerSensor, DISTANCE_SENSOR_OPTIONS);
+  const mouseSensor = useSensor(MouseSensor, DISTANCE_SENSOR_OPTIONS);
+  const touchSensor = useSensor(TouchSensor, TOUCH_SENSOR_OPTIONS);
+  const keyboardSensor = useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS);
   const sensors = useSensors(
     ...(enabled
       ? [mouseSensor, touchSensor, keyboardSensor]

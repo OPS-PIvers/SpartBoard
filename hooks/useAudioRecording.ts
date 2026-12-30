@@ -197,8 +197,9 @@ export function useAudioRecording(
     clearPrepTimer();
     setPrepSecondsLeft(null);
     setPhase('requesting-permission');
+    let stream: MediaStream | null = null;
     try {
-      const stream = await (constraints
+      stream = await (constraints
         ? deps.getStream(constraints)
         : deps.getStream());
       if (!mountedRef.current) {
@@ -230,8 +231,9 @@ export function useAudioRecording(
         const at = deps.now();
         queueRecoveryWrite((store, key) => store.appendChunk(key, chunk, at));
       };
+      const captureStream = stream;
       recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        captureStream.getTracks().forEach((t) => t.stop());
         if (recorderRef.current !== recorder) return;
         const durationMs = Math.max(0, deps.now() - startedAtRef.current);
         const blob = new Blob(chunksRef.current, { type: effectiveMime });
@@ -266,11 +268,11 @@ export function useAudioRecording(
       startedAtRef.current = startedAt;
       const takeId = recoveryRef.current ? crypto.randomUUID() : undefined;
       takeIdRef.current = takeId;
+      if (recoveryRef.current) recorder.start(RECOVERY_CHUNK_MS);
+      else recorder.start();
       queueRecoveryWrite((store, key) =>
         store.begin(key, effectiveMime, startedAt, { micState: 'on', takeId })
       );
-      if (recoveryRef.current) recorder.start(RECOVERY_CHUNK_MS);
-      else recorder.start();
       setMicState('on');
       setPhase('recording');
       setRecordSecondsLeft(config.limitSeconds);
@@ -282,6 +284,7 @@ export function useAudioRecording(
         if (elapsed >= config.limitSeconds) stop();
       }, 250);
     } catch (err) {
+      stream?.getTracks().forEach((t) => t.stop());
       setMicState(micStateFromError(err));
       setPhase('capture-unavailable');
       onCaptureUnavailableRef.current?.();

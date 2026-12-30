@@ -13222,6 +13222,11 @@ export const TOUR_ANCHORS = {
       'Continue button on the finish screen of a completed module on Professional Learning',
     panel: true,
   },
+  'learning.module-wait-continue': {
+    label:
+      'Continue button on the finish screen of a module waiting for its minimum time on Professional Learning',
+    panel: true,
+  },
   'learning.record-certificate': {
     label:
       'Certificate button on a completed module in the Completed tab on Professional Learning',
@@ -23690,6 +23695,14 @@ export const TOUR_ANCHORS = {
   'sub-launch.start': {
     label: 'Start button in the substitute launch panel',
     persists: true,
+  },
+  'sub-launch.start-live': {
+    label: 'Start live button in the substitute launch panel (video activity)',
+    persists: true,
+  },
+  'sub-launch.open-live': {
+    label: 'Open live mode button for a substitute-started live video activity',
+    panel: true,
   },
   'sub-launch.class': {
     label: 'Class choice in the substitute launch panel, keyed class-N',

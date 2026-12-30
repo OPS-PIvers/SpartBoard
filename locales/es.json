@@ -1170,9 +1170,11 @@
       },
       "untitled": "Evaluación sin título",
       "teachersOf": "{{count}} de {{total}} docentes",
-      "students": "{{count}} estudiantes",
+      "students_one": "{{count}} estudiante",
+      "students_other": "{{count}} estudiantes",
       "updatedAt": "Actualizado {{date}}",
-      "questionCount": "{{count}} preguntas",
+      "questionCount_one": "{{count}} pregunta",
+      "questionCount_other": "{{count}} preguntas",
       "sharedBy": "Compartido por {{name}}",
       "archived": "Archivada",
       "noResultsYet": "Aún sin resultados",
@@ -1238,8 +1240,10 @@
       "sortMostMissed": "Más falladas",
       "summaryHeading": "Cómo le fue al equipo",
       "scoreDistribution": "Distribución de puntuaciones",
-      "bandCount": "{{count}} estudiantes · {{percent}} %",
-      "scoredStudents": "{{count}} estudiantes calificados",
+      "bandCount_one": "{{count}} estudiante · {{percent}} %",
+      "bandCount_other": "{{count}} estudiantes · {{percent}} %",
+      "scoredStudents_one": "{{count}} estudiante calificado",
+      "scoredStudents_other": "{{count}} estudiantes calificados",
       "distributionPending": "El gráfico se actualiza en unos minutos.",
       "distributionEmpty": "El gráfico se completa cuando los docentes publican las puntuaciones.",
       "untitledCard": "Tarjeta sin título",
@@ -1339,7 +1343,8 @@
       "importFailed": "Error al importar {{name}}",
       "targetMissing": "La clase de destino ya no existe",
       "noStudents": "No se encontraron estudiantes en {{name}}",
-      "allAlreadyPresent": "Los {{count}} estudiantes ya están en {{name}}",
+      "allAlreadyPresent_one": "{{count}} estudiante ya está en {{name}}",
+      "allAlreadyPresent_other": "Los {{count}} estudiantes ya están en {{name}}",
       "addedStudents_one": "Se añadió {{count}} estudiante a {{name}}",
       "addedStudents_other": "Se añadieron {{count}} estudiantes a {{name}}",
       "removedStudents_one": "Se quitó {{count}} estudiante que ya no está en ClassLink",
@@ -2159,7 +2164,8 @@
     "skipStudentNamed": "Omitir a {{name}}",
     "summarySkipped": "{{count}} omitidos",
     "summaryModified": "{{count}} adaptados",
-    "noSignInCount": "{{count}} estudiantes no tienen inicio de sesión escolar y no se pueden adaptar de forma individual.",
+    "noSignInCount_one": "{{count}} estudiante no tiene inicio de sesión escolar y no se puede adaptar de forma individual.",
+    "noSignInCount_other": "{{count}} estudiantes no tienen inicio de sesión escolar y no se pueden adaptar de forma individual.",
     "noSignInStudents": "Nadie en las clases seleccionadas tiene inicio de sesión escolar, así que no hay a quién adaptar de forma individual.",
     "timingNotApplied": "Las sesiones dirigidas por el profesor no tienen temporizador por estudiante, así que el tiempo extra de {{names}} no se aplicará. Las demás adaptaciones sí se aplican.",
     "clearModifications": "Borrar todas las modificaciones",
@@ -2384,7 +2390,8 @@
       "label": "Contraseña",
       "submit": "Continuar",
       "wrong": "Contraseña incorrecta. Inténtalo de nuevo, por favor.",
-      "wait": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en {{count}} minutos.",
+      "wait_one": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en {{count}} minuto.",
+      "wait_other": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en {{count}} minutos.",
       "failed": "No se pudo comprobar la contraseña. Inténtalo de nuevo."
     },
     "startHold": {
@@ -2591,6 +2598,7 @@
       "emptySlot": "Zona vacía para soltar, {{position}}",
       "moveUp": "Mover {{position}} hacia arriba",
       "moveDown": "Mover {{position}} hacia abajo",
+      "dragToReorder": "{{label}}, {{position}}. Arrastra para reordenar.",
       "keepOrder": "Mantener este orden"
     },
     "allItemsPlaced": "Todos los elementos colocados."
@@ -3946,6 +3954,8 @@
       "multipleChoice": "Opción múltiple",
       "fillBlank": "Completar el espacio",
       "mcNeedsFour": "La opción múltiple necesita al menos 4 tarjetas.",
+      "matching": "Emparejar",
+      "matchingNeedsFour": "Emparejar necesita al menos 4 tarjetas.",
       "questions": "Preguntas",
       "allCount": "Todas ({{count}})",
       "reset": "Restablecer progreso",
@@ -4009,8 +4019,12 @@
       "nav": "Preguntas de la prueba",
       "goTo": "Ir a la pregunta {{number}}",
       "numberType": "{{number}}. {{type}}",
+      "matchRemove": "Quitar pareja",
+      "matchedWith": "{{prompt}}, emparejado con {{answer}}",
+      "answerUsedBy": "{{answer}}, emparejado con {{prompt}}",
       "submit": "Enviar prueba",
       "questionOf": "Pregunta {{number}} de {{total}}",
+      "questionsOf": "Preguntas {{from}}-{{to}} de {{total}}",
       "answeredCount": "{{count}} de {{total}} respondidas",
       "allQuestions": "Todas las preguntas",
       "nextUnanswered": "Siguiente sin responder",
@@ -4587,7 +4601,8 @@
     "reviewBlurredCount": "Difuminado en {{count}} de {{total}} imágenes",
     "reviewAddSteps": "Añadir pasos",
     "helpCenterNoOrg": "El recorrido está guardado, pero necesitas una organización para añadirlo al Centro de ayuda.",
-    "helpCenterFailed": "El recorrido está guardado, pero no se pudo añadir al Centro de ayuda."
+    "helpCenterFailed": "El recorrido está guardado, pero no se pudo añadir al Centro de ayuda.",
+    "picturesFailed": "No se pudieron subir las imágenes. Los pasos se agregaron sin imágenes."
   },
   "tours": {
     "unavailable": "Este recorrido no está disponible en este momento.",
@@ -4728,7 +4743,10 @@
       "kind_video-activity": "Actividad de video",
       "kind_guided-learning": "Aprendizaje guiado",
       "kind_mini-app": "Miniapp",
-      "kind_activity-wall": "Muro de actividades"
+      "kind_activity-wall": "Muro de actividades",
+      "listFailed": "No se pudieron cargar tus elementos.",
+      "tryAgain": "Intentar de nuevo",
+      "itemFailed": "No se pudo cargar este elemento. Selecciónalo de nuevo."
     },
     "webFindIt": "Busque esto en la página.",
     "webOtherPage": "Este paso está en otra página. Ábrala para continuar.",
@@ -4876,8 +4894,8 @@
     "minutes": "{{minutes}} min {{seconds}} s"
   },
   "glStudentProgress": {
-    "slide": "Diapositiva {{current}}",
-    "slideOf": "Diapositiva {{current}} de {{total}}",
+    "slide": "Paso {{current}}",
+    "slideOf": "Paso {{current}} de {{total}}",
     "notTracked": "Sin seguimiento",
     "activeNow": "activo hace un momento",
     "activeMinutes_one": "activo hace {{count}} minuto",
@@ -5426,6 +5444,9 @@
   },
   "shareWithSub": {
     "addSubForCalendars": "Añade un sustituto para compartir estos calendarios."
+  },
+  "publishScores": {
+    "answersHeld": "Los estudiantes con intentos restantes ven las respuestas correctas después de su último intento o cuando termina el cuestionario."
   },
   "quizPaperPublish": {
     "noPinRecord": "No hay ningún registro de PIN para {{names}}."

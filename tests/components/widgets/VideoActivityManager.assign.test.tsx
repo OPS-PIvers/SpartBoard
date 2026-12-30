@@ -44,7 +44,7 @@ vi.mock('@/hooks/useClaudeReview', () => ({
     whenReviewed: (_item: unknown, go: () => void) => go(),
   }),
 }));
-const liveFlag = { enabled: false };
+const liveFlag = { enabled: false, launch: false };
 const lastPacing = {
   lastUsed: null as 'student' | 'teacher' | null,
   save: vi.fn(),
@@ -57,7 +57,11 @@ vi.mock('@/context/useAuth', () => ({
     user: { uid: 'teacher-1', displayName: 'Test Teacher' },
     canAccessQuizMediaResponse: vi.fn(() => false),
     canAccessFeature: (id: string) =>
-      id === 'video-activity-live' ? liveFlag.enabled : true,
+      id === 'video-activity-live'
+        ? liveFlag.enabled
+        : id === 'video-activity-live-launch'
+          ? liveFlag.launch
+          : true,
   }),
 }));
 
@@ -97,7 +101,8 @@ function makeVaMeta(
 function renderManager(
   activityMeta: VideoActivityMetadata,
   onAssignFn: ReturnType<typeof vi.fn> = vi.fn(),
-  assignments: VideoActivityAssignment[] = []
+  assignments: VideoActivityAssignment[] = [],
+  libraryOnly = false
 ) {
   const onAssign = onAssignFn as (
     activity: VideoActivityMetadata,
@@ -108,6 +113,7 @@ function renderManager(
   ) => Promise<string>;
   render(
     <VideoActivityManager
+      libraryOnly={libraryOnly}
       activities={[activityMeta]}
       loading={false}
       error={null}
@@ -433,10 +439,30 @@ describe('VideoActivityManager assign stepper', () => {
   });
   afterEach(() => {
     liveFlag.enabled = false;
+    liveFlag.launch = false;
   });
 
   it('opens the stepper with the pacing switch', async () => {
     renderManager(makeVaMeta());
+    fireEvent.click(await screen.findByRole('button', { name: /^assign$/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByRole('radiogroup', { name: 'Pacing' })
+    ).toBeInTheDocument();
+  });
+
+  it('hides the pacing switch on the Library page without the launch flag', async () => {
+    renderManager(makeVaMeta(), vi.fn(), [], true);
+    fireEvent.click(await screen.findByRole('button', { name: /^assign$/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).queryByRole('radiogroup', { name: 'Pacing' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers live pacing on the Library page with the launch flag', async () => {
+    liveFlag.launch = true;
+    renderManager(makeVaMeta(), vi.fn(), [], true);
     fireEvent.click(await screen.findByRole('button', { name: /^assign$/i }));
     const dialog = await screen.findByRole('dialog');
     expect(

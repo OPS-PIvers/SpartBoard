@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 
 const { mockAuth, mockProgress, mockSession, playerProps } = vi.hoisted(() => ({
@@ -117,7 +117,11 @@ describe('GuidedLearningStudentApp progress writer', () => {
     const start = await findByText(/start/i);
     start.click();
     await waitFor(() => expect(playerProps.current).not.toBeNull());
-    expect(playerProps.current?.onStepEvent).toBe(stepHandler);
+    const event = { stepId: 's1', type: 'enter', mode: null, ms: 0 };
+    act(() =>
+      (playerProps.current?.onStepEvent as (e: typeof event) => void)(event)
+    );
+    expect(stepHandler).toHaveBeenCalledWith(event);
   });
 });
 

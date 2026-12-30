@@ -1176,9 +1176,11 @@
       },
       "untitled": "Untitled assessment",
       "teachersOf": "{{count}} of {{total}} teachers",
-      "students": "{{count}} students",
+      "students_one": "{{count}} student",
+      "students_other": "{{count}} students",
       "updatedAt": "Updated {{date}}",
-      "questionCount": "{{count}} questions",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
       "sharedBy": "Shared by {{name}}",
       "archived": "Archived",
       "noResultsYet": "No results yet",
@@ -1244,8 +1246,10 @@
       "sortMostMissed": "Most missed",
       "summaryHeading": "How the team did",
       "scoreDistribution": "Score distribution",
-      "bandCount": "{{count}} students · {{percent}}%",
-      "scoredStudents": "{{count}} students scored",
+      "bandCount_one": "{{count}} student · {{percent}}%",
+      "bandCount_other": "{{count}} students · {{percent}}%",
+      "scoredStudents_one": "{{count}} student scored",
+      "scoredStudents_other": "{{count}} students scored",
       "distributionPending": "Chart updates in a few minutes.",
       "distributionEmpty": "The chart fills in once teachers publish scores.",
       "untitledCard": "Untitled card",
@@ -1534,11 +1538,13 @@
       "emptyClass": "The active class is empty or could not be found.",
       "noActiveDriveFile": "No active Drive file was found for this session.",
       "emptyGroup": "That class group has no students.",
-      "importConfirm": "Replace the current queue with {{count}} students from {{roster}}?",
+      "importConfirm_one": "Replace the current queue with {{count}} student from {{roster}}?",
+      "importConfirm_other": "Replace the current queue with {{count}} students from {{roster}}?",
       "importClass": "Import class",
       "import": "Import",
       "importedTruncated": "Imported 500 students. The roster was truncated at the queue limit.",
-      "importedStudents": "Imported {{count}} students.",
+      "importedStudents_one": "Imported {{count}} student.",
+      "importedStudents_other": "Imported {{count}} students.",
       "importError": "Failed to import the class into the queue.",
       "connections": "Connections",
       "autoStartTimer": "Auto-start Timer",
@@ -1642,7 +1648,8 @@
       "replaceOptionsConfirm": "This will replace the options on question {{count}}. Continue?",
       "replaceOptions": "Replace Options",
       "replace": "Replace",
-      "importedStudents": "Imported {{count}} students!",
+      "importedStudents_one": "Imported {{count}} student!",
+      "importedStudents_other": "Imported {{count}} students!",
       "resultsExported": "Results exported to CSV",
       "resetAllConfirm": "Reset votes on all {{count}} questions?",
       "resetConfirm": "Are you sure you want to reset the poll?",
@@ -2604,7 +2611,8 @@
       "importFailed": "Failed to import {{name}}",
       "targetMissing": "Target class no longer exists",
       "noStudents": "No students found in {{name}}",
-      "allAlreadyPresent": "All {{count}} students already in {{name}}",
+      "allAlreadyPresent_one": "{{count}} student already in {{name}}",
+      "allAlreadyPresent_other": "All {{count}} students already in {{name}}",
       "addedStudents_one": "Added {{count}} student to {{name}}",
       "addedStudents_other": "Added {{count}} students to {{name}}",
       "removedStudents_one": "Removed {{count}} student no longer in ClassLink",
@@ -3513,7 +3521,8 @@
     "skipStudentNamed": "Skip {{name}}",
     "summarySkipped": "{{count}} skipped",
     "summaryModified": "{{count}} modified",
-    "noSignInCount": "{{count}} students have no school sign-in and can’t be changed individually.",
+    "noSignInCount_one": "{{count}} student has no school sign-in and can’t be changed individually.",
+    "noSignInCount_other": "{{count}} students have no school sign-in and can’t be changed individually.",
     "noSignInStudents": "No one in the checked classes has a school sign-in, so there is nobody to modify individually.",
     "timingNotApplied": "Teacher-paced sessions have no per-student timer, so extended time for {{names}} will not apply. Other accommodations still apply.",
     "clearModifications": "Clear all modifications",
@@ -3680,7 +3689,8 @@
       "label": "Password",
       "submit": "Continue",
       "wrong": "Incorrect password. Please try again.",
-      "wait": "Too many wrong passwords. Try again in {{count}} minutes.",
+      "wait_one": "Too many wrong passwords. Try again in {{count}} minute.",
+      "wait_other": "Too many wrong passwords. Try again in {{count}} minutes.",
       "failed": "Couldn't check the password. Try again."
     },
     "startHold": {
@@ -3887,6 +3897,7 @@
       "emptySlot": "Empty drop zone, {{position}}",
       "moveUp": "Move {{position}} up",
       "moveDown": "Move {{position}} down",
+      "dragToReorder": "{{label}}, {{position}}. Drag to reorder.",
       "keepOrder": "Keep this order"
     },
     "allItemsPlaced": "All items placed."
@@ -5343,6 +5354,8 @@
       "multipleChoice": "Multiple choice",
       "fillBlank": "Fill in the blank",
       "mcNeedsFour": "Multiple choice needs at least 4 cards.",
+      "matching": "Matching",
+      "matchingNeedsFour": "Matching needs at least 4 cards.",
       "questions": "Questions",
       "allCount": "All ({{count}})",
       "reset": "Reset progress",
@@ -5406,8 +5419,12 @@
       "nav": "Test questions",
       "goTo": "Go to question {{number}}",
       "numberType": "{{number}}. {{type}}",
+      "matchRemove": "Remove match",
+      "matchedWith": "{{prompt}}, matched with {{answer}}",
+      "answerUsedBy": "{{answer}}, matched with {{prompt}}",
       "submit": "Submit test",
       "questionOf": "Question {{number}} of {{total}}",
+      "questionsOf": "Questions {{from}}-{{to}} of {{total}}",
       "answeredCount": "{{count}} of {{total}} answered",
       "allQuestions": "All questions",
       "nextUnanswered": "Next unanswered",
@@ -5904,7 +5921,8 @@
     "reviewBlurredCount": "Blur on {{count}} of {{total}} frames",
     "reviewAddSteps": "Add steps",
     "helpCenterNoOrg": "The tour is saved, but you need an organization to add it to the Help Center.",
-    "helpCenterFailed": "The tour is saved, but it couldn't be added to the Help Center."
+    "helpCenterFailed": "The tour is saved, but it couldn't be added to the Help Center.",
+    "picturesFailed": "The pictures couldn’t be uploaded. The steps were added without pictures."
   },
   "tours": {
     "unavailable": "This tour isn't available right now.",
@@ -6045,7 +6063,10 @@
       "kind_video-activity": "Video activity",
       "kind_guided-learning": "Guided learning",
       "kind_mini-app": "Mini app",
-      "kind_activity-wall": "Activity wall"
+      "kind_activity-wall": "Activity wall",
+      "listFailed": "Your items couldn’t be loaded.",
+      "tryAgain": "Try again",
+      "itemFailed": "This item couldn’t be loaded. Select it again."
     },
     "webFindIt": "Look for this on the page.",
     "webOtherPage": "This step is on another page. Open it to continue.",
@@ -6193,8 +6214,8 @@
     "minutes": "{{minutes}} min {{seconds}} s"
   },
   "glStudentProgress": {
-    "slide": "Slide {{current}}",
-    "slideOf": "Slide {{current}} of {{total}}",
+    "slide": "Step {{current}}",
+    "slideOf": "Step {{current}} of {{total}}",
     "notTracked": "Not tracked",
     "activeNow": "active just now",
     "activeMinutes_one": "active {{count}} minute ago",
@@ -6965,6 +6986,9 @@
       "body": "The module's author can see this.",
       "strikes": "You left the page too many times. Your work has been submitted."
     }
+  },
+  "publishScores": {
+    "answersHeld": "Students with attempts left see correct answers after their last attempt or when the quiz ends."
   },
   "quizPaperPublish": {
     "noPinRecord": "No PIN record for {{names}}."

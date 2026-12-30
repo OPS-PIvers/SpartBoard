@@ -20,7 +20,8 @@ const h = vi.hoisted(() => {
   };
   for (const method of ['where', 'orderBy', 'limit', 'startAfter'])
     emptyQuery[method] = () => emptyQuery;
-  return { calls, broken, step, emptyQuery };
+  const warm = vi.fn(() => Promise.resolve());
+  return { calls, broken, step, emptyQuery, warm };
 });
 
 vi.mock('./firebaseAdmin', () => ({
@@ -51,6 +52,8 @@ vi.mock('./finalizeIdleQuizAttempts', () => ({
   runFinalizeIdleQuizAttempts: h.step('idle', {}),
 }));
 
+vi.mock('./warmCallables', () => ({ keepCallablesWarm: h.warm }));
+
 import {
   finalizeExpiredQuizAttempts,
   isHourlyTick,
@@ -72,6 +75,7 @@ const tick = (scheduleTime: string) =>
   finalizeExpiredQuizAttempts.run({ scheduleTime });
 
 beforeEach(() => {
+  h.warm.mockClear();
   h.calls.length = 0;
   h.broken.clear();
   vi.useRealTimers();
@@ -116,6 +120,12 @@ describe('finalizeExpiredQuizAttempts schedule', () => {
   it('runs every step in order on the hourly tick', async () => {
     await tick(HOURLY);
     expect(h.calls).toEqual(ALL);
+  });
+
+  it('keeps the class names function warm on every tick', async () => {
+    await tick(HOURLY);
+    await tick(ORDINARY);
+    expect(h.warm).toHaveBeenCalledTimes(2);
   });
 
   it('runs only the expired and held-answer passes on the other ticks', async () => {

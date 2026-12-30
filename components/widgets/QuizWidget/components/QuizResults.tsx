@@ -3,6 +3,7 @@ import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import { isGoogleSheetUrl } from '@/utils/googleSheetUrl';
 import { roundScore } from '@/utils/formatScore';
+import { confirmRubricRecalculate } from './rubricRecalculateConfirm';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
 import { plainMathText } from '@/utils/promptMath';
@@ -207,7 +208,10 @@ import { FinalScoreNote } from '@/components/gradebook/FinalScoreNote';
 import { CountedChoicesPicker } from './results/CountedChoicesPicker';
 import { saveCountedChoices } from '@/hooks/quizCountedChoicesWrite';
 import { acceptFibAnswer } from '@/hooks/quizAcceptFibAnswer';
-import { refreshRubricForSession } from '@/hooks/quizRubricRefresh';
+import {
+  refreshRubricForSession,
+  countRubricRecalculations,
+} from '@/hooks/quizRubricRefresh';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import { overAnsweredResponseSections } from '@/utils/quizSections';
 import {
@@ -240,7 +244,6 @@ import {
 import { resolveRubricForResponse } from '@/utils/rubricOverrideResolution';
 import {
   applyRubricEdit,
-  rescoreRubricGrades,
   rubricConversionChanged,
   RubricSaveCancelled,
   RUBRIC_SCORES_FAILED,
@@ -329,6 +332,7 @@ import {
   SMALL_TEXT,
   SMALL_ICON,
 } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { countOf } from '@/utils/countOf';
 
 type ExportErrorState =
   | { kind: 'generic'; message: string }
@@ -975,22 +979,18 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           rubric
         );
         if (before && rubricConversionChanged(before, rubric)) {
-          const count = responses.filter(
-            (r) =>
-              r.grading &&
-              rescoreRubricGrades(before, rubric, r.grading).length > 0
-          ).length;
-          if (
-            count > 0 &&
-            !(await showConfirm(
-              `This change will recalculate the score for ${count} student${count === 1 ? '' : 's'}. Send grades again if they were already sent.`,
-              {
-                title: 'Recalculate scores?',
-                variant: 'warning',
-                confirmLabel: 'Recalculate',
-              }
-            ))
-          )
+          const count = await countRubricRecalculations({
+            sessionId:
+              session && user?.uid === session.teacherUid ? session.id : null,
+            responses: responses.map((r) => ({
+              key: responseDocKeyString(r),
+              response: r,
+            })),
+            rubric,
+            before,
+            quiz: { ...quiz, questions: edited },
+          });
+          if (!(await confirmRubricRecalculate(showConfirm, count, 'quiz')))
             throw new RubricSaveCancelled();
         }
         await saveRubricThenRescore(
@@ -1603,7 +1603,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           },
         });
         addToast(
-          `Updated scoreboard with ${newTeams.length} students.${awaitingNote}`,
+          `Updated scoreboard with ${countOf(newTeams.length, 'student')}.${awaitingNote}`,
           'success'
         );
       } else {
@@ -1613,7 +1613,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           },
         });
         addToast(
-          `Created scoreboard with ${newTeams.length} students.${awaitingNote}`,
+          `Created scoreboard with ${countOf(newTeams.length, 'student')}.${awaitingNote}`,
           'success'
         );
       }

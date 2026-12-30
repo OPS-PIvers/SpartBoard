@@ -5,7 +5,10 @@ import type {
   QuizTranslationIndexEntry,
 } from '@/types';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
-import { hashQuestionForTranslation } from './quizTranslationHash';
+import {
+  hashQuestionForTranslation,
+  serializeQuestionForHash,
+} from './quizTranslationHash';
 import { buildTranslationIndexEntry } from './quizTranslationIndex';
 import { isLocaleCovered } from './quizTranslationAdvisory';
 
@@ -104,12 +107,11 @@ export async function autoTranslateLocale(
 
 const runningLocales = new Map<string, Promise<QuizTranslationIndexEntry>>();
 
-async function quizContentSignature(quiz: AutoTranslateQuiz): Promise<string> {
-  const hashes: string[] = [];
-  for (const q of quiz.questions)
-    if (isTranslatableQuestionType(q.type))
-      hashes.push(q.id, await hashQuestionForTranslation(q));
-  return JSON.stringify([quiz.id, quiz.title, hashes]);
+function quizContentSignature(quiz: AutoTranslateQuiz): string {
+  const contents = quiz.questions
+    .filter((q) => isTranslatableQuestionType(q.type))
+    .map((q) => [q.id, serializeQuestionForHash(q)]);
+  return JSON.stringify([quiz.id, quiz.title, contents]);
 }
 
 function sharedLocaleRun(
@@ -140,7 +142,7 @@ export async function autoTranslateForAssign(
     (locale) => !isLocaleCovered(locale, { index })
   );
   if (missing.length === 0) return index;
-  const signature = await quizContentSignature(quiz);
+  const signature = quizContentSignature(quiz);
   const results = await Promise.allSettled(
     missing.map((locale) =>
       sharedLocaleRun(quiz, signature, locale, index?.[locale], deps)

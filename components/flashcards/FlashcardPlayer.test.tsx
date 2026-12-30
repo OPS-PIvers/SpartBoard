@@ -344,6 +344,10 @@ describe('FlashcardPlayer Check assignments', () => {
 
     expect(screen.queryByRole('button', { name: 'Test' })).toBeNull();
     submitWrite('won');
+    expect(onCheckWrite).toHaveBeenCalledWith(
+      'one',
+      expect.objectContaining({ response: 'won', attempts: 1, done: false })
+    );
     await user.click(
       screen.getByRole('button', { name: 'I think this is right' })
     );

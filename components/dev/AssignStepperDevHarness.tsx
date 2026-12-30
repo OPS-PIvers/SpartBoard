@@ -8,7 +8,10 @@ export interface AssignStepperPreview {
 }
 
 const modules = import.meta.glob<{ default: AssignStepperPreview }>(
-  '../common/library/assignStepper/**/*.dev.tsx',
+  [
+    '../common/library/assignStepper/**/*.dev.tsx',
+    '!../common/library/assignStepper/RuleStepsFrame.dev.tsx',
+  ],
   { eager: true }
 );
 

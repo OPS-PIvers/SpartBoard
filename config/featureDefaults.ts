@@ -892,6 +892,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'video-activity-live-launch': {
+    label: 'Video Activity live from the library and subs',
+    icon: Cast,
+    description:
+      'Teachers start live mode from the Library page. Subs start it from a shared board.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'video-activity',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'quiz-student-view': {
     label: 'Quiz student view',
     icon: Eye,
@@ -1400,6 +1412,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: false,
     missingDocPublic: false,
     failClosedForAdmins: true,
+  },
+  'flashcard-matching': {
+    label: 'Flashcards: Matching',
+    icon: Shuffle,
+    description:
+      'Flashcard tests can include matching. Students pair each term with its definition.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'flashcards',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
   },
   'flashcards-ai': {
     label: 'Flashcards: AI',
@@ -2014,6 +2038,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Eye,
     description:
       "Teachers show or hide one student's Writing score and feedback from the Results page. Return still shows them as before.",
+    previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'writing-rubric-edit': {
+    label: 'Edit a Writing rubric while grading',
+    icon: PenLine,
+    description:
+      "Teachers edit a Writing assignment's rubric levels and points from the grader. Saved scores move to the new points.",
     previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'retire',

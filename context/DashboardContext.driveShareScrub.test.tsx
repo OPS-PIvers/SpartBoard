@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
@@ -28,6 +28,7 @@ const uploadFileMock = vi
   .mockResolvedValue({ id: 'share-copy-1', name: 'Board.spart' });
 const exportDashboardMock = vi.fn().mockResolvedValue('backup-file-1');
 const makePublicMock = vi.fn().mockResolvedValue(undefined);
+const deleteFileMock = vi.fn().mockResolvedValue(undefined);
 
 const driveMock = {
   driveService: {
@@ -35,6 +36,7 @@ const driveMock = {
     updateFileContent: vi.fn().mockResolvedValue(undefined),
     exportDashboard: exportDashboardMock,
     makePublic: makePublicMock,
+    deleteFile: deleteFileMock,
     listFiles: vi.fn().mockResolvedValue([]),
     downloadFile: vi.fn(),
   },
@@ -240,4 +242,111 @@ describe('Drive board share', () => {
       ).toBe(false);
     }
   );
+});
+
+describe('Drive board backup', () => {
+  const twin: Dashboard = { ...board, id: 'board-2', createdAt: 2000 };
+
+  const mount = async (boards: Dashboard[]) => {
+    const api: { current: ReturnType<typeof useDashboard> | null } = {
+      current: null,
+    };
+    const Probe: React.FC = () => {
+      const value = useDashboard();
+      useLayoutEffect(() => {
+        api.current = value;
+      });
+      return null;
+    };
+    render(
+      <DashboardProvider>
+        <Probe />
+      </DashboardProvider>
+    );
+    await act(async () => {
+      capturedSnapshotCb?.(boards, false);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(api.current?.dashboards).toHaveLength(2));
+    return api;
+  };
+
+  it('keeps a backup file that another board still uses', async () => {
+    const api = await mount([board, twin]);
+    deleteFileMock.mockClear();
+    await act(async () => {
+      await api.current?.deleteDashboard(board.id);
+    });
+    expect(firestoreMock.deleteDashboard).toHaveBeenCalledWith(board.id);
+    expect(deleteFileMock).not.toHaveBeenCalled();
+  });
+
+  it('deletes a shared file once both of its boards are deleted', async () => {
+    const api = await mount([board, twin]);
+    deleteFileMock.mockClear();
+    await act(async () => {
+      await Promise.all([
+        api.current?.deleteDashboard(board.id),
+        api.current?.deleteDashboard(twin.id),
+      ]);
+    });
+    expect(deleteFileMock).toHaveBeenCalledWith('backup-file-1');
+  });
+
+  it.each([board.id, twin.id])(
+    'keeps a shared file when deleting %s fails in a bulk delete',
+    async (failing) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      firestoreMock.deleteDashboard.mockImplementation((id: string) =>
+        id === failing
+          ? Promise.reject(new Error('refused'))
+          : Promise.resolve(undefined)
+      );
+      const api = await mount([board, twin]);
+      deleteFileMock.mockClear();
+      await act(async () => {
+        await Promise.all([
+          api.current?.deleteDashboard(board.id),
+          api.current?.deleteDashboard(twin.id),
+        ]);
+      });
+      expect(deleteFileMock).not.toHaveBeenCalled();
+      firestoreMock.deleteDashboard.mockResolvedValue(undefined);
+    }
+  );
+
+  it('deletes a backup file only this board uses', async () => {
+    const api = await mount([board, { ...twin, driveFileId: 'backup-2' }]);
+    deleteFileMock.mockClear();
+    await act(async () => {
+      await api.current?.deleteDashboard(board.id);
+    });
+    expect(deleteFileMock).toHaveBeenCalledWith('backup-file-1');
+  });
+
+  it('asks for a file of its own when two boards hold one backup id', async () => {
+    exportDashboardMock.mockClear();
+    vi.useFakeTimers();
+    try {
+      render(
+        <DashboardProvider>
+          <div />
+        </DashboardProvider>
+      );
+      await act(async () => {
+        capturedSnapshotCb?.([board, twin], false);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      const sent = exportDashboardMock.mock.calls.map(
+        ([saved]) => saved as Dashboard
+      );
+      expect(sent.length).toBeGreaterThan(0);
+      expect(sent.every((saved) => !saved.driveFileId)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

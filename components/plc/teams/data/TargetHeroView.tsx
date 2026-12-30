@@ -25,6 +25,7 @@ export interface TargetHeroViewProps {
   cutoffs: MasteryCutoffs;
   isLead: boolean;
   onChange?: () => void;
+  pinned?: boolean;
   pinnedBy?: string;
 }
 
@@ -35,6 +36,7 @@ export const TargetHeroView: React.FC<TargetHeroViewProps> = ({
   cutoffs,
   isLead,
   onChange,
+  pinned = false,
   pinnedBy,
 }) => {
   const { t } = useTranslation();
@@ -51,14 +53,19 @@ export const TargetHeroView: React.FC<TargetHeroViewProps> = ({
             {row ? [row.code, row.label].filter(Boolean).join(' ') : heading}
           </h2>
           <p className={`${META} mt-1 flex flex-wrap items-center gap-1`}>
-            {heading} ·
-            <Pin className="h-3 w-3" aria-hidden="true" />
-            {pinnedBy
-              ? t('plcDataOverview.pinnedBy', {
-                  name: pinnedBy,
-                  defaultValue: 'Pinned by {{name}}',
-                })
-              : t('plcDataOverview.pinned', { defaultValue: 'Pinned' })}
+            {heading}
+            {pinned && (
+              <>
+                {' '}·
+                <Pin className="h-3 w-3" aria-hidden="true" />
+                {pinnedBy
+                  ? t('plcDataOverview.pinnedBy', {
+                      name: pinnedBy,
+                      defaultValue: 'Pinned by {{name}}',
+                    })
+                  : t('plcDataOverview.pinned', { defaultValue: 'Pinned' })}
+              </>
+            )}
           </p>
         </div>
         {isLead && onChange && (

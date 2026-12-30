@@ -13,6 +13,10 @@ vi.mock('./components/VideoActivityPreview', () => ({
   ),
 }));
 
+vi.mock('@/hooks/useSubLiveStatus', () => ({
+  useSubLiveStatus: () => ({ liveLaunch: false, openSessionId: null }),
+}));
+
 vi.mock('@/components/subs/SubLaunchPanel', () => ({
   SubLaunchPanel: ({
     kind,

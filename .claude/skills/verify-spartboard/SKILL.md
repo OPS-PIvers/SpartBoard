@@ -7,6 +7,19 @@ description: Launch, drive, and capture proof from SpartBoard's teacher web app 
 
 SpartBoard is a React/Vite web app. An agent proves a change by running a local Vite dev server and driving it in the **built-in browser pane** (`mcp__Claude_Browser__*`). The Playwright MCP (`mcp__plugin_playwright_playwright__*`) is an acceptable substitute with the same selectors; the user's real Chrome (`claude-in-chrome`) is not, because it carries their prod sign-in.
 
+## Fastest: one command
+
+`pnpm shot` starts (or reuses) a private Isolated server, opens a page, and prints the screenshot paths, any cut-off text and real page errors. Start here, and use the browser pane when you need to explore.
+
+```bash
+pnpm shot --widget clock --settings --sizes laptop,small,phone
+pnpm shot /library --flag library-page=on --click "Assignments"
+pnpm shot --saves --widget clock --reload --wait .widget
+pnpm shot --steps /tmp/steps.mjs
+```
+
+`--saves` runs against local Firestore and Auth emulators: boards, quizzes and student joins really save, with no sign-in and nothing shared. Boards shared with a colleague still use the in-browser mock. Its rules allow any signed-in user and callables don't run, so rules, AI and Drive still need Real on dev. A steps file exports `async (page, { shoot, size, base }) => {}` and calls `shoot('name')` for each picture. `pnpm shot --stop` ends the servers.
+
 ## Pick a mode first
 
 | Mode                   | Launch config | Port  | Backend                                                   | Use for                                                                                                                    |

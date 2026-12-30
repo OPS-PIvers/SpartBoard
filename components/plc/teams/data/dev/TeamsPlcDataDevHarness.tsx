@@ -255,6 +255,7 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
         shortTitles={SHORT_TITLES}
         cutoffs={model.cutoffs}
         isLead={lead}
+        pinned
         pinnedBy="Priya Shah"
         onChange={() => undefined}
       />

@@ -33390,13 +33390,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "library-cards",
     "routes": [
       {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -55242,6 +55238,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "learning.module-finish-continue",
     "label": "Continue button on the finish screen of a completed module on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-wait-continue",
+    "label": "Continue button on the finish screen of a module waiting for its minimum time on Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -99992,6 +100002,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Start button in the substitute launch panel",
     "scope": "board",
     "persists": true,
+    "routes": [
+      {
+        "surface": "board.sub-launch",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "sub-launch.start-live",
+    "label": "Start live button in the substitute launch panel (video activity)",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.sub-launch",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "sub-launch.open-live",
+    "label": "Open live mode button for a substitute-started live video activity",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "board.sub-launch",

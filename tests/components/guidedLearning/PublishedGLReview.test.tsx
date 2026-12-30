@@ -175,6 +175,31 @@ describe('PublishedGLReview', () => {
   });
 });
 
+describe('PublishedGLReview answers', () => {
+  it('numbers a question by its step and puts each item on its own line', () => {
+    const { session, myResponse } = fixture({
+      visibility: 'score-and-responses',
+      studentAnswer: ['Granum', 'Thylakoid'],
+    });
+    const intro = { id: 'intro', xPct: 0, yPct: 0, imageIndex: 0 };
+    render(
+      <PublishedGLReview
+        session={{
+          ...session,
+          publicSteps: [
+            intro as GuidedLearningSession['publicSteps'][number],
+            ...session.publicSteps,
+          ],
+        }}
+        myResponse={myResponse}
+        visibility="score-and-responses"
+      />
+    );
+    expect(screen.getByText('Step 2 · Stage 1')).toBeInTheDocument();
+    expect(screen.getByText(/Granum/)).toHaveClass('whitespace-pre-line');
+  });
+});
+
 describe('formatStudentAnswer', () => {
   it('renders string answers verbatim', () => {
     expect(formatStudentAnswer('My answer')).toBe('My answer');

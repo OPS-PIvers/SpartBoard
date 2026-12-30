@@ -10,6 +10,17 @@ vi.mock('firebase-functions/v2/https', () => ({
   onCall: (_opts: unknown, handler: unknown) => handler,
   HttpsError: class HttpsError extends Error {},
 }));
+vi.mock('firebase-functions/v2/firestore', () => ({
+  onDocumentCreated: (_opts: unknown, handler: unknown) => handler,
+  onDocumentWritten: (_opts: unknown, handler: unknown) => handler,
+}));
+vi.mock('./districtStaff', () => ({
+  isDistrictStaffEmail: () => Promise.resolve(true),
+  isDistrictStaffToken: () => Promise.resolve(true),
+}));
+vi.mock('./featureGrant', () => ({
+  isGlobalFeatureGranted: () => Promise.resolve(true),
+}));
 
 const scored = vi.hoisted((): { row: { state: string; rawPct?: number } } => ({
   row: { state: 'scored', rawPct: 33 },
@@ -24,7 +35,8 @@ vi.mock('./gradebook/gradeReaders', () => ({
 }));
 
 import type * as admin from './firebaseAdmin';
-import { freshPart, recordPart } from './plProgress';
+import { freshPart, openModule, recordPart } from './plProgress';
+import { recordStaffResponse } from './plStaffFold';
 
 type Docs = Record<string, Record<string, unknown>>;
 interface FakeRef {
@@ -344,5 +356,262 @@ describe('a quiz Part with a passing score', () => {
     const outcome = await recordPart(setup(), who, 'm1', 'quiz', '');
     expect(outcome).toMatchObject({ ok: false, code: 'failed-precondition' });
     expect(outcome).not.toHaveProperty('details');
+  });
+});
+
+describe('a module with a minimum time', () => {
+  const progressPath = `pl_progress/${who.email}/items/m1`;
+  const MIN = 60_000;
+  const setup = (minMinutes = 30) =>
+    fakeDb({
+      [`${ORG}/members/${who.email}`]: { positionId: '', buildingIds: [] },
+      'pl_modules/m1': {
+        title: 'Data privacy',
+        status: 'published',
+        catalog: false,
+        hours: 1,
+        minMinutes,
+        parts: [
+          { id: 'read', kind: 'link', requirement: { kind: 'view' } },
+          {
+            id: 'quiz',
+            kind: 'quiz',
+            itemId: 'q1',
+            requirement: { kind: 'score', minPercent: 80, maxAttempts: 2 },
+          },
+        ],
+        ownerEmail: 'ann@orono.k12.mn.us',
+      },
+      'pl_assignments/a1': {
+        moduleId: 'm1',
+        emails: [who.email],
+        positionIds: [],
+        buildingIds: [],
+      },
+      'pl_sessions/m1': {
+        parts: {
+          quiz: { kind: 'quiz', itemId: 'q1', sessionId: 's1', variant: '' },
+        },
+      },
+      'quiz_sessions/s1': { plModuleId: 'm1', plPartId: 'quiz' },
+      'quiz_sessions/s1/responses/u1': {
+        staffEmail: who.email,
+        status: 'completed',
+      },
+    });
+  const records = (docs: Docs) =>
+    Object.keys(docs).filter((p) => p.startsWith('pl_records/'));
+  const rewind = (docs: Docs, minutes: number) => {
+    const p = docs[progressPath];
+    docs[progressPath] = {
+      ...p,
+      openedAt: Number(p.openedAt) - minutes * MIN,
+      completesAt: Number(p.completesAt) - minutes * MIN,
+    };
+  };
+
+  it('saves a passing last quiz early, holds completion, and completes on open after the time', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: true,
+      opened: true,
+    });
+    expect(docs[progressPath].startedAt).toBe(0);
+    await recordPart(db, who, 'm1', 'read', '');
+    expect(await recordPart(db, who, 'm1', 'quiz', '')).toEqual({
+      ok: true,
+      state: 'in-progress',
+    });
+    const held = docs[progressPath];
+    expect(held).toMatchObject({
+      state: 'in-progress',
+      parts: { quiz: { score: 90 } },
+      completedAt: null,
+    });
+    expect(Number(held.completesAt)).toBe(Number(held.openedAt) + 30 * MIN);
+    expect(Number(held.startedAt)).toBeGreaterThan(0);
+    expect(records(docs)).toEqual([]);
+
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: true,
+      state: 'in-progress',
+    });
+    expect(records(docs)).toEqual([]);
+
+    rewind(docs, 31);
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: true,
+      state: 'completed',
+    });
+    expect(docs[progressPath]).toMatchObject({ state: 'completed' });
+    expect(docs[progressPath].completesAt).toBeUndefined();
+    expect(records(docs)).toHaveLength(1);
+    expect(docs[records(docs)[0]]).toMatchObject({
+      startedAt: held.startedAt,
+    });
+  });
+
+  it('holds completion the same way when the quiz trigger records the last Part', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    expect(
+      await recordStaffResponse(
+        db,
+        'quiz',
+        's1',
+        'u1',
+        docs['quiz_sessions/s1/responses/u1'],
+        () => Promise.resolve({ email: 'ann@orono.k12.mn.us', name: 'Ann' }),
+        () => Promise.resolve({ email: who.email, name: who.name })
+      )
+    ).toBe('in-progress');
+    expect(docs[progressPath]).toMatchObject({
+      state: 'in-progress',
+      parts: { quiz: { score: 90 } },
+    });
+    expect(records(docs)).toEqual([]);
+    rewind(docs, 31);
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'completed',
+    });
+    expect(records(docs)).toHaveLength(1);
+  });
+
+  it('dates a completion on a late reopen from when the minimum passed', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    await recordPart(db, who, 'm1', 'quiz', '');
+    const p = docs[progressPath];
+    const shift = 5 * DAY;
+    docs[progressPath] = {
+      ...p,
+      openedAt: Number(p.openedAt) - shift,
+      completesAt: Number(p.completesAt) - shift,
+      parts: {
+        read: { at: Number(p.openedAt) - shift + MIN },
+        quiz: { at: Number(p.openedAt) - shift + 2 * MIN, score: 90 },
+      },
+    };
+    const due = Number(p.completesAt) - shift;
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'completed',
+    });
+    expect(docs[progressPath].completedAt).toBe(due);
+    const record = docs[records(docs)[0]];
+    expect(record.completedAt).toBe(due);
+    const code = String(record.certificateCode);
+    expect(docs[`pl_certificates/${code}`].completedAt).toBe(due);
+  });
+
+  it('moves the wait when the author changes the minimum after the hold', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    await recordPart(db, who, 'm1', 'quiz', '');
+    const openedAt = Number(docs[progressPath].openedAt);
+    docs['pl_modules/m1'].minMinutes = 45;
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'in-progress',
+    });
+    expect(docs[progressPath].completesAt).toBe(openedAt + 45 * MIN);
+    docs['pl_modules/m1'].minMinutes = 0;
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'completed',
+    });
+  });
+
+  it('drops the hold on open when the author adds a Part', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    await recordPart(db, who, 'm1', 'quiz', '');
+    expect(docs[progressPath].completesAt).toBeDefined();
+    const parts = docs['pl_modules/m1'].parts as unknown[];
+    docs['pl_modules/m1'].parts = [
+      ...parts,
+      { id: 'think', kind: 'reflection', requirement: { kind: 'submit' } },
+    ];
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      state: 'in-progress',
+    });
+    expect(docs[progressPath].completesAt).toBeUndefined();
+    expect(docs[progressPath].state).toBe('in-progress');
+    expect(records(docs)).toEqual([]);
+  });
+
+  it('measures from the first Part when the module was never opened', async () => {
+    const { db, docs } = setup();
+    await recordPart(db, who, 'm1', 'read', '');
+    scored.row = { state: 'scored', rawPct: 90 };
+    await recordPart(db, who, 'm1', 'quiz', '');
+    const p = docs[progressPath];
+    expect(p.openedAt).toBeUndefined();
+    expect(Number(p.completesAt)).toBe(Number(p.startedAt) + 30 * MIN);
+  });
+
+  it('keeps the first open time when the module opens again', async () => {
+    const { db, docs } = setup();
+    await openModule(db, who, 'm1');
+    const openedAt = Date.now() - 10 * MIN;
+    docs[progressPath] = { ...docs[progressPath], openedAt };
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: true,
+      opened: false,
+    });
+    expect(docs[progressPath]).toMatchObject({ openedAt });
+  });
+
+  it('seeds a new open time and cycle when a renewed module opens', async () => {
+    const { db, docs } = setup();
+    const finishedAt = Date.now() - 400 * DAY;
+    docs['pl_assignments/a1'].repeat = { kind: 'after', months: 12 };
+    docs[progressPath] = {
+      moduleId: 'm1',
+      moduleVersion: 1,
+      assignmentId: 'a1',
+      state: 'completed',
+      parts: { read: { at: finishedAt }, quiz: { at: finishedAt } },
+      openedAt: finishedAt - DAY,
+      startedAt: finishedAt - DAY,
+      updatedAt: finishedAt,
+      completedAt: finishedAt,
+    };
+    expect(await openModule(db, who, 'm1')).toMatchObject({ opened: true });
+    const p = docs[progressPath];
+    expect(p).toMatchObject({
+      state: 'in-progress',
+      parts: {},
+      cycleFrom: finishedAt,
+      startedAt: 0,
+    });
+    expect(Number(p.openedAt)).toBeGreaterThan(finishedAt);
+  });
+
+  it('finishes at once when the module has no minimum', async () => {
+    scored.row = { state: 'scored', rawPct: 90 };
+    const { db } = setup(0);
+    await openModule(db, who, 'm1');
+    await recordPart(db, who, 'm1', 'read', '');
+    expect(await recordPart(db, who, 'm1', 'quiz', '')).toEqual({
+      ok: true,
+      state: 'completed',
+    });
+  });
+
+  it('does not open a module that isn’t assigned', async () => {
+    const { db, docs } = setup();
+    delete docs['pl_assignments/a1'];
+    expect(await openModule(db, who, 'm1')).toMatchObject({
+      ok: false,
+      code: 'permission-denied',
+    });
+    expect(docs[progressPath]).toBeUndefined();
   });
 });

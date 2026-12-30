@@ -3,6 +3,7 @@ import type {
   QuizAssignment,
   QuizData,
   QuizPublicQuestion,
+  QuizResponse,
   Rubric,
 } from '@/types';
 import {
@@ -66,6 +67,12 @@ const { store, failRefreshFor, FakeFieldPath, applyUpdate } = vi.hoisted(() => {
 });
 
 vi.mock('@/config/firebase', () => ({ db: {}, auth: {}, functions: {} }));
+const recomputeScores = vi.hoisted(() =>
+  vi.fn<(...args: unknown[]) => unknown>()
+);
+vi.mock('@/utils/rescoreQuizAttempts', () => ({
+  recomputeQuizAttemptScores: recomputeScores,
+}));
 vi.mock('firebase/firestore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   const ref = (base: unknown, ...segments: string[]) => ({
@@ -128,6 +135,7 @@ import {
   applyRubricEditToPublicQuestions,
   attachRubricToPublicQuestions,
   attachRubricToSession,
+  countRubricRecalculations,
   refreshAssignmentRubric,
   refreshRubricForSession,
   refreshRubricPeers,
@@ -913,6 +921,183 @@ const frozenCopies = {
 const drawnCopy = (ids: string[]): QuizData => ({
   ...quizWith(),
   questions: quizWith().questions.filter((q) => ids.includes(q.id)),
+});
+
+describe('refreshRubricForSession with earlier attempts', () => {
+  const COPY = (n: number) => `quiz_sessions/a1/responses/s1/attempts/${n}`;
+  const grade = (path: string, key = 'w1') =>
+    (
+      store.get(path) as {
+        grading: Record<string, { pointsAwarded: number }>;
+      }
+    ).grading[key];
+  const seedRetake = (extra: Record<string, unknown> = {}) => {
+    seedSession('a1');
+    const live = {
+      ...store.get('quiz_sessions/a1/responses/s1'),
+      completedAttempts: 2,
+    };
+    store.set('quiz_sessions/a1/responses/s1', { ...live, ...extra });
+    store.set(COPY(1), { ...live, n: 1, closed: true });
+    store.set(COPY(2), { ...live, n: 2 });
+  };
+  const run = (quiz = edited(5)) =>
+    refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(2),
+      quiz,
+    });
+  beforeEach(() => {
+    recomputeScores.mockReset();
+    recomputeScores.mockResolvedValue(undefined);
+  });
+
+  it('rescores a closed attempt and leaves the open copy to the server', async () => {
+    seedRetake();
+    const open = store.get(COPY(2));
+    await run();
+    expect(grade(COPY(1)).pointsAwarded).toBe(7);
+    expect(store.get(COPY(2))).toBe(open);
+    expect(recomputeScores).toHaveBeenCalledWith('a1', ['w1']);
+  });
+
+  it('rescores attempts while a retake is in progress', async () => {
+    seedRetake({
+      status: 'in-progress',
+      completedAttempts: 1,
+      score: null,
+      grading: undefined,
+    });
+    await run();
+    expect(grade(COPY(1)).pointsAwarded).toBe(7);
+  });
+
+  it('changes nothing on a second save', async () => {
+    seedRetake();
+    await run();
+    const after = store.get(COPY(1));
+    await run();
+    expect(store.get(COPY(1))).toBe(after);
+    recomputeScores.mockClear();
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(5),
+      quiz: edited(5),
+    });
+    expect(store.get(COPY(1))).toBe(after);
+    expect(recomputeScores).not.toHaveBeenCalled();
+  });
+
+  it('keeps an ungraded attempt ungraded', async () => {
+    seedRetake();
+    store.set(COPY(1), { studentUid: 's1', n: 1, closed: true, answers: [] });
+    const before = store.get(COPY(1));
+    await run();
+    expect(store.get(COPY(1))).toBe(before);
+    expect(recomputeScores).toHaveBeenCalledOnce();
+  });
+
+  it('retries the saved scores after a partly failed save', async () => {
+    seedRetake();
+    recomputeScores.mockRejectedValueOnce(new Error('offline'));
+    await expect(run()).rejects.toThrow('offline');
+    expect(grade(COPY(1)).pointsAwarded).toBe(7);
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(5),
+      quiz: edited(5),
+    });
+    expect(recomputeScores).toHaveBeenCalledTimes(2);
+    expect(grade(COPY(1)).pointsAwarded).toBe(7);
+  });
+
+  it('rescores the other students when one attempt fails', async () => {
+    seedRetake();
+    store.set('quiz_sessions/a1/responses/s2', {
+      ...store.get('quiz_sessions/a1/responses/s1'),
+      studentUid: 's2',
+    });
+    const other = 'quiz_sessions/a1/responses/s2/attempts/1';
+    store.set(other, { ...store.get(COPY(1)), studentUid: 's2' });
+    failRefreshFor.add(COPY(1));
+    await expect(run()).rejects.toThrow('offline');
+    expect(grade(other).pointsAwarded).toBe(7);
+  });
+
+  it('counts each student whose live or saved grade would change once', async () => {
+    seedRetake();
+    const count = () =>
+      countRubricRecalculations({
+        sessionId: 'a1',
+        responses: [
+          {
+            key: 's1',
+            response: store.get(
+              'quiz_sessions/a1/responses/s1'
+            ) as unknown as QuizResponse,
+          },
+        ],
+        rubric: rubric(5),
+        before: rubric(2),
+        quiz: edited(5),
+      });
+    expect(await count()).toBe(1);
+    store.set('quiz_sessions/a1/responses/s1', {
+      ...store.get('quiz_sessions/a1/responses/s1'),
+      grading: undefined,
+    });
+    expect(await count()).toBe(1);
+    store.set(COPY(1), { ...store.get(COPY(1)), closed: false });
+    expect(await count()).toBe(0);
+  });
+
+  it('asks for no recompute when nobody has an earlier attempt', async () => {
+    seedSession('a1');
+    await run();
+    expect(recomputeScores).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['its own criteria', 'x1'],
+    ['the same criteria as a copy of the rubric', 'c1'],
+  ])(
+    'leaves a grade from another rubric with %s alone',
+    async (_name, criterionId) => {
+      const other = {
+        pointsAwarded: 2,
+        rubricScores: [{ criterionId, levelId: 'l2', points: 2 }],
+      };
+      seedRetake();
+      for (const path of ['quiz_sessions/a1/responses/s1', COPY(1)])
+        store.set(path, {
+          ...store.get(path),
+          grading: {
+            ...(store.get(path) as { grading: object }).grading,
+            w2: other,
+          },
+        });
+      const base = edited(5);
+      await run({
+        ...base,
+        questions: [
+          ...base.questions,
+          {
+            ...base.questions[0],
+            id: 'w2',
+            rubricId: 'r2',
+            rubricSnapshot: { ...rubric(2), id: 'r2' },
+          },
+        ],
+      });
+      for (const path of ['quiz_sessions/a1/responses/s1', COPY(1)]) {
+        expect(grade(path, 'w1').pointsAwarded).toBe(7);
+        expect(grade(path, 'w2')).toEqual(other);
+      }
+    }
+  );
 });
 
 describe('writeRubricToFrozenCopy', () => {

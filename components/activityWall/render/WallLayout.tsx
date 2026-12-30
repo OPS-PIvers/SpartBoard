@@ -1,7 +1,7 @@
 import React from 'react';
 import { SubmissionCard } from './SubmissionCard';
 import { AddSpot } from './AddSpot';
-import { showsAddSpots } from './addSpots';
+import { showsCornerAddSpot } from './addSpots';
 import { prepareSubmissions, wallScale } from './scale';
 import type { WallRenderProps } from './types';
 
@@ -13,7 +13,7 @@ export const WallLayout: React.FC<WallRenderProps> = ({
   ...actions
 }) => {
   const scale = wallScale(mode);
-  const addSpots = showsAddSpots(mode, onAddAt);
+  const cornerSpot = showsCornerAddSpot(mode, onAddAt);
   const items = prepareSubmissions(submissions, mode);
 
   const trackMin = mode === 'widget' ? 'min(180px, 45cqw)' : '180px';
@@ -25,6 +25,7 @@ export const WallLayout: React.FC<WallRenderProps> = ({
         style={{
           gap: scale.gap,
           padding: scale.pad,
+          paddingBottom: mode === 'student' && onAddAt ? '5.5rem' : scale.pad,
           gridAutoRows: 'min-content',
           gridTemplateColumns: `repeat(auto-fill, minmax(${trackMin}, 1fr))`,
         }}
@@ -40,7 +41,7 @@ export const WallLayout: React.FC<WallRenderProps> = ({
           />
         ))}
       </div>
-      {addSpots && (
+      {cornerSpot && (
         <AddSpot
           mode={mode}
           placement={{}}

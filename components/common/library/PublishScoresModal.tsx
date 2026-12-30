@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, EyeOff, Gauge, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import {
+  ANSWERS_HELD_KEY,
+  ANSWERS_HELD_TEXT,
   PUBLISH_LEVEL_OPTIONS,
   WRITTEN_RETURN_OPTIONS,
 } from './publishScoreLevels';
@@ -40,6 +43,7 @@ interface PublishScoresModalProps {
   showProtection?: boolean;
   initialProtection?: ResultsProtection;
   writtenReturn?: PublishWrittenReturnConfig;
+  loadAnswersHeld?: () => Promise<boolean>;
 }
 
 const SPINNER = <Spinner size="sm" />;
@@ -53,7 +57,10 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
   showProtection = false,
   initialProtection,
   writtenReturn,
+  loadAnswersHeld,
 }) => {
+  const { t } = useTranslation();
+  const levelId = useId();
   const initial: PublishScoresVisibility =
     currentVisibility && currentVisibility !== 'none'
       ? currentVisibility
@@ -84,6 +91,21 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
       cancelled = true;
     };
   }, [loadPendingCount]);
+
+  const [answersHeld, setAnswersHeld] = useState(false);
+  useEffect(() => {
+    if (!loadAnswersHeld) return;
+    let cancelled = false;
+    loadAnswersHeld().then(
+      (held) => {
+        if (!cancelled) setAnswersHeld(held);
+      },
+      () => undefined
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [loadAnswersHeld]);
 
   const isPublished =
     currentVisibility !== undefined && currentVisibility !== 'none';
@@ -165,12 +187,16 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
           {PUBLISH_LEVEL_OPTIONS.map((opt) => {
             const isActive = selected === opt.id;
             const Icon = opt.Icon;
+            const showsHeld =
+              answersHeld && opt.id === 'score-responses-and-answers';
             return (
               <button
                 key={opt.id}
                 type="button"
                 role="radio"
                 aria-checked={isActive}
+                aria-labelledby={`${levelId}-${opt.id}`}
+                aria-describedby={showsHeld ? `${levelId}-held` : undefined}
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => setSelected(opt.id)}
                 disabled={submitting}
@@ -192,9 +218,22 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-slate-900 text-sm">
+                    <h3
+                      id={`${levelId}-${opt.id}`}
+                      className="font-bold text-slate-900 text-sm"
+                    >
                       {opt.title}
                     </h3>
+                    {showsHeld && (
+                      <p
+                        id={`${levelId}-held`}
+                        className="mt-0.5 text-xs text-slate-600"
+                      >
+                        {t(ANSWERS_HELD_KEY, {
+                          defaultValue: ANSWERS_HELD_TEXT,
+                        })}
+                      </p>
+                    )}
                   </div>
                 </div>
               </button>

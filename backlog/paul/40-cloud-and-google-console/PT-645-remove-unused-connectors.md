@@ -1,0 +1,1 @@
+- [ ] **PT-645 You: remove the connectors you don't use.** In [claude.ai connectors](https://claude.ai/customize/connectors), remove Bitly, Canva, Plaid, Stripe, Three.js 3D Viewer and Vercel. None of them is connected. Then turn off Spotify and Tripadvisor for the Spartboard Dev project.

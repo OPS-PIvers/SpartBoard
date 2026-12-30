@@ -274,6 +274,14 @@ export const FlashcardSetEditorModal: React.FC<
     persistedRef.current = true;
   };
 
+  const sharedWithoutTitle = Boolean(set.publicShareId) && !title.trim();
+
+  const canClose = (): boolean => {
+    const blocked = persistedRef.current && sharedWithoutTitle;
+    if (blocked) document.getElementById('editor-modal-shell-title')?.focus();
+    return !blocked;
+  };
+
   const finishAndClose = async (): Promise<void> => {
     if (closingRef.current) return;
     const cleaned = cleanFlashcards(cards);
@@ -544,14 +552,17 @@ export const FlashcardSetEditorModal: React.FC<
       isDirty={false}
       onSave={persistDraft}
       autosave={{ draftToken, resetKey: set.id, enabled: checkingCount === 0 }}
-      incompleteNotice={hasContent ? incompleteNotice : null}
+      incompleteNotice={
+        hasContent || sharedWithoutTitle ? incompleteNotice : null
+      }
       onClose={() => void finishAndClose()}
-      bodyClassName="p-0! overflow-hidden! relative flex flex-col"
+      canClose={canClose}
+      bodyClassName="p-0! overflow-hidden! relative flex"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}
       asPage={asPage}
     >
       <div
-        className="min-h-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"
         inert={checkingCount > 0}
         style={{ containerType: 'inline-size' }}
       >

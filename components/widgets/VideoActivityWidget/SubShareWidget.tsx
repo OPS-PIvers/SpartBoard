@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Film, Lock } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SubLaunchPanel } from '@/components/subs/SubLaunchPanel';
 import { useShareKey } from '@/hooks/useShareContent';
+import { useSubLiveStatus } from '@/hooks/useSubLiveStatus';
 import { VideoActivityPreview } from './components/VideoActivityPreview';
+import { SubLiveVideoRun } from './SubLiveVideoRun';
 import type {
   SubShareVideoActivityPayload,
   VideoActivityConfig,
@@ -14,23 +16,56 @@ export const SubShareVideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const config = widget.config as VideoActivityConfig;
+  const [liveRunId, setLiveRunId] = useState<string | null>(null);
+  const [liveRound, setLiveRound] = useState(0);
+  const [statusVersion, setStatusVersion] = useState(0);
+  const endLiveRun = () => {
+    setLiveRound((n) => n + 1);
+    setStatusVersion((n) => n + 1);
+  };
+  const closeLiveRun = () => {
+    setLiveRunId(null);
+    setStatusVersion((n) => n + 1);
+  };
   const { status, payload } = useShareKey<SubShareVideoActivityPayload>(
     'videoActivity',
     config.selectedActivityId
+  );
+  const liveStatus = useSubLiveStatus(
+    config.selectedActivityId,
+    status === 'ready',
+    statusVersion
   );
 
   if (status === 'ready' && payload) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">
-          <VideoActivityPreview activity={payload.activity} />
+          {liveRunId ? (
+            <SubLiveVideoRun
+              sessionId={liveRunId}
+              onBack={closeLiveRun}
+              onEnded={endLiveRun}
+            />
+          ) : (
+            <VideoActivityPreview activity={payload.activity} />
+          )}
         </div>
-        <SubLaunchPanel
-          kind="videoActivity"
-          widgetId={widget.id}
-          itemId={config.selectedActivityId}
-          label="video activity"
-        />
+        <div hidden={liveRunId !== null}>
+          <SubLaunchPanel
+            key={liveRound}
+            kind="videoActivity"
+            widgetId={widget.id}
+            itemId={config.selectedActivityId}
+            label="video activity"
+            live={{
+              allowed: liveStatus.liveLaunch,
+              openSessionId: liveStatus.openSessionId,
+              onOpen: setLiveRunId,
+              onEnded: endLiveRun,
+            }}
+          />
+        </div>
       </div>
     );
   }

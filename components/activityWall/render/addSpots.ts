@@ -7,6 +7,12 @@ export const showsAddSpots = (
 ): onAddAt is NonNullable<WallRenderActions['onAddAt']> =>
   Boolean(onAddAt) && (mode === 'student' || mode === 'widget');
 
+export const showsCornerAddSpot = (
+  mode: WallRenderMode,
+  onAddAt: WallRenderActions['onAddAt']
+): onAddAt is NonNullable<WallRenderActions['onAddAt']> =>
+  Boolean(onAddAt) && mode === 'widget';
+
 const GAP_STEP = 1000;
 
 const effectiveOrder = (submission: ActivityWallSubmission) =>

@@ -81,7 +81,50 @@ const nameFromEmail = (email: string): string => {
     .trim();
 };
 
+const createMemberReader = () => {
+  let kept = new Map<string, { signature: string; member: MemberRecord }>();
+  return (docs: { id: string; data: () => object }[]): MemberRecord[] => {
+    const next = new Map<string, { signature: string; member: MemberRecord }>();
+    const members = docs.map((d) => {
+      const read = { email: d.id, ...d.data() } as MemberRecord;
+      const signature = JSON.stringify(read);
+      const previous = kept.get(d.id);
+      const entry =
+        previous?.signature === signature
+          ? previous
+          : { signature, member: read };
+      next.set(d.id, entry);
+      return entry.member;
+    });
+    kept = next;
+    return members;
+  };
+};
+
+const userRecords = new WeakMap<
+  MemberRecord,
+  {
+    orgId: string;
+    activityMs: number | null | undefined;
+    record: UserRecord;
+  }
+>();
+
 const toUserRecord = (
+  m: MemberRecord,
+  orgId: string,
+  activityMs: number | null | undefined
+): UserRecord => {
+  const cached = userRecords.get(m);
+  if (cached?.orgId === orgId && cached.activityMs === activityMs) {
+    return cached.record;
+  }
+  const record = buildUserRecord(m, orgId, activityMs);
+  userRecords.set(m, { orgId, activityMs, record });
+  return record;
+};
+
+const buildUserRecord = (
   m: MemberRecord,
   orgId: string,
   activityMs: number | null | undefined
@@ -147,13 +190,11 @@ export const useOrgMembers = (orgId: string | null) => {
   useEffect(() => {
     if (!shouldSubscribe || !orgId) return;
 
+    const readMembers = createMemberReader();
     const unsub = onSnapshot(
       collection(db, 'organizations', orgId, 'members'),
       (snapshot) => {
-        const items: MemberRecord[] = snapshot.docs.map(
-          (d) => ({ email: d.id, ...d.data() }) as MemberRecord
-        );
-        setMembers(items);
+        setMembers(readMembers(snapshot.docs));
         setError(null);
         setLoading(false);
       },

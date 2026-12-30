@@ -10,6 +10,7 @@ import { useProjectGroupEvents } from '@/hooks/useProjectGroupEvents';
 import { sortUploads, uploadArchiveLabel } from '../../projectUploads';
 import { describeEvent, relativeTime, stepTitle } from '../../boardHelpers';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { countOf } from '@/utils/countOf';
 
 interface GroupDetailsProps {
   runId: string;
@@ -146,7 +147,9 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
         ) : names.length > 0 ? (
           <StudentNameList names={names} aria-label="Members" />
         ) : (
-          <p className="leading-snug">{`${memberUids.length} students`}</p>
+          <p className="leading-snug">
+            {countOf(memberUids.length, 'student')}
+          </p>
         )}
       </Section>
 

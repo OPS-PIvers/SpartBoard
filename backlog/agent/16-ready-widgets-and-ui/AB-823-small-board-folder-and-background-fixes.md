@@ -1,3 +1,0 @@
-- **AB-823 Small board, folder and background fixes** (S). Low-severity bugs from the 2026-12-25 whole-repo audit, confirmed by reading the code only. Reproduce each with a failing test before you fix it, and drop any that doesn't reproduce. Line numbers are from commit d151aef2. A changed screen or wording needs Paul's screenshot OK before merge, so put those in their own PR.
-  - `context/DashboardContext.tsx:2889`: A new teacher's "Welcome! Board created" message stays on screen until they click it.
-  - `utils/googleDriveService.ts:281`: A non-admin teacher has two boards with the same name; both save to one Drive backup file, and deleting one board deletes the backup the other uses.

@@ -106,6 +106,16 @@ afterEach(() => {
 });
 
 describe('FlashcardSetEditorModal', () => {
+  it('opens Paste cards beside the cards, not under them', () => {
+    renderModal({});
+    fireEvent.click(screen.getByRole('button', { name: 'Paste cards' }));
+    const cardsPane = document.querySelector('.min-w-0.pb-6.bg-slate-50');
+    expect(cardsPane).toContainElement(screen.getByLabelText('Term 1'));
+    const body = cardsPane?.closest('.flex.relative');
+    expect(body).toHaveClass('overflow-hidden!');
+    expect(body).not.toHaveClass('flex-col');
+  });
+
   it('autosaves edits without a Speak lookup, then looks up and saves on Close', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { onPersist, onClose } = renderModal({ speak: true });
@@ -130,6 +140,49 @@ describe('FlashcardSetEditorModal', () => {
     const final = onPersist.mock.calls[onPersist.mock.calls.length - 1];
     expect(final[1]).toEqual({ final: true });
     expect(final[0].cards[0].speak?.term).toBe('buenos días');
+  });
+
+  it('keeps a shared set open when its title is blank', async () => {
+    const { onPersist, onClose } = renderModal({
+      set: baseSet({ publicShareId: 'share-1' }),
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.change(screen.getByDisplayValue('Saludos'), {
+      target: { value: ' ' },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(1));
+    clickClose();
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Set title')).toHaveFocus()
+    );
+    expect(
+      screen.getByText('Not ready to use yet: Set title is required')
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onPersist).toHaveBeenCalledTimes(1);
+    expect(showConfirm).not.toHaveBeenCalled();
+  });
+
+  it('says why an emptied shared set with a blank title stays open', async () => {
+    const { onClose } = renderModal({
+      set: baseSet({
+        publicShareId: 'share-1',
+        cards: [{ id: 'c1', term: '', definition: '' }],
+      }),
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.change(screen.getByDisplayValue('Saludos'), {
+      target: { value: ' ' },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    clickClose();
+    expect(await screen.findByText(/^Not ready to use yet: /)).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('closes an untouched set without writing it', async () => {

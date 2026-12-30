@@ -8,6 +8,7 @@ import {
   createPost,
   deletePost,
   draftFromPost,
+  draftValid,
   nextCappedSlot,
   placementFromPost,
   updatePost,
@@ -133,6 +134,21 @@ describe('submitPost helpers', () => {
         post({ id: 'u__AbCdEfGhIj' }),
       ])
     ).toBe(true);
+  });
+
+  it.each([
+    ['weather.gov', true],
+    ['https://weather.gov/mn', true],
+    ['http://intranet/page', true],
+    ['Yes.', false],
+    ['3.5', false],
+    ['http', false],
+    ['not a link', false],
+    ['javascript:alert(1)', false],
+  ])('accepts a link typed as %s: %s', (url, ok) => {
+    expect(
+      draftValid(session(), { ...EMPTY_DRAFT, type: 'link', url }, false)
+    ).toBe(ok);
   });
 
   it('draftFromPost / placementFromPost seed an edit', () => {
@@ -493,6 +509,21 @@ describe('submitPost helpers', () => {
       { requeueForModeration: true, currentContent: 'same', currentTitle: 'T' }
     );
     expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('status');
+  });
+
+  it('updatePost saves a link typed without https as a full link', async () => {
+    await updatePost(
+      session({
+        allowedTypes: { photo: false, link: true, file: false, video: false },
+      }),
+      'u__0',
+      { ...EMPTY_DRAFT, type: 'link', url: 'weather.gov' },
+      {},
+      { currentContent: 'https://old.example/' }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toMatchObject({
+      content: 'https://weather.gov/',
+    });
   });
 
   it('updatePost drops the old link preview when the URL changes', async () => {

@@ -2,7 +2,7 @@ import React from 'react';
 import { buildWordCloud, wordColor } from '@/utils/activityWallWordCloud';
 import { visibleSubmissions, wallScale } from './scale';
 import { AddSpot } from './AddSpot';
-import { showsAddSpots } from './addSpots';
+import { showsCornerAddSpot } from './addSpots';
 import type { WallRenderProps } from './types';
 
 export const WordCloudLayout: React.FC<WallRenderProps> = ({
@@ -11,12 +11,12 @@ export const WordCloudLayout: React.FC<WallRenderProps> = ({
   onAddAt,
 }) => {
   const scale = wallScale(mode);
-  const addSpots = showsAddSpots(mode, onAddAt);
+  const cornerSpot = showsCornerAddSpot(mode, onAddAt);
   const words = buildWordCloud(visibleSubmissions(submissions, mode));
 
   return (
     <div className="group relative h-full w-full">
-      {addSpots && (
+      {cornerSpot && (
         <AddSpot
           mode={mode}
           placement={{}}

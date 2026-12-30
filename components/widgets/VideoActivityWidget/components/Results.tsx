@@ -1127,20 +1127,18 @@ export const Results: React.FC<ResultsProps> = ({
                                   'correct' ? (
                                   <CheckCircle2
                                     key={a.questionId}
+                                    role="img"
+                                    aria-label="Correct"
                                     className="text-emerald-500"
-                                    style={{
-                                      width: 'min(14px, 3.5cqmin)',
-                                      height: 'min(14px, 3.5cqmin)',
-                                    }}
+                                    style={MARK_ICON_STYLE}
                                   />
                                 ) : (
                                   <XCircle
                                     key={a.questionId}
+                                    role="img"
+                                    aria-label="Incorrect"
                                     className="text-brand-red-primary"
-                                    style={{
-                                      width: 'min(14px, 3.5cqmin)',
-                                      height: 'min(14px, 3.5cqmin)',
-                                    }}
+                                    style={MARK_ICON_STYLE}
                                   />
                                 )
                               )}

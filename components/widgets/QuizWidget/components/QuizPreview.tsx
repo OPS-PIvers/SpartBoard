@@ -84,6 +84,11 @@ function fisherYatesShuffle<T>(arr: T[]): T[] {
   return result;
 }
 
+const startingTime = (question?: QuizQuestion): number | null => {
+  const limit = question?.timeLimit ?? 0;
+  return limit > 0 ? limit : null;
+};
+
 interface QuizPreviewProps {
   quiz: QuizData;
   onBack?: () => void;
@@ -100,7 +105,9 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [answerShown, setShowAnswer] = useState(false);
-  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(() =>
+    startingTime(quiz.questions[0])
+  );
   const [prevIndex, setPrevIndex] = useState(currentIndex);
   const passageTools = useQuizPassageTools(
     {
@@ -113,7 +120,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   );
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [written, setWritten] = useState<Record<string, string>>({});
-  const [writtenRev, setWrittenRev] = useState(0);
+  const [resetCount, setResetCount] = useState(0);
   const writtenRef = useRef<WrittenResponseEditorHandle | null>(null);
 
   const rawQuestion = quiz.questions[currentIndex];
@@ -128,8 +135,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   const reset = useCallback(() => {
     setSelectedAnswer(null);
     setShowAnswer(false);
-    const tl = question?.timeLimit ?? 0;
-    setTimeLeft(tl > 0 ? tl : null);
+    setTimeLeft(startingTime(question));
   }, [question]);
 
   if (currentIndex !== prevIndex) {
@@ -199,6 +205,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     );
   }
 
+  const answerKey = `${question.id}:${resetCount}`;
   const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
   const partLabel = questionPartLabels(quiz.questions).get(question.id);
   const partA = partAOf(question, quiz.questions);
@@ -300,8 +307,9 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
           <button
             onClick={() => {
               reset();
+              setPicks(({ [question.id]: _cleared, ...rest }) => rest);
               setWritten(({ [question.id]: _cleared, ...rest }) => rest);
-              setWrittenRev((n) => n + 1);
+              setResetCount((n) => n + 1);
             }}
             {...tourTypeAttr('quiz-library.preview-reset', 'quiz')}
             className="p-2 hover:bg-brand-blue-primary/10 rounded-xl transition-all active:rotate-180 duration-500 text-brand-blue-primary"
@@ -430,6 +438,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
 
             {question.type === 'MA' && (
               <MultiAnswerArea
+                key={answerKey}
                 options={shuffledOptions}
                 selectedAnswer={selectedAnswer ?? ''}
                 question={question}
@@ -441,6 +450,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
 
             {question.type === 'FIB' && (
               <FIBAnswerArea
+                key={answerKey}
                 count={fibBlankCount(question)}
                 showAnswer={showAnswer}
                 onReveal={notScored ? undefined : () => setShowAnswer(true)}
@@ -457,7 +467,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
 
             {question.type === 'Categorize' && (
               <CategorizePreviewAnswer
-                key={question.id}
+                key={answerKey}
                 question={question}
                 showAnswer={showAnswer}
                 onReveal={() => setShowAnswer(true)}
@@ -467,8 +477,8 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
             {writtenBox && (
               <React.Suspense fallback={null}>
                 <WrittenResponseEditor
-                  key={`${question.id}:${writtenRev}`}
-                  questionKey={`${question.id}:${writtenRev}`}
+                  key={answerKey}
+                  questionKey={answerKey}
                   value={written[question.id] ?? ''}
                   onChange={(html) =>
                     setWritten((all) => ({ ...all, [question.id]: html }))

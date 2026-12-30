@@ -35,6 +35,11 @@ import {
   type WritingTurnedInBy,
 } from './writingResponseState';
 import { isForeignPointer } from './pointerOwnership';
+import {
+  rescoreRubricGrades,
+  type RescoreRubric,
+  type RescoreScore,
+} from './rubricRescore.gen';
 import { nonEmptyStringsIn, isFiniteNumber } from './utils/guards';
 import { isDocumentId } from './utils/ids';
 import { sessionIdOf } from './writingSessionId';
@@ -707,6 +712,106 @@ const shownActive = (o: unknown, now: number): o is Data =>
     isFiniteNumber((o as Data).expiresAt) &&
     ((o as Data).expiresAt as number) <= now
   );
+
+const isRescoreScore = (s: unknown): s is RescoreScore =>
+  typeof s === 'object' &&
+  s !== null &&
+  typeof (s as Data).criterionId === 'string' &&
+  typeof (s as Data).levelId === 'string' &&
+  isFiniteNumber((s as Data).points);
+
+function rescoredGrade(
+  raw: unknown,
+  before: RescoreRubric[],
+  after: RescoreRubric
+): Data | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const grade: Data = { ...raw };
+  const scores = Array.isArray(grade.rubricScores) ? grade.rubricScores : [];
+  const rubricScores = scores.filter(isRescoreScore);
+  if (
+    !isFiniteNumber(grade.pointsAwarded) ||
+    rubricScores.length === 0 ||
+    rubricScores.length !== scores.length
+  )
+    return null;
+  const [hit] = rescoreRubricGrades(before, after, {
+    grade: { pointsAwarded: grade.pointsAwarded, rubricScores },
+  });
+  return hit
+    ? {
+        ...grade,
+        pointsAwarded: hit[1].pointsAwarded,
+        rubricScores: hit[1].rubricScores,
+      }
+    : null;
+}
+
+export async function rescoreWritingResponse(
+  db: Firestore,
+  sid: string,
+  studentUid: string,
+  rubrics: { before: RescoreRubric[]; after: RescoreRubric },
+  now: number
+): Promise<boolean> {
+  const ref = responseRef(db, sid, studentUid);
+  const maxPoints = writingGradingMax({
+    mode: 'rubric',
+    rubricSnapshot: rubrics.after,
+  });
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return false;
+    const r: Data = snap.data() ?? {};
+    const chain = await draftChain(tx, ref, r.latestDraftId);
+    let changed = false;
+    const after = chain.map((c) => {
+      const feedback = rescoredGrade(
+        c.data.feedback,
+        rubrics.before,
+        rubrics.after
+      );
+      const old = c.data.grade;
+      const scored =
+        typeof old === 'object' && old !== null
+          ? (rescoredGrade(old, rubrics.before, rubrics.after) ?? {
+              ...(old as Data),
+            })
+          : null;
+      const grade =
+        scored && maxPoints !== null ? { ...scored, maxPoints } : scored;
+      const gradeChanged =
+        JSON.stringify(grade) !== JSON.stringify(old ?? null);
+      if (!feedback && !gradeChanged) return c;
+      changed = true;
+      tx.update(draftRef(ref, c.id), {
+        ...(feedback ? { feedback } : {}),
+        ...(gradeChanged ? { grade } : {}),
+      });
+      return {
+        id: c.id,
+        data: {
+          ...c.data,
+          ...(feedback ? { feedback } : {}),
+          grade,
+        },
+      };
+    });
+    if (!changed) return false;
+    const patch: Data = {};
+    if (r.grade != null)
+      patch.grade = returnedGrade(after, null) ?? FieldValue.delete();
+    if (shownActive(r.resultsOverride, now)) {
+      const { grade: _old, ...shown } = r.resultsOverride;
+      void _old;
+      const latest = newestGrade(after);
+      patch.resultsOverride = latest ? { ...shown, grade: latest } : shown;
+    }
+    if (Object.keys(patch).length > 0)
+      tx.update(ref, { ...patch, updatedAt: now });
+    return true;
+  });
+}
 
 export async function handleReturnWriting(
   db: Firestore,

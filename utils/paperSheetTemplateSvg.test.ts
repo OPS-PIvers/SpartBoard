@@ -176,6 +176,24 @@ describe('renderTemplateSvg', () => {
     }
   });
 
+  it('marks both ends when the step is longer than the range', () => {
+    for (const template of [
+      { kind: 'number-line', min: 0, max: 10, step: 25 },
+      {
+        kind: 'coordinate-grid',
+        quadrants: 1,
+        min: 0,
+        max: 10,
+        step: 25,
+        showNumbers: true,
+      },
+    ] as const) {
+      const svg = renderTemplateSvg(template, W, 60);
+      expect(svg).not.toContain('NaN');
+      expect(svg).toContain('>10</text>');
+    }
+  });
+
   it('survives a step nobody meant to type', () => {
     for (const step of [0, -1, 0.0000001]) {
       const svg = renderTemplateSvg(

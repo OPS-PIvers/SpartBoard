@@ -64,6 +64,7 @@ import {
   loadedResponse,
   responseLoadReducer,
 } from './glStudentViewState';
+import type { StepEvent } from '@/components/widgets/GuidedLearning/types/stage';
 import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 
 const GL_TITLED_SCREENS = new Set([
@@ -363,6 +364,12 @@ const StudentExperience: React.FC<{
     !!storedProgress &&
     (storedProgress.completed ||
       storedProgress.furthestStepIdx >= stepCount - 1);
+  const [sawLastStep, setSawLastStep] = useState(false);
+  const handleStepEvent = (e: StepEvent) => {
+    if (e.type === 'enter' && e.stepId === session?.publicSteps.at(-1)?.id)
+      setSawLastStep(true);
+    onStepEvent(e);
+  };
 
   const handleDone = async () => {
     if (!session || submitting) return;
@@ -371,7 +378,11 @@ const StudentExperience: React.FC<{
       const unanswered = session.publicSteps.filter(
         (s) => s.interactionType === 'question' && !answered.has(s.id)
       ).length;
-      const early = session.mode !== 'explore' && !reachedEnd && !progressAtEnd;
+      const early =
+        session.mode !== 'explore' &&
+        !reachedEnd &&
+        !progressAtEnd &&
+        !sawLastStep;
       if (unanswered > 0 || early) {
         const ok = await showConfirm(
           unanswered > 0
@@ -497,6 +508,7 @@ const StudentExperience: React.FC<{
           onReplay={() => {
             answersRef.current = [];
             setAnswers([]);
+            setSawLastStep(false);
             dispatchFlow({ type: 'replay' });
             startedAt.current = Date.now();
           }}
@@ -515,6 +527,7 @@ const StudentExperience: React.FC<{
           selectedPeriod={classPeriod}
           onPeriodChange={setClassPeriod}
           isViewOnly={isViewOnly}
+          signedIn={isStudentRole}
           staffName={
             staffGate.identity
               ? staffGate.identity.staffName || staffGate.identity.staffEmail
@@ -578,7 +591,7 @@ const StudentExperience: React.FC<{
           }
           teacherMode={false}
           timeMultiplier={timeMultiplier}
-          onStepEvent={onStepEvent}
+          onStepEvent={handleStepEvent}
           autoPlay
           held={periodPaused || endCardOpen}
           onReachedEnd={() => dispatchFlow({ type: 'reachedEnd' })}
@@ -753,7 +766,7 @@ export const PublishedGLReview: React.FC<{
           {showResponses && totalGradable > 0 && (
             <div className="bg-slate-900 border border-white/10 rounded-2xl p-4 shadow-2xl">
               <ul className="flex flex-col gap-3">
-                {gradableSteps.map((step, idx) => {
+                {gradableSteps.map((step) => {
                   const ans = answersByStep.get(step.id);
                   const isCorrect = ans?.isCorrect === true;
                   const canonical = showAnswers
@@ -779,7 +792,9 @@ export const PublishedGLReview: React.FC<{
                         )}
                         <div className="flex-1 min-w-0">
                           <p className="text-white text-sm font-semibold mb-1">
-                            {t('glPlayer.outline.step', { n: idx + 1 })}
+                            {t('glPlayer.outline.step', {
+                              n: session.publicSteps.indexOf(step) + 1,
+                            })}
                             {step.label ? ` · ${step.label}` : ''}
                           </p>
                           {step.question?.text && (
@@ -787,10 +802,11 @@ export const PublishedGLReview: React.FC<{
                               {step.question.text}
                             </p>
                           )}
-                          <p className="text-slate-200 text-sm">
+                          <p className="text-slate-200 text-sm whitespace-pre-line">
                             <span className="text-slate-300">
                               {t('glStudent.review.yourAnswer')}{' '}
                             </span>
+                            {studentAnswer.includes('\n') && '\n'}
                             {studentAnswer || (
                               <span className="italic text-slate-300">
                                 {t('glStudent.review.noAnswer')}
