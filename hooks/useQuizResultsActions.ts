@@ -14,7 +14,6 @@ import type { UseQuizResult } from '@/hooks/useQuiz';
 import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
 import {
   attachRubricToSession,
-  questionPoints,
   refreshRubricPeers,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
@@ -117,7 +116,6 @@ export const useQuizResultsActions = ({
           teacherUid: user.uid,
           rubric,
           before,
-          shownPointsById: questionPoints(stored.questions),
           frozenCopies,
           loadGradingQuiz: (a) =>
             loadAssignmentAnswerKeyQuiz(

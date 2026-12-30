@@ -16,8 +16,7 @@ import type {
   Rubric,
 } from '@/types';
 
-vi.mock('@/hooks/quizRubricRefresh', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/quizRubricRefresh')>()),
+vi.mock('@/hooks/quizRubricRefresh', () => ({
   attachRubricToSession: vi.fn(() => Promise.resolve()),
   refreshRubricPeers: vi.fn(() => Promise.resolve(true)),
   writeRubricToFrozenCopy: vi.fn(() => Promise.resolve()),
