@@ -6,6 +6,7 @@ export const AI_LIMIT_WINDOW_DAYS = 30;
 const DEFAULT_LIMIT = 20;
 const DEFAULT_LIMITS: Readonly<Record<string, number>> = {
   'paper-handwritten-responses': 300,
+  'quiz-document-ai-reader': 20,
   translation: 40,
   'video-activity-audio-transcription': 5,
 };
@@ -13,6 +14,11 @@ const PERMISSION_IDS: Readonly<Record<string, string>> = {
   translation: 'quiz-translation',
 };
 const OVERALL_FEATURE = 'gemini-functions';
+const LIMITED_WITHOUT_RECORD: ReadonlySet<string> = new Set([
+  OVERALL_FEATURE,
+  'paper-handwritten-responses',
+  'quiz-document-ai-reader',
+]);
 
 export interface AiLimitRow {
   limit: number;
@@ -74,7 +80,7 @@ export async function readAiLimits(
   const out = new Map<string, number>();
   snaps.forEach((snap, i) => {
     const config = snap.data()?.config as GlobalPermConfig | undefined;
-    if (!snap.exists && ids[i] !== OVERALL_FEATURE) return;
+    if (!snap.exists && !LIMITED_WITHOUT_RECORD.has(ids[i])) return;
     if (config?.dailyLimitEnabled === false) return;
     const limit = config?.dailyLimit ?? DEFAULT_LIMITS[ids[i]] ?? DEFAULT_LIMIT;
     if (limit > 0) out.set(ids[i], limit);

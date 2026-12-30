@@ -1,8 +1,9 @@
 import './functionsInit';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isTeacherShapedToken } from './aiCallerGate';
 import { chicagoDateKey } from './adminAnalyticsHistory';
@@ -84,6 +85,12 @@ export function parseAppSignals(
 const digest = (value: string) =>
   createHash('sha256').update(value).digest('hex').slice(0, 16);
 
+export const personKey = (uid: string, secret: string): string =>
+  createHmac('sha256', secret)
+    .update(`app-signals:${uid}`)
+    .digest('hex')
+    .slice(0, 16);
+
 export const signalDocId = (
   day: string,
   audience: SignalAudience,
@@ -125,6 +132,7 @@ export const recordAppSignalsV1 = onCall(
     timeoutSeconds: 30,
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
+    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET],
   },
   async (request) => {
     if (await assertViewAsAllowed(request, { read: true }))
@@ -141,7 +149,12 @@ export const recordAppSignalsV1 = onCall(
     const day = chicagoDateKey(Date.now());
     if (!underDailyCap(request.auth.uid, day)) return { recorded: 0 };
     const db = admin.firestore();
-    const person = digest(request.auth.uid);
+    const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+    if (!secret) {
+      console.error('[recordAppSignalsV1] Missing HMAC secret.');
+      return { recorded: 0 };
+    }
+    const person = personKey(request.auth.uid, secret);
     const expireAt = admin.firestore.Timestamp.fromMillis(Date.now() + KEEP_MS);
     const batch = db.batch();
     const merged = mergeSignals(day, audience, signals, person);

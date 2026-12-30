@@ -160,7 +160,9 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
   );
 
   const missedQuery =
-    !loading && items.length > 0 && searched.length === 0 ? trimmedQuery : '';
+    !loading && !widgetFilter && items.length > 0 && searched.length === 0
+      ? trimmedQuery
+      : '';
   useEffect(() => {
     if (!missedQuery) return;
     const timer = setTimeout(() => countEmptyHelpSearch(missedQuery), 1500);

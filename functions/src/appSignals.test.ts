@@ -3,6 +3,7 @@ import {
   cleanHelpQuery,
   maskIds,
   mergeSignals,
+  personKey,
   parseAppSignals,
   signalDocId,
   underDailyCap,
@@ -94,5 +95,11 @@ describe('counting', () => {
       expect(underDailyCap('u1', '2026-12-30')).toBe(true);
     expect(underDailyCap('u1', '2026-12-30')).toBe(false);
     expect(underDailyCap('u1', '2026-12-31')).toBe(true);
+  });
+
+  it('hides who a person is without the server secret', () => {
+    expect(personKey('uid-1', 'a')).toMatch(/^[0-9a-f]{16}$/);
+    expect(personKey('uid-1', 'a')).toBe(personKey('uid-1', 'a'));
+    expect(personKey('uid-1', 'a')).not.toBe(personKey('uid-1', 'b'));
   });
 });
