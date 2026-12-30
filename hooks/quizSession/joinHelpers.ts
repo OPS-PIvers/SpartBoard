@@ -5,6 +5,7 @@ import {
   QUIZ_SESSIONS_COLLECTION,
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
+import { encodeResponseKeySegment } from '@/utils/quizResponseKey';
 
 export function getErrorCode(err: unknown): string | undefined {
   if (typeof err !== 'object' || err === null) return undefined;
@@ -23,6 +24,20 @@ export function sharesClass(
     return true;
   if (!Array.isArray(claimClassIds)) return false;
   return sessionClassIds.some((id) => claimClassIds.includes(id));
+}
+
+export const PIN_CANNOT_JOIN_MESSAGE =
+  "This PIN can't join this quiz. Sign in with your school account.";
+
+export function isPinRefusedByClassQuiz(
+  sessionClassIds: unknown,
+  pin: string
+): boolean {
+  return (
+    Array.isArray(sessionClassIds) &&
+    sessionClassIds.length > 0 &&
+    encodeResponseKeySegment(pin).replace(/_/g, '').length >= 6
+  );
 }
 
 export function seatRef(sessionId: string, uid: string) {

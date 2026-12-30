@@ -1939,6 +1939,27 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       expect(drawCallable).not.toHaveBeenCalled();
       expect(outcome).toBe(denied);
     });
+
+    it.each([
+      ['a long PIN on a class quiz', ['CL1'], '123456', /PIN can't join/],
+      ['a short PIN on a class quiz', ['CL1'], '1234', /already in this quiz/],
+      ['a long PIN with no class', [], '123456', /already in this quiz/],
+    ])('explains a refused join for %s', async (_, classIds, pin, message) => {
+      getDocsMock().mockResolvedValueOnce({
+        empty: false,
+        docs: [buildSessionDoc('s1', { status: 'active', classIds })],
+      });
+      refuseCreates();
+      const { result } = renderHook(() => useQuizSessionStudent());
+
+      await act(async () => {
+        await result.current
+          .joinQuizSession('ABC123', pin, 'Period 1')
+          .catch(() => undefined);
+      });
+
+      expect(result.current.error).toMatch(message);
+    });
   });
 
   it('snapshots classPeriod from session.classPeriodByClassId when the SSO claim resolves unambiguously', async () => {
