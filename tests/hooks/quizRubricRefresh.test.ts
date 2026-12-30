@@ -3,6 +3,7 @@ import type {
   QuizAssignment,
   QuizData,
   QuizPublicQuestion,
+  QuizResponse,
   Rubric,
 } from '@/types';
 import {
@@ -134,6 +135,7 @@ import {
   applyRubricEditToPublicQuestions,
   attachRubricToPublicQuestions,
   attachRubricToSession,
+  countRubricRecalculations,
   refreshAssignmentRubric,
   refreshRubricForSession,
   refreshRubricPeers,
@@ -1010,6 +1012,46 @@ describe('refreshRubricForSession with earlier attempts', () => {
     });
     expect(recomputeScores).toHaveBeenCalledTimes(2);
     expect(grade(COPY(1)).pointsAwarded).toBe(7);
+  });
+
+  it('rescores the other students when one attempt fails', async () => {
+    seedRetake();
+    store.set('quiz_sessions/a1/responses/s2', {
+      ...store.get('quiz_sessions/a1/responses/s1'),
+      studentUid: 's2',
+    });
+    const other = 'quiz_sessions/a1/responses/s2/attempts/1';
+    store.set(other, { ...store.get(COPY(1)), studentUid: 's2' });
+    failRefreshFor.add(COPY(1));
+    await expect(run()).rejects.toThrow('offline');
+    expect(grade(other).pointsAwarded).toBe(7);
+  });
+
+  it('counts each student whose live or saved grade would change once', async () => {
+    seedRetake();
+    const count = () =>
+      countRubricRecalculations({
+        sessionId: 'a1',
+        responses: [
+          {
+            key: 's1',
+            response: store.get(
+              'quiz_sessions/a1/responses/s1'
+            ) as unknown as QuizResponse,
+          },
+        ],
+        rubric: rubric(5),
+        before: rubric(2),
+        quiz: edited(5),
+      });
+    expect(await count()).toBe(1);
+    store.set('quiz_sessions/a1/responses/s1', {
+      ...store.get('quiz_sessions/a1/responses/s1'),
+      grading: undefined,
+    });
+    expect(await count()).toBe(1);
+    store.set(COPY(1), { ...store.get(COPY(1)), closed: false });
+    expect(await count()).toBe(0);
   });
 
   it('asks for no recompute when nobody has an earlier attempt', async () => {

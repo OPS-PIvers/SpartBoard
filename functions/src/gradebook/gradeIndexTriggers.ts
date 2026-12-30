@@ -44,6 +44,8 @@ import {
   applyAttemptGradeWrite,
   applyAttemptWrite,
 } from '../quizAttemptHistory';
+import { productionDriveReader } from '../quizDriveKey';
+import { QUIZ_MEDIA_GOOGLE_SECRETS } from '../quizMediaArchive';
 import {
   handleHeldAnswersKey,
   handleHeldAnswersResponse,
@@ -268,20 +270,26 @@ export const quizAttemptGradeWrite = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
     retry: true,
+    secrets: QUIZ_MEDIA_GOOGLE_SECRETS,
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${STUDENT_SUBCOLLECTION.quiz}/{docId}/attempts/{n}`,
   },
   (event) => {
     const { sessionId, docId, n } = (
       event as unknown as { params: Record<string, string> }
     ).params;
+    const db = admin.firestore();
     return failUnlessStale((event as { time?: string }).time, () =>
-      applyAttemptGradeWrite(admin.firestore(), {
-        sessionId,
-        responseKey: docId,
-        n: Number(n),
-        before: dataOf(event.data?.before),
-        after: dataOf(event.data?.after),
-      })
+      applyAttemptGradeWrite(
+        db,
+        {
+          sessionId,
+          responseKey: docId,
+          n: Number(n),
+          before: dataOf(event.data?.before),
+          after: dataOf(event.data?.after),
+        },
+        productionDriveReader(db)
+      )
     );
   }
 );

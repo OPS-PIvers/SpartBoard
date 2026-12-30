@@ -2,6 +2,7 @@ import {
   collection,
   deleteField,
   doc,
+  type DocumentReference,
   FieldPath,
   getDoc,
   getDocs,
@@ -516,6 +517,20 @@ async function rescoreSessionResponses(opts: {
     .map((d) => d.id);
 }
 
+const attemptCopiesOf = async (sessionId: string, responseKey: string) =>
+  (
+    await getDocs(
+      collection(
+        db,
+        QUIZ_SESSIONS_COLLECTION,
+        sessionId,
+        RESPONSES_COLLECTION,
+        responseKey,
+        'attempts'
+      )
+    )
+  ).docs.filter((d) => (d.data() as QuizAttemptCopy).closed === true);
+
 async function rescoreEarlierAttemptGrades(opts: {
   sessionId: string;
   responseKeys: string[];
@@ -524,35 +539,55 @@ async function rescoreEarlierAttemptGrades(opts: {
   quiz: QuizData;
 }): Promise<void> {
   const regrade = rubricGradeRescorer(opts);
-  for (const key of opts.responseKeys) {
-    const copies = await getDocs(
-      collection(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        opts.sessionId,
-        RESPONSES_COLLECTION,
-        key,
-        'attempts'
-      )
-    );
-    for (const copy of copies.docs) {
-      if ((copy.data() as QuizAttemptCopy).closed !== true) continue;
-      await runTransaction(db, async (tx) => {
-        const data = (await tx.get(copy.ref)).data() as
-          QuizAttemptCopy | undefined;
-        if (data?.closed !== true) return;
-        const regraded = regrade(data.grading);
-        if (regraded.length === 0) return;
-        const [[field, value], ...rest] = regraded.map(
-          ([gradeKey, grade]): FieldUpdate => [
-            new FieldPath('grading', gradeKey),
-            grade,
-          ]
+  const rescoreCopy = (ref: DocumentReference) =>
+    runTransaction(db, async (tx) => {
+      const data = (await tx.get(ref)).data() as QuizAttemptCopy | undefined;
+      if (data?.closed !== true) return;
+      const regraded = regrade(data.grading);
+      if (regraded.length === 0) return;
+      const [[field, value], ...rest] = regraded.map(
+        ([gradeKey, grade]): FieldUpdate => [
+          new FieldPath('grading', gradeKey),
+          grade,
+        ]
+      );
+      tx.update(ref, field, value, ...rest.flat());
+    });
+  const failures: unknown[] = [];
+  for (let i = 0; i < opts.responseKeys.length; i += 20) {
+    const results = await Promise.allSettled(
+      opts.responseKeys.slice(i, i + 20).map(async (key) => {
+        const copies = await attemptCopiesOf(opts.sessionId, key);
+        const written = await Promise.allSettled(
+          copies.map((copy) => rescoreCopy(copy.ref))
         );
-        tx.update(copy.ref, field, value, ...rest.flat());
-      });
-    }
+        for (const w of written) if (w.status === 'rejected') throw w.reason;
+      })
+    );
+    for (const r of results)
+      if (r.status === 'rejected') failures.push(r.reason);
   }
+  if (failures.length) throw failures[0];
+}
+
+export async function countRubricRecalculations(opts: {
+  sessionId: string | null;
+  responses: { key: string; response: QuizResponse }[];
+  rubric: Rubric;
+  before: Rubric;
+  quiz: QuizData;
+}): Promise<number> {
+  const regrade = rubricGradeRescorer({ ...opts, before: [opts.before] });
+  const changes = await Promise.all(
+    opts.responses.map(async ({ key, response }) => {
+      if (regrade(response.grading).length > 0) return true;
+      if (!opts.sessionId || !hasEarlierAttempts(response)) return false;
+      return (await attemptCopiesOf(opts.sessionId, key)).some(
+        (copy) => regrade((copy.data() as QuizAttemptCopy).grading).length > 0
+      );
+    })
+  );
+  return changes.filter(Boolean).length;
 }
 
 async function servedRubricState(
