@@ -20,6 +20,11 @@ import {
   checkInEvent,
   cycleOf,
   failedAttempt,
+  currentCycle,
+  dueCompletion,
+  heldUntil,
+  openedCycle,
+  readProgress,
   completionDocs,
   eventStage,
   readEventCodes,
@@ -278,6 +283,78 @@ export async function freshPart(
   return { ok: true, reset };
 }
 
+function writeProgress(
+  db: admin.firestore.Firestore,
+  tx: admin.firestore.Transaction,
+  ref: admin.firestore.DocumentReference,
+  moduleData: unknown,
+  next: PlProgress,
+  who: PlLearner
+): void {
+  const code = certificateCode(
+    Uint8Array.from({ length: CODE_LENGTH }, () =>
+      randomInt(CODE_ALPHABET_SIZE)
+    )
+  );
+  const done = completionDocs(readModuleInfo(moduleData), next, who, code);
+  if (!done) {
+    tx.set(ref, next);
+    return;
+  }
+  const recordRef = db.collection('pl_records').doc();
+  tx.create(recordRef, done.record);
+  tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
+  tx.set(ref, { ...next, recordId: recordRef.id });
+}
+
+export async function openModule(
+  db: admin.firestore.Firestore,
+  who: PlLearner,
+  moduleId: string
+): Promise<
+  { ok: true; opened: boolean; state: PlProgress['state'] | null } | Failure
+> {
+  const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
+  if (isPathData(moduleData)) return { ok: true, opened: false, state: null };
+  const module = readModule(moduleData);
+  if (!module) return fail('not-found', 'This module is not available.');
+  if (module.status !== 'published') {
+    return { ok: true, opened: false, state: null };
+  }
+  const scope = await learnerScope(db, who.email, moduleId, module);
+  if (!scope) {
+    return fail('permission-denied', 'This module is not assigned to you.');
+  }
+  const ref = db.doc(`pl_progress/${who.email}/items/${moduleId}`);
+  const outcome = await db.runTransaction(async (tx) => {
+    const stored = (await tx.get(ref)).data();
+    const now = Date.now();
+    const current = currentCycle(readProgress(stored), scope.repeats, now);
+    const due = dueCompletion(module, current, now);
+    if (due) {
+      writeProgress(db, tx, ref, moduleData, due, who);
+      return { opened: false, finished: true, state: due.state };
+    }
+    const moved = heldUntil(module, current, now);
+    if (moved) {
+      tx.set(ref, moved);
+      return { opened: false, finished: false, state: moved.state };
+    }
+    const next = openedCycle(module, stored, scope.repeats, now, {
+      moduleId,
+      assignmentId: scope.assignmentId,
+    });
+    if (next) tx.set(ref, next);
+    return {
+      opened: next !== null,
+      finished: false,
+      state: (next ?? current)?.state ?? null,
+    };
+  });
+  if (outcome.finished) await completePathsWith(db, who, moduleId);
+  return { ok: true, opened: outcome.opened, state: outcome.state };
+}
+
 export async function recordPart(
   db: admin.firestore.Firestore,
   who: PlLearner,
@@ -347,11 +424,12 @@ export async function recordPart(
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const prior = cycle(snap.data());
+    const now = Date.now();
     const next = completePart(
       module,
       prior,
       { moduleId, partId, text, assignmentId },
-      Date.now(),
+      now,
       result
     );
     if (typeof next === 'string') {
@@ -374,20 +452,7 @@ export async function recordPart(
       }
       return next;
     }
-    const code = certificateCode(
-      Uint8Array.from({ length: CODE_LENGTH }, () =>
-        randomInt(CODE_ALPHABET_SIZE)
-      )
-    );
-    const done = completionDocs(readModuleInfo(moduleData), next, who, code);
-    if (!done) {
-      tx.set(ref, next);
-      return next;
-    }
-    const recordRef = db.collection('pl_records').doc();
-    tx.create(recordRef, done.record);
-    tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
-    tx.set(ref, { ...next, recordId: recordRef.id });
+    writeProgress(db, tx, ref, moduleData, next, who);
     return next;
   });
   if (outcome === 'score-low' && part && result?.pct != null) {
@@ -478,6 +543,19 @@ export const plProgressV1 = onCall(
       body && typeof body === 'object' ? { ...body } : {};
     const moduleId = str(data.moduleId, 200);
     const partId = str(data.partId, 40);
+    if (moduleId && data.open === true) {
+      const opened = await openModule(
+        db,
+        {
+          email,
+          uid: auth.uid,
+          name: await staffNameForUid(db, admin.auth(), auth.uid),
+        },
+        moduleId
+      );
+      if (!opened.ok) throw new HttpsError(opened.code, opened.message);
+      return { opened: opened.opened, state: opened.state };
+    }
     if (!moduleId || !partId) {
       throw new HttpsError('invalid-argument', 'Module and Part required.');
     }

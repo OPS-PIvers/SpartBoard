@@ -44,6 +44,25 @@ const staff = {
 };
 
 describe('openWork', () => {
+  it('never reminds a learner whose module only waits for its minimum time', () => {
+    const held: PlProgress = {
+      ...done(NOW),
+      state: 'in-progress',
+      parts: { read: { at: NOW - DAY_MS } },
+      completesAt: NOW + 3600_000,
+      completedAt: null,
+    };
+    const open = openWork({
+      assignments: [row('a1', 'm1', { emails: ['pat@x.org', 'lee@x.org'] })],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([['m1', new Map([['pat@x.org', held]])]]),
+      now: NOW,
+    });
+    expect(open.has('pat@x.org')).toBe(false);
+    expect(open.get('lee@x.org')?.[0].id).toBe('m1');
+  });
+
   it('lists each person’s unfinished published items, soonest due first', () => {
     const open = openWork({
       assignments: [
