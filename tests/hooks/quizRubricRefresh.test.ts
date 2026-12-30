@@ -971,6 +971,50 @@ describe('refreshRubricForSession', () => {
     expect(response('a1').scorePoints.possible).toBe(8);
   });
 
+  it('leaves a score typed after the total changed in the editor', async () => {
+    seedSession('a1');
+    setResponse({ grading: { w1: { pointsAwarded: 5 } } });
+    const renamed = { ...rubric(5), title: 'Renamed' };
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: renamed,
+      before: rubric(5),
+      quiz: edited(5),
+    });
+    expect(response('a1').grading.w1.pointsAwarded).toBe(5);
+    expect(points('a1')).toBe(7);
+  });
+
+  it('scales that score from the total the grader showed', async () => {
+    seedSession('a1');
+    setResponse({ grading: { w1: { pointsAwarded: 5 } } });
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(12),
+      before: rubric(5),
+      quiz: edited(12),
+    });
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 10,
+      pointsMax: 14,
+    });
+  });
+
+  it('scales from the served total when an earlier save only partly landed', async () => {
+    seedSession('a1');
+    setResponse({ grading: { w1: { pointsAwarded: 2 } } });
+    failRefreshFor.add('quiz_sessions/a1/responses/s1');
+    await expect(rescore()).rejects.toThrow('offline');
+    failRefreshFor.clear();
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(5),
+      quiz: edited(5),
+    });
+    expect(response('a1').grading.w1.pointsAwarded).toBe(3.5);
+  });
+
   it('writes nothing once the session already serves the new points', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_797_696_256_414);
     seedSession('a1');
@@ -1499,6 +1543,22 @@ describe('refreshRubricPeers', () => {
     expect(
       store.get('quiz_sessions/frozen')?.rubricRefreshedAt
     ).toBeUndefined();
+  });
+
+  it('leaves a typed score alone when a peer copy may hold another total', async () => {
+    seedSession('frozen');
+    store.set('quiz_sessions/frozen/responses/s1', {
+      ...store.get('quiz_sessions/frozen/responses/s1'),
+      grading: { w1: { pointsAwarded: 3 } },
+    });
+    drive.set('f1', quizWith());
+    expect(
+      await run([assignment('frozen', { frozenDriveFileId: 'f1' })], {
+        rubric: rubric(12),
+        before: rubric(5),
+      })
+    ).toBe(true);
+    expect(response('frozen').grading.w1.pointsAwarded).toBe(3);
   });
 
   it('does nothing for a label-only edit', async () => {

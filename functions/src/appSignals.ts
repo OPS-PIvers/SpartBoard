@@ -5,7 +5,11 @@ import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isTeacherShapedToken } from './aiCallerGate';
+import {
+  isAiTeacherCaller,
+  isTeacherShapedToken,
+  type AiCallerToken,
+} from './aiCallerGate';
 import { chicagoDateKey } from './adminAnalyticsHistory';
 import { BoundedLruMap } from './utils/boundedLruMap';
 
@@ -119,6 +123,14 @@ export function mergeSignals(
   return merged;
 }
 
+export async function signalAudience(
+  db: admin.firestore.Firestore,
+  token: AiCallerToken
+): Promise<SignalAudience | null> {
+  if (!isTeacherShapedToken(token)) return 'student';
+  return (await isAiTeacherCaller(db, token)) ? 'teacher' : null;
+}
+
 export function underDailyCap(uid: string, day: string): boolean {
   const entry = callsByUid.get(uid);
   const calls = entry?.day === day ? entry.calls + 1 : 1;
@@ -141,14 +153,13 @@ export const recordAppSignalsV1 = onCall(
       throw new HttpsError('unauthenticated', 'Sign in required.');
     if (request.auth.token.firebase?.sign_in_provider === 'anonymous')
       return { recorded: 0 };
-    const audience: SignalAudience = isTeacherShapedToken(request.auth.token)
-      ? 'teacher'
-      : 'student';
+    const db = admin.firestore();
+    const audience = await signalAudience(db, request.auth.token);
+    if (!audience) return { recorded: 0 };
     const signals = parseAppSignals(request.data, audience);
     if (signals.length === 0) return { recorded: 0 };
     const day = chicagoDateKey(Date.now());
     if (!underDailyCap(request.auth.uid, day)) return { recorded: 0 };
-    const db = admin.firestore();
     const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
     if (!secret) {
       console.error('[recordAppSignalsV1] Missing HMAC secret.');
