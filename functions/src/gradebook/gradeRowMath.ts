@@ -500,34 +500,25 @@ export interface QuizContext {
   paperCopyBatchIds?: ReadonlySet<string>;
 }
 
-export function scoreQuizResponse(
+export function quizQuestionScore(
   session: Doc,
   response: Doc,
   ctx: QuizContext,
   responseKey?: string
-): RowScore {
-  const status = asString(response.status);
+): QuestionScore {
   const parsed = parseCompletedResponse(response);
   const studentUid = parsed.studentUid;
-  const completed = status === 'completed';
-  const attemptsDone =
-    typeof response.completedAttempts === 'number'
-      ? response.completedAttempts
-      : completed
-        ? 1
-        : 0;
-  const served = parsed.servedQuestionIds?.length
-    ? parsed.servedQuestionIds
-    : ctx.overrideQuestionIds(studentUid);
-  const q = scoreQuestions({
+  return scoreQuestions({
     questions: ctx.questions,
     answers: parsed.answers,
-    servedQuestionIds: served,
+    servedQuestionIds: parsed.servedQuestionIds?.length
+      ? parsed.servedQuestionIds
+      : ctx.overrideQuestionIds(studentUid),
     manualGrades: parsed.manualGrades,
     fibAnswersByQuestion: ctx.fibAnswersByStudent(studentUid),
     modificationLevel: ctx.modificationLevel?.(studentUid, response) ?? 0,
     sectionsRaw: session.sections,
-    submitted: completed,
+    submitted: asString(response.status) === 'completed',
     countedChoices: parsed.countedChoices,
     extraPickScoring: session.extraPickScoring === true,
     paperWrittenQuestionIds: parsePaperWrittenQuestionIds(
@@ -540,6 +531,24 @@ export function scoreQuizResponse(
       ? calcAttemptKey(responseKey, response)
       : undefined,
   });
+}
+
+export function scoreQuizResponse(
+  session: Doc,
+  response: Doc,
+  ctx: QuizContext,
+  responseKey?: string
+): RowScore {
+  const status = asString(response.status);
+  const parsed = parseCompletedResponse(response);
+  const completed = status === 'completed';
+  const attemptsDone =
+    typeof response.completedAttempts === 'number'
+      ? response.completedAttempts
+      : completed
+        ? 1
+        : 0;
+  const q = quizQuestionScore(session, response, ctx, responseKey);
   const paperBatchId = asString(response.paperBatchId);
   const base = {
     classId: parsed.classId ?? null,

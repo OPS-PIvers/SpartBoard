@@ -11,18 +11,15 @@ import {
   type SessionContext,
 } from './gradebook/gradeIndex';
 import type { RowScore } from './gradebook/types';
+import type { DriveQuizReader } from './paperRescore';
 import {
-  keyQuestions,
-  scoreQuizResponse,
-  type QuizContext,
-} from './gradebook/gradeRowMath';
-import { driveQuestions, type DriveQuizReader } from './paperRescore';
+  ids,
+  keptAsStored,
+  lacksAnswerKeys,
+  productionDriveReader,
+  withDriveKey,
+} from './quizDriveKey';
 import { QUIZ_MEDIA_GOOGLE_SECRETS } from './quizMediaArchive';
-import {
-  DRIVE_FILE_SCOPE,
-  refreshGoogleAccessTokenForUid,
-} from './googleOAuth';
-import { downloadDriveFileById } from './getQuizArtifactPlaybackUrl';
 import { markLinkedSessionDirty } from './markPlcAssessmentDirty';
 import {
   QUIZ_ATTEMPTS_SUBCOLLECTION,
@@ -48,108 +45,6 @@ export interface RescoreAttemptsCaller {
   uid: string;
   anonymous: boolean;
   studentRole: boolean;
-}
-
-interface KeyedContext {
-  ctx: SessionContext;
-  unsafeFromDrive: (copy: Doc) => boolean;
-}
-
-const keptAsStored = (ctx: SessionContext): KeyedContext => ({
-  ctx,
-  unsafeFromDrive: () => false,
-});
-
-const ids = (list: unknown): string[] =>
-  (Array.isArray(list) ? list : [])
-    .map((q: unknown) => (typeof q === 'string' ? q : asRecord(q).id))
-    .filter((id): id is string => typeof id === 'string');
-
-function driveCopyGuard(
-  quiz: QuizContext,
-  raw: unknown[],
-  publicRaw: unknown
-): (copy: Doc) => boolean {
-  const driveTypes = new Map(
-    raw.map((q) => [asRecord(q).id, asRecord(q).type] as const)
-  );
-  const recorded = new Set(
-    raw.filter((q) => !!asRecord(q).recording).map((q) => asRecord(q).id)
-  );
-  const hasCalc = raw.some((q) => !!asRecord(q).calc);
-  const publicQuestions = (Array.isArray(publicRaw) ? publicRaw : []).map(
-    asRecord
-  );
-  const typeChanged = publicQuestions.some(
-    (q) => driveTypes.has(q.id) && driveTypes.get(q.id) !== q.type
-  );
-  const publicIds = ids(publicQuestions);
-  return (copy) => {
-    if (typeChanged) return true;
-    const servedIds = ids(copy.servedQuestionIds);
-    const served = servedIds.length > 0 ? servedIds : publicIds;
-    if (
-      served.length === 0 ||
-      served.some((id) => !driveTypes.has(id) || recorded.has(id))
-    )
-      return true;
-    return (
-      hasCalc &&
-      (quiz.modificationLevel?.(String(copy.studentUid), copy) ?? 0) > 0
-    );
-  };
-}
-
-async function withDriveKey(
-  drive: DriveQuizReader,
-  ctx: SessionContext
-): Promise<KeyedContext> {
-  const unchanged = keptAsStored(ctx);
-  const quiz = ctx.quiz;
-  const teacherUid = ctx.session.teacherUid;
-  if (!quiz || typeof teacherUid !== 'string') return unchanged;
-  const assignmentRef = drive.db
-    .collection('users')
-    .doc(teacherUid)
-    .collection('quiz_assignments')
-    .doc(
-      isShortId(ctx.session.assignmentId)
-        ? ctx.session.assignmentId
-        : ctx.sessionId
-    );
-  const [assignmentSnap, keySnap] = await Promise.all([
-    assignmentRef.get(),
-    assignmentRef.collection('key').doc('answers').get(),
-  ]);
-  if (keySnap.exists) return unchanged;
-  const assignment = assignmentSnap.data() ?? {};
-  let raw: unknown[] | null = null;
-  try {
-    raw = await driveQuestions(drive, teacherUid, assignment);
-  } catch (err) {
-    logger.warn('rescoreQuizAttempts: quiz file unreadable', {
-      sessionId: ctx.sessionId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
-  if (!raw) return unchanged;
-  const keyed: QuizContext = {
-    ...quiz,
-    questions: keyQuestions(
-      raw,
-      assignment.questionSnapshot,
-      ctx.session.publicQuestions
-    ),
-  };
-  return {
-    ctx: {
-      ...ctx,
-      quiz: keyed,
-      score: (_uid, response, docId) =>
-        scoreQuizResponse(ctx.session, response, keyed, docId),
-    },
-    unsafeFromDrive: driveCopyGuard(quiz, raw, ctx.session.publicQuestions),
-  };
 }
 
 const answered = (copy: Doc, questionId: string): boolean =>
@@ -239,6 +134,64 @@ function acceptedAnswerPatch(
   };
 }
 
+const MAX_QUESTION_IDS = 500;
+
+async function recomputeServedCopies(
+  db: Firestore,
+  drive: DriveQuizReader,
+  sessionRef: admin.firestore.DocumentReference,
+  questionIds: string[],
+  failed: (responseKey: string, err: unknown) => void
+): Promise<number> {
+  const loaded = await loadSessionContext(db, 'quiz', sessionRef.id);
+  if (!loaded) return 0;
+  const fallback = lacksAnswerKeys(loaded)
+    ? await withDriveKey(drive, loaded)
+    : undefined;
+  const indexOn = await isGradeIndexEnabled(db);
+  const served = (copy: Doc): boolean => {
+    const list = ids(copy.servedQuestionIds);
+    return list.length === 0 || list.some((id) => questionIds.includes(id));
+  };
+  let attempts = 0;
+  const responses = (await sessionRef.collection('responses').get()).docs;
+  for (let i = 0; i < responses.length; i += BATCH) {
+    await Promise.all(
+      responses.slice(i, i + BATCH).map(async (response) => {
+        try {
+          const studentUid: unknown = response.data()?.studentUid;
+          const copies = await response.ref
+            .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
+            .get();
+          for (const copyDoc of copies.docs) {
+            const copy = copyDoc.data() ?? {};
+            const n = Number(copy.n) || Number(copyDoc.id) || 0;
+            if (n < 1 || copy.studentUid !== studentUid || !served(copy))
+              continue;
+            const { unkeyed, stale } = await rescoreAttemptCopy(
+              db,
+              loaded,
+              indexOn,
+              { sessionId: sessionRef.id, responseKey: response.id, n },
+              undefined,
+              fallback
+            );
+            if (unkeyed || stale)
+              failed(
+                response.id,
+                new Error(unkeyed ? 'no answer key' : 'rubric changed')
+              );
+            else attempts++;
+          }
+        } catch (err) {
+          failed(response.id, err);
+        }
+      })
+    );
+  }
+  return attempts;
+}
+
 export async function handleRescoreQuizAttempts(
   db: Firestore,
   caller: RescoreAttemptsCaller | null,
@@ -248,11 +201,19 @@ export async function handleRescoreQuizAttempts(
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.anonymous || caller.studentRole)
     throw new HttpsError('permission-denied', 'Teachers only.');
-  const { sessionId, questionId } = asRecord(raw);
-  if (!isShortId(sessionId) || !isShortId(questionId))
+  const { sessionId, questionId, questionIds } = asRecord(raw);
+  const rubricQuestionIds =
+    questionId === undefined &&
+    Array.isArray(questionIds) &&
+    questionIds.length > 0 &&
+    questionIds.length <= MAX_QUESTION_IDS &&
+    questionIds.every(isShortId)
+      ? questionIds
+      : null;
+  if (!isShortId(sessionId) || (!rubricQuestionIds && !isShortId(questionId)))
     throw new HttpsError(
       'invalid-argument',
-      'sessionId and questionId are required.'
+      'sessionId and a question are required.'
     );
 
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
@@ -275,72 +236,82 @@ export async function handleRescoreQuizAttempts(
     });
   };
   try {
-    const loaded = await loadSessionContext(db, 'quiz', sessionId);
-    const keysQuestion = (c: SessionContext): boolean =>
-      c.quiz?.questions.some(
-        (q) => q.id === questionId && q.correctAnswer !== null
-      ) === true;
-    const keyed =
-      loaded && !keysQuestion(loaded)
-        ? await withDriveKey(drive, loaded)
-        : loaded && keptAsStored(loaded);
-    if (keyed) {
-      const { ctx, unsafeFromDrive } = keyed;
-      const hasAnswerKey = keysQuestion(ctx);
-      const indexOn = await isGradeIndexEnabled(db);
-      const responses = (
-        await sessionRef.collection('responses').get()
-      ).docs.filter((d) => {
-        const data = d.data() ?? {};
-        return (
-          data.status === 'completed' || Number(data.completedAttempts) >= 1
-        );
-      });
-      for (let i = 0; i < responses.length; i += BATCH) {
-        await Promise.all(
-          responses.slice(i, i + BATCH).map(async (response) => {
-            const live = response.data() ?? {};
-            const patch = acceptedAnswerPatch(
-              ctx,
-              response.id,
-              live.joinedAt,
-              questionId
-            );
-            try {
-              const copies = await response.ref
-                .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
-                .get();
-              for (const copyDoc of copies.docs) {
-                const copy = copyDoc.data() ?? {};
-                const n = Number(copy.n) || Number(copyDoc.id) || 0;
-                if (
-                  n < 1 ||
-                  copy.studentUid !== live.studentUid ||
-                  !answered(copy, questionId)
-                )
-                  continue;
-                if (!hasAnswerKey || unsafeFromDrive(copy)) {
-                  failures++;
-                  continue;
+    if (rubricQuestionIds) {
+      attempts = await recomputeServedCopies(
+        db,
+        drive,
+        sessionRef,
+        rubricQuestionIds,
+        failed
+      );
+    } else if (isShortId(questionId)) {
+      const loaded = await loadSessionContext(db, 'quiz', sessionId);
+      const keysQuestion = (c: SessionContext): boolean =>
+        c.quiz?.questions.some(
+          (q) => q.id === questionId && q.correctAnswer !== null
+        ) === true;
+      const keyed =
+        loaded && !keysQuestion(loaded)
+          ? await withDriveKey(drive, loaded)
+          : loaded && keptAsStored(loaded);
+      if (keyed) {
+        const { ctx, unsafeFromDrive } = keyed;
+        const hasAnswerKey = keysQuestion(ctx);
+        const indexOn = await isGradeIndexEnabled(db);
+        const responses = (
+          await sessionRef.collection('responses').get()
+        ).docs.filter((d) => {
+          const data = d.data() ?? {};
+          return (
+            data.status === 'completed' || Number(data.completedAttempts) >= 1
+          );
+        });
+        for (let i = 0; i < responses.length; i += BATCH) {
+          await Promise.all(
+            responses.slice(i, i + BATCH).map(async (response) => {
+              const live = response.data() ?? {};
+              const patch = acceptedAnswerPatch(
+                ctx,
+                response.id,
+                live.joinedAt,
+                questionId
+              );
+              try {
+                const copies = await response.ref
+                  .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
+                  .get();
+                for (const copyDoc of copies.docs) {
+                  const copy = copyDoc.data() ?? {};
+                  const n = Number(copy.n) || Number(copyDoc.id) || 0;
+                  if (
+                    n < 1 ||
+                    copy.studentUid !== live.studentUid ||
+                    !answered(copy, questionId)
+                  )
+                    continue;
+                  if (!hasAnswerKey || unsafeFromDrive(copy)) {
+                    failures++;
+                    continue;
+                  }
+                  try {
+                    await rescoreAttemptCopy(
+                      db,
+                      ctx,
+                      indexOn,
+                      { sessionId, responseKey: response.id, n },
+                      patch
+                    );
+                    attempts++;
+                  } catch (err) {
+                    failed(response.id, err);
+                  }
                 }
-                try {
-                  await rescoreAttemptCopy(
-                    db,
-                    ctx,
-                    indexOn,
-                    { sessionId, responseKey: response.id, n },
-                    patch
-                  );
-                  attempts++;
-                } catch (err) {
-                  failed(response.id, err);
-                }
+              } catch (err) {
+                failed(response.id, err);
               }
-            } catch (err) {
-              failed(response.id, err);
-            }
-          })
-        );
+            })
+          );
+        }
       }
     }
   } finally {
@@ -385,12 +356,11 @@ export const rescoreQuizAttemptsV1 = onCall(
         }
       : null;
     const db = admin.firestore();
-    return handleRescoreQuizAttempts(db, caller, request.data, {
+    return handleRescoreQuizAttempts(
       db,
-      getAccessToken: async (uid) =>
-        (await refreshGoogleAccessTokenForUid(uid, { scope: DRIVE_FILE_SCOPE }))
-          .accessToken,
-      downloadDriveFile: downloadDriveFileById,
-    });
+      caller,
+      request.data,
+      productionDriveReader(db)
+    );
   }
 );

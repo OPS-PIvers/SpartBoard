@@ -16,10 +16,14 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { studentTokenReachesSession } from './studentSessionGate';
 import { resolveServerResultsVisibility } from './quizResultsVisibilityServer';
 import { safeErr } from './safeLog';
+import { downloadDriveFileById } from './driveDownload';
+
+export {
+  DRIVE_DOWNLOAD_TIMEOUT_MS,
+  downloadDriveFileById,
+} from './driveDownload';
 
 type Firestore = admin.firestore.Firestore;
-
-const DRIVE_API_URL = 'https://www.googleapis.com/drive/v3';
 
 export const MAX_PLAYBACK_BYTES = 4 * 1024 * 1024;
 
@@ -209,31 +213,6 @@ export function parsePlaybackRequest(raw: unknown): PlaybackRequest {
     throw new HttpsError('invalid-argument', 'Unknown artifact part.');
   }
   return { sessionId, responseKey, questionId, slot: rawSlot, part: rawPart };
-}
-
-export const DRIVE_DOWNLOAD_TIMEOUT_MS = 45_000;
-
-export async function downloadDriveFileById(
-  accessToken: string,
-  fileId: string
-): Promise<Buffer> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DRIVE_DOWNLOAD_TIMEOUT_MS);
-  try {
-    const response = await fetch(
-      `${DRIVE_API_URL}/files/${encodeURIComponent(fileId)}?alt=media`,
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal: controller.signal,
-      }
-    );
-    if (!response.ok) {
-      throw new Error(`Drive responded ${response.status}`);
-    }
-    return Buffer.from(await response.arrayBuffer());
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 export function buildDefaultPlaybackDeps(): PlaybackDeps {

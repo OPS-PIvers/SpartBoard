@@ -12,11 +12,18 @@ import {
 import {
   legacyRowId,
   mergeAttempts,
+  quizQuestionScore,
   rowId,
   toMillis,
   trustedTurnInMs,
 } from './gradebook/gradeRowMath';
 import type { IndexAttempt, RowScore } from './gradebook/types';
+import type { DriveQuizReader } from './paperRescore';
+import {
+  lacksAnswerKeys,
+  withDriveKey,
+  type KeyedContext,
+} from './quizDriveKey';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
@@ -486,21 +493,34 @@ export async function rescoreAttemptCopy(
   ctx: SessionContext,
   indexOn: boolean,
   target: { sessionId: string; responseKey: string; n: number },
-  patchCopy?: (fresh: Doc, score: RowScore) => Doc | null
-): Promise<{ row: boolean; patched: boolean }> {
+  patchCopy?: (fresh: Doc, score: RowScore) => Doc | null,
+  fallback?: KeyedContext
+): Promise<{
+  row: boolean;
+  patched: boolean;
+  unkeyed?: boolean;
+  stale?: boolean;
+}> {
   const { sessionId, responseKey, n } = target;
   const copyRef = responseRef(db, sessionId, responseKey)
     .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
     .doc(String(n));
   const listRef = scoresRef(db, sessionId, responseKey);
+  const sessionRef = db.collection('quiz_sessions').doc(sessionId);
   return db.runTransaction(async (tx) => {
     const none = { row: false, patched: false };
-    const [copySnap, list] = await Promise.all([
+    const [copySnap, list, sessionSnap] = await Promise.all([
       tx.get(copyRef),
       tx.get(listRef),
+      patchCopy ? null : tx.get(sessionRef),
     ]);
     const fresh: Doc | undefined = copySnap.data();
-    if (!fresh || (!list.exists && !patchCopy)) return none;
+    if (!fresh) return none;
+    if (
+      sessionSnap &&
+      sessionSnap.data()?.rubricRefreshedAt !== ctx.session.rubricRefreshedAt
+    )
+      return { ...none, stale: true };
     const studentUid =
       typeof fresh.studentUid === 'string' ? fresh.studentUid : '';
     const indexRef =
@@ -515,36 +535,57 @@ export async function rescoreAttemptCopy(
     const legacySnap = legacyRef ? await tx.get(legacyRef) : null;
     const indexSnap = newSnap?.exists ? newSnap : legacySnap;
     const targetRef = newSnap?.exists ? indexRef : legacyRef;
-    const score = ctx.score(
-      studentUid,
-      {
-        ...fresh,
-        score: null,
-        status: 'completed',
-        completedAttempts: n,
-      },
-      responseKey
-    );
+    const attempt = {
+      ...fresh,
+      score: null,
+      status: 'completed',
+      completedAttempts: n,
+    };
+    const lacksKey = (c: SessionContext): boolean =>
+      !!c.quiz &&
+      quizQuestionScore(c.session, attempt, c.quiz, responseKey).noKey;
+    let scoring = ctx;
+    let unkeyed = !patchCopy && lacksKey(ctx);
+    if (
+      unkeyed &&
+      fallback &&
+      !fallback.unsafeFromDrive(fresh) &&
+      !lacksKey(fallback.ctx)
+    ) {
+      scoring = fallback.ctx;
+      unkeyed = false;
+    }
+    const score = scoring.score(studentUid, attempt, responseKey);
     if (!score) return none;
-    const patch = patchCopy?.(fresh, score) ?? null;
+    const entries: unknown = list.data()?.attempts;
+    const held = Array.isArray(entries) ? (entries as IndexAttempt[]) : [];
+    if (unkeyed && held.some((a) => a.n === n && a.state === 'scored'))
+      return { ...none, unkeyed };
+    const percent = score.rawPct === null ? null : Math.round(score.rawPct);
+    const patch = patchCopy
+      ? patchCopy(fresh, score)
+      : !unkeyed &&
+          fresh.closed === true &&
+          typeof fresh.score === 'number' &&
+          score.state === 'scored' &&
+          percent !== null &&
+          percent !== fresh.score
+        ? { score: percent }
+        : null;
     if (patch) tx.update(copyRef, patch);
     const patched = patch !== null;
-    if (!list.exists) return { row: false, patched };
+    if (!list.exists) return { row: false, patched, unkeyed };
     const rescored = { ...score, attemptNumber: n };
     const merge = patchCopy ? raiseAttempt : mergeAttempts;
     const now = Date.now();
-    const entries: unknown = list.data()?.attempts;
     tx.set(listRef, {
       ...list.data(),
-      attempts: merge(
-        Array.isArray(entries) ? (entries as IndexAttempt[]) : [],
-        rescored
-      ),
+      attempts: merge(held, rescored),
       updatedAt: now,
     });
     if (targetRef && indexSnap?.exists) {
       if ((indexSnap.data()?.kind ?? 'quiz') !== 'quiz')
-        return { row: true, patched };
+        return { row: true, patched, unkeyed };
       const rowAttempts: unknown = indexSnap.data()?.attempts;
       tx.update(targetRef, {
         attempts: merge(
@@ -553,26 +594,51 @@ export async function rescoreAttemptCopy(
         ),
         updatedAt: now,
       });
-      return { row: true, patched };
+      return { row: true, patched, unkeyed };
     }
-    return { row: indexRef !== null, patched };
+    return { row: indexRef !== null, patched, unkeyed };
   });
 }
 
+const STALE_RELOADS = 3;
+
 export async function applyAttemptGradeWrite(
   db: Firestore,
-  w: AttemptGradeWrite
+  w: AttemptGradeWrite,
+  drive?: DriveQuizReader
 ): Promise<void> {
   const { before, after } = w;
   if (!before || !after || after.closed !== true) return;
   if (stableStringify(before.grading) === stableStringify(after.grading))
     return;
   try {
-    const ctx = await loadSessionContext(db, 'quiz', w.sessionId);
-    if (!ctx) return;
     const indexOn = await isGradeIndexEnabled(db);
-    const { row } = await rescoreAttemptCopy(db, ctx, indexOn, w);
-    if (row) await markSessionDirty(db, 'quiz', w.sessionId);
+    for (let load = 0; load < STALE_RELOADS; load++) {
+      const loaded = await loadSessionContext(db, 'quiz', w.sessionId);
+      if (!loaded) return;
+      const fallback =
+        drive && lacksAnswerKeys(loaded)
+          ? await withDriveKey(drive, loaded)
+          : undefined;
+      const { row, unkeyed, stale } = await rescoreAttemptCopy(
+        db,
+        loaded,
+        indexOn,
+        w,
+        undefined,
+        fallback
+      );
+      if (stale) continue;
+      if (unkeyed)
+        logger.warn('quizAttemptHistory: kept a score with no answer key', {
+          sessionId: w.sessionId,
+          responseKey: w.responseKey,
+          n: w.n,
+        });
+      if (row) await markSessionDirty(db, 'quiz', w.sessionId);
+      return;
+    }
+    throw new Error('The rubric kept changing while scoring');
   } catch (err) {
     logger.error('quizAttemptHistory: grade rescore failed', {
       sessionId: w.sessionId,

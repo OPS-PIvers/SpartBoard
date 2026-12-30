@@ -122,7 +122,7 @@ export const rescoreRubricGrades = <G extends RescoreGrade>(
   );
   const out: Array<[string, G]> = [];
   for (const [key, grade] of Object.entries(grading)) {
-    if (!grade.rubricScores?.length) continue;
+    if (!grade.rubricScores?.some((s) => newMax.has(s.criterionId))) continue;
     let delta = 0;
     const rubricScores = grade.rubricScores.map((s) => {
       const id = `${s.criterionId}|${s.levelId}`;

@@ -31,6 +31,7 @@ import {
   handleRescoreQuizAttempts,
   type RescoreAttemptsCaller,
 } from './rescoreQuizAttempts';
+import { applyAttemptGradeWrite } from './quizAttemptHistory';
 import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
 import { GRADE_INDEX, GRADE_INDEX_QUEUE } from './gradebook/gradeIndex';
@@ -148,6 +149,82 @@ beforeEach(() => {
 });
 
 describe('handleRescoreQuizAttempts', () => {
+  const rubricSeed = (extra: Record<string, StubData> = {}) =>
+    seed({
+      [SESSION]: {
+        teacherUid: 't1',
+        assignmentId: 'qs1',
+        publicQuestions: [{ id: 'w1', type: 'free-response', points: 7 }],
+      },
+      'users/t1/quiz_assignments/qs1/key/answers': {
+        questions: [
+          {
+            id: 'w1',
+            type: 'free-response',
+            text: 'Explain',
+            correctAnswer: '',
+            points: 7,
+          },
+        ],
+      },
+      [COPY(1)]: attempt(1, {
+        closed: true,
+        answers: [{ questionId: 'w1', answer: 'Because', answeredAt: T }],
+        grading: { w1: { pointsAwarded: 1 } },
+      }),
+      [SCORES]: {
+        sessionId: 'qs1',
+        studentUid: 'u1',
+        attempts: [{ n: 1, at: T + 1, points: 1, max: 4, state: 'scored' }],
+      },
+      ...extra,
+    });
+  const rubricCall = (stub: ReturnType<typeof seed>, questionIds = ['w1']) =>
+    call(stub, teacher, { sessionId: 'qs1', questionIds });
+
+  it('moves a saved attempt score to the new rubric total, once', async () => {
+    const stub = rubricSeed();
+    const copy = stub.get(COPY(1));
+    for (let i = 0; i < 2; i++) {
+      await expect(rubricCall(stub)).resolves.toEqual({
+        attempts: 1,
+        failures: 0,
+      });
+      expect(stub.get(SCORES)?.attempts).toMatchObject([
+        { n: 1, points: 1, max: 7, state: 'scored' },
+      ]);
+    }
+    expect(stub.get(COPY(1))).toEqual({ ...copy, score: 14 });
+  });
+
+  it('keeps an ungraded attempt waiting for a grade', async () => {
+    const stub = rubricSeed({
+      [COPY(1)]: attempt(1, {
+        closed: true,
+        score: null,
+        answers: [{ questionId: 'w1', answer: 'Because', answeredAt: T }],
+      }),
+    });
+    await rubricCall(stub);
+    expect(stub.get(SCORES)?.attempts).toMatchObject([
+      { n: 1, max: 7, state: 'awaiting-grade' },
+    ]);
+  });
+
+  it('leaves an attempt that was not served the question alone', async () => {
+    const stub = rubricSeed();
+    stub.store.set(COPY(1), {
+      ...stub.get(COPY(1)),
+      servedQuestionIds: ['other'],
+    });
+    const scores = stub.get(SCORES);
+    await expect(rubricCall(stub)).resolves.toEqual({
+      attempts: 0,
+      failures: 0,
+    });
+    expect(stub.get(SCORES)).toEqual(scores);
+  });
+
   it('rescores an earlier attempt copy and its saved score', async () => {
     const stub = seed();
     await expect(call(stub)).resolves.toEqual({ attempts: 1, failures: 0 });
@@ -379,5 +456,219 @@ describe('handleRescoreQuizAttempts', () => {
     ).rejects.toMatchObject({ code: 'invalid-argument' });
     expect(stub.writes).toEqual([]);
     expect(markLinkedSessionDirty).not.toHaveBeenCalled();
+  });
+});
+
+describe('a rubric edit on a quiz with no stored key', () => {
+  const QUESTIONS = [
+    {
+      id: 'm1',
+      type: 'MC',
+      text: 'Pick',
+      correctAnswer: 'a',
+      incorrectAnswers: ['b'],
+      points: 1,
+    },
+    {
+      id: 'w1',
+      type: 'free-response',
+      text: 'Explain',
+      correctAnswer: '',
+      points: 7,
+    },
+  ];
+  const graded = { w1: { pointsAwarded: 1 } };
+  const copy = attempt(1, {
+    closed: true,
+    score: 40,
+    answers: [
+      { questionId: 'm1', answer: 'a', answeredAt: T },
+      { questionId: 'w1', answer: 'Because', answeredAt: T },
+    ],
+    grading: graded,
+  });
+  const old = { n: 1, at: T + 1, points: 2, max: 5, state: 'scored' };
+  const fixed = { n: 1, points: 2, max: 8, state: 'scored' };
+  const seeded = () => {
+    const stub = seed({
+      [SESSION]: {
+        teacherUid: 't1',
+        assignmentId: 'qs1',
+        publicQuestions: [
+          { id: 'm1', type: 'MC', choices: ['a', 'b'], points: 1 },
+          { id: 'w1', type: 'free-response', points: 7 },
+        ],
+      },
+      [COPY(1)]: copy,
+      [SCORES]: { sessionId: 'qs1', studentUid: 'u1', attempts: [old] },
+    });
+    seedDriveQuiz(stub);
+    return stub;
+  };
+  const driveReader = (
+    stub: ReturnType<typeof seed>,
+    downloadDriveFile: Drive['downloadDriveFile']
+  ): Drive => ({
+    db: stub.db as unknown as Drive['db'],
+    getAccessToken: () => Promise.resolve('token'),
+    downloadDriveFile,
+  });
+  const recompute = (
+    stub: ReturnType<typeof seed>,
+    download: Drive['downloadDriveFile']
+  ) => call(stub, teacher, { sessionId: 'qs1', questionIds: ['w1'] }, download);
+  const trigger = (stub: ReturnType<typeof seed>, drive?: Drive) =>
+    applyAttemptGradeWrite(
+      stub.db as unknown as Db,
+      {
+        sessionId: 'qs1',
+        responseKey: 'u1',
+        n: 1,
+        before: { ...copy, grading: {} },
+        after: copy,
+      },
+      drive
+    );
+  const saved = (stub: ReturnType<typeof seed>) =>
+    stub.get(SCORES)?.attempts as unknown[];
+
+  it('scores from the quiz file and patches the stored percent', async () => {
+    const stub = seeded();
+    await expect(recompute(stub, driveFile(QUESTIONS))).resolves.toEqual({
+      attempts: 1,
+      failures: 0,
+    });
+    expect(saved(stub)).toMatchObject([fixed]);
+    expect(stub.get(COPY(1))?.score).toBe(25);
+  });
+
+  it('leaves the attempt alone and reports it when the file is unreadable', async () => {
+    const stub = seeded();
+    await expect(recompute(stub, unreadable)).resolves.toEqual({
+      attempts: 0,
+      failures: 1,
+    });
+    expect(saved(stub)).toEqual([old]);
+    expect(stub.get(COPY(1))).toEqual(copy);
+  });
+
+  it('never lets the grade trigger unscore a scored attempt', async () => {
+    for (const drive of [false, true]) {
+      const stub = seeded();
+      await trigger(stub, drive ? driveReader(stub, unreadable) : undefined);
+      expect(saved(stub)).toEqual([old]);
+      expect(stub.get(COPY(1))).toEqual(copy);
+    }
+  });
+
+  it('has the grade trigger score from the quiz file on its own', async () => {
+    const stub = seeded();
+    await trigger(stub, driveReader(stub, driveFile(QUESTIONS)));
+    expect(saved(stub)).toMatchObject([fixed]);
+  });
+
+  it('keeps the recomputed score when the trigger lands afterwards', async () => {
+    for (const download of [driveFile(QUESTIONS), unreadable]) {
+      const stub = seeded();
+      await recompute(stub, driveFile(QUESTIONS));
+      await trigger(stub, driveReader(stub, download));
+      expect(saved(stub)).toMatchObject([fixed]);
+    }
+  });
+
+  it('reloads the trigger when the rubric changed while it was scoring', async () => {
+    const stub = seeded();
+    const total = (points: number) =>
+      QUESTIONS.map((q) => (q.id === 'w1' ? { ...q, points } : q));
+    let reads = 0;
+    const download = vi.fn(() => {
+      reads++;
+      if (reads === 1)
+        stub.store.set(SESSION, {
+          ...stub.get(SESSION),
+          rubricRefreshedAt: T,
+        });
+      return Promise.resolve(
+        Buffer.from(JSON.stringify({ questions: total(reads === 1 ? 4 : 7) }))
+      );
+    });
+    await trigger(stub, driveReader(stub, download));
+    expect(saved(stub)).toMatchObject([fixed]);
+  });
+
+  it('scores a copy that needs no key without the quiz file guard', async () => {
+    const recording = [
+      QUESTIONS[0],
+      { ...QUESTIONS[1], recording: { kind: 'audio' } },
+    ];
+    const needsNoKey = {
+      ...copy,
+      score: null,
+      grading: {
+        m1: { pointsAwarded: 1, override: true },
+        w1: { pointsAwarded: 5 },
+      },
+    };
+    const scored = { n: 1, points: 6, max: 8, state: 'scored' };
+    for (const path of ['recompute', 'trigger']) {
+      const stub = seeded();
+      stub.store.set(COPY(1), needsNoKey);
+      if (path === 'recompute')
+        await expect(recompute(stub, driveFile(recording))).resolves.toEqual({
+          attempts: 1,
+          failures: 0,
+        });
+      else
+        await applyAttemptGradeWrite(
+          stub.db as unknown as Db,
+          {
+            sessionId: 'qs1',
+            responseKey: 'u1',
+            n: 1,
+            before: { ...needsNoKey, grading: {} },
+            after: needsNoKey,
+          },
+          driveReader(stub, driveFile(recording))
+        );
+      expect(saved(stub)).toMatchObject([scored]);
+    }
+  });
+
+  it('leaves the open copy score to the server', async () => {
+    const stub = seeded();
+    stub.store.set(COPY(2), { ...copy, n: 2, closed: undefined });
+    await recompute(stub, driveFile(QUESTIONS));
+    expect(stub.get(COPY(2))?.score).toBe(40);
+  });
+});
+
+describe('rubric recompute input', () => {
+  const bad = async (data: unknown, caller = teacher) => {
+    const stub = seed();
+    const before = stub.get(SCORES);
+    await expect(call(stub, caller, data)).rejects.toMatchObject({
+      code: caller === teacher ? 'invalid-argument' : 'permission-denied',
+    });
+    expect(stub.get(SCORES)).toEqual(before);
+  };
+
+  it('refuses a teacher who does not own the quiz', () =>
+    bad({ sessionId: 'qs1', questionIds: ['q1'] }, { ...teacher, uid: 't2' }));
+  it('refuses an empty list', () => bad({ sessionId: 'qs1', questionIds: [] }));
+  it('refuses more than 500 questions', () =>
+    bad({
+      sessionId: 'qs1',
+      questionIds: Array.from({ length: 501 }, (_, i) => `q${i}`),
+    }));
+
+  it('takes the single-question path when both are sent', async () => {
+    const stub = seed();
+    await expect(
+      call(stub, teacher, {
+        sessionId: 'qs1',
+        questionId: 'q1',
+        questionIds: ['nope'],
+      })
+    ).resolves.toEqual({ attempts: 1, failures: 0 });
   });
 });
