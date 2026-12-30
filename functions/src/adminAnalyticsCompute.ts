@@ -46,6 +46,7 @@ import {
 import {
   type AiLimitsReached,
   AiLimitTracker,
+  readAdminUids,
   readAiLimits,
 } from './adminAiLimits';
 
@@ -596,11 +597,16 @@ export async function computeAnalyticsForOrg(
     'translation',
   ];
 
-  const limitTracker = await optional(
-    'ai limits',
-    async () =>
-      new AiLimitTracker(await readAiLimits(db, GEMINI_SPECIFIC_FEATURES), now)
-  );
+  const limitTracker = await optional('ai limits', async () => {
+    const [limits, adminUids] = await Promise.all([
+      readAiLimits(db, GEMINI_SPECIFIC_FEATURES),
+      readAdminUids(
+        db,
+        [...memberByUid].map(([uid, m]) => [uid, m.email] as const)
+      ),
+    ]);
+    return new AiLimitTracker(limits, adminUids, now);
+  });
   const recentAiFrom = new Date(now - thirtyDaysMs).toISOString().slice(0, 10);
   const recentAiByFeature: Record<string, number> = {};
 
@@ -820,17 +826,20 @@ export async function computeAnalyticsForOrg(
   const buildingsByUid = new Map(
     [...memberByUid].map(([uid, m]) => [uid, m.buildingIds])
   );
+  const lastSavedDay = historyOptions.saveDay
+    ? widgetDay
+    : addDays(widgetDay, -1);
   const buildingTrend =
     staffDays.length > 0
-      ? buildBuildingTrend(staffDays, buildingsByUid, widgetDay)
+      ? buildBuildingTrend(staffDays, buildingsByUid, lastSavedDay)
       : undefined;
   const onboarding =
     staffDays.length > 0 && profiles.size > 0
-      ? summarizeOnboarding(profiles, staffDays, widgetDay, chicagoDateKey)
+      ? summarizeOnboarding(profiles, staffDays, lastSavedDay, chicagoDateKey)
       : undefined;
   const widgetTrend = historyOptions.record
     ? await optional('widget trend', async () => {
-        const dates = widgetTrendDates(widgetDay);
+        const dates = widgetTrendDates(lastSavedDay);
         const days = await Promise.all(
           dates.map((date) => readWidgetDay(orgId, date))
         );
@@ -842,7 +851,7 @@ export async function computeAnalyticsForOrg(
         recordAndSummarizeAssignments({
           db,
           orgId,
-          today: widgetDay,
+          today: lastSavedDay,
           saveDay: historyOptions.saveDay,
           buildingsByUid,
         })

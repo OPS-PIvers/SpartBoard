@@ -286,10 +286,12 @@ async function readScoreLags(
           .where(source.submittedField, '<=', at)
           .where(source.submittedField, '>', 0)
           .orderBy(source.submittedField, 'desc')
-          .limit(1)
-          .select(source.submittedField)
+          .limit(5)
+          .select(source.submittedField, 'staffEmail')
           .get();
-        const submitted: unknown = last.docs[0]?.get(source.submittedField);
+        const submitted: unknown = last.docs
+          .find((d) => !d.get('staffEmail'))
+          ?.get(source.submittedField);
         if (!isNum(submitted)) return;
         lags.push({
           type,

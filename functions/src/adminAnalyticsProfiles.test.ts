@@ -93,6 +93,7 @@ describe('AiLimitTracker', () => {
         ['gemini-functions', 20],
         ['quiz', 5],
       ]),
+      new Set(['admin']),
       Date.parse('2026-12-30T12:00:00Z')
     );
     t.add('quiz', 'a', '2026-12-29', 5);
@@ -101,6 +102,7 @@ describe('AiLimitTracker', () => {
     t.add('quiz', 'c', '2026-10-01', 5);
     t.add('ocr', 'a', '2026-12-30', 99);
     t.add(null, 'b', '2026-12-30', 20);
+    t.add('quiz', 'admin', '2026-12-30', 50);
     expect(t.build()).toEqual({
       quiz: { limit: 5, teachers: 1, times: 2 },
       'gemini-functions': { limit: 20, teachers: 1, times: 1 },

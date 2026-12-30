@@ -11,7 +11,9 @@
  *   add --apply to write; without it nothing is written.
  *
  * Reads one document per response in the range, plus each parent session.
- * A second run over the same range rewrites the same days.
+ * Days already recorded are skipped: a retake overwrites its earlier time, so
+ * measuring an old day again counts less than the nightly run saw. Pass
+ * --overwrite to replace them anyway.
  */
 
 import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
@@ -24,10 +26,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const STEP_DAYS = 14;
 
 export function parseArgs(argv) {
-  const args = { org: null, from: null, to: null, apply: false };
+  const args = {
+    org: null,
+    from: null,
+    to: null,
+    apply: false,
+    overwrite: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--apply') args.apply = true;
+    else if (a === '--overwrite') args.overwrite = true;
     else if (a === '--org') args.org = argv[++i] ?? null;
     else if (a === '--from') args.from = argv[++i] ?? null;
     else if (a === '--to') args.to = argv[++i] ?? null;
@@ -98,9 +107,22 @@ async function main() {
   console.log(
     `${projectId}, ${args.org}: ${args.apply ? 'writing' : 'dry run, nothing written'}.`
   );
+  const recorded = new Set(
+    args.overwrite
+      ? []
+      : (
+          await db
+            .collection(`organizations/${args.org}/analytics_assignment_days`)
+            .select()
+            .get()
+        ).docs.map((d) => d.id)
+  );
+  console.log(`${recorded.size} days already recorded will be skipped.`);
   const all = [];
   for (const [from, to] of dateSteps(args.from, args.to)) {
-    const days = await measureAssignmentDays(db, from, to, buildingsByUid);
+    const days = (
+      await measureAssignmentDays(db, from, to, buildingsByUid)
+    ).filter((day) => !recorded.has(day.date));
     if (args.apply) await writeAssignmentDays(db, args.org, days);
     all.push(...days);
     console.log(`${from} to ${to}:`, JSON.stringify(totalsByType(days)));

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanHelpQuery,
   maskIds,
+  mergeSignals,
   parseAppSignals,
   signalDocId,
   underDailyCap,
@@ -63,12 +64,29 @@ describe('privacy guards', () => {
 describe('counting', () => {
   it('uses one document per day, audience and error', () => {
     const [signal] = parseAppSignals({ rows: [error] }, 'teacher');
-    expect(signalDocId('2026-12-30', 'teacher', signal)).toBe(
-      signalDocId('2026-12-30', 'teacher', { ...signal, count: 7 })
+    expect(signalDocId('2026-12-30', 'teacher', signal, 'a1')).toBe(
+      signalDocId('2026-12-30', 'teacher', { ...signal, count: 7 }, 'a1')
     );
-    expect(signalDocId('2026-12-30', 'teacher', signal)).not.toBe(
-      signalDocId('2026-12-30', 'student', signal)
+    expect(signalDocId('2026-12-30', 'teacher', signal, 'a1')).not.toBe(
+      signalDocId('2026-12-30', 'student', signal, 'a1')
     );
+  });
+
+  it('adds up rows that become the same error and spreads people over shards', () => {
+    const rows = parseAppSignals(
+      { rows: [error, { ...error, count: 3 }] },
+      'teacher'
+    );
+    const merged = mergeSignals('2026-12-30', 'teacher', rows, 'a1');
+    expect([...merged.values()].map((s) => s.count)).toEqual([5]);
+    expect(signalDocId('2026-12-30', 'teacher', rows[0], 'a1')).not.toBe(
+      signalDocId('2026-12-30', 'teacher', rows[0], 'b1')
+    );
+  });
+
+  it('refuses free text as a student error name', () => {
+    const data = { rows: [{ ...error, scope: 'jane doe is here' }] };
+    expect(parseAppSignals(data, 'student')).toEqual([]);
   });
 
   it('stops counting one person after the daily cap', () => {

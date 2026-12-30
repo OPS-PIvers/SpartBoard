@@ -50,7 +50,7 @@ export class LazyChunkErrorBoundary extends React.Component<
       }
       return;
     }
-    countAppError('Widget stopped working', error);
+    countAppError('widget-stopped-working', error);
     console.error(
       '[LazyChunkErrorBoundary] Widget render error',
       error,

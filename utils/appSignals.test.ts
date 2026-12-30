@@ -62,6 +62,20 @@ describe('app signals', () => {
     expect(rows()[0]).toMatchObject({ scope: 'rosterLoad', code: 'TypeError' });
   });
 
+  it('names an uncaught error by its shape and never by its text', async () => {
+    installAppSignals();
+    window.dispatchEvent(
+      new ErrorEvent('error', {
+        error: new TypeError(
+          "Cannot read properties of undefined (reading 'Jane Doe')"
+        ),
+      })
+    );
+    await flushAppSignalsForTest();
+    expect(rows()[0]).toMatchObject({ scope: 'Uncaught.read-missing-value' });
+    expect(JSON.stringify(rows())).not.toContain('Jane');
+  });
+
   it('counts a help search once', async () => {
     countEmptyHelpSearch('  Bell Schedule ');
     countEmptyHelpSearch('bell schedule');

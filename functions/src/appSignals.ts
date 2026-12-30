@@ -14,6 +14,7 @@ const MAX_ROWS = 10;
 const MAX_COUNT = 50;
 const MAX_CALLS_PER_DAY = 40;
 const SCOPE_RE = /^[A-Za-z][\w .:/()-]{0,79}$/;
+const STUDENT_SCOPE_RE = /^[A-Za-z][\w.:/-]{0,59}$/;
 const CODE_RE = /^[\w/.-]{1,60}$/;
 const PAGE_RE = /^\/[a-z0-9-]{0,40}$/;
 
@@ -66,7 +67,8 @@ export function parseAppSignals(
     }
     if (r.kind !== 'error' || typeof r.scope !== 'string') continue;
     const scope = maskIds(r.scope.trim()).slice(0, 80);
-    if (!SCOPE_RE.test(scope)) continue;
+    const allowed = audience === 'student' ? STUDENT_SCOPE_RE : SCOPE_RE;
+    if (!allowed.test(scope)) continue;
     out.push({
       kind: 'error',
       scope,
@@ -85,11 +87,30 @@ const digest = (value: string) =>
 export const signalDocId = (
   day: string,
   audience: SignalAudience,
-  signal: AppSignal
+  signal: AppSignal,
+  person: string
 ): string =>
   signal.kind === 'error'
-    ? `${day}__error__${audience}__${digest(`${signal.page}|${signal.scope}|${signal.code}`)}`
+    ? `${day}__error__${audience}__${digest(`${signal.page}|${signal.scope}|${signal.code}`)}__${person[0]}`
     : `${day}__help-search__${digest(signal.query)}`;
+
+export function mergeSignals(
+  day: string,
+  audience: SignalAudience,
+  signals: readonly AppSignal[],
+  person: string
+): Map<string, AppSignal> {
+  const merged = new Map<string, AppSignal>();
+  for (const signal of signals) {
+    const id = signalDocId(day, audience, signal, person);
+    const prev = merged.get(id);
+    merged.set(
+      id,
+      prev ? { ...prev, count: prev.count + signal.count } : signal
+    );
+  }
+  return merged;
+}
 
 export function underDailyCap(uid: string, day: string): boolean {
   const entry = callsByUid.get(uid);
@@ -110,6 +131,8 @@ export const recordAppSignalsV1 = onCall(
       return { recorded: 0 };
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
+    if (request.auth.token.firebase?.sign_in_provider === 'anonymous')
+      return { recorded: 0 };
     const audience: SignalAudience = isTeacherShapedToken(request.auth.token)
       ? 'teacher'
       : 'student';
@@ -121,9 +144,7 @@ export const recordAppSignalsV1 = onCall(
     const person = digest(request.auth.uid);
     const expireAt = admin.firestore.Timestamp.fromMillis(Date.now() + KEEP_MS);
     const batch = db.batch();
-    const merged = new Map(
-      signals.map((s) => [signalDocId(day, audience, s), s])
-    );
+    const merged = mergeSignals(day, audience, signals, person);
     for (const [id, { count, ...fields }] of merged)
       batch.set(
         db.collection(APP_SIGNAL_COLLECTION).doc(id),

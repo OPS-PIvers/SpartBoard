@@ -17,9 +17,18 @@ interface HelpSearchRow {
 type Row = ErrorRow | HelpSearchRow;
 
 const FLUSH_MS = 20_000;
+const FLUSH_SPREAD_MS = 40_000;
 const MAX_ROWS = 10;
 const MAX_FLUSHES_PER_PAGE = 15;
 const CODE_ERRORS = new Set(['TypeError', 'ReferenceError', 'RangeError']);
+const ERROR_SHAPES: readonly [string, RegExp][] = [
+  ['read-missing-value', /cannot read propert|undefined is not an object/i],
+  ['not-a-function', /is not a function/i],
+  ['not-defined', /is not defined/i],
+  ['not-iterable', /not iterable/i],
+  ['network', /failed to fetch|load failed|networkerror/i],
+  ['stack-overflow', /call stack/i],
+];
 const NOISE = /ResizeObserver loop|Script error|AbortError|The user aborted/;
 
 const pending = new Map<string, Row>();
@@ -52,7 +61,10 @@ function queue(key: string, row: Row): void {
   const prev = pending.get(key);
   if (prev?.kind === 'error') prev.count += 1;
   else if (!prev && pending.size < MAX_ROWS) pending.set(key, row);
-  timer ??= setTimeout(() => void flush(), FLUSH_MS);
+  timer ??= setTimeout(
+    () => void flush(),
+    FLUSH_MS + Math.random() * FLUSH_SPREAD_MS
+  );
 }
 
 const errorCode = (error: unknown): string => {
@@ -71,11 +83,11 @@ export function countAppError(scope: string, error: unknown): void {
 }
 
 function countUncaught(error: unknown): void {
-  const detail =
+  const scope =
     error instanceof Error && CODE_ERRORS.has(error.name)
-      ? `: ${error.message.replace(/[^\w .:/()-]/g, '')}`
-      : '';
-  countAppError(`Uncaught${detail}`.slice(0, 80).trim(), error);
+      ? `Uncaught.${(ERROR_SHAPES.find(([, shape]) => shape.test(error.message)) ?? ['other'])[0]}`
+      : 'Uncaught';
+  countAppError(scope, error);
 }
 
 export function countEmptyHelpSearch(query: string): void {
