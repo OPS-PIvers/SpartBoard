@@ -3,13 +3,12 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { fetchApi, successfulRuns } from './successful-runs.mjs';
 
 /** A successful run in which this job ran left functions waiting; one that skipped it left none. */
 export const WAIT_JOB = 'functions-waiting';
 export const DEPLOY_NOW_LABEL = 'deploy-now';
-const WORKFLOW = 'firebase-dev-deploy.yml';
 const MAX_WAIT_MS = 24 * 60 * 60 * 1000;
-const MAX_RUNS = 100;
 const BEFORE_RELEASE_HOURS = [2, 3, 4, 5, 6];
 
 /**
@@ -72,11 +71,8 @@ export function deployNowReason({
 
 /** @param {(path: string) => Promise<any>} api @param {string} branch */
 export async function findWaiting(api, branch) {
-  const { workflow_runs: runs } = await api(
-    `actions/workflows/${WORKFLOW}/runs?branch=${branch}&status=success&per_page=${MAX_RUNS}`
-  );
   return lastFullDeploy(
-    runs,
+    await successfulRuns(api, branch),
     async (id) =>
       (await api(`actions/runs/${id}/jobs?filter=latest&per_page=100`)).jobs
   );
@@ -84,21 +80,6 @@ export async function findWaiting(api, branch) {
 
 const git = (/** @type {string[]} */ ...args) =>
   execFileSync('git', args, { encoding: 'utf-8' }).trim();
-
-/** @param {string} path */
-async function fetchApi(path) {
-  const response = await fetch(
-    `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${path}`,
-    {
-      headers: {
-        authorization: `Bearer ${process.env.GH_TOKEN}`,
-        accept: 'application/vnd.github+json',
-      },
-    }
-  );
-  if (!response.ok) throw new Error(`GET ${path} -> ${response.status}`);
-  return response.json();
-}
 
 /** @param {string} base */
 async function mergedWithLabel(base) {

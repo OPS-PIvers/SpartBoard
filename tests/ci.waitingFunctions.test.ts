@@ -7,12 +7,22 @@ import {
   findWaiting,
   lastFullDeploy,
 } from '@/.github/scripts/waiting-functions.mjs';
+import {
+  lastToFinish,
+  successfulRuns,
+} from '@/.github/scripts/successful-runs.mjs';
 
 const run = (id: number) => ({
   id,
   head_sha: `sha${id}`,
+  head_branch: 'dev-paul',
+  conclusion: 'success',
   created_at: `2026-12-29T1${id}:00:00Z`,
+  updated_at: `2026-12-29T1${id}:10:00Z`,
 });
+type Run = ReturnType<typeof run>;
+const listed = (path: string, filtered: Run[], every: Run[]) =>
+  path.includes('status=success') ? filtered : every;
 const jobsByRun =
   (waited: number[]) =>
   async (id: number): Promise<{ name: string; conclusion: string }[]> =>
@@ -48,15 +58,42 @@ describe('lastFullDeploy', () => {
     expect(await lastFullDeploy([run(1)], jobsByRun([1]))).toBeNull();
   });
 
-  it('reads only successful runs of the branch', async () => {
-    const paths: string[] = [];
-    await findWaiting((path: string) => {
+  it('is not fooled when the filtered run list is days old', async () => {
+    const waiting = await findWaiting(
+      (path: string) =>
+        Promise.resolve(
+          path.includes('/jobs')
+            ? { jobs: [] }
+            : { workflow_runs: listed(path, [run(1)], [run(3), run(1)]) }
+        ),
+      'dev-paul'
+    );
+    expect(waiting).toEqual({ base: 'sha3', since: null });
+  });
+});
+
+describe('successfulRuns', () => {
+  const read = (filtered: Run[], every: Run[], paths: string[] = []) =>
+    successfulRuns((path: string) => {
       paths.push(path);
-      return Promise.resolve(
-        path.includes('/jobs') ? { jobs: [] } : { workflow_runs: [run(1)] }
-      );
+      return Promise.resolve({ workflow_runs: listed(path, filtered, every) });
     }, 'dev-paul');
-    expect(paths[0]).toContain('branch=dev-paul&status=success');
+
+  it('merges both lists, newest first, and drops runs that did not pass', async () => {
+    const paths: string[] = [];
+    const runs = await read(
+      [run(2), run(1)],
+      [{ ...run(4), conclusion: 'failure' }, run(3), run(2)],
+      paths
+    );
+    expect(runs.map(({ id }) => id)).toEqual([3, 2, 1]);
+    expect(paths.every((path) => path.includes('branch=dev-paul&'))).toBe(true);
+  });
+
+  it('finds the run that finished last, whatever order they started in', () => {
+    const slow = { ...run(1), updated_at: '2026-12-29T23:00:00Z' };
+    expect(lastToFinish([run(3), run(2), slow])?.id).toBe(1);
+    expect(lastToFinish([])).toBeNull();
   });
 });
 

@@ -5,10 +5,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  DEPLOY_WORKFLOW as WORKFLOW,
+  successfulRuns,
+} from '../.github/scripts/successful-runs.mjs';
 import { findWaiting } from '../.github/scripts/waiting-functions.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'OPS-PIvers/SpartBoard';
-const WORKFLOW = 'firebase-dev-deploy.yml';
 const RELEASE_WAIT_MS = 40 * 60_000;
 const RUNTIME_FILE = /^functions\/(?!.*(\.(test|spec)\.ts|\.md)$)/;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,10 +90,8 @@ function functionsLeftWaiting({ sha, files }) {
 }
 
 async function lastDeployed() {
-  const { workflow_runs: runs } = await api(
-    `actions/workflows/${WORKFLOW}/runs?branch=dev-paul&status=success&per_page=1`
-  );
-  return runs[0]?.head_sha ?? '';
+  const [run] = await successfulRuns(api, 'dev-paul');
+  return run?.head_sha ?? '';
 }
 
 async function deployInProgress() {
