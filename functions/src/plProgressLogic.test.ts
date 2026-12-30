@@ -125,6 +125,7 @@ describe('completePart', () => {
       { ...file, id: 'short' },
       { ...file, id: 'a'.repeat(129) },
       { ...file, name: '  ' },
+      { ...file, size: 0 },
       { ...file, size: -1 },
       { ...file, size: 1.5 },
       { ...file, size: MAX_UPLOAD_BYTES + 1 },

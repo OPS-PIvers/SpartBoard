@@ -2944,6 +2944,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'learning.part-open-link': ['board.professional-learning'],
     'learning.part-upload': ['board.professional-learning'],
     'learning.part-connect-drive': ['board.professional-learning'],
+    'learning.part-upload-retry': ['board.professional-learning'],
     'learning.part-uploaded-file': ['board.professional-learning'],
     'learning.part-event-code': ['board.professional-learning'],
     'learning.part-event-submit': ['board.professional-learning'],

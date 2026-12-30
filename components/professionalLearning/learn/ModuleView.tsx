@@ -52,6 +52,7 @@ import {
   watchPartSessions,
 } from '../data/learningDelivery';
 import { UploadedFile, UploadPart } from './UploadPart';
+import { failText, usePartUploads, type PartUploads } from './usePartUploads';
 import { StateBadge } from './ModuleRow';
 import { formatMonthDayYear as dateText } from '@/utils/formatDates';
 import { formatClockTime } from '@/utils/formatDates';
@@ -66,20 +67,6 @@ const railRequirement = (
       ? `Done · Score ${Math.round(score)}%`
       : 'Done'
     : requirementLine(part);
-
-const failText = (err: unknown): string => {
-  const code =
-    err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
-  const message =
-    err && typeof err === 'object' && 'message' in err
-      ? String(err.message)
-      : '';
-  return ['functions/failed-precondition', 'functions/not-found'].includes(
-    code
-  ) && message
-    ? message
-    : "That part couldn't be saved. Try again.";
-};
 
 const canTakeAgain = (err: unknown): boolean =>
   !!err &&
@@ -121,6 +108,7 @@ interface PartProps {
   returned: boolean;
   onNext: (() => void) | null;
   loading: boolean;
+  uploads: PartUploads;
 }
 
 const PartPanel: React.FC<PartProps> = ({
@@ -141,6 +129,7 @@ const PartPanel: React.FC<PartProps> = ({
   returned,
   onNext,
   loading,
+  uploads,
 }) => {
   const [text, setText] = useState('');
   const [code, setCode] = useState(() =>
@@ -188,7 +177,6 @@ const PartPanel: React.FC<PartProps> = ({
   const finish = async (reply?: {
     text?: string;
     code?: string;
-    file?: PartUpload;
   }): Promise<{ takeAgain: boolean }> => {
     setBusy(true);
     setError(null);
@@ -445,8 +433,9 @@ const PartPanel: React.FC<PartProps> = ({
         {state === 'open' && part.kind === 'upload' && (
           <UploadPart
             anchorKey={key}
-            saving={busy}
-            onUploaded={(file) => finish({ file })}
+            upload={uploads.states[part.id]}
+            onPick={(drive, file) => void uploads.pick(part.id, drive, file)}
+            onRetry={() => void uploads.retry(part.id)}
           />
         )}
         {state === 'open' && part.kind === 'event' && (
@@ -603,6 +592,10 @@ export const ModuleParts: React.FC<
   onClose,
 }) => {
   const states = partStates(module.parts, progress);
+  const uploads = usePartUploads(
+    module.id,
+    module.parts.filter((_, i) => states[i] === 'done').map((p) => p.id)
+  );
   const [returnedPart] = useState(returnedPartFromUrl);
   const started = Object.keys(progress?.parts ?? {}).length > 0;
   const firstOpen = module.parts.find((_, i) => states[i] === 'open');
@@ -843,6 +836,7 @@ export const ModuleParts: React.FC<
       returned={part.id === returnedPart}
       loading={!sessionsReady}
       onNext={nextOf(index)}
+      uploads={uploads}
     />
   ) : selected === FINISH && allDone ? (
     progress?.state === 'completed' ? (

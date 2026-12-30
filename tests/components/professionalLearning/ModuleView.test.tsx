@@ -49,6 +49,20 @@ const { completePart, freshStartPart, openModule, watchPartSessions } =
       }
     ),
   }));
+const { uploadFile } = vi.hoisted(() => ({
+  uploadFile: vi.fn(),
+}));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ connectGoogleDrive: vi.fn() }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => {
+  const driveService = {
+    uploadFile,
+    makePublic: vi.fn(),
+    deleteFile: vi.fn(),
+  };
+  return { useGoogleDrive: () => ({ driveService }) };
+});
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   completePart,
   freshStartPart,
@@ -676,5 +690,106 @@ describe('ModuleView', () => {
       expect(freshStartPart).not.toHaveBeenCalled();
       expect(screen.getByTitle('Privacy tour')).toBeTruthy();
     });
+  });
+});
+
+describe('ModuleView Upload Part', () => {
+  const upload = {
+    ...module,
+    parts: [
+      {
+        id: 'cert',
+        kind: 'upload' as const,
+        title: 'CPR card',
+        requirement: { kind: 'submit' as const },
+      },
+    ],
+  };
+  const view = (progress?: ReturnType<typeof parseProgress>) => (
+    <ModuleView
+      module={upload}
+      progress={progress}
+      dueAt={null}
+      now={1}
+      onClose={vi.fn()}
+    />
+  );
+  const choose = (file: File) =>
+    fireEvent.change(
+      screen.getByLabelText('Upload file', { selector: 'input' }),
+      { target: { files: [file] } }
+    );
+  const cert = () => new File(['abc'], 'cert.pdf');
+  const open = () => {
+    uploadFile.mockReset();
+    uploadFile.mockResolvedValue({ id: 'drive-file-1' });
+    completePart.mockReset();
+    completePart.mockResolvedValue('completed');
+    const rendered = render(view());
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    return rendered;
+  };
+
+  it('saves the file privately, then shows the link once done', async () => {
+    const { rerender } = open();
+    const file = cert();
+    choose(file);
+    const saved = { id: 'drive-file-1', name: 'cert.pdf', size: 3 };
+    await waitFor(() =>
+      expect(completePart).toHaveBeenCalledWith('m1', 'cert', { file: saved })
+    );
+    expect(uploadFile).toHaveBeenCalledWith(
+      file,
+      'cert.pdf',
+      'Assets/ProfessionalLearning'
+    );
+    rerender(
+      view(parseProgress('m1', { parts: { cert: { at: 5, file: saved } } }))
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Part 1: CPR card/ }));
+    expect(
+      screen.getByRole('link', { name: 'cert.pdf' }).getAttribute('href')
+    ).toContain('drive-file-1');
+    expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
+  });
+
+  it('retries only the save after it fails', async () => {
+    open();
+    completePart.mockRejectedValueOnce(new Error('offline'));
+    choose(cert());
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "That part couldn't be saved. Try again."
+    );
+    pick(/^Try again/);
+    await waitFor(() => expect(completePart).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(uploadFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an upload in progress when the learner leaves the Part', async () => {
+    open();
+    let fail: (e: Error) => void = () => undefined;
+    uploadFile.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      })
+    );
+    choose(cert());
+    pick(/^Overview/);
+    pick(/Part 1: CPR card/);
+    const button = screen.getByRole('button', { name: /Upload file/ });
+    expect(button).toHaveProperty('disabled', true);
+    choose(cert());
+    expect(uploadFile).toHaveBeenCalledTimes(1);
+    pick(/^Overview/);
+    await act(async () => {
+      fail(new Error('offline'));
+      await Promise.resolve();
+    });
+    pick(/Part 1: CPR card/);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "That file couldn't be uploaded. Try again."
+    );
+    expect(completePart).not.toHaveBeenCalled();
   });
 });

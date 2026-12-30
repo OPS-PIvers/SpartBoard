@@ -55119,6 +55119,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.part-upload-retry",
+    "label": "An Upload Part's Try again button, shown when the uploaded file was not saved to the module",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.part-uploaded-file",
     "label": "The uploaded file link on a finished Upload Part in Professional Learning",
     "scope": "field",

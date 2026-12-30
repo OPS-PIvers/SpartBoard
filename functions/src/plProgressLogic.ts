@@ -133,7 +133,7 @@ export function readUpload(raw: unknown): PlUpload | null {
     !name ||
     typeof size !== 'number' ||
     !Number.isInteger(size) ||
-    size < 0 ||
+    size <= 0 ||
     size > MAX_UPLOAD_BYTES
   ) {
     return null;

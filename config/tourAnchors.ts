@@ -13167,6 +13167,12 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.part-upload-retry': {
+    label:
+      "An Upload Part's Try again button, shown when the uploaded file was not saved to the module",
+    perField: true,
+    panel: true,
+  },
   'learning.part-uploaded-file': {
     label:
       'The uploaded file link on a finished Upload Part in Professional Learning',

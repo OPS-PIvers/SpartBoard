@@ -144,7 +144,10 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
   ],
   locked: ['failed-precondition', 'Finish the Parts before this one first.'],
   'text-required': ['invalid-argument', 'Write a reflection first.'],
-  'file-required': ['failed-precondition', 'Upload a file first.'],
+  'file-required': [
+    'failed-precondition',
+    'That file couldn’t be uploaded. Try again.',
+  ],
   'already-completed': [
     'failed-precondition',
     'This module is already completed.',

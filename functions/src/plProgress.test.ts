@@ -392,6 +392,19 @@ describe('an Upload Part', () => {
     });
   });
 
+  it('stays locked behind an earlier unmet Part', async () => {
+    const { db, docs } = setup([who.email]);
+    docs['pl_modules/m1'].parts = [
+      { id: 'read', kind: 'link', requirement: { kind: 'view' } },
+      { id: 'up', kind: 'upload', requirement: { kind: 'submit' } },
+    ];
+    expect(await recordPart(db, who, 'm1', 'up', '', '', file)).toMatchObject({
+      ok: false,
+      message: 'Finish the Parts before this one first.',
+    });
+    expect(docs[`pl_progress/${who.email}/items/m1`]).toBeUndefined();
+  });
+
   it('refuses a learner the module does not reach', async () => {
     const { db } = setup(['other@orono.k12.mn.us']);
     expect(await recordPart(db, who, 'm1', 'up', '', '', file)).toMatchObject({
