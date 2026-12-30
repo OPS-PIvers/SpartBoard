@@ -59,6 +59,17 @@ describe('ownTimesPass', () => {
     expect(pass({ openAt: at(-4) }, closed(-2))).toBeNull();
   });
 
+  it('ignores a due date that passed before the class was reopened', () => {
+    for (const state of ['open', 'paused']) {
+      const row = { ...manualOpen, state };
+      expect(pass({ openAt: at(1) }, row, [at(-1)])).toBeNull();
+      expect(pass({ openAt: at(1) }, row, [at(0.5)])).toEqual({
+        from: at(1),
+        until: at(25),
+      });
+    }
+  });
+
   it('gives a day when no class close comes after the student opens', () => {
     const day = { from: at(1), until: at(25) };
     const early = { ...scheduled, openAt: at(-3), closeAt: at(0.5) };
@@ -109,6 +120,7 @@ const apply = (
     );
   }
   if (out.hold) session.passHold = out.hold;
+  if (out.hold === null) delete session.passHold;
   return {
     session,
     stored: out.records.has(uid)
@@ -246,6 +258,30 @@ describe('own times through a run', () => {
     const again = classChangeOwnTimes({ ...out, runCloseAt: null, now: at(3) });
     expect(again.hold).toBeUndefined();
     expect(again.passes.size + again.records.size).toBe(0);
+  });
+
+  it('removes an emptied hold once a class is open again', () => {
+    const passHold = { until: day.until, students: { u: day } };
+    const held = classTo(save(start(closed(-1)), later), manualOpen, at(0.5));
+    expect(passOf(held)).toBeNull();
+    expect(held.session).not.toHaveProperty('passHold');
+    const leftover = classTo(
+      save(start(manualOpen), later),
+      manualOpen,
+      at(2),
+      {
+        passHold: { until: at(1), students: {} },
+      }
+    );
+    expect(leftover.session).not.toHaveProperty('passHold');
+    const other = { ...day, from: null };
+    const kept = classTo(save(start(closed(-1)), later), manualOpen, at(0.5), {
+      passHold: { ...passHold, students: { u: day, v: other } },
+    });
+    expect(kept.session.passHold).toEqual({
+      until: day.until,
+      students: { v: other },
+    });
   });
 
   it('follows a moved scheduled close', () => {

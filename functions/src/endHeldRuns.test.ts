@@ -424,7 +424,7 @@ describe('a class close that ends an Opens-only pass', () => {
       handleQuizClassChange(
         fakeDb(docs) as never,
         'a1',
-        { ...session, periodAccess: { c1: { state: 'open' } } },
+        { ...session, periodAccess: { c1: { state: 'waiting' } } },
         session
       );
     return { docs, run };
@@ -451,6 +451,15 @@ describe('a class close that ends an Opens-only pass', () => {
     });
     await run();
     expect(docs.get(SESSION)?.status).toBe('ended');
+  });
+
+  it('deletes a leftover hold on both documents when a class is open again', async () => {
+    const { docs, run } = setup({ c1: { state: 'open' } });
+    await run();
+    for (const path of [SESSION, ROW]) {
+      expect(docs.get(path)?.status).toBe('active');
+      expect(docs.get(path)).not.toHaveProperty('passHold');
+    }
   });
 
   it('leaves the run live for another class or another student', async () => {

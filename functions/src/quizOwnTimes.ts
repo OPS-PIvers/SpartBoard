@@ -20,7 +20,9 @@ export interface OwnTimesRecord {
   until?: number;
 }
 
-export interface OwnTimesChanges extends QuizPassChanges {
+export interface OwnTimesChanges {
+  passes: QuizPassChanges['passes'];
+  hold: PassHold | null | undefined;
   opens: Map<string, number | null>;
   records: Map<string, OwnTimesRecord | null>;
 }
@@ -59,10 +61,13 @@ function endWithoutClass(
       ? null
       : (runCloses.find((c) => c !== null && c > from) ?? dayLater);
   const rowOpen = num(row.openAt);
-  const closes = [num(row.closeAt), ...runCloses].filter((c) => c !== null);
   const started =
     row.state === 'paused' ||
     (row.state === 'open' && (rowOpen === null || rowOpen <= now));
+  const closes = [
+    num(row.closeAt),
+    ...runCloses.filter((c) => !started || (c !== null && c > now)),
+  ].filter((c) => c !== null);
   if (started && (closes.length === 0 || closes[0] > from)) return null;
   return closes.find((c) => c > from) ?? Math.max(dayLater, rowOpen ?? 0);
 }
@@ -175,13 +180,14 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       hold !== null ||
       ([...passes.values()].some((p) => p !== null && p.until > now) &&
         allClassesClosed(rows, now));
-    return {
-      passes,
-      opens,
-      records,
-      hold:
-        held.size > 0 && holdsRun ? holdWithPasses(hold, held, now) : undefined,
-    };
+    const next =
+      held.size > 0 && holdsRun ? holdWithPasses(hold, held, now) : undefined;
+    const left = next ?? hold;
+    const leftover =
+      left !== null &&
+      Object.keys(rec(left.students)).length === 0 &&
+      !allClassesClosed(rows, now);
+    return { passes, opens, records, hold: leftover ? null : next };
   };
 
   return { rows, slot, settle, clear, opens, result };

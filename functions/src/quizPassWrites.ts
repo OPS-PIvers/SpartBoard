@@ -10,7 +10,8 @@ export async function writePassChanges(
   reopened: unknown,
   { passes, hold, opens, records }: OwnTimesChanges
 ): Promise<void> {
-  if (passes.size + opens.size + records.size === 0 && !hold) return;
+  if (passes.size + opens.size + records.size === 0 && hold === undefined)
+    return;
   const endedReopens = [...passes]
     .filter(
       ([uid, pass]) =>
@@ -53,7 +54,7 @@ export async function writePassChanges(
     assignmentFields.push(new FieldPath('ownTimesByStudentUid', uid));
   }
   const shared: Record<string, unknown> = {
-    ...(hold ? { passHold: hold } : {}),
+    ...(hold === undefined ? {} : { passHold: hold ?? del }),
     ...(endedReopens.length > 0
       ? {
           reopenedFor: admin.firestore.FieldValue.arrayRemove(...endedReopens),
