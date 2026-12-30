@@ -11,7 +11,7 @@ import {
   DRIVE_FILE_SCOPE,
   refreshGoogleAccessTokenForUid,
 } from './googleOAuth';
-import { downloadDriveFileById } from './getQuizArtifactPlaybackUrl';
+import { downloadDriveFileById } from './driveDownload';
 import { asRecord } from './utils/guards';
 import { isShortId } from './utils/ids';
 

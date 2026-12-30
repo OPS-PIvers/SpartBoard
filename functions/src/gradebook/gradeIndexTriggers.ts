@@ -45,7 +45,11 @@ import {
   applyAttemptWrite,
 } from '../quizAttemptHistory';
 import { productionDriveReader } from '../quizDriveKey';
-import { QUIZ_MEDIA_GOOGLE_SECRETS } from '../quizMediaArchive';
+import {
+  GOOGLE_OAUTH_CLIENT_ID,
+  GOOGLE_OAUTH_CLIENT_SECRET,
+  GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+} from '../googleOAuth';
 import {
   handleHeldAnswersKey,
   handleHeldAnswersResponse,
@@ -270,7 +274,12 @@ export const quizAttemptGradeWrite = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
     retry: true,
-    secrets: QUIZ_MEDIA_GOOGLE_SECRETS,
+    timeoutSeconds: 120,
+    secrets: [
+      GOOGLE_OAUTH_CLIENT_ID,
+      GOOGLE_OAUTH_CLIENT_SECRET,
+      GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+    ],
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${STUDENT_SUBCOLLECTION.quiz}/{docId}/attempts/{n}`,
   },
   (event) => {

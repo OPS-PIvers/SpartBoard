@@ -19,7 +19,11 @@ import {
 } from './gradebook/gradeRowMath';
 import type { IndexAttempt, RowScore } from './gradebook/types';
 import type { DriveQuizReader } from './paperRescore';
-import { keptAsStored, lacksAnswerKeys, withDriveKey } from './quizDriveKey';
+import {
+  lacksAnswerKeys,
+  withDriveKey,
+  type KeyedContext,
+} from './quizDriveKey';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
@@ -490,7 +494,7 @@ export async function rescoreAttemptCopy(
   indexOn: boolean,
   target: { sessionId: string; responseKey: string; n: number },
   patchCopy?: (fresh: Doc, score: RowScore) => Doc | null,
-  unsafeCopy?: (copy: Doc) => boolean
+  fallback?: KeyedContext
 ): Promise<{
   row: boolean;
   patched: boolean;
@@ -537,20 +541,25 @@ export async function rescoreAttemptCopy(
       status: 'completed',
       completedAttempts: n,
     };
-    const score = ctx.score(studentUid, attempt, responseKey);
-    if (!score) return none;
-    const unkeyed =
-      !patchCopy &&
-      !!ctx.quiz &&
-      (unsafeCopy?.(fresh) === true ||
-        quizQuestionScore(ctx.session, attempt, ctx.quiz, responseKey).noKey);
-    const entries: unknown = list.data()?.attempts;
-    const held = Array.isArray(entries) ? (entries as IndexAttempt[]) : [];
+    const lacksKey = (c: SessionContext): boolean =>
+      !!c.quiz &&
+      quizQuestionScore(c.session, attempt, c.quiz, responseKey).noKey;
+    let scoring = ctx;
+    let unkeyed = !patchCopy && lacksKey(ctx);
     if (
       unkeyed &&
-      (unsafeCopy?.(fresh) === true ||
-        held.some((a) => a.n === n && a.state === 'scored'))
-    )
+      fallback &&
+      !fallback.unsafeFromDrive(fresh) &&
+      !lacksKey(fallback.ctx)
+    ) {
+      scoring = fallback.ctx;
+      unkeyed = false;
+    }
+    const score = scoring.score(studentUid, attempt, responseKey);
+    if (!score) return none;
+    const entries: unknown = list.data()?.attempts;
+    const held = Array.isArray(entries) ? (entries as IndexAttempt[]) : [];
+    if (unkeyed && held.some((a) => a.n === n && a.state === 'scored'))
       return { ...none, unkeyed };
     const percent = score.rawPct === null ? null : Math.round(score.rawPct);
     const patch = patchCopy
@@ -607,17 +616,17 @@ export async function applyAttemptGradeWrite(
     for (let load = 0; load < STALE_RELOADS; load++) {
       const loaded = await loadSessionContext(db, 'quiz', w.sessionId);
       if (!loaded) return;
-      const { ctx, unsafeFromDrive } =
+      const fallback =
         drive && lacksAnswerKeys(loaded)
           ? await withDriveKey(drive, loaded)
-          : keptAsStored(loaded);
+          : undefined;
       const { row, unkeyed, stale } = await rescoreAttemptCopy(
         db,
-        ctx,
+        loaded,
         indexOn,
         w,
         undefined,
-        unsafeFromDrive
+        fallback
       );
       if (stale) continue;
       if (unkeyed)

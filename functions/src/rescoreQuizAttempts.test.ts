@@ -596,6 +596,44 @@ describe('a rubric edit on a quiz with no stored key', () => {
     expect(saved(stub)).toMatchObject([fixed]);
   });
 
+  it('scores a copy that needs no key without the quiz file guard', async () => {
+    const recording = [
+      QUESTIONS[0],
+      { ...QUESTIONS[1], recording: { kind: 'audio' } },
+    ];
+    const needsNoKey = {
+      ...copy,
+      score: null,
+      grading: {
+        m1: { pointsAwarded: 1, override: true },
+        w1: { pointsAwarded: 5 },
+      },
+    };
+    const scored = { n: 1, points: 6, max: 8, state: 'scored' };
+    for (const path of ['recompute', 'trigger']) {
+      const stub = seeded();
+      stub.store.set(COPY(1), needsNoKey);
+      if (path === 'recompute')
+        await expect(recompute(stub, driveFile(recording))).resolves.toEqual({
+          attempts: 1,
+          failures: 0,
+        });
+      else
+        await applyAttemptGradeWrite(
+          stub.db as unknown as Db,
+          {
+            sessionId: 'qs1',
+            responseKey: 'u1',
+            n: 1,
+            before: { ...needsNoKey, grading: {} },
+            after: needsNoKey,
+          },
+          driveReader(stub, driveFile(recording))
+        );
+      expect(saved(stub)).toMatchObject([scored]);
+    }
+  });
+
   it('leaves the open copy score to the server', async () => {
     const stub = seeded();
     stub.store.set(COPY(2), { ...copy, n: 2, closed: undefined });

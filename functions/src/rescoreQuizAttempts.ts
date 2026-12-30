@@ -145,9 +145,9 @@ async function recomputeServedCopies(
 ): Promise<number> {
   const loaded = await loadSessionContext(db, 'quiz', sessionRef.id);
   if (!loaded) return 0;
-  const { ctx, unsafeFromDrive } = lacksAnswerKeys(loaded)
+  const fallback = lacksAnswerKeys(loaded)
     ? await withDriveKey(drive, loaded)
-    : keptAsStored(loaded);
+    : undefined;
   const indexOn = await isGradeIndexEnabled(db);
   const served = (copy: Doc): boolean => {
     const list = ids(copy.servedQuestionIds);
@@ -170,11 +170,11 @@ async function recomputeServedCopies(
               continue;
             const { unkeyed, stale } = await rescoreAttemptCopy(
               db,
-              ctx,
+              loaded,
               indexOn,
               { sessionId: sessionRef.id, responseKey: response.id, n },
               undefined,
-              unsafeFromDrive
+              fallback
             );
             if (unkeyed || stale)
               failed(
