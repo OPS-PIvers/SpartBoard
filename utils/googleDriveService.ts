@@ -17,6 +17,14 @@ const DOCX_MIME_TYPE =
 
 const DEFAULT_TIMEOUT = 15000;
 const UPLOAD_TIMEOUT = 5 * 60 * 1000;
+const UPLOAD_FLOOR_BYTES_PER_SECOND = 250_000;
+const LARGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+export const uploadTimeoutMs = (bytes: number): number => {
+  const scaled =
+    DEFAULT_TIMEOUT + Math.ceil((bytes / UPLOAD_FLOOR_BYTES_PER_SECOND) * 1000);
+  return bytes < LARGE_UPLOAD_BYTES ? scaled : Math.max(UPLOAD_TIMEOUT, scaled);
+};
 const DRIVE_RECONNECT_MESSAGE =
   'Google Drive needs you to sign in again. Reconnect Google Drive and try again.';
 
@@ -416,20 +424,28 @@ export class GoogleDriveService {
 
     const driveFile = (await createResponse.json()) as DriveFile;
 
-    const uploadResponse = await this.fetchWithRetry(
-      `${UPLOAD_API_URL}/files/${driveFile.id}?uploadType=media`,
-      {
-        method: 'PATCH',
-        headers: {
-          ...this.headers,
-          'Content-Type': (file as File).type || 'application/octet-stream',
+    try {
+      const uploadResponse = await this.session.request(
+        `${UPLOAD_API_URL}/files/${driveFile.id}?uploadType=media`,
+        {
+          method: 'PATCH',
+          headers: {
+            ...this.headers,
+            'Content-Type': (file as File).type || 'application/octet-stream',
+          },
+          body: file,
         },
-        body: file,
+        {
+          timeoutMs: uploadTimeoutMs(file.size),
+          ...(file.size < LARGE_UPLOAD_BYTES ? {} : { serverErrorRetries: 1 }),
+        }
+      );
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload file content to Drive');
       }
-    );
-
-    if (!uploadResponse.ok) {
-      throw new Error('Failed to upload file content to Drive');
+    } catch (error) {
+      await this.deleteFile(driveFile.id).catch(() => undefined);
+      throw error;
     }
 
     if (fixedTime) {
@@ -440,14 +456,19 @@ export class GoogleDriveService {
       }).catch(() => undefined);
     }
 
-    const detailResponse = await this.fetchWithRetry(
-      `${DRIVE_API_URL}/files/${driveFile.id}?fields=id,name,mimeType,webViewLink,webContentLink,thumbnailLink`,
-      {
-        headers: this.headers,
-      }
-    );
-
-    return (await detailResponse.json()) as DriveFile;
+    const created = { ...driveFile, name: driveFile.name ?? fileName };
+    try {
+      const detailResponse = await this.fetchWithRetry(
+        `${DRIVE_API_URL}/files/${driveFile.id}?fields=id,name,mimeType,webViewLink,webContentLink,thumbnailLink`,
+        {
+          headers: this.headers,
+        }
+      );
+      if (!detailResponse.ok) return created;
+      return (await detailResponse.json()) as DriveFile;
+    } catch {
+      return created;
+    }
   }
 
   async keepBackupPrivate(fileId: string): Promise<void> {

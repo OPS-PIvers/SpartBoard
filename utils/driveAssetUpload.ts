@@ -7,6 +7,7 @@ export const DRIVE_UPLOAD_FOLDERS = [
   'Assets/MiniApps',
   'Assets/PDFs',
   'Assets/PaperSheetStimuli',
+  'Assets/ProfessionalLearning',
   'Assets/QuizAudio',
   'Assets/QuizStimuli',
   'Assets/QuizSupports',

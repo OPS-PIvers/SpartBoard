@@ -1,10 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { GoogleDriveService } from '@/utils/googleDriveService';
+import {
+  GoogleDriveService,
+  uploadTimeoutMs,
+} from '@/utils/googleDriveService';
 import { Dashboard } from '@/types';
 import {
   __resetDriveAuthErrorsForTests,
   setDriveAuthErrorHandler,
 } from '@/utils/driveAuthErrors';
+import { resetDriveRequestStateForTests } from '@/utils/driveRequest';
 
 const mockFetch = (
   response: Partial<Response> | Promise<Partial<Response>>
@@ -300,6 +304,111 @@ describe('GoogleDriveService', () => {
       });
       expect(bodies[4]).toEqual({ modifiedTime: fixedTime });
       expect(fetchSpy).toHaveBeenCalledTimes(6);
+    });
+  });
+
+  describe('uploadFile body upload', () => {
+    const MB = 1024 * 1024;
+    const reply = (body: unknown, ok = true, status = 200) =>
+      ({
+        ok,
+        status,
+        json: () => Promise.resolve(body),
+        text: () => Promise.resolve(''),
+        clone() {
+          return this;
+        },
+      }) as unknown as Response;
+    const drive = (
+      patch: (init: RequestInit) => Promise<Response>,
+      details: () => Response = () => reply({ id: 'new-file', name: 'a.bin' })
+    ) =>
+      vi.spyOn(global, 'fetch').mockImplementation((input, init) => {
+        const url = input instanceof Request ? input.url : input.toString();
+        if (init?.method === 'PATCH') return patch(init);
+        if (init?.method === 'DELETE') return Promise.resolve(reply({}));
+        if (init?.method === 'POST') {
+          return Promise.resolve(reply({ id: 'new-file' }));
+        }
+        return Promise.resolve(
+          url.includes('fields=id,name,mimeType')
+            ? details()
+            : reply({ files: [{ id: 'folder' }] })
+        );
+      });
+    const deletes = (spy: ReturnType<typeof drive>) =>
+      spy.mock.calls
+        .filter(([, init]) => init?.method === 'DELETE')
+        .map(([url]) => (url instanceof Request ? url.url : url.toString()));
+
+    it('scales the timeout with the size', () => {
+      expect(uploadTimeoutMs(0)).toBe(15_000);
+      expect(uploadTimeoutMs(MB)).toBeGreaterThan(15_000);
+      expect(uploadTimeoutMs(10 * MB)).toBe(5 * 60_000);
+      const max = uploadTimeoutMs(200 * MB);
+      expect(max).toBeGreaterThan((200 * MB * 8 * 1000) / 2_000_000);
+      expect(max).toBeLessThan(15 * 60_000);
+    });
+
+    it('waits past 15 s, then removes only the file it created', async () => {
+      vi.useFakeTimers();
+      try {
+        const spy = drive(
+          (init) =>
+            new Promise((_, reject) => {
+              init.signal?.addEventListener('abort', () =>
+                reject(new DOMException('aborted', 'AbortError'))
+              );
+            })
+        );
+        const blob = new Blob([new Uint8Array(3 * MB)]);
+        const outcome = expect(
+          service.uploadFile(blob, 'a.bin')
+        ).rejects.toThrow('timed out');
+        await vi.advanceTimersByTimeAsync(20_000);
+        expect(deletes(spy)).toEqual([]);
+        await vi.advanceTimersByTimeAsync(10_000);
+        await outcome;
+        expect(deletes(spy)).toEqual([
+          'https://www.googleapis.com/drive/v3/files/new-file',
+        ]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps the upload error when the cleanup also fails', async () => {
+      const spy = drive(() => Promise.resolve(reply({}, false, 400)));
+      const original = spy.getMockImplementation();
+      spy.mockImplementation((input, init) =>
+        init?.method === 'DELETE'
+          ? Promise.reject(new Error('offline'))
+          : (original?.(input, init) ?? Promise.resolve(reply({})))
+      );
+      await expect(
+        service.uploadFile(new Blob(['x']), 'a.bin')
+      ).rejects.toThrow('Failed to upload file content to Drive');
+    });
+
+    it('retries a server error once from 10 MB', async () => {
+      resetDriveRequestStateForTests();
+      const patch = vi.fn(() => Promise.resolve(reply({}, false, 500)));
+      drive(patch);
+      await expect(
+        service.uploadFile(new Blob([new Uint8Array(10 * MB)]), 'a.bin')
+      ).rejects.toThrow('Failed to upload file content to Drive');
+      expect(patch).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns the created file when the details request fails', async () => {
+      const spy = drive(
+        () => Promise.resolve(reply({})),
+        () => reply({ error: {} }, false, 404)
+      );
+      await expect(
+        service.uploadFile(new Blob(['x']), 'a.bin')
+      ).resolves.toEqual({ id: 'new-file', name: 'a.bin' });
+      expect(deletes(spy)).toEqual([]);
     });
   });
 
