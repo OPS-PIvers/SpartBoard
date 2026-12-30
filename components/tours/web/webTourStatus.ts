@@ -1,19 +1,11 @@
-import { useEffect, useState } from 'react';
 import type { GuidedLearningSet } from '@/types';
-import { loadTourRuns } from '@/components/tours/tourRuns';
-import { logError } from '@/utils/logError';
 import {
   checkPasses,
   currentCheckResults,
   isConfirmedWeak,
 } from './webStepReview';
 import { hubStepsOf } from './webTourHub';
-import {
-  webFieldStatsOf,
-  webStepState,
-  type WebTourFieldStats,
-} from './webTourHealth';
-import { webToursDevSeed } from './webToursDevSeed';
+import { webStepState, type WebTourFieldStats } from './webTourHealth';
 
 export type StepProblem = 'not-found' | 'many' | 'unsure' | 'missed' | 'weak';
 
@@ -68,37 +60,4 @@ export function tourStatus(
 ): TourStatus {
   if (rows.some((r) => r.problem)) return 'issues';
   return checkPasses(set) ? 'passed' : 'unchecked';
-}
-
-export function useWebTourField(
-  setId: string,
-  publishedAt: number | null
-): WebTourFieldStats | null {
-  const [state, setState] = useState<{
-    key: string;
-    field: WebTourFieldStats;
-  } | null>(null);
-  const key = publishedAt === null ? '' : `${setId}:${publishedAt}`;
-  useEffect(() => {
-    if (publishedAt === null) return;
-    let cancelled = false;
-    const seed = webToursDevSeed();
-    const load = seed
-      ? Promise.resolve(seed.runs[setId] ?? [])
-      : loadTourRuns(setId);
-    load.then(
-      (runs) => {
-        if (!cancelled)
-          setState({
-            key: `${setId}:${publishedAt}`,
-            field: webFieldStatsOf(runs, publishedAt),
-          });
-      },
-      (err: unknown) => logError('useWebTourField', err, { setId })
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [setId, publishedAt]);
-  return state && state.key === key ? state.field : null;
 }

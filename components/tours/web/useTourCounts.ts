@@ -1,9 +1,3 @@
-import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db, isConfigured } from '@/config/firebase';
-import { GL_TOURS_COLLECTION } from '@/components/tours/tourSnapshot';
-import { logError } from '@/utils/logError';
-
 export interface TourCounts {
   plays: number;
   finished: number;
@@ -33,23 +27,3 @@ export const countsText = (c: TourCounts, linkOn: boolean): string =>
       ? [plural(c.linkViews, 'link-only view', 'link-only views')]
       : []),
   ].join(' · ');
-
-export function useTourCounts(
-  setId: string,
-  enabled: boolean
-): TourCounts | null {
-  const [state, setState] = useState<{
-    key: string;
-    counts: TourCounts;
-  } | null>(null);
-  const key = enabled && isConfigured ? setId : '';
-  useEffect(() => {
-    if (!key) return;
-    return onSnapshot(
-      doc(db, GL_TOURS_COLLECTION, key, 'stats', 'counts'),
-      (snap) => setState({ key, counts: parseTourCounts(snap.data()) }),
-      (err) => logError('useTourCounts', err, { setId: key })
-    );
-  }, [key]);
-  return state && state.key === key ? state.counts : null;
-}

@@ -33,6 +33,8 @@ const h = vi.hoisted(() => ({
   load: vi.fn<(id: string) => Promise<unknown>>(),
   copy: vi.fn<(id: string, title: string) => Promise<boolean>>(),
   published: new Map<string, Published>(),
+  health: new Map<string, unknown>(),
+  runs: vi.fn<(id: string) => Promise<unknown[]>>(),
   publicUrl: null as string | null,
   save: vi.fn<(set: GuidedLearningSet) => Promise<void>>(),
   remove: vi.fn<(id: string) => Promise<void>>(),
@@ -58,7 +60,7 @@ vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: () => h.confirm() }),
 }));
 vi.mock('@/components/tours/tourRuns', () => ({
-  loadTourRuns: () => Promise.resolve([]),
+  loadTourRuns: (id: string) => h.runs(id),
 }));
 vi.mock('./WebTourEditor', () => ({
   WebTourEditor: ({
@@ -91,16 +93,35 @@ vi.mock('./WebTourEditorRosters', () => ({
 vi.mock('./useCopyWebTourLink', () => ({
   useCopyWebTourLink: () => h.copy,
 }));
-vi.mock('./useTourCounts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./useTourCounts')>()),
-  useTourCounts: (_id: string, enabled: boolean) =>
-    enabled ? { plays: 12, finished: 1, linkViews: 0 } : null,
+vi.mock('./webTourListSources', () => ({
+  watchPublishedWebTours: (
+    onChange: (tours: ReadonlyMap<string, unknown>) => void
+  ) => {
+    onChange(h.published);
+    return () => undefined;
+  },
+  watchTourStats: (id: string, onChange: (stats: unknown) => void) => {
+    const health = h.health.has(id)
+      ? h.health.get(id)
+      : {
+          v: h.published.get(id)?.publishedAt,
+          runs: 0,
+          done: 0,
+          steps: {},
+        };
+    onChange({
+      counts: { plays: 12, finished: 1, linkViews: 0 },
+      health,
+      confirmed: true,
+    });
+    return () => undefined;
+  },
 }));
-vi.mock('@/components/tours/publishedTours', () => ({
-  usePublishedTour: (id: string) => ({
-    loaded: true,
-    tour: h.published.get(id) ?? null,
-  }),
+vi.mock('@/components/tours/publicLink/publicLinkStore', () => ({
+  watchAllPublicLinks: (onChange: (records: object) => void) => {
+    onChange({});
+    return () => undefined;
+  },
 }));
 vi.mock('@/components/tours/publicLink/usePublicLinkControls', () => ({
   usePublicLinkControls: () => ({
@@ -143,6 +164,8 @@ describe('WebToursPage', () => {
     h.load.mockReset();
     h.copy.mockReset();
     h.published = new Map();
+    h.health = new Map();
+    h.runs.mockReset().mockResolvedValue([]);
     fresh.articles = null;
     h.publicUrl = null;
     h.save.mockReset();
@@ -299,7 +322,6 @@ describe('WebToursPage', () => {
     const visible = () =>
       screen
         .getAllByTestId('web-tour-row')
-        .filter((r) => !r.hidden)
         .map((r) => r.textContent?.match(/Tour [A-D]/)?.[0]);
     const pick = (value: string) =>
       fireEvent.change(screen.getByLabelText('FreshService'), {
@@ -485,10 +507,7 @@ describe('WebToursPage', () => {
     const search = screen.getByRole('searchbox', { name: 'Search web tours' });
     fireEvent.change(search, { target: { value: 'gmail' } });
     const visible = () =>
-      screen
-        .getAllByTestId('web-tour-row')
-        .filter((r) => !r.hidden)
-        .map((r) => r.textContent ?? '');
+      screen.getAllByTestId('web-tour-row').map((r) => r.textContent ?? '');
     expect(visible()).toHaveLength(1);
     expect(visible()[0]).toContain('Gmail filters');
     fireEvent.change(search, { target: { value: 'example.com' } });
@@ -522,10 +541,7 @@ describe('WebToursPage', () => {
     const first = render(<WebToursPage />);
     showDrafts(sets);
     const visible = () =>
-      screen
-        .getAllByTestId('web-tour-row')
-        .filter((r) => !r.hidden)
-        .map((r) => r.textContent ?? '');
+      screen.getAllByTestId('web-tour-row').map((r) => r.textContent ?? '');
     expect(visible()[0]).toContain('Zebra tour');
     fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), {
       target: { value: 'name' },
@@ -666,5 +682,64 @@ describe('WebToursPage in the page frame', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'New web tour' }));
     expect(await screen.findByTestId('editor')).toHaveTextContent('new');
+  });
+
+  const summary = (v: number, misses: number) => ({
+    v,
+    runs: 3,
+    done: 1,
+    steps: { 'a-s1': { misses, weak: 0 } },
+  });
+  const publishedTour = () =>
+    new Map([['a', { set: tour('a', 'Tour A'), publishedAt: 200 }]]);
+
+  it('counts the tours that need fixes from their summaries', () => {
+    h.published = publishedTour();
+    h.health.set('a', summary(200, 2));
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A'), tour('b', 'Tour B')]);
+    expect(
+      screen.getByRole('button', { name: 'Fix issues in Tour A' })
+    ).toBeVisible();
+    expect(h.runs).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('option', { name: 'Needs fixes (1)' })
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Show'), {
+      target: { value: 'issues' },
+    });
+    expect(screen.getAllByTestId('web-tour-row')).toHaveLength(1);
+  });
+
+  it('ignores a summary of an earlier version', () => {
+    h.published = publishedTour();
+    h.health.set('a', summary(100, 2));
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A')]);
+    expect(screen.getByTestId('web-tour-row')).toHaveTextContent('Published');
+    expect(
+      screen.getByRole('option', { name: 'Needs fixes' })
+    ).toBeInTheDocument();
+  });
+
+  it('reads the runs when a tour has no summary, claiming nothing until then', async () => {
+    h.published = publishedTour();
+    h.health.set('a', null);
+    const run = { v: 200, surface: 'web', done: false, misses: ['a-s1'] };
+    let finish: (runs: unknown[]) => void = () => undefined;
+    h.runs.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A')]);
+    expect(
+      screen.queryByRole('button', { name: /is published|Fix issues/ })
+    ).toBeNull();
+    await act(async () => {
+      finish([run, run]);
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByRole('button', { name: 'Fix issues in Tour A' })
+    ).toBeVisible();
+    expect(h.runs).toHaveBeenCalledTimes(1);
   });
 });

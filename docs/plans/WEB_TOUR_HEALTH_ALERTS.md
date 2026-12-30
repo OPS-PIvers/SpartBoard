@@ -59,7 +59,7 @@ For 100 tours with an average of 30 runs each:
 Each is one PR into `dev-paul`.
 
 1. **Summary.** H3's shared rule and generated copy; H1 and H2 in `tourCounts.ts`, with tests for a second run that drops a miss, a republish, an older-version write, a retried event, and an interval write that changes nothing. Then the backfill script.
-2. **List.** H4, then H5 and the count on Needs fixes, with the fallback for a missing summary.
+2. **List.** H4, then H5 and the count on Needs fixes, with the fallback for a missing summary. Built 2026-12-30; a published or ready status stays hidden until the tour's summary or runs load.
 3. **Digest.** H6 to H10: the scheduled job, the email builder (`escapeHtml` like `buildGroupAlertEmail`), the `step` parameter, and the kill switch.
 
 ## Out of scope

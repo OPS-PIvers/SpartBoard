@@ -42,7 +42,9 @@ export function usePublicLinkControls({
   published,
   menuCopies = false,
   author = false,
+  supplied,
 }: {
+  supplied?: { record: PublicLinkRecord | null; loaded: boolean };
   setId: string;
   author?: boolean;
   menuCopies?: boolean;
@@ -62,18 +64,20 @@ export function usePublicLinkControls({
   const [message, setMessage] = useState<string | null>(null);
   const reasonId = useId();
   const afterOn = useRef<((url: string) => void) | null>(null);
+  const watchesOwn = !supplied;
 
   useEffect(() => {
-    if (!admin || !enabled) return;
+    if (!watchesOwn || !admin || !enabled) return;
     return watchPublicLink(
       setId,
       (record) => setWatched({ setId, record }),
       () => setWatched({ setId, record: null })
     );
-  }, [setId, admin, enabled]);
+  }, [setId, admin, enabled, watchesOwn]);
 
-  const record = watched?.setId === setId ? watched.record : null;
-  const loaded = watched?.setId === setId;
+  const own = watched?.setId === setId ? watched.record : null;
+  const record = supplied ? supplied.record : own;
+  const loaded = supplied ? supplied.loaded : watched?.setId === setId;
   const publishedNow =
     seed?.published && setId in seed.published
       ? seed.published[setId]
