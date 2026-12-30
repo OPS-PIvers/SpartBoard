@@ -66,11 +66,13 @@ describe('PR Validation as a required check', () => {
 
 describe('change-aware backend deploys', () => {
   it('diff against the last successful deploy, not the previous push', () => {
-    for (const name of ['firebase-deploy.yml', 'firebase-dev-deploy.yml']) {
-      const yaml = read(name);
-      expect(yaml).not.toContain('github.event.before');
-      expect(yaml).toContain('/runs?branch=$GITHUB_REF_NAME&status=success');
-    }
+    const prod = read('firebase-deploy.yml');
+    const dev = read('firebase-dev-deploy.yml');
+    expect(prod).not.toContain('github.event.before');
+    expect(dev).not.toContain('github.event.before');
+    expect(prod).toContain('/runs?branch=$GITHUB_REF_NAME&status=success');
+    expect(dev).toContain('successful-runs.mjs newest "$GITHUB_REF_NAME"');
+    expect(dev).toContain('successful-runs.mjs last');
   });
 });
 
