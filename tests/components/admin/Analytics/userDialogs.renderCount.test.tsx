@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KpiUserModal } from '@/components/admin/Analytics/AnalyticsManager';
+import { PeopleModal } from '@/components/admin/Analytics/PeopleModal';
 import { WidgetUsersModal } from '@/components/admin/Analytics/WidgetUsersModal';
 
 vi.mock('@/config/firebase', () => ({ db: {}, functions: {} }));
@@ -18,7 +18,7 @@ const START_MS = 1_700_000_000_000;
 const noop = () => undefined;
 
 const search = (value: string) =>
-  fireEvent.change(screen.getByPlaceholderText('Search by email…'), {
+  fireEvent.change(screen.getByPlaceholderText(/^Search by email/), {
     target: { value },
   });
 
@@ -60,7 +60,7 @@ describe('Analytics user dialogs with 1,000 users', { timeout: 60_000 }, () => {
     expect(rows).not.toHaveBeenCalled();
   });
 
-  it('KpiUserModal renders no kept row on a search', () => {
+  it('PeopleModal renders no kept row on a search', () => {
     const users = emails.map((email, i) => ({
       email,
       buildings: [],
@@ -71,7 +71,7 @@ describe('Analytics user dialogs with 1,000 users', { timeout: 60_000 }, () => {
       isWeeklyActive: true,
       isDailyActive: true,
     }));
-    render(<KpiUserModal category="registered" users={users} onClose={noop} />);
+    render(<PeopleModal title="Signed up" users={users} onClose={noop} />);
     const rows = countRowRenders();
 
     search('user00');
