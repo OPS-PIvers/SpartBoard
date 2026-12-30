@@ -22,6 +22,7 @@ import { Spinner } from '@/components/common/Spinner';
 
 const DISMISSALS_KEY = 'spart_announcement_dismissals';
 const SCHEDULE_CHECK_INTERVAL_MS = 30_000;
+const PAGE_OPENED_AT = Date.now();
 
 type DismissalRecord = Record<string, number>;
 
@@ -264,7 +265,8 @@ const AnnouncementWindow: React.FC<{
 
       {/* Widget content */}
       <div
-        className="bg-slate-900 overflow-hidden"
+        className={`overflow-hidden ${announcement.widgetType === 'text' ? 'bg-white' : 'bg-slate-900'}`}
+        data-testid="announcement-content"
         style={{ height: contentHeight, flex: isMaximized ? '1' : undefined }}
       >
         <AnnouncementWidgetContent announcement={announcement} />
@@ -335,6 +337,8 @@ export const AnnouncementOverlay: React.FC = () => {
         if (orgId != null && a.orgId != null && a.orgId !== orgId) return false;
 
         if (!isWithinActiveWindow(a, nowMs)) return false;
+        if (a.showOnNextOpen && (a.activatedAt ?? 0) > PAGE_OPENED_AT)
+          return false;
 
         const epochKey = `${a.id}_${a.activatedAt}`;
         if (dismissed.has(epochKey) || isDismissed(a)) return false;

@@ -11947,6 +11947,30 @@ export const TOUR_ANCHORS = {
     label: 'Copy emails button in an Analytics name list',
     panel: true,
   },
+  'admin.analytics.message-group': {
+    label: 'Message group button in an Analytics name list',
+    panel: true,
+  },
+  'admin.analytics.message-title': {
+    label: 'Title field in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-text': {
+    label: 'Message field in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-until': {
+    label: 'Show until date in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-send': {
+    label: 'Send button in an Analytics group message',
+    panel: true,
+  },
+  'admin.analytics.message-back': {
+    label: 'Button back to the name list in an Analytics group message',
+    panel: true,
+  },
   'admin.analytics.download-names': {
     label: 'Download button in an Analytics name list',
     panel: true,

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Download } from 'lucide-react';
+import { Copy, Download, Send } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
@@ -12,6 +12,7 @@ import { ANALYTICS_NUMBER } from './analyticsTheme';
 import { formatRelativeTime, lastActiveOf } from './overviewMetrics';
 import { SortIcon } from './SortIcon';
 import { peopleCsv } from './peopleCsv';
+import { GroupMessageForm } from './GroupMessageForm';
 
 type SortKey = 'email' | 'building' | 'lastActive';
 
@@ -58,6 +59,7 @@ export const PeopleModal: React.FC<{
   const [sortKey, setSortKey] = useState<SortKey>('email');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [copied, setCopied] = useState(false);
+  const [composing, setComposing] = useState(false);
 
   const buildingOptions = useMemo(() => {
     const ids = new Set(
@@ -127,6 +129,22 @@ export const PeopleModal: React.FC<{
       .catch(() => setCopied(false));
   };
 
+  if (composing) {
+    return (
+      <Modal
+        isOpen
+        onClose={onClose}
+        title={`Message ${ANALYTICS_NUMBER.format(shown.length)} staff`}
+        maxWidth="max-w-3xl"
+      >
+        <GroupMessageForm
+          emails={shown.map((u) => u.email)}
+          onBack={() => setComposing(false)}
+        />
+      </Modal>
+    );
+  }
+
   return (
     <Modal isOpen onClose={onClose} title={title} maxWidth="max-w-3xl">
       <div className="space-y-4 pb-4">
@@ -164,7 +182,7 @@ export const PeopleModal: React.FC<{
             {ANALYTICS_NUMBER.format(shown.length)} of{' '}
             {ANALYTICS_NUMBER.format(users.length)} staff
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               {...tourAttr('admin.analytics.copy-emails')}
               variant="secondary"
@@ -186,6 +204,17 @@ export const PeopleModal: React.FC<{
             >
               <Download className="h-4 w-4" aria-hidden />
               Download list
+            </Button>
+            <Button
+              {...tourAttr('admin.analytics.message-group')}
+              variant="primary"
+              size="sm"
+              textCase="sentence"
+              disabled={shown.length === 0}
+              onClick={() => setComposing(true)}
+            >
+              <Send className="h-4 w-4" aria-hidden />
+              Message group
             </Button>
           </div>
         </div>

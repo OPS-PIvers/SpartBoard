@@ -515,6 +515,7 @@ const AnnouncementPreview: React.FC<{
       <div className="flex items-center justify-center p-4 bg-slate-800 min-h-[120px]">
         {WidgetComponent ? (
           <div
+            className={widgetType === 'text' ? 'bg-white' : undefined}
             style={{
               width: scaledW,
               height: scaledH,
@@ -931,7 +932,7 @@ export const AnnouncementsManager: React.FC = () => {
     try {
       const now = Date.now();
       const newId = `announcement-${crypto.randomUUID()}`;
-      const { id: _id, ...rest } = a;
+      const { id: _id, showOnNextOpen: _showOnNextOpen, ...rest } = a;
       const payload: Announcement = {
         ...rest,
         id: newId,

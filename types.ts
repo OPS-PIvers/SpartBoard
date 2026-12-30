@@ -8155,6 +8155,7 @@ export interface Announcement {
   scheduledEndTime?: string;
   isActive: boolean;
   activatedAt: number | null;
+  showOnNextOpen?: boolean;
   dismissalType: AnnouncementDismissalType;
   scheduledDismissalTime?: string;
   dismissalDurationSeconds?: number;

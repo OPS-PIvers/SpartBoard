@@ -50880,6 +50880,137 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.analytics.message-group",
+    "label": "Message group button in an Analytics name list",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active"
+        ],
+        "reveal": "admin.analytics.kpi-card:admin#Monthly Active",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-title",
+    "label": "Title field in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-text",
+    "label": "Message field in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-until",
+    "label": "Show until date in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-send",
+    "label": "Send button in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.analytics.message-back",
+    "label": "Button back to the name list in an Analytics group message",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.analytics",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#analytics",
+          "admin.analytics.kpi-card:admin#Monthly Active",
+          "admin.analytics.message-group"
+        ],
+        "reveal": "admin.analytics.message-group",
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.analytics.download-names",
     "label": "Download button in an Analytics name list",
     "scope": "board",
