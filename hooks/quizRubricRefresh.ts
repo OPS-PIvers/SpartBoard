@@ -395,12 +395,22 @@ const questionIdsUsing = (quiz: QuizData, rubric: Rubric): string[] =>
     .filter((q) => questionRubrics(q).some((r) => sameRubric(r, rubric)))
     .map((q) => q.id);
 
+const gradedWithAnotherRubric = (
+  rubrics: Rubric[],
+  grade: WrittenAnswerGrade
+): boolean => {
+  if (!grade.rubricScores?.length) return false;
+  const ids = new Set(rubrics.flatMap((r) => r.criteria.map((c) => c.id)));
+  return !grade.rubricScores.some((s) => ids.has(s.criterionId));
+};
+
 function rescoreQuizGrade(
   before: Rubric[],
   after: Rubric,
   grade: WrittenAnswerGrade
 ): WrittenAnswerGrade | null {
-  if (grade.excused) return null;
+  if (grade.excused || gradedWithAnotherRubric([...before, after], grade))
+    return null;
   const newMax = rubricTotalPoints(after);
   const recordedMax =
     grade.pointsMax !== undefined &&

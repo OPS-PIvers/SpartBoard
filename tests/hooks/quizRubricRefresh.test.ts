@@ -1029,6 +1029,19 @@ describe('refreshRubricForSession', () => {
     expect(response('a1').grading.w1.pointsAwarded).toBe(3);
   });
 
+  it('leaves a student graded with their own swapped rubric alone', async () => {
+    seedSession('a1');
+    const swapped = {
+      pointsAwarded: 3,
+      pointsMax: 4,
+      rubricScores: [{ criterionId: 'swap', levelId: 's1', points: 3 }],
+    };
+    setResponse({ grading: { w1: swapped } });
+    await editFrom(2, 5);
+    await editFrom(5, 2);
+    expect(response('a1').grading.w1).toEqual(swapped);
+  });
+
   it('counts a typed score the session still serves at another total', async () => {
     seedSession('a1');
     setResponse({ grading: { w1: { pointsAwarded: 3, pointsMax: 4 } } });
