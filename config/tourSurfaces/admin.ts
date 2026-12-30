@@ -939,6 +939,7 @@ export const SURFACES: TourSurfaceMap = {
       'admin.analytics.grade-filter': 'admin.analytics.tab:admin#staff',
       'admin.analytics.subject-filter': 'admin.analytics.tab:admin#staff',
       'admin.analytics.cohort-group': 'admin.analytics.tab:admin#staff',
+      'admin.analytics.group': 'admin.analytics.tab:admin#staff',
       'admin.analytics.building-widget': 'admin.analytics.tab:admin#buildings',
       'admin.analytics.ai-range': 'admin.analytics.tab:admin#ai',
       'admin.analytics.spend-range': 'admin.analytics.tab:admin#ai',
