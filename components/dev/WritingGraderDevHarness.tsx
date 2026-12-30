@@ -33,6 +33,7 @@ import {
 import { buildWritingRecordSample } from './writingRecordSample';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
+import { rescoreGradeToTotal } from '@/utils/rubricRescore';
 import { RubricTableModal } from '@/components/widgets/QuizWidget/components/RubricTableModal';
 
 const noop = () => undefined;
@@ -41,7 +42,7 @@ const T0 = Date.UTC(2026, 10, 14, 15, 2);
 
 const RUBRIC = {
   id: 'r1',
-  name: 'Narrative',
+  title: 'Narrative',
   criteria: [
     {
       id: 'ideas',
@@ -445,8 +446,14 @@ export const WritingGraderDevHarness: React.FC<{
 }> = ({ view: viewProp, fill = false }) => {
   const params = new URLSearchParams(window.location.search);
   const view = viewProp ?? params.get('view') ?? 'results';
-  const grading =
+  const fixtureGrading =
     GRADINGS[params.get('grading') ?? 'points'] ?? GRADINGS.points;
+  const [editedRubric, setEditedRubric] = useState<Rubric | null>(null);
+  const grading: WritingGrading =
+    editedRubric && fixtureGrading.mode === 'rubric'
+      ? { ...fixtureGrading, rubricSnapshot: editedRubric }
+      : fixtureGrading;
+  const fixtureMax = writingMaxPoints(fixtureGrading);
   const max = writingMaxPoints(grading);
   const dashboard = useMemo(
     () =>
@@ -567,13 +574,38 @@ export const WritingGraderDevHarness: React.FC<{
         gradable.map((r) => [
           r.studentUid,
           r.studentUid === 'u1'
-            ? [draft('2', 2, false, max), draft('1', 1, true, max)]
-            : [draft('1', 1, r.studentUid !== 'u5', max)],
+            ? [
+                draft('2', 2, false, fixtureMax),
+                draft('1', 1, true, fixtureMax),
+              ]
+            : [draft('1', 1, r.studentUid !== 'u5', fixtureMax)],
         ])
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fixtures are fixed per page load
-    [max]
+    [fixtureMax]
   );
+  const fixtureRubric =
+    fixtureGrading.mode === 'rubric' ? fixtureGrading.rubricSnapshot : null;
+  const shownDrafts = (() => {
+    if (!editedRubric || !fixtureRubric) return draftsByStudent;
+    const before = [fixtureRubric];
+    return new Map(
+      [...draftsByStudent].map(([uid, list]) => [
+        uid,
+        list.map((d) => {
+          const points = d.feedback?.pointsAwarded;
+          if (!d.feedback || points === undefined) return d;
+          const rescored = rescoreGradeToTotal(
+            before,
+            editedRubric,
+            { ...d.feedback, pointsAwarded: points },
+            fixtureMax
+          );
+          return rescored ? { ...d, feedback: rescored } : d;
+        }),
+      ])
+    );
+  })();
   const session = {
     id: 's1',
     title: 'Personal narrative: a moment that changed you',
@@ -658,12 +690,15 @@ export const WritingGraderDevHarness: React.FC<{
                 session={session}
                 rows={gradable}
                 initialUid="u1"
-                draftsByStudent={draftsByStudent}
+                draftsByStudent={shownDrafts}
                 teacherUid="t"
                 onSaveFeedback={() => Promise.resolve({ counts: true })}
                 onSaveRubric={
                   params.get('rubricEdit') === '1'
-                    ? () => Promise.resolve()
+                    ? (rubric) => {
+                        setEditedRubric(rubric);
+                        return Promise.resolve();
+                      }
                     : undefined
                 }
                 onReturn={() => Promise.resolve()}

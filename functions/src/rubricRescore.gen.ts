@@ -100,6 +100,22 @@ export const rubricScoresToScore = (
 export const criterionMaxPoints = (criterion: RescoreCriterion): number =>
   criterion.levels.reduce((max, l) => Math.max(max, l.points), 0);
 
+const samePoints = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
+
+const scoredFromLevels = (
+  befores: RescoreRubric[],
+  grade: RescoreGrade
+): boolean => {
+  if (!grade.rubricScores?.length) return false;
+  const sum = sumRubricScorePoints(grade.rubricScores);
+  return (
+    samePoints(grade.pointsAwarded, sum) ||
+    befores.some((b) =>
+      samePoints(grade.pointsAwarded, rubricScoreToScore(b, sum))
+    )
+  );
+};
+
 export const rescoreRubricGrades = <G extends RescoreGrade>(
   before: RescoreRubric | RescoreRubric[],
   after: RescoreRubric,
@@ -116,7 +132,6 @@ export const rescoreRubricGrades = <G extends RescoreGrade>(
   );
   const befores = Array.isArray(before) ? before : [before];
   const converts = rubricConverts(after) || befores.some(rubricConverts);
-  const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
   const newPoints = levelPoints(after);
   const newMax = new Map(
     after.criteria.map((c) => [c.id, criterionMaxPoints(c)])
@@ -157,17 +172,35 @@ export const rescoreRubricGrades = <G extends RescoreGrade>(
       ]);
       continue;
     }
-    const oldSum = sumRubricScorePoints(grade.rubricScores);
-    const derived =
-      same(grade.pointsAwarded, oldSum) ||
-      befores.some((b) =>
-        same(grade.pointsAwarded, rubricScoreToScore(b, oldSum))
-      );
-    const pointsAwarded = derived
+    const pointsAwarded = scoredFromLevels(befores, grade)
       ? rubricScoresToScore(after, rubricScores)
       : grade.pointsAwarded;
-    if (unchanged && same(pointsAwarded, grade.pointsAwarded)) continue;
+    if (unchanged && samePoints(pointsAwarded, grade.pointsAwarded)) continue;
     out.push([key, { ...grade, rubricScores, pointsAwarded }]);
   }
   return out;
+};
+
+export const rescoreGradeToTotal = <G extends RescoreGrade>(
+  before: RescoreRubric[],
+  after: RescoreRubric,
+  grade: G,
+  oldMax: number | null
+): G | null => {
+  const rescored = rescoreRubricGrades(before, after, { grade })[0]?.[1];
+  const newMax = rubricTotalPoints(after);
+  if (
+    oldMax === null ||
+    oldMax <= 0 ||
+    newMax <= 0 ||
+    samePoints(oldMax, newMax) ||
+    scoredFromLevels(before, grade)
+  )
+    return rescored ?? null;
+  const pointsAwarded = Math.min(
+    newMax,
+    roundToHundredths((grade.pointsAwarded * newMax) / oldMax)
+  );
+  if (!rescored && samePoints(pointsAwarded, grade.pointsAwarded)) return null;
+  return { ...(rescored ?? grade), pointsAwarded };
 };

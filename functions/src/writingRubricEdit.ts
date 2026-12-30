@@ -38,7 +38,7 @@ export interface EditedCriterion {
   name: string;
   description?: string;
   levels: EditedLevel[];
-  guide?: { examples: string[] };
+  guide?: { examples?: string[] };
 }
 
 export interface EditedRubric {
@@ -125,7 +125,7 @@ function editedCriterion(raw: unknown): EditedCriterion {
       ? { description: raw.description }
       : {}),
     levels,
-    ...(raw.guide !== undefined ? { guide: { examples: examples ?? [] } } : {}),
+    ...(raw.guide !== undefined ? { guide: examples ? { examples } : {} } : {}),
   };
 }
 
@@ -188,6 +188,26 @@ export function editedWritingRubric(
   if (Buffer.byteLength(JSON.stringify(rubric), 'utf8') > RUBRIC_MAX_BYTES)
     throw new HttpsError('invalid-argument', 'rubric is too long.');
   return rubric;
+}
+
+function examplesAfterEdit(
+  edited: EditedRubric,
+  saved: unknown
+): Record<string, string[]> {
+  const sent = rubricExamplesByCriterion(edited);
+  const kept = isObj(saved) ? saved : {};
+  const out: Record<string, string[]> = {};
+  for (const c of edited.criteria) {
+    if (!c.guide) continue;
+    const old = kept[c.id];
+    const next = c.guide.examples
+      ? sent[c.id]
+      : Array.isArray(old)
+        ? old.filter(isText)
+        : undefined;
+    if (next?.length) out[c.id] = next;
+  }
+  return out;
 }
 
 const PENDING_FIELD = 'rubricRescorePending';
@@ -256,9 +276,14 @@ export async function editWritingRubric(
       rubricRefreshedAt: now,
       updatedAt: now,
     });
-    const examples = rubricExamplesByCriterion(edited);
-    if (recordSnap.exists && Object.keys(examples).length > 0)
-      tx.update(refs.record, { rubricExamples: examples, updatedAt: now });
+    const savedExamples: unknown = recordSnap.data()?.rubricExamples;
+    const examples = examplesAfterEdit(edited, savedExamples);
+    const hasExamples = Object.keys(examples).length > 0;
+    if (recordSnap.exists && (hasExamples || savedExamples !== undefined))
+      tx.update(refs.record, {
+        rubricExamples: hasExamples ? examples : FieldValue.delete(),
+        updatedAt: now,
+      });
     return { before, after: edited };
   });
   const responses = await refs.session.collection(WRITING_RESPONSES).get();

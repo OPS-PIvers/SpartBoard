@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import {
+  fetchWritingDrafts,
   returnWriting,
   saveWritingFeedback,
   saveWritingSessionRubric,
@@ -30,6 +31,7 @@ import {
   RubricSaveCancelled,
   rubricConversionChanged,
 } from '@/utils/rubricPoints';
+import { logError } from '@/utils/logError';
 import { writingRescoreCount } from '@/utils/writingRubricEdit';
 import { confirmRubricRecalculate } from '@/components/widgets/QuizWidget/components/rubricRecalculateConfirm';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
@@ -155,11 +157,29 @@ export const WritingResults: React.FC<{
     [perStudent, sessionId]
   );
 
+  const allDrafts = async () => {
+    const shown = new Set(gradableUids);
+    const others = allRows
+      .filter((r) => isGradable(r) && !shown.has(r.studentUid))
+      .map((r) => r.studentUid);
+    const byStudent = new Map(
+      [...drafts.byStudent].filter(([uid]) => shown.has(uid))
+    );
+    if (others.length === 0) return byStudent;
+    try {
+      const fetched = await fetchWritingDrafts(sessionId, others);
+      return new Map([...byStudent, ...fetched]);
+    } catch (err) {
+      logError('WritingResults.allDrafts', err, { sessionId });
+      throw new Error('The rubric could not be saved.', { cause: err });
+    }
+  };
   const rubricBefore =
     sessionGrading.mode === 'rubric' &&
     canAccessFeature('writing-rubric-edit') &&
     !!user?.uid &&
-    user.uid === session?.teacherUid
+    user.uid === session?.teacherUid &&
+    record !== undefined
       ? sessionGrading.rubricSnapshot
       : null;
   const saveRubric = rubricBefore
@@ -168,7 +188,7 @@ export const WritingResults: React.FC<{
           rubricConversionChanged(rubricBefore, rubric) &&
           !(await confirmRubricRecalculate(
             showConfirm,
-            writingRescoreCount(rubricBefore, rubric, drafts.byStudent),
+            writingRescoreCount(rubricBefore, rubric, await allDrafts()),
             'writing'
           ))
         )

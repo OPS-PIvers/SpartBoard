@@ -317,4 +317,113 @@ describe('updateWritingSessionV1 rubric edit', () => {
       },
     ]);
   });
+
+  const typedGrade = (pointsAwarded: number, maxPoints: number) => ({
+    draftId: '2',
+    draftNumber: 2,
+    pointsAwarded,
+    maxPoints,
+    gradedAt: 9,
+  });
+  const typed = (pointsAwarded: number, maxPoints: number, extra = {}) => {
+    const { rubricScores: _scores, ...feedback } = store.get(
+      `${RESPONSE}/drafts/2`
+    ).feedback;
+    void _scores;
+    const grade = { ...typedGrade(pointsAwarded, maxPoints), ...extra };
+    store.set(`${RESPONSE}/drafts/2`, {
+      ...store.get(`${RESPONSE}/drafts/2`),
+      feedback: { ...feedback, pointsAwarded, ...extra },
+      grade,
+    });
+    store.set(RESPONSE, { ...store.get(RESPONSE), grade });
+  };
+
+  it.each([
+    [20, 16],
+    [6, 4.8],
+  ])(
+    'keeps the percent of a typed score when the total becomes %i',
+    async (totalPoints, points) => {
+      store.set(SESSION, {
+        ...store.get(SESSION),
+        grading: {
+          mode: 'rubric',
+          rubricId: 'r1',
+          rubricSnapshot: { ...rubric(3), totalPoints: 10 },
+        },
+      });
+      typed(8, 10);
+      await edit({ ...rubric(3), totalPoints });
+      const expected = { pointsAwarded: points, maxPoints: totalPoints };
+      const draft = store.get(`${RESPONSE}/drafts/2`);
+      expect(draft.grade).toMatchObject(expected);
+      expect(draft.feedback).toMatchObject({
+        pointsAwarded: points,
+        overallComment: 'Nice',
+      });
+      expect(draft.feedback.rubricScores).toBeUndefined();
+      expect(store.get(RESPONSE).grade).toMatchObject(expected);
+      await edit({ ...rubric(3), totalPoints });
+      expect(store.get(RESPONSE).grade).toMatchObject(expected);
+    }
+  );
+
+  it('keeps the percent of a score typed over the picked levels', async () => {
+    typed(5, 5, { rubricScores: scores });
+    await edit({ ...rubric(3), totalPoints: 20 });
+    expect(store.get(RESPONSE).grade).toMatchObject({
+      pointsAwarded: 20,
+      maxPoints: 20,
+    });
+  });
+
+  it('leaves an excused draft excused', async () => {
+    const excused = {
+      draftId: '2',
+      draftNumber: 2,
+      excused: true,
+      maxPoints: 5,
+      gradedAt: 9,
+    };
+    store.set(`${RESPONSE}/drafts/2`, {
+      ...store.get(`${RESPONSE}/drafts/2`),
+      feedback: { excused: true, gradedBy: 't1', gradedAt: 9 },
+      grade: excused,
+    });
+    await edit({ ...rubric(3), totalPoints: 20 });
+    expect(store.get(`${RESPONSE}/drafts/2`).grade).toEqual({
+      ...excused,
+      maxPoints: 20,
+    });
+  });
+
+  it('clears the samples when the last one is deleted', async () => {
+    store.set(RECORD, {
+      teacherUid: 't1',
+      rubricExamples: { c1: ['Old sample'] },
+    });
+    const next = rubric(3);
+    next.criteria[0].guide = { examples: [] };
+    await edit(next);
+    expect(store.get(RECORD).rubricExamples).toBeUndefined();
+  });
+
+  it('keeps the samples the client never loaded', async () => {
+    const saved = { c1: ['Old sample'] };
+    store.set(RECORD, { teacherUid: 't1', rubricExamples: saved });
+    await edit(rubric(4));
+    expect(store.get(RECORD).rubricExamples).toEqual(saved);
+  });
+
+  it('drops the samples of a category that is no longer a scoring guide', async () => {
+    store.set(RECORD, {
+      teacherUid: 't1',
+      rubricExamples: { c1: ['Old sample'] },
+    });
+    const next = rubric(3);
+    delete next.criteria[0].guide;
+    await edit(next);
+    expect(store.get(RECORD).rubricExamples).toBeUndefined();
+  });
 });
