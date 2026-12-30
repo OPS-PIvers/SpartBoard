@@ -70,8 +70,8 @@ functions_moved() {
   if [[ -n "${OLD_CODEBASES_FILE:-}" ]]; then
     cp "$OLD_CODEBASES_FILE" "$old/functions/codebases.json" && cp "$OLD_INDEX_FILE" "$old/functions/src/index.ts"
   else
-    git show "${BASE_SHA}:functions/codebases.json" >"$old/functions/codebases.json" 2>/dev/null &&
-      git show "${BASE_SHA}:functions/src/index.ts" >"$old/functions/src/index.ts" 2>/dev/null
+    git show "${FUNCTION_BASE_SHA}:functions/codebases.json" >"$old/functions/codebases.json" 2>/dev/null &&
+      git show "${FUNCTION_BASE_SHA}:functions/src/index.ts" >"$old/functions/src/index.ts" 2>/dev/null
   fi && moved="$(node "$SCRIPT_DIR/codebases.mjs" moved "$old" "$root")" || moved=true
   rm -rf "$old"
   [[ "$moved" == "true" ]]
@@ -119,11 +119,11 @@ else
   # Other dev branches deploy every function; any doubt (or a failed script) keeps every function.
   # A codebase change deploys every codebase in one command, so each moved name is claimed by its new one.
   root="${AFFECTED_FUNCTIONS_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
-  every='^__ALL__$|^firebase\.json$|^functions/codebases\.json$'
-  # When functions may wait, a codebase list that only gained or lost names moves nothing.
-  if [[ "$MAY_WAIT" == "true" ]] && has '^functions/codebases\.json$' && ! functions_moved; then
-    every='^__ALL__$|^firebase\.json$'
+  # On dev-paul a codebase list that only gained or lost names moves nothing, so its functions are named like any others.
+  if [[ "$BRANCH" == "dev-paul" && -n "${FUNCTIONS_BASE:-}" ]] && has_function_file '^functions/codebases\.json$' && ! functions_moved; then
+    FUNCTION_FILES="$(grep -vx 'functions/codebases\.json' <<<"$FUNCTION_FILES" || true)"
   fi
+  every='^__ALL__$|^firebase\.json$|^functions/codebases\.json$'
   if [[ "$FUNCTIONS" == "true" ]] && has_function_file "$every"; then
     FUNCTIONS_WAIT=false
   elif [[ "$FUNCTIONS" == "true" && ( "$BRANCH" == "dev-paul" || "$BRANCH" == "main" ) ]]; then

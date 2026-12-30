@@ -9,6 +9,7 @@ import { findWaiting } from '../.github/scripts/waiting-functions.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'OPS-PIvers/SpartBoard';
 const WORKFLOW = 'firebase-dev-deploy.yml';
+const RELEASE_WAIT_MS = 40 * 60_000;
 const RUNTIME_FILE = /^functions\/(?!.*(\.(test|spec)\.ts|\.md)$)/;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -92,6 +93,15 @@ async function lastDeployed() {
   return runs[0]?.head_sha ?? '';
 }
 
+async function deployInProgress() {
+  const { workflow_runs: runs } = await api(
+    `actions/workflows/${WORKFLOW}/runs?branch=dev-paul&per_page=20`
+  );
+  return runs.some(
+    (/** @type {{ status: string }} */ { status }) => status !== 'completed'
+  );
+}
+
 function requestDeploy() {
   run('gh', [
     'api',
@@ -108,13 +118,26 @@ function requestDeploy() {
   );
 }
 
-async function release() {
+async function unprovenMerges() {
   const waiting = await findWaiting(api, 'dev-paul');
   if (!waiting) throw new Error("couldn't find the last full dev deploy");
   const shipped = git('merge-base', 'HEAD', 'origin/dev-paul');
-  const unproven = isAncestor(shipped, waiting.base)
+  return isAncestor(shipped, waiting.base)
     ? []
     : mergesTouchingFunctions(waiting.base, shipped);
+}
+
+async function release() {
+  const deadline = Date.now() + RELEASE_WAIT_MS;
+  let deploying = await deployInProgress();
+  let unproven = await unprovenMerges();
+  while (unproven.length > 0 && deploying && Date.now() < deadline) {
+    console.log('A dev deploy is still going. Checking again in a minute.');
+    await new Promise((resolve) => setTimeout(resolve, 60_000));
+    git('fetch', '--quiet', 'origin', 'dev-paul');
+    deploying = await deployInProgress();
+    unproven = await unprovenMerges();
+  }
   if (unproven.length === 0) {
     console.log('Every function change in this release has run on dev.');
     return;
@@ -138,12 +161,17 @@ async function status(deploy) {
     if (deploy) requestDeploy();
     return;
   }
-  if (!isAncestor('origin/dev-paul', deployed))
+  const undeployed = !isAncestor('origin/dev-paul', deployed);
+  const deploying = undeployed && (await deployInProgress());
+  if (undeployed)
     console.log(
-      'The newest merge is still deploying to dev, or its run failed. Check again when it finishes.'
+      deploying
+        ? 'The newest merge is still deploying to dev. Check again when it finishes.'
+        : "The newest merge isn't on dev, because its run failed or was cancelled."
     );
   if (!waiting.since) {
-    console.log('No functions are waiting.');
+    console.log('No functions are waiting for the nightly deploy.');
+    if (deploy && undeployed && !deploying) requestDeploy();
     return;
   }
   console.log('These merges have functions waiting for the nightly deploy:');

@@ -371,21 +371,24 @@ describe('plan-deploy.sh', () => {
       ).toMatchObject({ deploy_only: 'functions', functions_wait: 'false' });
     });
 
-    it('deploys just a new function when the codebase list only gained it', () => {
-      const added = {
-        ...wait,
-        oldIndex: index.replace(/^.*\bfetchLinkPreview\b.*$/m, ''),
-        oldCodebases: codebases.replace(/\s*"fetchLinkPreview",/, ''),
-      };
-      expect(added.oldCodebases).not.toBe(codebases);
-      expect(
-        plan(
-          'dev-paul',
-          ['functions/src/index.ts', 'functions/codebases.json'],
-          added
-        ).deploy_only
-      ).toBe('functions:content:fetchLinkPreview');
-    });
+    it.each([true, false])(
+      'deploys just a new function when the codebase list only gained it (may wait: %s)',
+      (mayWait) => {
+        const oldCodebases = codebases.replace(/\s*"fetchLinkPreview",/, '');
+        expect(oldCodebases).not.toBe(codebases);
+        const files = ['functions/src/index.ts', 'functions/codebases.json'];
+        expect(
+          plan('dev-paul', files, {
+            mayWait,
+            oldIndex: index.replace(/^.*\bfetchLinkPreview\b.*$/m, ''),
+            oldCodebases,
+          })
+        ).toMatchObject({
+          deploy_only: 'functions:content:fetchLinkPreview',
+          functions_wait: 'false',
+        });
+      }
+    );
 
     it('deploys every codebase together when a function moved between them', () => {
       expect(
