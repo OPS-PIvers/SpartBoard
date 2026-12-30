@@ -378,6 +378,43 @@ describe('updateWritingSessionV1 rubric edit', () => {
     });
   });
 
+  const topLevel = [
+    { criterionId: 'c1', levelId: 'l2', points: 3 },
+    { criterionId: 'c2', levelId: 'm2', points: 2 },
+  ];
+  const useTotal = (totalPoints: number) =>
+    store.set(SESSION, {
+      ...store.get(SESSION),
+      grading: {
+        mode: 'rubric',
+        rubricId: 'r1',
+        rubricSnapshot: { ...rubric(3), totalPoints },
+      },
+    });
+
+  it('keeps a typed score that lands on the raw level sum', async () => {
+    useTotal(10);
+    typed(2.5, 10, { rubricScores: topLevel });
+    await edit({ ...rubric(3), totalPoints: 20 });
+    expect(store.get(RESPONSE).grade.pointsAwarded).toBe(5);
+    await edit({ ...rubric(3), totalPoints: 20, title: 'Renamed' });
+    expect(store.get(RESPONSE).grade).toMatchObject({
+      pointsAwarded: 5,
+      maxPoints: 20,
+    });
+  });
+
+  it('keeps a typed score on a retry that still holds the older rubric', async () => {
+    useTotal(20);
+    store.set(SESSION, {
+      ...store.get(SESSION),
+      rubricRescorePending: [{ ...rubric(3), totalPoints: 10 }],
+    });
+    typed(10, 20, { rubricScores: topLevel });
+    await edit({ ...rubric(3), totalPoints: 20 });
+    expect(store.get(RESPONSE).grade.pointsAwarded).toBe(10);
+  });
+
   it('leaves an excused draft excused', async () => {
     const excused = {
       draftId: '2',

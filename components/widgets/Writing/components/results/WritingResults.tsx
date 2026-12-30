@@ -157,20 +157,14 @@ export const WritingResults: React.FC<{
     [perStudent, sessionId]
   );
 
-  const allDrafts = async () => {
-    const shown = new Set(gradableUids);
-    const others = allRows
-      .filter((r) => isGradable(r) && !shown.has(r.studentUid))
-      .map((r) => r.studentUid);
-    const byStudent = new Map(
-      [...drafts.byStudent].filter(([uid]) => shown.has(uid))
-    );
-    if (others.length === 0) return byStudent;
+  const savedDrafts = async () => {
     try {
-      const fetched = await fetchWritingDrafts(sessionId, others);
-      return new Map([...byStudent, ...fetched]);
+      return await fetchWritingDrafts(
+        sessionId,
+        allRows.filter(isGradable).map((r) => r.studentUid)
+      );
     } catch (err) {
-      logError('WritingResults.allDrafts', err, { sessionId });
+      logError('WritingResults.savedDrafts', err, { sessionId });
       throw new Error('The rubric could not be saved.', { cause: err });
     }
   };
@@ -188,7 +182,7 @@ export const WritingResults: React.FC<{
           rubricConversionChanged(rubricBefore, rubric) &&
           !(await confirmRubricRecalculate(
             showConfirm,
-            writingRescoreCount(rubricBefore, rubric, await allDrafts()),
+            writingRescoreCount(rubricBefore, rubric, await savedDrafts()),
             'writing'
           ))
         )

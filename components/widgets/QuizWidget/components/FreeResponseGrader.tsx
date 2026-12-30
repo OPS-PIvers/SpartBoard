@@ -1586,6 +1586,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     setDraftAnnotations(hydrated.annotations);
     setDraftRubricScores(hydrated.rubricScores);
     setScoredWithKey(scoringKey);
+    // eslint-disable-next-line react-hooks/refs -- reset alongside the hydrate state adjust
+    lastWrittenRef.current.delete(targetKey);
     setSyncedScore({
       points: hydrated.pointsInput,
       rubricScores: hydrated.rubricScores,
@@ -2370,6 +2372,21 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     const failures = await flushAll();
     return failures.length === 0;
   }, [cancelPendingWrite, commitDraft, flushAll]);
+
+  const saveRubricAfterScore = onSaveRubric
+    ? async (rubric: Rubric) => {
+        const { isDirty: unsaved, draft: open } = writeInfoRef.current;
+        if (unsaved) {
+          if (!(await flushForFooter()))
+            throw new Error(tg('errors.saveFailed'));
+          setSyncedScore({
+            points: open.pointsInput,
+            rubricScores: open.rubricScores,
+          });
+        }
+        await onSaveRubric(rubric);
+      }
+    : undefined;
 
   const handleExcuse = useCallback(() => {
     const info = writeInfoRef.current;
@@ -3788,7 +3805,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       tagCounts={tagCounts}
                       onJumpToTagged={handleJumpToTagged}
                       tagCountKind={isMedia ? 'note' : 'highlight'}
-                      onSaveRubric={onSaveRubric}
+                      onSaveRubric={saveRubricAfterScore}
                       hideTotal
                     />
                   </div>

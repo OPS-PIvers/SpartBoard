@@ -108,6 +108,7 @@ beforeEach(() => {
   h.saveRubric.mockReset().mockResolvedValue({ scoresFailed: 0 });
   h.fetchDrafts.mockReset().mockResolvedValue(
     new Map<string, object[]>([
+      ['u1', typedDraft(8)],
       ['u2', typedDraft(6)],
       ['u3', [{ id: '1', number: 1 }]],
     ])
@@ -122,7 +123,7 @@ describe('WritingResults rubric edit', () => {
     await act(() =>
       h.grader.current?.onSaveRubric?.({ ...rubric, totalPoints: 20 })
     );
-    expect(h.fetchDrafts).toHaveBeenCalledWith('s1', ['u2', 'u3']);
+    expect(h.fetchDrafts).toHaveBeenCalledWith('s1', ['u1', 'u2', 'u3']);
     expect(h.showConfirm.mock.calls[0][0]).toContain('2 students');
     expect(h.saveRubric).toHaveBeenCalledTimes(1);
   });
