@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import { MATH_ATTR } from '@/utils/mathAnswer';
 import { loadMathLive } from './loadMathLive';
+import { latexToMarkup } from './mathConvert';
 
 export const MATH_PLAIN_ATTR = 'data-math-plain';
 
@@ -37,6 +38,7 @@ const STYLE_RULES: Record<string, (v: string) => boolean> = {
   'min-width': (v) => isLength(v),
   'vertical-align': (v) => isLength(v),
   top: (v) => isLength(v),
+  bottom: (v) => isLength(v),
   left: (v) => isLength(v),
   'margin-left': (v) => isLength(v),
   'margin-right': (v) => isLength(v),
@@ -129,7 +131,7 @@ export async function drawMathChips(root: HTMLElement): Promise<void> {
     if (!root.contains(chip) || chip.hasAttribute(MATH_PLAIN_ATTR)) continue;
     const math = chip.getAttribute(MATH_ATTR) ?? '';
     if (math.length > MAX_DRAWN_MATH_LENGTH) continue;
-    const drawn = sanitizeMathMarkup(ml.convertLatexToMarkup(math));
+    const drawn = sanitizeMathMarkup(latexToMarkup(ml, math));
     if (!drawn) continue;
     chip.setAttribute(MATH_PLAIN_ATTR, chip.textContent ?? '');
     chip.setAttribute('contenteditable', 'false');

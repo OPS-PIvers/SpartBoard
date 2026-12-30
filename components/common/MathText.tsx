@@ -6,6 +6,7 @@ import {
   type PromptFormatNode,
 } from '@/utils/promptFormat';
 import { loadMathLive } from '@/components/student/keyboards/loadMathLive';
+import { asciiMathToMarkup } from '@/components/student/keyboards/mathConvert';
 import {
   MAX_DRAWN_MATH_LENGTH,
   sanitizeMathMarkup,
@@ -41,9 +42,7 @@ const Equation: React.FC<{
 }> = ({ math, ml, onClick, label }) => {
   const drawn =
     ml && math.length <= MAX_DRAWN_MATH_LENGTH
-      ? sanitizeMathMarkup(
-          ml.convertLatexToMarkup(ml.convertAsciiMathToLatex(math))
-        )
+      ? sanitizeMathMarkup(asciiMathToMarkup(ml, math))
       : null;
   const body = drawn ? (
     <span

@@ -118,7 +118,7 @@
     "leaflet": "^1.9.4",
     "lib0": "^0.2.121",
     "lucide-react": "^1.96.0",
-    "mathlive": "0.111.4",
+    "mathlive": "0.112.1",
     "onnxruntime-web-1-31": "npm:onnxruntime-web@1.31.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
