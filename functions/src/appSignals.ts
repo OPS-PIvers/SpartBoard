@@ -153,13 +153,13 @@ export const recordAppSignalsV1 = onCall(
       throw new HttpsError('unauthenticated', 'Sign in required.');
     if (request.auth.token.firebase?.sign_in_provider === 'anonymous')
       return { recorded: 0 };
+    const day = chicagoDateKey(Date.now());
+    if (!underDailyCap(request.auth.uid, day)) return { recorded: 0 };
     const db = admin.firestore();
     const audience = await signalAudience(db, request.auth.token);
     if (!audience) return { recorded: 0 };
     const signals = parseAppSignals(request.data, audience);
     if (signals.length === 0) return { recorded: 0 };
-    const day = chicagoDateKey(Date.now());
-    if (!underDailyCap(request.auth.uid, day)) return { recorded: 0 };
     const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
     if (!secret) {
       console.error('[recordAppSignalsV1] Missing HMAC secret.');

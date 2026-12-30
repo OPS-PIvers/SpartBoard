@@ -990,7 +990,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             rubric,
             before,
             quiz: { ...quiz, questions: edited },
-            pointsById: questionPoints(quiz.questions),
+            shownPointsById: questionPoints(quiz.questions),
           });
           if (!(await confirmRubricRecalculate(showConfirm, count, 'quiz')))
             throw new RubricSaveCancelled();
@@ -1004,6 +1004,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               rubric,
               before,
               quiz: { ...quiz, questions: edited },
+              shownPointsById: questionPoints(quiz.questions),
             }).catch(() => {
               throw new Error(RUBRIC_SCORES_FAILED);
             });

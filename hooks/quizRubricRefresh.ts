@@ -300,8 +300,14 @@ const compactRubric = (r: Rubric): Rubric => ({
   })),
 });
 
+type PointsById = Record<string, number>;
+
+type RubricAttempt = Rubric & { typedMaxById?: PointsById };
+
 const attemptsOf = (data: Record<string, unknown> | undefined, id: string) =>
-  (data?.[ATTEMPTS_FIELD] as Record<string, Rubric[]> | undefined)?.[id] ?? [];
+  (data?.[ATTEMPTS_FIELD] as Record<string, RubricAttempt[]> | undefined)?.[
+    id
+  ] ?? [];
 
 const assignmentRefFor = (session: QuizSession, sessionId: string) =>
   doc(
@@ -314,7 +320,8 @@ const assignmentRefFor = (session: QuizSession, sessionId: string) =>
 
 async function recordRubricAttempt(
   sessionId: string,
-  rubric: Rubric
+  rubric: Rubric,
+  typedMaxById: PointsById
 ): Promise<void> {
   const session = (
     await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, sessionId))
@@ -329,7 +336,7 @@ async function recordRubricAttempt(
     tx.update(
       ref,
       new FieldPath(ATTEMPTS_FIELD, rubric.id),
-      [...kept, compactRubric(rubric)].slice(-MAX_ATTEMPTS)
+      [...kept, { ...compactRubric(rubric), typedMaxById }].slice(-MAX_ATTEMPTS)
     );
   });
 }
@@ -351,16 +358,10 @@ async function clearRubricAttempts(
   });
 }
 
-type PointsById = Record<string, number>;
-
 export const questionPoints = (
   questions: readonly { id: string; points?: number }[]
 ): PointsById =>
-  Object.fromEntries(
-    questions.flatMap(({ id, points }) =>
-      typeof points === 'number' ? [[id, points]] : []
-    )
-  );
+  Object.fromEntries(questions.map(({ id, points }) => [id, points ?? 1]));
 
 async function readServedRubric(
   sessionId: string,
@@ -369,7 +370,7 @@ async function readServedRubric(
   exists: boolean;
   question?: QuizPublicQuestion;
   pointsById: PointsById;
-  attempted: Rubric[];
+  attempted: RubricAttempt[];
 }> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
@@ -394,6 +395,22 @@ async function readServedRubric(
   };
 }
 
+function knownTypedMaxById(opts: {
+  servedPointsById: PointsById;
+  shownPointsById: PointsById;
+  before: Rubric;
+  attempted: RubricAttempt[];
+}): PointsById {
+  if (opts.attempted.length > 0) return opts.attempted[0].typedMaxById ?? {};
+  const total = rubricTotalPoints(opts.before);
+  return Object.fromEntries(
+    Object.entries(opts.servedPointsById).filter(
+      ([id, served]) =>
+        served === total && (opts.shownPointsById[id] ?? served) === total
+    )
+  );
+}
+
 type FieldUpdate = [string | FieldPath, unknown];
 
 const questionRubrics = (q: QuizData['questions'][number]): Rubric[] =>
@@ -412,8 +429,7 @@ function rescoreQuizGrade(
   before: Rubric[],
   after: Rubric,
   grade: WrittenAnswerGrade,
-  servedPoints: number | undefined,
-  shownTotal: number | null | undefined
+  typedMax: number | undefined
 ): WrittenAnswerGrade | null {
   if (grade.excused) return null;
   const newMax = rubricTotalPoints(after);
@@ -423,11 +439,7 @@ function rescoreQuizGrade(
     [newMax, ...before.map(rubricTotalPoints)].includes(grade.pointsMax)
       ? grade.pointsMax
       : undefined;
-  const oldMax =
-    recordedMax ??
-    (shownTotal === undefined
-      ? (servedPoints ?? rubricTotalPoints(before[0]))
-      : shownTotal);
+  const oldMax = recordedMax ?? typedMax ?? null;
   const rescored =
     recordedMax === undefined && scoredFromLevels(before, grade)
       ? rescoreRubricGrades(before, after, { grade })[0]?.[1]
@@ -470,8 +482,7 @@ function rubricGradeRescorer(opts: {
   rubric: Rubric;
   before: Rubric[];
   quiz: QuizData;
-  pointsById: PointsById;
-  shownTotal?: number | null;
+  typedMaxById: PointsById;
 }) {
   const worthRubricTotal = new Set(
     opts.quiz.questions
@@ -502,8 +513,7 @@ function rubricGradeRescorer(opts: {
         opts.before,
         opts.rubric,
         grade,
-        opts.pointsById[id],
-        opts.shownTotal
+        opts.typedMaxById[id]
       );
       return rescored ? [[key, rescored]] : [];
     });
@@ -513,8 +523,7 @@ async function rescoreSessionResponses(opts: {
   sessionId: string;
   rubric: Rubric;
   before: Rubric[];
-  pointsById: PointsById;
-  shownTotal: number | null | undefined;
+  typedMaxById: PointsById;
   quiz: QuizData;
 }): Promise<string[]> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
@@ -628,8 +637,7 @@ async function rescoreEarlierAttemptGrades(opts: {
   responseKeys: string[];
   rubric: Rubric;
   before: Rubric[];
-  pointsById: PointsById;
-  shownTotal: number | null | undefined;
+  typedMaxById: PointsById;
   quiz: QuizData;
 }): Promise<void> {
   const regrade = rubricGradeRescorer(opts);
@@ -670,9 +678,21 @@ export async function countRubricRecalculations(opts: {
   rubric: Rubric;
   before: Rubric;
   quiz: QuizData;
-  pointsById: PointsById;
+  shownPointsById: PointsById;
 }): Promise<number> {
-  const regrade = rubricGradeRescorer({ ...opts, before: [opts.before] });
+  const served = opts.sessionId
+    ? await readServedRubric(opts.sessionId, opts.rubric)
+    : { pointsById: opts.shownPointsById, attempted: [] };
+  const regrade = rubricGradeRescorer({
+    ...opts,
+    before: [opts.before, ...served.attempted],
+    typedMaxById: knownTypedMaxById({
+      servedPointsById: served.pointsById,
+      shownPointsById: opts.shownPointsById,
+      before: opts.before,
+      attempted: served.attempted,
+    }),
+  });
   const recalculates = (grading: QuizResponse['grading']) =>
     changesScore(grading, regrade(grading));
   const changes = await Promise.all(
@@ -697,7 +717,7 @@ async function servedRubricState(
   rescore: boolean;
   before: Rubric[];
   pointsById: PointsById;
-  servedTotalIsCurrent: boolean;
+  attempted: RubricAttempt[];
 }> {
   const {
     exists,
@@ -707,11 +727,6 @@ async function servedRubricState(
   } = await readServedRubric(sessionId, rubric);
   const quizChanged = rubricPointsChanged(fallbackBefore, rubric);
   const pending = attempted.length > 0;
-  const quizTotal = rubricTotalPoints(fallbackBefore);
-  const servedTotalIsCurrent = [
-    served?.rubricSnapshot ?? fallbackBefore,
-    ...attempted,
-  ].some((r) => rubricTotalPoints(r) === quizTotal);
   if (!served?.rubricSnapshot)
     return {
       exists,
@@ -719,7 +734,7 @@ async function servedRubricState(
       rescore: quizChanged || pending,
       before: [fallbackBefore, ...attempted],
       pointsById,
-      servedTotalIsCurrent,
+      attempted,
     };
   const stale =
     served.points !== rubricTotalPoints(rubric) ||
@@ -730,7 +745,7 @@ async function servedRubricState(
     rescore: stale || quizChanged || pending,
     before: [served.rubricSnapshot, fallbackBefore, ...attempted],
     pointsById,
-    servedTotalIsCurrent,
+    attempted,
   };
 }
 
@@ -739,27 +754,27 @@ export async function refreshRubricForSession(opts: {
   rubric: Rubric;
   before: Rubric;
   quiz: QuizData;
-  gradedFromOwnCopy?: boolean;
+  shownPointsById: PointsById;
 }): Promise<void> {
-  const { stale, rescore, before, pointsById, servedTotalIsCurrent } =
+  const { stale, rescore, before, pointsById, attempted } =
     await servedRubricState(opts.sessionId, opts.rubric, opts.before);
   if (!rescore) return;
-  const totalWhenNotServed = opts.gradedFromOwnCopy
-    ? null
-    : rubricTotalPoints(opts.before);
-  const shownTotal = servedTotalIsCurrent ? undefined : totalWhenNotServed;
-  await recordRubricAttempt(opts.sessionId, opts.rubric);
+  const typedMaxById = knownTypedMaxById({
+    servedPointsById: pointsById,
+    shownPointsById: opts.shownPointsById,
+    before: opts.before,
+    attempted,
+  });
+  await recordRubricAttempt(opts.sessionId, opts.rubric, typedMaxById);
   const retaken = await rescoreSessionResponses({
     ...opts,
     before,
-    pointsById,
-    shownTotal,
+    typedMaxById,
   });
   await rescoreEarlierAttemptGrades({
     ...opts,
     before,
-    pointsById,
-    shownTotal,
+    typedMaxById,
     responseKeys: retaken,
   });
   if (stale) await refreshAssignmentRubric(opts);
@@ -802,6 +817,7 @@ export async function refreshRubricPeers(
     teacherUid: string;
     rubric: Rubric;
     before: Rubric;
+    shownPointsById: PointsById;
     frozenCopies: FrozenCopyIo;
     loadGradingQuiz: (assignment: QuizAssignment) => Promise<QuizData | null>;
   }
@@ -822,8 +838,7 @@ export async function refreshRubricPeers(
       );
       if (!exists || !rescore) continue;
       const frozenId = assignmentFrozenFileId(a);
-      const hasOwnCopy = !!frozenId && frozenId !== opts.libraryDriveFileId;
-      if (stale && hasOwnCopy) {
+      if (stale && frozenId && frozenId !== opts.libraryDriveFileId) {
         const held = await writeRubricToFrozenCopy(
           frozenId,
           opts.rubric,
@@ -841,7 +856,7 @@ export async function refreshRubricPeers(
         rubric: opts.rubric,
         before: opts.before,
         quiz,
-        gradedFromOwnCopy: hasOwnCopy,
+        shownPointsById: opts.shownPointsById,
       });
     } catch {
       ok = false;

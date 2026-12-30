@@ -137,8 +137,8 @@ import {
   attachRubricToSession,
   countRubricRecalculations,
   refreshAssignmentRubric,
-  refreshRubricForSession,
-  refreshRubricPeers,
+  refreshRubricForSession as refreshSession,
+  refreshRubricPeers as refreshPeers,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
 import {
@@ -152,6 +152,7 @@ import {
   fitRubricToPoints,
   RubricAlreadyAttachedError,
   RubricSavedError,
+  rubricTotalPoints,
   saveRubricThenRescore,
 } from '@/utils/rubricPoints';
 
@@ -229,6 +230,20 @@ const edited = (top: number): QuizData => {
     questions: applyRubricEdit(q.questions, rubric(top)).questions,
   };
 };
+
+type Shown = { shownPointsById?: Record<string, number> };
+const shownFor = (before: Rubric) => ({ w1: rubricTotalPoints(before) });
+const refreshRubricForSession = (
+  opts: Omit<Parameters<typeof refreshSession>[0], 'shownPointsById'> & Shown
+) => refreshSession({ shownPointsById: shownFor(opts.before), ...opts });
+const refreshRubricPeers = (
+  assignments: Parameters<typeof refreshPeers>[0],
+  opts: Omit<Parameters<typeof refreshPeers>[1], 'shownPointsById'> & Shown
+) =>
+  refreshPeers(assignments, {
+    shownPointsById: shownFor(opts.before),
+    ...opts,
+  });
 
 const KEY = (a: string) => `users/t1/quiz_assignments/${a}/key/answers`;
 
@@ -833,7 +848,7 @@ describe('refreshRubricForSession', () => {
         rubric: rubric(5),
         before: rubric(2),
         quiz: edited(5),
-        pointsById: { w1: 4 },
+        shownPointsById: { w1: 4 },
       })
     ).toBe(0);
   });
@@ -971,38 +986,71 @@ describe('refreshRubricForSession', () => {
     expect(response('a1').scorePoints.possible).toBe(8);
   });
 
-  it('leaves a score typed after the total changed in the editor', async () => {
+  const typed = (score: number, extra: Record<string, unknown> = {}) =>
+    setResponse({ grading: { w1: { pointsAwarded: score, ...extra } } });
+
+  it('leaves a typed score alone when the total changed in the editor after assigning', async () => {
     seedSession('a1');
-    setResponse({ grading: { w1: { pointsAwarded: 5 } } });
-    const renamed = { ...rubric(5), title: 'Renamed' };
+    typed(5);
     await refreshRubricForSession({
       sessionId: 'a1',
-      rubric: renamed,
+      rubric: { ...rubric(5), title: 'Renamed' },
       before: rubric(5),
       quiz: edited(5),
     });
     expect(response('a1').grading.w1.pointsAwarded).toBe(5);
-    expect(points('a1')).toBe(7);
-  });
-
-  it('scales that score from the total the grader showed', async () => {
-    seedSession('a1');
-    setResponse({ grading: { w1: { pointsAwarded: 5 } } });
     await refreshRubricForSession({
       sessionId: 'a1',
       rubric: rubric(12),
       before: rubric(5),
       quiz: edited(12),
     });
-    expect(response('a1').grading.w1).toMatchObject({
-      pointsAwarded: 10,
-      pointsMax: 14,
-    });
+    expect(points('a1')).toBe(14);
   });
 
-  it('scales from the served total when an earlier save only partly landed', async () => {
+  it.each([rubric(12), rubric(5)])(
+    'leaves a typed score alone when the grader showed other points than the rubric',
+    async (next) => {
+      seedSession('a1');
+      typed(3.5, { pointsMax: 7 });
+      const save = () =>
+        refreshRubricForSession({
+          sessionId: 'a1',
+          rubric: next,
+          before: rubric(2),
+          quiz: edited(5),
+          shownPointsById: { w1: 7 },
+        });
+      await save();
+      expect(response('a1').grading.w1.pointsAwarded).toBe(3.5);
+    }
+  );
+
+  it('still leaves an unknown maximum alone when a failed save is retried', async () => {
     seedSession('a1');
-    setResponse({ grading: { w1: { pointsAwarded: 2 } } });
+    typed(5);
+    failRefreshFor.add('quiz_sessions/a1/responses/s1');
+    await expect(
+      refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: rubric(12),
+        before: rubric(5),
+        quiz: edited(12),
+      })
+    ).rejects.toThrow('offline');
+    failRefreshFor.clear();
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(12),
+      before: rubric(12),
+      quiz: edited(12),
+    });
+    expect(response('a1').grading.w1.pointsAwarded).toBe(5);
+  });
+
+  it('scales a typed score left behind by a failed save on the next one', async () => {
+    seedSession('a1');
+    typed(2);
     failRefreshFor.add('quiz_sessions/a1/responses/s1');
     await expect(rescore()).rejects.toThrow('offline');
     failRefreshFor.clear();
@@ -1013,6 +1061,28 @@ describe('refreshRubricForSession', () => {
       quiz: edited(5),
     });
     expect(response('a1').grading.w1.pointsAwarded).toBe(3.5);
+  });
+
+  it('counts nobody when their typed scores are left alone', async () => {
+    seedSession('a1');
+    typed(5);
+    expect(
+      await countRubricRecalculations({
+        sessionId: 'a1',
+        responses: [
+          {
+            key: 's1',
+            response: store.get(
+              'quiz_sessions/a1/responses/s1'
+            ) as unknown as QuizResponse,
+          },
+        ],
+        rubric: rubric(12),
+        before: rubric(5),
+        quiz: edited(12),
+        shownPointsById: { w1: 7 },
+      })
+    ).toBe(0);
   });
 
   it('writes nothing once the session already serves the new points', async () => {
@@ -1259,7 +1329,7 @@ describe('refreshRubricForSession with earlier attempts', () => {
         rubric: rubric(5),
         before: rubric(2),
         quiz: edited(5),
-        pointsById: { w1: 4 },
+        shownPointsById: { w1: 4 },
       });
     expect(await count()).toBe(1);
     store.set('quiz_sessions/a1/responses/s1', {
@@ -1295,7 +1365,7 @@ describe('refreshRubricForSession with earlier attempts', () => {
         rubric: rubric(5),
         before: rubric(2),
         quiz: edited(5),
-        pointsById: { w1: 4 },
+        shownPointsById: { w1: 4 },
       })
     ).toBe(1);
     await run();
@@ -1435,6 +1505,7 @@ describe('refreshRubricPeers', () => {
       rubric?: Rubric;
       before?: Rubric;
       activeAssignmentId?: string;
+      shownPointsById?: Record<string, number>;
     } = {}
   ) =>
     refreshRubricPeers(assignments, {
@@ -1498,6 +1569,23 @@ describe('refreshRubricPeers', () => {
     }
   });
 
+  it('scales a typed peer score only when the library still showed its total', async () => {
+    const typePeer = () => {
+      seedSession('p2');
+      store.set('quiz_sessions/p2/responses/s1', {
+        ...store.get('quiz_sessions/p2/responses/s1'),
+        grading: { w1: { pointsAwarded: 2 } },
+      });
+    };
+    typePeer();
+    await run([assignment('p2')], { shownPointsById: { w1: 9 } });
+    expect(response('p2').grading.w1.pointsAwarded).toBe(2);
+    store.clear();
+    typePeer();
+    await run([assignment('p2')]);
+    expect(response('p2').grading.w1.pointsAwarded).toBe(3.5);
+  });
+
   it('skips a bank draw that never dealt the question', async () => {
     seedSession('drawn');
     drive.set('d1', drawnCopy(['m1']));
@@ -1543,22 +1631,6 @@ describe('refreshRubricPeers', () => {
     expect(
       store.get('quiz_sessions/frozen')?.rubricRefreshedAt
     ).toBeUndefined();
-  });
-
-  it('leaves a typed score alone when a peer copy may hold another total', async () => {
-    seedSession('frozen');
-    store.set('quiz_sessions/frozen/responses/s1', {
-      ...store.get('quiz_sessions/frozen/responses/s1'),
-      grading: { w1: { pointsAwarded: 3 } },
-    });
-    drive.set('f1', quizWith());
-    expect(
-      await run([assignment('frozen', { frozenDriveFileId: 'f1' })], {
-        rubric: rubric(12),
-        before: rubric(5),
-      })
-    ).toBe(true);
-    expect(response('frozen').grading.w1.pointsAwarded).toBe(3);
   });
 
   it('does nothing for a label-only edit', async () => {
