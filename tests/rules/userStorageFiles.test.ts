@@ -262,7 +262,7 @@ describe('storage isAdmin()', () => {
     const block = (from: string, to: string) =>
       rules.slice(rules.indexOf(from), rules.indexOf(to, rules.indexOf(from)));
     const hotspotRead =
-      'allow read: if (userFileOwner(userId) || isAdmin()) && viewAsReadOk();';
+      'allow get: if (userFileOwner(userId) || isAdmin()) && viewAsReadOk();';
     expect(block('match /users/{userId}/hotspot_images/', '\n    }')).toContain(
       hotspotRead
     );

@@ -81,7 +81,9 @@ describe('legacy activity_wall_photos objects', () => {
     const rules = readFileSync(STORAGE_RULES, 'utf8');
     const from = rules.indexOf('match /activity_wall_photos/');
     const block = rules.slice(from, rules.indexOf('\n    }', from));
-    expect(block).toMatch(/allow read: if request\.auth != null &&/);
+    expect(block).toMatch(/allow get: if request\.auth != null &&/);
+    expect(block).toMatch(/allow list: if request\.auth != null &&/);
+    expect(block).toContain('isSiteAdmin() || awpShared()');
     expect(block).toContain(
       "documents/activity_wall_sessions/$(sessionId)\n          ).data.get('publiclyShared', false) == true"
     );
