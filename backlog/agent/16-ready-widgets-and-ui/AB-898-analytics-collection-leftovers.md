@@ -1,6 +1,0 @@
-- **AB-898 Analytics collection leftovers** (M, functions and one deploy script). From the review of release 2026.12.30b.
-  - Help Center searches with no results are kept as typed for 120 days, minus emails, links and long numbers, so a student's name typed there is stored for admins to read. Keep a search only once two different people have made it.
-  - Posts a teacher adds to an Activity Wall count as submissions (`functions/src/adminAssignmentDays.ts`). Skip `authorRole: 'teacher'`.
-  - The new reads run before the snapshot is saved, so a slow night could lose the whole snapshot. Check `computeDurationMs` on prod, and cap the time the optional reads can take.
-  - `.github/scripts/wait-for-firestore-indexes.sh` waits only for composite indexes, so a green deploy doesn't mean single-field ones are ready.
-  - Done when each has a test, except the timing check.

@@ -6,11 +6,13 @@ import {
   WORK_SOURCES,
   chicagoDayStartMs,
   foldAssignmentDays,
+  measureAssignmentDays,
   median,
   summarizeAssignmentDays,
   type AssignmentDayDoc,
   type AssignmentEvent,
 } from './adminAssignmentDays';
+import type * as admin from './firebaseAdmin';
 
 const buildingsByUid = new Map([
   ['t1', ['high', 'middle']],
@@ -82,6 +84,45 @@ describe('foldAssignmentDays', () => {
       buildingsByUid,
     });
     expect(day.buildings).toEqual({});
+  });
+});
+
+describe('measureAssignmentDays', () => {
+  it('leaves a teacher post on an Activity Wall out of submissions', async () => {
+    const session = {
+      path: 'activity_wall_sessions/s1',
+      parent: { id: 'activity_wall_sessions' },
+    };
+    const posts = [
+      { submittedAt: at },
+      { submittedAt: at, authorRole: 'teacher' },
+    ].map((data: Record<string, unknown>) => ({
+      ref: { parent: { parent: session } },
+      get: (field: string) => data[field],
+    }));
+    const query = (docs: unknown[]) => {
+      const self = {
+        where: () => self,
+        select: () => self,
+        get: () => Promise.resolve({ docs }),
+      };
+      return self;
+    };
+    const db = {
+      collection: () => query([]),
+      collectionGroup: (name: string) =>
+        query(name === 'submissions' ? posts : []),
+      getAll: () =>
+        Promise.resolve([{ ref: { path: session.path }, get: () => 't1' }]),
+    } as unknown as admin.firestore.Firestore;
+
+    const [day] = await measureAssignmentDays(
+      db,
+      '2026-12-15',
+      '2026-12-15',
+      buildingsByUid
+    );
+    expect(day.buildings[ALL_BUILDINGS]['activity-wall'].submitted).toBe(1);
   });
 });
 

@@ -14,7 +14,13 @@ import { chicagoDateKey } from './adminAnalyticsHistory';
 import { BoundedLruMap } from './utils/boundedLruMap';
 
 export const APP_SIGNAL_COLLECTION = 'app_signal_days';
-const KEEP_MS = 120 * 24 * 60 * 60 * 1000;
+export const HELP_SEARCH_PENDING_COLLECTION = 'help_search_pending';
+export const HELP_SEARCH_CALLER_COLLECTION = 'help_search_callers';
+export const MAX_HELP_SEARCHES_PER_DAY = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const KEEP_MS = 120 * DAY_MS;
+const PENDING_KEEP_MS = 30 * DAY_MS;
+const CALLER_KEEP_MS = 2 * DAY_MS;
 const MAX_ROWS = 10;
 const MAX_COUNT = 50;
 const MAX_CALLS_PER_DAY = 40;
@@ -123,6 +129,94 @@ export function mergeSignals(
   return merged;
 }
 
+export const helpSearchKey = (query: string, secret: string): string =>
+  createHmac('sha256', secret).update(`help-search:${query}`).digest('hex');
+
+interface PendingSearch {
+  person?: string;
+  day?: string;
+  shared?: boolean;
+  expireAt: admin.firestore.Timestamp;
+}
+
+export async function recordHelpSearches(
+  db: admin.firestore.Firestore,
+  input: {
+    queries: readonly string[];
+    day: string;
+    person: string;
+    secret: string;
+    now: number;
+  }
+): Promise<void> {
+  const { day, person, secret, now } = input;
+  const timestamp = (ms: number) => admin.firestore.Timestamp.fromMillis(ms);
+  const expireAt = timestamp(now + KEEP_MS);
+  const pendingExpireAt = timestamp(now + PENDING_KEEP_MS);
+  const callerRef = db
+    .collection(HELP_SEARCH_CALLER_COLLECTION)
+    .doc(`${day}__${person}`);
+  await db.runTransaction(async (tx) => {
+    const used = Number((await tx.get(callerRef)).data()?.used ?? 0);
+    const queries = input.queries.slice(
+      0,
+      Math.max(0, MAX_HELP_SEARCHES_PER_DAY - used)
+    );
+    if (queries.length === 0) return;
+    const refs = queries.map((query) =>
+      db
+        .collection(HELP_SEARCH_PENDING_COLLECTION)
+        .doc(helpSearchKey(query, secret))
+    );
+    const snaps = await tx.getAll(...refs);
+    tx.set(callerRef, {
+      used: used + queries.length,
+      expireAt: timestamp(now + CALLER_KEEP_MS),
+    });
+    queries.forEach((query, i) => {
+      const stored = snaps[i].data() as PendingSearch | undefined;
+      const pending =
+        stored && stored.expireAt.toMillis() > now ? stored : undefined;
+      if (!pending) {
+        tx.set(refs[i], { person, day, expireAt: pendingExpireAt });
+        return;
+      }
+      if (!pending.shared && pending.person === person) return;
+      const rows = new Map([[day, { people: [person], expireAt }]]);
+      if (!pending.shared && pending.person && pending.day) {
+        const first = rows.get(pending.day);
+        if (first) first.people.push(pending.person);
+        else
+          rows.set(pending.day, {
+            people: [pending.person],
+            expireAt: timestamp(
+              pending.expireAt.toMillis() - PENDING_KEEP_MS + KEEP_MS
+            ),
+          });
+      }
+      for (const [rowDay, row] of rows) {
+        const signal: AppSignal = { kind: 'help-search', query, count: 1 };
+        tx.set(
+          db
+            .collection(APP_SIGNAL_COLLECTION)
+            .doc(signalDocId(rowDay, 'teacher', signal, person)),
+          {
+            day: rowDay,
+            audience: 'teacher',
+            kind: 'help-search',
+            query,
+            count: admin.firestore.FieldValue.increment(row.people.length),
+            people: Object.fromEntries(row.people.map((p) => [p, true])),
+            expireAt: row.expireAt,
+          },
+          { merge: true }
+        );
+      }
+      tx.set(refs[i], { shared: true, expireAt: pendingExpireAt });
+    });
+  });
+}
+
 export async function signalAudience(
   db: admin.firestore.Firestore,
   token: AiCallerToken
@@ -166,23 +260,34 @@ export const recordAppSignalsV1 = onCall(
       return { recorded: 0 };
     }
     const person = personKey(request.auth.uid, secret);
-    const expireAt = admin.firestore.Timestamp.fromMillis(Date.now() + KEEP_MS);
-    const batch = db.batch();
-    const merged = mergeSignals(day, audience, signals, person);
-    for (const [id, { count, ...fields }] of merged)
-      batch.set(
-        db.collection(APP_SIGNAL_COLLECTION).doc(id),
-        {
-          day,
-          audience,
-          ...fields,
-          count: admin.firestore.FieldValue.increment(count),
-          people: { [person]: true },
-          expireAt,
-        },
-        { merge: true }
-      );
-    await batch.commit();
-    return { recorded: merged.size };
+    const now = Date.now();
+    const expireAt = admin.firestore.Timestamp.fromMillis(now + KEEP_MS);
+    const errors = signals.filter((s) => s.kind === 'error');
+    const queries = [
+      ...new Set(
+        signals.flatMap((s) => (s.kind === 'help-search' ? [s.query] : []))
+      ),
+    ];
+    const merged = mergeSignals(day, audience, errors, person);
+    if (merged.size > 0) {
+      const batch = db.batch();
+      for (const [id, { count, ...fields }] of merged)
+        batch.set(
+          db.collection(APP_SIGNAL_COLLECTION).doc(id),
+          {
+            day,
+            audience,
+            ...fields,
+            count: admin.firestore.FieldValue.increment(count),
+            people: { [person]: true },
+            expireAt,
+          },
+          { merge: true }
+        );
+      await batch.commit();
+    }
+    if (queries.length > 0)
+      await recordHelpSearches(db, { queries, day, person, secret, now });
+    return { recorded: merged.size + queries.length };
   }
 );

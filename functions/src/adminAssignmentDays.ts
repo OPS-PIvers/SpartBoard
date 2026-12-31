@@ -227,12 +227,13 @@ async function readWork(
   await Promise.all(
     WORK_SOURCES.map(async ({ group, field, kind }) => {
       const snap = await inRange(db.collectionGroup(group), field, from, to)
-        .select(field, 'staffEmail')
+        .select(field, 'staffEmail', 'authorRole')
         .get();
       for (const d of snap.docs) {
         const session = d.ref.parent.parent;
         const type = session ? SESSION_TYPES[session.parent.id] : undefined;
         if (!session || !type || d.get('staffEmail')) continue;
+        if (d.get('authorRole') === 'teacher') continue;
         found.push({ kind, type, at: d.get(field) as number, session });
       }
     })

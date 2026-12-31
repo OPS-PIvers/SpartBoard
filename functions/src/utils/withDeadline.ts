@@ -15,3 +15,14 @@ export async function withDeadline<T>(
     if (timer) clearTimeout(timer);
   }
 }
+
+export async function readWithin<T>(
+  work: () => Promise<T>,
+  { untilMs, maxMs }: { untilMs: number; maxMs: number }
+): Promise<T> {
+  const ms = Math.min(maxMs, untilMs - Date.now());
+  if (ms <= 0) throw new Error('no time left to read');
+  const result = await withDeadline(work(), ms);
+  if (result.timedOut) throw new Error(`timed out after ${ms} ms`);
+  return result.value;
+}

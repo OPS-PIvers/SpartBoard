@@ -80,3 +80,18 @@ describe('app_signal_days list', () => {
     );
   });
 });
+
+describe('help search holding collections', () => {
+  it.each(['help_search_pending', 'help_search_callers'])(
+    'keeps everyone, admins included, out of %s',
+    async (name) => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), `${name}/abc`), { person: 'p1' });
+      });
+      const admin = signedIn('a1', ADMIN_EMAIL);
+      await assertFails(getDoc(doc(admin, `${name}/abc`)));
+      await assertFails(getDocs(collection(admin, name)));
+      await assertFails(setDoc(doc(admin, `${name}/def`), { person: 'p1' }));
+    }
+  );
+});
