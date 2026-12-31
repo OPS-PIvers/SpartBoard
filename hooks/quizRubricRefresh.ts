@@ -7,6 +7,7 @@ import {
   getDoc,
   getDocs,
   runTransaction,
+  type Transaction,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -40,6 +41,15 @@ import {
   QUIZ_CONTENT_COLLECTION,
   QUIZ_CONTENT_DOC,
 } from '@/utils/quizSessionContent';
+import {
+  publishedQuestions,
+  readModifiedLevels,
+  writeModifiedLevels,
+} from '@/utils/quizModifiedLevels';
+import {
+  servesModifiedVersion,
+  withModifiedParts,
+} from '@/functions/src/shared/quizModifiedLevelDocs';
 import { SCORE_ON_SUBMIT_KEY_DOC } from '@/utils/quizScoreOnSubmit';
 import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import {
@@ -169,6 +179,31 @@ export function repointScoreKey(
   return { questions, changed };
 }
 
+function writeServedQuestions(
+  tx: Transaction,
+  at: {
+    session: QuizSession;
+    sessionRef: DocumentReference;
+    contentRef: DocumentReference;
+  },
+  questions: QuizPublicQuestion[],
+  hadModified = false
+): void {
+  const { session, sessionRef, contentRef } = at;
+  const publicQuestions = publishedQuestions(
+    questions,
+    session.modifiedHidden === true
+  );
+  const touched = { rubricRefreshedAt: Date.now() };
+  if (session.questionsInContent === true) {
+    tx.update(contentRef, { publicQuestions });
+    tx.update(sessionRef, touched);
+  } else {
+    tx.update(sessionRef, { publicQuestions, ...touched });
+  }
+  writeModifiedLevels(tx, sessionRef, questions, hadModified);
+}
+
 export async function refreshAssignmentRubric(opts: {
   sessionId: string;
   rubric: Rubric;
@@ -189,26 +224,24 @@ export async function refreshAssignmentRubric(opts: {
       SCORE_ON_SUBMIT_KEY_DOC
     );
     const inContent = session.questionsInContent === true;
-    const [contentSnap, keySnap] = await Promise.all([
+    const [contentSnap, keySnap, modifiedDocs] = await Promise.all([
       inContent ? tx.get(contentRef) : Promise.resolve(null),
       tx.get(keyRef),
+      readModifiedLevels(sessionRef, session, (ref) => tx.get(ref)),
     ]);
-    const served = inContent
-      ? (contentSnap?.data()?.publicQuestions as
-          QuizPublicQuestion[] | undefined)
-      : session.publicQuestions;
+    const served = withModifiedParts(
+      (inContent
+        ? (contentSnap?.data()?.publicQuestions as
+            QuizPublicQuestion[] | undefined)
+        : session.publicQuestions) ?? [],
+      modifiedDocs
+    );
     const { questions, repointedIds } = applyRubricEditToPublicQuestions(
-      served ?? [],
+      served,
       opts.rubric
     );
-    if (questions.every((q, i) => q === served?.[i])) return;
-    const touched = { rubricRefreshedAt: Date.now() };
-    if (inContent) {
-      tx.update(contentRef, { publicQuestions: questions });
-      tx.update(sessionRef, touched);
-    } else {
-      tx.update(sessionRef, { publicQuestions: questions, ...touched });
-    }
+    if (questions.every((q, i) => q === served[i])) return;
+    writeServedQuestions(tx, { session, sessionRef, contentRef }, questions);
     if (!keySnap.exists()) return;
     const key = repointScoreKey(
       keySnap.data()?.questions,
@@ -270,25 +303,30 @@ export async function attachRubricToSession(opts: {
     const session = (await tx.get(sessionRef)).data() as
       QuizSession | undefined;
     const inContent = session?.questionsInContent === true;
-    const servedQuestions = inContent
+    const publicQuestions = inContent
       ? ((await tx.get(contentRef)).data()?.publicQuestions as
           QuizPublicQuestion[] | undefined)
       : session?.publicQuestions;
+    const servedQuestions = withModifiedParts(
+      publicQuestions ?? [],
+      session
+        ? await readModifiedLevels(sessionRef, session, (ref) => tx.get(ref))
+        : {}
+    );
     const { questions, changed, served } = attachRubricToPublicQuestions(
-      servedQuestions ?? [],
+      servedQuestions,
       opts.questionId,
       opts.rubric
     );
     if (!session || !served)
       throw new Error("Couldn't attach this rubric. Try again.");
     if (!changed) return;
-    const touched = { rubricRefreshedAt: Date.now() };
-    if (inContent) {
-      tx.update(contentRef, { publicQuestions: questions });
-      tx.update(sessionRef, touched);
-    } else {
-      tx.update(sessionRef, { publicQuestions: questions, ...touched });
-    }
+    writeServedQuestions(
+      tx,
+      { session, sessionRef, contentRef },
+      questions,
+      servesModifiedVersion(servedQuestions)
+    );
   });
 }
 

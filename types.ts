@@ -3891,6 +3891,7 @@ export interface QuizSession
   totalQuestions: number;
   publicQuestions: QuizPublicQuestion[];
   questionsInContent?: boolean;
+  modifiedHidden?: boolean;
   quizTitleLocalized?: Record<string, string>;
   completenessModel?: number;
   mediaResponseEnabled?: boolean;
