@@ -65,6 +65,17 @@ export function paperRecordedMaximum(paper: PaperScore): RecordedMaximum {
   };
 }
 
+export const movePaperWithGrade = (
+  paper: PaperScore,
+  { points, scaledFrom }: ScaledScore,
+  newMax: number
+): PaperScore => ({
+  ...paper,
+  score: points,
+  max: newMax,
+  bubbled: scaledFrom ?? { points, max: newMax },
+});
+
 export function scalePaperScore(
   paper: PaperScore,
   oldTotals: number[],

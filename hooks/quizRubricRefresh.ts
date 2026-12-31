@@ -56,6 +56,7 @@ import {
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 import { isTemporaryReadError } from '@/utils/temporaryReadError';
 import {
+  movePaperWithGrade,
   scalePaperScore,
   scaleScore,
   withScaledFrom,
@@ -451,8 +452,20 @@ function rescoreAwardedPoints(
       : typed;
   const staleMax = grade.pointsMax !== undefined && grade.pointsMax !== newMax;
   if (!rescored && !staleMax) return null;
+  const { paperScore } = grade;
+  const paperIsGrade =
+    scales &&
+    paperScore?.max === undefined &&
+    paperScore?.score === grade.pointsAwarded;
   return withScaledFrom(
-    { ...(rescored ?? grade), pointsAwarded: next.points, pointsMax: newMax },
+    {
+      ...(rescored ?? grade),
+      pointsAwarded: next.points,
+      pointsMax: newMax,
+      ...(paperScore && paperIsGrade
+        ? { paperScore: movePaperWithGrade(paperScore, next, newMax) }
+        : {}),
+    },
     next.scaledFrom
   );
 }

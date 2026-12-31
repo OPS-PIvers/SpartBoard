@@ -1323,6 +1323,100 @@ describe('refreshRubricForSession', () => {
     expect(cleared).not.toHaveProperty('pointsMax');
   });
 
+  describe('a paper score saved with no maximum', () => {
+    const old = {
+      pointsAwarded: 3,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: { scanId: 'x', score: 3 },
+    };
+    const grading = () => response('a1').grading.w1 as WrittenAnswerGrade;
+    const seedGrade = (grade: Record<string, unknown>) => {
+      seedSession('a1');
+      setResponse({ grading: { w1: grade } });
+    };
+
+    it('moves with the equal score above it, once', async () => {
+      seedGrade(old);
+      await editFrom(2, 6);
+      const moved = {
+        pointsAwarded: 6,
+        pointsMax: 8,
+        paperScore: {
+          scanId: 'x',
+          score: 6,
+          max: 8,
+          bubbled: { points: 3, max: 4 },
+        },
+      };
+      expect(grading()).toMatchObject(moved);
+      await editFrom(6, 6);
+      expect(grading()).toMatchObject(moved);
+      await editFrom(6, 9);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 8.25,
+        paperScore: { score: 8.25, max: 11 },
+      });
+    });
+
+    it('returns to the same score when the edit is undone', async () => {
+      seedGrade(old);
+      await editFrom(2, 5);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 5.25,
+        paperScore: { score: 5.25 },
+      });
+      await editFrom(5, 2);
+      expect(grading()).toEqual({ ...old, paperScore: paperOutOf(3, 4) });
+    });
+
+    it('keeps the first bubbled score when the grade was already scaled', async () => {
+      seedGrade({
+        ...old,
+        pointsAwarded: 2.27,
+        scaledFrom: { points: 17, max: 30 },
+        paperScore: { scanId: 'x', score: 2.27 },
+      });
+      await editFrom(2, 6);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 4.53,
+        paperScore: { score: 4.53, bubbled: { points: 17, max: 30 } },
+      });
+    });
+
+    it('comes back at the new total after a later override is cleared', async () => {
+      seedGrade(old);
+      await editFrom(2, 6);
+      const typed = commentOn(grading(), 8, { pointsInput: '2' });
+      expect(typed).toMatchObject({ pointsAwarded: 2, pointsMax: 8 });
+      expect(
+        commentOn(typed, 8, { pointsInput: '6', paperRestored: true })
+      ).toMatchObject({
+        pointsAwarded: 6,
+        pointsMax: 8,
+        scaledFrom: { points: 3, max: 4 },
+      });
+    });
+
+    it.each([
+      ['the score above it differs', { ...old, pointsAwarded: 2 }],
+      [
+        'the equal score records no maximum',
+        {
+          pointsAwarded: 3,
+          gradedBy: 't1',
+          gradedAt: 1,
+          paperScore: old.paperScore,
+        },
+      ],
+    ])('stays as it is when %s', async (_name, grade) => {
+      seedGrade(grade);
+      await editFrom(2, 6);
+      expect(grading().paperScore).toEqual(old.paperScore);
+    });
+  });
+
   it('scales a scanned score under a typed score that has no maximum', async () => {
     seedSession('a1');
     setResponse({

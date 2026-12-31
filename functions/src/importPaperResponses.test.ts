@@ -1752,6 +1752,27 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(q2?.paperScanId).toBe('scan-2');
     });
 
+    it('replaces a recalculated paper grade that first had no maximum', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      Object.assign(gradeOf(docs), {
+        pointsAwarded: 6,
+        pointsMax: 8,
+        scaledFrom: { points: 3, max: 4 },
+        paperScore: {
+          scanId: SCAN,
+          score: 6,
+          max: 8,
+          bubbled: { points: 3, max: 4 },
+        },
+      });
+      const result = await rescan(docs, 1);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 1,
+        paperScore: outOfFour('scan-2', 1),
+      });
+    });
+
     it('records the current maximum when a rescan replaces a recalculated paper grade', async () => {
       const { docs } = await callV2(scoredDocs(), [scored(3)]);
       Object.assign(gradeOf(docs), {

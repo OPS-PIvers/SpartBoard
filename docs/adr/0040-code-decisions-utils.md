@@ -345,7 +345,7 @@ Status: accepted. 546 entries.
 ## `utils/scaleScore.ts`
 
 - **scaled-score-source**: `scaledFrom` holds the score and maximum before the first scaling, so an undone rubric edit returns the exact score instead of rounding twice. It is used only while it still gives the saved score, because an older tab can change the score and leave it behind.
-- **paper-score-own-maximum**: A paper score scales only from its own `max`, never the typed score's `pointsMax`, which can be from another total. The import writes `bubbled` beside it, and `max` counts only while the two still give the saved paper score. A paper score without them stays as it is.
+- **paper-score-own-maximum**: A paper score scales only from its own `max`, never the typed score's `pointsMax`, which can be from another total. The import writes `bubbled` beside it, and `max` counts only while the two still give the saved paper score. A paper score without them stays as it is, except when it equals a grade that is scaling from its own recorded maximum: the two are the same score, so it moves with the grade and records both fields.
 
 ## `utils/gradebook/gradebookCore.ts`
 
