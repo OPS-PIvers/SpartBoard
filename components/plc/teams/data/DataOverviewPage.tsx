@@ -37,13 +37,14 @@ export const ManageTargetsForPlc: React.FC<{
     [aggregates, assessments]
   );
   const [pickedSetId, setPickedSetId] = useState<string | null>(null);
-  const shownSet =
-    sets.find((s) => s.assessmentId === pickedSetId) ?? sets[0] ?? null;
+  const shownSet = sets.find((s) => s.assessmentId === pickedSetId) ?? null;
+  if (!shownSet && sets[0]) setPickedSetId(sets[0].assessmentId);
   const tagEditor = useQuizQuestionTags(plcId, shownSet?.quizGroupId ?? null);
   if (targets.loading) return null;
   return (
     <ManageTargetsModal
       tagEditor={tagEditor}
+      selectedSetId={pickedSetId}
       onSelectSet={setPickedSetId}
       list={targets.list}
       questionSets={sets}

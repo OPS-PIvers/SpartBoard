@@ -383,14 +383,23 @@ export async function handleSyncedQuizWrite(
   const sessions = await db
     .collection('quiz_sessions')
     .where('syncGroupId', '==', groupId)
+    .select('plcId')
     .get();
   const plcIds = new Set(
-    sessions.docs.map((d) => asString(d.data().plcId)).filter(Boolean)
+    sessions.docs.map((d) => asString(d.data().plcId)).filter(isDocId)
   );
   for (const plcId of plcIds) {
-    const existing = await findLiveAssessment(db, plcId, groupId);
-    if (!existing) continue;
-    await setDirtyAt(db, plcId, existing.id, existing.dirtyAt, Date.now());
+    try {
+      const existing = await findLiveAssessment(db, plcId, groupId);
+      if (!existing) continue;
+      await setDirtyAt(db, plcId, existing.id, existing.dirtyAt, Date.now());
+    } catch (err) {
+      logger.error('markPlcAssessmentDirty: shared quiz handler failed', {
+        plcId,
+        syncGroupId: groupId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 }
 

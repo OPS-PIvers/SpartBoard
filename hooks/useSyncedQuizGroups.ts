@@ -4,6 +4,7 @@ import {
   listSyncedGroupVersions,
   writeSyncedGroupVersion,
 } from '@/utils/syncedGroupVersions';
+import { markTargetEdits } from '@/utils/quizTargetEdits';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { DISTRICT_READ_ONLY_MESSAGE } from '@/utils/districtLibraryOrigin';
 import {
@@ -260,7 +261,7 @@ export async function publishSyncedQuiz(
     tx.update(ref, {
       version: nextVersion,
       title: input.title,
-      questions: input.questions,
+      questions: markTargetEdits(current.questions ?? [], input.questions),
       stimuli:
         input.stimuli && input.stimuli.length > 0
           ? input.stimuli

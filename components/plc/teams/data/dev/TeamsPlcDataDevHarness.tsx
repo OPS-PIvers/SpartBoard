@@ -206,6 +206,7 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
   const [initial] = useState(readParams);
   const [screen, setScreen] = useState(initial.screen);
   const [page, setPage] = useState(initial.page);
+  const [targetSetId, setTargetSetId] = useState<string | null>(null);
   const [editing, setEditing] = useState<PlcGoal | 'new' | null>(
     initial.edit === 'new' ? 'new' : initial.edit === '1' ? GOAL : null
   );
@@ -367,6 +368,8 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
             <ManageTargetsModal
               list={{ targets: LEARNING_TARGETS, updatedAt: MOCK_NOW }}
               questionSets={buildTagQuestionSets(aggregates, ASSESSMENTS)}
+              selectedSetId={targetSetId}
+              onSelectSet={setTargetSetId}
               onSave={() => Promise.resolve()}
               onClose={() => setScreen('plc')}
             />

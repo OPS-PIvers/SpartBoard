@@ -598,8 +598,11 @@ export function resolveGroupQuestions(
 ): GroupQuestion[] {
   const va = kind === 'video-activity';
   const questions = new Map<string, GroupQuestion>();
+  const targetsEdited = new Set<string>();
   if (synced && Array.isArray(synced.questions)) {
     for (const raw of synced.questions) {
+      if (isRecord(raw) && raw.targetsEdited === true)
+        targetsEdited.add(asString(raw.id));
       const parsed = parseSyncedQuestion(va ? vaQuestionRaw(raw) : raw);
       if (parsed) questions.set(parsed.id, parsed);
     }
@@ -609,7 +612,8 @@ export function resolveGroupQuestions(
     if (!parsed) continue;
     const existing = questions.get(parsed.id);
     if (existing) {
-      existing.targets = mergeTargets(existing.targets, parsed.targets);
+      if (!targetsEdited.has(parsed.id))
+        existing.targets = mergeTargets(existing.targets, parsed.targets);
     } else {
       questions.set(parsed.id, parsed);
     }
@@ -619,7 +623,8 @@ export function resolveGroupQuestions(
     if (!snapshot) continue;
     const question = questions.get(snapshot.id);
     if (question) {
-      question.targets = mergeTargets(question.targets, snapshot.targets);
+      if (!targetsEdited.has(snapshot.id))
+        question.targets = mergeTargets(question.targets, snapshot.targets);
       if (snapshot.dok && !question.dok) question.dok = snapshot.dok;
     }
   }

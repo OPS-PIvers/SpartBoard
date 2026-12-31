@@ -76,14 +76,15 @@ export interface TargetPickerProps {
   benchmarksOnly?: boolean;
 }
 
+export type TargetPickerBodyProps = Omit<TargetPickerProps, 'open'>;
+
 function targetMatches(target: LearningTarget, query: string): boolean {
   if (!query) return true;
   const hay = `${target.code ?? ''} ${target.label}`.toLowerCase();
   return hay.includes(query);
 }
 
-export const TargetPicker: React.FC<TargetPickerProps> = ({
-  open,
+export const TargetPickerBody: React.FC<TargetPickerBodyProps> = ({
   initial,
   onApply,
   onClose,
@@ -157,8 +158,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
     return subject === ALL_SUBJECTS || s === null || s === subject;
   };
 
-  if (!open) return null;
-
   const toggle = (tag: QuestionTargetTag) => {
     setSelected((prev) => {
       const next = new Map(prev);
@@ -203,165 +202,175 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
   };
 
   return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <h4 className="text-sm font-bold text-slate-900">{title}</h4>
+        <IconButton
+          icon={<X className="w-4 h-4" />}
+          label="Close"
+          variant="muted"
+          size="xs"
+          shape="tight"
+          onClick={onClose}
+          {...tourAttr('target-picker.close')}
+        />
+      </div>
+
+      <div className="px-4 py-3 border-b border-slate-200 space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <SearchField
+            size="sm"
+            value={query}
+            onChange={setQuery}
+            placeholder="Search by code or text"
+            anchor={tourAttr('target-picker.search')}
+            className="flex-1 min-w-40"
+            autoFocus
+          />
+          {targetSources.length > 0 && (
+            <Select
+              value={activeTargetSource ? sourceChoice : STANDARDS_SOURCE}
+              onChange={(value) => {
+                setSourceChoice(value);
+                writeLastSource(value);
+              }}
+              aria-label="Source"
+              anchor={tourAttr('target-picker.source')}
+              className="w-auto max-w-40"
+            >
+              <option value={STANDARDS_SOURCE}>Standards</option>
+              {targetSources.map((s) => (
+                <option key={sourceKey(s)} value={sourceKey(s)}>
+                  {s.kind === 'personal' ? 'My targets' : `${s.name} targets`}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Select
+            value={gradeChoice}
+            onChange={(value) => setGradeChoice(value)}
+            aria-label="Grade"
+            anchor={tourAttr('target-picker.grade')}
+            className="w-auto"
+          >
+            <option value={ALL_GRADES_CHOICE}>All grades</option>
+            {profileGrades.length > 1 && (
+              <option value={MY_GRADES_CHOICE}>
+                {gradesLabel(profileGrades)}
+              </option>
+            )}
+            {ALL_GRADES.map((g) => (
+              <option key={g} value={g}>
+                Grade {g}
+              </option>
+            ))}
+          </Select>
+          {catalogSubjects.length > 0 && (
+            <Select
+              value={subject}
+              onChange={(value) => setSubjectChoice(value)}
+              aria-label="Content area"
+              anchor={tourAttr('target-picker.subject')}
+              className="w-auto"
+            >
+              <option value={ALL_SUBJECTS}>All content areas</option>
+              {catalogSubjects.map((id) => (
+                <option key={id} value={id}>
+                  {subjectLabel(id)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+        {selectedList.length > 0 && (
+          <TargetChips
+            targets={selectedList}
+            onRemove={(id) =>
+              setSelected((prev) => {
+                const next = new Map(prev);
+                next.delete(id);
+                return next;
+              })
+            }
+          />
+        )}
+      </div>
+
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-2 pt-2 pb-4">
+        {activeTargetSource ? (
+          targetRows(activeTargetSource)
+        ) : standardsLoading ? (
+          empty('Loading standards…')
+        ) : benchmarks.length === 0 ? (
+          empty('No standards seeded yet. Ask an admin to seed them.')
+        ) : filteredTree.subjects.length === 0 ? (
+          empty('No matching standards. Try another grade or "All grades".')
+        ) : (
+          <StandardsTree
+            tree={filteredTree}
+            searching={q.length > 0}
+            showSubjects={subject === ALL_SUBJECTS}
+            subjectLabel={subjectLabel}
+            isSelected={(id) => selected.has(id)}
+            onToggle={toggle}
+            standardSelectable={!benchmarksOnly}
+          />
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
+        <Button
+          type="button"
+          onClick={onClose}
+          {...tourAttr('target-picker.cancel')}
+          variant="quiet"
+          textCase="sentence"
+        >
+          Cancel
+        </Button>
+        {allowReplace && (
+          <Button
+            type="button"
+            onClick={() => onApply(selectedList, 'replace')}
+            {...tourAttr('target-picker.replace')}
+            variant="quiet"
+            textCase="sentence"
+          >
+            Replace tags
+          </Button>
+        )}
+        <Button
+          type="button"
+          onClick={() =>
+            onApply(selectedList, allowReplace ? 'add' : 'replace')
+          }
+          {...tourAttr('target-picker.apply')}
+          textCase="sentence"
+        >
+          {allowReplace ? 'Add tags' : 'Apply'}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+export const TargetPicker: React.FC<TargetPickerProps> = ({
+  open,
+  ...props
+}) => {
+  if (!open) return null;
+  return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={props.onClose}
       variant="bare"
       zIndex="z-modal-deep"
       maxWidth="max-w-3xl"
       captureEscape
-      ariaLabel={title}
+      ariaLabel={props.title ?? 'Learning targets'}
       className="h-[min(80vh,40rem)] rounded-xl bg-white shadow-2xl border border-slate-200"
     >
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-          <h4 className="text-sm font-bold text-slate-900">{title}</h4>
-          <IconButton
-            icon={<X className="w-4 h-4" />}
-            label="Close"
-            variant="muted"
-            size="xs"
-            shape="tight"
-            onClick={onClose}
-            {...tourAttr('target-picker.close')}
-          />
-        </div>
-
-        <div className="px-4 py-3 border-b border-slate-200 space-y-2">
-          <div className="flex flex-wrap gap-2">
-            <SearchField
-              size="sm"
-              value={query}
-              onChange={setQuery}
-              placeholder="Search by code or text"
-              anchor={tourAttr('target-picker.search')}
-              className="flex-1 min-w-40"
-              autoFocus
-            />
-            {targetSources.length > 0 && (
-              <Select
-                value={activeTargetSource ? sourceChoice : STANDARDS_SOURCE}
-                onChange={(value) => {
-                  setSourceChoice(value);
-                  writeLastSource(value);
-                }}
-                aria-label="Source"
-                anchor={tourAttr('target-picker.source')}
-                className="w-auto max-w-40"
-              >
-                <option value={STANDARDS_SOURCE}>Standards</option>
-                {targetSources.map((s) => (
-                  <option key={sourceKey(s)} value={sourceKey(s)}>
-                    {s.kind === 'personal' ? 'My targets' : `${s.name} targets`}
-                  </option>
-                ))}
-              </Select>
-            )}
-            <Select
-              value={gradeChoice}
-              onChange={(value) => setGradeChoice(value)}
-              aria-label="Grade"
-              anchor={tourAttr('target-picker.grade')}
-              className="w-auto"
-            >
-              <option value={ALL_GRADES_CHOICE}>All grades</option>
-              {profileGrades.length > 1 && (
-                <option value={MY_GRADES_CHOICE}>
-                  {gradesLabel(profileGrades)}
-                </option>
-              )}
-              {ALL_GRADES.map((g) => (
-                <option key={g} value={g}>
-                  Grade {g}
-                </option>
-              ))}
-            </Select>
-            {catalogSubjects.length > 0 && (
-              <Select
-                value={subject}
-                onChange={(value) => setSubjectChoice(value)}
-                aria-label="Content area"
-                anchor={tourAttr('target-picker.subject')}
-                className="w-auto"
-              >
-                <option value={ALL_SUBJECTS}>All content areas</option>
-                {catalogSubjects.map((id) => (
-                  <option key={id} value={id}>
-                    {subjectLabel(id)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </div>
-          {selectedList.length > 0 && (
-            <TargetChips
-              targets={selectedList}
-              onRemove={(id) =>
-                setSelected((prev) => {
-                  const next = new Map(prev);
-                  next.delete(id);
-                  return next;
-                })
-              }
-            />
-          )}
-        </div>
-
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-2 pt-2 pb-4">
-          {activeTargetSource ? (
-            targetRows(activeTargetSource)
-          ) : standardsLoading ? (
-            empty('Loading standards…')
-          ) : benchmarks.length === 0 ? (
-            empty('No standards seeded yet. Ask an admin to seed them.')
-          ) : filteredTree.subjects.length === 0 ? (
-            empty('No matching standards. Try another grade or "All grades".')
-          ) : (
-            <StandardsTree
-              tree={filteredTree}
-              searching={q.length > 0}
-              showSubjects={subject === ALL_SUBJECTS}
-              subjectLabel={subjectLabel}
-              isSelected={(id) => selected.has(id)}
-              onToggle={toggle}
-              standardSelectable={!benchmarksOnly}
-            />
-          )}
-        </div>
-
-        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
-          <Button
-            type="button"
-            onClick={onClose}
-            {...tourAttr('target-picker.cancel')}
-            variant="quiet"
-            textCase="sentence"
-          >
-            Cancel
-          </Button>
-          {allowReplace && (
-            <Button
-              type="button"
-              onClick={() => onApply(selectedList, 'replace')}
-              {...tourAttr('target-picker.replace')}
-              variant="quiet"
-              textCase="sentence"
-            >
-              Replace tags
-            </Button>
-          )}
-          <Button
-            type="button"
-            onClick={() =>
-              onApply(selectedList, allowReplace ? 'add' : 'replace')
-            }
-            {...tourAttr('target-picker.apply')}
-            textCase="sentence"
-          >
-            {allowReplace ? 'Add tags' : 'Apply'}
-          </Button>
-        </div>
-      </div>
+      <TargetPickerBody {...props} />
     </Modal>
   );
 };

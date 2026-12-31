@@ -24,6 +24,7 @@ vi.mock('./recomputePlcAssessments', async (importOriginal) => ({
   recomputeOnePlcAssessment: vi.fn(() => Promise.resolve()),
 }));
 
+import * as logger from 'firebase-functions/logger';
 import { recomputeOnePlcAssessment } from './recomputePlcAssessments';
 import {
   ensureAssessment,
@@ -790,5 +791,54 @@ describe('shared quiz target changes', () => {
     await onSynced(event(content(['t1']), content(['t1'])));
     await onSynced(event(null, content(['t1'])));
     expect(stub.get(path)?.dirtyAt).toBeNull();
+  });
+
+  it('marks every group that ran the quiz and skips a bad group id', async () => {
+    stub.store.set('quiz_sessions/sess-2', {
+      ...linkedSession,
+      plcId: 'plc-2',
+    });
+    stub.store.set('quiz_sessions/sess-3', {
+      ...linkedSession,
+      plcId: 'a/assessments/b',
+    });
+    stub.store.set('plcs/plc-2/assessments/grp-1', {
+      id: 'grp-1',
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(NOW);
+    expect(stub.get('plcs/plc-2/assessments/grp-1')?.dirtyAt).toBe(NOW);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('marks the other groups when one group fails', async () => {
+    stub.store.set('quiz_sessions/sess-0', {
+      ...linkedSession,
+      plcId: 'plc-0',
+    });
+    const collection = stub.db.collection.bind(stub.db);
+    vi.spyOn(stub.db, 'collection').mockImplementation((name: string) => {
+      const ref = collection(name);
+      if (name !== 'plcs') return ref;
+      const docRef = ref.doc.bind(ref);
+      return {
+        ...ref,
+        doc: (id?: string) => {
+          if (id === 'plc-0') throw new Error('boom');
+          return docRef(id);
+        },
+      };
+    });
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(NOW);
+    expect(logger.error).toHaveBeenCalled();
+  });
+
+  it('keeps a mark that is already pending', async () => {
+    stub.store.set(path, { id: 'grp-1', syncGroupId: 'grp-1', dirtyAt: 5 });
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(5);
   });
 });
