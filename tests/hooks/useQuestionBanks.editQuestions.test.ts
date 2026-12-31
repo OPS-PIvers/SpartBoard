@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useQuestionBanks } from '@/hooks/useQuestionBanks';
-import type { QuestionBankData, QuizQuestion } from '@/types';
+import { saveRubricToBanks } from '@/hooks/bankRubricSave';
+import type { QuestionBankData, QuizQuestion, Rubric } from '@/types';
 
 const h = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
   files: new Map<string, unknown>(),
   onLoad: { run: undefined as ((count: number) => void) | undefined, count: 0 },
+  onSaveFile: { run: undefined as (() => void) | undefined },
+  newFileId: { value: '' },
+  failSetDoc: { path: '' },
   updateHeader: vi.fn(() => Promise.resolve()),
 }));
 
@@ -33,8 +37,14 @@ vi.mock('@/utils/quizDriveService', () => ({
         : Promise.reject(new Error('missing'));
     }
     saveQuiz(data: unknown, id: string) {
-      h.files.set(id, structuredClone(data));
-      return Promise.resolve(id);
+      const savedId = h.newFileId.value || id;
+      h.files.set(savedId, structuredClone(data));
+      h.onSaveFile.run?.();
+      return Promise.resolve(savedId);
+    }
+    deleteQuizFile(id: string) {
+      h.files.delete(id);
+      return Promise.resolve();
     }
   },
 }));
@@ -52,11 +62,23 @@ vi.mock('firebase/firestore', () => ({
     }),
   getDocs: () => Promise.resolve({ docs: [{ id: 'header-1' }] }),
   setDoc: (path: string, data: Record<string, unknown>) => {
+    if (h.failSetDoc.path === path) {
+      h.failSetDoc.path = '';
+      return Promise.reject(new Error('unavailable'));
+    }
     h.docs.set(path, data);
     return Promise.resolve();
   },
   writeBatch: vi.fn(),
-  updateDoc: vi.fn(),
+  updateDoc: (path: string, data: Record<string, unknown>) => {
+    const current = h.docs.get(path);
+    if (!current)
+      return Promise.reject(
+        Object.assign(new Error('No document'), { code: 'not-found' })
+      );
+    h.docs.set(path, { ...current, ...data });
+    return Promise.resolve();
+  },
   deleteDoc: vi.fn(),
 }));
 
@@ -90,6 +112,9 @@ describe('useQuestionBanks editBankQuestions', () => {
     h.files.clear();
     h.onLoad.run = undefined;
     h.onLoad.count = 0;
+    h.onSaveFile.run = undefined;
+    h.newFileId.value = '';
+    h.failSetDoc.path = '';
     h.updateHeader.mockClear();
     h.files.set('f1', bankFile());
     h.docs.set(META, {
@@ -157,6 +182,100 @@ describe('useQuestionBanks editBankQuestions', () => {
     await render()('b1', raise);
     expect(h.docs.has(META)).toBe(false);
     expect(file()).toEqual(bankFile());
+  });
+
+  it('keeps a move, reorder and share made while the file was saving', async () => {
+    h.docs.set(SYNCED, { ownerUid: 't1', version: 1, createdAt: 1 });
+    h.onSaveFile.run = () =>
+      h.docs.set(META, {
+        ...h.docs.get(META),
+        folderId: 'folder-2',
+        libraryFolderId: 'folder-3',
+        order: 7,
+        sync: { groupId: 'g1', plcIds: ['p1'] },
+      });
+    await render()('b1', raise);
+    expect(h.docs.get(META)).toMatchObject({
+      folderId: 'folder-2',
+      libraryFolderId: 'folder-3',
+      order: 7,
+      sync: { groupId: 'g1', plcIds: ['p1'] },
+      updatedAt: file().updatedAt,
+    });
+    expect(h.docs.get(SYNCED)).toMatchObject({
+      version: 2,
+      questions: [expect.objectContaining({ points: 8 })],
+    });
+  });
+
+  it('leaves no record, file or shared copy of a bank deleted while saving', async () => {
+    h.docs.set(META, {
+      ...h.docs.get(META),
+      sync: { groupId: 'g1', plcIds: ['p1'] },
+    });
+    h.newFileId.value = 'f2';
+    h.onSaveFile.run = () => {
+      h.files.delete('f1');
+      h.docs.delete(META);
+    };
+    await render()('b1', raise);
+    expect(h.docs.size).toBe(0);
+    expect(h.files.size).toBe(0);
+  });
+
+  it('finishes the shared copy of a rubric save that failed halfway', async () => {
+    const rubric = (title: string): Rubric => ({
+      id: 'r1',
+      title,
+      createdAt: 1,
+      updatedAt: 1,
+      criteria: [
+        {
+          id: 'c1',
+          name: 'Ideas',
+          levels: [
+            { id: 'l0', label: 'None', points: 0 },
+            { id: 'l1', label: 'Full', points: 4 },
+          ],
+        },
+      ],
+    });
+    h.files.set(
+      'f1',
+      bankFile({
+        questions: [{ ...question('q1', 4), rubricSnapshot: rubric('A') }],
+      })
+    );
+    h.docs.set(META, {
+      ...h.docs.get(META),
+      sync: { groupId: 'g1', plcIds: ['p1'] },
+    });
+    h.docs.set(SYNCED, { ownerUid: 't1', version: 3, createdAt: 1 });
+    h.failSetDoc.path = SYNCED;
+    const save = (from: string, to: string) =>
+      saveRubricToBanks({
+        uid: 't1',
+        sourceId: 'a1',
+        bankIds: ['b1'],
+        drawn: [{ id: 'q1', type: 'free-response', replaced: [rubric(from)] }],
+        rubric: rubric(to),
+        editBankQuestions: render(),
+      });
+    await expect(save('A', 'B')).rejects.toThrow('unavailable');
+    expect(file().questions[0].rubricSnapshot?.title).toBe('B');
+    expect(h.docs.get(SYNCED)).toMatchObject({ version: 3 });
+    await save('B', 'B');
+    expect(h.docs.get(SYNCED)).toMatchObject({
+      version: 4,
+      questions: [
+        expect.objectContaining({
+          rubricSnapshot: expect.objectContaining({ title: 'B' }) as Rubric,
+        }),
+      ],
+    });
+    await save('B', 'C');
+    expect(file().questions[0].rubricSnapshot?.title).toBe('C');
+    expect(h.docs.get(SYNCED)).toMatchObject({ version: 5 });
   });
 
   it('skips a bank that is not in the teacher’s library', async () => {

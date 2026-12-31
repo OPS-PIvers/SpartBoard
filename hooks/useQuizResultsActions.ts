@@ -164,6 +164,7 @@ export const useQuizResultsActions = ({
     }
     void saveRubricToBanks({
       uid: user.uid,
+      sourceId: config.activeAssignmentId ?? meta.id,
       bankIds: writableSlotBankIds(stored, banks, user.uid),
       drawn: drawnQuestionsWithRubric(loadedQuizData, stored, rubric),
       rubric,

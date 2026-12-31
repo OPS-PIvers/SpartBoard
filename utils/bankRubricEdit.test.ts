@@ -139,6 +139,17 @@ describe('writableSlotBankIds', () => {
     ).toEqual(['b1', 'b2']);
   });
 
+  it('still finds own banks while the bank list has not loaded', () => {
+    const slots = [
+      slot(),
+      slot({ id: 's2', bankId: 'b2', syncGroupId: 'g2', syncOwnerUid: 't1' }),
+    ];
+    expect(writableSlotBankIds({ bankSlots: slots }, [], 't1')).toEqual([
+      'b1',
+      'b2',
+    ]);
+  });
+
   it.each([
     ['another teacher’s bank', slot({ bankId: 'g9', syncGroupId: 'g9' })],
     [
@@ -146,7 +157,6 @@ describe('writableSlotBankIds', () => {
       slot({ syncGroupId: 'g9', syncOwnerUid: 't2' }),
     ],
     ['a district bank', slot({ districtItemId: 'd1', syncGroupId: 'g2' })],
-    ['a deleted bank', slot({ bankId: 'gone' })],
     ['hand-picked questions', slot({ mode: 'selected' })],
   ])('skips %s', (_name, s) => {
     expect(ids(s)).toEqual([]);

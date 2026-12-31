@@ -44,9 +44,15 @@ function fakeBank() {
       state.saves += 1;
     }
   );
-  const save = (from: Rubric, to: Rubric, saveWith = saveRubricToBanks) =>
+  const save = (
+    from: Rubric,
+    to: Rubric,
+    saveWith = saveRubricToBanks,
+    sourceId = 'a1'
+  ) =>
     saveWith({
       uid: 't1',
+      sourceId,
       bankIds: [id],
       drawn: [{ id: 'q1', type: 'free-response', replaced: [from] }],
       rubric: to,
@@ -128,11 +134,21 @@ describe('saveRubricToBanks', () => {
     expect(bank.title()).toBe('A');
   });
 
+  it('keeps an edit saved from another quiz that drew the same question', async () => {
+    const bank = fakeBank();
+    await bank.save(A, B, saveRubricToBanks, 'quiz-1');
+    await bank.save(A, C, saveRubricToBanks, 'quiz-2');
+    expect(bank.title()).toBe('B');
+    await bank.save(B, D, saveRubricToBanks, 'quiz-1');
+    expect(bank.title()).toBe('D');
+  });
+
   it('saves the other banks when one fails', async () => {
     const good = fakeBank();
     await expect(
       saveRubricToBanks({
         uid: 't1',
+        sourceId: 'a1',
         bankIds: ['bad', good.id],
         drawn: [{ id: 'q1', type: 'free-response', replaced: [A] }],
         rubric: B,

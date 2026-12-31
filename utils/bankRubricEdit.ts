@@ -42,11 +42,11 @@ export function writableSlotBankIds(
   const bankIdOf = (slot: QuizBankSlot): string | undefined => {
     if (slot.districtItemId) return undefined;
     if (slot.syncOwnerUid && slot.syncOwnerUid !== uid) return undefined;
-    return ownBanks.find(
-      (b) =>
-        b.id === slot.bankId ||
-        (!!slot.syncGroupId && b.sync?.groupId === slot.syncGroupId)
-    )?.id;
+    if (!slot.syncGroupId) return slot.bankId;
+    const own = ownBanks.find(
+      (b) => b.id === slot.bankId || b.sync?.groupId === slot.syncGroupId
+    );
+    return own?.id ?? (slot.syncOwnerUid === uid ? slot.bankId : undefined);
   };
   return [
     ...new Set(

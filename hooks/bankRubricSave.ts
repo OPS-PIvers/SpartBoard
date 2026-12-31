@@ -22,13 +22,14 @@ const addRubrics = (known: Rubric[], more: Rubric[]): Rubric[] =>
 
 async function saveToBank(
   bankKey: string,
+  sourceId: string,
   bankId: string,
   drawn: readonly DrawnRubricQuestion[],
   rubric: Rubric,
   editBankQuestions: EditBankQuestions
 ): Promise<void> {
   const keyOf = (questionId: string) =>
-    [bankKey, questionId, rubric.id].join('|');
+    [bankKey, sourceId, questionId, rubric.id].join('|');
   const known = drawn.map((d) => ({
     ...d,
     replaced: addRubrics(replacedBySaves.get(keyOf(d.id)) ?? [], d.replaced),
@@ -55,18 +56,19 @@ async function saveToBank(
 
 export async function saveRubricToBanks(opts: {
   uid: string;
+  sourceId: string;
   bankIds: readonly string[];
   drawn: readonly DrawnRubricQuestion[];
   rubric: Rubric;
   editBankQuestions: EditBankQuestions;
 }): Promise<void> {
-  const { uid, bankIds, drawn, rubric, editBankQuestions } = opts;
+  const { uid, sourceId, bankIds, drawn, rubric, editBankQuestions } = opts;
   if (drawn.length === 0) return;
   const results = await Promise.allSettled(
     bankIds.map((bankId) => {
       const bankKey = `${uid}|${bankId}`;
       const save = (bankQueues.get(bankKey) ?? Promise.resolve()).then(() =>
-        saveToBank(bankKey, bankId, drawn, rubric, editBankQuestions)
+        saveToBank(bankKey, sourceId, bankId, drawn, rubric, editBankQuestions)
       );
       const settled = save.catch(() => undefined);
       bankQueues.set(bankKey, settled);

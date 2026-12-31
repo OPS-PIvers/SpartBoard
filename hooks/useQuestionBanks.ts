@@ -239,6 +239,20 @@ export const useQuestionBanks = (
     []
   );
 
+  const publishBank = useCallback(
+    async (
+      uid: string,
+      bank: QuestionBankData,
+      sync: QuestionBankSyncLinkage | undefined,
+      now: number
+    ) => {
+      if (!sync) return;
+      await publishSynced(uid, bank, sync.groupId, sync.plcIds, now);
+      await mirrorHeaders(bank, sync, now);
+    },
+    [publishSynced, mirrorHeaders]
+  );
+
   const saveBank = useCallback(
     async (
       bank: QuestionBankData,
@@ -260,19 +274,32 @@ export const useQuestionBanks = (
         existing ?? (placement ? { folderId: placement.folderId } : null)
       );
       await setDoc(bankMetaRef(userId, bank.id), metadata);
-      if (existing?.sync) {
-        await publishSynced(
-          userId,
-          updated,
-          existing.sync.groupId,
-          existing.sync.plcIds,
-          now
-        );
-        await mirrorHeaders(updated, existing.sync, now);
-      }
+      await publishBank(userId, updated, existing?.sync, now);
       return metadata;
     },
-    [userId, getDriveService, readMeta, publishSynced, mirrorHeaders]
+    [userId, getDriveService, readMeta, publishBank]
+  );
+
+  const saveBankContent = useCallback(
+    async (uid: string, bank: QuestionBankData, driveFileId: string) => {
+      const drive = getDriveService();
+      const now = Date.now();
+      const updated: QuestionBankData = { ...bank, updatedAt: now };
+      const savedFileId = await drive.saveBank(updated, driveFileId);
+      try {
+        await updateDoc(bankMetaRef(uid, bank.id), {
+          ...buildBankMetadata(updated, savedFileId),
+        });
+      } catch (err) {
+        if ((err as { code?: string }).code !== 'not-found') throw err;
+        if (savedFileId !== driveFileId)
+          await drive.deleteBankFile(savedFileId);
+        return;
+      }
+      const current = await readMeta(uid, bank.id);
+      await publishBank(uid, updated, current?.sync, now);
+    },
+    [getDriveService, readMeta, publishBank]
   );
 
   const loadBankData = useCallback(
@@ -508,12 +535,16 @@ export const useQuestionBanks = (
           latestMeta.driveFileId !== meta.driveFileId
         )
           continue;
-        await saveBank({ ...bank, id: bankId, questions }, meta.driveFileId);
+        await saveBankContent(
+          userId,
+          { ...bank, id: bankId, questions },
+          meta.driveFileId
+        );
         return;
       }
       throw new Error('Question bank kept changing');
     },
-    [userId, getDriveService, readMeta, saveBank]
+    [userId, getDriveService, readMeta, saveBankContent]
   );
 
   return {
