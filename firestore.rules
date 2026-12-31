@@ -1475,12 +1475,12 @@ service cloud.firestore {
          (adminDistrictDoc(request.method == 'create' ? incoming() : cur()) ||
           (request.method == 'list' ? adminDistrictDoc({}) : request.method == 'get' && noDoc()) || globalAdmin()) &&
          (request.method in ['get', 'list', 'delete'] || orgKept(request.method == 'create' ?
-           get(/databases/$(database)/documents/building_guided_learning_tours/$(setId)).data : cur()))) ||
+           dbGet('building_guided_learning_tours', setId).data : cur()))) ||
         (listedTourAuthor() &&
          myDistrictDoc(request.method == 'create' ? incoming() : request.method == 'list' ? {} : cur()) &&
          (request.method in ['get', 'list'] || (request.method != 'delete' &&
           ((incoming().get('confirmedBy', '') == tok().email.lower() && incoming().get('kind', '') == 'web' &&
-            (noDoc() ? orgKept(get(/databases/$(database)/documents/building_web_tours/$(setId)).data) && freeTourId(setId) :
+            (noDoc() ? orgKept(dbGet('building_web_tours', setId).data) && freeTourId(setId) :
               existing().get('kind', '') == 'web' && orgKept(existing()))) ||
            (changedOnly(['off']) && linkOffOk(incoming().off))))));
       // An off marker the server reads as off: an allowed reason and a numeric time.
@@ -1501,8 +1501,8 @@ service cloud.firestore {
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin() && (adminDistrictDoc({}) || adminDistrictDoc(cur()) || globalAdmin()));
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
       // An admin never publishes at the id of another district's draft, web or SpartBoard (AB-922).
-      allow create: if (docAdmin(incoming()) && draftKept(get(/databases/$(database)/documents/building_web_tours/$(setId))) &&
-          draftKept(get(/databases/$(database)/documents/building_guided_learning/$(setId)))) ||
+      allow create: if (docAdmin(incoming()) && draftKept(dbGet('building_web_tours', setId)) &&
+          draftKept(dbGet('building_guided_learning', setId))) ||
         (listedTourAuthor() && webTourDraftOk());
       function draftKept(d) { return d == null || orgKept(d.data); }
       function webTourDraftOk() { return incoming().surface == 'web' && myDistrictDoc(incoming()) && orgKept(get(/databases/$(database)/documents/building_web_tours/$(setId)).data); }
@@ -1514,7 +1514,7 @@ service cloud.firestore {
       // shorthands: on
       // Runs and counts: admins read their own district's tours (a missing tour is Orono's), an author web tours only.
       function tourDoc() {
-        let d = get(/databases/$(database)/documents/building_guided_learning_tours/$(setId));
+        let d = dbGet('building_guided_learning_tours', setId);
         return d == null ? {} : d.data;
       }
       match /{sub}/{subDocId} {
