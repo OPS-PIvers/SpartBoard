@@ -36,6 +36,7 @@ describe('class view while the class page loads', () => {
       <StudentLandingLayout {...props} classTopPending />
     );
     expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Algebra' })).toBeTruthy();
     rerender(<StudentLandingLayout {...props} />);
     expect(screen.getByRole('tablist')).toBeTruthy();
