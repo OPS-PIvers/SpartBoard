@@ -147,10 +147,10 @@ const PlcRow: React.FC<PlcRowProps> = ({
         <SectionLabel as="div" weight="semibold" tone="faint" space="none">
           {isLead && (
             <span className="text-brand-blue-primary">
-              {`${t('sidebar.plcs.leadBadge', { defaultValue: 'Lead' })} ·`}
+              {`${t('sidebar.plcs.leadBadge', { defaultValue: 'Lead' })} · `}
             </span>
           )}
-          {`${groupTypeLabel(t, getPlcGroupType(plc))} ·`}
+          {`${groupTypeLabel(t, getPlcGroupType(plc))} · `}
           {t('sidebar.plcs.memberCount', {
             count: getPlcMembers(plc).length,
             defaultValue: '{{count}} Member',

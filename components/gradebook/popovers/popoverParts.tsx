@@ -55,7 +55,7 @@ export const Btn: React.FC<
 );
 
 export const IconBtn: React.FC<
-  React.ButtonHTMLAttributes<HTMLButtonElement> & {}
+  React.ButtonHTMLAttributes<HTMLButtonElement>
 > = ({ className = '', ...rest }) => (
   <button
     type="button"

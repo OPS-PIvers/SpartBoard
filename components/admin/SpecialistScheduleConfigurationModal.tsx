@@ -112,10 +112,8 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   }, []);
 
   useEffect(() => {
-    {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches config from Firestore when the modal opens
-      void fetchConfig();
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches config from Firestore when the modal opens
+    void fetchConfig();
   }, [fetchConfig]);
 
   const handleSave = async (updatedConfig?: SpecialistScheduleGlobalConfig) => {
@@ -937,7 +935,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                                   aspect-square flex items-center justify-center text-xs rounded-lg font-bold transition-all
                                   ${isSelected ? 'bg-teal-700 text-white shadow-xs scale-105' : 'hover:bg-slate-100 text-slate-600'}
                                   ${isToday ? 'ring-2 ring-teal-200' : ''}
-`}
+                                `}
                               >
                                 {date.getDate()}
                               </button>
