@@ -10,7 +10,18 @@ export type EditBankQuestions = (
   edit: (questions: QuizQuestion[]) => QuizQuestion[] | null
 ) => Promise<void>;
 
-const replacedBySaves = new Map<string, Rubric[]>();
+export interface RubricEditSource {
+  quizId: string;
+  assignmentId?: string;
+}
+
+interface LastRubricEdit {
+  assignmentId?: string;
+  edited: Rubric;
+  replaced: Rubric[];
+}
+
+const lastEdits = new Map<string, LastRubricEdit>();
 const unfinishedBanks = new Set<string>();
 const bankQueues = new Map<string, Promise<void>>();
 
@@ -20,20 +31,44 @@ const addRubrics = (known: Rubric[], more: Rubric[]): Rubric[] =>
     known
   );
 
+const replacedBefore = (
+  last: LastRubricEdit | undefined,
+  assignmentId: string | undefined,
+  shown: Rubric[]
+): Rubric[] =>
+  last &&
+  (last.assignmentId === assignmentId ||
+    shown.some((r) => sameRubricContent(r, last.edited)))
+    ? last.replaced
+    : [];
+
 async function saveToBank(
   bankKey: string,
-  sourceId: string,
+  source: RubricEditSource,
   bankId: string,
   drawn: readonly DrawnRubricQuestion[],
   rubric: Rubric,
   editBankQuestions: EditBankQuestions
 ): Promise<void> {
   const keyOf = (questionId: string) =>
-    [bankKey, sourceId, questionId, rubric.id].join('|');
+    [bankKey, source.quizId, questionId, rubric.id].join('|');
   const known = drawn.map((d) => ({
     ...d,
-    replaced: addRubrics(replacedBySaves.get(keyOf(d.id)) ?? [], d.replaced),
+    replaced: addRubrics(
+      replacedBefore(
+        lastEdits.get(keyOf(d.id)),
+        source.assignmentId,
+        d.replaced
+      ),
+      d.replaced
+    ),
   }));
+  const remember = (questionId: string, replaced: Rubric[]) =>
+    lastEdits.set(keyOf(questionId), {
+      assignmentId: source.assignmentId,
+      edited: rubric,
+      replaced,
+    });
   let kept = new Set<string>();
   try {
     await editBankQuestions(bankId, (questions) => {
@@ -45,30 +80,28 @@ async function saveToBank(
     });
   } catch (err) {
     unfinishedBanks.add(bankKey);
-    for (const d of known)
-      replacedBySaves.set(keyOf(d.id), addRubrics(d.replaced, [rubric]));
+    for (const d of known) remember(d.id, addRubrics(d.replaced, [rubric]));
     throw err;
   }
   unfinishedBanks.delete(bankKey);
-  for (const d of known)
-    replacedBySaves.set(keyOf(d.id), kept.has(d.id) ? d.replaced : [rubric]);
+  for (const d of known) remember(d.id, kept.has(d.id) ? d.replaced : [rubric]);
 }
 
 export async function saveRubricToBanks(opts: {
   uid: string;
-  sourceId: string;
+  source: RubricEditSource;
   bankIds: readonly string[];
   drawn: readonly DrawnRubricQuestion[];
   rubric: Rubric;
   editBankQuestions: EditBankQuestions;
 }): Promise<void> {
-  const { uid, sourceId, bankIds, drawn, rubric, editBankQuestions } = opts;
+  const { uid, source, bankIds, drawn, rubric, editBankQuestions } = opts;
   if (drawn.length === 0) return;
   const results = await Promise.allSettled(
     bankIds.map((bankId) => {
       const bankKey = `${uid}|${bankId}`;
       const save = (bankQueues.get(bankKey) ?? Promise.resolve()).then(() =>
-        saveToBank(bankKey, sourceId, bankId, drawn, rubric, editBankQuestions)
+        saveToBank(bankKey, source, bankId, drawn, rubric, editBankQuestions)
       );
       const settled = save.catch(() => undefined);
       bankQueues.set(bankKey, settled);

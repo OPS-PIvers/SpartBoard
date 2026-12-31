@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { saveRubricToBanks } from '@/hooks/bankRubricSave';
+import {
+  saveRubricToBanks,
+  type RubricEditSource,
+} from '@/hooks/bankRubricSave';
 import type { QuizQuestion, Rubric } from '@/types';
 
 const rubric = (title: string, points = 4): Rubric => ({
@@ -28,6 +31,10 @@ const essay = (snapshot: Rubric): QuizQuestion => ({
   rubricSnapshot: snapshot,
 });
 
+const QUIZ_1: RubricEditSource = { quizId: 'quiz-1', assignmentId: 'a1' };
+const SAME_QUIZ: RubricEditSource = { quizId: 'quiz-1', assignmentId: 'a2' };
+const QUIZ_2: RubricEditSource = { quizId: 'quiz-2', assignmentId: 'a3' };
+
 let nextBank = 0;
 function fakeBank() {
   const id = `bank-${++nextBank}`;
@@ -48,11 +55,11 @@ function fakeBank() {
     from: Rubric,
     to: Rubric,
     saveWith = saveRubricToBanks,
-    sourceId = 'a1'
+    source: RubricEditSource = QUIZ_1
   ) =>
     saveWith({
       uid: 't1',
-      sourceId,
+      source,
       bankIds: [id],
       drawn: [{ id: 'q1', type: 'free-response', replaced: [from] }],
       rubric: to,
@@ -136,10 +143,27 @@ describe('saveRubricToBanks', () => {
 
   it('keeps an edit saved from another quiz that drew the same question', async () => {
     const bank = fakeBank();
-    await bank.save(A, B, saveRubricToBanks, 'quiz-1');
-    await bank.save(A, C, saveRubricToBanks, 'quiz-2');
+    await bank.save(A, B, saveRubricToBanks, QUIZ_1);
+    await bank.save(A, C, saveRubricToBanks, QUIZ_2);
     expect(bank.title()).toBe('B');
-    await bank.save(B, D, saveRubricToBanks, 'quiz-1');
+    await bank.save(B, D, saveRubricToBanks, QUIZ_1);
+    expect(bank.title()).toBe('D');
+  });
+
+  it('catches up from another assignment of the quiz after a failed save', async () => {
+    const bank = fakeBank();
+    bank.editBankQuestions.mockRejectedValueOnce(new Error('offline'));
+    await expect(bank.save(A, B)).rejects.toThrow('offline');
+    await bank.save(B, C, saveRubricToBanks, SAME_QUIZ);
+    expect(bank.title()).toBe('C');
+  });
+
+  it('keeps an edit that another assignment of the quiz never received', async () => {
+    const bank = fakeBank();
+    await bank.save(A, B);
+    await bank.save(A, C, saveRubricToBanks, SAME_QUIZ);
+    expect(bank.title()).toBe('B');
+    await bank.save(B, D);
     expect(bank.title()).toBe('D');
   });
 
@@ -148,7 +172,7 @@ describe('saveRubricToBanks', () => {
     await expect(
       saveRubricToBanks({
         uid: 't1',
-        sourceId: 'a1',
+        source: QUIZ_1,
         bankIds: ['bad', good.id],
         drawn: [{ id: 'q1', type: 'free-response', replaced: [A] }],
         rubric: B,

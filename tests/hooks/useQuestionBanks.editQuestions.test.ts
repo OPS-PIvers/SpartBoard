@@ -255,7 +255,7 @@ describe('useQuestionBanks editBankQuestions', () => {
     const save = (from: string, to: string) =>
       saveRubricToBanks({
         uid: 't1',
-        sourceId: 'a1',
+        source: { quizId: 'quiz-1', assignmentId: 'a1' },
         bankIds: ['b1'],
         drawn: [{ id: 'q1', type: 'free-response', replaced: [rubric(from)] }],
         rubric: rubric(to),
