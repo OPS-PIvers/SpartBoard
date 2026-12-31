@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   fetchDrafts: vi.fn(),
   saveRubric: vi.fn(),
   saveLibrary: vi.fn(),
+  rememberReplaced: vi.fn(),
   addToast: vi.fn(),
   record: { current: undefined as object | undefined },
   grader: { current: null as WritingGraderProps | null },
@@ -67,6 +68,7 @@ vi.mock('./WritingGrader', () => ({
 }));
 vi.mock('@/hooks/writingRubricLibrary', () => ({
   saveWritingRubricToLibrary: h.saveLibrary,
+  rememberReplacedWritingRubric: h.rememberReplaced,
 }));
 vi.mock('@/hooks/useWritingResults', async (original) => ({
   ...(await original<object>()),
@@ -115,6 +117,7 @@ beforeEach(() => {
   h.saveRubric.mockReset().mockResolvedValue({ scoresFailed: 0 });
   h.saveLibrary.mockReset().mockResolvedValue({ kept: false });
   h.addToast.mockReset();
+  h.rememberReplaced.mockReset();
   h.fetchDrafts.mockReset().mockResolvedValue(
     new Map<string, object[]>([
       ['u1', typedDraft(8)],
@@ -166,13 +169,16 @@ describe('WritingResults rubric edit', () => {
     expect(h.addToast).toHaveBeenCalledWith('Rubric saved.', 'success');
   });
 
-  it('leaves the library alone when the assignment did not save', async () => {
+  it('remembers the replaced rubric when the assignment did not save', async () => {
     h.saveRubric.mockRejectedValue(new Error('offline'));
     open();
     await expect(h.grader.current?.onSaveRubric?.(edited)).rejects.toThrow(
       'offline'
     );
     expect(h.saveLibrary).not.toHaveBeenCalled();
+    expect(h.rememberReplaced).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: 's1', before: rubric })
+    );
   });
 
   it('says so when newer library edits were kept', async () => {

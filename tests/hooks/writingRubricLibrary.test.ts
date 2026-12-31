@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveWritingRubricToLibrary } from '@/hooks/writingRubricLibrary';
+import {
+  rememberReplacedWritingRubric,
+  saveWritingRubricToLibrary,
+} from '@/hooks/writingRubricLibrary';
 import type { Rubric, WritingGrading } from '@/types';
 
 const ITEM = 'users/t1/writing_assignments/w1';
@@ -154,6 +157,27 @@ describe('saveWritingRubricToLibrary', () => {
     expect(await save(rubric({ title: 'v2' }))).toEqual({ kept: false });
     expect(store.updateDoc).not.toHaveBeenCalled();
     expect(store.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('syncs the library on a retry after the assignment save threw', async () => {
+    const edited = rubric({ title: 'v2' });
+    const source = {
+      uid: 't1',
+      sessionId: 's-threw',
+      itemId: 'w1',
+      rubricId: 'lib-1',
+    };
+    seed(graded(rubric()), rubric({ id: 'lib-1' }));
+    rememberReplacedWritingRubric({ ...source, before: rubric() });
+    expect(
+      await saveWritingRubricToLibrary({
+        ...source,
+        before: edited,
+        edited,
+      })
+    ).toEqual({ kept: false });
+    expect(store.updateDoc).toHaveBeenCalledTimes(1);
+    expect(store.setDoc).toHaveBeenCalledTimes(1);
   });
 
   it('reports a failed library save and finishes it on a retry', async () => {

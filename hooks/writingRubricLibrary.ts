@@ -13,7 +13,10 @@ import {
   stripRubricExamples,
   withRubricExamples,
 } from '@/utils/rubricExamples';
-import { updateLibraryRubrics } from '@/utils/rubricPoints';
+import {
+  rememberReplacedRubric,
+  updateLibraryRubrics,
+} from '@/utils/rubricPoints';
 import { WRITING_LIBRARY_FAILED } from '@/utils/writingRubricEdit';
 
 const withTidyExamples = (rubric: Rubric): Rubric =>
@@ -33,6 +36,32 @@ const itemRubric = (
     : null;
 };
 
+interface WritingRubricSource {
+  uid: string;
+  sessionId: string;
+  itemId: string;
+  rubricId: string;
+  before: Rubric;
+}
+
+const itemRefOf = (uid: string, itemId: string) =>
+  doc(db, 'users', uid, WRITING_ASSIGNMENTS_COLLECTION, itemId);
+
+const sourceOf = (sessionId: string): string => `writing/${sessionId}`;
+
+export const rememberReplacedWritingRubric = ({
+  uid,
+  sessionId,
+  itemId,
+  rubricId,
+  before,
+}: WritingRubricSource): void =>
+  rememberReplacedRubric(
+    sourceOf(sessionId),
+    [itemRefOf(uid, itemId).path, rubricId],
+    withTidyExamples(before)
+  );
+
 export const saveWritingRubricToLibrary = ({
   uid,
   sessionId,
@@ -40,15 +69,8 @@ export const saveWritingRubricToLibrary = ({
   rubricId,
   edited,
   before,
-}: {
-  uid: string;
-  sessionId: string;
-  itemId: string;
-  rubricId: string;
-  edited: Rubric;
-  before: Rubric;
-}): Promise<{ kept: boolean }> => {
-  const itemRef = doc(db, 'users', uid, WRITING_ASSIGNMENTS_COLLECTION, itemId);
+}: WritingRubricSource & { edited: Rubric }): Promise<{ kept: boolean }> => {
+  const itemRef = itemRefOf(uid, itemId);
   const itemKey = itemRef.path;
   return updateLibraryRubrics(
     [itemKey, rubricId],
@@ -79,6 +101,6 @@ export const saveWritingRubricToLibrary = ({
         });
       },
     },
-    { source: `writing/${sessionId}`, failed: WRITING_LIBRARY_FAILED }
+    { source: sourceOf(sessionId), failed: WRITING_LIBRARY_FAILED }
   );
 };

@@ -33,7 +33,10 @@ import {
   rubricConversionChanged,
 } from '@/utils/rubricPoints';
 import { logError } from '@/utils/logError';
-import { saveWritingRubricToLibrary } from '@/hooks/writingRubricLibrary';
+import {
+  rememberReplacedWritingRubric,
+  saveWritingRubricToLibrary,
+} from '@/hooks/writingRubricLibrary';
 import { withRubricExamples } from '@/utils/rubricExamples';
 import {
   WRITING_SCORES_AND_LIBRARY_FAILED,
@@ -208,7 +211,10 @@ export const WritingResults: React.FC<{
         const { scoresFailed } = await saveWritingSessionRubric(
           sessionId,
           rubric
-        );
+        ).catch((err: unknown) => {
+          rememberReplacedWritingRubric(rubricEdit);
+          throw err;
+        });
         const { kept } = await saveWritingRubricToLibrary({
           ...rubricEdit,
           edited: rubric,

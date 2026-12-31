@@ -247,6 +247,22 @@ export const RUBRIC_SCORES_FAILED =
 
 const unsavedLibraryBaselines = new Map<string, Rubric[]>();
 
+const libraryKey = (source: string, rubricId: string, id: string): string =>
+  JSON.stringify([source, rubricId, id]);
+
+export const rememberReplacedRubric = (
+  source: string,
+  ids: string[],
+  before: Rubric
+): void => {
+  for (const id of ids) {
+    const key = libraryKey(source, before.id, id);
+    const known = unsavedLibraryBaselines.get(key) ?? [];
+    if (!known.some((r) => sameRubricContent(r, before)))
+      unsavedLibraryBaselines.set(key, [...known, before]);
+  }
+};
+
 export const updateLibraryRubrics = async (
   ids: string[],
   edited: Rubric,
@@ -262,7 +278,7 @@ export const updateLibraryRubrics = async (
 ): Promise<{ kept: boolean }> => {
   const results = await Promise.allSettled(
     ids.map(async (id) => {
-      const key = JSON.stringify([source, edited.id, id]);
+      const key = libraryKey(source, edited.id, id);
       const baselines = [
         ...(unsavedLibraryBaselines.get(key) ?? []),
         ...(before ? [before] : []),
