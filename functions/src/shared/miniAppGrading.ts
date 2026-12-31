@@ -451,9 +451,9 @@ export function checkMiniAppSource(
 ): string[] {
   const problems: string[] = [];
   if (!/SpartBoard\.submit\s*\(/.test(html))
-    problems.push('The app never sends results to SpartBoard.');
+    problems.push('The app never sends results to Spartboard.');
   if (!/data-spart-submit/.test(html))
-    problems.push('The app has no Submit button for SpartBoard to show.');
+    problems.push('The app has no Submit button for Spartboard to show.');
   const questions =
     isRecord(rawManifest) && Array.isArray(rawManifest.questions)
       ? (rawManifest.questions as unknown[])

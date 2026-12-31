@@ -104,7 +104,7 @@ const servesTheApp = async (port) => {
     const res = await fetch(`http://localhost:${port}/`, {
       signal: AbortSignal.timeout(20000),
     });
-    return (await res.text()).includes('<title>SpartBoard');
+    return (await res.text()).includes('<title>Spartboard');
   } catch {
     return false;
   }

@@ -42,7 +42,7 @@ const set = (extra: Partial<GuidedLearningSet>): GuidedLearningSet => ({
 });
 
 describe('web tour guards', () => {
-  it('tells a web tour from a SpartBoard one; missing surface means SpartBoard', () => {
+  it('tells a web tour from a Spartboard one; missing surface means Spartboard', () => {
     expect(isWebTourSet(set({ surface: 'web' }))).toBe(true);
     expect(isWebTourSet(set({ surface: 'spartboard' }))).toBe(false);
     expect(isWebTourSet(set({}))).toBe(false);

@@ -591,7 +591,7 @@ describe('paperChoiceOrder', () => {
     expect(planPaperBatch(input).batch).not.toHaveProperty('editorLetters');
   });
 
-  it('keeps the order a paper SpartBoard did not lay out, unshuffled', () => {
+  it('keeps the order a paper Spartboard did not lay out, unshuffled', () => {
     const { batch } = planPaperBatch({
       batchId: 'batch-1',
       quizId: 'quiz-1',

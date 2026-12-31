@@ -102,14 +102,14 @@ describe('webTourCleanup', () => {
     ]);
   });
 
-  it('never deletes a SpartBoard snapshot that shares the id', async () => {
+  it('never deletes a Spartboard snapshot that shares the id', async () => {
     h.store.set(`${SNAP}/s1`, { set: {} });
     await trigger({ params: { setId: 's1' } });
     expect(h.store.has(`${SNAP}/s1`)).toBe(true);
     expect(h.deleted).toEqual(['web_tour_pictures/s1/']);
   });
 
-  it('keeps a published SpartBoard tour’s link and article records at the same id', async () => {
+  it('keeps a published Spartboard tour’s link and article records at the same id', async () => {
     h.store.set(`${SNAP}/s1`, { set: {} });
     h.store.set('building_guided_learning/s1', { title: 'Live' });
     h.store.set('freshservice_articles/s1', { articleId: 7 });
@@ -120,7 +120,7 @@ describe('webTourCleanup', () => {
     expect(h.store.has(`${LINK}/s1`)).toBe(true);
   });
 
-  it('keeps an unpublished SpartBoard tour’s records at the same id', async () => {
+  it('keeps an unpublished Spartboard tour’s records at the same id', async () => {
     h.store.set('building_guided_learning/s2', { title: 'Live' });
     h.store.set('freshservice_articles/s2', { articleId: 7 });
     h.store.set(`${LINK}/s2`, { kind: 'live', off: { reason: 'unpublished' } });

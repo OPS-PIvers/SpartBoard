@@ -59,8 +59,8 @@ export function buildInsights(input: {
     value: quiet.length,
     text: count(
       quiet.length,
-      'staff member has not used SpartBoard in over 30 days',
-      'staff have not used SpartBoard in over 30 days'
+      'staff member has not used Spartboard in over 30 days',
+      'staff have not used Spartboard in over 30 days'
     ),
     action: 'See names',
     target: { kind: 'people', title: 'Not active in 30 days', users: quiet },

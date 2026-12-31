@@ -217,7 +217,7 @@ describe('what the teacher reads when AI cannot help', () => {
     generateAi.mockRejectedValue(new AiNotInPackageError());
     await expect(run(calls[0][1], calls[0][2])).rejects.toMatchObject({
       code: 'permission-denied',
-      message: "AI isn't part of your district's SpartBoard package.",
+      message: "AI isn't part of your district's Spartboard package.",
     });
   });
 });

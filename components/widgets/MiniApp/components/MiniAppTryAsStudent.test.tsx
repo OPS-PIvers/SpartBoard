@@ -21,7 +21,7 @@ describe('MiniAppTryAsStudent layout', () => {
       '[@container(min-width:48rem)]:flex-row'
     );
     expect(body.parentElement).toHaveStyle({ containerType: 'inline-size' });
-    const panel = screen.getByLabelText('What SpartBoard received');
+    const panel = screen.getByLabelText('What Spartboard received');
     expect(panel).toHaveClass(
       'border-t',
       '[@container(min-width:48rem)]:w-[360px]',

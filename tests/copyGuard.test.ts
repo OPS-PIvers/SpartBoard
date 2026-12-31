@@ -4,6 +4,8 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 import {
+  appNameProblem,
+  appNameTexts,
   attemptWordingProblem,
   attemptWordingTexts,
   copyProblem,
@@ -78,10 +80,11 @@ const parse = (abs: string) =>
 
 const wordingViolations = (
   texts: (sf: ts.SourceFile) => string[],
-  problem: (text: string) => boolean
+  problem: (text: string) => boolean,
+  roots = ATTEMPT_SCAN_ROOTS
 ): string[] => {
   const out: string[] = [];
-  for (const abs of sourceFiles(ATTEMPT_SCAN_ROOTS)) {
+  for (const abs of sourceFiles(roots)) {
     for (const text of texts(parse(abs))) {
       out.push(`${toRel(abs)}::${text.replace(/\s+/g, ' ').trim()}`);
     }
@@ -227,4 +230,24 @@ describe('on-screen copy guard', () => {
       )
     ).toEqual([]);
   }, 30_000);
+
+  it('writes the app name "Spartboard", with no capital B', () => {
+    expect(appNameProblem('Welcome to SpartBoard')).toBe(true);
+    expect(appNameProblem('Welcome to Spartboard')).toBe(false);
+    expect(appNameProblem('<script>SpartBoard.submit({})</script>')).toBe(
+      false
+    );
+    expect(
+      wordingViolations(appNameTexts, appNameProblem, [
+        ...SCAN_ROOTS,
+        'utils',
+        'hooks',
+        'context',
+        'config',
+        'functions/src',
+        'extension/src',
+        'mcpApps',
+      ])
+    ).toEqual([]);
+  }, 60_000);
 });

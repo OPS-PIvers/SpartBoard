@@ -296,7 +296,7 @@ describe('publishWebTour', () => {
     expect(h.deleted).toEqual([]);
   });
 
-  it('refuses to overwrite a SpartBoard tour with the same id', async () => {
+  it('refuses to overwrite a Spartboard tour with the same id', async () => {
     h.docs.set('building_guided_learning_tours/w1', { set: { steps: [] } });
     h.docs.set('building_web_tours/w1', draft([]));
     await expect(publishWebTour('w1', 'admin-uid')).rejects.toThrow();

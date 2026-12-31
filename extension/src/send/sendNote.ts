@@ -10,12 +10,12 @@ export interface SendNote {
 const WHY: Record<ApiFailure | 'blocked', string> = {
   'signed-out':
     'Sign in to Chrome with your Orono account, then send it again.',
-  'no-access': "Send to SpartBoard isn't available for your account yet.",
-  'not-set-up': 'Send to SpartBoard is not set up yet.',
-  'not-found': 'SpartBoard could not take this page.',
+  'no-access': "Send to Spartboard isn't available for your account yet.",
+  'not-set-up': 'Send to Spartboard is not set up yet.',
+  'not-found': 'Spartboard could not take this page.',
   offline:
-    "Couldn't reach SpartBoard. Check your connection and send it again.",
-  'needs-update': 'Send to SpartBoard is not set up yet.',
+    "Couldn't reach Spartboard. Check your connection and send it again.",
+  'needs-update': 'Send to Spartboard is not set up yet.',
   blocked: 'Your district turned off sending from this page.',
 };
 
@@ -47,7 +47,7 @@ export function sendNote(input: SendNoteInput): SendNote {
   if (input.kind === 'not-youtube')
     return {
       ok: false,
-      text: "This lesson's video is stored on Edpuzzle, so it can't play in SpartBoard. Only lessons made from a YouTube video can be sent.",
+      text: "This lesson's video is stored on Edpuzzle, so it can't play in Spartboard. Only lessons made from a YouTube video can be sent.",
     };
   if (input.kind === 'no-prompt')
     return {
@@ -75,47 +75,47 @@ export function sendNote(input: SendNoteInput): SendNote {
     const { skipped } = input.lesson;
     const left =
       skipped === 1
-        ? ' 1 question SpartBoard has no kind for was skipped.'
+        ? ' 1 question Spartboard has no kind for was skipped.'
         : skipped > 1
-          ? ` ${skipped} questions SpartBoard has no kind for were skipped.`
+          ? ` ${skipped} questions Spartboard has no kind for were skipped.`
           : '';
     return {
       ok: true,
       open: 'import',
-      text: `Sent this lesson to SpartBoard.${left}`,
+      text: `Sent this lesson to Spartboard.${left}`,
     };
   }
   if (input.schoology === 'rubric')
     return {
       ok: true,
       open: 'import',
-      text: 'Sent this rubric to SpartBoard.',
+      text: 'Sent this rubric to Spartboard.',
     };
   if (input.schoology === 'discussion')
     return {
       ok: true,
       open: 'import',
-      text: 'Sent this discussion prompt to SpartBoard.',
+      text: 'Sent this discussion prompt to Spartboard.',
     };
   if (input.fellBack === 'schoology-rubric')
     return {
       ok: true,
       open: 'import',
-      text: 'Rubric couldn’t be read. Page text was sent to SpartBoard.',
+      text: 'Rubric couldn’t be read. Page text was sent to Spartboard.',
     };
   if (input.cards !== undefined)
     return {
       ok: true,
       open: 'import',
-      text: `Sent this set to SpartBoard (${input.cards === 1 ? '1 card' : `${input.cards} cards`}).`,
+      text: `Sent this set to Spartboard (${input.cards === 1 ? '1 card' : `${input.cards} cards`}).`,
     };
   if (input.questions !== undefined)
-    return { ok: true, open: 'import', text: 'Sent to SpartBoard.' };
+    return { ok: true, open: 'import', text: 'Sent to Spartboard.' };
   if (input.fellBack === 'google-forms')
     return {
       ok: true,
       open: 'import',
-      text: 'Form couldn’t be read. Page text was sent to SpartBoard.',
+      text: 'Form couldn’t be read. Page text was sent to Spartboard.',
     };
   const what = input.selectionOnly ? 'your selection' : 'this page';
   const reader =
@@ -128,7 +128,7 @@ export function sendNote(input: SendNoteInput): SendNote {
     ok: true,
     open: 'import',
     text: input.fellBack
-      ? `${reader} couldn't read this page, so SpartBoard got ${what} as text instead.`
-      : `Sent ${what} to SpartBoard.`,
+      ? `${reader} couldn't read this page, so Spartboard got ${what} as text instead.`
+      : `Sent ${what} to Spartboard.`,
   };
 }

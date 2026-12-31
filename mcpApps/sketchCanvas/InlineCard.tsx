@@ -66,7 +66,7 @@ export const InlineCard: React.FC<Props> = ({
           onClick={() => open(openUrl)}
           className={secondaryBtn}
         >
-          Open in SpartBoard
+          Open in Spartboard
         </button>
       )}
     </div>

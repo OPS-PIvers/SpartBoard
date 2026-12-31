@@ -25,7 +25,7 @@ import { freshArticleOf } from './freshserviceArticles';
 
 export const FRESHSERVICE_FEATURE = 'freshservice-sync';
 export const LIVE_TOUR_FRESHSERVICE_FEATURE = 'live-tour-freshservice';
-export const LIVE_TOUR_FOLDER_NAME = 'SpartBoard';
+export const LIVE_TOUR_FOLDER_NAME = 'Spartboard';
 
 export type FreshserviceTourKind = 'web' | 'live';
 

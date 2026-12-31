@@ -125,7 +125,7 @@ describe('leftOutSummary', () => {
       'Skipped: voiceover narration.'
     );
     expect(leftOutSummary({ cut: 1, question: 2, feedback: 3 })).toBe(
-      'Skipped: 2 questions SpartBoard has no kind for, answer feedback and 1 cut in the middle of the video (students see that part).'
+      'Skipped: 2 questions Spartboard has no kind for, answer feedback and 1 cut in the middle of the video (students see that part).'
     );
   });
 

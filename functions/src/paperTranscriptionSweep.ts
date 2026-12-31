@@ -336,15 +336,15 @@ export function buildExpiryWarningEmail(items: readonly ExpiringItem[]): {
         ? 'Scores and grades are kept.'
         : 'Scores, typed transcripts and grades are kept.';
   return {
-    subject: `SpartBoard: ${subjectNoun} will be removed on ${date}`,
+    subject: `Spartboard: ${subjectNoun} will be removed on ${date}`,
     text: [
-      `SpartBoard is holding ${held} because Google Drive is not connected. ${
+      `Spartboard is holding ${held} because Google Drive is not connected. ${
         n === 1 ? 'It' : 'They'
       } will be removed starting ${date}. ${keptNote}`,
       '',
       ...listed,
       '',
-      'To keep the images, connect Google Drive in SpartBoard before then.',
+      'To keep the images, connect Google Drive in Spartboard before then.',
     ].join('\n'),
   };
 }

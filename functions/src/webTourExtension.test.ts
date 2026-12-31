@@ -652,7 +652,7 @@ describe('loadTour', () => {
     expect(tour.steps).toHaveLength(1);
   });
 
-  it('refuses a missing, unpublished or SpartBoard tour', async () => {
+  it('refuses a missing, unpublished or Spartboard tour', async () => {
     const read = storeOf(3);
     expect(await status(loadTour('set1', null, read))).toBe(404);
     expect(

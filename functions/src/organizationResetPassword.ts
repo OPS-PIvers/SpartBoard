@@ -122,7 +122,7 @@ function buildResetEmail(opts: {
   targetEmail: string;
 }): MailContent {
   const { resetUrl, targetEmail } = opts;
-  const subject = 'Reset your SpartBoard password';
+  const subject = 'Reset your Spartboard password';
   const text = [
     `An administrator requested a password reset for ${targetEmail}.`,
     '',

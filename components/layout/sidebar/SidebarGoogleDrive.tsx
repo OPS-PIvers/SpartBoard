@@ -6,7 +6,7 @@ import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDashboard } from '@/context/useDashboard';
-import { APP_NAME } from '@/config/constants';
+import { DRIVE_APP_FOLDER } from '@/config/devProject';
 import { useViewAsDriveStatus } from '@/hooks/useViewAsDriveStatus';
 import { VIEW_AS_DRIVE_UNAVAILABLE } from '@/utils/viewAsDrive';
 import { tourAttr } from '@/config/tourAnchors';
@@ -82,8 +82,8 @@ export const SidebarGoogleDrive: React.FC<SidebarGoogleDriveProps> = ({
             </div>
             <p className="text-xs text-slate-500 mt-2 leading-relaxed">
               {t('sidebar.settings.googleDriveDescription', {
-                appName: APP_NAME,
-                defaultValue: `Your boards back up to your "${APP_NAME}" folder in Drive.`,
+                appName: DRIVE_APP_FOLDER,
+                defaultValue: `Your boards back up to your "${DRIVE_APP_FOLDER}" folder in Drive.`,
               })}
             </p>
           </div>

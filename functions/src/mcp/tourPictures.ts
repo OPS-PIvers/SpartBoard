@@ -114,9 +114,9 @@ export async function savePictures(
     grant.get('revokedAt') != null ||
     (await isDeactivatedOperatorMember(db, ctx.email))
   )
-    throw new ToolError('This SpartBoard connection was disconnected.');
+    throw new ToolError('This Spartboard connection was disconnected.');
   if (!(await isAdmin(ctx)))
-    throw new ToolError('Only SpartBoard admins can set live tour pictures.');
+    throw new ToolError('Only Spartboard admins can set live tour pictures.');
   const loaded = await loadSet(ctx, 'building', setId);
   if (loaded.set.mode !== 'tour')
     throw new ToolError('That set is not a live tour.');

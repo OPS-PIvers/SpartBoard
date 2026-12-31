@@ -117,7 +117,7 @@ function trueFalse(
   const warnings: string[] = [];
   if (field(entries, 'require_correction')) {
     warnings.push(
-      'Schoology asked students to correct a false statement; SpartBoard only asks True or False.'
+      'Schoology asked students to correct a false statement; Spartboard only asks True or False.'
     );
   }
   return {
@@ -260,11 +260,11 @@ function fillInBlank(
   }
   if (field(entries, 'case_sensitive') === '1') {
     warnings.push(
-      'Schoology checked capital letters on this question; SpartBoard does not.'
+      'Schoology checked capital letters on this question; Spartboard does not.'
     );
   }
   if (field(entries, 'word_bank') === '1') {
-    warnings.push('Schoology showed a word bank, which SpartBoard does not.');
+    warnings.push('Schoology showed a word bank, which Spartboard does not.');
   }
   return {
     number,
@@ -299,7 +299,7 @@ function essay(
     warnings:
       limit > 0
         ? [
-            `Schoology limited answers to ${limit} characters; SpartBoard limits words, so no limit was set.`,
+            `Schoology limited answers to ${limit} characters; Spartboard limits words, so no limit was set.`,
           ]
         : [],
   };
