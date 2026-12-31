@@ -127,7 +127,8 @@ const FILTERS: readonly {
 export const AssessmentStatusText: React.FC<{
   status: AssessmentRowStatus;
   archived?: boolean;
-}> = ({ status, archived = false }) => {
+  clickable?: boolean;
+}> = ({ status, archived = false, clickable = false }) => {
   const { t } = useTranslation();
   const color = archived
     ? 'text-slate-500'
@@ -153,7 +154,7 @@ export const AssessmentStatusText: React.FC<{
     <span
       data-testid="assessment-status"
       data-status={archived ? 'archived' : status}
-      className={`text-xs font-semibold ${color}`}
+      className={`text-xs ${clickable ? 'font-medium text-brand-blue-primary' : `font-semibold ${color}`}`}
     >
       {label}
     </span>
@@ -475,6 +476,7 @@ const AssessmentRow = React.memo(function AssessmentRow({
               <AssessmentStatusText
                 status={row.status}
                 archived={row.archived}
+                clickable
               />
             </button>
           ) : (
