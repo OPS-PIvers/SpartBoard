@@ -12,6 +12,7 @@ import { getQuizBehavior } from '@/utils/quizBehavior';
 import { logError } from '@/utils/logError';
 
 export interface QuestionTagEditor {
+  plcId: string;
   groupId: string;
   tagsOf: ReadonlyMap<string, QuestionTargetTag[]>;
   save: (
@@ -167,5 +168,5 @@ export function useQuizQuestionTags(
   );
 
   if (!editableGroupId || loaded?.groupId !== editableGroupId) return null;
-  return { groupId: editableGroupId, tagsOf: loaded.tagsOf, save };
+  return { plcId, groupId: editableGroupId, tagsOf: loaded.tagsOf, save };
 }

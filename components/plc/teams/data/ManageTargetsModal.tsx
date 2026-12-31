@@ -73,10 +73,21 @@ const pickerStillValid = (
   questions: ShownQuestion[]
 ) =>
   editor &&
-  opened?.assessmentId === set?.assessmentId &&
-  questions.some((q) => q.questionId === opened?.questionId)
-    ? opened
+  opened &&
+  opened.assessmentId === set?.assessmentId &&
+  questions.some((q) => q.questionId === opened.questionId)
+    ? { ...opened, plcId: editor.plcId }
     : null;
+
+const usesUnsavedTarget = (
+  tags: QuestionTargetTag[],
+  draft: LearningTargetList,
+  saved: LearningTargetList
+) => {
+  const drafted = new Set(draft.targets.map((tg) => tg.id));
+  const stored = new Set(saved.targets.map((tg) => tg.id));
+  return tags.some((tg) => drafted.has(tg.id) && !stored.has(tg.id));
+};
 
 const useCutoffInputs = (base: LearningTargetList) => {
   const [proficient, setProficient] = useState(
@@ -491,6 +502,7 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
     setSavingTagId(key);
     setTagErrorId(null);
     try {
+      if (usesUnsavedTarget(tags, draft, base)) await onSave(draft);
       await editor.save(questionId, tags, openedWith);
     } catch (err) {
       logError('ManageTargetsModal.saveTags', err, { questionId });
@@ -545,6 +557,7 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
     >
       {picking ? (
         <TargetPickerBody
+          draftList={{ plcId: picking.plcId, list: draft }}
           initial={picking.tags}
           onApply={(next) =>
             void saveTags(picking.questionId, next, picking.tags)

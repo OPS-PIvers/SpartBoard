@@ -2,7 +2,11 @@ import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { X } from 'lucide-react';
-import type { LearningTarget, QuestionTargetTag } from '@/types';
+import type {
+  LearningTarget,
+  LearningTargetList,
+  QuestionTargetTag,
+} from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { useStandardsCatalog } from '@/hooks/useStandardsCatalog';
@@ -76,7 +80,21 @@ export interface TargetPickerProps {
   benchmarksOnly?: boolean;
 }
 
-export type TargetPickerBodyProps = Omit<TargetPickerProps, 'open'>;
+export type TargetPickerBodyProps = Omit<TargetPickerProps, 'open'> & {
+  draftList?: { plcId: string; list: LearningTargetList };
+};
+
+const withDraftList = (
+  sources: LearningTargetSource[],
+  draft: TargetPickerBodyProps['draftList']
+): LearningTargetSource[] =>
+  draft
+    ? sources.map((s) =>
+        s.kind === 'plc' && s.ownerId === draft.plcId
+          ? { ...s, list: draft.list }
+          : s
+      )
+    : sources;
 
 function targetMatches(target: LearningTarget, query: string): boolean {
   if (!query) return true;
@@ -91,6 +109,7 @@ export const TargetPickerBody: React.FC<TargetPickerBodyProps> = ({
   title = 'Learning targets',
   allowReplace = false,
   benchmarksOnly = false,
+  draftList,
 }) => {
   const { effectiveGrades: profileGrades, subjectsTaught } = useAuth();
   const { benchmarks, loading: standardsLoading } = useStandardsCatalog();
@@ -130,7 +149,7 @@ export const TargetPickerBody: React.FC<TargetPickerBodyProps> = ({
           : [gradeChoice],
     [gradeChoice, profileGrades]
   );
-  const targetSources = benchmarksOnly ? [] : sources;
+  const targetSources = benchmarksOnly ? [] : withDraftList(sources, draftList);
   const activeTargetSource = targetSources.find(
     (s) => sourceKey(s) === sourceChoice
   );
