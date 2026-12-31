@@ -639,6 +639,29 @@ describe('own times through a run', () => {
       expect(passOf(classTo(s, running, now))).toEqual({ ...kept, from: now });
     });
 
+    it('keeps the time worked on a monitor time it takes over from', () => {
+      const t = (h: number, m: number) => NOW + (h * 60 + m) * 60_000;
+      const shut = { state: 'closed', closedAt: t(8, 0), pausedAt: t(8, 0) };
+      const set = start(shut, {
+        sessionMode: 'student',
+        timeLimitMinutes: 60,
+        studentAccess: { u: t(9, 0) },
+        studentAccessFrom: { u: t(8, 10) },
+      });
+      const saved = save(set, { closeAt: t(11, 0) }, t(8, 20));
+      expect(passOf(saved)).toEqual({ from: t(8, 10), until: t(9, 0) });
+      const { session } = classTo(saved, shut, t(8, 54));
+      expect(session.studentAccess).toEqual({ u: t(11, 0) });
+      const response = {
+        studentUid: 'u',
+        classId: 'c',
+        attemptStartedAt: t(8, 15),
+      };
+      expect(quizAttemptDeadline(session, response, undefined, t(8, 54))).toBe(
+        t(9, 15)
+      );
+    });
+
     it('leaves a monitor time alone until the Closes is changed', () => {
       const s = start(running, {
         studentAccess: { u: at(9) },

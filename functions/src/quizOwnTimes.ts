@@ -273,7 +273,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       current.until > now - HANDOVER_LEAD_MS &&
       (current.from === null || current.from <= now);
     const want =
-      follows && own.openAt !== OPENS_WITH_CLASS
+      follows && (own.openAt !== OPENS_WITH_CLASS || current.from !== null)
         ? followingPass(window, current.from ?? letInStart(uid, current), now)
         : keptOwnOpens
           ? followingPass(window, kept.from, now)
