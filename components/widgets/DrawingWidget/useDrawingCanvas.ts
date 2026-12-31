@@ -764,7 +764,6 @@ export const useDrawingCanvas = ({
           };
           onObjectComplete(completed);
         }
-        return;
       }
     }
   }, [
@@ -883,7 +882,6 @@ const renderInProgress = (
           ...(shapeStyle?.bothEnds ? { startHead: true } : {}),
         });
       }
-      return;
     }
   }
 };

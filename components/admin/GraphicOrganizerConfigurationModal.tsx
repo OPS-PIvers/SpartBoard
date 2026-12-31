@@ -28,7 +28,6 @@ import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 
 interface GraphicOrganizerConfigurationModalProps {
   onClose: () => void;
@@ -101,8 +100,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       normalizeConfig(permission.config)
     );
 
-  const [isSaving, setIsSaving] = useState(false);
-
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     null
   );
@@ -124,19 +121,11 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       return;
     }
 
-    setIsSaving(true);
-    try {
-      onSave({
-        config: globalConfig as unknown as Record<string, unknown>,
-      });
-      addToast('Configuration applied locally', 'info');
-      onClose();
-    } catch (error) {
-      console.error('Error applying config:', error);
-      addToast('Error applying configuration', 'error');
-    } finally {
-      setIsSaving(false);
-    }
+    onSave({
+      config: globalConfig as unknown as Record<string, unknown>,
+    });
+    addToast('Configuration applied locally', 'info');
+    onClose();
   };
 
   const getBuildingConfig = useCallback(
@@ -770,13 +759,12 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       {/* Footer */}
       <div className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4">
         <div className="text-sm font-bold text-slate-500">
-          {isSaving ? 'APPLYING...' : 'PENDING PARENT SAVE'}
+          PENDING PARENT SAVE
         </div>
         <div className="flex gap-3">
           <Button
             variant="secondary"
             onClick={onClose}
-            disabled={isSaving}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'graphic-organizer',
@@ -788,10 +776,10 @@ export const GraphicOrganizerConfigurationModal: React.FC<
           <Button
             onClick={handleSave}
             {...tourTypeAttr('admin.widget-config.save', 'graphic-organizer')}
-            disabled={isSaving || !!editingTemplateId}
+            disabled={!!editingTemplateId}
             className="gap-2"
           >
-            {isSaving ? <Spinner size="sm" /> : <Save className="h-4 w-4" />}
+            <Save className="h-4 w-4" />
             Apply Configuration
           </Button>
         </div>

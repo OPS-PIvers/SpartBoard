@@ -656,6 +656,8 @@ const onAction = (p: OpenPicker, el: HTMLElement) => {
       );
       break;
     }
+    default:
+      break;
   }
 };
 

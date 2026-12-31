@@ -20,7 +20,6 @@ export const SURFACES: TourSurfaceMap = {
     label: 'PLC dashboard (header, section rail, search)',
     kind: 'page',
     files: [
-      `${P}PlcDashboard.tsx`,
       `${P}PlcDashboardRail.tsx`,
       `${P}teams/shell/TeamFrameRail.tsx`,
       `${P}search/`,

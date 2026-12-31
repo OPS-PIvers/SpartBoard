@@ -1393,26 +1393,25 @@ export const Dock: React.FC = () => {
                             dockPosition={dockPosition}
                           />
                         );
-                      } else {
-                        if (!isDockItemVisible(item)) return null;
-                        return (
-                          <FolderItem
-                            key={item.folder.id}
-                            folder={item.folder}
-                            onAdd={itemHandlers.addFromFolder}
-                            onRename={setRenamingFolderId}
-                            onDelete={deleteFolder}
-                            isEditMode={isEditMode}
-                            onLongPress={handleLongPress}
-                            minimizedWidgetsByType={minimizedWidgetsByType}
-                            onRemoveItem={itemHandlers.removeFromFolder}
-                            onReorder={reorderFolderItems}
-                            globalStyle={globalStyle}
-                            dockPosition={dockPosition}
-                            canAccessTool={canAccessTool}
-                          />
-                        );
                       }
+                      if (!isDockItemVisible(item)) return null;
+                      return (
+                        <FolderItem
+                          key={item.folder.id}
+                          folder={item.folder}
+                          onAdd={itemHandlers.addFromFolder}
+                          onRename={setRenamingFolderId}
+                          onDelete={deleteFolder}
+                          isEditMode={isEditMode}
+                          onLongPress={handleLongPress}
+                          minimizedWidgetsByType={minimizedWidgetsByType}
+                          onRemoveItem={itemHandlers.removeFromFolder}
+                          onReorder={reorderFolderItems}
+                          globalStyle={globalStyle}
+                          dockPosition={dockPosition}
+                          canAccessTool={canAccessTool}
+                        />
+                      );
                     })}
                   </SortableContext>
                   {/* Drag Preview Overlay - Rendered in Portal to avoid offset bugs */}

@@ -336,7 +336,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         canonical.questions
       );
       const pulledIndex: Record<string, QuizTranslationIndexEntry> = {
-        ...(carried ?? {}),
+        ...carried,
       };
       for (const [locale, payload] of Object.entries(
         canonical.translations ?? {}

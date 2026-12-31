@@ -37,6 +37,10 @@ const syncExpression = (prev: CalcState, next: string): string => {
   return prev.expression.slice(0, -prev.display.length) + next;
 };
 
+const LIGHT_KEY = 'bg-slate-200 text-slate-800 hover:bg-slate-300';
+const DARK_KEY = 'bg-slate-700 text-white hover:bg-slate-600';
+const AMBER_KEY = 'bg-amber-400 text-slate-900 hover:bg-amber-500';
+
 export const CalculatorTool: React.FC = () => {
   const [calc, setCalc] = useState<CalcState>(initState());
 
@@ -244,116 +248,31 @@ export const CalculatorTool: React.FC = () => {
     });
   }, []);
 
+  const digit = (label: string) => ({
+    label,
+    action: () => pressDigit(label),
+    style: DARK_KEY,
+  });
+  const operator = (label: Exclude<CalcOp, null>) => ({
+    label,
+    action: () => pressOperator(label),
+    style: AMBER_KEY,
+  });
   const rows = [
     [
-      {
-        label: 'AC',
-        action: pressClear,
-        style: 'bg-slate-200 text-slate-800 hover:bg-slate-300',
-      },
-      {
-        label: '+/−',
-        action: pressToggleSign,
-        style: 'bg-slate-200 text-slate-800 hover:bg-slate-300',
-      },
-      {
-        label: '%',
-        action: pressPercent,
-        style: 'bg-slate-200 text-slate-800 hover:bg-slate-300',
-      },
-      {
-        label: '÷',
-        action: () => pressOperator('÷'),
-        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
-      },
+      { label: 'AC', action: pressClear, style: LIGHT_KEY },
+      { label: '+/−', action: pressToggleSign, style: LIGHT_KEY },
+      { label: '%', action: pressPercent, style: LIGHT_KEY },
+      operator('÷'),
     ],
+    [digit('7'), digit('8'), digit('9'), operator('×')],
+    [digit('4'), digit('5'), digit('6'), operator('−')],
+    [digit('1'), digit('2'), digit('3'), operator('+')],
     [
-      {
-        label: '7',
-        action: () => pressDigit('7'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '8',
-        action: () => pressDigit('8'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '9',
-        action: () => pressDigit('9'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '×',
-        action: () => pressOperator('×'),
-        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
-      },
-    ],
-    [
-      {
-        label: '4',
-        action: () => pressDigit('4'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '5',
-        action: () => pressDigit('5'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '6',
-        action: () => pressDigit('6'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '−',
-        action: () => pressOperator('−'),
-        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
-      },
-    ],
-    [
-      {
-        label: '1',
-        action: () => pressDigit('1'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '2',
-        action: () => pressDigit('2'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '3',
-        action: () => pressDigit('3'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '+',
-        action: () => pressOperator('+'),
-        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
-      },
-    ],
-    [
-      {
-        label: '⌫',
-        action: pressBackspace,
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '0',
-        action: () => pressDigit('0'),
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '.',
-        action: pressDecimal,
-        style: 'bg-slate-700 text-white hover:bg-slate-600',
-      },
-      {
-        label: '=',
-        action: pressEquals,
-        style: 'bg-amber-400 text-slate-900 hover:bg-amber-500',
-      },
+      { label: '⌫', action: pressBackspace, style: DARK_KEY },
+      digit('0'),
+      { label: '.', action: pressDecimal, style: DARK_KEY },
+      { label: '=', action: pressEquals, style: AMBER_KEY },
     ],
   ];
 

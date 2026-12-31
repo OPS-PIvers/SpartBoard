@@ -817,18 +817,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'student-wall-posts',
   },
-  'student.activity-wall.comment-name': {
-    label: 'Your name box in a post comment form on the student wall',
-    perField: true,
-    rows: true,
-    rowList: 'student-wall-posts',
-  },
-  'student.activity-wall.comment-pin': {
-    label: 'PIN box in a post comment form on the student wall',
-    perField: true,
-    rows: true,
-    rowList: 'student-wall-posts',
-  },
   'student.activity-wall.comment-text': {
     label: 'Leave a comment box on a post on the student wall',
     perField: true,
@@ -844,16 +832,6 @@ export const TOUR_ANCHORS = {
   },
   'student.activity-wall.reply': {
     label: 'Reply button on a comment on the student wall',
-    perField: true,
-    rows: true,
-  },
-  'student.activity-wall.reply-name': {
-    label: 'Your name box in a reply form on the student wall',
-    perField: true,
-    rows: true,
-  },
-  'student.activity-wall.reply-pin': {
-    label: 'PIN box in a reply form on the student wall',
     perField: true,
     rows: true,
   },

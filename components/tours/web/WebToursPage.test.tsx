@@ -44,6 +44,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/components/tours/webTours', () => ({
   watchWebTourDrafts: (
+    _adminDoc: unknown,
     onChange: (sets: GuidedLearningSet[]) => void,
     onError: () => void
   ) => {
