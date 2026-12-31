@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
+import {
+  withPointer,
+  type AssignmentSummary,
+} from '@/hooks/useStudentAssignments';
 import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
 import {
@@ -17,6 +20,7 @@ import {
   periodSquare,
   previewedWork,
   upNextRows,
+  withPassWindow,
   workAvailability,
 } from './studentLanding';
 import {
@@ -1234,6 +1238,35 @@ describe('a quiz follows the session pass and own Opens', () => {
       })
     ).toEqual(kept);
     expect(past({}, { override: { closeAt: own.closeAt } })).toEqual(kept);
+  });
+
+  it('knows the restored close is a locked due date', () => {
+    const own = { openAt: NOW - 3 * HOUR, closeAt: NOW - HOUR };
+    const row = withPointer(
+      quiz(
+        'closed',
+        {
+          ownTimesTaken: { u: own.openAt },
+          studentAccess: { u: NOW + HOUR },
+        },
+        { openAt: undefined, closeAt: NOW - 2 * HOUR, closeIsDueLock: true }
+      ),
+      { classId: 'c1', ...own, override: own },
+      new Set(['c1'])
+    );
+    expect(withPassWindow(row, 'other', NOW)).toMatchObject({
+      closeAt: own.closeAt,
+    });
+    const after = withPassWindow(row, 'u', NOW);
+    expect(after.closeAt).toBeUndefined();
+    const ended = {
+      ...row,
+      periodGate: { ...row.periodGate, studentAccess: {} },
+    } as AssignmentSummary;
+    expect(withPassWindow(ended, 'u', NOW)).toMatchObject({
+      closeAt: NOW - 2 * HOUR,
+      closeIsDueLock: true,
+    });
   });
 
   it.each([

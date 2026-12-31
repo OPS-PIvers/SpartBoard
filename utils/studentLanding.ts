@@ -123,7 +123,11 @@ function withoutTakenCloses(
   return a.kind === 'quiz' &&
     a.runCloseAt !== undefined &&
     ownTimesTakenAway(a.periodGate, uid, a.override?.openAt)
-    ? { ...a, closeAt: a.runCloseAt ?? undefined }
+    ? {
+        ...a,
+        closeAt: a.runCloseAt ?? undefined,
+        closeIsDueLock: a.runCloseIsDueLock,
+      }
     : a;
 }
 

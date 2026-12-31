@@ -224,6 +224,22 @@ describe('finalizeClassQuizResponses', () => {
     expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
   });
 
+  it('leaves own times the server has not put back yet', async () => {
+    const mark = { openAt: NOW - 1000 };
+    store.docs[S] = session(
+      { state: 'closed', closedAt: CLOSED_AT },
+      {
+        studentOwnTimes: { letIn: mark, cleared: mark, over: mark },
+        studentAccess: { letIn: NOW - 1, over: NOW - 1, other: NOW - 1 },
+        studentAccessFrom: { over: NOW - 1000 },
+      }
+    );
+    for (const id of ['letIn', 'cleared', 'over', 'other'])
+      open(id, { classId: 'p1' });
+    await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
+    expect(turnedIn()).toEqual(['other', 'over']);
+  });
+
   it('does nothing once the class was reopened, is only Ready, or was closed again later', async () => {
     open('a', { classId: 'p1' });
     store.docs[S] = session({ state: 'open', closedAt: null });

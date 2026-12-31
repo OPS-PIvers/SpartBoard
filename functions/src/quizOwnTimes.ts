@@ -39,7 +39,7 @@ export interface PassSlot {
 
 export type PassMoves = ReadonlyMap<
   string,
-  { before: PassSlot; after: PassSlot }
+  { before: PassSlot; after: PassSlot; ownOpenAt: number | null }
 >;
 
 const num = (raw: unknown): number | null =>
@@ -73,7 +73,11 @@ export function passMoves(before: Doc | undefined, after: Doc): PassMoves {
         (uid) =>
           [
             uid,
-            { before: slotOf(was, uid), after: slotOf(after, uid) },
+            {
+              before: slotOf(was, uid),
+              after: slotOf(after, uid),
+              ownOpenAt: num(rec(rec(after.studentOwnTimes)[uid]).openAt),
+            },
           ] as const
       )
       .filter(([, move]) => !same(move.before, move.after))
@@ -172,7 +176,8 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     uid: string,
     own: OwnTimes,
     classId: string,
-    stored: Doc
+    stored: Doc,
+    timesChanged = false
   ): void => {
     const current = slot(uid, stored);
     const { ours } = current;
@@ -197,12 +202,22 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       want.from <= now &&
       want.until > current.until &&
       current.until - now <= HANDOVER_LEAD_MS;
-    const running = current.running && !takesOver;
+    const replacesLater =
+      timesChanged &&
+      !ours &&
+      current.from !== null &&
+      current.from > now &&
+      (own.closeAt === null || own.closeAt > now);
+    const running = current.running && !takesOver && !replacesLater;
     if (!running || ours) {
       const live = want !== null && want.until > now;
-      if (live || (ours && (running || own.closeAt === null))) {
+      if (
+        live ||
+        replacesLater ||
+        (ours && (running || own.closeAt === null))
+      ) {
         pass = live ? want : null;
-        if (!same(pass, kept)) passes.set(uid, pass);
+        if (replacesLater || !same(pass, kept)) passes.set(uid, pass);
         if (live && !ours) letInOver(uid, current);
       }
     }
@@ -312,7 +327,7 @@ export function savedOwnTimes({
     if (num(rec(opensNow[uid]).openAt) !== own.openAt)
       plan.opens.set(uid, own.openAt);
     plan.setTaken(uid, null);
-    plan.settle(uid, own, classId, before ?? {});
+    plan.settle(uid, own, classId, before ?? {}, !sameTimes);
   }
   return plan.result();
 }
@@ -344,6 +359,7 @@ export function classChangeOwnTimes({
     const move = moves.get(uid);
     const teacherSetTime =
       !!move &&
+      move.ownOpenAt === num(rec(opensNow[uid]).openAt) &&
       slot.from !== null &&
       !slot.ours &&
       slot.from === move.after.from &&

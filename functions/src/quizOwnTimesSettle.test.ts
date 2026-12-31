@@ -5,7 +5,14 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   firestore: {
     FieldValue: { delete: () => 'DELETE' },
+    Timestamp: {
+      fromMillis: (ms: number) => ({
+        toMillis: () => ms,
+        toDate: () => new Date(ms),
+      }),
+    },
     FieldPath: class {
+      static documentId = () => '__name__';
       segments: string[];
       constructor(...segments: string[]) {
         this.segments = segments;
@@ -22,6 +29,7 @@ vi.mock('firebase-functions', () => ({
 }));
 
 import { runEndHeldRuns } from './endHeldRuns';
+import { runFinalizeIdleQuizAttempts } from './finalizeIdleQuizAttempts';
 import { HANDOVER_LEAD_MS } from './quizOwnTimes';
 import { handleQuizClassChange } from './quizOwnTimesSession';
 import {
@@ -143,8 +151,35 @@ const coll = (base: string) => {
   return { ...query([]), doc: (id: string) => refTo(`${base}/${id}`) };
 };
 
+class Stamp extends Date {
+  toMillis() {
+    return this.getTime();
+  }
+}
+const staleResponses = () => {
+  const found = [...docs.keys()].filter(
+    (p) => p.includes('/responses/') && docs.get(p)?.status === 'in-progress'
+  );
+  const query = {
+    where: () => query,
+    orderBy: () => query,
+    limit: () => query,
+    startAfter: () => query,
+    get: () =>
+      Promise.resolve({
+        docs: found.map(snapOf),
+        size: found.length,
+        empty: found.length === 0,
+      }),
+  };
+  return query;
+};
+
 const db = {
   collection: coll,
+  collectionGroup: staleResponses,
+  doc: refTo,
+  getAll: (...refs: Ref[]) => Promise.resolve(refs.map((x) => snapOf(x.path))),
   runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
     const pending: Array<() => void> = [];
     const out = await fn({
@@ -625,6 +660,87 @@ describe('own times replaced by a monitor time', () => {
     expect(docs.get(CHECK)?.dueAt).toBe(at(9, 50));
     await runOwnTimeChecks(db, at(9, 50));
     expect(passOf()).toEqual({ from: at(13), until: at(14) });
+  });
+});
+
+describe('own times and the hourly idle sweep', () => {
+  const own = { openAt: at(10, 30), closeAt: at(11, 30) };
+  const idle = async (until: number) => {
+    await save(own, at(8, 30));
+    await letIn(at(10), until);
+    startAttempt(at(8, 20));
+    (docs.get(RESPONSE) as Doc).lastWriteAt = new Stamp(at(8, 40));
+  };
+
+  it('settles before it finalizes, so the student keeps their own hour', async () => {
+    await idle(at(10, 30));
+    const result = await runFinalizeIdleQuizAttempts(db, at(10, 30));
+    expect(result.finalized).toBe(0);
+    expect(attemptStatus()).toBe('in-progress');
+    expect(passOf()).toEqual({ from: at(10, 30), until: at(11, 30) });
+    await runFinalizeIdleQuizAttempts(db, at(12, 30));
+    expect(attemptStatus()).toBe('completed');
+  });
+
+  it('skips the student when settling fails', async () => {
+    await idle(at(10, 30));
+    failing = true;
+    await runFinalizeIdleQuizAttempts(db, at(10, 30));
+    expect(attemptStatus()).toBe('in-progress');
+  });
+
+  it('waits during a Let in when own times come after it', async () => {
+    await idle(at(10, 40));
+    await runFinalizeIdleQuizAttempts(db, at(10, 30));
+    expect(attemptStatus()).toBe('in-progress');
+  });
+});
+
+describe('new own times against a monitor time still ahead', () => {
+  const DAY = 24 * HOUR;
+  const tomorrow = () => setPass(at(11) + DAY, at(10) + DAY);
+
+  it('replaces it when the times changed', async () => {
+    await save({ openAt: at(13), closeAt: at(14) }, at(8, 30));
+    await change(tomorrow, at(8, 40));
+    await save({ openAt: at(9), closeAt: at(12) }, at(8, 50));
+    expect(passOf()).toEqual({ from: at(9), until: at(12) });
+    expect(canWork(at(10))).toBe(true);
+  });
+
+  it('replaces it for a student with no own times before', async () => {
+    await change(tomorrow, at(8, 40));
+    await save({ openAt: at(9), closeAt: at(12) }, at(8, 50));
+    expect(passOf()).toEqual({ from: at(9), until: at(12) });
+  });
+
+  it('replaces it with own Opens alone while the class is open', async () => {
+    start(openRow);
+    await change(tomorrow, at(8, 40));
+    await save({ openAt: at(9) }, at(8, 50));
+    expect(passOf()).toEqual({ from: undefined, until: undefined });
+    expect(canWork(at(10))).toBe(true);
+  });
+
+  it('keeps it when the times did not change or are already over', async () => {
+    const own = { openAt: at(13), closeAt: at(14) };
+    await save(own, at(8, 30));
+    await change(tomorrow, at(8, 40));
+    await save({ ...own, timeMultiplier: 1.5 }, at(8, 50));
+    expect(passOf().from).toBe(at(10) + DAY);
+    await save({ openAt: at(7), closeAt: at(8) }, at(8, 55));
+    expect(passOf().from).toBe(at(10) + DAY);
+  });
+});
+
+describe('a late trigger event', () => {
+  it('leaves newer own times alone', async () => {
+    await save({ openAt: at(13), closeAt: at(14) }, at(8, 30));
+    const again = await change(() => setPass(at(11), at(10)), at(9));
+    await save({ openAt: at(9), closeAt: at(15) }, at(10, 5));
+    expect(markOf()).toEqual({ openAt: at(9) });
+    await again();
+    expect(markOf()).toEqual({ openAt: at(9) });
   });
 });
 

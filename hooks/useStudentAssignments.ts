@@ -87,6 +87,7 @@ export interface AssignmentSummary {
   closeAt?: number;
   runCloseAt?: number | null;
   closeIsDueLock?: true;
+  runCloseIsDueLock?: true;
   dueAt?: number;
   override?: StudentOverride;
   acceptingResponses?: boolean;
@@ -540,7 +541,12 @@ export function withPointer(
     openAt: pointer.openAt ?? base.openAt,
     ...(pointer.openAt == null ? {} : { runOpenAt: base.openAt ?? null }),
     closeAt: pointer.closeAt ?? base.closeAt,
-    ...(pointer.closeAt == null ? {} : { runCloseAt: base.closeAt ?? null }),
+    ...(pointer.closeAt == null
+      ? {}
+      : {
+          runCloseAt: base.closeAt ?? null,
+          runCloseIsDueLock: base.closeIsDueLock,
+        }),
     closeIsDueLock: pointer.closeAt == null ? base.closeIsDueLock : undefined,
     dueAt: pointer.dueAt ?? base.dueAt,
     override: pointer.override,
