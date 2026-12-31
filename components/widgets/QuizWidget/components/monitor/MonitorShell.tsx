@@ -150,6 +150,7 @@ import {
 import {
   dueLockAt,
   hasPeriodAccess,
+  studentSetTime,
   timeSetInMonitor,
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
@@ -1583,6 +1584,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         <SetStudentTimeDialog
           studentName={timeFor.name}
           current={timeSetInMonitor(session, timeFor.uid, timeForClass)}
+          canRemove={studentSetTime(session, timeFor.uid) !== null}
           dueAt={session.dueAt}
           password={
             passwordsOn && session.teacherUid

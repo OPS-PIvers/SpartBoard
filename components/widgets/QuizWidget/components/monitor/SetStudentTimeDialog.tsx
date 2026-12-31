@@ -17,6 +17,7 @@ import {
 interface SetStudentTimeDialogProps {
   studentName: string;
   current: StudentTime | null;
+  canRemove?: boolean;
   dueAt?: number | null;
   now?: number;
   onClose: () => void;
@@ -34,6 +35,7 @@ const FIVE_MIN = 5 * 60 * 1000;
 export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   studentName,
   current,
+  canRemove = current !== null,
   dueAt,
   now: fixedNow,
   onClose,
@@ -127,7 +129,7 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
       contentClassName="px-6 pb-4"
       footer={
         <div className="flex flex-wrap justify-center gap-2">
-          {current && (
+          {canRemove && (
             <button
               type="button"
               onClick={() => void run(null)}

@@ -69,6 +69,25 @@ describe('SetStudentTimeDialog', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
 
+  it('removes extra time it does not show as a schedule', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <SetStudentTimeDialog
+        studentName="Lopez, Ana"
+        current={null}
+        canRemove
+        now={NOW}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Opens time').value).toBe(
+      '08:05'
+    );
+    fireEvent.click(screen.getByText('Remove schedule'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
+  });
+
   it('formats a same-day and a two-day window', () => {
     const from = combineDateAndTime('2026-11-26', '09:00') as number;
     expect(formatStudentTime({ from, until: from + 3_600_000 })).toMatch(

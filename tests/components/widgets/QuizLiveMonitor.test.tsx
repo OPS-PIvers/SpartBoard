@@ -699,6 +699,48 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(letIn.filter(Boolean)).toHaveLength(1);
   });
 
+  it('offers Remove schedule for a later Closes without marking the row', () => {
+    const closeAt = Date.now() + 60_000;
+    renderMonitor({
+      session: {
+        sessionMode: 'student',
+        periodAccess: {
+          'cl-1': {
+            state: 'open',
+            openAt: null,
+            closeAt,
+            bellPeriodId: null,
+            verified: true,
+            label: 'Period 1',
+          },
+        },
+        studentOwnTimes: { 'u-1': { withClass: true } },
+        studentAccess: { 'u-1': closeAt + 60_000 },
+        studentAccessFrom: { 'u-1': closeAt },
+      },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          studentUid: 'u-1',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          status: 'joined',
+          answers: [],
+        }),
+      ],
+      config: { monitorBoardView: false },
+    });
+    openBucket(/Not started/);
+    expect(document.querySelector('.lucide-calendar-clock')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Schedule for later' })
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remove schedule' })
+    ).toBeInTheDocument();
+  });
+
   describe('Let student rejoin', () => {
     const claimed = () =>
       makeResponse({
