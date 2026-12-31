@@ -96,7 +96,7 @@ export const ShortLinkRedirect: React.FC = () => {
           href="/"
           className="inline-block px-4 py-2 rounded-lg bg-brand-blue-primary text-white text-sm font-semibold hover:bg-brand-blue-dark transition-colors"
         >
-          Back to SpartBoard
+          Back to Spartboard
         </a>
       </div>
     </div>

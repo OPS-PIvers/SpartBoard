@@ -59,11 +59,11 @@ export function draftState(rec: Data): DraftState {
 export function draftBlocker(rec: Data | undefined): string | null {
   if (!rec) return 'That recording no longer exists.';
   if (draftState(rec) === 'waiting_for_review') {
-    return 'Notes for this recording are already waiting for review in SpartBoard. Ask an editor to insert or dismiss them first.';
+    return 'Notes for this recording are already waiting for review in Spartboard. Ask an editor to insert or dismiss them first.';
   }
   const status = str(rec.status);
   if (status === 'queued' || status === 'transcribing') {
-    return 'SpartBoard is making notes for this recording right now. Try again once that finishes.';
+    return 'Spartboard is making notes for this recording right now. Try again once that finishes.';
   }
   if (rec.hasTranscript !== true) {
     return 'This recording has no transcript yet, so there is nothing to write notes from.';
@@ -339,7 +339,7 @@ export function registerMeetingTools(
     'write_meeting_notes_draft',
     {
       description:
-        'Saves meeting notes for a recording as a draft that a group editor reviews in SpartBoard before inserting it into the note. Never edits the note itself. Refused when a draft is already waiting for review. Read the transcript first; write short plain bullets, and give action item owners only when the meeting named them.',
+        'Saves meeting notes for a recording as a draft that a group editor reviews in Spartboard before inserting it into the note. Never edits the note itself. Refused when a draft is already waiting for review. Read the transcript first; write short plain bullets, and give action item owners only when the meeting named them.',
       inputSchema: draftInput,
       annotations: CREATES,
     },
@@ -399,7 +399,7 @@ export function registerMeetingTools(
           note_title: noteTitle,
           action_items: draft.actionItems.length,
           next_step:
-            'An editor of the group opens the note in SpartBoard, reviews the draft, then inserts or dismisses it.',
+            'An editor of the group opens the note in Spartboard, reviews the draft, then inserts or dismisses it.',
         };
       })
   );

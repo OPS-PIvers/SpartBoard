@@ -5,7 +5,7 @@ import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
 import { FileField } from '@/components/activityWall/submission/ContentFields';
 
 beforeEach(() => {
-  document.title = 'SpartBoard';
+  document.title = 'Spartboard';
 });
 
 describe('student tab title', () => {
@@ -13,16 +13,16 @@ describe('student tab title', () => {
     const view = renderHook(({ name }) => useStudentTabTitle(name), {
       initialProps: { name: 'Cells' },
     });
-    expect(document.title).toBe('Cells · SpartBoard');
+    expect(document.title).toBe('Cells · Spartboard');
     view.rerender({ name: 'Join Quiz' });
-    expect(document.title).toBe('Join Quiz · SpartBoard');
+    expect(document.title).toBe('Join Quiz · Spartboard');
     view.unmount();
-    expect(document.title).toBe('SpartBoard');
+    expect(document.title).toBe('Spartboard');
   });
 
   it('leaves the app name when the screen has no name to show', () => {
     renderHook(() => useStudentTabTitle(undefined));
-    expect(document.title).toBe('SpartBoard');
+    expect(document.title).toBe('Spartboard');
   });
 });
 

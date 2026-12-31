@@ -88,7 +88,7 @@ export const SEATING_ROOM_GUIDE = {
     "To draw the teacher's own room, with any furniture in any place, use room_plan instead.",
     'For small changes after that, send `furniture` with the pieces from get_board, keeping each id. Room units: a desk is 100 x 80.',
     'Replacing furniture clears the seats of students already placed on the old pieces. If get_board shows the chart in use, check with the teacher first.',
-    'Claude never places students. The teacher seats them in SpartBoard with Fill seats or by dragging.',
+    'Claude never places students. The teacher seats them in Spartboard with Fill seats or by dragging.',
   ],
 } as const;
 

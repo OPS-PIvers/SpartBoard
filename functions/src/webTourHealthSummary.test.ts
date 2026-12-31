@@ -215,7 +215,7 @@ describe('tour health summary', () => {
     expect(health()).toMatchObject({ runs: 0, steps: {} });
   });
 
-  it('writes no summary for a SpartBoard tour run', async () => {
+  it('writes no summary for a Spartboard tour run', async () => {
     await write('a', run({ surface: undefined, misses: ['s1'] }));
     expect(health()).toBeUndefined();
     expect(fake.state.transactions).toBe(0);

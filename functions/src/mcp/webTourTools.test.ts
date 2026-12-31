@@ -615,7 +615,7 @@ describe('web tour connector tools', () => {
     }
   });
 
-  it('refuses a SpartBoard set, or a draft that is not a web tour', async () => {
+  it('refuses a Spartboard set, or a draft that is not a web tour', async () => {
     const call = await connect(
       seed({ 'building_web_tours/odd': { ...tour(), surface: 'spartboard' } })
         .db
@@ -1370,8 +1370,8 @@ describe('web tour connector tools', () => {
   it('creates a draft with its goal, start page and first steps in one call', async () => {
     const call = await connect(seed().db);
     const out = (await call('create_web_tour', {
-      title: 'Send a Google Form to SpartBoard',
-      goal: 'Getting a Google Form onto a SpartBoard board',
+      title: 'Send a Google Form to Spartboard',
+      goal: 'Getting a Google Form onto a Spartboard board',
       start_page: ' https://docs.google.com/forms/ ',
       steps: [
         { new_message: true, title: 'Welcome', tip: 'Open any of your forms.' },
@@ -1387,7 +1387,7 @@ describe('web tour connector tools', () => {
       ],
     })) as Data & { steps: Data[] };
     expect(out).toMatchObject({
-      goal: 'Getting a Google Form onto a SpartBoard board',
+      goal: 'Getting a Google Form onto a Spartboard board',
       start_page: 'https://docs.google.com/forms/',
       note: matching(/Check tour/),
     });
@@ -1402,7 +1402,7 @@ describe('web tour connector tools', () => {
       steps: (Data & { web?: Data })[];
     };
     expect(saved).toMatchObject({
-      webGoal: 'Getting a Google Form onto a SpartBoard board',
+      webGoal: 'Getting a Google Form onto a Spartboard board',
       webStartUrl: 'https://docs.google.com/forms/',
     });
     expect(saved.steps[0]).toMatchObject({ message: true, label: 'Welcome' });

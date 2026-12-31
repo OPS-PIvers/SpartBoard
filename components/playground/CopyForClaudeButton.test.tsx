@@ -8,10 +8,10 @@ const SKETCH = { id: 'abc-123', title: '  Poll   results ' };
 describe('sketchHandoffLine', () => {
   it('names the title, id and site on one line', () => {
     expect(sketchHandoffLine(SKETCH, true)).toBe(
-      'Playground sketch "Poll results" (sketch_id abc-123). Read it with get_sketch on the SpartBoard-Dev connector.'
+      'Playground sketch "Poll results" (sketch_id abc-123). Read it with get_sketch on the Spartboard-Dev connector.'
     );
     expect(sketchHandoffLine(SKETCH, false)).toMatch(
-      /on the SpartBoard connector\.$/
+      /on the Spartboard connector\.$/
     );
   });
 

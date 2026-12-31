@@ -312,10 +312,10 @@ describe('frame seeker', () => {
     vi.useFakeTimers();
     const reports: FrameReport[] = [];
     const run = installFrameSeeker(document, (r) => reports.push(r));
-    run({ ...seek, clues: { role: 'button', name: 'Send to SpartBoard' } });
+    run({ ...seek, clues: { role: 'button', name: 'Send to Spartboard' } });
     const host = document.createElement('div');
     const closed = shareOwnRoot(host.attachShadow({ mode: 'closed' }));
-    closed.innerHTML = '<button>Send to SpartBoard</button>';
+    closed.innerHTML = '<button>Send to Spartboard</button>';
     document.documentElement.append(host);
     await vi.advanceTimersByTimeAsync(FRAME);
     expect(reports[0]).toMatchObject({ type: 'wt:found', token: 't1' });

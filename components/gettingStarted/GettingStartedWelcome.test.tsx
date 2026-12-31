@@ -124,32 +124,32 @@ describe('GettingStartedWelcome', () => {
     h.starterPending = true;
     h.starterFlag = true;
     const { rerender } = render(<GettingStartedWelcome />);
-    expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Welcome to Spartboard')).not.toBeInTheDocument();
     h.starterFlag = false;
     rerender(<GettingStartedWelcome />);
-    expect(screen.getByText('Welcome to SpartBoard')).toBeInTheDocument();
+    expect(screen.getByText('Welcome to Spartboard')).toBeInTheDocument();
   });
 
   it('shows once the starter board has nothing to offer this session', () => {
     h.starterPending = true;
     h.starterFlag = true;
     render(<GettingStartedWelcome />);
-    expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Welcome to Spartboard')).not.toBeInTheDocument();
     act(() => settleStarterBoard('u1'));
-    expect(screen.getByText('Welcome to SpartBoard')).toBeInTheDocument();
+    expect(screen.getByText('Welcome to Spartboard')).toBeInTheDocument();
   });
 
   it('waits on a phone, during a tour, and once answered', () => {
     h.canRun = false;
     const { rerender } = render(<GettingStartedWelcome />);
-    expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Welcome to Spartboard')).not.toBeInTheDocument();
     h.canRun = true;
     h.running = true;
     rerender(<GettingStartedWelcome />);
-    expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Welcome to Spartboard')).not.toBeInTheDocument();
     h.running = false;
     h.pending = false;
     rerender(<GettingStartedWelcome />);
-    expect(screen.queryByText('Welcome to SpartBoard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Welcome to Spartboard')).not.toBeInTheDocument();
   });
 });

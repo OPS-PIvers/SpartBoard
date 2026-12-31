@@ -167,7 +167,7 @@ export const ConnectedAppsSection: React.FC = () => {
               <p>
                 {t('settings.connectedApps.howTo', {
                   defaultValue:
-                    'In Claude, open Settings > Connectors, find SpartBoard, and choose Connect.',
+                    'In Claude, open Settings > Connectors, find Spartboard, and choose Connect.',
                 })}
               </p>
             </div>

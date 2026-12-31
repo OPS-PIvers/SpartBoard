@@ -2,7 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useAuth } from '@/context/useAuth';
-import { APP_NAME } from '@/config/constants';
+import { DRIVE_APP_FOLDER } from '@/config/devProject';
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(),
@@ -143,7 +143,9 @@ describe('useGoogleDrive', () => {
           backgrounds = await result.current.getUserBackgroundsFromDrive();
         });
 
-        expect(mockDriveService.findFolder).toHaveBeenCalledWith(APP_NAME);
+        expect(mockDriveService.findFolder).toHaveBeenCalledWith(
+          DRIVE_APP_FOLDER
+        );
         expect(backgrounds).toEqual([]);
       });
 
@@ -154,7 +156,8 @@ describe('useGoogleDrive', () => {
         };
 
         mockDriveService.findFolder.mockImplementation((folderName: string) => {
-          if (folderName === APP_NAME) return Promise.resolve('app-folder-id');
+          if (folderName === DRIVE_APP_FOLDER)
+            return Promise.resolve('app-folder-id');
           if (folderName === 'Backgrounds') return Promise.resolve(null);
           return Promise.resolve(null);
         });
@@ -179,7 +182,8 @@ describe('useGoogleDrive', () => {
         };
 
         mockDriveService.findFolder.mockImplementation((folderName: string) => {
-          if (folderName === APP_NAME) return Promise.resolve('app-folder-id');
+          if (folderName === DRIVE_APP_FOLDER)
+            return Promise.resolve('app-folder-id');
           if (folderName === 'Backgrounds')
             return Promise.resolve('bg-folder-id');
           return Promise.resolve(null);

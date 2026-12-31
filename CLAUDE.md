@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-SpartBoard is a classroom dashboard (React 19, TypeScript, Vite, Firebase): teachers place widgets on boards, students use separate quiz, video, guided learning, activity wall and mini-app screens, and there is an admin panel, PLCs and a substitute portal.
+Spartboard is a classroom dashboard (React 19, TypeScript, Vite, Firebase): teachers place widgets on boards, students use separate quiz, video, guided learning, activity wall and mini-app screens, and there is an admin panel, PLCs and a substitute portal.
 
 This file holds what the code can't tell you: decisions, safety rules and traps. Tests and lint enforce most conventions, so read the failure message rather than looking for prose. Detail lives in `.claude/rules/` (each file names its paths), `components/CLAUDE.md` (UI), `components/widgets/CLAUDE.md`, `docs/DEV_WORKFLOW.md` and `docs/ONBOARDING.md`.
 

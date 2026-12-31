@@ -12,9 +12,9 @@ const WHY: Record<ApiFailure, string> = {
     'Sign in to Chrome with your Orono account, then send it again.',
   'no-access': "Schoology import isn't available for your account yet.",
   'not-set-up': 'Schoology import is not set up yet.',
-  'not-found': 'SpartBoard could not take this quiz.',
+  'not-found': 'Spartboard could not take this quiz.',
   offline:
-    "Couldn't reach SpartBoard. Check your connection and send it again.",
+    "Couldn't reach Spartboard. Check your connection and send it again.",
   'needs-update': 'Schoology import is not set up yet.',
 };
 

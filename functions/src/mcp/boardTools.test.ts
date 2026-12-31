@@ -323,7 +323,7 @@ describe('get_board', () => {
     expect(asked.screen).toMatchObject({ w: 2560, h: 1080 });
   });
 
-  it('warns when the board was just changed in SpartBoard', async () => {
+  it('warns when the board was just changed in Spartboard', async () => {
     const call = await connect(fakeDb(seed()).db);
     const res = await call('get_board', { board_id: 'b2' });
     expect(String(res.in_use)).toContain('may be on screen');

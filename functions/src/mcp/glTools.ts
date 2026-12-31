@@ -385,7 +385,7 @@ export function mergeSteps(
       priorAnchor !== s.tour?.anchor
     ) {
       throw new ToolError(
-        `${at}.tour.anchor "${anchorId}" is not a SpartBoard tour anchor. Use list_tour_anchors, or an empty anchor with a fallback.`
+        `${at}.tour.anchor "${anchorId}" is not a Spartboard tour anchor. Use list_tour_anchors, or an empty anchor with a fallback.`
       );
     }
     if (
@@ -503,7 +503,7 @@ export async function assertAccess(
 ): Promise<void> {
   if (source !== 'mine' && !(await isAdmin(ctx))) {
     throw new ToolError(
-      'Only SpartBoard admins can read or edit building and Help Center sets.'
+      'Only Spartboard admins can read or edit building and Help Center sets.'
     );
   }
 }
@@ -631,7 +631,7 @@ const CLEARED_ON_RESTORE: readonly string[] = [
 ];
 
 const CONFLICT =
-  'Someone saved this set in SpartBoard while Claude was editing it. Fetch it again and redo the change.';
+  'Someone saved this set in Spartboard while Claude was editing it. Fetch it again and redo the change.';
 
 export async function saveSet(
   ctx: ToolContext,
@@ -763,7 +763,7 @@ export function applyEdit(loaded: Loaded, input: EditInput): GlSet {
     steps.some(usesSpotlight)
   ) {
     throw new ToolError(
-      'This set uses an older spotlight format. Open it once in SpartBoard and save it, then edit it here.'
+      'This set uses an older spotlight format. Open it once in Spartboard and save it, then edit it here.'
     );
   }
   if (input.mode && set.mode === 'tour')
@@ -894,7 +894,7 @@ export async function restoreGuidedLearningRevision(
     if (key in data) next[key] = (data[key] ?? undefined) as never;
   if (slidesChangedSince || !revisionStepsFitSlides(next, steps)) {
     throw new ToolError(
-      "The set's slides changed since that version, so it can't be restored here. Restore it in SpartBoard."
+      "The set's slides changed since that version, so it can't be restored here. Restore it in Spartboard."
     );
   }
   await reserveWrite(ctx);
@@ -1038,7 +1038,7 @@ export function registerGuidedLearningTools(
     {
       title: 'List live tour anchors',
       description:
-        'Lists the SpartBoard controls a live tour step can point at (tour.anchor). With no filter it returns each namespace and its count; pass namespace, surface, search, scope or widget_type for the anchors, 100 at a time (next_cursor). Scope "widget type" refs add ":<type>" (dock.item:clock), "field" refs add ":<type>#<key>"; keys lists every valid suffix when the app spells them all out; otherwise key_pattern (a regex over the suffix) and key_hint describe them. row_wildcard marks a list whose ref also takes "#row-*", which binds a step to whichever row the teacher clicks. cycles marks a button that steps to the next option on each click, so a select step must use the control it names instead. routes give the surface each anchor sits on and its path: the anchors to click, in order, from the board to show it (no path means the way in is not mapped yet; reveal is a tab or menu inside the surface; needs lists what must exist first). persists marks a click that changes the teacher\'s real account; sandboxed marks one a tour with materials keeps in its sandbox. A control not listed can use anchor "" with a fallback role and accessible name, English only; describe it in the step\'s missing_anchor so a developer adds an anchor. To ask for one before writing the step, use request_tour_anchors. widget_type also returns that widget\'s settings drawer refs with their English labels.',
+        'Lists the Spartboard controls a live tour step can point at (tour.anchor). With no filter it returns each namespace and its count; pass namespace, surface, search, scope or widget_type for the anchors, 100 at a time (next_cursor). Scope "widget type" refs add ":<type>" (dock.item:clock), "field" refs add ":<type>#<key>"; keys lists every valid suffix when the app spells them all out; otherwise key_pattern (a regex over the suffix) and key_hint describe them. row_wildcard marks a list whose ref also takes "#row-*", which binds a step to whichever row the teacher clicks. cycles marks a button that steps to the next option on each click, so a select step must use the control it names instead. routes give the surface each anchor sits on and its path: the anchors to click, in order, from the board to show it (no path means the way in is not mapped yet; reveal is a tab or menu inside the surface; needs lists what must exist first). persists marks a click that changes the teacher\'s real account; sandboxed marks one a tour with materials keeps in its sandbox. A control not listed can use anchor "" with a fallback role and accessible name, English only; describe it in the step\'s missing_anchor so a developer adds an anchor. To ask for one before writing the step, use request_tour_anchors. widget_type also returns that widget\'s settings drawer refs with their English labels.',
       inputSchema: {
         search: z
           .string()
@@ -1180,7 +1180,7 @@ export function registerGuidedLearningTools(
           .max(200)
           .optional()
           .describe(
-            'Alt text for the welcome image, when the set has one; empty marks it decorative. The image itself is set in SpartBoard.'
+            'Alt text for the welcome image, when the set has one; empty marks it decorative. The image itself is set in Spartboard.'
           ),
         steps: z.array(stepInput).min(1).max(MAX_STEPS).optional(),
         add_slides: z

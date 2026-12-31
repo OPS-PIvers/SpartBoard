@@ -61,7 +61,7 @@ export const BuildingsSection: React.FC<{
   return (
     <div className="space-y-4">
       <Section
-        title="Staff who use SpartBoard"
+        title="Staff who use Spartboard"
         flush
         actions={
           <div className="flex flex-wrap gap-x-4 gap-y-1">

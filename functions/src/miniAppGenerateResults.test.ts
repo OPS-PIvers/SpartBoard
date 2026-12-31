@@ -71,7 +71,7 @@ describe('readGeneratedMiniAppResults', () => {
       "<script>const answer = 'one half'</script>"
     );
     expect(out.problems).toContain(
-      'The app never sends results to SpartBoard.'
+      'The app never sends results to Spartboard.'
     );
     expect(out.problems).toContain(
       'The app shows the answer to q1 in its code.'
