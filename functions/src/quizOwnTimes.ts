@@ -1,4 +1,4 @@
-import { allClassesClosed } from './heldPasses';
+import { allClassesClosed, classClosed } from './heldPasses';
 import {
   holdWithPasses,
   overridePass,
@@ -196,12 +196,12 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       ? { from: num(stored.from) ?? 0, until: num(stored.until) ?? 0 }
       : null;
     let pass = kept;
-    const want = ownTimesPass(
-      own,
-      classId in rows ? rec(rows[classId]) : null,
-      runCloses,
-      now
-    );
+    const row = classId in rows ? rec(rows[classId]) : null;
+    const want = ownTimesPass(own, row, runCloses, now);
+    const givesAccess =
+      want !== null
+        ? want.until > now
+        : row !== null && row.state !== 'closed' && !classClosed(row, now);
     const takesOver =
       want !== null &&
       current.until !== null &&
@@ -213,7 +213,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       !ours &&
       current.from !== null &&
       current.from > now &&
-      (own.closeAt === null || own.closeAt > now);
+      givesAccess;
     const running = current.running && !takesOver && !replacesLater;
     if (!running || ours) {
       const live = want !== null && want.until > now;

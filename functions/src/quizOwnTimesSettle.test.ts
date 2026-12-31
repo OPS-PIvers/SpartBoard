@@ -802,6 +802,32 @@ describe('new own times against a monitor time still ahead', () => {
     expect(canWork(at(10))).toBe(true);
   });
 
+  it.each([
+    ['closed', closedRow],
+    ['past its close time', { ...openRow, closeAt: at(8) }],
+  ])(
+    'keeps it, and the run it holds open, when the class is %s',
+    async (_, row) => {
+      start(row);
+      await save({ openAt: at(7), closeAt: at(7, 30) }, at(8, 30));
+      const makeUp = { from: at(10) + DAY, until: at(11) + DAY };
+      const hold = { until: makeUp.until, students: { u: makeUp } };
+      await change(
+        () => {
+          tomorrow();
+          setField(SESSION, ['passHold'], hold);
+          setField(ROW, ['passHold'], hold);
+        },
+        at(8, 40)
+      );
+      await save({ openAt: at(7) }, at(8, 50));
+      await runOwnTimeChecks(db, at(8, 55));
+      expect(passOf()).toEqual(makeUp);
+      expect(session()).toMatchObject({ status: 'active', passHold: hold });
+      expect(docs.get(ROW)).toMatchObject({ status: 'active', passHold: hold });
+    }
+  );
+
   it('keeps it when the times did not change or are already over', async () => {
     const own = { openAt: at(13), closeAt: at(14) };
     await save(own, at(8, 30));
