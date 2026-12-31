@@ -67,6 +67,9 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), { addedAt: 1 });
+    await setDoc(doc(ctx.firestore(), 'building_guided_learning_tours/set-1'), {
+      surface: 'web',
+    });
   });
 });
 
