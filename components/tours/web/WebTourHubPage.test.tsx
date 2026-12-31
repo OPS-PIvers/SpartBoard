@@ -281,7 +281,18 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     );
   });
 
-  it("drops the old run's exit once Start over opens the new one", async () => {
+  const oldRunEnds: [WebTourPortEvent, string][] = [
+    [{ type: 'web-tour/done', setId: 's1' }, 'You finished this tour.'],
+    [
+      { type: 'web-tour/exit', setId: 's1', stepIndex: 8 },
+      'You left the tour.',
+    ],
+    [
+      { type: 'web-tour/closed', setId: 's1', stepIndex: 8 },
+      "The tour's tab was closed.",
+    ],
+  ];
+  const startOverPending = async () => {
     h.ping = staff8;
     let release: (r: unknown) => void = () => undefined;
     h.open
@@ -289,18 +300,45 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
       .mockReturnValueOnce(new Promise((r) => (release = r)));
     render(<WebTourHubPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start over' }));
-    act(() => {
-      h.onEvent?.({ type: 'web-tour/exit', setId: 's1', stepIndex: 8 });
-    });
-    await act(async () => {
-      release({ ok: true, tabId: 8 });
-      await Promise.resolve();
-    });
-    expect(screen.getByRole('heading').textContent).toBe(
-      'Your tour is open in the other tab'
-    );
-    expect(screen.queryByText('Step 9')).toBeNull();
-  });
+    return (result: unknown) =>
+      act(async () => {
+        release(result);
+        await Promise.resolve();
+      });
+  };
+
+  it.each(oldRunEnds)(
+    "drops the old run's %o once Start over opens the new one",
+    async (event) => {
+      const settle = await startOverPending();
+      act(() => {
+        h.onEvent?.(event);
+      });
+      expect(h.watches).toBe(1);
+      await settle({ ok: true, tabId: 8 });
+      expect(h.watches).toBe(2);
+      expect(screen.getByRole('heading').textContent).toBe(
+        'Your tour is open in the other tab'
+      );
+      expect(screen.queryByText(/^Step \d/)).toBeNull();
+    }
+  );
+
+  it.each(oldRunEnds)(
+    "keeps the old run's %o when Start over fails",
+    async (event, heading) => {
+      const settle = await startOverPending();
+      act(() => {
+        h.onEvent?.(event);
+      });
+      expect(h.watches).toBe(1);
+      await settle({ ok: false, error: 'unavailable' });
+      expect(screen.getByRole('heading').textContent).toBe(heading);
+      expect(
+        screen.getByText("The tour couldn't start. Try again.")
+      ).toBeTruthy();
+    }
+  );
 
   it('keeps listening past five drops before the first step, but not forever', async () => {
     h.ping = staff8;

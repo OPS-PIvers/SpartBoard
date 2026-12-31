@@ -247,12 +247,11 @@ const OpenedTour: React.FC<{
   const startOver = async () => {
     const previous = play;
     setPlay({ kind: 'idle' });
+    const started = await onStartOver();
     setEpoch((n) => n + 1);
-    if (await onStartOver()) {
-      setPlay((now) => (now.kind === 'exited' ? { kind: 'idle' } : now));
-    } else {
-      setPlay((now) => (now.kind === 'idle' ? previous : now));
-    }
+    setPlay((now) =>
+      started ? { kind: 'idle' } : now.kind === 'idle' ? previous : now
+    );
   };
   return (
     <main className="h-screen h-dvh overflow-y-auto bg-white px-4 py-12 pb-16">
