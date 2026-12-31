@@ -154,6 +154,44 @@ describe('finalScorePushPlan', () => {
     expect(result.studentUids).not.toContain('gone');
   });
 
+  it('keeps a student in two classes when their index row still names the removed one', async () => {
+    const stub = makeStubFirestore(
+      seed({
+        'grade_index/quiz__s1__two': row('two', {
+          classId: 'c9',
+        }) as unknown as StubData,
+        'quiz_sessions/s1/responses/two': { studentUid: 'two', classId: 'c9' },
+        'quiz_sessions/s1/responses/gone': {
+          studentUid: 'gone',
+          classId: 'c9',
+          classPeriod: 'Period 9',
+        },
+      })
+    );
+    const result = await finalScorePushPlan(
+      stub.db as unknown as Db,
+      {
+        kind: 'quiz',
+        sessionId: 's1',
+        ownerUid: 't1',
+        maxPoints: 20,
+        session: {
+          ...session,
+          removedClasses: {
+            classIds: ['c9'],
+            periodNames: ['Period 9'],
+            labeledClassIds: ['c9'],
+          },
+        },
+        now: NOW,
+      },
+      { refresh: () => Promise.reject(new Error('down')) }
+    );
+    const uids = result.plan.entries.map((e) => e.pseudonymUid);
+    expect(uids).toContain('two');
+    expect(uids).not.toContain('gone');
+  });
+
   it('limits a gradebook push to the class it shows', async () => {
     const stub = makeStubFirestore(seed());
     const result = await finalScorePushPlan(

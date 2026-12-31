@@ -93,6 +93,7 @@ describe('nextRemovedClasses', () => {
     ).toEqual({
       classIds: ['cl-C', 'cl-B', 'roster:r5'],
       periodNames: ['Period 3', 'Period 5', 'Period 2'],
+      labeledClassIds: ['cl-B'],
     });
   });
 
@@ -108,7 +109,11 @@ describe('nextRemovedClasses', () => {
     };
     expect(
       nextRemovedClasses(qualified, next, [], ['cl-B'], 'lakeview')
-    ).toEqual({ classIds: ['lakeview:cl-B'], periodNames: ['Period 2'] });
+    ).toEqual({
+      classIds: ['lakeview:cl-B'],
+      periodNames: ['Period 2'],
+      labeledClassIds: ['lakeview:cl-B'],
+    });
     expect(nextRemovedClasses(qualified, next, [], ['cl-B'])).toEqual({
       classIds: [],
       periodNames: [],
@@ -244,5 +249,68 @@ describe('withLinkedSections', () => {
       classPeriodByClassId: {},
     };
     expect(withLinkedSections({ classIds: ['cl-A'] }, next)).toBe(next);
+  });
+});
+
+describe('a student in two classes when one is removed', () => {
+  const before = {
+    classIds: ['cl-A', 'cl-B', 'cl-C'],
+    periodNames: ['Period 1', 'Period 2', 'Period 3'],
+    classPeriodByClassId: {
+      'cl-A': 'Period 1',
+      'cl-B': 'Period 2',
+      'cl-C': 'Period 3',
+    },
+  };
+  const targets = (classIds: string[], removedClasses: unknown) => ({
+    classIds,
+    periodNames: classIds.map(
+      (id) => before.classPeriodByClassId[id as 'cl-A']
+    ),
+    classPeriodByClassId: Object.fromEntries(
+      classIds.map((id) => [id, before.classPeriodByClassId[id as 'cl-A']])
+    ),
+    removedClasses,
+  });
+  const remove = (
+    current: Parameters<typeof nextRemovedClasses>[0],
+    kept: string[],
+    dropped: string
+  ) => {
+    const next = targets(kept, null);
+    return targets(
+      kept,
+      nextRemovedClasses(
+        current,
+        { ...next, periodAccessKeys: [] },
+        [],
+        [dropped]
+      )
+    );
+  };
+  const inTwoClasses = { classId: 'cl-A' };
+  const inOneClass = { classId: 'cl-A', classPeriod: 'Period 1' };
+
+  it('keeps their work and still hides the work of a student in that class alone', () => {
+    const after = remove(before, ['cl-B', 'cl-C'], 'cl-A');
+    const keep = sessionClassPredicate(after);
+    expect(keep(inTwoClasses)).toBe(true);
+    expect(keep(inOneClass)).toBe(false);
+  });
+
+  it('keeps it through the next class change', () => {
+    const after = remove(
+      remove(before, ['cl-B', 'cl-C'], 'cl-A'),
+      ['cl-B'],
+      'cl-C'
+    );
+    const keep = sessionClassPredicate(targetsFromKey(targetingKey(after)));
+    expect(keep(inTwoClasses)).toBe(true);
+    expect(keep(inOneClass)).toBe(false);
+  });
+
+  it('hides a response with no period when the removed class had no name', () => {
+    const after = remove({ classIds: ['cl-A', 'cl-B'] }, ['cl-B'], 'cl-A');
+    expect(sessionClassPredicate(after)(inTwoClasses)).toBe(false);
   });
 });

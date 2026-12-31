@@ -30,6 +30,7 @@ interface ResponseFixture {
   completedAt: number | null;
   startedAt: number;
   score: number | null;
+  classId?: string;
 }
 let mockResponses: ResponseFixture[] = [];
 vi.mock('@/hooks/useGuidedLearningSession', () => ({
@@ -46,10 +47,11 @@ const NAMES: Record<string, { givenName: string; familyName: string }> = {
   u2: { givenName: 'Ben', familyName: 'Okafor' },
   u3: { givenName: 'Cara', familyName: 'Nguyen' },
 };
-const CLASS_OF: Record<string, string> = {
-  u1: 'class-a',
-  u2: 'class-a',
-  u3: 'class-b',
+const CLASS_OF: Record<string, string[]> = {
+  u1: ['class-a'],
+  u2: ['class-a'],
+  u3: ['class-b'],
+  u4: ['class-a', 'class-b'],
 };
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   useAssignmentPseudonymsMulti: (
@@ -58,7 +60,7 @@ vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   ) => ({
     byStudentUid: new Map(
       Object.entries(NAMES).filter(([uid]) =>
-        (classIds ?? []).includes(CLASS_OF[uid])
+        CLASS_OF[uid].some((id) => (classIds ?? []).includes(id))
       )
     ),
     byAssignmentPseudonym: new Map(),
@@ -123,6 +125,24 @@ describe('GuidedLearningResults monitor', () => {
     expect(bucket('Not started')).toBe('1Not started');
     fireEvent.click(screen.getByRole('button', { name: /Not started/ }));
     expect(screen.getByText('Cara Nguyen')).toBeTruthy();
+  });
+
+  it('keeps a student in two classes under both, whichever class their work carries', async () => {
+    NAMES.u4 = { givenName: 'Dee', familyName: 'Park' };
+    try {
+      mockResponses = [{ ...response('u4', true), classId: 'class-a' }];
+      render(
+        <GuidedLearningResults set={SET} sessionId="s1" onClose={vi.fn()} />
+      );
+      await waitFor(() => expect(bucket('Done')).toBe('1Done'));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
+        target: { value: 'class-b' },
+      });
+      expect(bucket('Done')).toBe('1Done');
+      expect(bucket('Not started')).toBe('1Not started');
+    } finally {
+      delete NAMES.u4;
+    }
   });
 
   it('skips roster students on a per-student assignment', async () => {
