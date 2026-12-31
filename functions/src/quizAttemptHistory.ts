@@ -546,13 +546,9 @@ export async function rescoreAttemptCopy(
       quizQuestionScore(c.session, attempt, c.quiz, responseKey).noKey;
     let scoring = ctx;
     let unkeyed = !patchCopy && lacksKey(ctx);
-    if (
-      unkeyed &&
-      fallback &&
-      !fallback.unsafeFromDrive(fresh) &&
-      !lacksKey(fallback.ctx)
-    ) {
-      scoring = fallback.ctx;
+    const keyed = unkeyed && fallback ? fallback.forCopy(fresh) : null;
+    if (keyed && !lacksKey(keyed)) {
+      scoring = keyed;
       unkeyed = false;
     }
     const score = scoring.score(studentUid, attempt, responseKey);

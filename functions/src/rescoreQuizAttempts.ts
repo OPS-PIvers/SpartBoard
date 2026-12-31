@@ -255,7 +255,7 @@ export async function handleRescoreQuizAttempts(
           ? await withDriveKey(drive, loaded)
           : loaded && keptAsStored(loaded);
       if (keyed) {
-        const { ctx, unsafeFromDrive } = keyed;
+        const { ctx, forCopy } = keyed;
         const hasAnswerKey = keysQuestion(ctx);
         const indexOn = await isGradeIndexEnabled(db);
         const responses = (
@@ -270,12 +270,6 @@ export async function handleRescoreQuizAttempts(
           await Promise.all(
             responses.slice(i, i + BATCH).map(async (response) => {
               const live = response.data() ?? {};
-              const patch = acceptedAnswerPatch(
-                ctx,
-                response.id,
-                live.joinedAt,
-                questionId
-              );
               try {
                 const copies = await response.ref
                   .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
@@ -289,17 +283,23 @@ export async function handleRescoreQuizAttempts(
                     !answered(copy, questionId)
                   )
                     continue;
-                  if (!hasAnswerKey || unsafeFromDrive(copy)) {
+                  const copyCtx = hasAnswerKey ? forCopy(copy) : null;
+                  if (!copyCtx) {
                     failures++;
                     continue;
                   }
                   try {
                     await rescoreAttemptCopy(
                       db,
-                      ctx,
+                      copyCtx,
                       indexOn,
                       { sessionId, responseKey: response.id, n },
-                      patch
+                      acceptedAnswerPatch(
+                        copyCtx,
+                        response.id,
+                        live.joinedAt,
+                        questionId
+                      )
                     );
                     attempts++;
                   } catch (err) {
