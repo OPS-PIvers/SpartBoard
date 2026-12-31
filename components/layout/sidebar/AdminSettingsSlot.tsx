@@ -6,19 +6,16 @@ import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBounda
 import { Modal } from '@/components/common/Modal';
 import { loadAdminSettings } from './adminSettingsLoader';
 import type { AdminSettingsTabRequest } from '@/components/admin/AdminSettings';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const AdminSettings = React.lazy(() =>
   loadAdminSettings().then((m) => ({ default: m.AdminSettings }))
 );
 
 const LoadingOverlay: React.FC<{ label: string }> = ({ label }) => (
-  <div
-    role="status"
-    aria-label={label}
-    className="fixed inset-0 z-modal flex items-center justify-center bg-slate-900/40"
-  >
-    <Spinner size="lg" className="text-white" />
+  <div className="fixed inset-0 z-modal flex bg-slate-50">
+    <div className="hidden shrink-0 bg-brand-blue-dark md:block md:w-[76px] lg:w-60" />
+    <PageSkeleton layout="cards" label={label} />
   </div>
 );
 

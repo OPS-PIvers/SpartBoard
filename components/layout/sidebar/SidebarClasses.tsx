@@ -55,6 +55,7 @@ import { useCourses } from '@/hooks/useCourses';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import type { GoogleClassroomCourse } from '@/utils/classroomCourses';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const CLASSROOM_COURSES_READONLY_SCOPE =
   'https://www.googleapis.com/auth/classroom.courses.readonly';
@@ -818,13 +819,21 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             </p>
 
             {courseLoadState === 'loading' && (
-              <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-500">
-                <Spinner size="lg" tone="brand" />
+              <div className="flex flex-col gap-3 text-slate-500">
                 <p className="text-sm font-semibold">
                   {t('sidebar.classes.linkGoogleClassroom.loading', {
                     defaultValue: 'Loading your Google Classroom courses…',
                   })}
                 </p>
+                <PageSkeleton
+                  layout="list"
+                  padded={false}
+                  toolbar={false}
+                  rows={3}
+                  label={t('sidebar.classes.linkGoogleClassroom.loading', {
+                    defaultValue: 'Loading your Google Classroom courses…',
+                  })}
+                />
               </div>
             )}
 

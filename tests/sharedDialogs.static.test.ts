@@ -45,10 +45,6 @@ const FULL_SCREEN_OVERLAYS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: "the live tour's own dialog layer",
   },
-  'components/layout/sidebar/AdminSettingsSlot.tsx': {
-    count: 1,
-    why: 'loading spinner',
-  },
   'components/widgets/QuizWidget/components/QuizAssignmentSettingsModal.tsx': {
     count: 1,
     why: 'loading spinner',
