@@ -1,4 +1,3 @@
-
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -79,14 +78,40 @@ const pickerStillValid = (
     ? { ...opened, plcId: editor.plcId }
     : null;
 
-const usesUnsavedTarget = (
+const withTargets = (
+  list: LearningTargetList,
+  extra: LearningTargetList['targets']
+): LearningTargetList => {
+  const have = new Set(list.targets.map((tg) => tg.id));
+  return {
+    ...list,
+    targets: [...list.targets, ...extra.filter((tg) => !have.has(tg.id))],
+  };
+};
+
+const unsavedPicks = (
   tags: QuestionTargetTag[],
   draft: LearningTargetList,
   saved: LearningTargetList
 ) => {
-  const drafted = new Set(draft.targets.map((tg) => tg.id));
+  const picked = new Set(tags.map((tg) => tg.id));
   const stored = new Set(saved.targets.map((tg) => tg.id));
-  return tags.some((tg) => drafted.has(tg.id) && !stored.has(tg.id));
+  return draft.targets.filter((tg) => picked.has(tg.id) && !stored.has(tg.id));
+};
+
+const useSavePickedTargets = (
+  draft: LearningTargetList,
+  saved: LearningTargetList,
+  onSave: (list: LearningTargetList) => Promise<void>
+) => {
+  const [written, setWritten] = useState<LearningTargetList['targets']>([]);
+  return async (tags: QuestionTargetTag[]) => {
+    const stored = withTargets(saved, written);
+    const added = unsavedPicks(tags, draft, stored);
+    if (added.length === 0) return;
+    await onSave(withTargets(stored, added));
+    setWritten((prev) => [...prev, ...added]);
+  };
 };
 
 const useCutoffInputs = (base: LearningTargetList) => {
@@ -193,47 +218,47 @@ const AddTargetForm: React.FC<{
 }> = ({ form }) => {
   const { t } = useTranslation();
   return (
-        <form
-          className="mb-3 flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.add();
-          }}
-        >
-          <input
-            value={form.code}
-            onChange={(e) => form.setCode(e.target.value)}
-            placeholder={t('learningTargets.codePlaceholder', {
-              defaultValue: 'Code',
-            })}
-            aria-label={t('learningTargets.columns.code', {
-              defaultValue: 'Code',
-            })}
-            {...tourAttr('teams.targets.code')}
-            className={`${INPUT} w-28 py-1.5`}
-          />
-          <input
-            value={form.label}
-            onChange={(e) => form.setLabel(e.target.value)}
-            placeholder={t('learningTargets.labelPlaceholder', {
-              defaultValue: 'I can…',
-            })}
-            aria-label={t('learningTargets.columns.label', {
-              defaultValue: 'Target',
-            })}
-            {...tourAttr('teams.targets.label')}
-            className={`${INPUT} min-w-0 flex-1 py-1.5`}
-          />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={!form.label.trim()}
-            {...tourAttr('teams.targets.add')}
-          >
-            {t('learningTargets.add', { defaultValue: 'Add' })}
-          </Button>
-        </form>
-      );
+    <form
+      className="mb-3 flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        form.add();
+      }}
+    >
+      <input
+        value={form.code}
+        onChange={(e) => form.setCode(e.target.value)}
+        placeholder={t('learningTargets.codePlaceholder', {
+          defaultValue: 'Code',
+        })}
+        aria-label={t('learningTargets.columns.code', {
+          defaultValue: 'Code',
+        })}
+        {...tourAttr('teams.targets.code')}
+        className={`${INPUT} w-28 py-1.5`}
+      />
+      <input
+        value={form.label}
+        onChange={(e) => form.setLabel(e.target.value)}
+        placeholder={t('learningTargets.labelPlaceholder', {
+          defaultValue: 'I can…',
+        })}
+        aria-label={t('learningTargets.columns.label', {
+          defaultValue: 'Target',
+        })}
+        {...tourAttr('teams.targets.label')}
+        className={`${INPUT} min-w-0 flex-1 py-1.5`}
+      />
+      <Button
+        type="submit"
+        size="sm"
+        disabled={!form.label.trim()}
+        {...tourAttr('teams.targets.add')}
+      >
+        {t('learningTargets.add', { defaultValue: 'Add' })}
+      </Button>
+    </form>
+  );
 };
 
 interface TargetsTableProps {
@@ -251,39 +276,39 @@ const TargetsTable: React.FC<TargetsTableProps> = ({
   const countFor = (id: string) =>
     questions.filter((q) => q.targetIds.includes(id)).length;
   return active.length === 0 ? (
-        <p className="py-2 text-sm text-slate-500">
-          {t('learningTargets.empty', {
-            defaultValue: 'No learning targets yet.',
+    <p className="py-2 text-sm text-slate-500">
+      {t('learningTargets.empty', {
+        defaultValue: 'No learning targets yet.',
+      })}
+    </p>
+  ) : (
+    <DataTable
+      head={[
+        t('plcDataOverview.col.target', { defaultValue: 'Target' }),
+        t('plcDataOverview.col.questions', { defaultValue: 'Questions' }),
+        '',
+      ]}
+      rows={active.map((tg) => [
+        <span key={tg.id}>
+          {tg.code && <span className="font-bold">{tg.code}</span>}{' '}
+          <span className="text-slate-500">{tg.label}</span>
+        </span>,
+        countFor(tg.id),
+        <IconButton
+          key="remove"
+          icon={<Trash2 className="h-3.5 w-3.5" />}
+          label={t('plcDataOverview.removeTarget', {
+            code: tg.code ?? tg.label,
+            defaultValue: 'Remove {{code}}',
           })}
-        </p>
-      ) : (
-        <DataTable
-          head={[
-            t('plcDataOverview.col.target', { defaultValue: 'Target' }),
-            t('plcDataOverview.col.questions', { defaultValue: 'Questions' }),
-            '',
-          ]}
-          rows={active.map((tg) => [
-            <span key={tg.id}>
-              {tg.code && <span className="font-bold">{tg.code}</span>}{' '}
-              <span className="text-slate-500">{tg.label}</span>
-            </span>,
-            countFor(tg.id),
-            <IconButton
-              key="remove"
-              icon={<Trash2 className="h-3.5 w-3.5" />}
-              label={t('plcDataOverview.removeTarget', {
-                code: tg.code ?? tg.label,
-                defaultValue: 'Remove {{code}}',
-              })}
-              size="sm"
-              variant="danger"
-              {...tourFieldAttr('teams.targets.archive', 'teams-data', tg.id)}
-              onClick={() => onArchive(tg.id)}
-            />,
-          ])}
-        />
-      );
+          size="sm"
+          variant="danger"
+          {...tourFieldAttr('teams.targets.archive', 'teams-data', tg.id)}
+          onClick={() => onArchive(tg.id)}
+        />,
+      ])}
+    />
+  );
 };
 
 const CutoffFields: React.FC<{
@@ -292,51 +317,47 @@ const CutoffFields: React.FC<{
   const { t } = useTranslation();
   const { proficient, setProficient, approaching, setApproaching } = cutoffs;
   return (
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200 pt-5">
-        <SectionLabel as="span" size="xs" block={false}>
-          {t('plcDataOverview.cutoffs', { defaultValue: 'Cutoffs' })}
-        </SectionLabel>
-        {(
+    <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200 pt-5">
+      <SectionLabel as="span" size="xs" block={false}>
+        {t('plcDataOverview.cutoffs', { defaultValue: 'Cutoffs' })}
+      </SectionLabel>
+      {(
+        [
           [
-            [
-              t('plcDataOverview.proficientAt', {
-                defaultValue: 'Proficient at',
-              }),
-              proficient,
-              setProficient,
-            ],
-            [
-              t('plcDataOverview.approachingAt', {
-                defaultValue: 'Approaching at',
-              }),
-              approaching,
-              setApproaching,
-            ],
-          ] as const
-        ).map(([text, value, onChange], i) => (
-          <label
-            key={text}
-            className="flex items-center gap-2 text-sm text-slate-700"
-          >
-            {text}
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              value={value}
-              onChange={(e) => onChange(e.target.value)}
-              {...tourFieldAttr(
-                'teams.targets.cutoff',
-                'teams-data',
-                String(i)
-              )}
-              className={`${INPUT} w-20 py-1.5 tabular-nums`}
-            />
-            %
-          </label>
-        ))}
-      </div>
+            t('plcDataOverview.proficientAt', {
+              defaultValue: 'Proficient at',
+            }),
+            proficient,
+            setProficient,
+          ],
+          [
+            t('plcDataOverview.approachingAt', {
+              defaultValue: 'Approaching at',
+            }),
+            approaching,
+            setApproaching,
+          ],
+        ] as const
+      ).map(([text, value, onChange], i) => (
+        <label
+          key={text}
+          className="flex items-center gap-2 text-sm text-slate-700"
+        >
+          {text}
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            {...tourFieldAttr('teams.targets.cutoff', 'teams-data', String(i))}
+            className={`${INPUT} w-20 py-1.5 tabular-nums`}
+          />
+          %
+        </label>
+      ))}
+    </div>
   );
 };
 
@@ -368,71 +389,67 @@ const QuestionRow: React.FC<QuestionRowProps> = ({
       : nameOf(null);
   return (
     <li className="flex items-center gap-3 py-2">
-                  <span className="w-8 shrink-0 text-sm font-bold tabular-nums text-slate-800">
-                    Q{number}
-                  </span>
-                  <span className="min-w-0 flex-1 wrap-break-word text-sm text-slate-700">
-                    {plainPromptText(q.text)}
-                    {failed && (
-                      <span
-                        role="alert"
-                        className="block text-xs text-brand-red-primary"
-                      >
-                        {t('learningTargets.saveFailed', {
-                          defaultValue: 'Save failed',
-                        })}
-                      </span>
-                    )}
-                  </span>
-                  {q.tags ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      textCase="sentence"
-                      className="max-w-[45%] shrink-0 aria-disabled:opacity-50"
-                      ref={(el) => registerRow(q.questionId, el)}
-                      aria-haspopup="dialog"
-                      aria-label={t('plcDataOverview.questionTargets', {
-                        number,
-                        targets: tagsName(q.tags),
-                        defaultValue:
-                          'Learning targets for Q{{number}}: {{targets}}',
-                      })}
-                      aria-busy={saving || undefined}
-                      aria-disabled={busy || undefined}
-                      onClick={() => {
-                        if (!busy && q.tags) {
-                          onOpen(q.questionId, q.tags);
-                        }
-                      }}
-                      {...tourFieldAttr(
-                        'teams.targets.question',
-                        'teams-data',
-                        q.questionId
-                      )}
-                    >
-                      <span
-                        className={`truncate ${q.tags.length ? '' : 'font-normal text-slate-500'}`}
-                      >
-                        {tagsName(q.tags)}
-                      </span>
-                      {saving ? (
-                        <Spinner size="sm" />
-                      ) : (
-                        <ChevronDown
-                          className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </Button>
-                  ) : (
-                    <span
-                      className={`shrink-0 text-sm ${q.targetId ? 'font-semibold text-slate-800' : 'text-slate-500'}`}
-                    >
-                      {nameOf(q.targetId)}
-                    </span>
-                  )}
-                </li>
+      <span className="w-8 shrink-0 text-sm font-bold tabular-nums text-slate-800">
+        Q{number}
+      </span>
+      <span className="min-w-0 flex-1 wrap-break-word text-sm text-slate-700">
+        {plainPromptText(q.text)}
+        {failed && (
+          <span role="alert" className="block text-xs text-brand-red-primary">
+            {t('learningTargets.saveFailed', {
+              defaultValue: 'Save failed',
+            })}
+          </span>
+        )}
+      </span>
+      {q.tags ? (
+        <Button
+          variant="outline"
+          size="sm"
+          textCase="sentence"
+          className="max-w-[45%] shrink-0 aria-disabled:opacity-50"
+          ref={(el) => registerRow(q.questionId, el)}
+          aria-haspopup="dialog"
+          aria-label={t('plcDataOverview.questionTargets', {
+            number,
+            targets: tagsName(q.tags),
+            defaultValue: 'Learning targets for Q{{number}}: {{targets}}',
+          })}
+          aria-busy={saving || undefined}
+          aria-disabled={busy || undefined}
+          onClick={() => {
+            if (!busy && q.tags) {
+              onOpen(q.questionId, q.tags);
+            }
+          }}
+          {...tourFieldAttr(
+            'teams.targets.question',
+            'teams-data',
+            q.questionId
+          )}
+        >
+          <span
+            className={`truncate ${q.tags.length ? '' : 'font-normal text-slate-500'}`}
+          >
+            {tagsName(q.tags)}
+          </span>
+          {saving ? (
+            <Spinner size="sm" />
+          ) : (
+            <ChevronDown
+              className="h-3.5 w-3.5 shrink-0 text-slate-400"
+              aria-hidden="true"
+            />
+          )}
+        </Button>
+      ) : (
+        <span
+          className={`shrink-0 text-sm ${q.targetId ? 'font-semibold text-slate-800' : 'text-slate-500'}`}
+        >
+          {nameOf(q.targetId)}
+        </span>
+      )}
+    </li>
   );
 };
 
@@ -453,6 +470,7 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const addForm = useAddTargetForm(setDraft, () => setError(true));
+  const savePickedTargets = useSavePickedTargets(draft, base, onSave);
 
   const active = draft.targets.filter((tg) => !tg.archived);
   const byId = useMemo(
@@ -502,7 +520,7 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
     setSavingTagId(key);
     setTagErrorId(null);
     try {
-      if (usesUnsavedTarget(tags, draft, base)) await onSave(draft);
+      await savePickedTargets(tags);
       await editor.save(questionId, tags, openedWith);
     } catch (err) {
       logError('ManageTargetsModal.saveTags', err, { questionId });
@@ -565,105 +583,108 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
           onClose={() => setOpened(null)}
         />
       ) : (
-      <div ref={bodyRef}>
-      <SectionHead
-        title={t('plcDataOverview.targets', { defaultValue: 'Targets' })}
-      >
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-          aria-expanded={addForm.adding}
-          {...tourAttr('teams.targets.add-target')}
-          onClick={() => addForm.setAdding((v) => !v)}
-        >
-          {t('learningTargets.addTarget', { defaultValue: 'Add target' })}
-        </Button>
-      </SectionHead>
-      {addForm.adding && <AddTargetForm form={addForm} />}
-      <TargetsTable
-        active={active}
-        questions={questions}
-        onArchive={(id) => setDraft((d) => archiveTarget(d, id))}
-      />
-
-      <CutoffFields cutoffs={cutoffs} />
-
-      {questionSets.length > 0 && (
-        <div className="mt-6 border-t border-slate-200 pt-5">
+        <div ref={bodyRef}>
           <SectionHead
-            title={t('plcDataOverview.tagQuestions', {
-              defaultValue: 'Tag questions',
-            })}
+            title={t('plcDataOverview.targets', { defaultValue: 'Targets' })}
           >
-            <Select
-              aria-label={t('plcDataOverview.col.assessment', {
-                defaultValue: 'Assessment',
-              })}
-              value={set?.assessmentId ?? ''}
-              anchor={tourAttr('teams.targets.assessment')}
-              onChange={(v) => {
-                setShowAll(false);
-                setTagErrorId(null);
-                onSelectSet(v);
-              }}
-              options={questionSets.map((s) => ({
-                value: s.assessmentId,
-                label: s.title,
-              }))}
-              look="quiet"
+            <Button
+              variant="ghost"
               size="sm"
-            />
-            <span className={META}>
-              {t('plcDataOverview.taggedCount', {
-                count: taggedCount,
-                total: questions.length,
-                defaultValue: '{{count}} of {{total}} tagged',
-              })}
-            </span>
-          </SectionHead>
-          {!editor && (
-            <p className="mb-2 text-sm text-slate-500">
-              {t('plcDataOverview.tagInEditor', {
-                defaultValue:
-                  'Add targets in the quiz editor, under Learning targets on each question.',
-              })}
-            </p>
-          )}
-          <ul className="divide-y divide-slate-100">
-            {(showAll ? questions : questions.slice(0, COMPACT_QUESTIONS)).map(
-              (q, i) => (
-                <QuestionRow
-                  key={q.questionId}
-                  question={q}
-                  number={i + 1}
-                  saving={savingTagId === rowKey(q.questionId)}
-                  busy={savingTagId !== null}
-                  failed={tagErrorId === rowKey(q.questionId)}
-                  nameOf={nameOf}
-                  onOpen={openPicker}
-                  registerRow={registerRow}
-                />
-              )
-            )}
-          </ul>
-          {questions.length > COMPACT_QUESTIONS && (
-            <TextLink
-              className="mt-2"
-              onClick={() => setShowAll((v) => !v)}
-              {...tourAttr('teams.targets.show-all')}
+              icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+              aria-expanded={addForm.adding}
+              {...tourAttr('teams.targets.add-target')}
+              onClick={() => addForm.setAdding((v) => !v)}
             >
-              {showAll
-                ? t('plcDataOverview.showFewer', { defaultValue: 'Show fewer' })
-                : t('plcDataOverview.showAllN', {
-                    count: questions.length,
-                    defaultValue: 'Show all {{count}}',
+              {t('learningTargets.addTarget', { defaultValue: 'Add target' })}
+            </Button>
+          </SectionHead>
+          {addForm.adding && <AddTargetForm form={addForm} />}
+          <TargetsTable
+            active={active}
+            questions={questions}
+            onArchive={(id) => setDraft((d) => archiveTarget(d, id))}
+          />
+
+          <CutoffFields cutoffs={cutoffs} />
+
+          {questionSets.length > 0 && (
+            <div className="mt-6 border-t border-slate-200 pt-5">
+              <SectionHead
+                title={t('plcDataOverview.tagQuestions', {
+                  defaultValue: 'Tag questions',
+                })}
+              >
+                <Select
+                  aria-label={t('plcDataOverview.col.assessment', {
+                    defaultValue: 'Assessment',
                   })}
-            </TextLink>
+                  value={set?.assessmentId ?? ''}
+                  anchor={tourAttr('teams.targets.assessment')}
+                  onChange={(v) => {
+                    setShowAll(false);
+                    setTagErrorId(null);
+                    onSelectSet(v);
+                  }}
+                  options={questionSets.map((s) => ({
+                    value: s.assessmentId,
+                    label: s.title,
+                  }))}
+                  look="quiet"
+                  size="sm"
+                />
+                <span className={META}>
+                  {t('plcDataOverview.taggedCount', {
+                    count: taggedCount,
+                    total: questions.length,
+                    defaultValue: '{{count}} of {{total}} tagged',
+                  })}
+                </span>
+              </SectionHead>
+              {!editor && (
+                <p className="mb-2 text-sm text-slate-500">
+                  {t('plcDataOverview.tagInEditor', {
+                    defaultValue:
+                      'Add targets in the quiz editor, under Learning targets on each question.',
+                  })}
+                </p>
+              )}
+              <ul className="divide-y divide-slate-100">
+                {(showAll
+                  ? questions
+                  : questions.slice(0, COMPACT_QUESTIONS)
+                ).map((q, i) => (
+                  <QuestionRow
+                    key={q.questionId}
+                    question={q}
+                    number={i + 1}
+                    saving={savingTagId === rowKey(q.questionId)}
+                    busy={savingTagId !== null}
+                    failed={tagErrorId === rowKey(q.questionId)}
+                    nameOf={nameOf}
+                    onOpen={openPicker}
+                    registerRow={registerRow}
+                  />
+                ))}
+              </ul>
+              {questions.length > COMPACT_QUESTIONS && (
+                <TextLink
+                  className="mt-2"
+                  onClick={() => setShowAll((v) => !v)}
+                  {...tourAttr('teams.targets.show-all')}
+                >
+                  {showAll
+                    ? t('plcDataOverview.showFewer', {
+                        defaultValue: 'Show fewer',
+                      })
+                    : t('plcDataOverview.showAllN', {
+                        count: questions.length,
+                        defaultValue: 'Show all {{count}}',
+                      })}
+                </TextLink>
+              )}
+            </div>
           )}
         </div>
-      )}
-      </div>
       )}
     </Modal>
   );

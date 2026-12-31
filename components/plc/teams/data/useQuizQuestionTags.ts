@@ -51,13 +51,8 @@ export function useQuizQuestionTags(
 ): QuestionTagEditor | null {
   const { user, canAccessFeature } = useAuth();
   const enabled = canAccessFeature('plc-tag-questions');
-  const {
-    quizzes,
-    saveQuiz,
-    loadQuizData,
-    pullSyncedQuiz,
-    isDriveConnected,
-  } = useQuiz(enabled ? user?.uid : undefined);
+  const { quizzes, saveQuiz, loadQuizData, pullSyncedQuiz, isDriveConnected } =
+    useQuiz(enabled ? user?.uid : undefined);
   const meta =
     enabled && isDriveConnected && quizGroupId
       ? quizzes.find(

@@ -87,10 +87,9 @@ describe('useQuizQuestionTags', () => {
   });
 
   const ready = async () => {
-    const hook = renderHook(
-      ({ group }) => useQuizQuestionTags('plc', group),
-      { initialProps: { group: 'g1' } }
-    );
+    const hook = renderHook(({ group }) => useQuizQuestionTags('plc', group), {
+      initialProps: { group: 'g1' },
+    });
     await waitFor(() => expect(hook.result.current).not.toBeNull());
     return hook;
   };
@@ -128,7 +127,9 @@ describe('useQuizQuestionTags', () => {
   });
 
   it('retries once after a version conflict', async () => {
-    api.saveQuiz.mockRejectedValueOnce(new SyncedQuizVersionConflictError(1, 2));
+    api.saveQuiz.mockRejectedValueOnce(
+      new SyncedQuizVersionConflictError(1, 2)
+    );
     const { result } = await ready();
     await act(async () => {
       await result.current?.save('q1', [tag], []);

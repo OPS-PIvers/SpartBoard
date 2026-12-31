@@ -396,9 +396,7 @@ describe('ManageTargetsModal question tagging', () => {
 
   it('offers a picker only for questions in an editable quiz', () => {
     renderModal();
-    expect(rowButton()).toHaveAccessibleName(
-      'Learning targets for Q1: 7.RP.1'
-    );
+    expect(rowButton()).toHaveAccessibleName('Learning targets for Q1: 7.RP.1');
     expect(
       screen.queryByRole('button', { name: /Learning targets for Q2/ })
     ).toBeNull();
@@ -464,11 +462,7 @@ describe('ManageTargetsModal question tagging', () => {
     fireEvent.click(rowButton());
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');
-    expect(save).toHaveBeenCalledWith(
-      'q1',
-      [tag('7.RP.1')],
-      [tag('7.RP.1')]
-    );
+    expect(save).toHaveBeenCalledWith('q1', [tag('7.RP.1')], [tag('7.RP.1')]);
   });
 
   it('offers added targets and leaves out archived ones', () => {
@@ -539,5 +533,91 @@ describe('ManageTargetsModal question tagging', () => {
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');
     expect(save).not.toHaveBeenCalled();
+  });
+
+  const pick = async (label: string, save: ReturnType<typeof vi.fn>) => {
+    const calls = save.mock.calls.length;
+    fireEvent.click(rowButton());
+    fireEvent.click(screen.getByRole('button', { name: `Pick ${label}` }));
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(calls + 1));
+    await vi.waitFor(() =>
+      expect(rowButton()).not.toHaveAttribute('aria-disabled')
+    );
+  };
+  const listSaved = (onSave: ReturnType<typeof vi.fn>, call: number) =>
+    (onSave.mock.calls[call][0] as LearningTargetList).targets;
+  const labelled = (targets: LearningTargetList['targets'], label: string) =>
+    targets.filter((t) => t.label === label);
+
+  it('keeps a removed target when tagging and then cancelling', async () => {
+    const { save, onSave, onClose } = renderModal();
+    const [first] = LEARNING_TARGETS;
+    fireEvent.click(
+      screen.getByRole('button', { name: `Remove ${first.code}` })
+    );
+    addTarget('Target B');
+    await pick('Target B', save);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const targets = listSaved(onSave, 0);
+    expect(targets.find((t) => t.id === first.id)?.archived).toBeFalsy();
+    expect(labelled(targets, 'Target B')).toHaveLength(1);
+  });
+
+  it('saves only the picked one of two new targets', async () => {
+    const { save, onSave } = renderModal();
+    addTarget('Target B');
+    addTarget('Target C');
+    await pick('Target B', save);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(labelled(listSaved(onSave, 0), 'Target B')).toHaveLength(1);
+    expect(labelled(listSaved(onSave, 0), 'Target C')).toHaveLength(0);
+  });
+
+  it('keeps one copy of a picked target through the footer Save', async () => {
+    const { save, onSave } = renderModal();
+    addTarget('Target B');
+    addTarget('Target C');
+    await pick('Target B', save);
+    await pick('Target C', save);
+    expect(labelled(listSaved(onSave, 1), 'Target B')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(3));
+    expect(labelled(listSaved(onSave, 2), 'Target B')).toHaveLength(1);
+    expect(labelled(listSaved(onSave, 2), 'Target C')).toHaveLength(1);
+  });
+
+  it('adds a picked target on top of what another lead saved', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const modal = (targets: LearningTargetList['targets']) => (
+      <ManageTargetsModal
+        list={{ targets, updatedAt: 1 }}
+        questionSets={sets}
+        selectedSetId="u1"
+        onSelectSet={vi.fn()}
+        onSave={onSave}
+        onClose={vi.fn()}
+        tagEditor={{
+          plcId: 'p1',
+          groupId: 'g1',
+          tagsOf: new Map([['q1', [tag('7.RP.1')]]]),
+          save,
+        }}
+      />
+    );
+    const { rerender } = render(modal(LEARNING_TARGETS));
+    addTarget('Target B');
+    rerender(
+      modal([
+        ...LEARNING_TARGETS,
+        { id: 'theirs', label: 'Theirs', createdAt: 1, updatedAt: 1 },
+      ])
+    );
+    await pick('Target B', save);
+    expect(labelled(listSaved(onSave, 0), 'Theirs')).toHaveLength(1);
+    expect(labelled(listSaved(onSave, 0), 'Target B')).toHaveLength(1);
   });
 });

@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from 'react';
 import { usePlcAggregate } from '@/hooks/usePlcAggregate';
 import { usePlcAssessments } from '@/hooks/usePlcAssessments';
@@ -136,11 +135,7 @@ export default function DataOverviewPage({
         isLead={isLead}
         cards={cards}
         hero={hero}
-        goal={
-          goalLeads ? null : (
-            <GoalSection plc={plc} isLead={isLead} />
-          )
-        }
+        goal={goalLeads ? null : <GoalSection plc={plc} isLead={isLead} />}
         strip={{
           ...strip,
           onOpenNote: nav.openNotes,
