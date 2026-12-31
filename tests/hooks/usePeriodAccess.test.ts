@@ -651,10 +651,13 @@ describe('usePeriodAccess', () => {
     });
   });
 
-  it('clears the times from Modifications with the pass', async () => {
+  it.each([
+    ['own Opens', { openAt: at(9, 0) }],
+    ['an own Closes alone', { withClass: true as const }],
+  ])('clears %s from Modifications with the pass', async (_n, mark) => {
     const { result } = renderHook(() =>
       usePeriodAccess(
-        { ...session, studentOwnTimes: { u1: { openAt: at(9, 0) } } },
+        { ...session, studentOwnTimes: { u1: mark } },
         collections,
         rosters
       )

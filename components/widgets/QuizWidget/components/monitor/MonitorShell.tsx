@@ -149,7 +149,10 @@ import {
 import {
   dueLockAt,
   hasPeriodAccess,
-  studentSetTime,
+  isLetInPass,
+  laterClosesOf,
+  timeSetInMonitor,
+  timeUnderWay,
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
 import { QuestionResults, QuestionDetail } from './QuestionResults';
@@ -512,9 +515,36 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     authContext?.canAccessFeature?.('assignment-passwords') === true &&
     session.questionsInContent === true &&
     authContext.user?.uid === session.teacherUid;
-  const [timeFor, setTimeFor] = useState<{ uid: string; name: string } | null>(
-    null
-  );
+  const [timeFor, setTimeFor] = useState<{
+    uid: string;
+    name: string;
+    at: number;
+  } | null>(null);
+  const timeForClass = timeFor
+    ? (data.allNames.find((n) => n.response.studentUid === timeFor.uid)
+        ?.response.classId ??
+      data.allNotJoined.find((s) => s.studentUid === timeFor.uid)?.periodKey)
+    : null;
+  const timeForSavedClose = timeFor
+    ? overridesByStudentUid?.[timeFor.uid]?.closeAt
+    : null;
+  const timeForSet = timeFor
+    ? (timeSetInMonitor(
+        session,
+        timeFor.uid,
+        timeForClass,
+        timeForSavedClose
+      ) ?? timeUnderWay(session, timeFor.uid, timeFor.at))
+    : null;
+  const timeForLaterCloses = timeFor
+    ? laterClosesOf(
+        session,
+        timeFor.uid,
+        timeForClass,
+        timeForSavedClose,
+        timeFor.at
+      )
+    : null;
   if (!canLiveView && liveViewKey !== null) setLiveViewKey(null);
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
@@ -1578,7 +1608,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       {timeFor && (
         <SetStudentTimeDialog
           studentName={timeFor.name}
-          current={studentSetTime(session, timeFor.uid)}
+          current={timeForSet}
+          laterCloses={timeForLaterCloses}
+          canRemove={
+            timeForSet !== null ||
+            (timeForLaterCloses !== null &&
+              !isLetInPass(
+                session.studentAccess?.[timeFor.uid],
+                session.studentAccessFrom?.[timeFor.uid]
+              ))
+          }
           dueAt={session.dueAt}
           password={
             passwordsOn && session.teacherUid
@@ -1888,7 +1927,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }
                 onSetTime={
                   canSetTime
-                    ? (uid, name) => setTimeFor({ uid, name })
+                    ? (uid, name) =>
+                        setTimeFor({ uid, name, at: getServerNow() })
                     : undefined
                 }
                 onLetInNow={
@@ -1920,6 +1960,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     : undefined
                 }
                 overridesBySourcedId={overridesBySourcedId}
+                overridesByStudentUid={overridesByStudentUid}
                 supportActors={supportActors}
                 targetRefKeyByStudentUid={data.targetRefKeyByStudentUid}
                 boardViewChip={!!assignmentSettings}
