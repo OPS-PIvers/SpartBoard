@@ -12,7 +12,7 @@ import {
   Input,
   ViewHeader,
   Btn,
-  Badge,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import { ArchiveOrgConfirm } from '@/components/admin/Organization/components/ArchiveOrgConfirm';
 import { Toggle } from '@/components/common/Toggle';
@@ -153,7 +153,7 @@ export const OverviewView: React.FC<Props> = ({
                   AI features
                 </h3>
               </div>
-              <Badge color="rose">Super admin only</Badge>
+              <PlainText className="text-xs">Super admin only</PlainText>
             </div>
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1">
@@ -210,9 +210,7 @@ export const OverviewView: React.FC<Props> = ({
                 <h3 className="text-sm font-bold text-slate-900">
                   Widget access pack
                 </h3>
-                <Badge color="rose" className="ml-1">
-                  Super admin only
-                </Badge>
+                <PlainText className="ml-1 text-xs">Super admin only</PlainText>
               </div>
             </div>
             <p className="text-xs text-slate-500 mb-5">
@@ -246,7 +244,9 @@ export const OverviewView: React.FC<Props> = ({
                       >
                         {meta.label}
                       </div>
-                      {selected && <Badge color="indigo">Current plan</Badge>}
+                      {selected && (
+                        <PlainText className="text-xs">Current plan</PlainText>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 leading-relaxed min-h-[40px]">
                       {meta.blurb}

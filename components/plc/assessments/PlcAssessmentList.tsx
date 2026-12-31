@@ -76,7 +76,6 @@ import {
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
@@ -125,18 +124,18 @@ const FILTERS: readonly {
   },
 ];
 
-export const AssessmentStatusBadge: React.FC<{
+export const AssessmentStatusText: React.FC<{
   status: AssessmentRowStatus;
   archived?: boolean;
 }> = ({ status, archived = false }) => {
   const { t } = useTranslation();
-  const tone = archived
-    ? 'bg-slate-100 text-slate-600 border-slate-200'
+  const color = archived
+    ? 'text-slate-500'
     : status === 'scored'
-      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      ? 'text-emerald-700'
       : status === 'inProgress'
-        ? 'bg-amber-50 text-amber-700 border-amber-200'
-        : 'bg-slate-100 text-slate-600 border-slate-200';
+        ? 'text-amber-700'
+        : 'text-slate-500';
   const label = archived
     ? t('plcDashboard.assessmentList.archived', { defaultValue: 'Archived' })
     : status === 'scored'
@@ -154,7 +153,7 @@ export const AssessmentStatusBadge: React.FC<{
     <span
       data-testid="assessment-status"
       data-status={archived ? 'archived' : status}
-      className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xxs font-bold uppercase tracking-wider ${tone}`}
+      className={`text-xs font-semibold ${color}`}
     >
       {label}
     </span>
@@ -189,21 +188,23 @@ interface RowProps {
   ) => void;
 }
 
-const CHIP_BUTTON =
-  'relative z-10 inline-flex rounded-full transition-[filter] hover:brightness-95 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
+const TEXT_BUTTON =
+  'relative z-10 inline-flex rounded-sm underline-offset-2 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
 
 const STRETCH_OPEN =
   "after:absolute after:inset-0 after:rounded-2xl after:content-['']";
 
-const InLibraryChip: React.FC = () => {
+const InLibraryText: React.FC<{ clickable?: boolean }> = ({ clickable }) => {
   const { t } = useTranslation();
   return (
-    <StatusBadge tone="success">
+    <span
+      className={`inline-flex items-center gap-1 text-xs font-medium ${clickable ? 'text-brand-blue-primary' : 'text-slate-500'}`}
+    >
       <Cloud className="w-3 h-3" aria-hidden="true" />
       {t('plcDashboard.quizLibrary.inLibrary', {
         defaultValue: 'In your library',
       })}
-    </StatusBadge>
+    </span>
   );
 };
 
@@ -469,18 +470,15 @@ const AssessmentRow = React.memo(function AssessmentRow({
               }
               title={chipAction}
               aria-label={chipAction}
-              className={CHIP_BUTTON}
+              className={TEXT_BUTTON}
             >
-              <AssessmentStatusBadge
+              <AssessmentStatusText
                 status={row.status}
                 archived={row.archived}
               />
             </button>
           ) : (
-            <AssessmentStatusBadge
-              status={row.status}
-              archived={row.archived}
-            />
+            <AssessmentStatusText status={row.status} archived={row.archived} />
           )}
           {inLibrary &&
             (onShowInQuiz ? (
@@ -490,12 +488,12 @@ const AssessmentRow = React.memo(function AssessmentRow({
                 onClick={() => onShowInQuiz(row, 'library')}
                 title={showInLibraryLabel}
                 aria-label={showInLibraryLabel}
-                className={CHIP_BUTTON}
+                className={TEXT_BUTTON}
               >
-                <InLibraryChip />
+                <InLibraryText clickable />
               </button>
             ) : (
-              <InLibraryChip />
+              <InLibraryText />
             ))}
         </span>
         <span className="block text-xs text-slate-500 mt-0.5 truncate">

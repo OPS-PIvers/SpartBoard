@@ -4,7 +4,6 @@ import { FlaskConical, Plus, Users, Mail } from 'lucide-react';
 import { useDialog } from '@/context/useDialog';
 import type { TestClassRecord } from '@/hooks/useTestClasses';
 import {
-  Badge,
   Btn,
   EmptyState,
   Field,
@@ -13,6 +12,7 @@ import {
   Textarea,
   ViewHeader,
   LocalModal,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import { StatTile } from '@/components/admin/Organization/components/StatTile';
 
@@ -146,10 +146,10 @@ export const TestClassesView: React.FC<Props> = ({
                       {cls.subject ?? <span className="text-slate-400">—</span>}
                     </div>
                     <div className="text-right">
-                      <Badge color="amber">
+                      <PlainText>
                         {cls.memberEmails.length} email
                         {cls.memberEmails.length === 1 ? '' : 's'}
-                      </Badge>
+                      </PlainText>
                     </div>
                     <RowMenu
                       items={[

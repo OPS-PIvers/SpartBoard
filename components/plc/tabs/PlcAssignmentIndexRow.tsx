@@ -179,11 +179,11 @@ const StatusPill: React.FC<{ status: QuizAssignmentStatus }> = ({ status }) => {
   const { t } = useTranslation();
   if (status === 'active') {
     return (
-      <StatusBadge tone="success">
+      <span className="text-xs font-medium text-slate-500">
         {t('plcDashboard.assignmentsInProgress.statusActive', {
           defaultValue: 'Active',
         })}
-      </StatusBadge>
+      </span>
     );
   }
   if (status === 'paused') {

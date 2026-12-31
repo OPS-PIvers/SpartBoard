@@ -48,7 +48,7 @@ import {
   type PlcQuestionSort,
   teacherPoolSize,
 } from './assessmentListSelectors';
-import { AssessmentStatusBadge } from './PlcAssessmentList';
+import { AssessmentStatusText } from './PlcAssessmentList';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -481,7 +481,7 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
               <h2 className="text-xl font-extrabold text-slate-800 truncate">
                 {title}
               </h2>
-              <AssessmentStatusBadge status={status} />
+              <AssessmentStatusText status={status} />
             </div>
             {assessment?.unitLabel && (
               <p className="text-xs text-slate-500 mt-0.5">

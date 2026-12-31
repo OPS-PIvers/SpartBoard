@@ -3,7 +3,6 @@ import { tourAttr } from '@/config/tourAnchors';
 import { Download, Plus, Search } from 'lucide-react';
 import type { OrgRecord, Plan } from '@/components/admin/Organization/types';
 import {
-  Badge,
   Btn,
   Input,
   OrgLogoTile,
@@ -13,6 +12,7 @@ import {
   ViewHeader,
   LocalModal,
   Field,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import { ArchiveOrgConfirm } from '@/components/admin/Organization/components/ArchiveOrgConfirm';
 import { Select } from '@/components/common/Select';
@@ -187,17 +187,7 @@ export const AllOrganizationsView: React.FC<Props> = ({
                   </div>
                 </div>
                 <div>
-                  <Badge
-                    color={
-                      org.plan === 'full'
-                        ? 'indigo'
-                        : org.plan === 'expanded'
-                          ? 'cyan'
-                          : 'slate'
-                    }
-                  >
-                    {PLAN_LABEL[org.plan]}
-                  </Badge>
+                  <PlainText>{PLAN_LABEL[org.plan]}</PlainText>
                 </div>
                 <div>
                   <span

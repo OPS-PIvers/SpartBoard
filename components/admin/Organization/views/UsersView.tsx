@@ -50,6 +50,7 @@ import {
   LocalModal,
   Textarea,
   Confirm,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import { parseInvitesCsv, type InviteIntent } from '@/utils/csvImport';
 import {
@@ -908,9 +909,7 @@ const UserRow = React.memo(function UserRow({
             }
           >
             {roleRecord ? (
-              <Badge color={ROLE_COLOR[roleRecord.id] ?? 'slate'}>
-                {roleRecord.name}
-              </Badge>
+              <PlainText>{roleRecord.name}</PlainText>
             ) : (
               <span className="text-sm text-slate-500">Unassigned</span>
             )}
@@ -967,11 +966,12 @@ const UserRow = React.memo(function UserRow({
               <span className="text-sm text-slate-500">No buildings</span>
             ) : (
               <>
-                {userBuildings.slice(0, 2).map((b) => (
-                  <Badge key={b.id} color="indigo">
-                    {b.name}
-                  </Badge>
-                ))}
+                <PlainText>
+                  {userBuildings
+                    .slice(0, 2)
+                    .map((b) => b.name)
+                    .join(', ')}
+                </PlainText>
                 {userBuildings.length > 2 && (
                   <span className="text-xs font-semibold text-slate-500">
                     +{userBuildings.length - 2}
@@ -1030,7 +1030,7 @@ const UserRow = React.memo(function UserRow({
                         {checked && <Check size={12} className="text-white" />}
                       </span>
                       <span className="flex-1 text-slate-800">{b.name}</span>
-                      <Badge color="slate">{b.grades}</Badge>
+                      <PlainText className="text-xs">{b.grades}</PlainText>
                     </button>
                   );
                 })}
@@ -1474,7 +1474,7 @@ const BulkImportModal: React.FC<{
                     key={`${v.email}-${i}`}
                     className="flex items-center gap-2 px-3 py-1.5 text-xs border-b border-slate-100 last:border-b-0"
                   >
-                    <Badge color="emerald">{v.roleId}</Badge>
+                    <PlainText className="text-xs">{v.roleId}</PlainText>
                     <span className="font-mono text-slate-700">{v.email}</span>
                     <span className="text-slate-500">
                       {v.buildingIds.length} building

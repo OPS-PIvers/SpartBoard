@@ -757,7 +757,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       { label: MODE_LABELS[entry.mode], tone: 'info' },
     ];
     if (entry.source === 'building') {
-      badges.push({ label: 'Building', tone: 'warn' });
+      badges.push({ label: 'Building', tone: 'neutral' });
     }
     if (entry.movedToHelpCenter) {
       badges.push({ label: 'Moved to Help Center', tone: 'neutral' });
@@ -1104,7 +1104,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           ];
 
     if (a.source === 'building') {
-      badges.push({ label: 'Building', tone: 'warn' });
+      badges.push({ label: 'Building', tone: 'neutral' });
     }
     if (a.targetSkippedCount) {
       badges.push({

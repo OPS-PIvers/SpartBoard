@@ -138,6 +138,7 @@ import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import {
   SessionBadge,
+  SessionNote,
   ScorePill,
   LaunchedBySubTag,
 } from '@/components/common/sessionViews';
@@ -5116,11 +5117,7 @@ const StudentsScreen: React.FC<{
                       label={`Live view log for ${displayName}`}
                       trigger={
                         <span title="Live view log" className="shrink-0">
-                          <SessionBadge
-                            tone="neutral"
-                            icon={Eye}
-                            label={`${liveLog.length}`}
-                          />
+                          <SessionNote icon={Eye} label={`${liveLog.length}`} />
                         </span>
                       }
                     >
@@ -5153,11 +5150,15 @@ const StudentsScreen: React.FC<{
                         }
                         className="shrink-0"
                       >
-                        <SessionBadge
-                          tone={deviceOnly ? 'neutral' : 'warn'}
-                          icon={deviceOnly ? Monitor : MousePointerClick}
-                          label={`${count}`}
-                        />
+                        {deviceOnly ? (
+                          <SessionNote icon={Monitor} label={`${count}`} />
+                        ) : (
+                          <SessionBadge
+                            tone="warn"
+                            icon={MousePointerClick}
+                            label={`${count}`}
+                          />
+                        )}
                       </span>
                     )}
                   </InputSignalsBadge>
@@ -5171,11 +5172,7 @@ const StudentsScreen: React.FC<{
                         title={`Writing playback for ${count} ${count === 1 ? 'answer' : 'answers'}`}
                         className="shrink-0"
                       >
-                        <SessionBadge
-                          tone="neutral"
-                          icon={History}
-                          label={`${count}`}
-                        />
+                        <SessionNote icon={History} label={`${count}`} />
                       </span>
                     )}
                   </WritingPlaybackBadge>

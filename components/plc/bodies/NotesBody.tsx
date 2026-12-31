@@ -1126,7 +1126,7 @@ const NotesBodyInner: React.FC<
         <>
           <div className="shrink-0 flex items-center gap-2 px-4 py-3 border-b border-slate-100">
             {isMeeting && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-blue-lighter/60 text-brand-blue-primary text-xxs font-bold uppercase tracking-wider shrink-0">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 shrink-0">
                 <CalendarClock className="w-3 h-3" />
                 {t('plcDashboard.notes.meeting.label', {
                   defaultValue: 'Meeting notes',

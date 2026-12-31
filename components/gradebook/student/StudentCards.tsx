@@ -272,7 +272,7 @@ export const StandardsCard: React.FC<{
                         {band && (
                           <Private>
                             <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${LEVEL_BADGE[band.level]}`}
+                              className={`text-xs font-semibold whitespace-nowrap ${LEVEL_TEXT[band.level]}`}
                             >
                               {band.name}
                               {r.pct === null ? '' : ` · ${Math.round(r.pct)}`}
@@ -474,7 +474,7 @@ export const AssignmentsCard: React.FC<{ studentUid: string }> = ({
                     <>
                       <Private>{comment.text}</Private>
                       {comment.shared && (
-                        <span className="ml-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 ring-1 ring-slate-200 ring-inset">
+                        <span className="ml-1 font-medium text-slate-500">
                           shared
                         </span>
                       )}
@@ -521,10 +521,10 @@ const KindIcon: React.FC<{ kind: keyof typeof GRADEBOOK_KIND_META }> = ({
   );
 };
 
-const LEVEL_BADGE = [
-  'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  'bg-amber-50 text-amber-700 ring-amber-200',
-  'bg-rose-50 text-rose-700 ring-rose-200',
+const LEVEL_TEXT = [
+  'text-emerald-700',
+  'text-amber-700',
+  'text-rose-700',
 ] as const;
 
 const TH =
