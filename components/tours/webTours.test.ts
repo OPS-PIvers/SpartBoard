@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
   files: [] as string[],
   created: new Map<string, number>(),
   readFails: false,
-  stamp: {} as { orgId?: string },
+  stamp: {},
   queries: [] as unknown[],
 }));
 
@@ -76,7 +76,6 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/utils/sessionDistrict', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/sessionDistrict')>()),
   sessionDistrictStamp: () => Promise.resolve(h.stamp),
-  uploadDistrictMetadata: () => Promise.resolve({}),
 }));
 vi.mock('firebase/storage', () => ({
   ref: (_s: unknown, path: string) => ({ path }),
@@ -195,6 +194,20 @@ describe('web tour picture paths', () => {
     expect(a).toMatch(/\.png$/);
     expect(b).toMatch(/\.webp$/);
     expect(a).not.toBe(b);
+  });
+
+  it("stamps the draft's district, not the uploader's (AB-904)", async () => {
+    const stampOn = async (orgId?: string) => {
+      h.docs.set('building_web_tours/w1', { ...draft([]), orgId });
+      await uploadWebTourPicture('w1', new Blob(['x']), 'image/png');
+      return vi.mocked(uploadBytes).mock.lastCall?.[2];
+    };
+    expect(await stampOn('district2')).toEqual({
+      contentType: 'image/png',
+      customMetadata: { orgId: 'district2' },
+    });
+    expect(await stampOn('orono')).toEqual({ contentType: 'image/png' });
+    expect(await stampOn()).toEqual({ contentType: 'image/png' });
   });
 
   it('refuses a set id that would leave the pictures folder', async () => {

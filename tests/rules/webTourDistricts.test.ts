@@ -100,6 +100,11 @@ describe("another district's admin and Orono's web tour drafts (AB-904)", () => 
     const drafts = collection(d2Admin(), DRAFTS);
     await assertFails(getDocs(drafts));
     await assertFails(getDocs(query(drafts, where('orgId', '==', 'orono'))));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const id of ['old', 'orono', 'd2'])
+        await deleteDoc(doc(ctx.firestore(), `${DRAFTS}/${id}`));
+    });
+    await assertFails(getDocs(drafts));
   });
 
   it.each(['old', 'orono'])(
@@ -119,7 +124,7 @@ describe("another district's admin and Orono's web tour drafts (AB-904)", () => 
     await assertFails(setDoc(at(d2Admin(), 'new'), draft({ orgId: 'orono' })));
   });
 
-  it("SECURITY: cannot publish at an Orono draft's id or replace its published copy", async () => {
+  it("SECURITY: cannot replace Orono's published copy or publish into Orono", async () => {
     const db = d2Admin();
     for (const orgId of [undefined, 'orono', D2]) {
       const copy = snapshot(orgId ? { orgId } : {});

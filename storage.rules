@@ -652,9 +652,11 @@ service firebase.storage {
         let draft = firestore.get(/databases/(default)/documents/building_web_tours/$(setId));
         return draft != null && draft.data.get('orgId', 'orono') == request.auth.token.orgId;
       }
-      allow delete: if isTourAuthor() && (fileInMyDistrict() || isAdmin());
+      // Another district's file is only a global admin's: isAdmin() alone, so a global admin on the author list stays at two Firestore reads.
+      allow delete: if fileInMyDistrict() ? isTourAuthor() : isAdmin();
       // Create only: a live tour's picture is never replaced in place, so changes go through publish.
-      allow create: if uploadStampOk() && isTourAuthor() &&
+      // A global admin's picture for another district's tour carries that tour's district.
+      allow create: if (uploadStampOk() ? isTourAuthor() : isAdmin()) &&
         request.resource.size <= 5 * 1024 * 1024 &&
         request.resource.contentType is string &&
         request.resource.contentType.matches('image/(png|jpeg|webp)');

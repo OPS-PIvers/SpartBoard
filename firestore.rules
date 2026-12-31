@@ -1450,14 +1450,15 @@ service cloud.firestore {
          get(/databases/$(database)/documents/building_guided_learning_tours/$(id)).data.get('surface', 'spartboard') == 'web');
     }
     match /building_web_tours/{setId} {
-      // A draft's district is its orgId (none = Orono), and no edit moves it (AB-904). A missing draft has no district yet: a first save reads before it writes.
-      allow get: if (isAdmin() && (noDoc() || adminDistrictDoc(cur()) || globalAdmin())) || (listedTourAuthor() && myDistrictDoc(cur()));
+      // A draft's district is its orgId (none = Orono), and no edit moves it (AB-904).
       // Orono lists with no orgId filter, so drafts from before districts stay listed; another district's admin filters on its own.
-      allow list: if (isAdmin() && (adminDistrictDoc({}) || adminDistrictDoc(cur()) || globalAdmin())) || (listedTourAuthor() && myDistrictDoc({}));
+      // A missing draft has no district yet: a first save reads before it writes. Gets only, so a list can never pass on it.
+      allow read: if (isAdmin() && ((request.method == 'list' ? adminDistrictDoc({}) : noDoc()) || adminDistrictDoc(cur()) || globalAdmin())) ||
+        (listedTourAuthor() && myDistrictDoc(request.method == 'list' ? {} : cur()));
       allow create: if docAdmin(incoming()) || (listedTourAuthor() && myDistrictDoc(incoming()) && myAuthorUid() && freeTourId(setId));
-      allow update: if orgKept(cur()) &&
-        (docAdmin(cur()) || (listedTourAuthor() && myDistrictDoc(cur()) && incoming().get('authorUid', '') == existing().get('authorUid', '')));
-      allow delete: if docAdmin(cur()) || (listedTourAuthor() && myDistrictDoc(cur()) && existing().authorUid == authUid());
+      allow update, delete: if (docAdmin(cur()) || (listedTourAuthor() && myDistrictDoc(cur()) &&
+          existing().get('authorUid', '') == (request.method == 'delete' ? authUid() : incoming().get('authorUid', '')))) &&
+        (request.method == 'delete' || orgKept(cur()));
     }
 
     // A tour's public link record (WEB_TOUR_AUTHORS.md P1): an author reads it, turns a web tour's link on

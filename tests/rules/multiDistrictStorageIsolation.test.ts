@@ -866,6 +866,25 @@ describe("web tour pictures stay in the tour's district (AB-904)", () => {
     await tryDelete(st(), pictureOf('lakeview'));
   });
 
+  it("only a super admin uploads under another district's stamp", async () => {
+    const put = (st: FirebaseStorage, name: string) =>
+      uploadBytes(
+        ref(st, `${folderOf('lakeview')}/${name}`),
+        new Uint8Array(16),
+        { contentType: 'image/png', ...stampOf('lakeview') }
+      );
+    await assertFails(put(as('orono', 'admin'), 'admin.png'));
+    await assertFails(put(author(), 'author.png'));
+    await assertSucceeds(put(lakeviewAdmin(), 'own.png'));
+    await assertSucceeds(put(asSuperAdmin(), 'super.png'));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const name of ['own.png', 'super.png'])
+        await deleteObject(
+          ref(ctx.storage(), `${folderOf('lakeview')}/${name}`)
+        );
+    });
+  });
+
   it("a super admin lists and deletes every district's pictures", async () => {
     for (const d of DISTRICTS) {
       expect(await list(asSuperAdmin(), folderOf(d))).toEqual(['step.png']);

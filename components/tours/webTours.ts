@@ -421,9 +421,10 @@ export async function uploadWebTourPicture(
   if (!isWebTourPicturePath(setId, path)) {
     throw new Error('Invalid set id');
   }
+  const draft = await getDoc(draftRef(setId)).catch(() => null);
   await uploadBytes(ref(storage, path), bytes, {
     contentType,
-    ...(await uploadDistrictMetadata()),
+    ...(await uploadDistrictMetadata(undefined, draft?.data())),
   });
   return path;
 }

@@ -312,7 +312,7 @@ export async function loadDistrictTour(
     resolveCallerOrgId(db, caller, { strict: true }),
   ]);
   if (orgId === LOOKUP_FAILED)
-    throw new HttpsError('unavailable', "Your district couldn't be checked.");
+    throw new HttpsError('internal', "Claude couldn't write these steps.");
   return snap.exists && orgOf(snap.get('orgId')) === orgOf(orgId)
     ? (snap.data() as StoredWebTour)
     : null;

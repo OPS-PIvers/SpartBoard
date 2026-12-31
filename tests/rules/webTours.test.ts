@@ -622,10 +622,10 @@ describe('web_tour_pictures storage', () => {
       'allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();'
     );
     expect(body).toContain(
-      'allow delete: if isTourAuthor() && (fileInMyDistrict() || isAdmin());'
+      'allow delete: if fileInMyDistrict() ? isTourAuthor() : isAdmin();'
     );
     expect(body).toContain(
-      'allow create: if uploadStampOk() && isTourAuthor() &&'
+      'allow create: if (uploadStampOk() ? isTourAuthor() : isAdmin()) &&'
     );
     expect(body).not.toContain('update');
     expect(body).toContain('request.resource.size <= 5 * 1024 * 1024');
