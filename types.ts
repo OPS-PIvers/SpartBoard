@@ -6668,6 +6668,7 @@ export interface FlashcardSession
   setId: string;
   title: string;
   rescorePending?: string | boolean;
+  receipts?: true;
   lockedSettings?: FlashcardModeSettings;
   speak?: FlashcardSpeakStudentSettings & { locked: boolean };
   speakOff?: true;
@@ -6739,6 +6740,7 @@ export interface FlashcardProgress
   score?: number;
   total?: number;
   answerLog?: FlashcardAnswerLogEntry[];
+  answeredCount?: number;
   flags?: FlashcardFlag[];
   resultsOverride?: QuizResultsOverride;
   resultsTabWarnings?: number;

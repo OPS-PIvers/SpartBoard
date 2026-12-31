@@ -11,6 +11,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -724,23 +725,17 @@ describe('flashcard_sessions progress', () => {
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
     const ref = doc(studentDb, progressPath);
     const now = Date.now();
-    await assertFails(
-      setDoc(ref, progress({ attemptStartedAt: now + 5 * 60_000 }))
-    );
-    await assertSucceeds(
-      setDoc(ref, progress({ attemptStartedAt: now - 24 * 60 * 60_000 }))
-    );
+    for (const forged of [
+      now + 5 * 60_000,
+      now + 30_000,
+      now,
+      now - 24 * 60 * 60_000,
+      Timestamp.fromMillis(now - 60_000),
+      Timestamp.fromMillis(now + 30_000),
+    ])
+      await assertFails(setDoc(ref, progress({ attemptStartedAt: forged })));
     await seed(progressPath, progress());
-    await assertFails(
-      setDoc(
-        ref,
-        progress({ attemptStartedAt: Timestamp.fromMillis(now - 60_000) })
-      )
-    );
-    await assertSucceeds(
-      setDoc(ref, progress({ attemptStartedAt: now - 30 * 60_000 }))
-    );
-    await seed(progressPath, progress());
+    await assertFails(setDoc(ref, { attemptStartedAt: now }, { merge: true }));
     await assertSucceeds(
       setDoc(ref, progress({ attemptStartedAt: serverTimestamp() }))
     );
@@ -751,12 +746,10 @@ describe('flashcard_sessions progress', () => {
       setDoc(ref, { attemptStartedAt: deleteField() }, { merge: true })
     );
     await assertFails(setDoc(ref, { attemptStartedAt: now }, { merge: true }));
-    await seed(progressPath, progress());
-    await assertSucceeds(
-      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
-    );
+    await seed(progressPath, progress({ attemptStartedAt: now - 60_000 }));
+    await assertSucceeds(setDoc(ref, { round: 2 }, { merge: true }));
     await assertFails(
-      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
+      setDoc(ref, { attemptStartedAt: serverTimestamp() }, { merge: true })
     );
     await assertSucceeds(
       setDoc(ref, { handRaisedAt: now, tabSwitchWarnings: 1 }, { merge: true })
@@ -920,6 +913,262 @@ describe('flashcard_sessions progress', () => {
       setDoc(ref, { cardSubset: ['card-1', 'card-2'] }, { merge: true })
     );
     await assertSucceeds(setDoc(ref, { studyMs: 5 }, { merge: true }));
+    await assertFails(
+      updateDoc(doc(asTeacher(TEACHER_UID), progressPath), {
+        cardSubset: ['card-1'],
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asTeacher(TEACHER_UID), progressPath), {
+        cardSubset: deleteField(),
+      })
+    );
+    await seed(
+      progressPath,
+      progress({ submittedAt: 5, score: 1, total: 1, cardSubset: null })
+    );
+    await assertFails(
+      setDoc(ref, { cardSubset: ['card-1', 'card-2'] }, { merge: true })
+    );
+  });
+
+  describe.each([
+    ['open to every class', {}],
+    [
+      'with period access',
+      {
+        periodAccess: {
+          [CLASS_A]: {
+            state: 'open',
+            openAt: Date.now() - 60_000,
+            closeAt: Date.now() + 60 * 60_000,
+          },
+        },
+      },
+    ],
+  ])('a full timed Check %s stays inside the expression limit', (_n, extra) => {
+    const answer = { 'card-1': { response: 'hola', attempts: 1, done: true } };
+    const closed = (at: number) => ({
+      leftAt: at,
+      attempt: 1,
+      returnedAt: at + 5,
+      durationMs: 5,
+      outcome: 'returned',
+    });
+    const full = {
+      attemptStartedAt: 5,
+      cardSubset: ['card-1'],
+      checkLog: answer,
+      handRaisedAt: 3,
+      tabSwitchWarnings: 1,
+      tabExits: [closed(100), { leftAt: 300, attempt: 1 }],
+      speak: {},
+      speakRound: 1,
+      speakSounds: {},
+      resultsTabWarnings: 1,
+      resultsLockedOut: false,
+      completedAttempts: 1,
+    };
+
+    it.each([
+      [
+        'saving answers',
+        full,
+        { checkLog: answer, cards: {}, studyMs: 5, lastActiveAt: 2 },
+      ],
+      [
+        'starting the clock',
+        { ...full, attemptStartedAt: null, checkLog: null },
+        { attemptStartedAt: serverTimestamp(), lastActiveAt: 2 },
+      ],
+      [
+        'copying the card subset',
+        { ...full, cardSubset: null },
+        { cardSubset: ['card-1'] },
+      ],
+      ['closing a tab exit', full, { tabExits: [closed(100), closed(300)] }],
+      [
+        'opening a tab exit',
+        { ...full, tabExits: [closed(100)] },
+        { tabExits: [closed(100), { leftAt: 300, attempt: 1 }] },
+      ],
+      ['raising a hand', full, { handRaisedAt: 9 }],
+    ])('%s', async (_name, before, write) => {
+      await seed(
+        SESSION_PATH,
+        session({
+          kind: 'check',
+          checkMode: 'write',
+          receipts: true,
+          orgId: 'orono',
+          classIds: [],
+          openAt: Date.now() - 60_000,
+          closeAt: Date.now() + 60 * 60_000,
+          rules: { sessionOptions: { timeLimitMinutes: 10 } },
+          ...extra,
+        })
+      );
+      await seed(`${SESSION_PATH}/seats/${STUDENT_UID}`, { classId: CLASS_A });
+      await seed(`student_assignments/${STUDENT_UID}/items/session-1`, {
+        kind: 'flashcards',
+        sessionId: 'session-1',
+        teacherUid: TEACHER_UID,
+        classId: CLASS_A,
+        override: { questionIds: ['card-1'], timeMultiplier: 1.5 },
+        createdAt: 1,
+        updatedAt: 1,
+      });
+      await seed(progressPath, progress(before));
+      await assertSucceeds(
+        updateDoc(doc(asStudent(STUDENT_UID, [CLASS_A]), progressPath), write)
+      );
+    });
+  });
+
+  describe('results a student may not see yet', () => {
+    const receiptPath = `${SESSION_PATH}/receipts/${STUDENT_UID}`;
+    const submitted = (overrides: Record<string, unknown> = {}) =>
+      progress({
+        submittedAt: 5,
+        score: 1,
+        total: 1,
+        answerLog: [{ cardId: 'card-1', response: 'hola', correct: true }],
+        hasReceipt: true,
+        ...overrides,
+      });
+    const check = (overrides: Record<string, unknown> = {}) =>
+      session({
+        kind: 'check',
+        checkMode: 'write',
+        receipts: true,
+        ...overrides,
+      });
+    const shown = { mode: 'shown', visibility: 'score-only', publishedAt: 1 };
+    const hidden = { mode: 'hidden', publishedAt: 1 };
+    const past = Date.now() - 60_000;
+    const future = Date.now() + 60 * 60_000;
+
+    it.each([
+      ['never published', {}, {}, false],
+      ['unpublished', { scoreVisibility: 'none' }, {}, false],
+      ['published', { scoreVisibility: 'score-only' }, {}, true],
+      ['published at an older level', { scoreVisibility: 'score' }, {}, true],
+      [
+        'hidden for this student',
+        { scoreVisibility: 'score-only' },
+        { resultsOverride: hidden },
+        false,
+      ],
+      ['shown to this student', {}, { resultsOverride: shown }, true],
+      [
+        'shown to this student until later',
+        {},
+        { resultsOverride: { ...shown, expiresAt: future } },
+        true,
+      ],
+      [
+        'shown to this student until a time that passed',
+        {},
+        { resultsOverride: { ...shown, expiresAt: past } },
+        false,
+      ],
+      ['submitted before receipts', {}, { hasReceipt: deleteField() }, true],
+    ])(
+      'opens the score only with the results: %s',
+      async (_name, sessionOver, progressOver, readable) => {
+        await seed(SESSION_PATH, check(sessionOver));
+        const data: Record<string, unknown> = submitted(progressOver);
+        if ('hasReceipt' in progressOver) delete data.hasReceipt;
+        await seed(progressPath, data);
+        await seed(receiptPath, { submittedAt: 5, total: 1 });
+        const own = doc(asStudent(STUDENT_UID, [CLASS_A]), progressPath);
+        await (readable ? assertSucceeds : assertFails)(getDoc(own));
+        const teacherDb = asTeacher(TEACHER_UID);
+        await assertSucceeds(getDoc(doc(teacherDb, progressPath)));
+        await assertSucceeds(
+          getDocs(collection(teacherDb, `${SESSION_PATH}/progress`))
+        );
+      }
+    );
+
+    it('keeps the receipt readable by its student and writable by nobody else', async () => {
+      await seed(SESSION_PATH, check());
+      await seed(receiptPath, { submittedAt: 5, total: 1 });
+      const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
+      const teacherDb = asTeacher(TEACHER_UID);
+      await assertSucceeds(getDoc(doc(studentDb, receiptPath)));
+      await assertSucceeds(getDoc(doc(teacherDb, receiptPath)));
+      await assertFails(
+        getDoc(doc(asStudent(OUTSIDER_UID, [CLASS_A]), receiptPath))
+      );
+      await assertFails(getDoc(doc(asTeacher(OTHER_TEACHER_UID), receiptPath)));
+      await assertFails(
+        setDoc(
+          doc(studentDb, receiptPath),
+          { resultsOverride: shown },
+          { merge: true }
+        )
+      );
+      await assertFails(deleteDoc(doc(studentDb, receiptPath)));
+      await assertFails(
+        updateDoc(doc(asTeacher(OTHER_TEACHER_UID), receiptPath), {
+          resultsOverride: shown,
+        })
+      );
+      await assertFails(
+        updateDoc(doc(teacherDb, receiptPath), { submittedAt: 6 })
+      );
+      await assertSucceeds(
+        setDoc(
+          doc(teacherDb, receiptPath),
+          { resultsOverride: shown },
+          { merge: true }
+        )
+      );
+      await assertSucceeds(deleteDoc(doc(teacherDb, receiptPath)));
+      await assertSucceeds(
+        setDoc(
+          doc(teacherDb, receiptPath),
+          { resultsOverride: deleteField() },
+          { merge: true }
+        )
+      );
+    });
+
+    it('never lets a student claim or drop the receipt marker', async () => {
+      await seed(SESSION_PATH, check());
+      const ref = doc(asStudent(STUDENT_UID, [CLASS_A]), progressPath);
+      await assertFails(setDoc(ref, progress({ hasReceipt: true })));
+      await seed(progressPath, submitted());
+      await assertFails(updateDoc(ref, { hasReceipt: deleteField() }));
+      await assertFails(updateDoc(ref, { resultsOverride: shown }));
+    });
+
+    it('cuts off an open listener when a hidden submission lands', async () => {
+      await seed(SESSION_PATH, check());
+      await seed(progressPath, progress());
+      const seen: unknown[] = [];
+      let stop = () => undefined as void;
+      let opened = () => undefined as void;
+      const open = new Promise<void>((resolve) => {
+        opened = resolve;
+      });
+      const denied = new Promise<string>((resolve) => {
+        stop = onSnapshot(
+          doc(asStudent(STUDENT_UID, [CLASS_A]), progressPath),
+          (snap) => {
+            seen.push(snap.get('score'));
+            opened();
+          },
+          (error) => resolve(error.code)
+        );
+      });
+      await open;
+      await seed(progressPath, submitted());
+      await expect(denied).resolves.toBe('permission-denied');
+      expect(seen.every((score) => score === undefined)).toBe(true);
+      stop();
+    });
   });
 
   it('lets the session teacher unlock a student’s results', async () => {

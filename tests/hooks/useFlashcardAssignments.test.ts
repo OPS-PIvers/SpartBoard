@@ -6,6 +6,7 @@ import { attachSpeakReferences } from '@/components/widgets/Flashcards/speak/loo
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   writeBatch,
@@ -336,6 +337,37 @@ describe('useFlashcardAssignments', () => {
       { op: 'delete', ref: 'flashcard_sessions/a1' },
       { op: 'delete', ref: `users/${TEACHER}/flashcard_assignments/a1` },
     ]);
+  });
+
+  it('deletes each receipt with its progress doc', async () => {
+    (readAllDocsPaged as Mock).mockResolvedValue([
+      { id: 's1', ref: 'flashcard_sessions/a1/progress/s1' },
+    ]);
+    (getDoc as Mock).mockResolvedValueOnce({
+      data: () => ({ receipts: true }),
+    });
+    const { result } = renderHook(() => useFlashcardAssignments(TEACHER));
+    await act(async () => {
+      await result.current.deleteAssignment('a1');
+    });
+    expect(batches[0].map((o) => o.ref)).toEqual([
+      'flashcard_sessions/a1/progress/s1',
+      'flashcard_sessions/a1/receipts/s1',
+    ]);
+  });
+
+  it('marks new Checks, and only Checks, for receipts', async () => {
+    const { result } = renderHook(() => useFlashcardAssignments(TEACHER));
+    await act(async () => {
+      await result.current.createAssignment({ ...baseInput, kind: 'study' });
+      await result.current.createAssignment({
+        ...baseInput,
+        kind: 'check',
+        checkMode: 'write',
+      });
+    });
+    expect(batches[0][0].data).not.toHaveProperty('receipts');
+    expect(batches[1][0].data).toHaveProperty('receipts', true);
   });
 
   describe('Speak check', () => {

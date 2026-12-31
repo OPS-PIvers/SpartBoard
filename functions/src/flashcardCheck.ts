@@ -69,7 +69,7 @@ export interface FlashcardCheckCaller {
 }
 
 export interface SubmitFlashcardCheckResult {
-  score: number;
+  score?: number;
   total: number;
   submittedAt: number;
 }
@@ -612,6 +612,7 @@ export async function handleSubmitFlashcardCheck(
   });
 
   const progressRef = sessionRef.collection('progress').doc(caller.uid);
+  const receiptRef = sessionRef.collection('receipts').doc(caller.uid);
   return db.runTransaction(async (tx) => {
     const progressSnap = await tx.get(progressRef);
     const progress: Record<string, unknown> = progressSnap.exists
@@ -650,6 +651,11 @@ export async function handleSubmitFlashcardCheck(
       score = graded.filter((entry) => entry.correct).length;
     }
 
+    const receipted = session.receipts === true;
+    const completedAttempts =
+      (isFiniteNumber(progress.completedAttempts)
+        ? progress.completedAttempts
+        : 0) + 1;
     const write: Record<string, unknown> = {
       score,
       total,
@@ -657,17 +663,32 @@ export async function handleSubmitFlashcardCheck(
       flags,
       submittedAt: nowMs,
       lastActiveAt: nowMs,
-      completedAttempts:
-        (isFiniteNumber(progress.completedAttempts)
-          ? progress.completedAttempts
-          : 0) + 1,
+      completedAttempts,
+      ...(receipted ? { hasReceipt: true } : {}),
       ...(forcedSubmit ? { forcedSubmit } : {}),
       handRaisedAt: admin.firestore.FieldValue.delete(),
     };
     if (!progressSnap.exists)
       Object.assign(write, newProgressFields(access, checkMode));
     tx.set(progressRef, write, { merge: true });
-    return { score, total, submittedAt: nowMs };
+    if (receipted)
+      tx.set(receiptRef, {
+        submittedAt: nowMs,
+        total,
+        completedAttempts,
+        answeredCount: graded.filter(
+          (entry) => entry.type === 'speak' || entry.response.trim().length > 0
+        ).length,
+        ...(forcedSubmit ? { forcedSubmit } : {}),
+        ...(isRecord(progress.resultsOverride)
+          ? { resultsOverride: progress.resultsOverride }
+          : {}),
+      });
+    return {
+      ...(receipted ? {} : { score }),
+      total,
+      submittedAt: nowMs,
+    };
   });
 }
 
@@ -703,6 +724,7 @@ const reopenFields = (): Record<string, unknown> => ({
   answerLog: DELETE(),
   flags: DELETE(),
   forcedSubmit: DELETE(),
+  hasReceipt: DELETE(),
   attemptStartedAt: DELETE(),
   tabSwitchWarnings: DELETE(),
   resultsTabWarnings: DELETE(),
@@ -731,6 +753,7 @@ export async function handleReopenFlashcardCheck(
     if (!sessionSnap.exists || session.teacherUid !== rawCaller.uid)
       throw new HttpsError('permission-denied', 'Not your assignment.');
     const progressRef = sessionRef.collection('progress').doc(input.studentUid);
+    const receiptRef = sessionRef.collection('receipts').doc(input.studentUid);
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(progressRef);
       const done: unknown = snap.data()?.completedAttempts;
@@ -741,6 +764,7 @@ export async function handleReopenFlashcardCheck(
         completedAttempts: Math.max(0, (isFiniteNumber(done) ? done : 1) - 1),
         lastActiveAt: nowMs,
       });
+      tx.delete(receiptRef);
     });
     return { reopened: true };
   }
@@ -772,6 +796,7 @@ export async function handleReopenFlashcardCheck(
         : {}),
       lastActiveAt: nowMs,
     });
+    tx.delete(access.sessionRef.collection('receipts').doc(caller.uid));
   });
   return { reopened: true };
 }

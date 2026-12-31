@@ -74,6 +74,9 @@ function makeDb(docs: Record<string, Doc>) {
             else next[k] = v;
           docs[ref.path] = next;
         },
+        delete: (ref: ReturnType<typeof refFor>) => {
+          delete docs[ref.path];
+        },
       }),
   } as unknown as Db;
 }
@@ -320,6 +323,71 @@ describe('handleSubmitFlashcardCheck access', () => {
       'invalid-argument'
     );
   });
+});
+
+describe('submission receipts', () => {
+  const RECEIPT_PATH = `${SESSION_PATH}/receipts/${UID}`;
+  const shown = { mode: 'shown', visibility: 'score-only', publishedAt: 1 };
+
+  it('writes what the student may see beside the score, and returns no score', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: session({ receipts: true }),
+      [PROGRESS_PATH]: { classId: 'class-1', resultsOverride: shown },
+    };
+    const result = await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      { assignmentId: 'a1', answerLog: writeLog({ c2: ' ', c3: 'no' }) },
+      NOW
+    );
+    expect(result).toEqual({ total: 4, submittedAt: NOW });
+    expect(docs[PROGRESS_PATH]).toMatchObject({ score: 2, hasReceipt: true });
+    expect(docs[RECEIPT_PATH]).toEqual({
+      submittedAt: NOW,
+      total: 4,
+      completedAttempts: 1,
+      answeredCount: 3,
+      resultsOverride: shown,
+    });
+  });
+
+  it('writes no receipt for a Check assigned before receipts', async () => {
+    const docs: Record<string, Doc> = { [SESSION_PATH]: session() };
+    await handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      { assignmentId: 'a1', answerLog: writeLog({}) },
+      NOW
+    );
+    expect(docs[PROGRESS_PATH]).not.toHaveProperty('hasReceipt');
+    expect(docs).not.toHaveProperty([RECEIPT_PATH]);
+  });
+
+  it.each([
+    ['the student', student, { assignmentId: 'a1' }],
+    [
+      'the teacher',
+      { uid: 'teacher-1', studentRole: false, classIds: [] },
+      { assignmentId: 'a1', studentUid: UID },
+    ],
+  ])(
+    'drops the receipt when %s opens a new attempt',
+    async (_n, who, input) => {
+      const docs: Record<string, Doc> = {
+        [SESSION_PATH]: session({ receipts: true, rules: { attemptLimit: 2 } }),
+        [PROGRESS_PATH]: {
+          submittedAt: NOW - 1,
+          completedAttempts: 1,
+          hasReceipt: true,
+        },
+        [RECEIPT_PATH]: { submittedAt: NOW - 1 },
+      };
+      await handleReopenFlashcardCheck(makeDb(docs), who, input, NOW);
+      expect(docs).not.toHaveProperty([RECEIPT_PATH]);
+      expect(docs[PROGRESS_PATH]).not.toHaveProperty('hasReceipt');
+      expect(docs[PROGRESS_PATH]).not.toHaveProperty('submittedAt');
+    }
+  );
 });
 
 describe('handleSubmitFlashcardCheck flashcards mode', () => {

@@ -404,11 +404,13 @@ service cloud.firestore {
     // A grade doc's owning student reads it once results are published to them (GRADEBOOK D37); r is the response, k its field holding the student's uid, s the session.
     // An unexpired per-student override wins over the class's published level.
     function gradeMine(r, k, u, s) {
+      return r[k] == u && passesStudentClassGateIds(s.get('classIds', [])) && resultsShown(r, s);
+    }
+    function resultsShown(r, s) {
       let o = r.get('resultsOverride', null);
-      return r[k] == u && passesStudentClassGateIds(s.get('classIds', [])) &&
-      ((o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
+      return (o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
         ? s.get('scoreVisibility', 'none') != 'none'
-        : o.get('mode', '') == 'shown');
+        : o.get('mode', '') == 'shown';
     }
     // A session with no orgId is Orono's. A token with no district or a PIN token (it carries ClassLink's org id) keeps today's path.
     function studentDistrictOk(s) {
@@ -6005,27 +6007,28 @@ service cloud.firestore {
         allow create, update: if seatPeriodOk(fcSession(), uid);
       }
 
+      // What a student reads while their results are hidden; submitFlashcardCheckV1 writes it.
+      match /receipts/{uid} {
+        allow get: if signedIn() && (authUid() == uid || fcIsSessionTeacher(authUid()));
+        allow create: if fcIsSessionTeacher(authUid())
+                      && incoming().keys().hasOnly(['resultsOverride']) && optMap(incoming(), 'resultsOverride');
+        allow update: if fcIsSessionTeacher(authUid())
+                      && changedOnly(['resultsOverride']) && optMap(incoming(), 'resultsOverride');
+        allow delete: if fcIsSessionTeacher(authUid());
+      }
+
       match /progress/{studentUid} {
-        function fcWithinWindow() {
-          return beforeClose(fcSession()) && afterOpen(fcSession());
-        }
-        // Flashcards-mode Checks grade from mastery, so only recordFlashcardCheckRatingsV1 writes cards.
-        function fcCardsOk() {
-          return fcSession().kind == 'check' && fcSession().get('checkMode', '') == 'flashcards'
-            ? incoming().get('cards', null) == (noDoc() ? null : existing().get('cards', null))
-            : incoming().cards is map;
-        }
-        function fcKept(data, k) {
-          return data.get(k, null) == (noDoc() ? null : existing().get(k, null));
-        }
         // Previous clients never stamp a start for an unlimited-time student; the server-written pointer says so.
         function fcUnlimitedTime() {
           return dbExists4('student_assignments', studentUid, 'items', sessionId) &&
             dbGet4('student_assignments', studentUid, 'items', sessionId).data.get('override', {}).get('timeMultiplier', null) == 'unlimited';
         }
-        function fcValidProgress() {
-          let data = incoming();
-          let lim = fcSession().get('rules', {}).get('sessionOptions', {}).get('timeLimitMinutes', null);
+        // shorthands: off (a full save with period access runs close to the 1,000-expression limit)
+        // s is the session; w holds the keys this write adds, changes or removes, so untouched fields cost nothing.
+        function fcValidProgress(s) {
+          let data = request.resource.data;
+          let w = resource == null ? data.keys() : data.diff(resource.data).affectedKeys();
+          let lim = s.get('rules', {}).get('sessionOptions', {}).get('timeLimitMinutes', null);
           return data.keys().hasOnly([
                    'classId', 'cards', 'starred', 'round', 'studyMs', 'modesUsed',
                    'tests', 'lastActiveAt', 'checkLog', 'speak', 'speakRound',
@@ -6034,29 +6037,29 @@ service cloud.firestore {
                    'completedAttempts', 'forcedSubmit', 'attemptStartedAt', 'handRaisedAt',
                    'tabSwitchWarnings', 'cardSubset', 'tabExits'
                  ])
+                 // The teacher's results setting, the results tab-away guard and the attempt count ride through unchanged.
+                 && !w.hasAny(['resultsOverride', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt',
+                               'completedAttempts', 'forcedSubmit'])
                  // Tab-away log: a first write may start it with one exit.
-                 && (noDoc() ? !('tabExits' in data) || (data.tabExits.size() == 1 && tabExitOk(data.tabExits[0])) : tabExitsOk())
+                 && (!('tabExits' in w) ||
+                     (resource == null ? data.tabExits.size() == 1 && tabExitOk(data.tabExits[0]) : tabExitsOk()))
                  // The card subset is a copy of the student's own pointer, or cleared.
-                 && (fcKept(data, 'cardSubset') || data.get('cardSubset', null) == null ||
-                     (ptrOk(studentUid, sessionId, fcSession().teacherUid) &&
+                 && (!('cardSubset' in w) || data.get('cardSubset', null) == null ||
+                     (ptrOk(studentUid, sessionId, s.teacherUid) &&
                       data.cardSubset == dbGet4('student_assignments', studentUid, 'items', sessionId).data.override.questionIds))
-                 // The teacher's results setting and the results tab-away guard ride through unchanged.
-                 && fcKept(data, 'resultsOverride') && fcKept(data, 'resultsTabWarnings')
-                 && fcKept(data, 'resultsLockedOut') && fcKept(data, 'resultsLockedOutAt')
-                 && fcKept(data, 'completedAttempts') && fcKept(data, 'forcedSubmit')
                  // The time limit's start is the server's time, stamped once per attempt (as Quiz).
-                 && (fcKept(data, 'attemptStartedAt') ||
-                     ((noDoc() || existing().get('attemptStartedAt', null) == null)
-                      && (data.attemptStartedAt == request.time ||
-                          // Previous clients send ms, never ahead of the server; an earlier start only shortens the student's time.
-                          (data.attemptStartedAt is int && data.attemptStartedAt < nowMs() + 60000))))
+                 && (!('attemptStartedAt' in w) ||
+                     ((resource == null || resource.data.get('attemptStartedAt', null) == null)
+                      && data.attemptStartedAt == request.time))
                  // A timed Check saves answers only once its clock has started.
                  && (data.get('checkLog', null) == null || data.get('attemptStartedAt', null) != null ||
                      !(lim is number && lim > 0) || fcUnlimitedTime())
-                 && (data.get('handRaisedAt', null) == null || data.handRaisedAt is int)
-                 && data.get('tabSwitchWarnings', 0) >= (noDoc() ? 0 : existing().get('tabSwitchWarnings', 0))
+                 && (!('handRaisedAt' in w) || data.get('handRaisedAt', null) == null || data.handRaisedAt is int)
+                 && (!('tabSwitchWarnings' in w) ||
+                     data.get('tabSwitchWarnings', 0) >= (resource == null ? 0 : resource.data.get('tabSwitchWarnings', 0)))
                  && data.classId is string && claimClassOk(data)
-                 && fcCardsOk()
+                 // Flashcards-mode Checks grade from mastery, so only recordFlashcardCheckRatingsV1 writes cards.
+                 && (s.kind == 'check' && s.get('checkMode', '') == 'flashcards' ? !('cards' in w) : data.cards is map)
                  && data.starred is list
                  && data.round is int
                  && data.studyMs is int
@@ -6064,33 +6067,36 @@ service cloud.firestore {
                  && data.tests is list
                  && data.tests.size() <= 50
                  && data.lastActiveAt is int
-                 && optMap(data, 'checkLog')
+                 && (!('checkLog' in w) || optMap(data, 'checkLog'))
                  // Speak (F7, F8): one entry per card, one per vocabulary token.
-                 && optMapMax(data, 'speak', 500)
-                 && optInt(data, 'speakRound')
-                 && optMapMax(data, 'speakSounds', 392);
+                 && (!('speak' in w) || optMapMax(data, 'speak', 500))
+                 && (!('speakRound' in w) || optInt(data, 'speakRound'))
+                 && (!('speakSounds' in w) || optMapMax(data, 'speakSounds', 392));
         }
+        // shorthands: on
 
         function fcProgViewOk(u) { return fcIsSessionTeacher(u) || isSubMonitor(fcSession(), u); }
         allow get: if signedIn() && fcProgGetOk(authUid());
         function fcProgGetOk(u) {
           return fcProgViewOk(u) ||
-                 (studentUid == u && (isStudentRoleUser() || fcSession().get('audience', '') == 'staff'));
+                 (studentUid == u && (isStudentRoleUser() || fcSession().get('audience', '') == 'staff') &&
+                  // The server marks a submission it wrote a receipt for; its score opens only with the results.
+                  (noDoc() || !('hasReceipt' in existing()) || resultsShown(existing(), fcSession())));
         }
         allow list: if fcProgViewOk(authUid());
         // A Staff-audience session takes signed-in district staff instead of class students.
-        allow create, update: if signedIn() && fcProgWriteOk(authUid());
-        function fcProgWriteOk(u) {
+        allow create, update: if signedIn() && fcProgWriteOk(authUid(), fcSession());
+        function fcProgWriteOk(u, s) {
           return studentUid == u
-                 && fcSession().status == 'active'
-                 && staffJoinOk(fcSession(), incoming())
-                 && (fcSession().get('audience', '') == 'staff' ||
+                 && s.status == 'active'
+                 && staffJoinOk(s, incoming())
+                 && (s.get('audience', '') == 'staff' ||
                      (isStudentRoleUser() &&
-                      (fcInSessionClass(fcSession().get('classIds', []), fcSession()) ||
-                       ptrOk(u, sessionId, fcSession().teacherUid))))
-                 && fcWithinWindow() && fcOpen(u)
+                      (fcInSessionClass(s.get('classIds', []), s) ||
+                       ptrOk(u, sessionId, s.teacherUid))))
+                 && beforeClose(s) && afterOpen(s) && seatOpen('flashcard_sessions', sessionId, s, u)
                  && (noDoc() || !('submittedAt' in existing()))
-                 && fcValidProgress();
+                 && fcValidProgress(s);
         }
         // A submitted student viewing protected results raises their tab-away count and may lock.
         allow update: if signedIn() && studentUid == authUid()
