@@ -6,10 +6,14 @@ import { TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
 import {
   moduleReportSheet,
+  partResultsTitle,
   type ModuleReport as ModuleReportData,
   type PartResults,
 } from '@/config/professionalLearningReports';
-import type { LearningModule } from '@/config/professionalLearningModules';
+import {
+  MAX_RATING,
+  type LearningModule,
+} from '@/config/professionalLearningModules';
 import {
   grantAttempt,
   loadModuleReport,
@@ -25,7 +29,7 @@ const PartCard: React.FC<{
 }> = ({ part, index, minGroup }) => {
   const most = Math.max(1, ...part.bands.map((b) => b.count));
   return (
-    <ReportCard label={part.title || `Part ${index + 1}`}>
+    <ReportCard label={partResultsTitle(part, index)}>
       {part.hidden ? (
         <p className="text-sm text-slate-600">
           Results show once {minGroup} people finish.
@@ -33,10 +37,14 @@ const PartCard: React.FC<{
       ) : (
         <>
           <div className="flex flex-wrap gap-8">
-            <Stat
-              label="Average"
-              value={part.average === null ? 'Not scored' : `${part.average}%`}
-            />
+            {!part.statements && (
+              <Stat
+                label="Average"
+                value={
+                  part.average === null ? 'Not scored' : `${part.average}%`
+                }
+              />
+            )}
             <Stat label="Finished" value={part.finished} />
           </div>
           {part.bands.length > 0 && (
@@ -57,6 +65,22 @@ const PartCard: React.FC<{
                   </span>
                   <span className="text-right font-semibold text-slate-900 tabular-nums">
                     {b.count}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {part.statements && part.statements.length > 0 && (
+            <ul className="flex flex-col divide-y divide-slate-100 border-t border-slate-100">
+              {part.statements.map((s, i) => (
+                <li key={i} className="flex items-start gap-3 py-2">
+                  <span className="min-w-0 flex-1 text-sm break-words text-slate-800">
+                    {s.text}
+                  </span>
+                  <span className="max-w-[45%] shrink-0 text-right text-sm font-semibold text-slate-900 tabular-nums">
+                    {s.average === null
+                      ? `Shown once ${minGroup} people answer`
+                      : `${s.average} of ${MAX_RATING}`}
                   </span>
                 </li>
               ))}

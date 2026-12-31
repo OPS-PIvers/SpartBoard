@@ -4,7 +4,13 @@ import {
   type PathNext,
   type PathNode,
 } from './plPathLogic';
-import { attemptLimits } from './plProgressLogic';
+import {
+  attemptLimits,
+  MAX_STATEMENTS,
+  MAX_STATEMENT_TEXT,
+  readStatements,
+  type PlStatement,
+} from './plProgressLogic';
 
 export const PL_CATEGORIES = [
   'A',
@@ -42,6 +48,7 @@ export const PL_PART_KINDS = [
   'upload',
   'reflection',
   'event',
+  'feedback',
 ] as const;
 export type PlPartKind = (typeof PL_PART_KINDS)[number];
 export type PlActivityKind = (typeof PL_ACTIVITY_KINDS)[number];
@@ -58,6 +65,7 @@ export const PL_REQUIREMENTS: Record<PlPartKind, readonly PlRequirementKind[]> =
     upload: ['none', 'submit'],
     reflection: ['none', 'submit'],
     event: ['none', 'submit'],
+    feedback: ['none', 'submit'],
   };
 
 export const PL_LIBRARY: Record<PlActivityKind, string> = {
@@ -84,6 +92,7 @@ export interface PartInput {
   item_id?: string;
   url?: string;
   prompt?: string;
+  statements?: { id?: string; text: string }[];
   requirement?: {
     kind: PlRequirementKind;
     min_percent?: number;
@@ -111,6 +120,7 @@ export interface StoredPart {
   itemId?: string;
   url?: string;
   prompt?: string;
+  statements?: PlStatement[];
   requirement: {
     kind: PlRequirementKind;
     minPercent?: number;
@@ -190,6 +200,23 @@ export function buildDetails(
   };
 }
 
+function buildStatements(
+  inputs: readonly { id?: string; text: string }[],
+  previous: readonly PlStatement[],
+  newId: () => string
+): PlStatement[] {
+  const before = new Set(previous.map((s) => s.id));
+  const used = new Set<string>();
+  return inputs.flatMap((s) => {
+    const text = s.text.trim().slice(0, MAX_STATEMENT_TEXT).trim();
+    if (!text) return [];
+    const id =
+      s.id && before.has(s.id) && !used.has(s.id) ? s.id : newId().slice(0, 40);
+    used.add(id);
+    return [{ id, text }];
+  });
+}
+
 export function buildParts(
   inputs: readonly PartInput[],
   previous: readonly StoredPart[],
@@ -245,6 +272,20 @@ export function buildParts(
       else problems.push(`Part ${n} needs a prompt.`);
     }
     if (input.kind === 'event' && prompt) part.prompt = prompt;
+    if (input.kind === 'feedback') {
+      const statements = buildStatements(
+        input.statements ?? [],
+        previous.find((p) => p.id === id)?.statements ?? [],
+        newId
+      );
+      if (statements.length === 0)
+        problems.push(`Part ${n} needs a statement.`);
+      if (statements.length > MAX_STATEMENTS)
+        problems.push(
+          `Part ${n}: a Feedback form holds up to ${MAX_STATEMENTS} statements.`
+        );
+      part.statements = statements.slice(0, MAX_STATEMENTS);
+    }
     return part;
   });
   return { parts, problems };
@@ -289,6 +330,7 @@ export function readStoredParts(data: unknown): StoredPart[] {
     if (typeof p.itemId === 'string' && p.itemId) part.itemId = p.itemId;
     if (typeof p.url === 'string' && p.url) part.url = p.url;
     if (typeof p.prompt === 'string' && p.prompt) part.prompt = p.prompt;
+    if (kind === 'feedback') part.statements = readStatements(p.statements);
     return [part];
   });
 }

@@ -2,10 +2,16 @@ import { PL_MAX_HOURS } from './plAuthoring';
 import { stringsIn } from './utils/guards';
 import type { PlLearner } from './plProgress';
 
+export interface PlStatement {
+  id: string;
+  text: string;
+}
+
 export interface PlPart {
   id: string;
   kind: string;
   itemId: string;
+  statements?: PlStatement[];
   requirement: {
     kind: string;
     minPercent: number;
@@ -114,6 +120,50 @@ export interface PlPartDone {
   text?: string;
   score?: number;
   file?: PlUpload;
+  ratings?: Record<string, number>;
+}
+
+export const MAX_STATEMENTS = 10;
+export const MAX_STATEMENT_TEXT = 200;
+export const MAX_RATING = 5;
+
+export function readStatements(raw: unknown): PlStatement[] {
+  if (!Array.isArray(raw)) return [];
+  const out = new Map<string, PlStatement>();
+  for (const item of raw as unknown[]) {
+    if (!item || typeof item !== 'object') continue;
+    const s: Record<string, unknown> = { ...item };
+    const id = typeof s.id === 'string' ? s.id.trim() : '';
+    const text =
+      typeof s.text === 'string'
+        ? s.text.trim().slice(0, MAX_STATEMENT_TEXT).trim()
+        : '';
+    if (id && id.length <= 40 && text && !out.has(id))
+      out.set(id, { id, text });
+  }
+  return [...out.values()].slice(0, MAX_STATEMENTS);
+}
+
+const isRating = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_RATING;
+
+export function readRatings(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object') return {};
+  const entries: [string, unknown][] = Object.entries(raw);
+  return Object.fromEntries(
+    entries.filter((e): e is [string, number] => isRating(e[1]))
+  );
+}
+
+function ratingsFor(part: PlPart, raw: unknown): Record<string, number> | null {
+  const given = new Map(Object.entries(readRatings(raw)));
+  const out: [string, number][] = [];
+  for (const { id } of part.statements ?? []) {
+    const value = given.get(id);
+    if (value === undefined) return null;
+    out.push([id, value]);
+  }
+  return Object.fromEntries(out);
 }
 
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
@@ -213,6 +263,7 @@ export const SELF_SERVE_KINDS: readonly string[] = [
   'reflection',
   'upload',
   'event',
+  'feedback',
 ];
 export const SESSION_KINDS: readonly string[] = [
   'quiz',
@@ -261,6 +312,9 @@ export function readModule(data: unknown): PlModule | null {
         id: p.id,
         kind: p.kind,
         itemId: typeof p.itemId === 'string' ? p.itemId : '',
+        ...(p.kind === 'feedback'
+          ? { statements: readStatements(p.statements) }
+          : {}),
         requirement: {
           kind: typeof req.kind === 'string' ? req.kind : 'none',
           minPercent: typeof req.minPercent === 'number' ? req.minPercent : 0,
@@ -312,6 +366,7 @@ export type CompleteError =
   | 'locked'
   | 'text-required'
   | 'file-required'
+  | 'ratings-required'
   | 'already-completed'
   | 'not-submitted'
   | 'score-pending'
@@ -423,6 +478,7 @@ export function completePart(
     partId: string;
     text: string;
     file?: PlUpload | null;
+    ratings?: unknown;
     assignmentId: string | null;
   },
   now: number,
@@ -455,6 +511,9 @@ export function completePart(
   const text = input.text.trim().slice(0, MAX_REFLECTION);
   if (part.kind === 'reflection' && !text) return 'text-required';
   if (part.kind === 'upload' && !input.file) return 'file-required';
+  const ratings =
+    part.kind === 'feedback' ? ratingsFor(part, input.ratings) : undefined;
+  if (ratings === null) return 'ratings-required';
   if (checked) {
     if (!result?.submitted) return 'not-submitted';
     if (
@@ -476,9 +535,11 @@ export function completePart(
       ? { at: now, text }
       : part.kind === 'upload' && input.file
         ? { at: now, file: input.file }
-        : result?.pct != null
-          ? { at: now, score: result.pct }
-          : { at: now };
+        : ratings
+          ? { at: now, ratings }
+          : result?.pct != null
+            ? { at: now, score: result.pct }
+            : { at: now };
   const parts: Record<string, PlPartDone> = { ...done, [part.id]: entry };
   const attempts =
     checked && typeof result?.attempt === 'number' && result.attempt > 0
@@ -704,11 +765,13 @@ export function readProgress(data: unknown): PlProgress | null {
       const p: Record<string, unknown> = { ...raw };
       if (typeof p.at !== 'number') continue;
       const file = readUpload(p.file);
+      const ratings = readRatings(p.ratings);
       parts[id] = {
         at: p.at,
         ...(typeof p.text === 'string' ? { text: p.text } : {}),
         ...(typeof p.score === 'number' ? { score: p.score } : {}),
         ...(file ? { file } : {}),
+        ...(Object.keys(ratings).length ? { ratings } : {}),
       };
     }
   }

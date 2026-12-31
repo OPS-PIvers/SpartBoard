@@ -12472,6 +12472,24 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.part-statement': {
+    label:
+      "A Feedback form Part's statement box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-statement-remove': {
+    label:
+      "A Feedback form Part's remove statement button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-statement-add': {
+    label:
+      "A Feedback form Part's Add statement button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-requirement': {
     label:
       "A Part's requirement picker in the module editor on Professional Learning",
@@ -13064,9 +13082,15 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.part-rating': {
+    label:
+      "A Feedback form Part's 1 to 5 rating in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-submit': {
     label:
-      "A Reflection Part's Submit button in an open module on Professional Learning",
+      "A Reflection or Feedback form Part's Submit button in an open module on Professional Learning",
     perField: true,
     panel: true,
     persists: true,

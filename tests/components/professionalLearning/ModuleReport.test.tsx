@@ -82,6 +82,33 @@ describe('ModuleReport', () => {
     expect(mocks.sheet.mock.calls[0][1]).toBe('Circles report');
   });
 
+  it('shows a Feedback form as one average per statement', async () => {
+    mocks.load.mockResolvedValue({
+      ...REPORT,
+      parts: [
+        {
+          partId: 'fb',
+          title: '',
+          kind: 'feedback',
+          hidden: false,
+          finished: 9,
+          average: null,
+          bands: [],
+          questions: [],
+          statements: [
+            { text: 'Useful', average: 4.3 },
+            { text: 'Good pace', average: null },
+          ],
+        },
+      ],
+    });
+    render(<ModuleReport module={{ id: 'm1', title: 'Circles' }} />);
+    expect(await screen.findByText('Feedback form')).toBeTruthy();
+    expect(screen.getByText('4.3 of 5')).toBeTruthy();
+    expect(screen.getByText('Shown once 5 people answer')).toBeTruthy();
+    expect(screen.queryByText('Not scored')).toBeNull();
+  });
+
   it('counts people out of attempts and gives one person another', async () => {
     mocks.load.mockResolvedValue({ ...REPORT, stuck: 2 });
     const grant = vi.fn().mockResolvedValue(1);

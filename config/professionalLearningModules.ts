@@ -43,7 +43,8 @@ export const BUILDING_LEVELS: readonly { id: BuildingType; label: string }[] = [
 
 export type ActivityPartKind =
   'quiz' | 'video-activity' | 'guided-learning' | 'mini-app' | 'flashcards';
-export type StaffPartKind = 'link' | 'upload' | 'reflection' | 'event';
+export type StaffPartKind =
+  'link' | 'upload' | 'reflection' | 'event' | 'feedback';
 export type PartKind = ActivityPartKind | StaffPartKind;
 
 export const ACTIVITY_PART_KINDS: readonly ActivityPartKind[] = [
@@ -58,6 +59,7 @@ export const STAFF_PART_KINDS: readonly StaffPartKind[] = [
   'upload',
   'reflection',
   'event',
+  'feedback',
 ];
 
 export const PART_KIND_LABELS: Record<PartKind, string> = {
@@ -70,6 +72,7 @@ export const PART_KIND_LABELS: Record<PartKind, string> = {
   upload: 'Upload',
   reflection: 'Reflection',
   event: 'Event',
+  feedback: 'Feedback form',
 };
 
 export interface RequirementOptions {
@@ -87,6 +90,7 @@ export const REQUIREMENT_OPTIONS: Record<PartKind, RequirementOptions> = {
   upload: { view: false, submit: true, score: false },
   reflection: { view: false, submit: true, score: false },
   event: { view: false, submit: true, score: false },
+  feedback: { view: false, submit: true, score: false },
 };
 
 export type PartRequirement =
@@ -103,6 +107,16 @@ export type PartRequirement =
 export const ATTEMPT_CHOICES = [0, 1, 2, 3, 4, 5] as const;
 export const WAIT_HOUR_CHOICES = [0, 1, 4, 24, 48, 72] as const;
 
+export interface FeedbackStatement {
+  id: string;
+  text: string;
+}
+
+export const MAX_STATEMENTS = 10;
+export const MAX_STATEMENT_TEXT = 200;
+export const RATING_CHOICES = [1, 2, 3, 4, 5] as const;
+export const MAX_RATING = 5;
+
 export interface ModulePart {
   id: string;
   kind: PartKind;
@@ -110,6 +124,7 @@ export interface ModulePart {
   itemId?: string;
   url?: string;
   prompt?: string;
+  statements?: FeedbackStatement[];
   requirement: PartRequirement;
 }
 
@@ -202,6 +217,18 @@ function parseRequirement(kind: PartKind, raw: unknown): PartRequirement {
   return requirementAllowed(kind, req) ? req : { kind: 'none' };
 }
 
+function parseStatements(raw: unknown): FeedbackStatement[] {
+  if (!Array.isArray(raw)) return [];
+  const out = new Map<string, FeedbackStatement>();
+  for (const item of raw as unknown[]) {
+    const s = (item ?? {}) as Record<string, unknown>;
+    const id = str(s.id, 40);
+    const text = str(s.text, MAX_STATEMENT_TEXT);
+    if (id && text && !out.has(id)) out.set(id, { id, text });
+  }
+  return Array.from(out.values()).slice(0, MAX_STATEMENTS);
+}
+
 function parsePart(raw: unknown): ModulePart | null {
   const p = (raw ?? {}) as Record<string, unknown>;
   const id = str(p.id, 40);
@@ -219,6 +246,7 @@ function parsePart(raw: unknown): ModulePart | null {
   if (url) part.url = url;
   const prompt = str(p.prompt, MAX_TEXT);
   if (prompt) part.prompt = prompt;
+  if (kind === 'feedback') part.statements = parseStatements(p.statements);
   return part;
 }
 
@@ -322,6 +350,12 @@ export function moduleProblems(m: LearningModule): string[] {
       out.push(`Part ${n} needs a link that starts with https://.`);
     if ((p.kind === 'reflection' || p.kind === 'upload') && !p.prompt)
       out.push(`Part ${n} needs a prompt.`);
+    if (p.kind === 'feedback') {
+      const texts = (p.statements ?? []).map((s) => s.text.trim());
+      if (!texts.some(Boolean)) out.push(`Part ${n} needs a statement.`);
+      else if (!texts.every(Boolean))
+        out.push(`Part ${n} has an empty statement.`);
+    }
   });
   return out;
 }

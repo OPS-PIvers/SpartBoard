@@ -46,7 +46,12 @@ import {
   type StoredPart,
 } from '../plAuthoring';
 import { stringsIn } from '../utils/guards';
-import { MAX_ATTEMPTS, MAX_WAIT_HOURS } from '../plProgressLogic';
+import {
+  MAX_ATTEMPTS,
+  MAX_STATEMENTS,
+  MAX_STATEMENT_TEXT,
+  MAX_WAIT_HOURS,
+} from '../plProgressLogic';
 
 export const LEARNING_TOOLS = [
   'list_learning_modules',
@@ -152,6 +157,7 @@ function partView(p: StoredPart) {
     ...(p.itemId ? { item_id: p.itemId } : {}),
     ...(p.url ? { url: p.url } : {}),
     ...(p.prompt ? { prompt: p.prompt } : {}),
+    ...(p.statements ? { statements: p.statements } : {}),
     requirement:
       p.requirement.kind === 'score'
         ? {
@@ -549,6 +555,22 @@ const partSchema = z.object({
     .describe(
       'For reflection and upload: what staff answer or upload. For event: when and where it meets.'
     ),
+  statements: z
+    .array(
+      z.object({
+        id: z
+          .string()
+          .max(60)
+          .optional()
+          .describe('Keep from get_learning_module.'),
+        text: z.string().max(MAX_STATEMENT_TEXT),
+      })
+    )
+    .max(MAX_STATEMENTS)
+    .optional()
+    .describe(
+      'For feedback: the statements staff rate from 1 (Strongly disagree) to 5 (Strongly agree). Reports show averages only.'
+    ),
   requirement: z
     .object({
       kind: z.enum(['none', 'view', 'submit', 'score']),
@@ -558,7 +580,7 @@ const partSchema = z.object({
     })
     .optional()
     .describe(
-      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection: submit. event: submit, which means attending with both codes. With score, max_attempts caps attempts (0 is unlimited) and wait_hours is the wait after a missed score.'
+      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection, feedback: submit. event: submit, which means attending with both codes. With score, max_attempts caps attempts (0 is unlimited) and wait_hours is the wait after a missed score.'
     ),
 });
 

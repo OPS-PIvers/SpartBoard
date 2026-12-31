@@ -3,6 +3,9 @@ import {
   ACTIVITY_PART_KINDS,
   BUILDING_LEVELS,
   MANDATORY_TOPICS,
+  MAX_RATING,
+  MAX_STATEMENTS,
+  MAX_STATEMENT_TEXT,
   MODULE_FORMATS,
   PELSB_CATEGORIES,
   REQUIREMENT_OPTIONS,
@@ -17,6 +20,7 @@ import {
   pathDoc,
   pathProblems,
 } from '@/config/professionalLearningPaths';
+import * as server from '@/functions/src/plProgressLogic';
 import {
   PL_ACTIVITY_KINDS,
   PL_CATEGORIES,
@@ -90,6 +94,12 @@ describe('connector authoring matches the client', () => {
           prompt: 'Upload your plan.',
           requirement: { kind: 'submit' },
         },
+        {
+          kind: 'feedback',
+          title: 'Feedback',
+          statements: [{ text: ' I can use this. ' }, { text: 'Good pace.' }],
+          requirement: { kind: 'submit' },
+        },
       ],
       [],
       newId
@@ -110,6 +120,41 @@ describe('connector authoring matches the client', () => {
     const parsed = parseModule('m1', doc);
     expect(parsed).toEqual({ id: 'm1', ...doc });
     expect(moduleProblems(parsed)).toEqual([]);
+  });
+
+  it('keeps statement ids through an edit and refuses an empty Feedback form', () => {
+    const form = (
+      statements: { id?: string; text: string }[],
+      id?: string
+    ) => ({
+      id,
+      kind: 'feedback' as const,
+      title: 'Feedback',
+      statements,
+    });
+    const first = buildParts([form([{ text: 'Useful' }])], [], newId).parts;
+    const kept = first[0].statements?.[0].id;
+    const edited = buildParts(
+      [form([{ text: 'New' }, { id: kept, text: 'Very useful' }], first[0].id)],
+      first,
+      newId
+    ).parts;
+    expect(edited[0].statements?.[1]).toEqual({
+      id: kept,
+      text: 'Very useful',
+    });
+    expect(edited[0].statements?.[0].id).not.toBe(kept);
+    expect(buildParts([form([{ text: ' ' }])], [], newId).problems).toEqual([
+      'Part 1 needs a statement.',
+    ]);
+  });
+
+  it('uses the same Feedback form limits', () => {
+    expect([MAX_STATEMENTS, MAX_STATEMENT_TEXT, MAX_RATING]).toEqual([
+      server.MAX_STATEMENTS,
+      server.MAX_STATEMENT_TEXT,
+      server.MAX_RATING,
+    ]);
   });
 
   it('builds a path the client reads back unchanged, in route order, with no problems', () => {
