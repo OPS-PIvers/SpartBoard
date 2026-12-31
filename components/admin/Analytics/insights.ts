@@ -122,8 +122,8 @@ export function buildInsights(input: {
     value: searches.length,
     text: count(
       searches.length,
-      'Help Center search found nothing in the last 30 days',
-      'Help Center searches found nothing in the last 30 days'
+      'Help Center search found nothing in the last 30 days. Only searches made by two or more people are listed.',
+      'Help Center searches found nothing in the last 30 days. Only searches made by two or more people are listed.'
     ),
     action: 'See searches',
     target: { kind: 'section', section: 'problems' },

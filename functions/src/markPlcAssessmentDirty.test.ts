@@ -33,6 +33,7 @@ import {
   markPlcAssessmentDirtyOnFlashcardSet,
   markPlcAssessmentDirtyOnQuizGrade,
   markPlcAssessmentDirtyOnSession,
+  markPlcAssessmentDirtyOnSyncedQuiz,
   markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnVideoSession,
   parseLinkedFlashcardSession,
@@ -757,5 +758,37 @@ describe('video activity triggers', () => {
       responseEvent(done, { ...done, grading: { v3: { pointsAwarded: 1 } } })
     );
     expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
+  });
+});
+
+describe('shared quiz target changes', () => {
+  const onSynced = markPlcAssessmentDirtyOnSyncedQuiz as unknown as Handler;
+  const content = (targets?: string[]): StubData => ({
+    questions: [{ id: 'q1', targets: targets?.map((id) => ({ id })) }],
+  });
+  const event = (before: StubData | null, after: StubData | null) => ({
+    params: { groupId: 'grp-1' },
+    data: { before: snap(before), after: snap(after) },
+  });
+  const path = 'plcs/plc-1/assessments/grp-1';
+
+  beforeEach(() => {
+    stub.store.set('quiz_sessions/sess-1', linkedSession);
+    stub.store.set(path, {
+      id: 'grp-1',
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+  });
+
+  it('marks the assessment dirty when a question target changes', async () => {
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(NOW);
+  });
+
+  it('leaves the assessment alone when no target changed', async () => {
+    await onSynced(event(content(['t1']), content(['t1'])));
+    await onSynced(event(null, content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBeNull();
   });
 });

@@ -10460,6 +10460,11 @@ export const TOUR_ANCHORS = {
     label: 'Target box in the Manage targets dialog',
     panel: true,
   },
+  'teams.targets.question': {
+    label: 'Question target button in the Manage targets dialog',
+    perField: true,
+    panel: true,
+  },
   'teams.targets.save': {
     label: 'Save button in the Manage targets dialog',
     panel: true,

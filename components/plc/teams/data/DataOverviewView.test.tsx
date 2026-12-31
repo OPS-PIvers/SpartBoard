@@ -18,6 +18,13 @@ import { GoalView } from './GoalView';
 import { ManageTargetsModal } from './ManageTargetsModal';
 import { buildDataOverviewModel } from './dataOverviewModel';
 
+vi.mock('@/components/quiz/targets/TargetPicker', () => ({
+  TargetPicker: (props: {
+    initial: unknown[];
+    onApply: (tags: unknown[]) => void;
+  }) => <button onClick={() => props.onApply(props.initial)}>Apply</button>,
+}));
+
 const untag = (a: PlcAssessmentAggregate): PlcAssessmentAggregate => {
   const copy = { ...a };
   delete copy.perTarget;
@@ -292,5 +299,62 @@ describe('AssessmentHeroView item analysis', () => {
         'Results for each question show after 5 students submit.'
       )
     ).toBeInTheDocument();
+  });
+});
+
+describe('ManageTargetsModal question tagging', () => {
+  const sets = [
+    {
+      assessmentId: 'u1',
+      title: 'Unit 1',
+      quizGroupId: 'g1',
+      questions: [
+        { questionId: 'q1', text: 'Solve 2x = 4', targetId: null },
+        { questionId: 'q2', text: 'Gone from the quiz', targetId: null },
+      ],
+    },
+  ];
+  const renderModal = (save = vi.fn().mockResolvedValue(undefined)) => {
+    render(
+      <ManageTargetsModal
+        list={{ targets: LEARNING_TARGETS, updatedAt: 1 }}
+        questionSets={sets}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        tagEditor={{
+          tagsOf: new Map([
+            ['q1', [{ id: '7.RP.1', kind: 'plc', code: '7.RP.1', label: 'x' }]],
+          ]),
+          save,
+        }}
+      />
+    );
+    return save;
+  };
+
+  it('offers a picker only for questions in an editable quiz', () => {
+    renderModal();
+    expect(
+      screen.getByRole('button', {
+        name: 'Learning targets for Q1: 7.RP.1',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Learning targets for Q2/ })
+    ).toBeNull();
+    expect(screen.queryByText(/Add targets in the quiz editor/)).toBeNull();
+    expect(screen.getByText('1 of 2 tagged')).toBeInTheDocument();
+  });
+
+  it('shows the save failure on the row', async () => {
+    const save = renderModal(vi.fn().mockRejectedValue(new Error('offline')));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Learning targets for Q1/ })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');
+    expect(save).toHaveBeenCalledWith('q1', [
+      expect.objectContaining({ id: '7.RP.1' }),
+    ]);
   });
 });

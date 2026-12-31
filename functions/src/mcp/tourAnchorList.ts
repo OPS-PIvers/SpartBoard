@@ -43542,6 +43542,28 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "teams.targets.question",
+    "label": "Question target button in the Manage targets dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "plc.teams.data.tag-questions",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#dataOverview",
+          "teams.data.tag-questions"
+        ],
+        "needs": [
+          "plc"
+        ]
+      }
+    ]
+  },
+  {
     "id": "teams.targets.save",
     "label": "Save button in the Manage targets dialog",
     "scope": "board",

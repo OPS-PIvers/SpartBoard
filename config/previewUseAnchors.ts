@@ -21,6 +21,7 @@ export const PREVIEW_USE_ANCHORS: Partial<
   'noise-meter-pro': ['sound.restart-goal', 'sound.summary'],
   'paper-image-markup': ['quiz-grading.markup-*'],
   'plc-docs-toolbar': ['plc-notes.toolbar-*'],
+  'plc-tag-questions': ['teams.targets.question'],
   'plc-meeting-ai-notes': ['plc-notes.request-notes', 'plc-notes.review-*'],
   'professional-learning': ['sidebar.professional-learning'],
   'prompt-live-italic': ['quiz-editor.prompt-italic'],

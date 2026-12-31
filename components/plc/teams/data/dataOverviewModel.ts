@@ -325,7 +325,16 @@ export interface TagQuestion { questionId: string; text: string; targetId: strin
 export interface TagQuestionSet {
   assessmentId: string;
   title: string;
+  quizGroupId: string | null;
   questions: TagQuestion[];
+}
+
+function quizGroupIdOf(
+  assessments: readonly PlcCommonAssessment[],
+  assessmentId: string
+): string | null {
+  const assessment = assessments.find((a) => a.id === assessmentId);
+  return assessment?.kind === 'quiz' ? assessment.syncGroupId : null;
 }
 
 export function buildTagQuestionSets(
@@ -346,6 +355,7 @@ export function buildTagQuestionSets(
       {
         assessmentId: p.assessmentId,
         title: p.title,
+        quizGroupId: quizGroupIdOf(assessments, p.assessmentId),
         questions: aggregate.perQuestion.map((q) => ({
           questionId: q.questionId,
           text: q.text,

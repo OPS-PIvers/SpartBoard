@@ -247,6 +247,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'google-tasks-sync': 'operator',
   'import-google-forms': 'operator',
   'plc-docs-toolbar': 'operator',
+  'plc-tag-questions': 'operator',
   'schoology-quiz-import': 'operator',
   'import-schoology-course': 'operator',
   'schoology-unopened-scores': 'operator',

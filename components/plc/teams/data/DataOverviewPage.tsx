@@ -23,6 +23,7 @@ import {
   useMeetingStrip,
   usePlcNavigation,
 } from './useDataOverview';
+import { useQuizQuestionTags } from './useQuizQuestionTags';
 
 export const ManageTargetsForPlc: React.FC<{
   plcId: string;
@@ -35,9 +36,15 @@ export const ManageTargetsForPlc: React.FC<{
     () => buildTagQuestionSets(aggregates, assessments),
     [aggregates, assessments]
   );
+  const [pickedSetId, setPickedSetId] = useState<string | null>(null);
+  const shownSet =
+    sets.find((s) => s.assessmentId === pickedSetId) ?? sets[0] ?? null;
+  const tagEditor = useQuizQuestionTags(plcId, shownSet?.quizGroupId ?? null);
   if (targets.loading) return null;
   return (
     <ManageTargetsModal
+      tagEditor={tagEditor}
+      onSelectSet={setPickedSetId}
       list={targets.list}
       questionSets={sets}
       onSave={targets.save}

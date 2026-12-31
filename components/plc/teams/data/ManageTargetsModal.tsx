@@ -2,11 +2,14 @@
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { logError } from '@/utils/logError';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
-import type { LearningTargetList } from '@/types';
+import type { LearningTargetList, QuestionTargetTag } from '@/types';
+import { TargetPicker } from '@/components/quiz/targets/TargetPicker';
+import type { QuestionTagEditor } from '@/components/plc/teams/data/useQuizQuestionTags';
 import {
   DEFAULT_MASTERY_CUTOFFS,
   addTargets,
@@ -32,6 +35,8 @@ export interface ManageTargetsModalProps {
   questionSets: TagQuestionSet[];
   onSave: (list: LearningTargetList) => Promise<void>;
   onClose: () => void;
+  tagEditor?: QuestionTagEditor | null;
+  onSelectSet?: (assessmentId: string) => void;
 }
 
 const EMPTY: LearningTargetList = { targets: [], updatedAt: 0 };
@@ -41,6 +46,8 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
   questionSets,
   onSave,
   onClose,
+  tagEditor,
+  onSelectSet,
 }) => {
   const { t } = useTranslation();
   const base = list ?? EMPTY;
@@ -68,8 +75,19 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
     () => new Map(draft.targets.map((tg) => [tg.id, tg])),
     [draft.targets]
   );
-  const set = questionSets.find((s) => s.assessmentId === setId) ?? null;
-  const questions = set?.questions ?? [];
+  const [pickingId, setPickingId] = useState<string | null>(null);
+  const [savingTagId, setSavingTagId] = useState<string | null>(null);
+  const [tagErrorId, setTagErrorId] = useState<string | null>(null);
+  const set =
+    questionSets.find((s) => s.assessmentId === setId) ??
+    questionSets[0] ??
+    null;
+  const questions = (set?.questions ?? []).map((q) => {
+    const tags = tagEditor?.tagsOf.get(q.questionId);
+    if (!tags) return { ...q, tags: null };
+    return { ...q, tags, targetId: tags[0]?.id ?? null };
+  });
+  const picking = questions.find((q) => q.questionId === pickingId) ?? null;
   const taggedCount = questions.filter((q) => q.targetId).length;
   const countFor = (id: string) =>
     questions.filter((q) => q.targetId === id).length;
@@ -78,6 +96,26 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
       return t('plcDataOverview.noTarget', { defaultValue: 'No target' });
     const target = byId.get(id);
     return target?.code ?? target?.label ?? id;
+  };
+
+  const tagsName = (tags: QuestionTargetTag[]) =>
+    tags.length
+      ? tags.map((tg) => tg.code ?? tg.label).join(', ')
+      : nameOf(null);
+
+  const saveTags = async (questionId: string, tags: QuestionTargetTag[]) => {
+    if (!tagEditor) return;
+    setPickingId(null);
+    setSavingTagId(questionId);
+    setTagErrorId(null);
+    try {
+      await tagEditor.save(questionId, tags);
+    } catch (err) {
+      logError('ManageTargetsModal.saveTags', err, { questionId });
+      setTagErrorId(questionId);
+    } finally {
+      setSavingTagId(null);
+    }
   };
 
   const add = () => {
@@ -292,11 +330,14 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
               aria-label={t('plcDataOverview.col.assessment', {
                 defaultValue: 'Assessment',
               })}
-              value={setId}
+              value={set?.assessmentId ?? ''}
               anchor={tourAttr('teams.targets.assessment')}
               onChange={(v) => {
                 setSetId(v);
                 setShowAll(false);
+                setPickingId(null);
+                setTagErrorId(null);
+                onSelectSet?.(v);
               }}
               options={questionSets.map((s) => ({
                 value: s.assessmentId,
@@ -313,12 +354,14 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
               })}
             </span>
           </SectionHead>
-          <p className="mb-2 text-sm text-slate-500">
-            {t('plcDataOverview.tagInEditor', {
-              defaultValue:
-                'Add targets in the quiz editor, under Learning targets on each question.',
-            })}
-          </p>
+          {!tagEditor && (
+            <p className="mb-2 text-sm text-slate-500">
+              {t('plcDataOverview.tagInEditor', {
+                defaultValue:
+                  'Add targets in the quiz editor, under Learning targets on each question.',
+              })}
+            </p>
+          )}
           <ul className="divide-y divide-slate-100">
             {(showAll ? questions : questions.slice(0, COMPACT_QUESTIONS)).map(
               (q, i) => (
@@ -328,12 +371,56 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
                   </span>
                   <span className="min-w-0 flex-1 wrap-break-word text-sm text-slate-700">
                     {plainPromptText(q.text)}
+                    {tagErrorId === q.questionId && (
+                      <span
+                        role="alert"
+                        className="block text-xs text-brand-red-primary"
+                      >
+                        {t('learningTargets.saveFailed', {
+                          defaultValue: 'Save failed',
+                        })}
+                      </span>
+                    )}
                   </span>
-                  <span
-                    className={`shrink-0 text-sm ${q.targetId ? 'font-semibold text-slate-800' : 'text-slate-500'}`}
-                  >
-                    {nameOf(q.targetId)}
-                  </span>
+                  {q.tags ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      textCase="sentence"
+                      className="max-w-[45%] shrink-0"
+                      aria-haspopup="dialog"
+                      aria-label={t('plcDataOverview.questionTargets', {
+                        number: i + 1,
+                        targets: tagsName(q.tags),
+                        defaultValue:
+                          'Learning targets for Q{{number}}: {{targets}}',
+                      })}
+                      isLoading={savingTagId === q.questionId}
+                      disabled={savingTagId !== null}
+                      onClick={() => setPickingId(q.questionId)}
+                      {...tourFieldAttr(
+                        'teams.targets.question',
+                        'teams-data',
+                        q.questionId
+                      )}
+                    >
+                      <span
+                        className={`truncate ${q.tags.length ? '' : 'font-normal text-slate-500'}`}
+                      >
+                        {tagsName(q.tags)}
+                      </span>
+                      <ChevronDown
+                        className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  ) : (
+                    <span
+                      className={`shrink-0 text-sm ${q.targetId ? 'font-semibold text-slate-800' : 'text-slate-500'}`}
+                    >
+                      {nameOf(q.targetId)}
+                    </span>
+                  )}
                 </li>
               )
             )}
@@ -353,6 +440,14 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
             </TextLink>
           )}
         </div>
+      )}
+      {picking?.tags && (
+        <TargetPicker // allow-nested-dialog: the quiz editor's target picker, layered the same way
+          open
+          initial={picking.tags}
+          onApply={(next) => void saveTags(picking.questionId, next)}
+          onClose={() => setPickingId(null)}
+        />
       )}
     </Modal>
   );
