@@ -4,7 +4,6 @@ import { Select } from '@/components/common/Select';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
-import { Spinner } from '@/components/common/Spinner';
 
 type Who = 'everyone' | 'students';
 
@@ -88,6 +87,7 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
             Cancel
           </Button>
           <Button
+            isLoading={busy}
             type="button"
             onClick={() => void confirm()}
             disabled={busy || (who === 'everyone' && pickClass && !classKey)}
@@ -95,7 +95,6 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
             textCase="sentence"
             shape="xl"
           >
-            {busy && <Spinner size="sm" />}
             Reopen
           </Button>
         </div>

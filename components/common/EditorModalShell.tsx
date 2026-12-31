@@ -403,7 +403,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
               shape="xl"
               onClick={() => void handleSave()}
               disabled={saveDisabled || isSaving}
-              icon={isSaving ? <Spinner size="sm" /> : undefined}
+              isLoading={isSaving}
             >
               {saveLabel}
             </Button>

@@ -4,7 +4,6 @@ import { AlertTriangle, X } from 'lucide-react';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 interface AIGeneratorOverlayProps {
   open: boolean;
@@ -91,6 +90,7 @@ export const AIGeneratorOverlay: React.FC<AIGeneratorOverlayProps> = ({
         )}
         <div className="flex justify-center">
           <Button
+            isLoading={generating}
             onClick={() => outward.run('Generate with AI', onGenerate)}
             disabled={generating || !canGenerate || outward.locked}
             title={outward.lockedTitle}
@@ -99,13 +99,7 @@ export const AIGeneratorOverlay: React.FC<AIGeneratorOverlayProps> = ({
             textCase="sentence"
             shape="xl"
           >
-            {generating ? (
-              <>
-                <Spinner size="sm" /> Generating...
-              </>
-            ) : (
-              generateLabel
-            )}
+            {generateLabel}
           </Button>
         </div>
       </div>

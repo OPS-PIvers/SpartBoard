@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 export const UNLOCK_REASON_MIN = 3;
 export const UNLOCK_REASON_MAX = 500;
@@ -97,8 +98,9 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
             disabled={!valid || busy}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
           >
-            {busy && <Spinner size="xs" />}
-            Unlock
+            <BusyLabel busy={busy} spinner={<Spinner size="xs" />}>
+              Unlock
+            </BusyLabel>
           </button>
         </div>
       </form>

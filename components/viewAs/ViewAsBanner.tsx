@@ -27,6 +27,7 @@ import {
 import { UnlockDialog } from './UnlockDialog';
 import { PendingChangesPanel } from './PendingChangesPanel';
 import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const BANNER_HEIGHT = 32;
 const RENEW_WINDOW_MS = 5 * 60 * 1000;
@@ -193,7 +194,12 @@ export const ViewAsBanner: React.FC = () => {
                 onClick={() => run('renew', viewAs.renew)}
                 className="px-2 py-0.5 rounded-sm border border-white/30 hover:bg-white/10 disabled:opacity-50"
               >
-                {busy === 'renew' ? <Spinner size="xxs" /> : 'Renew'}
+                <BusyLabel
+                  busy={busy === 'renew'}
+                  spinner={<Spinner size="xxs" />}
+                >
+                  Renew
+                </BusyLabel>
               </button>
             </>
           )}

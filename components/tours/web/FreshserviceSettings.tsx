@@ -13,6 +13,7 @@ import {
   type FreshserviceStatus,
 } from './freshservice';
 import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const errorText = (err: unknown, fallback: string) => {
   const code = (err as { code?: string } | null)?.code ?? '';
@@ -87,8 +88,7 @@ export const FreshserviceSettings: React.FC<{
             onClick={() => void save()}
             disabled={!status || saving || !domain.trim() || !folderId.trim()}
           >
-            {saving && <Spinner size="sm" />}
-            Save
+            <BusyLabel busy={saving}>Save</BusyLabel>
           </button>
         </div>
       }

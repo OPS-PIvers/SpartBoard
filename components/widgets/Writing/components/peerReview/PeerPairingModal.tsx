@@ -17,7 +17,7 @@ import {
 } from '@/utils/writingPeerReview';
 import { PEER_PAIRING_STRINGS } from './peerPairingStrings';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const TYPE = 'writing';
 
@@ -88,8 +88,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
             onClick={() => void run('end')}
             className={`${buttonBase} text-red-700 hover:bg-red-50`}
           >
-            {busy === 'end' && <Spinner size="sm" />}
-            {S.end}
+            <BusyLabel busy={busy === 'end'}>{S.end}</BusyLabel>
           </button>
         )}
         <Button
@@ -109,8 +108,9 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
           onClick={() => void run('save')}
           className={`${buttonBase} bg-yellow-800 text-white hover:bg-yellow-900`}
         >
-          {busy === 'save' && <Spinner size="sm" />}
-          {running ? S.save : S.start}
+          <BusyLabel busy={busy === 'save'}>
+            {running ? S.save : S.start}
+          </BusyLabel>
         </button>
       </div>
     </div>

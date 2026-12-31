@@ -29,6 +29,7 @@ interface LandingClassViewProps extends Pick<
   | 'onLockedClick'
   | 'onOpenGradeOnly'
   | 'classTop'
+  | 'classTopPending'
 > {
   cls: LandingClass;
   doneCount: number;
@@ -49,6 +50,7 @@ export const LandingClassView: React.FC<LandingClassViewProps> = ({
   onLockedClick,
   onOpenGradeOnly,
   classTop,
+  classTopPending,
 }) => {
   const head = (
     <div>
@@ -66,6 +68,16 @@ export const LandingClassView: React.FC<LandingClassViewProps> = ({
     !p.resources.length &&
     !p.done.length &&
     !p.expired.length;
+  if (classTopPending) {
+    return (
+      <>
+        {head}
+        <div className="mt-5">
+          <LiveBanner rows={p.live} classNameOf={() => undefined} />
+        </div>
+      </>
+    );
+  }
   if (empty && !gradesEnabled) {
     return (
       <>

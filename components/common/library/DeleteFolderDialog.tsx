@@ -6,7 +6,7 @@ import type { LibraryFolder } from '@/types';
 import { folderColorSwatch } from './folderColors';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 export type DeleteFolderChoice = 'keep' | 'delete-everything';
 
@@ -160,10 +160,11 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
             : 'bg-brand-blue-primary hover:bg-brand-blue-dark'
         }`}
       >
-        {busy && <Spinner size="sm" />}
-        {deleting && deletableCount > 0
-          ? `Delete ${countOf(deletableCount, noun)}`
-          : 'Delete folder'}
+        <BusyLabel busy={busy}>
+          {deleting && deletableCount > 0
+            ? `Delete ${countOf(deletableCount, noun)}`
+            : 'Delete folder'}
+        </BusyLabel>
       </button>
     </div>
   );

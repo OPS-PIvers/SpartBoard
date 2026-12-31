@@ -158,6 +158,7 @@ export const Btn: React.FC<
     variant?: BtnVariant;
     size?: 'sm' | 'md' | 'lg';
     icon?: React.ReactNode;
+    isLoading?: boolean;
   }
 > = ({
   variant = 'secondary',

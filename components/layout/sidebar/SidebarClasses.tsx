@@ -55,6 +55,7 @@ import { useCourses } from '@/hooks/useCourses';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import type { GoogleClassroomCourse } from '@/utils/classroomCourses';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const CLASSROOM_COURSES_READONLY_SCOPE =
   'https://www.googleapis.com/auth/classroom.courses.readonly';
@@ -773,10 +774,11 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                     {...tourAttr('classes.classroom-unlink')}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isUnlinking && <Spinner size="sm" />}
-                    {t('sidebar.classes.linkGoogleClassroom.unlink', {
-                      defaultValue: 'Unlink',
-                    })}
+                    <BusyLabel busy={isUnlinking}>
+                      {t('sidebar.classes.linkGoogleClassroom.unlink', {
+                        defaultValue: 'Unlink',
+                      })}
+                    </BusyLabel>
                   </button>
                 )}
               </div>
@@ -793,6 +795,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                   {t('common.cancel', { defaultValue: 'Cancel' })}
                 </Button>
                 <Button
+                  isLoading={isSaving}
                   onClick={() => void handleConfirmLink()}
                   disabled={!selectedCourseId || isSaving || isUnlinking}
                   {...tourAttr('classes.classroom-confirm')}
@@ -800,7 +803,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                   textCase="sentence"
                   shape="xl"
                 >
-                  {isSaving && <Spinner size="sm" />}
                   {t('sidebar.classes.linkGoogleClassroom.confirm', {
                     defaultValue: 'Link Class',
                   })}

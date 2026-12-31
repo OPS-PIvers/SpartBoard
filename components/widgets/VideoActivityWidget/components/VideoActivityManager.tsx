@@ -738,10 +738,13 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     [assignments]
   );
 
+  const assignmentCount = (n: number) => (assignmentsLoading ? null : n);
   const tabCounts = {
-    library: activities.length,
-    active: assignedOn ? undefined : activeAssignments.length,
-    archive: assignedOn ? undefined : inactiveAssignments.length,
+    library: loading ? null : activities.length,
+    active: assignedOn ? undefined : assignmentCount(activeAssignments.length),
+    archive: assignedOn
+      ? undefined
+      : assignmentCount(inactiveAssignments.length),
   };
 
   const handleStepperSubmit = async (

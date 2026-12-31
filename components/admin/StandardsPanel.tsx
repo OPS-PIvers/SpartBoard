@@ -21,7 +21,6 @@ import {
   type StandardSetEntry,
 } from '@/utils/standardsCatalog';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 const BATCH_SIZE = 450;
 
@@ -128,11 +127,11 @@ const StandardSetRow: React.FC<{ entry: StandardSetEntry }> = ({ entry }) => {
         type="button"
         onClick={handleSeed}
         disabled={state.running}
+        isLoading={state.running}
         textCase="sentence"
         className="shrink-0"
       >
-        {state.running && <Spinner size="sm" />}
-        {state.running ? 'Seeding…' : 'Seed / re-seed'}
+        Seed / re-seed
       </Button>
     </div>
   );

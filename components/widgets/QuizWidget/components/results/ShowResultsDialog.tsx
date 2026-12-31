@@ -22,7 +22,6 @@ import {
 } from '@/utils/quizResultsVisibility';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -235,6 +234,7 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
             Cancel
           </Button>
           <Button
+            isLoading={submitting}
             type="button"
             onClick={() => void handleConfirm()}
             disabled={submitting}
@@ -242,7 +242,6 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
               tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
             textCase="sentence"
           >
-            {submitting && <Spinner size="sm" />}
             Show results
           </Button>
         </div>

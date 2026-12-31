@@ -49,7 +49,6 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
 
 interface CalendarConfigurationModalProps {
@@ -327,6 +326,7 @@ export const CalendarConfigurationModal: React.FC<
           Cancel
         </button>
         <Button
+          isLoading={saving}
           {...tourTypeAttr('admin.widget-config.save', 'calendar')}
           onClick={() => void handleSave()}
           disabled={saving || loadFailed || loading}
@@ -334,15 +334,7 @@ export const CalendarConfigurationModal: React.FC<
           textCase="sentence"
           shape="xl"
         >
-          {saving ? (
-            <>
-              <Spinner size="sm" /> Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" /> Save Configuration
-            </>
-          )}
+          <Save className="w-4 h-4" /> Save Configuration
         </Button>
       </div>
     </div>
@@ -434,6 +426,7 @@ export const CalendarConfigurationModal: React.FC<
                     </SectionLabel>
                   </div>
                   <Button
+                    isLoading={syncing}
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'calendar',
@@ -446,15 +439,7 @@ export const CalendarConfigurationModal: React.FC<
                     size="sm"
                     shape="xl"
                   >
-                    {syncing ? (
-                      <>
-                        <Spinner size="xs" /> Syncing...
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5" /> Sync All Now
-                      </>
-                    )}
+                    <RefreshCw className="w-3.5 h-3.5" /> Sync All Now
                   </Button>
                 </div>
               </div>

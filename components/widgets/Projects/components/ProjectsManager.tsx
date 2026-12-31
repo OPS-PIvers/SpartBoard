@@ -686,9 +686,9 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       tab={tab}
       onTabChange={setTab}
       counts={{
-        library: libraryProjects.length,
-        active: activeRuns.length,
-        archive: archiveEntries.length,
+        library: loading ? null : libraryProjects.length,
+        active: runsLoading ? null : activeRuns.length,
+        archive: runsLoading ? null : archiveEntries.length,
       }}
       visibleTabs={libraryPage ? [] : ['library', 'active', 'archive']}
       primaryAction={

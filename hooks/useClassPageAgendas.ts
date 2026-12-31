@@ -77,12 +77,13 @@ export function classPageView(
 }
 
 const EMPTY: ClassPageView = { agendas: [], links: [] };
+const CLASS_PAGE_WAIT_MS = 1500;
 
 export function useClassPageAgendas(
   classId: string | null,
   teacherUid?: string | null,
   orgId?: string | null
-): ClassPageView {
+): ClassPageView & { loading: boolean } {
   const districtFilter = orgId && orgId !== 'orono' ? orgId : '';
   const key =
     classId && !isAuthBypass && teacherUid !== null
@@ -129,6 +130,17 @@ export function useClassPageAgendas(
     );
   }, [key, classId, teacherUid, districtFilter]);
 
+  const [waitedKey, setWaitedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const id = window.setTimeout(() => setWaitedKey(key), CLASS_PAGE_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [key]);
+
   const copies = state.key === key ? state.copies : null;
-  return useMemo(() => (copies ? classPageView(copies) : EMPTY), [copies]);
+  const loading = key !== null && copies === null && waitedKey !== key;
+  return useMemo(
+    () => ({ ...(copies ? classPageView(copies) : EMPTY), loading }),
+    [copies, loading]
+  );
 }

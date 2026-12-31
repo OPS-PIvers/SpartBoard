@@ -12,6 +12,7 @@ import {
   youTubeThumbnail,
 } from './mySongs';
 import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 export const MySongsFooter: React.FC<{
   ctx: CustomRenderCtx;
@@ -106,8 +107,9 @@ export const MySongsFooter: React.FC<{
           )}
           className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-40"
         >
-          {saving && <Spinner size="xxs" />}
-          {t('mySongsAdd')}
+          <BusyLabel busy={saving} spinner={<Spinner size="xxs" />}>
+            {t('mySongsAdd')}
+          </BusyLabel>
         </button>
       </form>
       {error && (

@@ -12,7 +12,6 @@ import type {
 } from '@/types/districtLibrary';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   item: Pick<DistrictLibraryItem, 'id'> & DistrictLibraryTargeting;
@@ -156,6 +155,7 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
       )}
       <div className="flex items-center gap-2">
         <Button
+          isLoading={saving}
           type="button"
           onClick={() => void save()}
           disabled={saving || invalid.length > 0}
@@ -166,7 +166,6 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
           )}
           textCase="sentence"
         >
-          {saving && <Spinner size="sm" />}
           Save
         </Button>
         <Button

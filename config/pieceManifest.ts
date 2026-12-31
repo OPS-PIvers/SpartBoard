@@ -1267,6 +1267,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PageList: 'The ruled list around the rows of a PageFrame.',
   PageSkeletonRail: 'The loading look for the side menu of a PageFrame.',
   CardKeyTarget: 'Invisible keyboard button laid over a caller card.',
+  BusyLabel: 'Holds a button label in place behind its spinner.',
   PageLoader: 'Fills the whole window while a page loads.',
   LoaderMark: 'The moving mark inside PageLoader.',
   PageSkeleton: 'Fills the page area under a header while it loads.',

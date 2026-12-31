@@ -31,6 +31,7 @@ import { articleIssues, issueLines } from './stepsHtmlExport';
 import { webTourSequenceOf } from './tourSequence';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const NEW = 'new';
 
@@ -244,8 +245,7 @@ export const FreshserviceSendDialog: React.FC<{
             onClick={() => void send()}
             disabled={!canSend}
           >
-            {sending && <Spinner size="sm" />}
-            Send draft
+            <BusyLabel busy={sending}>Send draft</BusyLabel>
           </button>
         </div>
       }

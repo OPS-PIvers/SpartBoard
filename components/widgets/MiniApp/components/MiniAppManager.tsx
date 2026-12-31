@@ -1504,8 +1504,16 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       visibleTabs={visibleTabs}
       counts={{
         library: personalLibrary.length + globalLibrary.length,
-        active: assignedOn ? undefined : activeAssignments.length,
-        archive: assignedOn ? undefined : archivedAssignments.length,
+        active: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : activeAssignments.length,
+        archive: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : archivedAssignments.length,
       }}
       assignedLayout={assignedOn}
       tabLabels={{

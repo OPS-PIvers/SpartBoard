@@ -18,6 +18,7 @@ import { GoogleTasksSettings } from './GoogleTasksSettings';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayTime } from '@/utils/formatDates';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 interface GrantRow {
   id: string;
@@ -204,13 +205,14 @@ export const ConnectedAppsSection: React.FC = () => {
                     disabled={revoking !== null}
                     className="text-xs font-semibold text-brand-red-primary border border-brand-red-primary/30 rounded-lg px-3 py-1.5 hover:bg-brand-red-primary/5 disabled:opacity-60"
                   >
-                    {revoking === grant.id ? (
-                      <Spinner size="xs" />
-                    ) : (
-                      t('settings.connectedApps.disconnect', {
+                    <BusyLabel
+                      busy={revoking === grant.id}
+                      spinner={<Spinner size="xs" />}
+                    >
+                      {t('settings.connectedApps.disconnect', {
                         defaultValue: 'Disconnect',
-                      })
-                    )}
+                      })}
+                    </BusyLabel>
                   </button>
                 </li>
               ))}

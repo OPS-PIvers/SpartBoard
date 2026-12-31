@@ -19,7 +19,6 @@ import { SchoologyFindCourses } from './SchoologyFindCourses';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 
 interface LinkSchoologyModalProps {
   isOpen: boolean;
@@ -351,6 +350,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                     ))}
                   </Select>
                   <Button
+                    isLoading={state === 'linking'}
                     type="button"
                     onClick={() => void handleLink(section)}
                     disabled={
@@ -366,7 +366,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                     textCase="sentence"
                     className="shrink-0"
                   >
-                    {state === 'linking' && <Spinner size="xs" />}
                     {state === 'linked' ? 'Linked' : 'Link'}
                   </Button>
                 </div>

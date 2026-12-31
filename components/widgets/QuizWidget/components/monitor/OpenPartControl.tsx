@@ -19,6 +19,7 @@ import {
   totalParts,
 } from '@/utils/quizParts';
 import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 interface OpenPartControlProps {
   session: QuizSession;
@@ -116,9 +117,13 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
           padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
         }}
       >
-        {busy && <Spinner size="ml" style={iconStyle} />}
-        {label}
-        {periods.length > 0 && <ChevronDown aria-hidden style={iconStyle} />}
+        <BusyLabel
+          busy={busy}
+          spinner={<Spinner size="ml" style={iconStyle} />}
+        >
+          {label}
+          {periods.length > 0 && <ChevronDown aria-hidden style={iconStyle} />}
+        </BusyLabel>
       </Button>
       {menuOpen && (
         <div
