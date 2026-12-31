@@ -1003,13 +1003,17 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       takeIndex: 0,
       artifacts: [{ id: 'x1', kind: 'audio', slot: 'primary', ...over }],
     });
-    const recording = (grading: StubData, answer: StubData = take()) =>
+    const recording = (
+      grading: StubData,
+      answer: StubData = take(),
+      score: number | null = null
+    ) =>
       setup(
         [
           { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
           { id: 'w1', type: 'free-response', text: 'Explain' },
         ],
-        { answers: [m1, answer], grading },
+        { answers: [m1, answer], grading, score },
         {}
       );
     const files = { file1: { questions } };
@@ -1024,7 +1028,7 @@ describe('an assignment that runs from its own copy with no stored key', () => {
     it('waits for a grade once the grade is cleared', async () => {
       const waiting = { points: null, max: 4, state: 'awaiting-grade' };
       await expectScored(recording({}), files, waiting);
-      const stub = recording({});
+      const stub = recording({}, take(), 25);
       const after = stub.get(COPY(1)) as StubData;
       await applyAttemptGradeWrite(
         stub.db as unknown as Db,
@@ -1043,6 +1047,30 @@ describe('an assignment that runs from its own copy with no stored key', () => {
         }
       );
       expect(stub.get(SCORES)?.attempts).toMatchObject([waiting]);
+    });
+
+    it('keeps a published score while the recording is still ungraded', async () => {
+      const id = 'quiz__qs1__u1';
+      const other = { n: 2, at: T + 2, points: 1, max: 4, state: 'scored' };
+      const held = { ...old, points: 3 };
+      const stub = recording({}, take(), 75);
+      stub.store.set(SCORES, {
+        sessionId: 'qs1',
+        studentUid: 'u1',
+        attempts: [held, other],
+      });
+      stub.store.set('admin_settings/gradebook_index', { enabled: true });
+      stub.store.set(`${GRADE_INDEX}/${id}`, {
+        kind: 'quiz',
+        attempts: [held, other],
+      });
+      await expect(recompute(stub, files)).resolves.toEqual({
+        attempts: 1,
+        failures: 0,
+      });
+      expect(stub.get(SCORES)?.attempts).toEqual([held, other]);
+      expect(stub.get(`${GRADE_INDEX}/${id}`)?.attempts).toEqual([held, other]);
+      expect(stub.get(COPY(1))?.score).toBe(75);
     });
 
     it('waits for a grade when the device could not record', () =>

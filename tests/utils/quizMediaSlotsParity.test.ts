@@ -166,6 +166,8 @@ const cases = Object.entries(answerSets).flatMap(([a, answers]) =>
   )
 );
 
+const APP_IGNORES_GRADE_WITHOUT_AN_ANSWER = 'no answer, ';
+
 const serverTotal = (doc: Doc) => {
   const parsed = parseCompletedResponse(doc);
   return scoreResponseTotal({
@@ -232,10 +234,7 @@ describe('recordings score the same on the server as in the app', () => {
   it('totals the response like the quiz results', () => {
     for (const { name, doc } of cases) {
       const response = doc as unknown as QuizResponse;
-      if (
-        !response.answers.some((a) => a.questionId === 'r1' && !a.unresponded)
-      )
-        continue;
+      if (name.startsWith(APP_IGNORES_GRADE_WITHOUT_AN_ANSWER)) continue;
       const app = getResponseScoreBreakdown(response, questions);
       const server = serverTotal(doc);
       expect({
