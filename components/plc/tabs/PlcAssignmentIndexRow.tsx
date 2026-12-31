@@ -34,6 +34,9 @@ function isSafeHttpUrl(value: string): boolean {
   }
 }
 
+const ownerLabelOf = (entry: PlcAssignmentIndexEntry): string =>
+  entry.ownerName?.trim() || entry.ownerEmail || '—';
+
 export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
   entry,
   showStatusPill,
@@ -43,7 +46,7 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
   isBusy,
 }) => {
   const { t } = useTranslation();
-  const ownerLabel = entry.ownerName?.trim() || entry.ownerEmail || '—';
+  const ownerLabel = ownerLabelOf(entry);
   const safeSheetUrl = isSafeHttpUrl(entry.sheetUrl) ? entry.sheetUrl : null;
 
   const hasActions = onMonitor ?? onResults ?? onAssignToMyClasses;
@@ -59,20 +62,7 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          {onOpen ? (
-            // no-tour-anchor: same action as the row's Monitor or Results button, which keeps its anchor
-            <button
-              type="button"
-              onClick={onOpen}
-              className={`min-w-0 max-w-full rounded-sm text-left text-sm font-bold text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${ROW_OPEN_STRETCH}`}
-            >
-              <span className="block truncate">{entry.title}</span>
-            </button>
-          ) : (
-            <div className="text-sm font-bold text-slate-800 truncate">
-              {entry.title}
-            </div>
-          )}
+          <RowTitle title={entry.title} onOpen={onOpen} />
           {showStatusPill && <StatusPill status={entry.status} />}
         </div>
         <div className="text-xxs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
@@ -195,6 +185,23 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
     </div>
   );
 };
+
+const RowTitle: React.FC<{ title: string; onOpen?: () => void }> = ({
+  title,
+  onOpen,
+}) =>
+  onOpen ? (
+    // no-tour-anchor: same action as the row's Monitor or Results button, which keeps its anchor
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`min-w-0 max-w-full rounded-sm text-left text-sm font-bold text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${ROW_OPEN_STRETCH}`}
+    >
+      <span className="block truncate">{title}</span>
+    </button>
+  ) : (
+    <div className="text-sm font-bold text-slate-800 truncate">{title}</div>
+  );
 
 const StatusPill: React.FC<{ status: QuizAssignmentStatus }> = ({ status }) => {
   const { t } = useTranslation();
