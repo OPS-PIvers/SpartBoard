@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { checkMiniAppSource, miniAppSubmitCheck } from './miniAppGrading';
+import {
+  checkMiniAppSource,
+  miniAppSubmitCheck,
+} from './shared/miniAppGrading';
 import { MINI_APP_PREVIEW_SCRIPT, stripMiniAppPreview } from './miniAppPreview';
 
 const OLD_PREVIEW_TAG =

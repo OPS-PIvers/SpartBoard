@@ -9,7 +9,7 @@ import {
   parseStructuredDocument,
 } from '@/utils/quizDocumentImport/structure';
 import type { DocLine, ExtractedQuiz } from '@/utils/quizDocumentImport';
-import { parseCategorizeAnswer } from '@/utils/quizCategorize';
+import { parseCategorizeAnswer } from '@/functions/src/shared/quizCategorize';
 import { quizMaxPoints } from '@/utils/quizMaxPoints';
 import { partLetters } from '@/utils/quizPartGroups';
 import { passageRows } from '@/utils/quizPassage';

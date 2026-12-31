@@ -4,8 +4,8 @@ Loaded when working under `components/`.
 
 ## Live tour anchors
 
-- Live-tour anchors are `data-tour` ids from the typed registry in `config/tourAnchors.ts`; tag with `tourAttr`, and `tests/tourAnchors.test.ts` fails on a registered id that is no longer rendered or an unregistered one.
-- **Every UI change keeps live tours working.** Give each new button, field, tab, menu item, select or switch a teacher could be walked to a `tourAttr` anchor (registered in `config/tourAnchors.ts`), and when you move or rebuild a control, carry its existing anchor id over instead of renaming it. The PR check `Live Tour Anchors` (`pnpm run check:tour-anchors`) fails when an anchor in `config/tourAnchorsInUse.json` (what saved tours use, refreshed with `node scripts/snapshot-tour-anchors.mjs --project prod`) disappears, and on a new control without one unless a `no-tour-anchor: <why>` comment on its line or the line above says no tour would point at it. A new file that renders anchors also goes on a surface in `config/tourSurfaces/<area>.ts`, with the anchor that opens it; `tests/tourAnchorRoutes.test.ts` fails otherwise (rerun it with `UPDATE_TOUR_ANCHOR_LIST=1` to refresh the generated map).
+- Live-tour anchors are `data-tour` ids from the typed registry in `functions/src/shared/tour/tourAnchors.ts`; tag with `tourAttr`, and `tests/tourAnchors.test.ts` fails on a registered id that is no longer rendered or an unregistered one.
+- **Every UI change keeps live tours working.** Give each new button, field, tab, menu item, select or switch a teacher could be walked to a `tourAttr` anchor (registered in `functions/src/shared/tour/tourAnchors.ts`), and when you move or rebuild a control, carry its existing anchor id over instead of renaming it. The PR check `Live Tour Anchors` (`pnpm run check:tour-anchors`) fails when an anchor in `config/tourAnchorsInUse.json` (what saved tours use, refreshed with `node scripts/snapshot-tour-anchors.mjs --project prod`) disappears, and on a new control without one unless a `no-tour-anchor: <why>` comment on its line or the line above says no tour would point at it. A new file that renders anchors also goes on a surface in `functions/src/shared/tour/tourSurfaces/<area>.ts`, with the anchor that opens it; `tests/tourAnchorRoutes.test.ts` fails otherwise (rerun it with `UPDATE_TOUR_ANCHOR_LIST=1` to refresh the generated map).
 
 ## Scroll panels
 
@@ -21,7 +21,7 @@ Loaded when working under `components/`.
 
 ## Worst-case data
 
-- A Demo / Worst case data toggle (the `break-ui` skill, from the `pauls-skills` plugin that `.claude/settings.json` enables) goes on a `/*-dev` harness page (`components/dev/`, routed in `App.tsx` behind `import.meta.env.DEV`, served by `vite-harness`), never in a widget's shipped UI.
+- A Demo / Worst case data toggle (the `break-ui` skill, from the `pauls-skills` plugin that `.claude/settings.json` enables) goes on a `/*-dev` harness page (`components/dev/`, routed in `components/dev/devRoutes.ts`, served by `vite-harness`), never in a widget's shipped UI.
 - Realistic worst cases here: roster names from ClassLink (long hyphenated surnames, one-letter first names, non-Latin scripts), classes of 35+ students, a teacher's long custom labels, 20 widgets on one board.
 - Check a widget at its minimum and a maximized size, and read it as if projected across a room, rather than only at 320px.
 

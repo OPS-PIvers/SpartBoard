@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PROFICIENCY_SCALE } from '@/utils/gradebook/gradebookCore';
+import { DEFAULT_PROFICIENCY_SCALE } from '@/functions/src/shared/gradebookCore';
 import { StandardsTable } from './StandardsTable';
 
 describe('StandardsTable', () => {

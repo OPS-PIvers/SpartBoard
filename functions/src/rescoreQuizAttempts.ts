@@ -28,7 +28,7 @@ import {
 } from './quizAttemptHistory';
 import { answerVerdict } from './quizAnswerVerdict';
 import { scoreResponseTotal } from './quizResponseTotal';
-import { calcAttemptKey } from './quizCalculated';
+import { calcAttemptKey } from './shared/quizCalculated';
 import { parseChooseSections } from './quizSectionsChosen';
 import {
   parseCompletedResponse,

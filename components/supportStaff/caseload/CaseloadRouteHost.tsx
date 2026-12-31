@@ -5,7 +5,7 @@ import {
   callableCaseloadRun,
   callableCaseloadSource,
 } from '@/utils/supportStaff/caseload';
-import { SUPPORT_STAFF_RUN_FEATURE_ID } from '@/utils/supportStaff/contract';
+import { SUPPORT_STAFF_RUN_FEATURE_ID } from '@/functions/src/shared/supportStaff';
 import { CaseloadPage } from './CaseloadPage';
 
 export const CaseloadRouteHost: React.FC = () => {

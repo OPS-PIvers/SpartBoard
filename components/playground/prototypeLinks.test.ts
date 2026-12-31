@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptySketch, parseSketch } from '@/utils/sketch';
-import type { Sketch } from '@/types/sketch';
+import {
+  createEmptySketch,
+  parseSketch,
+} from '@/functions/src/shared/sketch/parse';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
 import {
   addFrame,
   addLinkedFrame,

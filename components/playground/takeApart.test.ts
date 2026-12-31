@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SketchFrame } from '@/types/sketch';
-import { COMPONENT_FRAME_ID } from '@/types/sketch';
+import type { SketchFrame } from '@/functions/src/shared/sketch/types';
+import { COMPONENT_FRAME_ID } from '@/functions/src/shared/sketch/types';
 import { pieceMarker } from '@/utils/pieceMarker';
 import { partsFromElement, swapForParts } from './takeApart';
 import { frameClipPath } from './frameClip';

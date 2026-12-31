@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as client from '@/config/districtPackages';
-import * as server from '@/functions/src/districtPackages';
+import * as client from '@/functions/src/shared/districtPackages';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 
 const basic = { plan: 'basic', aiAddOn: false } as const;
@@ -10,12 +9,6 @@ const full = { plan: 'full', aiAddOn: false } as const;
 const fullAi = { plan: 'full', aiAddOn: true } as const;
 
 describe('district packages', () => {
-  it('the functions mirror has the same tables', () => {
-    expect(server.WIDGET_PACKAGES).toEqual(client.WIDGET_PACKAGES);
-    expect(server.FEATURE_PACKAGES).toEqual(client.FEATURE_PACKAGES);
-    expect(server.OPERATOR_ORG_ID).toBe(client.OPERATOR_ORG_ID);
-  });
-
   it('places every feature flag', () => {
     expect(Object.keys(client.FEATURE_PACKAGES).sort()).toEqual(
       Object.keys(FEATURE_DEFAULTS).sort()

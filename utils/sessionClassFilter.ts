@@ -1,4 +1,4 @@
-import { rawClassId } from '@/utils/districtClassId';
+import { rawClassId } from '@/functions/src/shared/districtClassId';
 
 export interface SessionClassTargets {
   classIds?: unknown;

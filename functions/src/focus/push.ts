@@ -6,7 +6,7 @@ import {
 } from 'node:crypto';
 import type * as admin from '../firebaseAdmin';
 import { GoogleAuth } from 'google-auth-library';
-import { FOCUS_PUSH_COLLECTION } from './shared.gen';
+import { FOCUS_PUSH_COLLECTION } from '../shared/focus/contract';
 import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 
 type Firestore = admin.firestore.Firestore;

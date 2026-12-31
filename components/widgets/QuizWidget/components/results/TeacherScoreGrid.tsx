@@ -6,7 +6,7 @@ import type { QuizQuestion, QuizResponse, WrittenAnswerGrade } from '@/types';
 import { formatScore } from '@/utils/formatScore';
 import { parsePoints } from '@/utils/gradeDraft';
 import { isPartialRubricGrade } from '@/utils/quizPublicLevel2';
-import { compareNameText } from '@/utils/studentName';
+import { compareNameText } from '@/functions/src/shared/studentName';
 import { hasTeacherScoredEntry } from '@/utils/quizTeacherScored';
 import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 import { BODY_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';

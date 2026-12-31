@@ -1,7 +1,6 @@
-import { lazy } from 'react';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-export const LazyQuizExportModal = lazy(() =>
-  import('./QuizExportModal').then((m) => ({
-    default: m.QuizExportModal,
-  }))
+export const LazyQuizExportModal = lazyNamed(
+  () => import('./QuizExportModal'),
+  'QuizExportModal'
 );

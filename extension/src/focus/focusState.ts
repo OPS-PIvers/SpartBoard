@@ -5,8 +5,11 @@ import {
   type FocusLevel,
   type FocusReportedStatus,
   type FocusStatusReply,
-} from '@/utils/focus/contract';
-import { matchFocusUrl, normalizeFocusSites } from '@/utils/focus/allowlist';
+} from '@/functions/src/shared/focus/contract';
+import {
+  matchFocusUrl,
+  normalizeFocusSites,
+} from '@/functions/src/shared/focus/allowlist';
 import { profileFromEmail } from '@/components/tours/web/extensionProtocol';
 
 export const FOCUS_STATE_KEY = 'focus';

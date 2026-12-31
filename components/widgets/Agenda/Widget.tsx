@@ -18,7 +18,7 @@ import { useAuth } from '@/context/useAuth';
 import { useCourses } from '@/hooks/useCourses';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { tourAttr } from '@/config/tourAnchors';
-import type { Course, SaveCourseRequest } from '@/utils/course/contract';
+import type { Course, SaveCourseRequest } from '@/functions/src/shared/course';
 import {
   agendaChoices,
   agendaEmbedUrl,

@@ -128,7 +128,6 @@ const renderStepper = ({
   render(
     <AuthContext.Provider value={auth}>
       <FlashcardAssignStepper
-        isOpen
         set={set}
         rosters={ROSTERS}
         initialRosterIds={rosterIds}
@@ -447,7 +446,6 @@ describe('FlashcardAssignStepper', () => {
         }
       >
         <FlashcardAssignStepper
-          isOpen
           set={makeSet()}
           rosters={[roster('r9', 'Club')]}
           initialRosterIds={['r9']}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
+import type { GradebookTargetTag } from '@/functions/src/shared/gradebookCore';
 
 const store = vi.hoisted(() => ({
   existing: null as Record<string, unknown> | null,

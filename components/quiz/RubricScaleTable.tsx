@@ -24,21 +24,20 @@ const DEFAULT_LABELS: RubricScaleLabels = {
 
 export const RubricScaleTable: React.FC<{
   rubric: Rubric;
-  light?: boolean;
   labels?: RubricScaleLabels;
   edit?: {
     onPercent: (rubricScore: number, percent: number) => void;
     reviewFrom: number;
     fieldProps: (rubricScore: number) => Record<string, string>;
   };
-}> = ({ rubric, light = true, labels = DEFAULT_LABELS, edit }) => {
+}> = ({ rubric, labels = DEFAULT_LABELS, edit }) => {
   const rows = scaleRows(rubric);
   if (!rows) return null;
   const max = rubricMaxPoints(rubric);
   const total = rubricTotalPoints(rubric);
-  const head = light ? 'text-slate-500' : 'text-slate-300';
-  const body = light ? 'text-slate-800' : 'text-slate-100';
-  const line = light ? 'border-slate-200' : 'border-slate-700';
+  const head = 'text-slate-500';
+  const body = 'text-slate-800';
+  const line = 'border-slate-200';
   return (
     <table className={`w-full max-w-sm border-collapse text-sm ${body}`}>
       <caption

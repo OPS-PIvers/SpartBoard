@@ -7,16 +7,9 @@ import { PassageBlocks } from './PassageBlocks';
 export const PassageExcerpt: React.FC<{
   passageRef: QuizPassageRef | undefined;
   stimuli: readonly QuizStimulus[] | undefined;
-  light?: boolean;
   cqScaled?: boolean;
   className?: string;
-}> = ({
-  passageRef,
-  stimuli,
-  light = true,
-  cqScaled = false,
-  className = '',
-}) => {
+}> = ({ passageRef, stimuli, cqScaled = false, className = '' }) => {
   const { t } = useTranslation();
   const excerpt = questionExcerpt(passageRef, stimuli);
   if (!excerpt) return null;
@@ -32,13 +25,7 @@ export const PassageExcerpt: React.FC<{
   return (
     <figure
       data-testid="passage-excerpt"
-      className={`w-full rounded-xl border text-left leading-relaxed ${
-        cqScaled ? '' : 'p-4 text-base'
-      } ${
-        light
-          ? 'border-slate-200 bg-white text-slate-800'
-          : 'border-slate-700 bg-slate-800/60 text-slate-100'
-      } ${className}`}
+      className={`w-full rounded-xl border text-left leading-relaxed ${cqScaled ? '' : 'p-4 text-base'} border-slate-200 bg-white text-slate-800 ${className}`}
       style={
         cqScaled
           ? {

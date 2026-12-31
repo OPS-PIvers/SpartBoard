@@ -5,7 +5,7 @@ import type {
   ShapeKind,
   SketchPiece,
   TextPiece,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import { PIECE_MANIFEST, isPieceName } from '@/config/pieceManifest';
 import { pieceStyleProps } from '@/utils/pieceStyle';
 

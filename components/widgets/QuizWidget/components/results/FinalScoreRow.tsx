@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
-import type { AttemptPolicy } from '@/utils/gradebook/gradebookCore';
+import type { AttemptPolicy } from '@/functions/src/shared/gradebookCore';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 import { BODY_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';

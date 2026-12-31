@@ -11,7 +11,7 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
-import { handedBack, passRunning } from './studentAccess';
+import { handedBack, passRunning } from './shared/studentAccess';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
 

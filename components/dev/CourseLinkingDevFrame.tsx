@@ -7,7 +7,7 @@ import type {
   Course,
   SaveCourseReply,
   SaveCourseRequest,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 
 const NOW = Date.UTC(2026, 10, 16);
 

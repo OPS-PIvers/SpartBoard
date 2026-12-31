@@ -6,7 +6,7 @@ import { runReleaseHeldAnswers } from './quizHeldAnswers';
 import { runExpireActivityWallShares } from './expireActivityWallShares';
 import { runFinalizeIdleQuizAttempts } from './finalizeIdleQuizAttempts';
 import { isPeriodFrozen, withQuizSessionContent } from './quizSessionContent';
-import { handedBack } from './studentAccess';
+import { handedBack } from './shared/studentAccess';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { toMillis } from './gradebook/gradeRowMath';
 import {

@@ -11,7 +11,7 @@ import {
   type ProficiencyLevel,
   type ProficiencyMethod,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { TargetEvidenceView } from '@/utils/gradebook/studentGrades';
 import type { GradebookColumn } from '@/utils/gradebook/gradebookModel';
 

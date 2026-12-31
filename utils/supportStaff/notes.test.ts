@@ -7,7 +7,7 @@ vi.mock('firebase/functions', () => ({
 }));
 
 import type { GoogleDriveService } from '@/utils/googleDriveService';
-import type { SupportNoteRow } from './contract';
+import type { SupportNoteRow } from '@/functions/src/shared/supportStaff';
 import {
   deleteSupportNote,
   editSupportNote,

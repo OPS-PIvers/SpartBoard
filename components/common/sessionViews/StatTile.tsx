@@ -18,7 +18,6 @@ interface StatTileProps {
   interactive?: boolean;
   selected?: boolean;
   onClick?: () => void;
-  children?: React.ReactNode;
 }
 
 export const StatTile: React.FC<StatTileProps> = ({
@@ -29,7 +28,6 @@ export const StatTile: React.FC<StatTileProps> = ({
   interactive = false,
   selected,
   onClick,
-  children,
 }) => {
   const surface =
     'bg-white/70 border border-slate-200/60 rounded-2xl backdrop-blur-xs shadow-xs transition-all';
@@ -66,7 +64,6 @@ export const StatTile: React.FC<StatTileProps> = ({
       >
         {label}
       </SectionLabel>
-      {children}
     </>
   );
   const style: React.CSSProperties = { padding: 'min(10px, 2.5cqmin)' };

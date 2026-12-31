@@ -24,7 +24,7 @@ import {
   formatStudentName,
   type StudentName,
 } from '@/hooks/useAssignmentPseudonyms';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import {
   CARDS,
   SET,

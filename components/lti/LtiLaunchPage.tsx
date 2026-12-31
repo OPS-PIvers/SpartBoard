@@ -1,20 +1,19 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { signInWithCustomToken } from 'firebase/auth';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { ltiExchangeCallable } from './ltiExchangeCallable';
 import { Spinner } from '@/components/common/Spinner';
 import { PageLoader } from '@/components/common/PageLoader';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const QuizStudentApp = lazy(() =>
-  import('@/components/quiz/QuizStudentApp').then((m) => ({
-    default: m.QuizStudentApp,
-  }))
+const QuizStudentApp = lazyNamed(
+  () => import('@/components/quiz/QuizStudentApp'),
+  'QuizStudentApp'
 );
-const TeacherReview = lazy(() =>
-  import('@/components/classroomAddon/TeacherReviewRoute').then((m) => ({
-    default: m.ClassroomAddonTeacherReview,
-  }))
+const TeacherReview = lazyNamed(
+  () => import('@/components/classroomAddon/TeacherReviewRoute'),
+  'ClassroomAddonTeacherReview'
 );
 
 interface LtiExchangeResult {

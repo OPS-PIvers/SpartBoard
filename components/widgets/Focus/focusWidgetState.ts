@@ -6,8 +6,8 @@ import {
   type FocusSite,
   type FocusStudentDoc,
   type FocusStudentSummary,
-} from '@/utils/focus/contract';
-import { parseFocusSite } from '@/utils/focus/allowlist';
+} from '@/functions/src/shared/focus/contract';
+import { parseFocusSite } from '@/functions/src/shared/focus/allowlist';
 import type {
   ClassRoster,
   EmbedConfig,

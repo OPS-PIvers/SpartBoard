@@ -47,7 +47,6 @@ const renderStepper = (...features: string[]) => {
   render(
     <AuthContext.Provider value={auth}>
       <WritingAssignStepper
-        isOpen
         item={ITEM}
         rosters={[roster('r1', 'Period 1'), roster('r2', 'Period 2')]}
         onClose={vi.fn()}

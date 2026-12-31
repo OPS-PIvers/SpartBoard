@@ -4,7 +4,7 @@ import {
   COMPLETION_ONLY_KINDS,
   GRADEBOOK_KINDS,
   type GradebookKind,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 const KINDS = GRADEBOOK_KINDS.filter(
   (k) => !COMPLETION_ONLY_KINDS.includes(k)

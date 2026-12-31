@@ -8,7 +8,7 @@ import {
   type ImportVideoLeftOut,
   type ImportVideoLesson,
   type ImportVideoStop,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { normalizeClip } from './videoActivityClip';
 import {
   MAX_MULTI_PER_LIST,

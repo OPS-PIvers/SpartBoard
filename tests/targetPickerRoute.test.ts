@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   tourAnchorHealRoutes,
   tourAnchorRoutes,
-} from '@/config/tourAnchorRoutes';
+} from '@/functions/src/shared/tour/tourAnchorRoutes';
 import { canHeal } from '@/components/tours/tourSelfHeal';
 
 const PLC_OPENER = 'plc-settings.target-picker-open';

@@ -19,7 +19,7 @@ import {
   modificationLevelOf,
   modifiedPartsFor,
   modifiedTextFor,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import {
   hiddenOptionIdsForRule,
   type ModificationGroup,

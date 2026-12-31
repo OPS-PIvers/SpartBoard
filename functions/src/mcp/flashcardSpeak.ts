@@ -6,7 +6,7 @@ import {
   SPEAK_G2P_VERSION,
   SPEAK_G2P_VOICES_PENDING,
 } from '../pronunciation/lookup';
-import { fitSpeakToDoc } from '../pronunciation/fitSpeakToDoc';
+import { fitSpeakToDoc } from '../shared/fitSpeakToDoc';
 import type {
   FlashcardCardSpeak,
   SpeakDialect,

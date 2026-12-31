@@ -8,13 +8,16 @@ import {
 import { db } from '@/config/firebase';
 import type { QuizResponse, QuizSession, VideoActivitySession } from '@/types';
 import { retakeKeyStrip } from '@/hooks/quizSession/responseKeys';
-import { isForeignPointer } from '@/utils/pointerOwnership';
+import { isForeignPointer } from '@/functions/src/shared/pointerOwnership';
 import {
   needsQuizPassword,
   QuizPasswordRequiredError,
 } from '@/utils/quizPasswords';
 import { getServerNow } from '@/utils/serverTime';
-import { studentAccess, type StudentAccessInput } from '@/utils/studentAccess';
+import {
+  studentAccess,
+  type StudentAccessInput,
+} from '@/functions/src/shared/studentAccess';
 
 const errorCode = (err: unknown): unknown =>
   err && typeof err === 'object' && 'code' in err ? err.code : null;

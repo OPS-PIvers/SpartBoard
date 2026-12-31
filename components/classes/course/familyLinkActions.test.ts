@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import type { DrivePermission } from '@/utils/googleDriveService';
 import type { DeckSharingDrive } from '@/utils/course/deckSharing';
 import { turnFamilyLinkOff, turnFamilyLinkOn } from './familyLinkActions';

@@ -6,7 +6,11 @@ import {
   normalizeText,
   type Rgb,
 } from './boardWireframe';
-import { FURNITURE, MAX_ROOM, type FurnitureType } from './seatingLayouts.gen';
+import {
+  FURNITURE,
+  MAX_ROOM,
+  type FurnitureType,
+} from '../shared/seatingLayouts';
 
 export interface RoomPiece {
   type: string;

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useRef } from 'react';
+import React, { Suspense, useRef } from 'react';
 import { WidgetData, MathToolConfig } from '@/types';
 import { useDashboardActions } from '@/context/dashboardCanvasStore';
 import { CSS_PPI } from '@/components/widgets/math-tools/mathToolUtils';
@@ -6,56 +6,47 @@ import { StickerPieceSVG } from '@/components/widgets/math-tools/StickerPieces';
 import { WidgetLayout } from '../WidgetLayout';
 import { ROTATABLE_TOOLS } from './constants';
 import { RotationHandle } from './RotationHandle';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const RulerTool = lazy(() =>
-  import('@/components/widgets/math-tools/RulerTool').then((m) => ({
-    default: m.RulerTool,
-  }))
+const RulerTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/RulerTool'),
+  'RulerTool'
 );
-const ProtractorTool = lazy(() =>
-  import('@/components/widgets/math-tools/ProtractorTool').then((m) => ({
-    default: m.ProtractorTool,
-  }))
+const ProtractorTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/ProtractorTool'),
+  'ProtractorTool'
 );
-const NumberLineTool = lazy(() =>
-  import('@/components/widgets/math-tools/NumberLineTool').then((m) => ({
-    default: m.NumberLineTool,
-  }))
+const NumberLineTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/NumberLineTool'),
+  'NumberLineTool'
 );
-const Base10BlocksTool = lazy(() =>
-  import('@/components/widgets/math-tools/Base10BlocksTool').then((m) => ({
-    default: m.Base10BlocksTool,
-  }))
+const Base10BlocksTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/Base10BlocksTool'),
+  'Base10BlocksTool'
 );
-const FractionTilesTool = lazy(() =>
-  import('@/components/widgets/math-tools/FractionTilesTool').then((m) => ({
-    default: m.FractionTilesTool,
-  }))
+const FractionTilesTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/FractionTilesTool'),
+  'FractionTilesTool'
 );
-const GeoboardTool = lazy(() =>
-  import('@/components/widgets/math-tools/GeoboardTool').then((m) => ({
-    default: m.GeoboardTool,
-  }))
+const GeoboardTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/GeoboardTool'),
+  'GeoboardTool'
 );
-const PatternBlocksTool = lazy(() =>
-  import('@/components/widgets/math-tools/PatternBlocksTool').then((m) => ({
-    default: m.PatternBlocksTool,
-  }))
+const PatternBlocksTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/PatternBlocksTool'),
+  'PatternBlocksTool'
 );
-const AlgebraTilesTool = lazy(() =>
-  import('@/components/widgets/math-tools/AlgebraTilesTool').then((m) => ({
-    default: m.AlgebraTilesTool,
-  }))
+const AlgebraTilesTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/AlgebraTilesTool'),
+  'AlgebraTilesTool'
 );
-const CoordinatePlaneTool = lazy(() =>
-  import('@/components/widgets/math-tools/CoordinatePlaneTool').then((m) => ({
-    default: m.CoordinatePlaneTool,
-  }))
+const CoordinatePlaneTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/CoordinatePlaneTool'),
+  'CoordinatePlaneTool'
 );
-const CalculatorTool = lazy(() =>
-  import('@/components/widgets/math-tools/CalculatorTool').then((m) => ({
-    default: m.CalculatorTool,
-  }))
+const CalculatorTool = lazyNamed(
+  () => import('@/components/widgets/math-tools/CalculatorTool'),
+  'CalculatorTool'
 );
 
 function ToolContent({

@@ -7,7 +7,7 @@ import {
   type ImportBlock,
   type ImportRubric,
   type ImportRubricLevel,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { isSchoologyHost, pageTitle } from './page';
 
 export type RubricRead =

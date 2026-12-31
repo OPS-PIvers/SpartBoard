@@ -4,7 +4,7 @@ import {
   childPieces,
   createEmptySketch,
   parseSketch,
-} from './sketch';
+} from '@/functions/src/shared/sketch/parse';
 
 const person = { uid: 'u1', email: 'a@example.com', name: 'A' };
 

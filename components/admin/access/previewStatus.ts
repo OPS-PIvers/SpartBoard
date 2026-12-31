@@ -1,5 +1,5 @@
 import type { GlobalFeaturePermission } from '@/types';
-import { rolloutLimit } from '@/utils/rolloutBucket';
+import { rolloutLimit } from '@/functions/src/shared/rolloutBucket';
 
 export const exceptSuffix = (permission: {
   excludedUsers?: string[];

@@ -9,7 +9,7 @@ import {
   type GradebookColumnConfig,
   type GradebookMark,
   type GradebookPushPlan,
-} from '../gradebookCore';
+} from '../shared/gradebookCore';
 import { sessionClassPredicate } from '../sessionClassFilter';
 import { refreshStudentRows } from './gradeIndex';
 import { legacyRowId } from './gradeRowMath';

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { SavedComponent } from '@/types/sketch';
-import { newSketchId } from '@/utils/sketch';
+import type { SavedComponent } from '@/functions/src/shared/sketch/types';
+import { newSketchId } from '@/functions/src/shared/sketch/parse';
 import type { ComponentDraft } from './savedComponents';
 
 export const COMPONENT_LIST_LIMIT = 200;

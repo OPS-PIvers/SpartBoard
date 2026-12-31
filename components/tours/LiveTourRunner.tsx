@@ -2039,7 +2039,7 @@ export const LiveTourRunner: React.FC<{
     tried.add(stepIndex);
     const ctrl = new AbortController();
     let settled = false;
-    void import('@/config/tourAnchorRoutes')
+    void import('@/functions/src/shared/tour/tourAnchorRoutes')
       .then(async ({ tourAnchorHealRoutes, surfaceShowing }) => {
         const ok = await healAnchor(
           binding.anchor,
@@ -2090,7 +2090,7 @@ export const LiveTourRunner: React.FC<{
   useEffect(() => {
     if (!offerKey || !binding || takeBackUsed.current.has(stepIndex)) return;
     let live = true;
-    void import('@/config/tourAnchorRoutes')
+    void import('@/functions/src/shared/tour/tourAnchorRoutes')
       .then(({ tourAnchorHealRoutes }) => {
         if (
           live &&
@@ -2113,7 +2113,7 @@ export const LiveTourRunner: React.FC<{
     if (takeBackUsed.current.has(stepIndex)) return;
     takeBackUsed.current.add(stepIndex);
     const ctrl = new AbortController();
-    void import('@/config/tourAnchorRoutes')
+    void import('@/functions/src/shared/tour/tourAnchorRoutes')
       .then(({ tourAnchorHealRoutes }) =>
         healAnchor(
           binding.anchor,

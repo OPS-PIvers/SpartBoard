@@ -21,7 +21,7 @@ import { planPaperPages } from './paperPageMap';
 import { rubricOfQuestion, rubricsJobField } from './paperRubricPage';
 import type { PaperPrintJob } from './paperSheetPrint';
 import { paperSelectedStudentIds } from './paperAssignClasses';
-import { compareLastFirst } from '@/utils/studentName';
+import { compareLastFirst } from '@/functions/src/shared/studentName';
 
 export const PAPER_WRITTEN_HYBRID_FEATURE = 'paper-written-hybrid';
 

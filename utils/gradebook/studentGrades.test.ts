@@ -5,7 +5,7 @@ import {
   type GradeIndexRow,
   type GradebookMark,
   type StudentGradeEntry,
-} from './gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   buildStudentGradesPreview,
   isNewRow,

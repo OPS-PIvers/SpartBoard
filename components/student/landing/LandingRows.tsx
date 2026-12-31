@@ -176,24 +176,15 @@ const LockedRow: React.FC<{
 const OpenRow: React.FC<{
   href: string;
   children: React.ReactNode;
-  available?: boolean;
   live?: boolean;
   /** New attempt in place of Open; none when the row's buttons sit beside it. */
   action?: 'open' | 'retake' | 'none';
   tour?: TourAnchorAttrs;
-}> = ({ href, children, available = true, live = false, action, tour }) => (
-  <a
-    href={href}
-    {...tour}
-    className={`${ROW_CLASS} ${available ? '' : 'opacity-60'}`}
-  >
+}> = ({ href, children, live = false, action, tour }) => (
+  <a href={href} {...tour} className={ROW_CLASS}>
     {children}
     {live && <LiveMark />}
-    {!available ? (
-      <LockMark />
-    ) : action === 'none' ? null : (
-      <OpenLabel action={action} />
-    )}
+    {action === 'none' ? null : <OpenLabel action={action} />}
   </a>
 );
 

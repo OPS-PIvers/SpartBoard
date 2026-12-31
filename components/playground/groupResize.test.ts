@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Sketch, SketchPiece } from '@/types/sketch';
+import type { Sketch, SketchPiece } from '@/functions/src/shared/sketch/types';
 import {
   groupBoxAfterDrag,
   mapRect,

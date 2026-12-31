@@ -3,7 +3,10 @@ import { logger } from 'firebase-functions';
 import type { Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
-import { SUPPORT_STAFF_COLLECTIONS, schoolYearOf } from './shared.gen';
+import {
+  SUPPORT_STAFF_COLLECTIONS,
+  schoolYearOf,
+} from '../shared/supportStaff';
 
 const PAGE = 400;
 

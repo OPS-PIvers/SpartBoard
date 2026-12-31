@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
-import React, { Suspense, lazy, useMemo, useState } from 'react';
-import { modificationLevelOf } from '@/utils/quizModificationLevels';
+import React, { Suspense, useMemo, useState } from 'react';
+import { modificationLevelOf } from '@/functions/src/shared/quizModificationLevels';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
 import { useStudentVersions } from '@/hooks/useStudentVersions';
@@ -16,7 +16,6 @@ import {
   uncoveredLocalesForTargets,
 } from '@/utils/quizTranslationAdvisory';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
-import { scaledFont } from '../assignWindowUtils';
 import { Toggle } from '@/components/common/Toggle';
 import {
   OverrideEditorRow,
@@ -39,11 +38,11 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const StudentVersionDialog = lazy(() =>
-  import('../StudentVersionEditor').then((m) => ({
-    default: m.StudentVersionDialog,
-  }))
+const StudentVersionDialog = lazyNamed(
+  () => import('../StudentVersionEditor'),
+  'StudentVersionDialog'
 );
 
 export interface ModificationsQuizContext {
@@ -66,7 +65,6 @@ export interface ModificationsListProps extends ModificationsScope {
   pageProtectionsAvailable?: boolean;
   writingMode?: boolean;
   canPickClasses?: boolean;
-  cqScaled?: boolean;
   showAll?: boolean;
   onShowAllChange?: (next: boolean) => void;
   variant?: 'inline' | 'view';
@@ -76,19 +74,13 @@ const StudentVersionsButton: React.FC<{
   rowKey: string;
   count?: number;
   onClick: () => void;
-  cqScaled?: boolean;
-}> = ({ rowKey, count, onClick, cqScaled }) => {
+}> = ({ rowKey, count, onClick }) => {
   const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onClick}
-      className={
-        cqScaled
-          ? 'flex items-center gap-1.5 rounded-lg px-2 py-1 font-semibold text-emerald-800 hover:bg-emerald-50'
-          : '-ml-2 flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50'
-      }
-      style={scaledFont(cqScaled, 13, 4.5)}
+      className="-ml-2 flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
       {...tourFieldAttr('assign-mods.student-version', 'assign', rowKey)}
     >
       <FilePen className="h-4 w-4" aria-hidden="true" />
@@ -122,7 +114,6 @@ const StudentModificationRow: React.FC<{
   questions: OverrideEditorQuestion[];
   rubrics: Rubric[];
   peers: OverrideEditorPeer[];
-  cqScaled?: boolean;
   studentVersionCount?: number;
   onStudentVersions?: () => void;
 }> = ({
@@ -142,7 +133,6 @@ const StudentModificationRow: React.FC<{
   questions,
   rubrics,
   peers,
-  cqScaled,
   studentVersionCount,
   onStudentVersions,
 }) => {
@@ -151,25 +141,11 @@ const StudentModificationRow: React.FC<{
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
         {hasStanding && (
-          <span
-            className={
-              cqScaled
-                ? 'rounded-full bg-brand-blue-lighter px-2 py-0.5 font-bold uppercase tracking-wider text-brand-blue-dark'
-                : 'rounded-full bg-brand-blue-lighter px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-blue-dark'
-            }
-            style={scaledFont(cqScaled, 10, 4)}
-          >
+          <span className="rounded-full bg-brand-blue-lighter px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-blue-dark">
             {t('assignTargeting.standingBadge', 'Standing')}
           </span>
         )}
-        <label
-          className={
-            cqScaled
-              ? 'ml-auto flex items-center gap-1.5 font-medium text-slate-600'
-              : 'ml-auto flex items-center gap-1.5 text-xs font-medium text-slate-600'
-          }
-          style={scaledFont(cqScaled, 12, 4.5)}
-        >
+        <label className="ml-auto flex items-center gap-1.5 text-xs font-medium text-slate-600">
           <Checkbox
             checked={skipped}
             ariaLabel={t('assignTargeting.skipStudentNamed', 'Skip {{name}}', {
@@ -206,7 +182,6 @@ const StudentModificationRow: React.FC<{
             rowKey={row.key}
             count={studentVersionCount}
             onClick={onStudentVersions}
-            cqScaled={cqScaled}
           />
         )}
       </div>
@@ -229,7 +204,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
   pageProtectionsAvailable = false,
   writingMode = false,
   canPickClasses = true,
-  cqScaled = false,
   showAll: showAllProp,
   onShowAllChange,
   variant = 'inline',
@@ -409,11 +383,8 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
               className={
                 roomy
                   ? 'flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800'
-                  : cqScaled
-                    ? 'flex items-center gap-2 text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5'
-                    : 'flex items-center gap-2 text-xxs text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5'
+                  : 'flex items-center gap-2 text-xxs text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5'
               }
-              style={scaledFont(cqScaled, 10, 4)}
             >
               <span className="flex-1">
                 {t('quizTranslation.assign.advisory.missing', {
@@ -452,13 +423,8 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
       {unresolvableCount > 0 && (
         <p
           className={
-            roomy
-              ? 'text-sm text-slate-600'
-              : cqScaled
-                ? 'text-slate-500'
-                : 'text-xs text-slate-500'
+            roomy ? 'text-sm text-slate-600' : 'text-xs text-slate-500'
           }
-          style={scaledFont(cqScaled, 12, 4.5)}
         >
           {t(
             'assignTargeting.noSignInCount',
@@ -471,13 +437,8 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
       {classRows.length === 0 ? (
         <p
           className={
-            roomy
-              ? 'text-sm text-slate-600'
-              : cqScaled
-                ? 'text-slate-500'
-                : 'text-xs text-slate-500'
+            roomy ? 'text-sm text-slate-600' : 'text-xs text-slate-500'
           }
-          style={scaledFont(cqScaled, 12, 4.5)}
         >
           {anyClassChecked
             ? t(
@@ -627,11 +588,8 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
               className={
                 roomy
                   ? 'rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800'
-                  : cqScaled
-                    ? 'rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-amber-700'
-                    : 'rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xxs text-amber-700'
+                  : 'rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xxs text-amber-700'
               }
-              style={scaledFont(cqScaled, 10, 4)}
             >
               {t(
                 'assignTargeting.skipNotice',
@@ -647,11 +605,8 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
                     className={
                       roomy
                         ? 'text-xxs font-bold uppercase tracking-widest text-brand-blue-primary/60'
-                        : cqScaled
-                          ? 'font-bold uppercase tracking-wider text-slate-500'
-                          : 'text-xxs font-bold uppercase tracking-wider text-slate-500'
+                        : 'text-xxs font-bold uppercase tracking-wider text-slate-500'
                     }
-                    style={scaledFont(cqScaled, 10, 4)}
                   >
                     {group.rosterName}
                   </p>
@@ -688,7 +643,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
                           peer.defaultOverride ??
                           {},
                       }))}
-                    cqScaled={cqScaled}
                     {...(versionTarget(row)
                       ? {
                           studentVersionCount: versionCountBySid.get(
@@ -707,12 +661,7 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
               type="button"
               onClick={() => setShowAll(!showAll)}
               {...tourAttr('assign-mods.show-all')}
-              className={
-                cqScaled
-                  ? 'font-semibold text-brand-blue-dark hover:text-brand-blue-primary transition-colors'
-                  : 'text-xs font-semibold text-brand-blue-dark hover:text-brand-blue-primary transition-colors'
-              }
-              style={scaledFont(cqScaled, 12, 4.5)}
+              className="text-xs font-semibold text-brand-blue-dark hover:text-brand-blue-primary transition-colors"
             >
               {showAll
                 ? t('assignTargeting.showFewer', 'Show fewer')

@@ -1,4 +1,8 @@
-import type { Sketch, SketchPiece, TextRun } from '@/types/sketch';
+import type {
+  Sketch,
+  SketchPiece,
+  TextRun,
+} from '@/functions/src/shared/sketch/types';
 import type { Rect } from './sketchOps';
 import { pieceZoom, withZoom } from '@/utils/pieceStyle';
 

@@ -33,7 +33,6 @@ export interface StudentPaperPagesProps {
   sessionId: string;
   responseKey: string;
   pages: { page: number; artifactId: string }[];
-  light?: boolean;
   loadPage?: GetPaperPageCall;
 }
 
@@ -41,7 +40,6 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
   sessionId,
   responseKey,
   pages,
-  light = false,
   loadPage = callStudentPaperPage,
 }) => {
   const { t } = useTranslation();
@@ -107,11 +105,9 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
 
   if (pages.length === 0 || shownFor !== baseKey) return null;
 
-  const frame = light
-    ? 'border-slate-200 bg-white'
-    : 'border-slate-700 bg-slate-900/40';
-  const muted = light ? 'text-slate-500' : 'text-slate-300';
-  const subtle = light ? 'text-slate-500' : 'text-slate-300';
+  const frame = 'border-slate-200 bg-white';
+  const muted = 'text-slate-500';
+  const subtle = 'text-slate-500';
   const anyRetry = pages.some((p) => {
     const s = current?.byPage[p.page];
     return s?.kind === 'error' && !s.permanent;
@@ -163,11 +159,7 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
           <button
             type="button"
             onClick={() => setReloadNonce((n) => n + 1)}
-            className={`inline-flex items-center gap-1 self-center rounded-lg border px-3 py-2 text-xs font-bold ${
-              light
-                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                : 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'
-            }`}
+            className="inline-flex items-center gap-1 self-center rounded-lg border px-3 py-2 text-xs font-bold border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
           >
             <RotateCw aria-hidden className="h-3.5 w-3.5" />
             {tp('reload')}

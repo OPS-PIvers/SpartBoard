@@ -4,7 +4,7 @@ import {
   isUrlBlocked,
   normalizeBlockPattern,
   resolveBlockPatterns,
-} from './sendBlockList';
+} from '@/functions/src/shared/import/sendBlockList';
 
 const blocked = (url: string, patterns = DEFAULT_SEND_BLOCK_PATTERNS) =>
   isUrlBlocked(url, patterns);

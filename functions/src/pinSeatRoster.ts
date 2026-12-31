@@ -4,7 +4,7 @@ import {
   pinIndexKey,
   quizPinKeySegment,
 } from './classlinkShared';
-import { qualifyClassId } from './districtClassId';
+import { qualifyClassId } from './shared/districtClassId';
 import { stringsIn } from './utils/guards';
 
 const isId = (value: unknown): value is string =>

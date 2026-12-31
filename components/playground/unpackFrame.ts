@@ -1,4 +1,7 @@
-import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import type {
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
 import { loadCopyIndex } from '@/utils/copyIndex';
 import { unpackWidget, type UnpackOptions } from '@/utils/unpackWidget';
 import { capturePictures } from '@/utils/unpackPicture';

@@ -1,7 +1,7 @@
 import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import { join, pieceLook, textContent } from './pieceStyle';
-import type { SketchPiece } from '@/types/sketch';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
 import { frameClipPath, type FrameBox } from './frameClip';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';

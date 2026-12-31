@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ON_TIME_CUSHION_MS } from '@/utils/gradebook/gradebookCore';
+import { ON_TIME_CUSHION_MS } from '@/functions/src/shared/gradebookCore';
 import { lateLabel } from '@/components/gradebook/popovers/popoverFormat';
 
 const MINUTE = 60_000;

@@ -3,7 +3,7 @@ import {
   fitSpeakToDoc,
   firestoreBytes,
   SPEAK_DOC_BUDGET_BYTES,
-} from './fitSpeakToDoc';
+} from '../shared/fitSpeakToDoc';
 import { MAX_VOICE_TOKENS } from './voiceRefs';
 import { VOCAB_TOKENS } from './vocab';
 import { PRONUNCIATION_VOICES } from './voices';

@@ -10,7 +10,7 @@ import { createActivityWallImportAdapter } from '@/components/widgets/ActivityWa
 import { BoardImportReview } from '@/components/import/conversion/BoardImportReview';
 import { placeTemplateLayout } from '@/utils/ai';
 import { ImportScreen } from '@/components/import/ImportScreen';
-import type { ImportInboxItem } from '@/utils/import/contract';
+import type { ImportInboxItem } from '@/functions/src/shared/import/contract';
 import type { ConversionInput } from '@/utils/import/aiConversion';
 
 const INPUT: ConversionInput = {

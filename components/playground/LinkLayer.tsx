@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link2 } from 'lucide-react';
-import type { Sketch } from '@/types/sketch';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
 import type { Rect } from './sketchOps';
 import {
   connectorPath,

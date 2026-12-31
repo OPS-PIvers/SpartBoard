@@ -10,15 +10,15 @@ import {
   type RawAnswer,
 } from './plcAssessmentMath';
 import { applyMediaSlots, type ResponseMedia } from './quizMediaSlots';
-import type { FibExtras } from './quizFibMatch';
+import type { FibExtras } from './shared/quizFibMatch';
 import {
   notChosenIds,
   notScoredIds,
   sectionsAward,
   type ChooseSection,
 } from './quizSectionsChosen';
-import { withLevelCalcValues } from './quizCalculated';
-import type { ServedModificationLevel } from './quizModificationLevels.gen';
+import { withLevelCalcValues } from './shared/quizCalculated';
+import type { ServedModificationLevel } from './shared/quizModificationLevels';
 
 const GATE_TYPES = new Set(['MC', 'MA', 'Matching', 'Ordering', 'Categorize']);
 

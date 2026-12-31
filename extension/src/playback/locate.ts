@@ -5,7 +5,7 @@ import {
 } from '@/types';
 import { headingsUnder, nearestHeading, stableAttrsOf } from './clues';
 import { ownRootsIn } from '../ownRoots';
-import { isAllowedLocatorCss } from '@/components/tours/web/locatorCss';
+import { isAllowedLocatorCss } from '@/functions/src/shared/tour/webTourLocatorCss';
 
 export type WebLocatorClues = Omit<WebTourLocator, 'frames'> & {
   any?: true;

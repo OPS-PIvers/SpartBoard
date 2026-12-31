@@ -1,4 +1,7 @@
-import { isSourcePrefixed, rawClassId } from '@/utils/districtClassId';
+import {
+  isSourcePrefixed,
+  rawClassId,
+} from '@/functions/src/shared/districtClassId';
 
 export function sameClassId(
   a: string,

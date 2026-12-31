@@ -8,8 +8,14 @@ import {
   FOCUS_HOURS_TITLE,
   FOCUS_SESSIONS_SETTINGS_DOC,
 } from '@/config/focusSessions';
-import { DEFAULT_FOCUS_WINDOW, type FocusWindow } from '@/utils/focus/contract';
-import { parseFocusSettings, validFocusWindow } from '@/utils/focus/settings';
+import {
+  DEFAULT_FOCUS_WINDOW,
+  type FocusWindow,
+} from '@/functions/src/shared/focus/contract';
+import {
+  parseFocusSettings,
+  validFocusWindow,
+} from '@/functions/src/shared/focus/settings';
 import { useAuth } from '@/context/useAuth';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import { Spinner } from '@/components/common/Spinner';

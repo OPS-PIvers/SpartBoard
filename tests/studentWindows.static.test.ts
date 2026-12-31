@@ -25,7 +25,7 @@ describe('per-student windows stay on one path', () => {
     (path, call) => {
       expect(
         call.test(read(path)),
-        `${path} must resolve the student's window with utils/assignmentWindow.ts, utils/studentWindow.ts or hooks/useStudentWindow.ts.`
+        `${path} must resolve the student's window with utils/assignmentWindow.ts, functions/src/shared/studentWindow.ts or hooks/useStudentWindow.ts.`
       ).toBe(true);
     }
   );

@@ -1,4 +1,4 @@
-import type { PieceCopy } from '@/types/sketch';
+import type { PieceCopy } from '@/functions/src/shared/sketch/types';
 
 export interface CopyEntry {
   source: 'locale' | 'say-list';

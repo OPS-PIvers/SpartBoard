@@ -1,4 +1,7 @@
-import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import type {
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
 
 export interface FrameBox {
   w: number;

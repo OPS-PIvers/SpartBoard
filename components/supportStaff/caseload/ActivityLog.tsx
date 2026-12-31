@@ -6,7 +6,7 @@ import { useAuth } from '@/context/useAuth';
 import { useStaffDirectory } from '@/hooks/useStaffDirectory';
 import { logError } from '@/utils/logError';
 import { listStudentSupportLog } from '@/utils/supportStaff/api';
-import type { SupportStaffLogRow } from '@/utils/supportStaff/contract';
+import type { SupportStaffLogRow } from '@/functions/src/shared/supportStaff';
 import { supportStaffLogLine } from '@/utils/supportStaff/logLine';
 import { CaseloadMessage } from './CaseloadMessage';
 import { Spinner } from '@/components/common/Spinner';

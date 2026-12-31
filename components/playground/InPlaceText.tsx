@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import type { TextPiece } from '@/types/sketch';
+import type { TextPiece } from '@/functions/src/shared/sketch/types';
 import {
   isOneLineText,
   selectWordAt,

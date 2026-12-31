@@ -149,7 +149,7 @@ export const FlashcardCheckBar: React.FC<{
   const { t } = useTranslation();
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
-      {deadline !== null && <QuizTimeLimitClock deadline={deadline} light />}
+      {deadline !== null && <QuizTimeLimitClock deadline={deadline} />}
       {handOn && (
         // no-tour-anchor: student page; live tours run in the teacher app
         <button

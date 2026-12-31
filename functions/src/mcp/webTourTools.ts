@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { isAllowedLocatorCss } from '../webTourLocatorCss';
+import { isAllowedLocatorCss } from '../shared/tour/webTourLocatorCss';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';

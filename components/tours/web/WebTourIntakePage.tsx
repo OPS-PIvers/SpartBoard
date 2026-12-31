@@ -1,5 +1,4 @@
 import React, {
-  lazy,
   Suspense,
   useEffect,
   useEffectEvent,
@@ -24,11 +23,11 @@ import {
 import { useTourAuthor } from './useTourAuthor';
 import { PageLoading } from '@/components/layout/PageLoading';
 import type { ChromePort } from '@/components/tours/web/useWebTourRecorder';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const SignInPage = lazy(() =>
-  import('@/components/auth/SignInPage').then((m) => ({
-    default: m.SignInPage,
-  }))
+const SignInPage = lazyNamed(
+  () => import('@/components/auth/SignInPage'),
+  'SignInPage'
 );
 
 const connectExtension = (): ChromePort | null => {

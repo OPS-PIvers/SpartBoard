@@ -2034,7 +2034,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       groupNamePrefix={
                         jigsawView === 'expert' ? 'Expert Group' : 'Home Group'
                       }
-                      editable
                       lockedNames={lockedNames}
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
@@ -2070,7 +2069,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     <RandomGroups
                       displayResult={groupsFromDisplay ?? placeholderGroups}
                       sharedGroups={activeDashboard?.sharedGroups}
-                      editable
                       lockedNames={lockedNames}
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}

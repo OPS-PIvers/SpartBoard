@@ -16,7 +16,6 @@ import {
   BarChart3,
   BookDown,
   Loader2,
-  ExternalLink,
   Copy,
   CheckSquare,
   RotateCcw,
@@ -190,7 +189,6 @@ export interface MiniAppManagerProps {
   onArchivePublishMany?: (
     assignments: MiniAppAssignment[]
   ) => void | Promise<boolean>;
-  onArchiveOpenApp?: (assignment: MiniAppAssignment) => void;
   onArchiveMonitor?: (
     assignment: MiniAppAssignment,
     classKey?: string | null
@@ -408,7 +406,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   onArchiveDelete,
   onArchiveDeleteMany,
   onArchivePublishMany,
-  onArchiveOpenApp,
   onArchiveMonitor,
   onArchiveResults,
   assignmentClassNames,
@@ -1105,14 +1102,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       });
     }
 
-    if (onArchiveOpenApp) {
-      actions.push({
-        id: 'open',
-        label: 'Open app',
-        icon: ExternalLink,
-        onClick: () => onArchiveOpenApp(assignment),
-      });
-    }
     if (
       mode === 'active' &&
       !isViewOnly &&

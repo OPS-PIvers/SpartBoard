@@ -1,6 +1,6 @@
 import { webTourTextHits } from './webTourStudentData';
-import { isAllowedLocatorCss } from '../webTourLocatorCss';
-import { parseWeak } from '../webTourHealthRule.gen';
+import { isAllowedLocatorCss } from '../shared/tour/webTourLocatorCss';
+import { parseWeak } from '../shared/tour/webTourHealthRule';
 
 export const MIN_TEACHER_RUNS = 2;
 
