@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { TextField } from '@/components/common/TextField';
-import { X, Triangle, Settings2, Save, Plus, Trash2 } from 'lucide-react';
+import { Triangle, Settings2, Save, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -14,6 +14,7 @@ import {
   FeaturePermission,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import {
   BLOOMS_LEVELS,
   BLOOMS_LABELS,
@@ -29,7 +30,6 @@ import { useDashboard } from '@/context/useDashboard';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 
 const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
   const config = raw as BloomsTaxonomyGlobalConfig | undefined;
@@ -178,28 +178,16 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
   };
 
   const header = (
-    <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-white/15 rounded-xl text-white">
-          <Triangle className="w-6 h-6" />
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <Triangle className="h-5 w-5" />
         </div>
-        <div>
-          <h2 className="text-lg font-black text-white tracking-tight">
-            Bloom&apos;s Taxonomy Administration
-          </h2>
-          <p className="text-xs text-white/80 font-medium uppercase tracking-wider">
-            Content & Categories
-          </p>
-        </div>
-      </div>
-      <IconButton
-        icon={<X className="w-6 h-6" />}
-        label="Close"
-        variant="on-dark"
-        // no-tour-anchor: header X duplicates the anchored footer Close
-        onClick={onClose}
-      />
-    </div>
+      }
+      title="Bloom's Taxonomy Administration"
+      subtitle="Content & Categories"
+      onClose={onClose}
+    />
   );
 
   const footer = (

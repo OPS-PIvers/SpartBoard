@@ -3,7 +3,6 @@ import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useId, useState, useEffect, useCallback } from 'react';
 import {
-  X,
   Save,
   Plus,
   Trash2,
@@ -41,6 +40,7 @@ import { createBoardSnapshot } from '@/utils/widgetHelpers';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 
@@ -487,50 +487,44 @@ export const StarterPackConfigurationModal: React.FC<
   };
 
   const header = (
-    <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
-      <div className="flex items-center gap-3">
-        {view === 'editor' && (
-          <IconButton
-            icon={<ChevronLeft className="w-5 h-5" />}
-            label="Back"
-            variant="on-dark"
-            size="sm"
-            shape="square"
-            onClick={() => void handleBack()}
-            {...tourFieldAttr(
-              'admin.widget-config.field',
-              'starter-pack',
-              'back'
-            )}
-          />
-        )}
-        <div className="bg-white/15 p-2 rounded-xl text-white">
-          <Package className="w-6 h-6" />
-        </div>
-        <div>
-          <h2 className="text-lg font-bold text-white">
-            {view === 'list'
-              ? 'Starter Packs Administration'
-              : editingId
-                ? 'Edit Starter Pack'
-                : 'New Starter Pack'}
-          </h2>
-          <p className="text-xs text-white/80">
-            {view === 'list'
-              ? 'Manage building-wide starter packs available to all teachers'
-              : 'Configure pack metadata and widget layout'}
-          </p>
-        </div>
-      </div>
-      <IconButton
-        icon={<X className="w-5 h-5" />}
-        label="Close"
-        variant="on-dark"
-        shape="square"
-        onClick={onClose}
-        {...tourTypeAttr('admin.widget-config.close', 'starter-pack')}
-      />
-    </div>
+    <ModalHeader
+      leading={
+        <>
+          {view === 'editor' && (
+            <IconButton
+              icon={<ChevronLeft className="w-5 h-5" />}
+              label="Back"
+              variant="on-dark"
+              size="sm"
+              shape="square"
+              onClick={() => void handleBack()}
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                'starter-pack',
+                'back'
+              )}
+            />
+          )}
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+            <Package className="h-5 w-5" />
+          </div>
+        </>
+      }
+      title={
+        view === 'list'
+          ? 'Starter Packs Administration'
+          : editingId
+            ? 'Edit Starter Pack'
+            : 'New Starter Pack'
+      }
+      subtitle={
+        view === 'list'
+          ? 'Manage building-wide starter packs available to all teachers'
+          : 'Configure pack metadata and widget layout'
+      }
+      onClose={onClose}
+      closeAttrs={tourTypeAttr('admin.widget-config.close', 'starter-pack')}
+    />
   );
 
   const footer =
