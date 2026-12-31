@@ -3844,6 +3844,7 @@ export interface PeriodAccessSessionFields {
   reopenedFor?: string[];
   passHold?: PassHold | null;
   studentTimes?: boolean;
+  studentTimesHidden?: boolean;
   absentUntil?: Record<string, number>;
   pausedStudents?: Record<string, number>;
 }

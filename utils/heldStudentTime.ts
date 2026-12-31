@@ -7,6 +7,10 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { isLetInPass } from '@/utils/periodAccess';
+import {
+  setStudentTimeDocs,
+  withAllStudentTimes,
+} from '@/utils/studentTimeDocs';
 import type { HeldPass, PassHold } from '@/types';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
 import type { AssignmentClassCollections } from '@/hooks/useAssignmentClassActions';
@@ -135,6 +139,14 @@ export async function setHeldStudentTime(
       ? [new FieldPath('studentOwnTimes', uid), deleteField()]
       : [])
   );
+  if (docs.sessionCollection === 'quiz_sessions')
+    setStudentTimeDocs(batch, session, {
+      [uid]: {
+        studentAccess: time ? time.until : deleteField(),
+        studentAccessFrom: time ? time.from : deleteField(),
+        ...(dropsOwnTimes ? { studentOwnTimes: deleteField() } : {}),
+      },
+    });
   batch.update(assignment, { passHold: next });
   await batch.commit();
 }
@@ -160,12 +172,14 @@ export async function readPasses(
   docs: PassDocs,
   uids: readonly string[]
 ): Promise<Record<string, PriorPass>> {
-  const snap = await getDoc(doc(db, docs.sessionCollection, docs.sessionId));
-  const access = (snap.get('studentAccess') ?? {}) as Record<string, unknown>;
-  const from = (snap.get('studentAccessFrom') ?? {}) as Record<string, unknown>;
+  const sessionRef = doc(db, docs.sessionCollection, docs.sessionId);
+  const stored = (await getDoc(sessionRef)).data();
+  const session = (await withAllStudentTimes(sessionRef, stored)) ?? {};
+  const access = (session.studentAccess ?? {}) as Record<string, unknown>;
+  const from = (session.studentAccessFrom ?? {}) as Record<string, unknown>;
   const own = (
     docs.sessionCollection === 'quiz_sessions'
-      ? (snap.get('studentOwnTimes') ?? {})
+      ? (session.studentOwnTimes ?? {})
       : {}
   ) as Record<string, { openAt?: unknown; withClass?: unknown } | undefined>;
   return Object.fromEntries(
@@ -222,6 +236,23 @@ async function writePasses(
   const { session, assignment } = refsOf(docs);
   const batch = writeBatch(db);
   batch.update(session, field, value, ...rest);
+  if (docs.sessionCollection === 'quiz_sessions')
+    setStudentTimeDocs(
+      batch,
+      session,
+      Object.fromEntries(
+        entries.map(([uid, t]) => [
+          uid,
+          {
+            studentAccess: t?.until ?? deleteField(),
+            studentAccessFrom: t?.from ?? deleteField(),
+            ...(t?.ownTimes === undefined
+              ? {}
+              : { studentOwnTimes: t.ownTimes }),
+          },
+        ])
+      )
+    );
   if (hold && next) batch.update(assignment, { passHold: next });
   await batch.commit();
 }

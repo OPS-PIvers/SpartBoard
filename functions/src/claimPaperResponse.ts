@@ -18,6 +18,7 @@ import {
 } from './studentIdentity';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { stringsIn } from './utils/guards';
+import { setStudentTimeDocs } from './quizStudentTimes';
 
 const CLOSE_GRACE_MS = 120000;
 
@@ -345,6 +346,10 @@ export async function handleReleasePaperResponse(
         } else {
           tx.update(sessionRef, { studentAccess: rest });
         }
+        const removed = admin.firestore.FieldValue.delete();
+        setStudentTimeDocs(tx, sessionRef, {
+          [oldUid]: { studentAccess: removed, studentAccessFrom: removed },
+        });
       }
     }
     return { released: true } as const;

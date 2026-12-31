@@ -1,4 +1,5 @@
 import type * as admin from './firebaseAdmin';
+import { withQuizStudentTimes } from './quizStudentTimes';
 import {
   modifiedLevelDocId,
   QUIZ_MODIFIED_COLLECTION,
@@ -29,8 +30,9 @@ async function withInlineContent<T extends Record<string, unknown>>(
 
 export async function withQuizSessionContent<T extends Record<string, unknown>>(
   sessionRef: admin.firestore.DocumentReference,
-  data: T
+  session: T
 ): Promise<T> {
+  const data = await withQuizStudentTimes(sessionRef, session);
   const readLevel = async (level: 1 | 2) =>
     (
       await sessionRef

@@ -25,6 +25,10 @@ import {
   passesAtClose,
   type OwnTimesByStudentUid,
 } from '@/utils/passesAtClose';
+import {
+  withAllStudentTimes,
+  withStudentTimesIn,
+} from '@/utils/studentTimeDocs';
 import { logError } from '@/utils/logError';
 import { opensWithClass } from '@/utils/periodAccess';
 import { staysOpenAtClose } from '@/utils/staysOpenAtClose';
@@ -119,8 +123,9 @@ async function finalizeOpen(
   const sessionRef = doc(db, SESSIONS, sessionId);
   const sessionSnap = await getDoc(sessionRef);
   if (!sessionSnap.exists()) return;
-  const session = sessionSnap.data() as QuizSession;
-  if (!gate(session)) return;
+  const stored = sessionSnap.data() as QuizSession;
+  if (!gate(stored)) return;
+  const session = pick ? await withAllStudentTimes(sessionRef, stored) : stored;
   let publicQuestions: unknown = session.publicQuestions;
   if (session.questionsInContent === true) {
     const contentSnap = await getDoc(
@@ -167,10 +172,14 @@ export async function turnInResponses(
     docs.map((d) =>
       runTransaction(db, async (tx) => {
         if (whileFrozen) {
-          const parent = await tx.get(doc(db, SESSIONS, whileFrozen.sessionId));
-          const s = parent.data() as QuizSession | undefined;
-          if (!s || !whileFrozen.gate(s)) return;
+          const sessionRef = doc(db, SESSIONS, whileFrozen.sessionId);
+          const parent = await tx.get(sessionRef);
+          const stored = parent.data() as QuizSession | undefined;
+          if (!stored || !whileFrozen.gate(stored)) return;
           const r = d.data() as QuizResponse;
+          const s = whileFrozen.pick
+            ? await withStudentTimesIn(tx, sessionRef, stored, r.studentUid)
+            : stored;
           if (whileFrozen.pick && opensWithClass(s, r.studentUid)) {
             const own = await tx.get(ownTimesRef(whileFrozen.sessionId, s));
             if (!whileFrozen.pick(r, s, ownTimesIn(own.data()))) return;

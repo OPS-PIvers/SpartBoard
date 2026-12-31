@@ -8,6 +8,7 @@ import {
   type PassMoves,
 } from './quizOwnTimes';
 import { writePassChanges } from './quizPassWrites';
+import { withQuizStudentTimes } from './quizStudentTimes';
 import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
@@ -30,7 +31,9 @@ export async function settleOwnTimes(
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
   const checkRef = db.collection(OWN_TIME_CHECKS).doc(sessionId);
   const holdIsOver = await db.runTransaction(async (tx) => {
-    const session = (await tx.get(sessionRef)).data();
+    const stored = (await tx.get(sessionRef)).data();
+    const session =
+      stored && (await withQuizStudentTimes(sessionRef, stored, tx));
     const checkDoc = (await tx.get(checkRef)).data();
     const at = now();
     const teacherUid: unknown = session?.teacherUid;
@@ -79,8 +82,13 @@ export async function settleBeforeTurnIn(
   const checkIsDue =
     !!check && !(typeof check.dueAt === 'number' && check.dueAt > now);
   if (!checkIsDue) {
-    const session = await db.collection('quiz_sessions').doc(sessionId).get();
-    if (!hasOwnTimesMark(session.data())) return;
+    const sessionRef = db.collection('quiz_sessions').doc(sessionId);
+    const session = (await sessionRef.get()).data();
+    if (
+      !session ||
+      !hasOwnTimesMark(await withQuizStudentTimes(sessionRef, session))
+    )
+      return;
   }
   await settleOwnTimes(db, sessionId, () => now);
 }

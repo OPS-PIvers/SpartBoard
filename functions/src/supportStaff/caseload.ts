@@ -38,6 +38,7 @@ import {
   SESSION_COLLECTION_BY_KIND,
   STUDENT_ASSIGNMENT_KINDS,
 } from '../studentAssignmentTargets';
+import { withQuizStudentTimes } from '../quizStudentTimes';
 
 export const CASELOAD_KINDS = STUDENT_ASSIGNMENT_KINDS;
 export type CaseloadKind = (typeof CASELOAD_KINDS)[number];
@@ -96,6 +97,7 @@ export const SESSION_FIELDS = [
   'submissionsEnabled',
   'mode',
   'accessMode',
+  'studentTimesHidden',
   'studentAccess',
   'studentAccessFrom',
   'studentOwnTimes',
@@ -925,7 +927,7 @@ function pickKeys(v: unknown, keys: readonly string[]): Doc | undefined {
 export function studentSessionView(data: Doc, uid: string): Doc {
   const out: Doc = {};
   for (const [k, v] of Object.entries(data)) {
-    if (k === 'teacherUid') continue;
+    if (k === 'teacherUid' || k === 'studentTimesHidden') continue;
     out[k] = typeof asRecord(v).toMillis === 'function' ? toMillis(v) : v;
   }
   const options = pickKeys(data.sessionOptions, OPTION_KEYS);
@@ -1167,7 +1169,15 @@ export async function buildCaseloadStudent(
               asString(data.status) === 'ended' ||
               toMillis(data.endedAt) !== null ||
               (closeAt !== null && closeAt <= deps.now),
-            session: studentSessionView(data, uid),
+            session: studentSessionView(
+              await withQuizStudentTimes(
+                db.collection(SESSION_COLLECTION[kind]).doc(id),
+                data,
+                undefined,
+                uid
+              ),
+              uid
+            ),
             pointer: pointerView(pointers.get(pointerKey(kind, id, data))),
             status: row.status,
             percent: row.percent,

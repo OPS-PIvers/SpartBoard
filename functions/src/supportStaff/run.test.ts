@@ -17,7 +17,13 @@ vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentDeleted: () => undefined,
 }));
 vi.mock('../functionsInit', () => ({}));
-vi.mock('../firebaseAdmin', () => ({ firestore: () => ({}) }));
+vi.mock('../firebaseAdmin', async () => {
+  const { FieldPath, FieldValue: Value } =
+    await import('firebase-admin/firestore');
+  return {
+    firestore: Object.assign(() => ({}), { FieldPath, FieldValue: Value }),
+  };
+});
 
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
@@ -448,6 +454,9 @@ describe('quiz run actions', () => {
     });
     const session = stub.get('quiz_sessions/q1');
     expect(session?.studentAccess).toEqual({ [uid('s1')]: NOW + 30 * 60_000 });
+    expect(
+      stub.get(`quiz_sessions/q1/student_times/${uid('s1')}`)?.studentAccess
+    ).toEqual(session?.studentAccess);
     expect(session?.studentLetIn).toEqual({
       [uid('s1')]: { at: NOW, until: NOW + 30 * 60_000 },
     });

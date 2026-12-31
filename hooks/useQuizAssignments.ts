@@ -234,7 +234,7 @@ import {
   publishedKeyRef,
   refreshPublishedKey,
 } from './quizAssignments/publishedKey';
-import { reopenFields } from './quizAssignments/reopenFields';
+import { commitReopen, reopenFields } from './quizAssignments/reopenFields';
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
 import { quizGradeDoc, quizGradeRef } from './quizAssignments/gradeDocs';
 import {
@@ -1105,16 +1105,7 @@ export const useQuizAssignments = (
         letInUids,
         until,
       });
-      const batch = writeBatch(db);
-      batch.update(
-        doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId),
-        ...fields.session
-      );
-      batch.update(
-        doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
-        ...fields.assignment
-      );
-      await batch.commit();
+      await commitReopen(userId, assignmentId, fields);
       await resumeAssignment(assignmentId);
     },
     [userId, resumeAssignment, setAssignmentTargets, orgId]
@@ -1161,7 +1152,7 @@ export const useQuizAssignments = (
       const sessionCodeField: unknown = sessionSnap?.data()?.code;
       const sessionCode =
         typeof sessionCodeField === 'string' ? sessionCodeField : '';
-      await modifiedLevels.removeModifiedLevels(
+      await modifiedLevels.removeSessionParts(
         assignmentId,
         sessionSnap?.data()
       );

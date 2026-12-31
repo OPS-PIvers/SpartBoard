@@ -9,6 +9,7 @@ import {
   publishedQuestions,
   writeModifiedLevels,
 } from '@/utils/quizModifiedLevels';
+import { deleteStudentTimes } from '@/utils/studentTimeDocs';
 
 const sessionRefOf = (sessionId: string) =>
   doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
@@ -42,12 +43,15 @@ export function setSyncedModifiedLevels(
   return publishedQuestions(questions, hidden);
 }
 
-export const removeModifiedLevels = async (
+export const removeSessionParts = async (
   sessionId: string,
   session: unknown
 ): Promise<void> => {
   if (!session) return;
   await deleteModifiedLevels(sessionRefOf(sessionId)).catch((err: unknown) =>
     console.error('[deleteAssignment] modified wording cleanup failed:', err)
+  );
+  await deleteStudentTimes(sessionRefOf(sessionId)).catch((err: unknown) =>
+    console.error('[deleteAssignment] student times cleanup failed:', err)
   );
 };

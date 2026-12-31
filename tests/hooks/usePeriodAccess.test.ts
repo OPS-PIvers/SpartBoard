@@ -33,7 +33,10 @@ vi.mock('firebase/firestore', () => ({
   arrayRemove: vi.fn((v: unknown) => ({ remove: v })),
   deleteField: vi.fn(() => '__delete__'),
   collection: vi.fn((_db: unknown, ...segs: string[]) => segs.join('/')),
-  doc: vi.fn((_db: unknown, ...segs: string[]) => segs.join('/')),
+  deleteDoc: vi.fn(),
+  doc: vi.fn((parent: unknown, ...segs: string[]) =>
+    [...(typeof parent === 'string' ? [parent] : []), ...segs].join('/')
+  ),
   FieldPath: class {
     segments: string[];
     constructor(...segments: string[]) {
@@ -175,13 +178,14 @@ describe('bell helpers', () => {
 
 describe('usePeriodAccess', () => {
   const update = vi.fn();
+  const set = vi.fn();
   const commit = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(at(8, 30));
-    (writeBatch as Mock).mockReturnValue({ update, commit });
+    (writeBatch as Mock).mockReturnValue({ update, set, commit });
     commit.mockResolvedValue(undefined);
     (updateDoc as Mock).mockResolvedValue(undefined);
   });
@@ -343,24 +347,68 @@ describe('usePeriodAccess', () => {
         'periodAccess.cl-1.state': 'paused',
         'periodAccess.cl-1.pausedAt': at(8, 30),
       },
+      expect.objectContaining({
+        'studentAccess.student-9': at(9, 5) + BELL_CLOSE_CUSHION_MS,
+      }),
     ]);
-    const [ref, path, until] = (updateDoc as Mock).mock.calls[0] as [
-      string,
-      FieldPath & { segments: string[] },
-      number,
-    ];
-    expect(ref).toBe('quiz_sessions/s1');
-    expect(path.segments).toEqual(['studentAccess', 'student-9']);
-    expect(until).toBe(at(9, 5) + BELL_CLOSE_CUSHION_MS);
+    expect(updateDoc).not.toHaveBeenCalled();
   });
 
-  const letInWrites = (): Record<string, unknown> => {
-    const [, ...rest] = (updateDoc as Mock).mock.calls[0] as unknown[];
-    const out: Record<string, unknown> = {};
-    for (let i = 0; i < rest.length; i += 2)
-      out[(rest[i] as { segments: string[] }).segments.join('.')] = rest[i + 1];
-    return out;
+  const letInWrites = (): Record<string, unknown> =>
+    fieldWrites('quiz_sessions/s1')[0];
+
+  const timesDoc = (uid: string) => {
+    const call = (set.mock.calls as unknown[][]).find(
+      ([ref]) => ref === `quiz_sessions/s1/student_times/${uid}`
+    );
+    return call && { data: call[1], fields: call[2] };
   };
+
+  it("puts a quiz student's time on their own doc in the same write", async () => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(session, collections, rosters)
+    );
+    await act(async () => {
+      await result.current.setStudentTime('u1', {
+        from: at(9, 0),
+        until: at(9, 30),
+      });
+    });
+    expect(timesDoc('u1')).toEqual({
+      data: {
+        studentAccess: { u1: at(9, 30) },
+        studentAccessFrom: { u1: at(9, 0) },
+      },
+      fields: {
+        mergeFields: [
+          { segments: ['studentAccess', 'u1'] },
+          { segments: ['studentAccessFrom', 'u1'] },
+        ],
+      },
+    });
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes no student doc outside quiz sessions', async () => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        session,
+        {
+          sessionCollection: 'mini_app_sessions',
+          assignmentCollection: 'mini_app_assignments',
+        },
+        rosters
+      )
+    );
+    await act(async () => {
+      await result.current.setStudentTime('u1', {
+        from: at(9, 0),
+        until: at(9, 30),
+      });
+    });
+    expect(updateDoc).toHaveBeenCalledTimes(1);
+    expect(set).not.toHaveBeenCalled();
+  });
 
   it('records when a quiz Let in began, keeping the start when one still running is extended', async () => {
     const until = at(9, 5) + BELL_CLOSE_CUSHION_MS;
@@ -378,7 +426,7 @@ describe('usePeriodAccess', () => {
       at: at(8, 30),
       until,
     });
-    (updateDoc as Mock).mockClear();
+    update.mockClear();
     vi.setSystemTime(at(8, 40));
     rerender({
       s: {
@@ -410,10 +458,12 @@ describe('usePeriodAccess', () => {
     await act(async () => {
       await result.current.letIn('student-9');
     });
-    expect(Object.keys(letInWrites())).toEqual([
-      'studentAccess.student-9',
-      'studentAccessFrom.student-9',
-    ]);
+    const written = (updateDoc as Mock).mock.calls[0].slice(1) as unknown[];
+    expect(
+      written
+        .filter((_, i) => i % 2 === 0)
+        .map((f) => (f as { segments: string[] }).segments.join('.'))
+    ).toEqual(['studentAccess.student-9', 'studentAccessFrom.student-9']);
   });
 
   it('sends Start, Pause and Let in through commit when the kind saves by callable', async () => {
@@ -577,6 +627,12 @@ describe('usePeriodAccess', () => {
       unlockKind: '__delete__',
     });
     expect(update).not.toHaveBeenCalledWith('resp-plain', expect.anything());
+    expect(timesDoc('u1')?.data).toEqual({
+      studentAccess: { u1: '__delete__' },
+      studentAccessFrom: { u1: '__delete__' },
+      studentOwnTimes: { u1: '__delete__' },
+      reopenedFor: '__delete__',
+    });
     expect(commit).toHaveBeenCalledTimes(1);
     expect(updateDoc).not.toHaveBeenCalled();
   });

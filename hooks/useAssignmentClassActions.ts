@@ -21,6 +21,7 @@ import {
   isClassClosed,
   rowsKeepingRunWindow,
 } from '@/utils/periodAccess';
+import { withAllStudentTimes } from '@/utils/studentTimeDocs';
 import {
   passesAtClose,
   type OwnTimesByStudentUid,
@@ -304,9 +305,10 @@ export function useAssignmentClassActions(
     if (keepLiveForPasses && id) {
       const a = await fresh();
       if (a && !ended(a)) {
-        const snap = await getDoc(owned().session);
+        const { session } = owned();
+        const snap = await getDoc(session);
         const hold = passesAtClose(
-          snap.data(),
+          await withAllStudentTimes(session, snap.data()),
           a.ownTimesByStudentUid,
           Date.now()
         );
@@ -422,8 +424,11 @@ export function useAssignmentClassActions(
         const a = (await tx.get(assignmentRef)).data() as
           AssignmentRun | undefined;
         const s = keepLiveForPasses
-          ? ((await tx.get(session)).data() as
-              PeriodAccessSessionFields | undefined)
+          ? await withAllStudentTimes(
+              session,
+              (await tx.get(session)).data() as
+                PeriodAccessSessionFields | undefined
+            )
           : undefined;
         const rows = a?.periodAccess ?? {};
         if (!rows[key]) return null;

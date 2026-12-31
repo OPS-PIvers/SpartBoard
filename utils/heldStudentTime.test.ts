@@ -112,8 +112,10 @@ describe('cancelling a Schedule keeps passes students already had', () => {
 
   it('reads each pass before it is overwritten', async () => {
     getDocMock.mockResolvedValue({
-      get: (f: string) =>
-        f === 'studentAccess' ? { a: 900, b: 700 } : { a: 100 },
+      data: () => ({
+        studentAccess: { a: 900, b: 700 },
+        studentAccessFrom: { a: 100 },
+      }),
     });
     expect(await readPasses(docs, ['a', 'b', 'c'])).toEqual({
       a: { from: 100, until: 900 },
@@ -143,7 +145,8 @@ describe('the client batch restore path', () => {
   it('deletes the start for a pass with none and writes a numeric one back', async () => {
     const update = vi.fn();
     const commit = vi.fn(() => Promise.resolve());
-    writeBatchMock.mockReturnValue({ update, commit });
+    const set = vi.fn();
+    writeBatchMock.mockReturnValue({ update, set, commit });
     await restorePasses(
       { ...clientDocs },
       { a: { from: null, until: 900 }, b: { from: 100, until: 700 }, c: null }
@@ -165,6 +168,17 @@ describe('the client batch restore path', () => {
     expect(at('studentAccessFrom', 'a')).toMatchObject({ _delete: true });
     expect(at('studentAccessFrom', 'b')).toBe(100);
     expect(at('studentAccess', 'c')).toMatchObject({ _delete: true });
+    expect(set.mock.calls.map((c) => c[1] as unknown)).toEqual([
+      {
+        studentAccess: { a: 900 },
+        studentAccessFrom: { a: { _delete: true } },
+      },
+      { studentAccess: { b: 700 }, studentAccessFrom: { b: 100 } },
+      {
+        studentAccess: { c: { _delete: true } },
+        studentAccessFrom: { c: { _delete: true } },
+      },
+    ]);
   });
 });
 
@@ -172,10 +186,14 @@ describe('a held quiz time and the times from Modifications', () => {
   const docs = quizPassDocs('t1', 'a1');
   const HOUR = 3_600_000;
   const stored = (data: Record<string, unknown>) =>
-    getDocMock.mockResolvedValue({ get: (f: string) => data[f] });
+    getDocMock.mockResolvedValue({ data: () => data });
   const written = async (run: () => Promise<void>) => {
     const update = vi.fn();
-    writeBatchMock.mockReturnValue({ update, commit: () => Promise.resolve() });
+    writeBatchMock.mockReturnValue({
+      update,
+      set: vi.fn(),
+      commit: () => Promise.resolve(),
+    });
     await run();
     const args = (update.mock.calls as unknown[][])[0];
     const i = args.findIndex(

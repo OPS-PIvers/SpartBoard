@@ -7,6 +7,7 @@ import {
   withQuizSessionContent,
 } from './quizSessionContent';
 import { settleBeforeTurnIn } from './quizOwnTimesSettle';
+import { withQuizStudentTimes } from './quizStudentTimes';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
@@ -479,8 +480,14 @@ export async function runFinalizeIdleQuizAttempts(
           sessionPaused ||
           waitsForStudent(fresh, meta.periodGate, finalizedAt)
         ) {
-          const parent = (await tx.get(db.doc(`quiz_sessions/${sid}`))).data();
-          const flags = parent ? overFlags(parent, finalizedAt) : null;
+          const parentRef = db.doc(`quiz_sessions/${sid}`);
+          const parent = (await tx.get(parentRef)).data();
+          const flags = parent
+            ? overFlags(
+                await withQuizStudentTimes(parentRef, parent, tx, uidOf(fresh)),
+                finalizedAt
+              )
+            : null;
           if (!flags || !attemptOver(flags, fresh, finalizedAt))
             return 'raced-status' as const;
           pastDue = flags.pastClose;

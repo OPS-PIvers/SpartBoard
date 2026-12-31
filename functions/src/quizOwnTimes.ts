@@ -499,6 +499,9 @@ export function classChangeOwnTimes({
 }): OwnTimesChanges {
   const plan = planner(session, runCloseAt, now);
   const opensNow = rec(session.studentOwnTimes);
+  for (const [uid, move] of moves)
+    if (move.ownOpenBefore !== null)
+      plan.recordWorked(uid, move.after, move.had);
   for (const [uid, raw] of Object.entries(stored)) {
     const record = rec(raw);
     const own = ownTimesOf(record);
@@ -577,15 +580,15 @@ export function ownTimesChanges(
   now: number,
   moves?: PassMoves
 ): OwnTimesChanges | null {
-  if (
-    !canHaveOwnTimes(session) ||
-    !hasEntries(assignment?.ownTimesByStudentUid)
-  )
-    return null;
+  if (!canHaveOwnTimes(session) || !assignment) return null;
+  const markMoved = [...(moves?.values() ?? [])].some(
+    (move) => move.ownOpenBefore !== null
+  );
+  if (!markMoved && !hasEntries(assignment.ownTimesByStudentUid)) return null;
   return classChangeOwnTimes({
     session,
-    stored: rec(assignment?.ownTimesByStudentUid),
-    runCloseAt: num(assignment?.closeAt),
+    stored: rec(assignment.ownTimesByStudentUid),
+    runCloseAt: num(assignment.closeAt),
     now,
     moves,
   });

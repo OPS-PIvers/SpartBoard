@@ -16,6 +16,9 @@ import {
 import { STUDENT_VERSIONS_COLLECTION } from './shared/supportStaff';
 import { movedQuizGrade, quizGradeRef } from './quizGradeDocs';
 import { quizGradeApplies } from './shared/readQuizGrade';
+import { setStudentTimeDocs, withQuizStudentTimes } from './quizStudentTimes';
+import { studentPassWindows } from './shared/passWindows';
+import type { StudentTimePatch } from './shared/studentTimeDocs';
 import { stringsIn } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
@@ -246,9 +249,10 @@ async function load(
     db.collection(TOOL_COLUMNS).doc(id).get(),
   ]);
   const assignment = aSnap.data();
-  const session = sSnap.data();
-  if (!assignment || !session || session.teacherUid !== uid) return null;
+  const stored = sSnap.data();
+  if (!assignment || !stored || stored.teacherUid !== uid) return null;
   if (str(assignment.mergedInto)) return null;
+  const session = await withQuizStudentTimes(sessionRef, stored);
   const [responseSnap, normingSnap] = await Promise.all([
     sessionRef.collection('responses').get(),
     db.collection(NORMING).where('sessionId', '==', id).limit(1).get(),
@@ -1217,6 +1221,71 @@ export async function applyMerge(
   }
 }
 
+export function keptTimes(
+  target: Loaded,
+  from: ReadonlyMap<string, Loaded>,
+  keepTargetFor: ReadonlySet<string>
+): Record<string, StudentTimePatch> {
+  const remove = () => admin.firestore.FieldValue.delete();
+  const out: Record<string, StudentTimePatch> = {};
+  for (const [key, a] of from) {
+    const uid = str(a.responses.get(key)?.studentUid);
+    if (a === target || !uid || keepTargetFor.has(uid)) continue;
+    const worked = studentPassWindows(a.session, uid);
+    const letIn = rec(a.session.studentLetIn)[uid];
+    const patch: StudentTimePatch = {};
+    if (worked.length > 0) patch.studentWorked = worked;
+    else if (uid in rec(target.session.studentWorked))
+      patch.studentWorked = remove();
+    if (letIn !== undefined) patch.studentLetIn = letIn;
+    else if (uid in rec(target.session.studentLetIn))
+      patch.studentLetIn = remove();
+    if (Object.keys(patch).length > 0) out[uid] = patch;
+  }
+  return out;
+}
+
+async function writeKeptTimes(
+  deps: MergeDeps,
+  target: Loaded,
+  from: ReadonlyMap<string, Loaded>,
+  keepTargetFor: ReadonlySet<string>,
+  merged: Doc
+): Promise<void> {
+  const kept = keptTimes(target, from, keepTargetFor);
+  const worked: Doc = {};
+  const letIns: Doc = {};
+  const fields: admin.firestore.FieldPath[] = [];
+  const docs: Record<string, StudentTimePatch> = {};
+  for (const [uid, patch] of Object.entries(kept)) {
+    docs[uid] = { ...patch };
+    for (const [field, values] of [
+      ['studentWorked', worked],
+      ['studentLetIn', letIns],
+    ] as const) {
+      if (!(field in patch)) continue;
+      values[uid] = patch[field];
+      fields.push(new admin.firestore.FieldPath(field, uid));
+    }
+  }
+  for (const field of ['studentOwnTimes', 'ownTimesTaken'] as const)
+    for (const [uid, value] of Object.entries(rec(merged[field])))
+      (docs[uid] ??= {})[field] = value;
+  if (Object.keys(docs).length === 0) return;
+  const batch = deps.db.batch();
+  if (fields.length > 0)
+    batch.set(
+      target.sessionRef,
+      {
+        ...(Object.keys(worked).length > 0 ? { studentWorked: worked } : {}),
+        ...(Object.keys(letIns).length > 0 ? { studentLetIn: letIns } : {}),
+      },
+      { mergeFields: fields }
+    );
+  setStudentTimeDocs(batch, target.sessionRef, docs);
+  await batch.commit();
+}
+
 async function runMerge(
   deps: MergeDeps,
   uid: string,
@@ -1304,6 +1373,7 @@ async function runMerge(
       : []
   ).filter((m) => !sources.some((s) => s.id === str(rec(m).id)));
   await target.sessionRef.set(session, { merge: true });
+  await writeKeptTimes(deps, target, from, keepTargetFor, session);
   await target.assignmentRef.set(
     {
       ...assignment,

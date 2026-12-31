@@ -32,7 +32,8 @@ vi.mock('firebase/firestore', () => {
       path === store.failing
         ? Promise.reject(new Error('denied'))
         : Promise.resolve(snap(path)),
-    getDocs: (q: { coll: string; filters: unknown[] }) => {
+    getDocs: (from: string | { coll: string; filters: unknown[] }) => {
+      const q = typeof from === 'string' ? { coll: from, filters: [] } : from;
       store.queries.push(q);
       store.onQuery?.();
       const prefix = `${q.coll}/`;
@@ -40,10 +41,16 @@ vi.mock('firebase/firestore', () => {
         .filter(
           (p) => p.startsWith(prefix) && !p.slice(prefix.length).includes('/')
         )
-        .filter((p) =>
-          ['joined', 'in-progress'].includes(String(store.docs[p]?.status))
+        .filter(
+          (p) =>
+            q.coll.endsWith('/student_times') ||
+            ['joined', 'in-progress'].includes(String(store.docs[p]?.status))
         )
-        .map((p) => ({ ref: p, data: () => store.docs[p] }));
+        .map((p) => ({
+          ref: p,
+          id: p.slice(prefix.length),
+          data: () => store.docs[p],
+        }));
       return Promise.resolve({ docs });
     },
     runTransaction: (
@@ -227,6 +234,22 @@ describe('finalizeClassQuizResponses', () => {
     open('reopen', { classId: 'p1', unlocked: true, unlockKind: 'reopen' });
     await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
     expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
+  });
+
+  it("goes by a student's own doc once the session hides times", async () => {
+    store.docs[S] = session(
+      { state: 'closed', closedAt: CLOSED_AT },
+      { studentTimesHidden: true, studentAccess: { ended: NOW + 1000 } }
+    );
+    store.docs[`${S}/student_times/pass`] = {
+      studentAccess: { pass: NOW + 1000 },
+    };
+    store.docs[`${S}/student_times/ended`] = {
+      studentAccess: { ended: NOW - 1 },
+    };
+    for (const id of ['pass', 'ended', 'plain']) open(id, { classId: 'p1' });
+    await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
+    expect(turnedIn()).toEqual(['ended', 'plain']);
   });
 
   it('leaves own times the server has not put back yet', async () => {

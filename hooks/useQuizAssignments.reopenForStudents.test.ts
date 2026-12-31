@@ -68,6 +68,9 @@ async function reopenFor(
         out[(pairs[i] as { path: string }).path] = pairs[i + 1];
       written[ref] = out;
     },
+    set: (ref: string, data: Written) => {
+      written[ref] = data;
+    },
     commit: vi.fn().mockResolvedValue(undefined),
   });
   (onSnapshot as Mock).mockImplementation(
@@ -103,8 +106,8 @@ const passOf = (written: Record<string, Written>) =>
 
 describe('reopenForStudents', () => {
   beforeEach(() => {
-    (doc as Mock).mockImplementation((_db: unknown, ...segs: string[]) =>
-      segs.join('/')
+    (doc as Mock).mockImplementation((parent: unknown, ...segs: string[]) =>
+      [...(typeof parent === 'string' ? [parent] : []), ...segs].join('/')
     );
     (getDocs as Mock).mockResolvedValue({ docs: [], empty: true });
     (runTransaction as Mock).mockResolvedValue({ status: 'ended' });
@@ -120,6 +123,15 @@ describe('reopenForStudents', () => {
       expect(written[ref]['periodAccess.cl-2.state']).toBe('closed');
       expect(typeof written[ref]['periodAccess.cl-2.closedAt']).toBe('number');
     }
+  });
+
+  it("puts the reopen on the student's own doc too", async () => {
+    const written = await reopenFor(['u1']);
+    expect(written['quiz_sessions/a-1/student_times/u1']).toEqual({
+      reopenedFor: ['u1'],
+      studentAccess: { u1: UNTIL },
+      studentAccessFrom: { u1: '__delete' },
+    });
   });
 
   it('closes at the time the teacher selected', async () => {

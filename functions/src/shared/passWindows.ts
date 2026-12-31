@@ -60,6 +60,19 @@ export function workedWindows(session: PassFields, uid: string): TimeSpan[] {
   );
 }
 
+export function workedAfterPass(
+  session: PassFields,
+  uid: string,
+  endedAt: number
+): TimeSpan[] | null {
+  const pass = studentPassWindow(session, uid);
+  if (!pass || pass.from >= endedAt) return null;
+  return unionSpans([
+    ...workedWindows(session, uid),
+    { from: pass.from, to: Math.min(pass.to, endedAt) },
+  ]);
+}
+
 export function studentPassWindows(
   session: PassFields,
   uid: unknown

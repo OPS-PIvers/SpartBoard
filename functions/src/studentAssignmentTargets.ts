@@ -8,6 +8,7 @@ import type { StudentWindowsMarker } from './shared/studentWindow';
 import { savedOwnTimes, type OwnTimesChanges } from './quizOwnTimes';
 import { OWN_TIME_CHECKS, dueSooner } from './quizOwnTimesSettle';
 import { writePassChanges } from './quizPassWrites';
+import { withQuizStudentTimes } from './quizStudentTimes';
 import { quizPassChanges, type PassHold } from './quizStudentPasses';
 import {
   MAX_STORED_TARGET_REFS,
@@ -670,13 +671,17 @@ export async function writeQuizStudentPasses(
 ): Promise<void> {
   if (next.size === 0) return;
   await db.runTransaction(async (tx) => {
-    const session = await tx.get(sessionRef);
-    const pa: unknown = session.get('periodAccess');
+    const session: Record<string, unknown> = await withQuizStudentTimes(
+      sessionRef,
+      (await tx.get(sessionRef)).data() ?? {},
+      tx
+    );
+    const pa = session.periodAccess;
     if (typeof pa !== 'object' || pa === null || Object.keys(pa).length === 0)
       return;
-    if (session.get('status') === 'ended') return;
+    if (session.status === 'ended') return;
     const record = (field: string): Record<string, unknown> => {
-      const raw: unknown = session.get(field);
+      const raw = session[field];
       return typeof raw === 'object' && raw !== null
         ? (raw as Record<string, unknown>)
         : {};
@@ -688,16 +693,14 @@ export async function writeQuizStudentPasses(
     const checkRef = db.collection(OWN_TIME_CHECKS).doc(sessionRef.id);
     const check = (await tx.get(checkRef)).data();
     const changes: OwnTimesChanges =
-      session.get('studentTimes') === true
+      session.studentTimes === true
         ? {
             ...quizPassChanges({
               prior,
               next,
               access: record('studentAccess'),
               accessFrom: record('studentAccessFrom'),
-              hold:
-                (session.get('passHold') as PassHold | null | undefined) ??
-                null,
+              hold: (session.passHold as PassHold | null | undefined) ?? null,
               now,
             }),
             opens: new Map(),
@@ -708,7 +711,7 @@ export async function writeQuizStudentPasses(
             checkAt: null,
           }
         : savedOwnTimes({
-            session: session.data() ?? {},
+            session,
             stored:
               typeof stored === 'object' && stored !== null
                 ? (stored as Record<string, unknown>)
@@ -722,7 +725,7 @@ export async function writeQuizStudentPasses(
       tx,
       sessionRef,
       assignmentRef,
-      session.get('reopenedFor'),
+      session.reopenedFor,
       changes
     );
     if (changes.checkAt !== null && dueSooner(changes.checkAt, check))
