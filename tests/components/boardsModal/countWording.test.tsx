@@ -122,7 +122,6 @@ describe('counts on boards and folders', () => {
     expect(
       textOf(
         <ShareWithSubModal
-          isOpen
           target={{ kind: 'collection', collection: folder }}
           existingShares={[]}
           onClose={vi.fn()}

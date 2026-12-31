@@ -11,12 +11,6 @@ const NOTE_LIFETIME_DAYS = 30;
 const GATED_NOTE_MAX_AGE_DAYS = 180;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface WidgetWhatsNewNote {
-  id: string;
-  text: string;
-  tourSetId?: string;
-}
-
 const readDismissed = (): string => {
   try {
     return localStorage.getItem(DISMISSED_KEY) ?? '[]';

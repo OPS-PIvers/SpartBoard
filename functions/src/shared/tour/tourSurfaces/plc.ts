@@ -316,6 +316,7 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'shared',
     files: [
       `${P}teams/heroes/`,
+      `${P}redesignMockup/DepartmentHubMock.tsx`,
       `${P}teams/updates/LatestUpdatesCard.tsx`,
       `${P}teams/building/QuickLinksCard.tsx`,
       `${P}teams/building/CalendarCard.tsx`,
@@ -420,24 +421,5 @@ export const SURFACES: TourSurfaceMap = {
     files: [`${P}teams/admin/`],
     opensWith: 'admin.settings.tab:admin#team-type-defaults',
     needs: ['admin'],
-  },
-  'plc.teams.template-editor': {
-    label: 'Team meeting-note template editor',
-    kind: 'modal',
-    files: [`${P}teams/notes/TeamTemplateEditor.tsx`],
-    openerMissing:
-      'Not mounted in the app: only components/plc/teams/notes/NotesDocsPage.tsx (itself unmounted) opens it from its new-menu "template" item',
-  },
-  'plc.teams.notes-dev': {
-    label: 'Teams notes dev harness',
-    kind: 'page',
-    files: [`${P}teams/notes/`],
-    url: '/teams-notes-dev',
-  },
-  'plc.redesign-mockup': {
-    label: 'Teams redesign mockup dev harness',
-    kind: 'page',
-    files: [`${P}redesignMockup/`],
-    url: '/teams-redesign-dev',
   },
 };

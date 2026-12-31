@@ -23,7 +23,6 @@ const renderPanel = (onCopy?: (answer: string) => void) => {
       locale={undefined}
       previous={{ questionId: 'q1', answer: 'denominator' }}
       showMarks={false}
-      light
       onCopy={onCopy}
     />
   );

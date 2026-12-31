@@ -7,10 +7,9 @@ import { insertAtCursor, isTypingTarget } from './insertAtCursor';
 export const AccentKeysArea: React.FC<{
   accents: AccentSetId | undefined;
   disabled?: boolean;
-  light?: boolean;
   beforeKeys?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ accents, disabled = false, light = true, beforeKeys, children }) => {
+}> = ({ accents, disabled = false, beforeKeys, children }) => {
   const areaRef = useRef<HTMLDivElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
   const [shift, setShift] = useState(false);
@@ -32,9 +31,7 @@ export const AccentKeysArea: React.FC<{
     insertAtCursor(target, shift ? shiftedKey(key) : key);
   };
 
-  const keyCls = light
-    ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-    : 'bg-slate-800 border-slate-600 text-white hover:bg-slate-700';
+  const keyCls = 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50';
 
   return (
     <div

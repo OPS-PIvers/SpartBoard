@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
+import React, { Suspense, useEffect, useSyncExternalStore } from 'react';
 import { parseGradebookPath } from '@/utils/gradebookPath';
 import { isGettingStartedRoute } from '@/config/gettingStarted';
 import { useReconcileExpiredSubShares } from '@/hooks/useReconcileExpiredSubShares';
@@ -15,76 +15,64 @@ import { SPA_NAVIGATE_EVENT, parsePlcPath } from '@/utils/plcPath';
 import { useAuth } from '@/context/useAuth';
 import { PageLoader } from '@/components/common/PageLoader';
 import { ForceReloadWatcher } from '@/components/layout/ForceReloadWatcher';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GettingStartedWelcome = lazy(() =>
-  import('@/components/gettingStarted/GettingStartedWelcome').then(
-    (module) => ({ default: module.GettingStartedWelcome })
-  )
+const GettingStartedWelcome = lazyNamed(
+  () => import('@/components/gettingStarted/GettingStartedWelcome'),
+  'GettingStartedWelcome'
 );
-const FirstRunSetup = lazy(() =>
-  import('@/components/gettingStarted/FirstRunSetup').then((module) => ({
-    default: module.FirstRunSetup,
-  }))
+const FirstRunSetup = lazyNamed(
+  () => import('@/components/gettingStarted/FirstRunSetup'),
+  'FirstRunSetup'
 );
-const StarterBoardGate = lazy(() =>
-  import('@/components/gettingStarted/StarterBoardGate').then((module) => ({
-    default: module.StarterBoardGate,
-  }))
+const StarterBoardGate = lazyNamed(
+  () => import('@/components/gettingStarted/StarterBoardGate'),
+  'StarterBoardGate'
 );
-const MobileRemoteApp = lazy(() =>
-  import('@/components/remote/MobileRemoteView').then((module) => ({
-    default: module.MobileRemoteView,
-  }))
+const MobileRemoteApp = lazyNamed(
+  () => import('@/components/remote/MobileRemoteView'),
+  'MobileRemoteView'
 );
-const DashboardView = lazy(() =>
-  import('@/components/layout/DashboardView').then((module) => ({
-    default: module.DashboardView,
-  }))
+const DashboardView = lazyNamed(
+  () => import('@/components/layout/DashboardView'),
+  'DashboardView'
 );
-const PlcRouteHost = lazy(() =>
-  import('@/components/plc/PlcRouteHost').then((module) => ({
-    default: module.PlcRouteHost,
-  }))
+const PlcRouteHost = lazyNamed(
+  () => import('@/components/plc/PlcRouteHost'),
+  'PlcRouteHost'
 );
-const GradebookRouteHost = lazy(() =>
-  import('@/components/gradebook/GradebookRouteHost').then((module) => ({
-    default: module.GradebookRouteHost,
-  }))
+const GradebookRouteHost = lazyNamed(
+  () => import('@/components/gradebook/GradebookRouteHost'),
+  'GradebookRouteHost'
 );
-const LibraryRouteHost = lazy(() =>
-  import('@/components/libraryPage/LibraryRouteHost').then((module) => ({
-    default: module.LibraryRouteHost,
-  }))
+const LibraryRouteHost = lazyNamed(
+  () => import('@/components/libraryPage/LibraryRouteHost'),
+  'LibraryRouteHost'
 );
-const CaseloadRouteHost = lazy(() =>
-  import('@/components/supportStaff/caseload/CaseloadRouteHost').then(
-    (module) => ({ default: module.CaseloadRouteHost })
-  )
+const CaseloadRouteHost = lazyNamed(
+  () => import('@/components/supportStaff/caseload/CaseloadRouteHost'),
+  'CaseloadRouteHost'
 );
-const GettingStartedPage = lazy(() =>
-  import('@/components/gettingStarted/GettingStartedPage').then((module) => ({
-    default: module.GettingStartedPage,
-  }))
+const GettingStartedPage = lazyNamed(
+  () => import('@/components/gettingStarted/GettingStartedPage'),
+  'GettingStartedPage'
 );
-const AdminWeatherFetcher = lazy(() =>
-  import('@/components/admin/AdminWeatherFetcher').then((module) => ({
-    default: module.AdminWeatherFetcher,
-  }))
+const AdminWeatherFetcher = lazyNamed(
+  () => import('@/components/admin/AdminWeatherFetcher'),
+  'AdminWeatherFetcher'
 );
-const AdminCalendarFetcher = lazy(() =>
-  import('@/components/admin/AdminCalendarFetcher').then((module) => ({
-    default: module.AdminCalendarFetcher,
-  }))
+const AdminCalendarFetcher = lazyNamed(
+  () => import('@/components/admin/AdminCalendarFetcher'),
+  'AdminCalendarFetcher'
 );
-const AnalysisRouteHost = lazy(() =>
-  import('@/components/analysis/AnalysisRouteHost').then((module) => ({
-    default: module.AnalysisRouteHost,
-  }))
+const AnalysisRouteHost = lazyNamed(
+  () => import('@/components/analysis/AnalysisRouteHost'),
+  'AnalysisRouteHost'
 );
-const StudentSupportsRouteHost = lazy(() =>
-  import('@/components/supportStaff/studentSupports/StudentSupportsRouteHost').then(
-    (module) => ({ default: module.StudentSupportsRouteHost })
-  )
+const StudentSupportsRouteHost = lazyNamed(
+  () =>
+    import('@/components/supportStaff/studentSupports/StudentSupportsRouteHost'),
+  'StudentSupportsRouteHost'
 );
 
 const FullPageLoader = () => <PageLoader />;

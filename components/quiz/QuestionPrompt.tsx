@@ -8,7 +8,6 @@ import { QuestionAudioButton } from './QuestionAudioButton';
 export const QuestionPrompt: React.FC<{
   text: string;
   blankCount?: number;
-  light: boolean;
   className?: string;
   audio?: QuestionAudio;
   audioViewsUsed?: number;
@@ -18,7 +17,6 @@ export const QuestionPrompt: React.FC<{
   questionId,
   text,
   blankCount,
-  light,
   className = '',
   audio,
   audioViewsUsed,
@@ -35,7 +33,7 @@ export const QuestionPrompt: React.FC<{
       } ${cls}`}
     >
       {(blankCount ?? 0) >= 2 ? (
-        <NumberedBlanksText text={shown} light={light} />
+        <NumberedBlanksText text={shown} />
       ) : (
         <PromptText text={shown} />
       )}
@@ -47,7 +45,7 @@ export const QuestionPrompt: React.FC<{
       <QuestionAudioButton
         key={`${questionId ?? ''}:${audio.driveFileId}`}
         audio={audio}
-        light={light}
+        light
         viewsUsed={audioViewsUsed}
         onViewStart={onAudioView}
       />

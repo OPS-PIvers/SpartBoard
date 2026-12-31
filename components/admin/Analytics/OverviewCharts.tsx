@@ -46,11 +46,10 @@ const NUMBER = new Intl.NumberFormat();
 const LegendLine: React.FC<{
   color: string;
   label: string;
-  dashed?: boolean;
-}> = ({ color, label, dashed }) => (
+}> = ({ color, label }) => (
   <span className="inline-flex items-center gap-1.5">
     <span
-      className={`inline-block w-4 border-t-[3px] ${dashed ? 'border-dashed' : ''}`}
+      className="inline-block w-4 border-t-[3px]"
       style={{ borderColor: color }}
     />
     {label}

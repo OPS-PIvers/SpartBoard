@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type {
   GuidedLearningBuildingSetIndex,
@@ -28,16 +28,17 @@ import { useGuidedLearningLibrary } from '@/components/widgets/GuidedLearning/us
 import { useLibraryPageItem } from './useLibraryPageItem';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningStudio = lazy(() =>
-  import('@/components/widgets/GuidedLearning/components/studio/GuidedLearningStudio').then(
-    (m) => ({ default: m.GuidedLearningStudio })
-  )
+const GuidedLearningStudio = lazyNamed(
+  () =>
+    import('@/components/widgets/GuidedLearning/components/studio/GuidedLearningStudio'),
+  'GuidedLearningStudio'
 );
-const GuidedLearningPlayer = lazy(() =>
-  import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer').then(
-    (m) => ({ default: m.GuidedLearningPlayer })
-  )
+const GuidedLearningPlayer = lazyNamed(
+  () =>
+    import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
 
 const BACK_LABEL = 'Back to Guided Learning';

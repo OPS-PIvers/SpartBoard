@@ -67,7 +67,6 @@ export const MemberSuggestDevHarness: React.FC = () => {
               <MembersBody plc={PLC} />
             ) : (
               <PlcEditModal
-                isOpen
                 plc={PLC}
                 onClose={() => setScreen('members')}
                 onCreate={() => Promise.resolve()}

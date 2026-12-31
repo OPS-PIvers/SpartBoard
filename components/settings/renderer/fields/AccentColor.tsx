@@ -28,7 +28,6 @@ export const AccentColor: React.FC<FieldProps<AccentColorField<string>>> = ({
     >
       <fieldset disabled={disabled} className="contents">
         <AccentColorSettings
-          hideLabel
           label={label}
           value={current}
           fallback={field.fallback?.(ctx) ?? DEFAULT_FALLBACK}

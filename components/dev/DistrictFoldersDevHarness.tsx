@@ -1189,7 +1189,6 @@ const RealAdd: React.FC = () => {
   const added = new Set(items.slice(0, 3).map((i) => i.id));
   return (
     <DistrictLibraryModal
-      isOpen
       onClose={noop}
       items={items}
       addedQuizItemIds={new Set()}
