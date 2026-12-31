@@ -98,7 +98,7 @@ export function useActiveAppHtml(
       ...kept,
       html,
       ...(htmlFile ? { htmlFile } : {}),
-      ...(fields ?? {}),
+      ...fields,
     },
     loading: false,
     error: false,

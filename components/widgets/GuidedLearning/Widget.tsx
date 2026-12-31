@@ -331,7 +331,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     },
     rememberRosters: (setId, rosterIds) => {
       const nextMap: Record<string, string[]> = {
-        ...(config.lastRosterIdsBySetId ?? {}),
+        ...config.lastRosterIdsBySetId,
       };
       if (rosterIds.length > 0) nextMap[setId] = rosterIds;
       else delete nextMap[setId];

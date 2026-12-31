@@ -127,9 +127,9 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     items: string[]
   ) => {
     const overrides = {
-      ...(currentBuildingConfig.contentOverrides ?? {}),
+      ...currentBuildingConfig.contentOverrides,
       [level]: {
-        ...(currentBuildingConfig.contentOverrides?.[level] ?? {}),
+        ...currentBuildingConfig.contentOverrides?.[level],
         [category]: items,
       },
     };

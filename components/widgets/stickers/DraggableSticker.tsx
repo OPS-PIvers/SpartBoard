@@ -207,7 +207,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
         confirmLabel: t('common.clearAll'),
       });
       if (confirmed) deleteAllWidgets();
-      return;
     }
   };
 

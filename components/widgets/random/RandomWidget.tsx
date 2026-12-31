@@ -670,7 +670,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       extra?: Partial<RandomConfig>,
       recent?: { before: RandomGroup[]; add?: boolean }
     ) => {
-      let update: Partial<RandomConfig> = { ...(extra ?? {}) };
+      let update: Partial<RandomConfig> = { ...extra };
       if (mode === 'groups') {
         update = { ...update, lastResult: nextGroups };
         if (avoidRecentPartners && recent) {
@@ -1612,26 +1612,24 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 );
               }
             }
+          } else if (useLockPath) {
+            const targetCount = existingGroups.length;
+            const unlockedPool = students.filter((n) => !lockedSet.has(n));
+            result = best(() => ({
+              groups: mergeLockedWithFresh({
+                currentGroups: existingGroups,
+                lockedNames,
+                freshGroups: makeNameGroupsByCount(unlockedPool, targetCount),
+              }),
+            })).groups;
           } else {
-            if (useLockPath) {
-              const targetCount = existingGroups.length;
-              const unlockedPool = students.filter((n) => !lockedSet.has(n));
-              result = best(() => ({
-                groups: mergeLockedWithFresh({
-                  currentGroups: existingGroups,
-                  lockedNames,
-                  freshGroups: makeNameGroupsByCount(unlockedPool, targetCount),
-                }),
-              })).groups;
-            } else {
-              result = preserveIds(
-                best(() => ({
-                  groups: groupCountMode
-                    ? makeNameGroupsByCount(students, displayNumGroups)
-                    : makeNameGroups(students, groupSize),
-                })).groups
-              );
-            }
+            result = preserveIds(
+              best(() => ({
+                groups: groupCountMode
+                  ? makeNameGroupsByCount(students, displayNumGroups)
+                  : makeNameGroups(students, groupSize),
+              })).groups
+            );
           }
           if (avoidRecentPartners) {
             groupsExtra = {

@@ -638,7 +638,7 @@ export const ConnectionsRunner: React.FC = () => {
         if (!started) continue;
         updated.set(c.id, started.sequence);
         for (const [id, p] of Object.entries(started.patches)) {
-          patches[id] = { ...(patches[id] ?? {}), ...p };
+          patches[id] = { ...patches[id], ...p };
         }
         fired.add(schedule.id);
       }
@@ -648,7 +648,7 @@ export const ConnectionsRunner: React.FC = () => {
         const warning = due.get(id);
         if (!schedule || !warning) continue;
         patches[id] = {
-          ...(patches[id] ?? {}),
+          ...patches[id],
           warningsFired: markWarningFired(
             schedule.config as unknown as ScheduleConfig,
             warning.key,

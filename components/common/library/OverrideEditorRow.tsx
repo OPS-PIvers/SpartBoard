@@ -204,7 +204,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
     questionId: string,
     value: Rubric | 'points' | undefined
   ) => {
-    const current = { ...(override.rubricOverrideByQuestion ?? {}) };
+    const current = { ...override.rubricOverrideByQuestion };
     if (value === undefined) delete current[questionId];
     else if (value === 'points') current[questionId] = 'points';
     // Deep clone: the stored value is a RubricSnapshot, so it must not alias

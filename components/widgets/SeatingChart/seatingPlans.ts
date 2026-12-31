@@ -8,9 +8,7 @@ const withActiveSnapshot = (config: SeatingChartConfig): SeatingPlan[] => {
   const active = getActivePlan(config);
   if (!active || config.rosterMode === 'custom') return plans;
   return plans.map((p) =>
-    p.id === active.id
-      ? { ...p, assignments: { ...(config.assignments ?? {}) } }
-      : p
+    p.id === active.id ? { ...p, assignments: { ...config.assignments } } : p
   );
 };
 
