@@ -54,6 +54,24 @@ describe('passesAtClose', () => {
     ).toBe(until);
   });
 
+  it('holds a run for a student whose own Closes is still ahead', () => {
+    const marked = { ...session, ...mark(0) };
+    const own = { openAt: 0, closeAt: NOW + 9, classId: 'c' };
+    const hold = passesAtClose(marked, { u: own }, NOW);
+    expect(hold).toEqual({
+      until: NOW + 9,
+      students: { u: { from: null, until: NOW + 9 } },
+    });
+    expect(passesAtClose(marked, { u: own }, NOW + 9)).toBeNull();
+    expect(
+      passesAtClose(marked, { u: { ...own, until: NOW + 9 } }, NOW)
+    ).toBeNull();
+    const neverOpened = { c: { ...closed, openAt: NOW + 5 } };
+    expect(
+      passesAtClose({ ...marked, periodAccess: neverOpened }, { u: own }, NOW)
+    ).toBeNull();
+  });
+
   it('leaves out a time the teacher took away and a class outside the run', () => {
     const openAt = NOW + 5;
     const marked = { ...session, ...mark(openAt) };

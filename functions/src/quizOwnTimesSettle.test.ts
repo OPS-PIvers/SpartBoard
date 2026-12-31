@@ -926,6 +926,54 @@ describe('own times and turn-ins in one sweep', () => {
   });
 });
 
+describe('a later Closes alone when the class closes by hand', () => {
+  const own = { closeAt: at(11) };
+  const mate = `${SESSION}/responses/v`;
+  const closeClass = () =>
+    change(
+      () => setField(SESSION, ['periodAccess', 'c'], { ...closedRow }),
+      at(8)
+    );
+
+  it('submits a classmate and leaves the student working until their own close', async () => {
+    start(openRow);
+    await save(own, at(7, 30));
+    startAttempt(at(7, 40));
+    docs.set(mate, { ...docs.get(RESPONSE), studentUid: 'v' });
+    await closeClass();
+    expect(passOf()).toEqual({ from: at(8), until: at(11) });
+    queueTurnIn(at(8, 5));
+    await sweep(at(8, 5));
+    expect(docs.get(mate)?.status).toBe('completed');
+    expect(attemptStatus()).toBe('in-progress');
+    expect(canWork(at(10, 59))).toBe(true);
+    await sweep(at(11));
+    expect(attemptStatus()).toBe('completed');
+  });
+
+  it('comes back when a shorter Let in runs out', async () => {
+    start(openRow);
+    await save(own, at(7, 30));
+    await closeClass();
+    await letIn(at(8, 10), at(9));
+    await sweep(at(8, 55));
+    expect(passOf()).toEqual({ from: at(8), until: at(11) });
+  });
+
+  it('stays gone once the teacher clears it in the monitor', async () => {
+    start(openRow);
+    await save(own, at(7, 30));
+    await closeClass();
+    await change(() => {
+      setPass(null);
+      dropMark();
+    }, at(9));
+    await save({ ...own, timeMultiplier: 2 }, at(9, 10));
+    expect(passOf().until).toBeUndefined();
+    expect(canWork(at(9, 20))).toBe(false);
+  });
+});
+
 describe('the time limit across a handover', () => {
   const deadline = (now: number) =>
     quizAttemptDeadline(

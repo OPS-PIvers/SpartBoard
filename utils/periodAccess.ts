@@ -82,6 +82,11 @@ export function ownOpenAhead(
   return typeof at === 'number' && at > nowMs ? at : null;
 }
 
+export const opensWithClass = (
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string | null | undefined
+): boolean => !!uid && session?.studentOwnTimes?.[uid]?.openAt === 0;
+
 export function studentSetTime(
   session: PeriodAccessSessionFields | null | undefined,
   uid: string | null | undefined
@@ -92,6 +97,18 @@ export function studentSetTime(
   return typeof from === 'number' && typeof until === 'number' && until > from
     ? { from, until }
     : null;
+}
+
+export function timeSetInMonitor(
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string | null | undefined
+): { from: number; until: number } | null {
+  const time = studentSetTime(session, uid);
+  if (!time || !opensWithClass(session, uid)) return time;
+  const startsAtClassClose = Object.values(session?.periodAccess ?? {}).some(
+    (row) => (row.closedAt ?? row.closeAt) === time.from
+  );
+  return startsAtClassClose ? null : time;
 }
 
 export function studentClassesClosed(

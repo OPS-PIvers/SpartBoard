@@ -12,6 +12,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const HANDOVER_LEAD_MS = 6 * 60 * 1000;
 
+export const OPENS_WITH_CLASS = 0;
+
 type Doc = Record<string, unknown>;
 
 export interface OwnTimesRecord {
@@ -96,9 +98,10 @@ interface OwnTimes {
 }
 
 function ownTimesOf(raw: Doc): OwnTimes | null {
-  const openAt = num(raw.openAt);
-  if (openAt === null) return null;
   const closeAt = num(raw.closeAt);
+  const openAt =
+    num(raw.openAt) ?? (closeAt === null ? null : OPENS_WITH_CLASS);
+  if (openAt === null) return null;
   return closeAt !== null && closeAt <= openAt ? null : { openAt, closeAt };
 }
 
@@ -126,6 +129,19 @@ function endWithoutClass(
   return closes.find((c) => c > from) ?? Math.max(dayLater, rowOpen ?? 0);
 }
 
+function classEnd(row: Doc): number | null {
+  if (row.state === 'paused') return null;
+  if (row.state !== 'closed') return num(row.closeAt);
+  const closedAt = num(row.closedAt);
+  const neverOpened = closedAt !== null && closedAt < (num(row.openAt) ?? 0);
+  return neverOpened ? null : closedAt;
+}
+
+function pastClassClose(closeAt: number, row: Doc): StudentPass | null {
+  const from = classEnd(row);
+  return from === null ? null : overridePass({ openAt: from, closeAt });
+}
+
 export function ownTimesPass(
   raw: { openAt?: unknown; closeAt?: unknown } | null | undefined,
   row: Doc | null,
@@ -135,7 +151,9 @@ export function ownTimesPass(
   const own = ownTimesOf(rec(raw));
   if (!own || !row) return null;
   if (own.closeAt !== null)
-    return overridePass({ openAt: own.openAt, closeAt: own.closeAt });
+    return own.openAt === OPENS_WITH_CLASS
+      ? pastClassClose(own.closeAt, row)
+      : overridePass({ openAt: own.openAt, closeAt: own.closeAt });
   const until = endWithoutClass(own.openAt, row, runCloses, now);
   return until === null ? null : { from: own.openAt, until };
 }
@@ -257,9 +275,11 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
 
   const runsNow = (own: OwnTimes, classId: string): boolean => {
     if (own.openAt > now) return false;
-    if (own.closeAt !== null) return own.closeAt > now;
     const row = classId in rows ? rec(rows[classId]) : null;
     const want = ownTimesPass(own, row, runCloses, now);
+    if (own.openAt === OPENS_WITH_CLASS)
+      return want !== null && want.from <= now && want.until > now;
+    if (own.closeAt !== null) return own.closeAt > now;
     return want === null || want.until > now;
   };
 
@@ -361,7 +381,8 @@ export function savedOwnTimes({
     if (num(rec(opensNow[uid]).openAt) !== own.openAt)
       plan.opens.set(uid, own.openAt);
     plan.setTaken(uid, null);
-    plan.settle(uid, own, classId, before ?? {}, !sameTimes);
+    const firstCloseOnly = before === null && own.openAt === OPENS_WITH_CLASS;
+    plan.settle(uid, own, classId, before ?? {}, !sameTimes && !firstCloseOnly);
   }
   return plan.result();
 }

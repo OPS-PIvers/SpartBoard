@@ -10,6 +10,7 @@ import {
   studentPeriodKeys,
   studentSetTime,
   summarizePeriods,
+  timeSetInMonitor,
 } from './periodAccess';
 
 const NOW = 1_000_000;
@@ -135,6 +136,34 @@ describe('studentCanEnter', () => {
     expect(nextScheduledOpen(timed, ['B'], NOW, 'u')).toBe(NOW + 1);
     expect(nextScheduledOpen(timed, ['B'], NOW)).toBeNull();
     expect(nextScheduledOpen(timed, ['B'], NOW + 1, 'u')).toBeNull();
+  });
+});
+
+describe('a later Closes alone, running from the class close', () => {
+  const session: PeriodAccessSessionFields = {
+    periodAccess: { A: period({ closeAt: NOW + 5 }) },
+    studentOwnTimes: { u: { openAt: 0 } },
+    studentAccess: { u: NOW + 9, v: NOW + 9 },
+    studentAccessFrom: { u: NOW + 5, v: NOW + 5 },
+  };
+
+  it('lets only that student stay past the class close', () => {
+    const enter = (uid: string, now: number) =>
+      studentCanEnter(session, ['A'], uid, now);
+    for (const now of [NOW, NOW + 5, NOW + 8])
+      expect(enter('u', now)).toBe(true);
+    expect(enter('u', NOW + 9)).toBe(false);
+    expect(enter('w', NOW + 5)).toBe(false);
+  });
+
+  it('is not shown as a time set in the monitor', () => {
+    expect(timeSetInMonitor(session, 'u')).toBeNull();
+    expect(timeSetInMonitor(session, 'v')).toEqual({
+      from: NOW + 5,
+      until: NOW + 9,
+    });
+    const moved = { ...session, studentAccessFrom: { u: NOW + 6 } };
+    expect(timeSetInMonitor(moved, 'u')?.from).toBe(NOW + 6);
   });
 });
 

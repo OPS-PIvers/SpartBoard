@@ -1193,6 +1193,22 @@ describe('a quiz follows the session pass and own Opens', () => {
     expect(shown(quiz('closed', gate))[2]).toBe(NOW + HOUR);
   });
 
+  it('waits for the whole quiz to open when only the Closes is their own', () => {
+    const gate = {
+      studentOwnTimes: { u: { openAt: 0 } },
+      studentAccess: { u: OPENS + 2 * HOUR },
+      studentAccessFrom: { u: OPENS + HOUR },
+    };
+    const row = quiz('closed', gate, { runOpenAt: OPENS });
+    expect(shown(row)).toEqual(['upcoming', 'locked', OPENS]);
+    const closed = { ...gate, studentAccessFrom: { u: NOW - HOUR } };
+    const past = quiz('closed', closed, {
+      openAt: undefined,
+      closeAt: OPENS + 2 * HOUR,
+    });
+    expect(shown(past)).toEqual(['open', 'open', undefined]);
+  });
+
   it('keeps the opening time of the whole quiz', () => {
     const run = quiz('open', {}, { runOpenAt: undefined });
     expect(shown(run)).toEqual(['upcoming', 'locked', OPENS]);

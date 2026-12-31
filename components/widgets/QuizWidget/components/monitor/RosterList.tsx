@@ -26,7 +26,7 @@ import {
 import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import { pendingPasses, timeSetInMonitor } from '@/utils/periodAccess';
 import {
   STUDENT_ROW_ACTION_LABEL,
   doorClosedFor,
@@ -126,7 +126,7 @@ const StudentSetTimeText: React.FC<{
   session: QuizSession;
   uid: string | undefined;
 }> = ({ session, uid }) => {
-  const time = studentSetTime(session, uid);
+  const time = timeSetInMonitor(session, uid);
   return time ? <SetTimeText time={time} /> : null;
 };
 
@@ -923,7 +923,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             onClick: () => onStartHeld(uid),
           });
         }
-        const setTime = studentSetTime(session, s.studentUid);
+        const setTime = timeSetInMonitor(session, s.studentUid);
         if (onSetTime && s.studentUid) {
           const uid = s.studentUid;
           items.push({

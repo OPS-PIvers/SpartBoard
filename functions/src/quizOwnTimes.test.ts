@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isPeriodFrozen } from './quizSessionContent';
 import {
+  HANDOVER_LEAD_MS,
   classChangeOwnTimes,
   ownTimesPass,
   savedOwnTimes,
@@ -31,8 +32,24 @@ describe('ownTimesPass', () => {
       });
   });
 
-  it('writes nothing for a close-only or backwards shift, or a class outside the run', () => {
-    expect(pass({ closeAt: at(5) }, scheduled)).toBeNull();
+  it('runs a later Closes from the class close, and never sooner', () => {
+    const later = { closeAt: at(5) };
+    expect(pass(later, scheduled)).toEqual({ from: at(3), until: at(5) });
+    expect(pass(later, closed(-1))).toEqual({ from: at(-1), until: at(5) });
+    for (const row of [
+      notStarted,
+      manualOpen,
+      { ...scheduled, state: 'paused' },
+      { ...scheduled, state: 'closed', closedAt: null },
+      { ...scheduled, ...closed(1) },
+      { ...scheduled, closeAt: at(5) },
+      { ...scheduled, closeAt: at(6) },
+      null,
+    ])
+      expect(pass(later, row)).toBeNull();
+  });
+
+  it('writes nothing for a backwards shift or a class outside the run', () => {
     expect(pass({ openAt: at(5), closeAt: at(1) }, scheduled)).toBeNull();
     expect(pass({ openAt: at(1), closeAt: at(5) }, null)).toBeNull();
     expect(pass({ openAt: at(1) }, null)).toBeNull();
@@ -357,7 +374,7 @@ describe('own times through a run', () => {
 
   it('clears only what it wrote', () => {
     const s = save(start(notStarted), later);
-    for (const gone of [save(s, null), save(s, { closeAt: at(6) })]) {
+    for (const gone of [save(s, null), save(s, {})]) {
       expect(passOf(gone)).toBeNull();
       expect(gone.session.studentOwnTimes).toEqual({});
       expect(gone.stored).toEqual({});
@@ -371,9 +388,82 @@ describe('own times through a run', () => {
     for (const s of [
       save(start(manualOpen), later, NOW, 'other'),
       save(start(manualOpen), null),
-      save(start(manualOpen), { closeAt: at(6) }),
     ])
       expect(s).toEqual(start(manualOpen));
+  });
+
+  describe('with a later Closes alone', () => {
+    const own = { closeAt: at(5) };
+    const running = { ...scheduled, openAt: at(-1) };
+    const kept = { from: at(3), until: at(5) };
+
+    it('keeps the student working past the class close, and no classmate', () => {
+      const s = save(start(running), own);
+      expect(passOf(s)).toEqual(kept);
+      expect(s.session.studentOwnTimes).toEqual({ u: { openAt: 0 } });
+      const who = (studentUid: string, now: number) =>
+        isPeriodFrozen(s.session, { classId: 'c', studentUid }, now);
+      expect(who('u', at(2.9))).toBe(false);
+      expect(who('u', at(3))).toBe(false);
+      expect(who('u', at(4.9))).toBe(false);
+      expect(who('u', at(5))).toBe(true);
+      expect(who('v', at(3.5))).toBe(true);
+    });
+
+    it('waits for the class to open', () => {
+      expect(frozen(save(start(scheduled), own), at(1))).toBe(true);
+      expect(frozen(save(start(notStarted), own), at(1))).toBe(true);
+    });
+
+    it('follows a class close that moves, comes early or goes away', () => {
+      const s = save(start(running), own);
+      const move = (row: Record<string, unknown>, h = 1) =>
+        passOf(classTo(s, row, at(h)));
+      expect(move({ ...running, closeAt: at(4) })?.from).toBe(at(4));
+      expect(move({ ...running, closeAt: at(6) })).toBeNull();
+      expect(move(closed(1))).toEqual({ from: at(1), until: at(5) });
+      expect(move(manualOpen)).toBeNull();
+    });
+
+    it('stops for a class pause and starts again when the class closes', () => {
+      let s = save(start(running), own);
+      s = classTo(s, { ...running, state: 'paused' }, at(2));
+      expect(frozen(s, at(3.5))).toBe(true);
+      s = classTo(s, closed(3.6), at(3.6));
+      expect(passOf(s)).toEqual({ from: at(3.6), until: at(5) });
+    });
+
+    it('comes back after a shorter Let in', () => {
+      const s = letIn(save(start(running), own), at(3.5));
+      const out = classChangeOwnTimes({ ...s, runCloseAt: null, now: at(1) });
+      expect(out.checkAt).toBe(at(3.5) - HANDOVER_LEAD_MS);
+      const now = at(3.5) - HANDOVER_LEAD_MS;
+      expect(passOf(classTo(s, running, now))).toEqual(kept);
+    });
+
+    it('leaves a monitor time alone until the Closes is changed', () => {
+      const s = start(running, {
+        studentAccess: { u: at(9) },
+        studentAccessFrom: { u: at(8) },
+      });
+      const first = save(s, own);
+      expect(passOf(first)).toEqual({ from: at(8), until: at(9) });
+      expect(passOf(save(first, { closeAt: at(6) }))).toEqual({
+        from: at(3),
+        until: at(6),
+      });
+    });
+
+    it('goes when the Closes is removed, and holds a closed run open', () => {
+      const s = save(start(closed(-1)), own);
+      expect(s.session.passHold).toEqual({
+        until: at(5),
+        students: { u: { from: null, until: at(5) } },
+      });
+      const gone = save(s, null);
+      expect(passOf(gone)).toBeNull();
+      expect(gone.stored).toEqual({});
+    });
   });
 
   it('holds only a run whose classes are all closed', () => {
