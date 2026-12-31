@@ -129,16 +129,30 @@ function endWithoutClass(
   return closes.find((c) => c > from) ?? Math.max(dayLater, rowOpen ?? 0);
 }
 
-function classEnd(row: Doc): number | null {
-  if (row.state === 'paused') return null;
-  if (row.state !== 'closed') return num(row.closeAt);
-  const closedAt = num(row.closedAt);
-  const neverOpened = closedAt !== null && closedAt < (num(row.openAt) ?? 0);
-  return neverOpened ? null : closedAt;
+function neverOpened(row: Doc, accessMode: unknown): boolean {
+  const openAt = num(row.openAt);
+  if (openAt === null)
+    return accessMode === 'assessment' && num(row.openedAt) === null;
+  return (num(row.closedAt) ?? openAt) < openAt;
 }
 
-function pastClassClose(closeAt: number, row: Doc): StudentPass | null {
-  const from = classEnd(row);
+function classEnd(row: Doc, accessMode: unknown): number | null {
+  if (row.state === 'paused') return null;
+  const closeAt = num(row.closeAt);
+  if (row.state !== 'closed') return closeAt;
+  const closedAt = num(row.closedAt);
+  if (closedAt === null || neverOpened(row, accessMode)) return null;
+  return Math.min(closedAt, closeAt ?? closedAt);
+}
+
+function pastClassClose(
+  closeAt: number,
+  row: Doc,
+  accessMode: unknown
+): StudentPass | null {
+  const scheduled = num(row.closeAt);
+  if (scheduled !== null && scheduled >= closeAt) return null;
+  const from = classEnd(row, accessMode);
   return from === null ? null : overridePass({ openAt: from, closeAt });
 }
 
@@ -146,13 +160,14 @@ export function ownTimesPass(
   raw: { openAt?: unknown; closeAt?: unknown } | null | undefined,
   row: Doc | null,
   runCloses: readonly (number | null)[],
-  now: number
+  now: number,
+  accessMode?: unknown
 ): StudentPass | null {
   const own = ownTimesOf(rec(raw));
   if (!own || !row) return null;
   if (own.closeAt !== null)
     return own.openAt === OPENS_WITH_CLASS
-      ? pastClassClose(own.closeAt, row)
+      ? pastClassClose(own.closeAt, row, accessMode)
       : overridePass({ openAt: own.openAt, closeAt: own.closeAt });
   const until = endWithoutClass(own.openAt, row, runCloses, now);
   return until === null ? null : { from: own.openAt, until };
@@ -215,7 +230,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       : null;
     let pass = kept;
     const row = classId in rows ? rec(rows[classId]) : null;
-    const want = ownTimesPass(own, row, runCloses, now);
+    const want = ownTimesPass(own, row, runCloses, now, session.accessMode);
     const givesAccess =
       want !== null
         ? want.until > now
@@ -276,7 +291,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
   const runsNow = (own: OwnTimes, classId: string): boolean => {
     if (own.openAt > now) return false;
     const row = classId in rows ? rec(rows[classId]) : null;
-    const want = ownTimesPass(own, row, runCloses, now);
+    const want = ownTimesPass(own, row, runCloses, now, session.accessMode);
     if (own.openAt === OPENS_WITH_CLASS)
       return want !== null && want.from <= now && want.until > now;
     if (own.closeAt !== null) return own.closeAt > now;

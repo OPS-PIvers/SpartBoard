@@ -99,14 +99,32 @@ export function studentSetTime(
     : null;
 }
 
+export function classNeverOpened(
+  session: PeriodAccessSessionFields | null | undefined,
+  row: PeriodAccess,
+  nowMs: number
+): boolean {
+  if (row.openAt == null)
+    return session?.accessMode === 'assessment' && row.openedAt == null;
+  return (row.closedAt ?? nowMs) < row.openAt;
+}
+
+const classCloseTime = (row: PeriodAccess): number | null | undefined =>
+  row.closedAt != null && row.closeAt != null
+    ? Math.min(row.closedAt, row.closeAt)
+    : (row.closedAt ?? row.closeAt);
+
 export function timeSetInMonitor(
   session: PeriodAccessSessionFields | null | undefined,
-  uid: string | null | undefined
+  uid: string | null | undefined,
+  classKey?: string | null
 ): { from: number; until: number } | null {
   const time = studentSetTime(session, uid);
   if (!time || !opensWithClass(session, uid)) return time;
-  const startsAtClassClose = Object.values(session?.periodAccess ?? {}).some(
-    (row) => (row.closedAt ?? row.closeAt) === time.from
+  const rows = session?.periodAccess ?? {};
+  const own = classKey ? rows[classKey] : undefined;
+  const startsAtClassClose = (own ? [own] : Object.values(rows)).some(
+    (row) => classCloseTime(row) === time.from
   );
   return startsAtClassClose ? null : time;
 }

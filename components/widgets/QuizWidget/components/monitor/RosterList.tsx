@@ -125,8 +125,9 @@ export type LetInNowMode = 'reopen' | 'unlock' | 'door';
 const StudentSetTimeText: React.FC<{
   session: QuizSession;
   uid: string | undefined;
-}> = ({ session, uid }) => {
-  const time = timeSetInMonitor(session, uid);
+  classKey: string | null | undefined;
+}> = ({ session, uid, classKey }) => {
+  const time = timeSetInMonitor(session, uid, classKey);
   return time ? <SetTimeText time={time} /> : null;
 };
 
@@ -612,7 +613,11 @@ export const RosterList: React.FC<RosterListProps> = ({
             }
           >
             {bucket !== 'done' && onSetTime && (
-              <StudentSetTimeText session={session} uid={r.studentUid} />
+              <StudentSetTimeText
+                session={session}
+                uid={r.studentUid}
+                classKey={r.classId}
+              />
             )}
             {bucket === 'inProgress' && (
               <RosterOnQuestion index={s.onQuestion} />
@@ -923,7 +928,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             onClick: () => onStartHeld(uid),
           });
         }
-        const setTime = timeSetInMonitor(session, s.studentUid);
+        const setTime = timeSetInMonitor(session, s.studentUid, s.periodKey);
         if (onSetTime && s.studentUid) {
           const uid = s.studentUid;
           items.push({

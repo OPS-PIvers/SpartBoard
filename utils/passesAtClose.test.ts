@@ -70,6 +70,21 @@ describe('passesAtClose', () => {
     expect(
       passesAtClose({ ...marked, periodAccess: neverOpened }, { u: own }, NOW)
     ).toBeNull();
+    const holdWith = (row: Partial<PeriodAccess>, mode?: 'assessment') =>
+      passesAtClose(
+        {
+          ...marked,
+          accessMode: mode,
+          periodAccess: { c: { ...closed, ...row } },
+        },
+        { u: own },
+        NOW
+      )?.until;
+    expect(holdWith({ closeAt: NOW + 9 })).toBeUndefined();
+    expect(holdWith({ closeAt: NOW + 20 })).toBeUndefined();
+    expect(holdWith({ closeAt: NOW + 5 })).toBe(NOW + 9);
+    expect(holdWith({}, 'assessment')).toBeUndefined();
+    expect(holdWith({ openedAt: NOW - 5 }, 'assessment')).toBe(NOW + 9);
   });
 
   it('leaves out a time the teacher took away and a class outside the run', () => {

@@ -21,6 +21,7 @@ import {
   isUnopenedScanRow,
 } from '@/utils/quizTeacherSubmit';
 import { responseInClass } from '@/utils/assignedStatus';
+import { opensWithClass } from '@/utils/periodAccess';
 import { staysOpenAtClose } from '@/utils/staysOpenAtClose';
 
 export const END_TURN_IN_DELAY_MS = 125_000;
@@ -58,6 +59,7 @@ export async function finalizeClassQuizResponses(
 function waitsForOwnTimes(s: QuizSession, uid: string): boolean {
   return (
     s.studentOwnTimes?.[uid] !== undefined &&
+    !opensWithClass(s, uid) &&
     s.studentAccessFrom?.[uid] === undefined
   );
 }

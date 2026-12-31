@@ -164,6 +164,27 @@ describe('a later Closes alone, running from the class close', () => {
     });
     const moved = { ...session, studentAccessFrom: { u: NOW + 6 } };
     expect(timeSetInMonitor(moved, 'u')?.from).toBe(NOW + 6);
+    const closedAgain = {
+      ...session,
+      periodAccess: {
+        A: period({ state: 'closed', closeAt: NOW + 5, closedAt: NOW + 7 }),
+      },
+    };
+    expect(timeSetInMonitor(closedAgain, 'u', 'A')).toBeNull();
+  });
+
+  it('compares with the class of the student when it is known', () => {
+    const two = {
+      ...session,
+      periodAccess: {
+        A: period({ closeAt: NOW + 4 }),
+        B: period({ closeAt: NOW + 5 }),
+      },
+    };
+    expect(timeSetInMonitor(two, 'u', 'A')?.from).toBe(NOW + 5);
+    expect(timeSetInMonitor(two, 'u', 'B')).toBeNull();
+    expect(timeSetInMonitor(two, 'u', 'gone')).toBeNull();
+    expect(timeSetInMonitor(two, 'u')).toBeNull();
   });
 });
 

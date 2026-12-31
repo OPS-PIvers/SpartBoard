@@ -240,6 +240,21 @@ describe('finalizeClassQuizResponses', () => {
     expect(turnedIn()).toEqual(['other', 'over']);
   });
 
+  it('submits a student whose own Closes is no later than the class close', async () => {
+    const mark = { openAt: 0 };
+    store.docs[S] = session(
+      { state: 'closed', closedAt: CLOSED_AT },
+      {
+        studentOwnTimes: { earlier: mark, later: mark },
+        studentAccess: { later: NOW + 1000 },
+        studentAccessFrom: { later: CLOSED_AT },
+      }
+    );
+    for (const id of ['earlier', 'later']) open(id, { classId: 'p1' });
+    await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
+    expect(turnedIn()).toEqual(['earlier']);
+  });
+
   it('does nothing once the class was reopened, is only Ready, or was closed again later', async () => {
     open('a', { classId: 'p1' });
     store.docs[S] = session({ state: 'open', closedAt: null });

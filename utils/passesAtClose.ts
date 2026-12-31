@@ -1,5 +1,6 @@
 import type { PassHold, PeriodAccessSessionFields } from '@/types';
 import {
+  classNeverOpened,
   opensWithClass,
   ownOpenAhead,
   pendingPasses,
@@ -33,9 +34,16 @@ export function passesAtClose(
       slot === own.until && session.studentAccessFrom?.[uid] === own.from;
     const removed = own.until !== undefined && slot === undefined;
     if (opensWithClass(session, uid)) {
-      const classOpened = (row.openAt ?? 0) <= now;
-      if (classOpened && !removed && !students[uid] && (own.closeAt ?? 0) > now)
-        students[uid] = { from: null, until: own.closeAt ?? now };
+      const closeAt = own.closeAt ?? 0;
+      const outlastsClass = row.closeAt == null || row.closeAt < closeAt;
+      if (
+        closeAt > now &&
+        outlastsClass &&
+        !classNeverOpened(session, row, now) &&
+        !removed &&
+        !students[uid]
+      )
+        students[uid] = { from: null, until: closeAt };
     } else if (ownOpenAhead(session, uid, now) !== null) {
       if (!students[uid] && !removed)
         students[uid] = {

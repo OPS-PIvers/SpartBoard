@@ -514,6 +514,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const [timeFor, setTimeFor] = useState<{ uid: string; name: string } | null>(
     null
   );
+  const timeForClass = timeFor
+    ? (data.allNames.find((n) => n.response.studentUid === timeFor.uid)
+        ?.response.classId ??
+      data.allNotJoined.find((s) => s.studentUid === timeFor.uid)?.periodKey)
+    : null;
   if (!canLiveView && liveViewKey !== null) setLiveViewKey(null);
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
@@ -1577,7 +1582,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       {timeFor && (
         <SetStudentTimeDialog
           studentName={timeFor.name}
-          current={timeSetInMonitor(session, timeFor.uid)}
+          current={timeSetInMonitor(session, timeFor.uid, timeForClass)}
           dueAt={session.dueAt}
           password={
             passwordsOn && session.teacherUid

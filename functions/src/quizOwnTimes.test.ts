@@ -49,6 +49,39 @@ describe('ownTimesPass', () => {
       expect(pass(later, row)).toBeNull();
   });
 
+  it('adds no time for a Closes at or before the scheduled class close', () => {
+    for (const state of ['open', 'closed'])
+      for (const h of [2, 3])
+        expect(
+          pass({ closeAt: at(h) }, { ...scheduled, ...closed(-1), state })
+        ).toBeNull();
+    const openedNow = { ...scheduled, openAt: at(-3), ...closed(-1) };
+    expect(pass({ closeAt: at(2) }, openedNow)).toBeNull();
+    expect(pass({ closeAt: at(5) }, openedNow)?.from).toBe(at(-1));
+    expect(pass({ closeAt: at(2) }, closed(-1))?.until).toBe(at(2));
+  });
+
+  it('runs from the scheduled class close when the class is closed again later', () => {
+    const row = { state: 'closed', openAt: at(-3), closeAt: at(-2) };
+    expect(pass({ closeAt: at(5) }, { ...row, closedAt: at(-1) })?.from).toBe(
+      at(-2)
+    );
+  });
+
+  it('gives no time in an assessment the class never started', () => {
+    const own = { closeAt: at(5) };
+    const shut = { ...closed(-1), openAt: null, closeAt: null };
+    const given = (row: Record<string, unknown>, mode: string) =>
+      ownTimesPass(own, row, [], NOW, mode);
+    expect(given(shut, 'assessment')).toBeNull();
+    expect(given({ ...shut, openedAt: null }, 'assessment')).toBeNull();
+    expect(given({ ...shut, openedAt: at(-2) }, 'assessment')).toEqual({
+      from: at(-1),
+      until: at(5),
+    });
+    expect(given(shut, 'assignment')?.from).toBe(at(-1));
+  });
+
   it('writes nothing for a backwards shift or a class outside the run', () => {
     expect(pass({ openAt: at(5), closeAt: at(1) }, scheduled)).toBeNull();
     expect(pass({ openAt: at(1), closeAt: at(5) }, null)).toBeNull();
@@ -408,6 +441,12 @@ describe('own times through a run', () => {
       expect(who('u', at(4.9))).toBe(false);
       expect(who('u', at(5))).toBe(true);
       expect(who('v', at(3.5))).toBe(true);
+    });
+
+    it('stays out when Close all ends an assessment that never started', () => {
+      const mode = { accessMode: 'assessment' };
+      const s = save(start(notStarted, mode), own);
+      expect(passOf(classTo(s, closed(1), at(1)))).toBeNull();
     });
 
     it('waits for the class to open', () => {
