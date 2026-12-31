@@ -9,6 +9,7 @@ import {
   groupAnswerText,
   groupRowBubbles,
   printedOptionsFor,
+  printedPartChoices,
   sheetRowQuestionIds,
 } from './paperImportPlan';
 import { mcItemsOf } from './paperPageMap';
@@ -28,6 +29,7 @@ export interface PaperBubbleEdit {
   rows: PaperBubbleRow[];
   group?: PaperRowGroup;
   across: boolean;
+  partChoices?: readonly number[];
 }
 
 export function paperBubbleEdit(
@@ -54,6 +56,12 @@ export function paperBubbleEdit(
       options,
       group,
       across,
+      partChoices: printedPartChoices(
+        items,
+        questionId,
+        options,
+        batch.versions ? question : undefined
+      ),
       rows: items.map((item) => ({
         label:
           item.group && item.group !== 'all'
@@ -109,7 +117,8 @@ export function bubblesOfAnswer(
       group,
       row.part,
       edit.across,
-      answer
+      answer,
+      edit.partChoices
     );
     return read === null ? [] : Array.isArray(read) ? read : [read];
   });
@@ -132,6 +141,7 @@ export function answerOfBubbles(
       choice: row.multi ? null : (bubbles[i]?.[0] ?? null),
       ...(row.multi ? { marked: [...(bubbles[i] ?? [])] } : {}),
     })),
-    edit.across
+    edit.across,
+    edit.partChoices
   );
 }

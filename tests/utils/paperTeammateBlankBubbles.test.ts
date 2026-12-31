@@ -5,6 +5,7 @@ import type {
   PaperPageMap,
   QuizData,
   QuizQuestion,
+  QuizResponse,
 } from '@/types';
 import {
   paintSyntheticSheet,
@@ -19,6 +20,12 @@ import {
 } from '@/functions/src/paperBatchPlan';
 import { assemblePaperScan } from '@/utils/paperImportAssemble';
 import { buildImportPayload } from '@/utils/paperImportPlan';
+import {
+  answerOfBubbles,
+  bubblesOfAnswer,
+  paperBubbleEdit,
+} from '@/utils/paperBubbleEdit';
+import { planSheetReprint } from '@/utils/paperSheetReprint';
 import { paperBatchTag } from '@/utils/paperSheetMarker';
 import { paperGroupRowOptions } from '@/utils/paperSheetPlan';
 import { readPaperPage } from '@/utils/paperSheetReader';
@@ -108,8 +115,11 @@ const PRINTED_BEFORE: PaperPageMap[] = [
 
 const OPTIONS = { written: true, fib: true, groups: true };
 
-function teammateBatch(blanks: boolean): PaperBatch {
-  const analysis = serverAnalyze(QUESTIONS, { ...OPTIONS, blanks });
+function teammateBatch(
+  blanks: boolean,
+  printed: QuizQuestion[] = QUESTIONS
+): PaperBatch {
+  const analysis = serverAnalyze(printed, { ...OPTIONS, blanks });
   const pages = serverPages({
     entries: analysis.entries,
     grid: 2,
@@ -132,9 +142,9 @@ function teammateBatch(blanks: boolean): PaperBatch {
     choiceCount: analysis.sheetChoiceCount,
     spareCount: 0,
     includeKeySheet: false,
-    questions: QUESTIONS.filter((q) => bubbled.includes(q.id)),
+    questions: printed.filter((q) => bubbled.includes(q.id)),
     pageMaps: pages.pageMaps,
-    ...(blanks && QUESTIONS.some(hasChoiceBlanks)
+    ...(blanks && printed.some(hasChoiceBlanks)
       ? { blankChoices: true as const }
       : {}),
     createdAt: 1,
@@ -144,7 +154,8 @@ function teammateBatch(blanks: boolean): PaperBatch {
 function scan(
   batch: PaperBatch,
   marks: SyntheticMark[],
-  writing: SyntheticWriting[] = []
+  writing: SyntheticWriting[] = [],
+  quiz: QuizData = QUIZ
 ) {
   const maps = batch.pageMaps ?? [];
   const read = readPaperPage(
@@ -173,7 +184,7 @@ function scan(
   const { sheets } = assemblePaperScan(batch, [{ scanIndex: 0, read }]);
   return buildImportPayload({
     batch,
-    quiz: QUIZ,
+    quiz,
     rosters: [ROSTER],
     sheets,
     spareAssignments: {},
@@ -236,6 +247,108 @@ describe('teammate copies with drop-down and word bank blanks', () => {
     expect(sheet.answers[1]).toEqual({
       questionId: 'd1',
       answer: `${FIB_BLANK_SEP}cooled`,
+    });
+  });
+});
+
+const withLists = (...lists: string[][]): QuizQuestion[] =>
+  QUESTIONS.map((q) =>
+    q.id === 'd1'
+      ? { ...q, blankChoices: lists.map((choices) => ({ choices })) }
+      : q
+  );
+const quizWith = (questions: QuizQuestion[]): QuizData => ({
+  ...QUIZ,
+  questions,
+});
+const KEY_MARKS: SyntheticMark[] = [
+  { row: 1, choice: 0 },
+  { row: 2, choice: 0 },
+];
+
+describe('a quiz that no longer matches the printed sheet', () => {
+  it.each([
+    [
+      'a longer first list',
+      [
+        ['melts', 'freezes', 'boils'],
+        ['heated', 'cooled', 'shaken'],
+      ],
+    ],
+    [
+      'a choice moved between lists',
+      [
+        ['melts', 'freezes', 'heated'],
+        ['cooled', 'shaken'],
+      ],
+    ],
+    ['an emptied list', [['melts', 'freezes'], []]],
+  ])('reads the words printed on the sheet after %s', (_name, lists) => {
+    const edited = quizWith(withLists(...lists));
+    const batch = teammateBatch(true);
+    const sheet = scan(batch, KEY_MARKS, [], edited);
+    expect(sheet.answers[1]).toEqual({
+      questionId: 'd1',
+      answer: QUESTIONS[1].correctAnswer,
+    });
+
+    const edit = paperBubbleEdit(edited, batch, 1, 'd1');
+    if (!edit) throw new Error('expected bubble rows');
+    expect(answerOfBubbles(edit, [[0], [1]])).toBe(
+      `melts${FIB_BLANK_SEP}cooled`
+    );
+    expect(bubblesOfAnswer(edit, `freezes${FIB_BLANK_SEP}shaken`)).toEqual([
+      [1],
+      [2],
+    ]);
+
+    const reprint = planSheetReprint(
+      {
+        paperBatchId: batch.id,
+        paperSeat: 1,
+        answers: [
+          { questionId: 'd1', answer: `freezes${FIB_BLANK_SEP}shaken` },
+        ],
+      } as unknown as QuizResponse,
+      batch,
+      edited
+    );
+    expect(reprint?.filled.slice(1, 3)).toEqual([1, 2]);
+    expect(reprint?.groupTexts?.d1.partChoices).toEqual([2, 3]);
+  });
+
+  it('reads a word bank row from the whole printed bank after the bank grows', () => {
+    const edited = quizWith(
+      QUESTIONS.map((q) =>
+        q.id === 'w1'
+          ? { ...q, wordBank: ['a', 'b', ...(q.wordBank ?? [])] }
+          : q
+      )
+    );
+    const batch = teammateBatch(true);
+    const rises = (batch.choiceOrder?.w1 ?? []).indexOf('rises');
+    const sheet = scan(batch, [{ row: 3, choice: rises }], [], edited);
+    expect(sheet.answers[2]).toEqual({ questionId: 'w1', answer: 'rises' });
+  });
+
+  it('reads a teammate sheet printed from the shared quiz when their copy is behind', () => {
+    const shared = withLists(
+      ['boils', 'melts', 'freezes'],
+      ['heated', 'cooled', 'shaken']
+    );
+    const batch = teammateBatch(true, shared);
+    const sheet = scan(
+      batch,
+      [
+        { row: 1, choice: 1 },
+        { row: 2, choice: 0 },
+      ],
+      [],
+      QUIZ
+    );
+    expect(sheet.answers[1]).toEqual({
+      questionId: 'd1',
+      answer: QUESTIONS[1].correctAnswer,
     });
   });
 });
