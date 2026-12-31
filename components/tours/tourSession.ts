@@ -4,7 +4,10 @@ import {
   isLiveTourSet,
   isWebTourSet,
 } from '@/components/widgets/GuidedLearning/utils/liveTour';
-import { parseTourAnchorRef, WHOLE_BOARD_ANCHOR } from '@/config/tourRefs';
+import {
+  parseTourAnchorRef,
+  WHOLE_BOARD_ANCHOR,
+} from '@/functions/src/shared/tour/tourRefs';
 import type { TourLayoutOverride } from '@/context/dashboardCanvasStore';
 import {
   tourConditionsHold,

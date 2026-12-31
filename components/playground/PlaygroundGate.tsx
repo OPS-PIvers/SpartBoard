@@ -1,17 +1,18 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useComputerScreen } from './useComputerScreen';
 import { PlaygroundMessage } from './PlaygroundMessage';
 import { sketchIdFromPath } from './sketchPerson';
 import { PageLoading } from '@/components/layout/PageLoading';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const SignInPage = lazy(() =>
-  import('@/components/auth/SignInPage').then((m) => ({
-    default: m.SignInPage,
-  }))
+const SignInPage = lazyNamed(
+  () => import('@/components/auth/SignInPage'),
+  'SignInPage'
 );
-const PlaygroundPage = lazy(() =>
-  import('./PlaygroundPage').then((m) => ({ default: m.PlaygroundPage }))
+const PlaygroundPage = lazyNamed(
+  () => import('./PlaygroundPage'),
+  'PlaygroundPage'
 );
 
 export const PlaygroundGate: React.FC = () => {

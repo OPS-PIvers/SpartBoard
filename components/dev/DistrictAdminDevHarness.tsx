@@ -10,7 +10,7 @@ import {
   packageAllowsFeature,
   packageAllowsWidget,
   type DistrictPackage,
-} from '@/config/districtPackages';
+} from '@/functions/src/shared/districtPackages';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import type { GlobalFeature } from '@/types';
 import type {

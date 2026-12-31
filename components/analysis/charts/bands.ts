@@ -2,7 +2,7 @@ import {
   proficiencyLevel,
   type ProficiencyLevel,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   SCALE_COLOR_STYLES,
   type ScaleColorStyle,

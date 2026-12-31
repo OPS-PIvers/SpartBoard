@@ -2,9 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
-import { writeGenerated } from './helpers/writeGenerated';
 import type { RosterGroup, RosterGroupReminder } from '@/types';
 import * as clientBuildings from '@/config/buildings';
 import * as serverBuildings from '@/functions/src/buildingIds';
@@ -18,10 +16,7 @@ import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
 import { resolveServerResultsVisibility } from '@/functions/src/quizResultsVisibilityServer';
 import * as clientReminders from '@/utils/groupReminders';
 import * as serverReminders from '@/functions/src/groupReminderSchedule';
-import * as clientName from '@/utils/studentName';
-import * as serverName from '@/functions/src/studentName.gen';
-import { isAllowedLocatorCss as clientLocatorCss } from '@/components/tours/web/locatorCss';
-import { isAllowedLocatorCss as serverLocatorCss } from '@/functions/src/webTourLocatorCss';
+import * as studentName from '@/functions/src/shared/studentName';
 import * as clientLive from '@/utils/videoActivityState';
 import * as serverLive from '@/functions/src/subLivePacing';
 
@@ -270,27 +265,8 @@ describe('group reminder emails', () => {
   });
 });
 
-const NAME_SOURCE = 'utils/studentName.ts';
-const NAME_FILE = resolve(process.cwd(), 'functions/src/studentName.gen.ts');
-
 describe('student names', () => {
-  it('functions copy matches utils/studentName.ts (UPDATE_STUDENT_NAME_COPY=1 rewrites it)', async () => {
-    const text = [
-      '// Generated from utils/studentName.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_STUDENT_NAME_COPY=1.',
-      readFileSync(resolve(process.cwd(), NAME_SOURCE), 'utf8'),
-    ].join('\n');
-    if (process.env.UPDATE_STUDENT_NAME_COPY) {
-      await writeGenerated(NAME_FILE, text);
-      return;
-    }
-    const config = await resolveConfig(NAME_FILE);
-    expect(readFileSync(NAME_FILE, 'utf8')).toBe(
-      await format(text, { ...config, filepath: NAME_FILE })
-    );
-    expect(readFileSync(NAME_FILE, 'utf8')).not.toMatch(/^import /m);
-  });
-
-  it('formats and sorts the same on both sides', () => {
+  it('sorts by last name and formats as Last, First', () => {
     const names = [
       { firstName: 'Martin', lastName: 'Van Buren' },
       { firstName: 'Ana', lastName: 'van Dyke' },
@@ -301,15 +277,8 @@ describe('student names', () => {
       { firstName: 'Émile', lastName: 'Ávila' },
       { firstName: 'Bo', lastName: 'Buren' },
     ];
-    for (const n of [...names, null, undefined]) {
-      expect(serverName.lastFirst(n)).toBe(clientName.lastFirst(n));
-      expect(serverName.lastFirstOrUnnamed(n)).toBe(
-        clientName.lastFirstOrUnnamed(n)
-      );
-    }
-    const sorted = [...names].sort(clientName.compareLastFirst);
-    expect([...names].sort(serverName.compareLastFirst)).toEqual(sorted);
-    expect(sorted.map(clientName.lastFirst)).toEqual([
+    const sorted = [...names].sort(studentName.compareLastFirst);
+    expect(sorted.map(studentName.lastFirst)).toEqual([
       'Adams, Zoe',
       'Ávila, Émile',
       'Buren, Bo',
@@ -335,10 +304,7 @@ describe('one "Last, First"', () => {
     })
       .split('\n')
       .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .filter(
-        (f) =>
-          !f.endsWith('studentName.ts') && !f.endsWith('studentName.gen.ts')
-      );
+      .filter((f) => !f.endsWith('studentName.ts'));
     const hits = files.flatMap((file) =>
       readFileSync(resolve(process.cwd(), file), 'utf8')
         .split('\n')
@@ -347,73 +313,6 @@ describe('one "Last, First"', () => {
         )
     );
     expect(hits).toEqual([]);
-  });
-});
-
-const LEVELS_SOURCE = 'utils/quizModificationLevels.ts';
-const LEVELS_FILE = resolve(
-  process.cwd(),
-  'functions/src/quizModificationLevels.gen.ts'
-);
-
-describe('quiz modification levels', () => {
-  it('functions copy matches utils/quizModificationLevels.ts (UPDATE_MODIFICATION_LEVELS_COPY=1 rewrites it)', async () => {
-    const text = [
-      '// Generated from utils/quizModificationLevels.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_MODIFICATION_LEVELS_COPY=1.',
-      readFileSync(resolve(process.cwd(), LEVELS_SOURCE), 'utf8'),
-    ].join('\n');
-    if (process.env.UPDATE_MODIFICATION_LEVELS_COPY) {
-      await writeGenerated(LEVELS_FILE, text);
-      return;
-    }
-    const config = await resolveConfig(LEVELS_FILE);
-    expect(readFileSync(LEVELS_FILE, 'utf8')).toBe(
-      await format(text, { ...config, filepath: LEVELS_FILE })
-    );
-    expect(readFileSync(LEVELS_FILE, 'utf8')).not.toMatch(/^import /m);
-  });
-});
-
-const RESCORE_SOURCE = 'utils/rubricRescore.ts';
-const RESCORE_FILE = resolve(
-  process.cwd(),
-  'functions/src/rubricRescore.gen.ts'
-);
-
-describe('rubric rescore', () => {
-  it('functions copy matches utils/rubricRescore.ts (UPDATE_RUBRIC_RESCORE_COPY=1 rewrites it)', async () => {
-    const text = [
-      '// Generated from utils/rubricRescore.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_RUBRIC_RESCORE_COPY=1.',
-      readFileSync(resolve(process.cwd(), RESCORE_SOURCE), 'utf8'),
-    ].join('\n');
-    if (process.env.UPDATE_RUBRIC_RESCORE_COPY) {
-      await writeGenerated(RESCORE_FILE, text);
-      return;
-    }
-    const config = await resolveConfig(RESCORE_FILE);
-    expect(readFileSync(RESCORE_FILE, 'utf8')).toBe(
-      await format(text, { ...config, filepath: RESCORE_FILE })
-    );
-    expect(readFileSync(RESCORE_FILE, 'utf8')).not.toMatch(/^import /m);
-  });
-});
-
-describe('web tour locator css', () => {
-  it('allows the same selectors on both sides', () => {
-    for (const css of [
-      '#main-nav > a',
-      'ul > li:nth-of-type(2) > button.go',
-      '#\\31 23 > span',
-      '[data-tour="grades.export"]',
-      'a[href^="/x"]',
-      'tr:has(td)',
-      'div a',
-      '',
-    ])
-      expect(serverLocatorCss(css)).toBe(clientLocatorCss(css));
-    expect(
-      readFileSync(resolve('functions/src/webTourLocatorCss.ts'), 'utf8')
-    ).toBe(readFileSync(resolve('components/tours/web/locatorCss.ts'), 'utf8'));
   });
 });
 

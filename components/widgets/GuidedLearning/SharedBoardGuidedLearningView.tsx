@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 
 import { useAuth } from '@/context/useAuth';
 import { useGuidedLearning } from '@/hooks/useGuidedLearning';
@@ -11,11 +11,11 @@ import {
 } from '@/utils/sharedBoardItems';
 import type { GuidedLearningSet } from '@/types';
 import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningPlayer = lazy(() =>
-  import('./components/GuidedLearningPlayer').then((m) => ({
-    default: m.GuidedLearningPlayer,
-  }))
+const GuidedLearningPlayer = lazyNamed(
+  () => import('./components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
 
 export const SharedBoardGuidedLearningView: React.FC<{

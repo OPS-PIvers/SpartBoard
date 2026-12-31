@@ -1,5 +1,5 @@
 import type { GlobalFeature, WidgetType } from '@/types';
-import type { ImportTarget } from '@/utils/import/contract';
+import type { ImportTarget } from '@/functions/src/shared/import/contract';
 import {
   guessTargets,
   looksLikeTwoColumns,

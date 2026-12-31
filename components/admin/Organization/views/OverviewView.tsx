@@ -81,7 +81,7 @@ export const OverviewView: React.FC<Props> = ({
       <div
         className={`grid grid-cols-1 gap-5 ${otherDistrict ? '' : 'xl:grid-cols-[2fr_1fr]'}`}
       >
-        <Card ruled className="pt-5 p-6">
+        <Card className="pt-5 p-6">
           <div className="flex items-center gap-2 mb-4">
             <LayoutGrid size={16} className="text-brand-blue-dark" />
             <h3 className="text-sm font-bold text-slate-900">General</h3>
@@ -145,7 +145,7 @@ export const OverviewView: React.FC<Props> = ({
         </Card>
 
         {!otherDistrict && (
-          <Card ruled className="pt-5 p-6">
+          <Card className="pt-5 p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-brand-blue-dark" />
@@ -203,7 +203,7 @@ export const OverviewView: React.FC<Props> = ({
 
       {!otherDistrict && (
         <div className="mt-5">
-          <Card ruled className="pt-5 p-6">
+          <Card className="pt-5 p-6">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Package size={16} className="text-brand-blue-dark" />
@@ -268,7 +268,7 @@ export const OverviewView: React.FC<Props> = ({
 
       {!otherDistrict && (
         <div className="mt-5">
-          <Card ruled ruledColor="red" className="pt-5 p-6">
+          <Card ruledColor="red" className="pt-5 p-6">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">

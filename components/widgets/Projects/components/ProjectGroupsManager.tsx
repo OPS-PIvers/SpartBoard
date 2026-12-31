@@ -61,7 +61,6 @@ const MAX_MEMBERS = 40;
 const DRAG_TYPE = 'application/x-spart-project-member';
 
 interface ProjectGroupsManagerProps {
-  isOpen: boolean;
   projectTitle: string;
   runId: string | null;
   orgId: string | null | undefined;
@@ -77,7 +76,6 @@ interface ProjectGroupsManagerProps {
 }
 
 export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
-  isOpen,
   projectTitle,
   runId,
   orgId,
@@ -129,7 +127,7 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
   return (
     <Modal
       accent={LIBRARY_HEADER_ACCENTS.projects}
-      isOpen={isOpen}
+      isOpen
       onClose={() => void requestClose()}
       title={`Groups — ${projectTitle}`}
       allowFullscreen

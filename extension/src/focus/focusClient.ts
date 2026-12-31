@@ -3,7 +3,7 @@ import {
   type FocusPushSubscription,
   type FocusReportRequest,
   type FocusStatusRequest,
-} from '@/utils/focus/contract';
+} from '@/functions/src/shared/focus/contract';
 import type { ApiResult } from '../spartboardApi';
 import {
   badgeText,

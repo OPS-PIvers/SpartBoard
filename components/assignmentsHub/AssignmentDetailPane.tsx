@@ -30,7 +30,7 @@ import {
 } from '@/utils/buildAssignmentRosterRows';
 import { AssignTargetingSection } from '@/components/common/library/AssignTargetingSection';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import {
   applyWindowEdit,
   windowRowEdits,

@@ -1,17 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   rubricExamplesByCriterion,
   stripRubricExamples,
   withRubricExamples,
-} from './rubricExamples';
-
-const MARKER = '// ---- shared body ----';
-const bodyOf = (path: string): string => {
-  const src = readFileSync(resolve(__dirname, path), 'utf8');
-  return src.slice(src.indexOf(MARKER));
-};
+} from '@/functions/src/shared/rubricExamples';
 
 const guide = {
   id: 'r',
@@ -23,12 +15,6 @@ const guide = {
 };
 
 describe('rubricExamples', () => {
-  it('matches its server mirror byte for byte', () => {
-    expect(bodyOf('../functions/src/rubricExamples.ts')).toBe(
-      bodyOf('./rubricExamples.ts')
-    );
-  });
-
   it('round-trips: stripped plus the examples map is the original', () => {
     const stripped = stripRubricExamples(guide);
     expect(JSON.stringify(stripped)).not.toContain('Model answer');

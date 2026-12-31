@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { TextPiece } from '@/types/sketch';
+import type { TextPiece } from '@/functions/src/shared/sketch/types';
 import { textContent } from './pieceStyle';
 
 const piece = (text: string, runs?: TextPiece['runs']): TextPiece => ({

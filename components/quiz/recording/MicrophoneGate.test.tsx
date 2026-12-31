@@ -30,7 +30,6 @@ const gate = (
   const onReady = vi.fn();
   render(
     <MicrophoneGate
-      light
       noticeRequired={false}
       noticeAckedAt={null}
       onAcknowledgeNotice={() => undefined}

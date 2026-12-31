@@ -1,8 +1,8 @@
 import type * as admin from '../firebaseAdmin';
 import { quizGradeRef } from '../quizGradeDocs';
-import { readGuidedLearningGrade } from '../readGuidedLearningGrade';
-import { readQuizGrade } from '../readQuizGrade';
-import { readVideoActivityGrade } from '../readVideoActivityGrade';
+import { readGuidedLearningGrade } from '../shared/readGuidedLearningGrade';
+import { readQuizGrade } from '../shared/readQuizGrade';
+import { readVideoActivityGrade } from '../shared/readVideoActivityGrade';
 import type { GradeKind } from './types';
 
 type Doc = Record<string, unknown>;

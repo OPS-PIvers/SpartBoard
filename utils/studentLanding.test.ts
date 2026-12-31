@@ -28,7 +28,7 @@ import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradebookMark,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   buildStudentGradesPreview,
   studentGradeRows,

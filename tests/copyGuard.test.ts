@@ -22,6 +22,7 @@ const ATTEMPT_SCAN_ROOTS = [
   'hooks',
   'context',
   'config',
+  'functions/src/shared',
 ];
 const LOCALES = ['en', 'de', 'es', 'fr'];
 const toRel = (abs: string) => relative(repoRoot, abs).split(sep).join('/');

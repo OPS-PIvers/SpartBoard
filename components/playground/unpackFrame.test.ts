@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import type {
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
 import {
   findUnpackLayers,
   findWidgetRoot,

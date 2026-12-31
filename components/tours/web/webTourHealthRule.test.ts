@@ -4,7 +4,7 @@ import {
   MAX_HEALTH_STEPS,
   stepStateOf,
   webFieldStatsOf,
-} from './webTourHealthRule';
+} from '@/functions/src/shared/tour/webTourHealthRule';
 
 const run = (misses: string[], weak: string[] = [], done = false) => ({
   v: 7,

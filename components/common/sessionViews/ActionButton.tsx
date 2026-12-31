@@ -1,5 +1,4 @@
 import React from 'react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 import type { LucideIcon } from 'lucide-react';
 import { Spinner } from '@/components/common/Spinner';
@@ -10,11 +9,9 @@ interface ActionButtonProps {
   icon?: LucideIcon;
   onClick: () => void;
   disabled?: boolean;
-  disabledReason?: string;
   loading?: boolean;
   active?: boolean;
   labelHidden?: boolean;
-  anchor?: TourAnchorAttrs;
 }
 
 const VARIANT: Record<ActionButtonProps['variant'], string> = {
@@ -30,18 +27,15 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
   icon: Icon,
   onClick,
   disabled = false,
-  disabledReason,
   loading = false,
   active,
   labelHidden = false,
-  anchor,
 }) => (
   <button
-    {...anchor}
     type="button"
     onClick={onClick}
     disabled={disabled || loading}
-    title={disabled ? disabledReason : labelHidden ? label : undefined}
+    title={!disabled && labelHidden ? label : undefined}
     aria-label={label}
     aria-pressed={active}
     className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-bold transition-all shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-1 ${

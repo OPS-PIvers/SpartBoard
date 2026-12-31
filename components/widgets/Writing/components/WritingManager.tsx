@@ -480,7 +480,6 @@ export const WritingManager: React.FC<
     : undefined;
   const renderEditor = (item: Item, asPage?: { backLabel: string }) => (
     <WritingEditorModal
-      isOpen
       assignment={item}
       folders={folderState.folders}
       teacherUid={userId ?? ''}
@@ -756,7 +755,6 @@ export const WritingManager: React.FC<
 
       {assigning && (
         <WritingAssignStepper
-          isOpen
           item={assigning}
           rosters={rosters}
           onClose={() => setAssigningId(null)}

@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { GraduationCap, LogOut, ShieldAlert, UserX } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { isViewAsTab } from '@/utils/viewAsTab';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
 import { UnlicensedScreen } from '@/components/auth/UnlicensedScreen';
 import { LoaderMark } from '@/components/common/PageLoader';

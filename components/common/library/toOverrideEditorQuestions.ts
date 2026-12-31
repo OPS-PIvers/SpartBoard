@@ -1,6 +1,6 @@
 import { isFreeResponseType, type QuizQuestion } from '@/types';
 import type { OverrideEditorQuestion } from './OverrideEditorRow';
-import { modifiedTextFor } from '@/utils/quizModificationLevels';
+import { modifiedTextFor } from '@/functions/src/shared/quizModificationLevels';
 
 export function toOverrideEditorQuestions(
   data: { questions: QuizQuestion[] } | null | undefined

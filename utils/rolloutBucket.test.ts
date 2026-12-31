@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { inRollout, rolloutBucket, rolloutLimit } from './rolloutBucket';
-import * as server from '@/functions/src/rolloutBucket';
+import {
+  inRollout,
+  rolloutBucket,
+  rolloutLimit,
+} from '@/functions/src/shared/rolloutBucket';
 
 const emails = Array.from(
   { length: 2000 },
@@ -40,15 +42,5 @@ describe('rolloutBucket', () => {
     expect(inRollout('flag', null, undefined)).toBe(true);
     expect(inRollout('flag', null, 50)).toBe(false);
     expect(inRollout('flag', 'a@b.c', 0)).toBe(false);
-  });
-
-  it('matches the functions copy exactly', () => {
-    for (const e of emails.slice(0, 200))
-      expect(server.rolloutBucket('f', e)).toBe(rolloutBucket('f', e));
-    const strip = (path: string) =>
-      readFileSync(path, 'utf8').replace(/must match .*exactly/, '');
-    expect(strip('functions/src/rolloutBucket.ts')).toBe(
-      strip('utils/rolloutBucket.ts')
-    );
   });
 });

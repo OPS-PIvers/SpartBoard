@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_GRADEBOOK_SETTINGS,
   DEFAULT_PROFICIENCY_SCALE,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { GradebookRouteHost } from './GradebookRouteHost';
 

@@ -6,7 +6,7 @@ import {
   GRADEBOOK_COLLECTIONS,
   parseScale,
   type StudentGradesDoc,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { StudentGradesData } from '@/utils/gradebook/studentGrades';
 import type { GlobalFeaturePermission } from '@/types';
 

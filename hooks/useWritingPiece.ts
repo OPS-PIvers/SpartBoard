@@ -43,7 +43,7 @@ import {
   deriveWritingStatus,
   isWritingUnlocked,
   timedTurnInDue,
-} from '@/utils/writingResponseState';
+} from '@/functions/src/shared/writingResponseState';
 import {
   DictationTracker,
   LOG_EVERY_MS,

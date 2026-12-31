@@ -1,5 +1,5 @@
 import type { SessionContext } from './gradebook/gradeIndex';
-import type { ServedModificationLevel } from './quizModificationLevels.gen';
+import type { ServedModificationLevel } from './shared/quizModificationLevels';
 import { asString, toMillis } from './utils/guards';
 
 type Doc = Record<string, unknown>;

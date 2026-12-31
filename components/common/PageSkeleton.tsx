@@ -201,36 +201,28 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   </ToneContext.Provider>
 );
 
-export interface WidgetSkeletonProps {
-  tone?: PageSkeletonTone;
-  label?: string;
-}
-
-export const WidgetSkeleton: React.FC<WidgetSkeletonProps> = ({
-  tone = 'light',
+export const WidgetSkeleton: React.FC<{ label?: string }> = ({
   label = 'Loading',
 }) => (
-  <ToneContext.Provider value={tone}>
+  <div
+    {...pieceMarker('WidgetSkeleton', {})}
+    role="status"
+    aria-label={label}
+    className="h-full w-full overflow-hidden"
+    style={{ containerType: 'size' }}
+  >
     <div
-      {...pieceMarker('WidgetSkeleton', { tone })}
-      role="status"
-      aria-label={label}
-      className="h-full w-full overflow-hidden"
-      style={{ containerType: 'size' }}
+      aria-hidden="true"
+      className="flex h-full w-full flex-col justify-center"
+      style={{ gap: 'min(16px, 4cqmin)', padding: 'min(24px, 6cqmin)' }}
     >
-      <div
-        aria-hidden="true"
-        className="flex h-full w-full flex-col justify-center"
-        style={{ gap: 'min(16px, 4cqmin)', padding: 'min(24px, 6cqmin)' }}
-      >
-        {['60%', '100%', '100%', '80%'].map((width, i) => (
-          <Bone
-            key={width + i}
-            className="shrink-0"
-            style={{ width, height: 'min(40px, 11cqmin)' }}
-          />
-        ))}
-      </div>
+      {['60%', '100%', '100%', '80%'].map((width, i) => (
+        <Bone
+          key={width + i}
+          className="shrink-0"
+          style={{ width, height: 'min(40px, 11cqmin)' }}
+        />
+      ))}
     </div>
-  </ToneContext.Provider>
+  </div>
 );

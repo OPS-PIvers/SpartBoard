@@ -14,10 +14,9 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 export const SupportsButton: React.FC<{
-  light: boolean;
   open: boolean;
   onToggle: () => void;
-}> = ({ light, open, onToggle }) => {
+}> = ({ open, onToggle }) => {
   const { t } = useTranslation();
   return (
     <button
@@ -26,11 +25,7 @@ export const SupportsButton: React.FC<{
       onClick={onToggle}
       aria-expanded={open}
       aria-controls="quiz-supports-panel"
-      className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-bold ${
-        light
-          ? 'text-brand-blue-primary hover:bg-slate-100'
-          : 'text-slate-200 hover:bg-slate-800'
-      }`}
+      className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-bold text-brand-blue-primary hover:bg-slate-100"
     >
       <LifeBuoy className="h-4 w-4" aria-hidden />
       {t('quizSupports.button', 'Supports')}
@@ -38,15 +33,10 @@ export const SupportsButton: React.FC<{
   );
 };
 
-const SupportBody: React.FC<{ support: QuizSupport; light: boolean }> = ({
-  support,
-  light,
-}) => {
+const SupportBody: React.FC<{ support: QuizSupport }> = ({ support }) => {
   if (support.kind === 'text')
     return (
-      <p
-        className={`whitespace-pre-line leading-relaxed ${light ? 'text-slate-800' : 'text-slate-100'}`}
-      >
+      <p className="whitespace-pre-line leading-relaxed text-slate-800">
         {support.text}
       </p>
     );
@@ -65,9 +55,8 @@ const SupportBody: React.FC<{ support: QuizSupport; light: boolean }> = ({
 
 export const SupportsPanel: React.FC<{
   supports: QuizSupport[];
-  light: boolean;
   onClose: () => void;
-}> = ({ supports, light, onClose }) => {
+}> = ({ supports, onClose }) => {
   const { t } = useTranslation();
   const [active, setActive] = useState(0);
   const current = Math.min(active, supports.length - 1);
@@ -83,13 +72,8 @@ export const SupportsPanel: React.FC<{
       className="flex min-h-0 flex-1 flex-col"
     >
       <div className="flex shrink-0 items-center gap-2 pb-2">
-        <LifeBuoy
-          className={`h-4 w-4 ${light ? 'text-brand-blue-primary' : 'text-slate-200'}`}
-          aria-hidden
-        />
-        <h2
-          className={`min-w-0 flex-1 truncate text-sm font-bold ${light ? 'text-slate-800' : 'text-slate-100'}`}
-        >
+        <LifeBuoy className="h-4 w-4 text-brand-blue-primary" aria-hidden />
+        <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800">
           {supports.length === 1
             ? supports[0].title
             : t('quizSupports.title', 'Supports')}
@@ -99,11 +83,7 @@ export const SupportsPanel: React.FC<{
           type="button"
           onClick={onClose}
           aria-label={t('quizSupports.close', 'Close')}
-          className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${
-            light
-              ? 'text-slate-500 hover:bg-slate-100'
-              : 'text-slate-300 hover:bg-slate-800'
-          }`}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
         >
           <X className="h-5 w-5" aria-hidden />
         </button>
@@ -112,7 +92,7 @@ export const SupportsPanel: React.FC<{
         <SegmentedControl
           scrollable
           size="touch"
-          tone={light ? 'light' : 'dark'}
+          tone="light"
           className="self-start"
           ariaLabel={t('quizSupports.title', 'Supports')}
           value={String(current)}
@@ -145,7 +125,7 @@ export const SupportsPanel: React.FC<{
               : ''
           }
         >
-          <SupportBody support={s} light={light} />
+          <SupportBody support={s} />
         </div>
       ))}
     </aside>
@@ -155,8 +135,7 @@ export const SupportsPanel: React.FC<{
 export const SupportsDivider: React.FC<{
   pct: number;
   onChange: (pct: number) => void;
-  light: boolean;
-}> = ({ pct, onChange, light }) => {
+}> = ({ pct, onChange }) => {
   const { t } = useTranslation();
   const dragging = useRef(false);
   const moveTo = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -200,11 +179,11 @@ export const SupportsDivider: React.FC<{
     >
       <span
         aria-hidden
-        className={`h-px w-full transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary ${light ? 'bg-slate-300' : 'bg-slate-600'}`}
+        className="h-px w-full transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary bg-slate-300"
       />
       <span
         aria-hidden
-        className={`absolute h-1.5 w-14 rounded-full transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary group-focus-visible:ring-2 group-focus-visible:ring-brand-blue-primary/40 ${light ? 'bg-slate-400' : 'bg-slate-500'}`}
+        className="absolute h-1.5 w-14 rounded-full transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary group-focus-visible:ring-2 group-focus-visible:ring-brand-blue-primary/40 bg-slate-400"
       />
     </div>
   );

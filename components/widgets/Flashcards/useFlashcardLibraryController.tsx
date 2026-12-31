@@ -801,7 +801,6 @@ export const useFlashcardLibraryController = ({
       {assigningSet && (
         <FlashcardAssignStepper
           key={assigningSet.id}
-          isOpen
           set={assigningSet}
           rosters={rosters}
           initialRosterIds={withoutLiveClasses(

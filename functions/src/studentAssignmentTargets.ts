@@ -4,7 +4,7 @@ import './functionsInit';
 import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import { storedClassId, withoutDistrictPrefixes } from './issuerClassId';
-import type { StudentWindowsMarker } from './studentWindow';
+import type { StudentWindowsMarker } from './shared/studentWindow';
 import { savedOwnTimes, type OwnTimesChanges } from './quizOwnTimes';
 import { OWN_TIME_CHECKS, dueSooner } from './quizOwnTimesSettle';
 import { writePassChanges } from './quizPassWrites';

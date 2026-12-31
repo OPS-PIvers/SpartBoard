@@ -13,9 +13,9 @@ import {
   pointerRefsFromAssignment,
   uidForRef,
 } from './studentAssignmentTargets';
-import { STUDENT_VERSIONS_COLLECTION } from './supportStaff/shared.gen';
+import { STUDENT_VERSIONS_COLLECTION } from './shared/supportStaff';
 import { movedQuizGrade, quizGradeRef } from './quizGradeDocs';
-import { quizGradeApplies } from './readQuizGrade';
+import { quizGradeApplies } from './shared/readQuizGrade';
 import { stringsIn } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { logError } from '@/utils/logError';
-import type { SupportNotesUnread } from '@/utils/supportStaff/contract';
+import type { SupportNotesUnread } from '@/functions/src/shared/supportStaff';
 import {
   deleteSupportNote,
   editSupportNote,

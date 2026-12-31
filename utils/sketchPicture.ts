@@ -2,7 +2,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
-import { SKETCHES_COLLECTION } from '@/types/sketch';
+import { SKETCHES_COLLECTION } from '@/functions/src/shared/sketch/types';
 import { logError } from '@/utils/logError';
 import { loadHtmlToImage } from '@/utils/htmlToImage';
 import { isNotFound } from '@/utils/firestoreErrors';

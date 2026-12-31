@@ -1,7 +1,7 @@
 /**
  * Refreshes config/tourAnchorsInUse.json, the list of anchors saved live tours
  * point at, for one project. CI (scripts/checkTourAnchors.ts) fails a PR that
- * removes one of these anchors from config/tourAnchors.ts. Read-only on Firestore.
+ * removes one of these anchors from functions/src/shared/tour/tourAnchors.ts. Read-only on Firestore.
  *
  * Usage:
  *   node scripts/snapshot-tour-anchors.mjs --project dev
@@ -22,7 +22,11 @@ const __dirname = dirname(__filename);
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 const COLLECTION = 'building_guided_learning';
 const SNAPSHOT = join(__dirname, '..', 'config', 'tourAnchorsInUse.json');
-const REGISTRY = join(__dirname, '..', 'config', 'tourAnchors.ts');
+const REGISTRY = join(
+  __dirname,
+  '..',
+  'functions/src/shared/tour/tourAnchors.ts'
+);
 
 const anchorId = (ref) => ref.split('#')[0].split(':')[0];
 

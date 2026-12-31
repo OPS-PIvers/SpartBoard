@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
-import { qualifyClassId } from '../districtClassId';
+import { qualifyClassId } from '../shared/districtClassId';
 import { normalizeQuizCode } from '../quizCode';
 import { quizJoinCodeOwner } from '../quizJoinCodeOwner';
 import { readTeacherLink } from './courseLinkStore';

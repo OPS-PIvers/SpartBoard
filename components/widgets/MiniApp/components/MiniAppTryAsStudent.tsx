@@ -26,7 +26,7 @@ import {
   readManifest,
   stripPrivateFields,
   type GradeOutcome,
-} from '@/utils/miniAppGrading';
+} from '@/functions/src/shared/miniAppGrading';
 import { SubmissionDetails } from './SubmissionDetails';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';

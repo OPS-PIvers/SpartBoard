@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { Compass, Lock } from 'lucide-react';
 import { db } from '@/config/firebase';
@@ -14,11 +14,11 @@ import type {
   WidgetData,
 } from '@/types';
 import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningPlayer = lazy(() =>
-  import('./components/GuidedLearningPlayer').then((m) => ({
-    default: m.GuidedLearningPlayer,
-  }))
+const GuidedLearningPlayer = lazyNamed(
+  () => import('./components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
 
 function useBuildingSet(setId: string | null | undefined, when: boolean) {

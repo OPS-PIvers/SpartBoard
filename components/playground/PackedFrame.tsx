@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronRight, RotateCcw } from 'lucide-react';
-import type { SketchFrame, SketchPiece, SketchPoint } from '@/types/sketch';
+import type {
+  SketchFrame,
+  SketchPiece,
+  SketchPoint,
+} from '@/functions/src/shared/sketch/types';
 import { followLink, menuPosition, type PackedNav } from './prototypeLinks';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor } from '@/config/playgroundTokens';
-import { childPieces } from '@/utils/sketch';
+import { childPieces } from '@/functions/src/shared/sketch/parse';
 import { PieceView } from './PieceView';
 import { frameRadius } from './frameClip';
 

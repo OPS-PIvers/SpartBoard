@@ -1,6 +1,6 @@
 import { doc, getDoc } from 'firebase/firestore';
 import { db, isAuthBypass, isConfigured } from '@/config/firebase';
-import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
+import { DEFAULT_BOARD_BACKGROUND } from '@/functions/src/shared/backgrounds';
 import { logError } from '@/utils/logError';
 
 export const BOARD_BACKGROUNDS_SETTINGS_DOC = 'board_backgrounds';

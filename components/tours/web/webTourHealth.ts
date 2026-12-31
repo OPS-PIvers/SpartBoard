@@ -2,7 +2,7 @@ import {
   stepStateOf,
   type WebStepState,
   type WebTourFieldStats,
-} from './webTourHealthRule';
+} from '@/functions/src/shared/tour/webTourHealthRule';
 
 export {
   ALERT_AFTER_RUNS,
@@ -12,7 +12,7 @@ export {
   type WeakCounts,
   type WebStepState,
   type WebTourFieldStats,
-} from './webTourHealthRule';
+} from '@/functions/src/shared/tour/webTourHealthRule';
 
 export function webStepState(
   stepId: string,

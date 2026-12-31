@@ -14,7 +14,7 @@ import { loadBuildingSet } from '@/hooks/useGuidedLearning';
 import { assertGuidedLearningDocFits } from '@/utils/firestoreDocSize';
 import { logError } from '@/utils/logError';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import {
   buildTourContent,
   GL_TOURS_COLLECTION,

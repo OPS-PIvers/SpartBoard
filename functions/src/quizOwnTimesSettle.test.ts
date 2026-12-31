@@ -38,7 +38,7 @@ import {
   runOwnTimeChecks,
 } from './quizOwnTimesSettle';
 import { quizAttemptDeadline } from './quizTurnIn';
-import { studentAccess } from './studentAccess';
+import { studentAccess } from './shared/studentAccess';
 import {
   writeQuizStudentPasses,
   type StudentOverride,

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as client from '@/config/districtSettings';
 import * as server from '@/functions/src/districtSettings';
-import { WIDGET_PACKAGES, FEATURE_PACKAGES } from '@/config/districtPackages';
+import {
+  WIDGET_PACKAGES,
+  FEATURE_PACKAGES,
+} from '@/functions/src/shared/districtPackages';
 
 describe('district settings', () => {
   it('the functions mirror agrees on paths, the flag and every switchable id', () => {

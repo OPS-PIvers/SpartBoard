@@ -10,7 +10,7 @@ import {
   type GradebookFlagDef,
   type GradebookKind,
   type GradebookMark,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export interface FinalScoreOverlay {
   kind: GradebookKind;

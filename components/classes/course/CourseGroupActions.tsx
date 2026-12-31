@@ -10,7 +10,7 @@ import {
   COURSE_MAX_CLASSES,
   COURSE_MAX_NAME_LENGTH,
   type Course,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 import { courseEditRequests } from '@/utils/course/courseEditRequests';
 import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseGroupProps, CourseRoster } from './types';
@@ -60,8 +60,6 @@ export const CourseEditButton: React.FC<CourseEditButtonProps> = ({
 export interface CourseEditorProps {
   groups: readonly CourseGroup<CourseRoster>[];
   course: Course | null;
-  initialName?: string;
-  initialSelected?: readonly string[];
   saveCourse: CourseGroupProps['saveCourse'];
   onDone: () => void;
 }
@@ -69,8 +67,6 @@ export interface CourseEditorProps {
 export const CourseEditor: React.FC<CourseEditorProps> = ({
   groups,
   course,
-  initialName,
-  initialSelected,
   saveCourse,
   onDone,
 }) => {
@@ -78,9 +74,9 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
   const { addToast } = useDashboard();
   const nameId = useId();
   const [opened] = useState(course);
-  const [name, setName] = useState(initialName ?? course?.name ?? '');
+  const [name, setName] = useState(course?.name ?? '');
   const [selected, setSelected] = useState<string[]>(() => [
-    ...(initialSelected ?? course?.rosterIds ?? []),
+    ...(course?.rosterIds ?? []),
   ]);
   const [saving, setSaving] = useState(false);
 

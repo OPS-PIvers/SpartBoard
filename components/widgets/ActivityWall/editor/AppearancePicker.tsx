@@ -1,7 +1,10 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import type { ActivityWallAppearance } from '@/types';
-import { BACKGROUND_COLORS, BACKGROUND_GRADIENTS } from '@/config/backgrounds';
+import {
+  BACKGROUND_COLORS,
+  BACKGROUND_GRADIENTS,
+} from '@/functions/src/shared/backgrounds';
 import { useBackgrounds } from '@/hooks/useBackgrounds';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';

@@ -5,10 +5,10 @@ import {
   calcModifiedNeedsAnswer,
   isCalcQuestion,
   type CalcSpec,
-} from '@/utils/quizCalculated';
+} from '@/functions/src/shared/quizCalculated';
 import { buildRevealedExplanations } from '@/utils/quizExplanations';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
-import { withModificationLevel } from '@/utils/quizModificationLevels';
+import { withModificationLevel } from '@/functions/src/shared/quizModificationLevels';
 import { stableStringify } from '@/utils/stableStringify';
 import {
   buildRevealedAnswers,

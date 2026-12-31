@@ -3,7 +3,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { loadSessionContext } from './gradebook/gradeIndex';
-import { calcAttemptKey, withLevelCalcValues } from './quizCalculated';
+import { calcAttemptKey, withLevelCalcValues } from './shared/quizCalculated';
 import { gradeGroupAnswer, trustedPaperTranscript } from './plcAssessmentMath';
 import { applyMediaSlots } from './quizMediaSlots';
 import { parseCompletedResponse } from './recomputePlcAssessments';

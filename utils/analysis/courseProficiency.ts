@@ -5,7 +5,7 @@ import {
   type CourseProficiency,
   type GradebookScaleChoice,
   type ProficiencyMethod,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export interface CourseProficiencyValue {
   scale: GradebookScaleChoice;

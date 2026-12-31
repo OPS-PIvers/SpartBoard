@@ -12,7 +12,7 @@ import {
   type GradebookConfigRef,
   type GradebookFlagDef,
   type GradebookSettingsBody,
-} from './gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { FLAG_COLOR_PALETTE } from './flagColors';
 
 export type GradebookConfigSource = 'builtin' | 'personal' | 'plc' | 'district';

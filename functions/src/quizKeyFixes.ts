@@ -1,4 +1,4 @@
-import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
+import { categoriesOf, parseCategorizeAnswer } from './shared/quizCategorize';
 import { FIB_BLANK_SEP } from './plcAssessmentMath';
 import {
   asRecord,

@@ -26,7 +26,7 @@ import {
   type ProficiencyScale,
   type StudentGradeEntry,
   type StudentStandardEntry,
-} from '../gradebookCore';
+} from '../shared/gradebookCore';
 import { legacyRowId } from './gradeRowMath';
 import { GRADE_INDEX, stableStringify } from './gradeIndex';
 import type { IndexRow } from './types';

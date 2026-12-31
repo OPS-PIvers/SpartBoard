@@ -1438,7 +1438,6 @@ const TeacherVideoActivityWidget: React.FC<{
       )}
       {canAssignToClassroom && assigningToClassroom && (
         <AssignToClassroomModal
-          isOpen
           onClose={() => setAssigningToClassroom(null)}
           kind="va"
           sessionId={assigningToClassroom.id}

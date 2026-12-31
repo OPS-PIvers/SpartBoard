@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import type { DeckSharingDrive } from '@/utils/course/deckSharing';
 import { FamilyLinkControl } from './FamilyLinkSetup';
 

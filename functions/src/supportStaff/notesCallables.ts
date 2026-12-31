@@ -19,7 +19,7 @@ import {
   type NotesDeps,
   type OwnFileCheck,
 } from './notes';
-import { SUPPORT_NOTE_MAX_TEXT } from './shared.gen';
+import { SUPPORT_NOTE_MAX_TEXT } from '../shared/supportStaff';
 import { authTeacherName } from './authTeacherName';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';

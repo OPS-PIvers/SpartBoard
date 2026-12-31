@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_TEMPLATES, getBoardTemplate } from '@/config/boardTemplates';
-import { SNAP_ZONE_LAYOUTS } from '@/config/snapZones';
+import {
+  BOARD_TEMPLATES,
+  getBoardTemplate,
+} from '@/functions/src/shared/boardLayout/boardTemplates';
+import { SNAP_ZONE_LAYOUTS } from '@/functions/src/shared/boardLayout/snapZones';
 import { TOOLS } from '@/config/tools';
 import {
   analyze,
@@ -13,7 +16,7 @@ import {
   widgetRect,
   type LayoutWidget,
   type ScreenShape,
-} from '@/utils/boardLayout';
+} from '@/functions/src/shared/boardLayout';
 
 const SCREENS: Record<string, ScreenShape> = {
   '16:9': { w: 1920, h: 1080 },

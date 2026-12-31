@@ -72,7 +72,7 @@ import {
   type QuizLiveLogEntry,
   type Rubric,
 } from '@/types';
-import { rawClassId } from '@/utils/districtClassId';
+import { rawClassId } from '@/functions/src/shared/districtClassId';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   buildReviewRanking,
@@ -186,7 +186,7 @@ import { saveAttemptPolicy } from '@/hooks/gradebook/useGradebookColumnWrites';
 import {
   DEFAULT_ATTEMPT_POLICY,
   type AttemptPolicy,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { useFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
 import {
   applyFinalScoresToEntries,
@@ -322,7 +322,7 @@ import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ModToggle } from './results/ModificationLevelBadge';
 import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
@@ -2636,7 +2636,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               unshown={unshown}
               resolveStudentName={resolveTargetStudentName}
               formatStudentName={formatStudentName}
-              showStudentNames={true}
               onSelectStudents={handleSelectStudents}
               onOpenStudent={handleOpenStudent}
               teacherScore={
@@ -3484,7 +3483,6 @@ const OUTCOME_STRIPS: {
 const QuestionDrilldownPanel: React.FC<{
   id: string;
   drilldown: QuestionDrilldown;
-  showStudentNames: boolean;
   formatStudentName: (student: DrilldownStudent) => string;
   onSelectStudents?: (keys: string[]) => void;
   onOpenStudent?: (responseKey: string) => void;
@@ -3496,15 +3494,14 @@ const QuestionDrilldownPanel: React.FC<{
   explanation,
   id,
   drilldown,
-  showStudentNames,
   formatStudentName,
   onSelectStudents,
   onOpenStudent,
   isOrdering,
 }) => {
   const { t } = useTranslation();
-  const openStudent = showStudentNames ? onOpenStudent : undefined;
-  const selectStudents = showStudentNames ? onSelectStudents : undefined;
+  const openStudent = onOpenStudent;
+  const selectStudents = onSelectStudents;
   const [openRows, setOpenRows] = useState<Set<string>>(() => new Set());
   const toggleRow = (key: string) =>
     setOpenRows((prev) => {
@@ -3544,7 +3541,7 @@ const QuestionDrilldownPanel: React.FC<{
     total: servedCount,
     isOpen: openRows.has(key),
     onToggle: () => toggleRow(key),
-    showStudentNames,
+    showStudentNames: true,
     formatStudentName,
     onSelectStudents: selectStudents,
     onOpenStudent: openStudent,
@@ -3717,7 +3714,7 @@ const QuestionDrilldownPanel: React.FC<{
                     />
                     {`${c.label} · ${list.length} (${pctOf(list.length, servedCount)}%)`}
                   </p>
-                  {showStudentNames && list.length > 0 && (
+                  {list.length > 0 && (
                     <DrilldownNameList
                       students={list}
                       formatStudentName={formatStudentName}
@@ -3749,13 +3746,11 @@ const QuestionDrilldownPanel: React.FC<{
             >
               {`${s.label} · ${s.students.length}`}
             </p>
-            {showStudentNames && (
-              <DrilldownNameList
-                students={s.students}
-                formatStudentName={formatStudentName}
-                onOpenStudent={openStudent}
-              />
-            )}
+            <DrilldownNameList
+              students={s.students}
+              formatStudentName={formatStudentName}
+              onOpenStudent={openStudent}
+            />
             {selectStudents && (
               <SelectStudentsButton
                 students={s.students}
@@ -3776,7 +3771,6 @@ const QuestionsScreen: React.FC<{
   unshown: ReadonlySet<string>;
   resolveStudentName: (response: QuizResponse) => string;
   formatStudentName: (student: DrilldownStudent) => string;
-  showStudentNames: boolean;
   onSelectStudents?: (keys: string[]) => void;
   onOpenStudent?: (responseKey: string) => void;
   teacherScore?: TeacherScoreGridActions;
@@ -3787,7 +3781,6 @@ const QuestionsScreen: React.FC<{
   unshown,
   resolveStudentName,
   formatStudentName,
-  showStudentNames,
   onSelectStudents,
   onOpenStudent,
   teacherScore,
@@ -4121,7 +4114,6 @@ const QuestionsScreen: React.FC<{
               <QuestionDrilldownPanel
                 id={panelId}
                 drilldown={drilldown}
-                showStudentNames={showStudentNames}
                 formatStudentName={formatStudentName}
                 onSelectStudents={onSelectStudents}
                 onOpenStudent={onOpenStudent}

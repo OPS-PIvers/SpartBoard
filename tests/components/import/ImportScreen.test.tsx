@@ -24,7 +24,7 @@ import {
 } from '@/components/import/importHandoff';
 import { ImportWizard } from '@/components/common/library/importer';
 import type { ImportAdapter } from '@/components/common/library/types';
-import type { ImportInboxItem } from '@/utils/import/contract';
+import type { ImportInboxItem } from '@/functions/src/shared/import/contract';
 import { parseImportInboxItem } from '@/utils/import/inbox';
 
 vi.mock('@/components/import/reference/ReferenceEmbedStep', () => ({

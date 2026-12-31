@@ -1,6 +1,6 @@
 import { auth } from '@/config/firebase';
-import { OPERATOR_ORG_ID } from '@/config/organization';
-import { qualifyClassId } from '@/utils/districtClassId';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
 import { isDistrictStaffEmail } from '@/utils/staffAudience';
 import { CLASS_NOT_TAUGHT_MESSAGE } from '@/utils/verifiedClassesRefresh';
 

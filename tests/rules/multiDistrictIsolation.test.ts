@@ -16,7 +16,7 @@ import {
   where,
   type Firestore,
 } from 'firebase/firestore';
-import { qualifyClassId } from '@/utils/districtClassId';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 type District = 'orono' | 'lakeview';

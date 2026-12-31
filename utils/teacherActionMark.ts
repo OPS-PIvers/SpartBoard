@@ -2,7 +2,7 @@ import { auth } from '@/config/firebase';
 import type {
   SupportRunAction,
   SupportRunMark,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import { getServerNow } from '@/utils/serverTime';
 
 export function teacherActionMark(action: SupportRunAction): SupportRunMark {

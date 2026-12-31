@@ -16,7 +16,7 @@ import {
   parseMiniAppResult,
   readAnswerKey,
   readManifest,
-} from '../miniAppGrading';
+} from '../shared/miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import { MINI_APP_PREVIEW_SCRIPT } from '../miniAppPreview';
 

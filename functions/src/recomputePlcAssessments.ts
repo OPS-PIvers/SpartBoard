@@ -1,4 +1,4 @@
-import { modificationLevelOf } from './quizModificationLevels.gen';
+import { modificationLevelOf } from './shared/quizModificationLevels';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { parseChooseSections, parseCountedChoices } from './quizSectionsChosen';
 import * as logger from 'firebase-functions/logger';
@@ -30,9 +30,9 @@ import {
 import { activePlcMemberUids } from './plcActiveMembers';
 import { syncedGroupHasParticipant } from './syncedGroupTrust';
 import { sessionClassPredicate } from './sessionClassFilter';
-import { calcAttemptKey } from './quizCalculated';
+import { calcAttemptKey } from './shared/quizCalculated';
 import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
-import { readVideoGradeSnaps } from './readVideoActivityGrade';
+import { readVideoGradeSnaps } from './shared/readVideoActivityGrade';
 import { asString } from './utils/guards';
 import { parseMediaArtifact, parseResponseMedia } from './quizMediaSlots';
 import { isDocumentId } from './utils/ids';

@@ -12,7 +12,7 @@ import {
 import {
   WRITING_LOG_CHUNK_BYTES,
   WRITING_LOG_MAX_CHUNKS,
-} from '@/utils/writingResponseState';
+} from '@/functions/src/shared/writingResponseState';
 
 export interface ClosedLogChunk {
   index: number;

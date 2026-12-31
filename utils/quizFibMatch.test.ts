@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fibLenientMatch, relaxFibAnswer } from './quizFibMatch';
-import * as server from '@/functions/src/quizFibMatch';
+import {
+  fibLenientMatch,
+  fibRelaxedEqual,
+  relaxFibAnswer,
+} from '@/functions/src/shared/quizFibMatch';
 import {
   ANY_LOCALE,
   fibAcceptedAnswers,
@@ -48,21 +49,6 @@ describe('fibLenientMatch', () => {
 
   it('drops one leading article only', () => {
     expect(relaxFibAnswer('La Luna', 'es')).toBe('luna');
-  });
-
-  it('the functions copy matches the app on every case', () => {
-    for (const [given, key, locale] of CASES)
-      expect(server.fibLenientMatch(given, key, locale)).toBe(
-        fibLenientMatch(given, key, locale)
-      );
-    const body = (p: string) =>
-      readFileSync(resolve(process.cwd(), p), 'utf8')
-        .split('\n')
-        .slice(1)
-        .join('\n');
-    expect(body('functions/src/quizFibMatch.ts')).toBe(
-      body('utils/quizFibMatch.ts')
-    );
   });
 });
 
@@ -245,9 +231,8 @@ describe('fibLenientMatch Unicode minus', () => {
   it.each([
     ['−5', '-5'],
     ['-5', '−5'],
-  ])('treats %s and %s as the same number, client and server', (g, k) => {
+  ])('treats %s and %s as the same number', (g, k) => {
     expect(fibLenientMatch(g, k, 'en')).toBe(true);
-    expect(server.fibLenientMatch(g, k, 'en')).toBe(true);
-    expect(server.fibRelaxedEqual(g, k, 'en')).toBe(true);
+    expect(fibRelaxedEqual(g, k, 'en')).toBe(true);
   });
 });

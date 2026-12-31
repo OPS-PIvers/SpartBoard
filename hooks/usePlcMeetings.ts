@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import type { PlcMeeting, PlcPresence } from '@/types';
+import type { PlcMeeting } from '@/types';
 import { logError } from '@/utils/logError';
 import { tsToMillis } from '@/utils/plc';
 import { usePlcSubcollection } from '@/context/usePlcContext';
@@ -116,63 +116,6 @@ export function parsePlcMeeting(
     meeting.deletedAt = tsToMillis(data.deletedAt);
   }
   return meeting;
-}
-
-export const MEETING_PRESENCE_FRESH_WINDOW_MS = 90_000;
-
-export function captureAttendeeUids(
-  presence: readonly Pick<PlcPresence, 'uid' | 'lastActiveAt'>[],
-  facilitatorUid: string,
-  now: number = Date.now()
-): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (const p of presence) {
-    if (!p.uid || seen.has(p.uid)) continue;
-    if (p.lastActiveAt <= 0) continue;
-    if (now - p.lastActiveAt <= MEETING_PRESENCE_FRESH_WINDOW_MS) {
-      seen.add(p.uid);
-      result.push(p.uid);
-    }
-  }
-  if (facilitatorUid && !seen.has(facilitatorUid)) {
-    result.push(facilitatorUid);
-  }
-  return result;
-}
-
-export function actionItemsNeedingTodos(
-  actionItems: readonly PlcMeeting['actionItems'][number][]
-): PlcMeeting['actionItems'][number][] {
-  return actionItems.filter(
-    (item) => item.text.trim().length > 0 && !item.todoId
-  );
-}
-
-export function applyTodoBackLinks(
-  actionItems: readonly PlcMeeting['actionItems'][number][],
-  todoIdByActionItemId: ReadonlyMap<string, string>
-): PlcMeeting['actionItems'] {
-  return actionItems.map((item) => {
-    const todoId = todoIdByActionItemId.get(item.id);
-    if (!todoId) return item;
-    return { ...item, todoId };
-  });
-}
-
-export function sanitizeActionItemsForWrite(
-  actionItems: readonly PlcMeeting['actionItems'][number][]
-): PlcMeeting['actionItems'] {
-  return actionItems.map((item) => {
-    const out: PlcMeeting['actionItems'][number] = {
-      id: item.id,
-      text: item.text,
-    };
-    if (item.assigneeUid !== undefined) out.assigneeUid = item.assigneeUid;
-    if (item.dueAt !== undefined) out.dueAt = item.dueAt;
-    if (item.todoId !== undefined) out.todoId = item.todoId;
-    return out;
-  });
 }
 
 function indexMeetings(list: PlcMeeting[]): Record<string, PlcMeeting> {

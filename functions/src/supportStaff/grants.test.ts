@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Firestore } from 'firebase-admin/firestore';
 import { hasSupportStaffCaseload, liveGrant } from './grants';
-import { schoolYearOf } from './shared.gen';
+import { schoolYearOf } from '../shared/supportStaff';
 
 const NOW = Date.UTC(2026, 10, 30);
 const grant = {

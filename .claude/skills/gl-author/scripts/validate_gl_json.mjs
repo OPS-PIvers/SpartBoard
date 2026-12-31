@@ -238,7 +238,7 @@ function anchorProblem(ref, ctx) {
   const { TOUR_ANCHORS, parseTourAnchorRef } = ctx.tourAnchors;
   const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
   if (!Object.prototype.hasOwnProperty.call(TOUR_ANCHORS, id)) {
-    return 'is not a registered anchor in config/tourAnchors.ts';
+    return 'is not a registered anchor in functions/src/shared/tour/tourAnchors.ts';
   }
   const def = TOUR_ANCHORS[id];
   if (!def.perWidgetType && !def.perField && !(def.perWidget && widgetType)) {
@@ -255,7 +255,9 @@ function anchorProblem(ref, ctx) {
 function validateTour(step, path, ctx) {
   const tour = step.tour;
   if (!ctx.tourAnchors) {
-    fail(`${path}.tour cannot be checked: config/tourAnchors.ts was not found`);
+    fail(
+      `${path}.tour cannot be checked: functions/src/shared/tour/tourAnchors.ts was not found`
+    );
   }
   if (!isObject(tour)) fail(`${path}.tour must be an object`);
   if (tour.unmapped !== undefined)
@@ -886,11 +888,11 @@ const REPO_ROOT = resolve(
 const repoFile = (relative) => join(REPO_ROOT, relative);
 
 /**
- * The live registry from config/tourAnchors.ts (Node strips its types), or null when it is absent.
+ * The live registry from functions/src/shared/tour/tourAnchors.ts (Node strips its types), or null when it is absent.
  * @param {string} [registryPath]
  */
 export async function loadTourAnchors(
-  registryPath = repoFile('config/tourAnchors.ts')
+  registryPath = repoFile('functions/src/shared/tour/tourAnchors.ts')
 ) {
   if (!existsSync(registryPath)) return null;
   const mod = await importModule(pathToFileURL(registryPath).href);

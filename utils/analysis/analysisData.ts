@@ -9,7 +9,7 @@ import {
   type ProficiencyMethod,
   type ProficiencyScale,
   type GradingPeriod,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   columnInPeriod,
   localDateKey,

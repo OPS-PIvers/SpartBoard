@@ -7,7 +7,7 @@ import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradingPeriod,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { parseDistrictConfig } from '@/utils/gradebook/settingsConfig';
 import type { GradingPeriodSet } from '@/utils/gradebook/gradingPeriods';
 import type { UndoEntry } from '@/components/gradebook/settings/useUndoToast';

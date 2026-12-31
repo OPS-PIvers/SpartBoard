@@ -19,7 +19,7 @@ import {
   type ImportInboxItem,
   type ImportVideoLesson,
   type ImportVideoStop,
-} from './contract';
+} from '@/functions/src/shared/import/contract';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj =>

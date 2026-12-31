@@ -268,7 +268,7 @@ const QuestionBlock: React.FC<{
 
       <h2 className="mb-8 whitespace-pre-line text-xl font-bold leading-snug text-slate-900 wrap-break-word">
         {(pub.blankCount ?? 0) >= 2 ? (
-          <NumberedBlanksText text={pub.text} light />
+          <NumberedBlanksText text={pub.text} />
         ) : (
           <MathText text={pub.text} format />
         )}
@@ -391,7 +391,6 @@ const AnswerArea: React.FC<{
         onChange={setAnswer}
         onEnter={() => undefined}
         disabled={false}
-        light
         inputClassName={FIB_INPUT}
       />
     ) : (

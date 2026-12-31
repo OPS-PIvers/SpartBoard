@@ -87,7 +87,7 @@ import {
 import type {
   ComponentPiece as ComponentPieceData,
   PieceStyle,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import { recolorProps } from './recolor';
 
 type Props = Readonly<Record<string, PiecePropValue>>;

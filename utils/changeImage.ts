@@ -1,4 +1,7 @@
-import type { ChangeRect, PieceChange } from '@/utils/sketchChanges';
+import type {
+  ChangeRect,
+  PieceChange,
+} from '@/functions/src/shared/sketch/changes';
 import {
   drawnBounds,
   renderElementImage,

@@ -1,18 +1,16 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 
 import { useAuth } from '@/context/useAuth';
 import { WebTourEditorRosters } from './WebTourEditorRosters';
 import { useTourAuthor } from './useTourAuthor';
 import { PageLoading } from '@/components/layout/PageLoading';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const SignInPage = lazy(() =>
-  import('@/components/auth/SignInPage').then((m) => ({
-    default: m.SignInPage,
-  }))
+const SignInPage = lazyNamed(
+  () => import('@/components/auth/SignInPage'),
+  'SignInPage'
 );
-const WebToursPage = lazy(() =>
-  import('./WebToursPage').then((m) => ({ default: m.WebToursPage }))
-);
+const WebToursPage = lazyNamed(() => import('./WebToursPage'), 'WebToursPage');
 
 export const WebToursGate: React.FC = () => {
   const { user, loading, globalPermissionsLoaded, isAdmin } = useAuth();

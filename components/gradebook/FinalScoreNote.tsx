@@ -2,7 +2,7 @@ import React from 'react';
 import type {
   FinalScore,
   GradebookFlagDef,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 interface FinalScoreNoteProps {
   final: FinalScore;

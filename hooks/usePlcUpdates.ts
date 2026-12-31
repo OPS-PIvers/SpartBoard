@@ -175,8 +175,6 @@ export function usePlcUpdates(plcId: string | null, enabled = true) {
   };
 }
 
-export type PlcUpdatesApi = ReturnType<typeof usePlcUpdates>;
-
 export function useMyUpdateAcks(
   plcId: string | null,
   updateIds: string[]

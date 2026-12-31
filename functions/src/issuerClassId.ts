@@ -4,7 +4,7 @@ import {
   normalizeEmailDomain,
   resolveOrgIdForDomain,
 } from './classlinkShared';
-import { rawClassId } from './districtClassId';
+import { rawClassId } from './shared/districtClassId';
 
 const OPERATOR_EMAIL_DOMAIN = '@orono.k12.mn.us';
 

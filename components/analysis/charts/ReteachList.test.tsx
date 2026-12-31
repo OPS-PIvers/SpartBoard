@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { DEFAULT_PROFICIENCY_SCALE } from '@/utils/gradebook/gradebookCore';
+import { DEFAULT_PROFICIENCY_SCALE } from '@/functions/src/shared/gradebookCore';
 import { ReteachList } from './ReteachList';
 import { reteachGroups, shownScore } from './levels';
 

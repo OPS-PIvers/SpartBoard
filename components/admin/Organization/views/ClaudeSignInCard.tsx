@@ -31,7 +31,7 @@ export const ClaudeSignInCard: React.FC<Props> = ({
   const canSave = canEdit && dirty && trimmed !== '' && issuerOk;
 
   return (
-    <Card ruled className="pt-5 p-6">
+    <Card className="pt-5 p-6">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex items-center gap-2">
           <KeyRound size={16} className="text-brand-blue-dark" />

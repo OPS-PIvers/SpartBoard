@@ -4,7 +4,7 @@ import {
   proficiencyLevel,
   type ProficiencyMethod,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { AnalysisColumn, AnalysisData } from './analysisData';
 
 type Evidence = { pct: number; at: number };
