@@ -1469,7 +1469,8 @@ service cloud.firestore {
     // A tour's public link record (WEB_TOUR_AUTHORS.md P1): an author reads it, turns a web tour's link on
     // under their own email (never over a SpartBoard tour's record, and a new one only at a web tour draft's id),
     // and may otherwise only switch a link off.
-    // Its district is its orgId (none = Orono): a new link takes its tour's, and no edit moves it (AB-922). Lists work as for web tour drafts.
+    // Its district is its orgId (none = Orono): a new link takes its tour's, and an edit here keeps it (AB-922).
+    // Only a super admin can move one, through the broad /admin_settings rule. Lists work as for web tour drafts.
     // On a create the reads of a missing tour or draft fail closed.
     match /admin_settings/tour_public_links/tours/{setId} {
       // One rule for reads and writes so the admin and author helpers expand once.
