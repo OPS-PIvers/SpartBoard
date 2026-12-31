@@ -8,11 +8,11 @@ import {
 import {
   hasLevel2Version,
   hasModifiedVersion,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import { logError } from '@/utils/logError';
-import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
+import { SUPPORT_STAFF_FEATURE_ID } from '@/functions/src/shared/supportStaff';
 import { ClipboardCheck, Pause, Save, Share2 } from 'lucide-react';
 import type {
   QuizAssignment,
@@ -80,7 +80,7 @@ import {
   loadAttemptPolicy,
   saveAttemptPolicy,
 } from '@/hooks/gradebook/useGradebookColumnWrites';
-import type { AttemptPolicy } from '@/utils/gradebook/gradebookCore';
+import type { AttemptPolicy } from '@/functions/src/shared/gradebookCore';
 import { Spinner } from '@/components/common/Spinner';
 
 interface QuizAssignmentSettingsModalProps {

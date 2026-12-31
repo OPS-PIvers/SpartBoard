@@ -8,7 +8,7 @@ import {
   compareLastFirst,
   lastFirstOrUnnamed,
   type PersonName,
-} from '@/utils/studentName';
+} from '@/functions/src/shared/studentName';
 
 export interface AssignClassesValue {
   classIds: string[];

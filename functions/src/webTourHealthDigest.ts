@@ -10,7 +10,7 @@ import { projectOrigin } from './projectOrigin';
 import { safeErr } from './safeLog';
 import { escapeHtml } from './utils/escapeHtml';
 import { canUseWebTours } from './webTourExtension';
-import { stepStateOf, type StepHealth } from './webTourHealthRule.gen';
+import { stepStateOf, type StepHealth } from './shared/tour/webTourHealthRule';
 import { TOUR_HEALTH_PATH } from './webTourHealthSummary';
 import { WEB_TOURS_COLLECTION } from './webTours';
 

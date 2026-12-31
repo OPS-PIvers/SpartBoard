@@ -8,7 +8,7 @@ import {
   type FocusSessionDoc,
   type FocusStatusReply,
   type FocusStudentDoc,
-} from './shared.gen';
+} from '../shared/focus/contract';
 
 export class FocusCallError extends Error {
   constructor(

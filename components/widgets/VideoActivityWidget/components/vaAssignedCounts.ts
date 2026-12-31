@@ -12,7 +12,7 @@ import { videoActivityAssignedResponse } from '@/utils/assignedAdapters';
 import type { AssignedResponse } from '@/utils/assignedStatus';
 import { keptListeners, type KeptRelease } from '@/utils/keptListeners';
 import { logError } from '@/utils/logError';
-import { applyVideoActivityGrades } from '@/utils/readVideoActivityGrade';
+import { applyVideoActivityGrades } from '@/utils/applyVideoActivityGrades';
 import {
   canScoreVideoActivityResponse,
   computeVideoActivityScorePct,

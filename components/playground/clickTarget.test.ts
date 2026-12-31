@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SketchPiece } from '@/types/sketch';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
 import { clickTarget, drawsBox } from './clickTarget';
 
 const base = { frameId: 'f', order: 0, x: 0, y: 0, w: 10, h: 10 };

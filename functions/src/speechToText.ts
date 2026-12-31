@@ -10,7 +10,7 @@ import { generateAi, type AiRequest, type AiResult } from './aiRouter';
 import { LANGUAGE_TAG_RE } from './languageTag';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isGlobalFeatureGranted } from './featureGrant';
-import { ownWindowInForce } from './studentWindow';
+import { ownWindowInForce } from './shared/studentWindow';
 import { isExcludedFrom } from './permissionExclusion';
 import { SESSION_COLLECTION_BY_KIND } from './studentAssignmentTargets';
 import { invalid } from './utils/invalid';

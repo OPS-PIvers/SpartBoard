@@ -53,8 +53,6 @@ import {
   UNIVERSAL_IMPORT_FEATURE,
   IMPORT_SEND_FEATURE,
   YOUTUBE_VIDEO_ID,
-  isUrlBlocked,
-  resolveBlockPatterns,
   type ImportBlock,
   type ImportCardSet,
   type ImportDiscussion,
@@ -74,7 +72,11 @@ import {
   type ImportStatusReply,
   type ImportVideoLesson,
   type ImportVideoStop,
-} from './import/shared.gen';
+} from './shared/import/contract';
+import {
+  isUrlBlocked,
+  resolveBlockPatterns,
+} from './shared/import/sendBlockList';
 import { safeErr } from './safeLog';
 import {
   checkImporterAccess,

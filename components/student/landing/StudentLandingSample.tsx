@@ -8,7 +8,7 @@ import type { StudentGradesState } from '@/hooks/useStudentGrades';
 import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradebookKind,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   seenMarksFor,
   studentGradeRows,

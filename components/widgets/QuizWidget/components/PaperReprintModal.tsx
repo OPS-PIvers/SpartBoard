@@ -59,7 +59,7 @@ import {
   reprintSheets,
 } from '@/utils/paperReprint';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { withPaperBlankStimuli } from '@/utils/paperBlankChoices';
 import { SectionLabel } from '@/components/common/SectionLabel';
 

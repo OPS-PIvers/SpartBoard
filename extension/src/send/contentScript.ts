@@ -21,7 +21,7 @@ import {
   readSchoologyDiscussion,
   schoologyDiscussionId,
 } from '../schoology/discussion';
-import { SCHOOLOGY_PLATFORM } from '@/utils/import/contract';
+import { SCHOOLOGY_PLATFORM } from '@/functions/src/shared/import/contract';
 import {
   EDPUZZLE_PLATFORM,
   edpuzzleLessonId,
@@ -40,7 +40,7 @@ import {
   readGoogleForm,
   type FormPage,
 } from '../googleForms/form';
-import type { ImportReaderFailure } from '@/utils/import/contract';
+import type { ImportReaderFailure } from '@/functions/src/shared/import/contract';
 
 const ask = <T>(message: SendPageMessage) =>
   chrome.runtime.sendMessage<SendPageMessage, T>(message);

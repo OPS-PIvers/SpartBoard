@@ -4,7 +4,7 @@ import {
   type CourseDeckCheck,
   type CourseDeckSharing,
   type CourseInput,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseRoster } from '../types';
 

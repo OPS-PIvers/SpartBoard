@@ -14,7 +14,7 @@ import type {
   GradingPeriod,
   OverallResult,
   ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type {
   CellFormat,
   GradebookColumn,

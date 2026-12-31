@@ -14,8 +14,11 @@ import {
   MiniAppAnswerKey,
 } from '@/types';
 import { TOOLS } from '@/config/tools';
-import { getBoardTemplate } from '@/config/boardTemplates';
-import { applyTemplate, type ScreenShape } from '@/utils/boardLayout';
+import { getBoardTemplate } from '@/functions/src/shared/boardLayout/boardTemplates';
+import {
+  applyTemplate,
+  type ScreenShape,
+} from '@/functions/src/shared/boardLayout';
 import { reportAiModelConfigFallback } from '@/utils/aiModelConfigFallback';
 import { cleanGeneratedStep } from '@/components/widgets/GuidedLearning/utils/generatedStep';
 

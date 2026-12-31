@@ -1,6 +1,6 @@
 import React from 'react';
 import { Star } from 'lucide-react';
-import type { Sketch } from '@/types/sketch';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
 import { frameSummary } from './frameSummary';
 import { MessageBox } from './MessageBox';
 

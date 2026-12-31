@@ -3,7 +3,7 @@ import {
   calcValuesFor,
   formatCalcAnswer,
   withCalcValues,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';

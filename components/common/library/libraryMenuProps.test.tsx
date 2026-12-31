@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { tourAnchorHealRoutes } from '@/config/tourAnchorRoutes';
+import { tourAnchorHealRoutes } from '@/functions/src/shared/tour/tourAnchorRoutes';
 import { findTourAnchor } from '@/components/tours/resolveTourAnchor';
 import { libraryMenuProps } from './libraryMenuProps';
 

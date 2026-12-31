@@ -7,7 +7,7 @@ import {
   type GradebookScaleChoice,
   type ProficiencyMethod,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { GradebookScaleOption } from '@/hooks/useGradebookSettings';
 import { ScaleLevelsEditor } from './ScaleLevelsEditor';
 import { PROFICIENCY_METHODS } from './proficiencyMethods';

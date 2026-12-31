@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useServerNow } from '@/hooks/useServerNow';
 import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
-import type { SupportRunMark } from '@/utils/supportStaff/contract';
+import type { SupportRunMark } from '@/functions/src/shared/supportStaff';
 import { formatScorePoints } from '@/utils/quizResultsVisibility';
 import {
   OverflowMenu,

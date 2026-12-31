@@ -14,7 +14,10 @@ import {
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { TOOLS } from '@/config/tools';
-import type { ImportInboxItem, ImportTarget } from '@/utils/import/contract';
+import type {
+  ImportInboxItem,
+  ImportTarget,
+} from '@/functions/src/shared/import/contract';
 import type { PendingSource } from './importHandoff';
 import type { DroppedPage } from './fetchImportPage';
 import {

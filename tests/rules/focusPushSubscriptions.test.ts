@@ -11,7 +11,7 @@ import {
   getDocs,
   setDoc,
 } from 'firebase/firestore';
-import { FOCUS_PUSH_COLLECTION } from '@/utils/focus/contract';
+import { FOCUS_PUSH_COLLECTION } from '@/functions/src/shared/focus/contract';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const ADMIN_EMAIL = 'boss@example.com';

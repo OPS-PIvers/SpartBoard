@@ -1,4 +1,7 @@
-import { MAX_CATEGORIES, MIN_CATEGORIES } from '@/utils/quizCategorize';
+import {
+  MAX_CATEGORIES,
+  MIN_CATEGORIES,
+} from '@/functions/src/shared/quizCategorize';
 import type { DocLine } from '../types';
 import {
   blankItem,

@@ -28,7 +28,7 @@ If the session is already on a branch with no commits of its own, move it instea
 
 Follow `.claude/rules/feature-flags.md`:
 
-- **Not a widget:** add an id to `GlobalFeature` (`types.ts`), a `FEATURE_DEFAULTS` entry (`config/featureDefaults.ts`, `defaultAccessLevel: 'admin'`, `stage: 'preview'`), the id in `functions/src/featureMissingDoc.ts`, and gate every entry point with `canAccessFeature('<id>')`.
+- **Not a widget:** add an id to `GlobalFeature` (`functions/src/shared/globalFeature.ts`), a `FEATURE_DEFAULTS` entry (`config/featureDefaults.ts`, `defaultAccessLevel: 'admin'`, `stage: 'preview'`), the id in `functions/src/featureMissingDoc.ts`, and gate every entry point with `canAccessFeature('<id>')`.
 - **New widget:** use the `new-widget` skill; it ships at access level `admin`.
 - Bug fixes, copy and styling tweaks need no flag (use `/fix` for bugs).
 

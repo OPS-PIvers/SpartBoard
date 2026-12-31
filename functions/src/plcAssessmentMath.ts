@@ -1,4 +1,4 @@
-import { scoreCategorize } from './quizCategorize';
+import { scoreCategorize } from './shared/quizCategorize';
 import { gradeVaPoints } from './videoActivityGrade';
 import {
   calcAnswerAccepted,
@@ -6,12 +6,12 @@ import {
   parseCalcSpec,
   withCalcValues,
   type CalcSpec,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import {
   calcForLevel,
   servedLevelOf,
   modifiedPartsFor,
-} from './quizModificationLevels.gen';
+} from './shared/quizModificationLevels';
 import {
   notChosenIds,
   notScoredIds,
@@ -22,7 +22,7 @@ import {
   fibExtrasParts,
   fibLenientAccepts,
   type FibExtras,
-} from './quizFibMatch';
+} from './shared/quizFibMatch';
 import { isRecord, asString } from './utils/guards';
 import type { MediaArtifact, ResponseMedia } from './quizMediaSlots';
 import { normalizeAnswerText } from './utils/normalizeAnswerText';

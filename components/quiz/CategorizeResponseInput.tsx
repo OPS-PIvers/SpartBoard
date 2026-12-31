@@ -20,7 +20,7 @@ import { useResetOnChange } from '@/hooks/useResetOnChange';
 import {
   parseCategorizeAnswer,
   placedCategorizeAnswer,
-} from '@/utils/quizCategorize';
+} from '@/functions/src/shared/quizCategorize';
 import { seededBankOrder } from '@/utils/quizShuffle';
 import { AnswerImageReloadArea } from './AnswerImage';
 import { BANK_ID, BankDropZone, DraggableChip } from './answerTiles';

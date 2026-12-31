@@ -1,4 +1,7 @@
-import { MIN_CATEGORIES, parseCategorizeAnswer } from './quizCategorize';
+import {
+  MIN_CATEGORIES,
+  parseCategorizeAnswer,
+} from '@/functions/src/shared/quizCategorize';
 import {
   calcFormulaProblem,
   calcModifiedProblem,

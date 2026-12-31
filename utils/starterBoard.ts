@@ -1,4 +1,4 @@
-import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
+import { DEFAULT_BOARD_BACKGROUND } from '@/functions/src/shared/backgrounds';
 import {
   canonicalizeBuildingIds,
   getBuildingGradeLevels,

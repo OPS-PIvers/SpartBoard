@@ -6,11 +6,11 @@ import {
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { matchFlashcardAnswer } from './flashcardMatch';
+import { matchFlashcardAnswer } from './shared/flashcardMatch';
 import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
-import { isForeignPointer } from './pointerOwnership';
+import { isForeignPointer } from './shared/pointerOwnership';
 import { TIME_LIMIT_GRACE_MS } from './quizTurnIn';
 import { toMillis } from './gradebook/gradeRowMath';
 import { isRecord, isFiniteNumber, nonEmptyStringsIn } from './utils/guards';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { leftOutSummary, videoContentFromLesson } from './videoActivityImport';
-import type { ImportVideoLesson } from '@/utils/import/contract';
+import type { ImportVideoLesson } from '@/functions/src/shared/import/contract';
 
 const choice = (text: string, correct = false) => ({ text, correct });
 

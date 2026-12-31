@@ -6,7 +6,7 @@ import {
   DEFAULT_AGENDA_ASPECT,
   previewFrameStyle,
 } from './agendaFrame';
-import { cleanCourseAgenda } from './contract';
+import { cleanCourseAgenda } from '@/functions/src/shared/course';
 
 const EMU = (w: number, h: number) => ({
   width: { magnitude: w, unit: 'EMU' },

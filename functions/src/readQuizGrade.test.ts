@@ -4,7 +4,7 @@ import {
   quizGradeApplies,
   quizGradeStamp,
   readQuizGrade,
-} from './readQuizGrade';
+} from './shared/readQuizGrade';
 
 const answers = [
   { questionId: 'q1', answer: 'A' },
@@ -118,9 +118,15 @@ describe('readQuizGrade', () => {
   });
 
   it('compares against the server turn-in stamp, not the student-written time', () => {
-    const stamped = { ...newShape, turnIn: { at: 95, claimed: 90 } };
+    const stamped: Record<string, unknown> = {
+      ...newShape,
+      turnIn: { at: 95, claimed: 90 },
+    };
     expect(readQuizGrade(stamped, gradeDoc).score).toBe(50);
-    const pushedForward = { ...stamped, submittedAt: 10_000_000 };
+    const pushedForward: Record<string, unknown> = {
+      ...stamped,
+      submittedAt: 10_000_000,
+    };
     expect(readQuizGrade(pushedForward, gradeDoc).score).toBe(50);
     const backdated = {
       ...newShape,
@@ -131,7 +137,7 @@ describe('readQuizGrade', () => {
   });
 
   it('allows a grade written just before the turn-in stamp lands', () => {
-    const justStamped = {
+    const justStamped: Record<string, unknown> = {
       ...newShape,
       turnIn: { at: 100 + GRADE_STAMP_SLACK_MS, claimed: 90 },
     };
@@ -148,7 +154,11 @@ describe('readQuizGrade', () => {
   });
 
   it('applies to a submission with no time recorded', () => {
-    const untimed = { status: 'completed', completedAttempts: 1, answers };
+    const untimed: Record<string, unknown> = {
+      status: 'completed',
+      completedAttempts: 1,
+      answers,
+    };
     expect(readQuizGrade(untimed, gradeDoc).score).toBe(50);
   });
 

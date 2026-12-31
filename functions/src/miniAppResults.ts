@@ -13,12 +13,12 @@ import {
   readManifest,
   stripPrivateFields,
   type GradeOutcome,
-} from './miniAppGrading';
+} from './shared/miniAppGrading';
 import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isForeignPointer } from './pointerOwnership';
+import { isForeignPointer } from './shared/pointerOwnership';
 import { isRecord, isFiniteNumber } from './utils/guards';
 import { invalid } from './utils/invalid';
 

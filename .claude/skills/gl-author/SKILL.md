@@ -418,7 +418,7 @@ uses `calloutBox`; `videoTrims` must match the video slides; a
 `label`, when present, is a string; `showOverlay`, `bannerTone` and
 `tooltipPosition` use their listed values; `panZoomScale` is 1.5–6 and `spotlightRadius` 5–50 (the
 Studio's ranges); audio and video steps have https URLs; questions have
-text and enough items; `tour` bindings resolve against `config/tourAnchors.ts` or are untagged with a
+text and enough items; `tour` bindings resolve against `functions/src/shared/tour/tourAnchors.ts` or are untagged with a
 fallback (see the live-tour reference). The importer refuses a file with `schemaVersion`
 above 5 and one whose `region`, `calloutPin`, `calloutBox`, callout width,
 scale or tone is out of range.

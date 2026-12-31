@@ -5,7 +5,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Layout, Folder } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { db, isAuthBypass } from '@/config/firebase';
-import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
+import { DEFAULT_BOARD_BACKGROUND } from '@/functions/src/shared/backgrounds';
 import { useDashboard } from '@/context/useDashboard';
 import { hydrateCollectionTemplate } from '@/utils/collectionTemplateHydration';
 import {

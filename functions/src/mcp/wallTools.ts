@@ -7,7 +7,7 @@ import {
   dropRefusedClassTargets,
   effectiveWallClassIds,
 } from '../activityWallClasses';
-import { qualifyClassId } from '../districtClassId';
+import { qualifyClassId } from '../shared/districtClassId';
 import { isOperatorEmail, requireIssuerOrg } from '../issuerClassId';
 import { isRecord, stringsIn } from '../utils/guards';
 import { refusedAddedClassTargets } from '../verifiedClassList';

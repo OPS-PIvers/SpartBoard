@@ -62,6 +62,7 @@ Every new user-facing feature or behaviour change reaches `main` off for teacher
 - The canvas hot path (BoardCanvas, WidgetRenderer, DraggableWindow) uses `DashboardActionsContext` or `context/dashboardCanvasStore.ts`, not `useDashboard()`, which re-renders on every provider commit. `useToolVisibility()` throws outside `DashboardProvider`, which student and substitute pages don't mount.
 - `isAdmin` is `null` while loading. A widget with no `feature_permissions` record is public unless `WIDGET_DEFAULT_ACCESS_LEVEL` says otherwise; `enabled: false` turns it off for admins too. Non-admins read the `_public` mirrors, so keep secrets out of permission `config`.
 - Students sign in with Google and are matched by ClassLink. The PIN and anonymous paths still exist in the code, but don't let them drive a design.
+- **Code the app and functions both need lives once, in `functions/src/shared/`** ([ADR 0046](docs/adr/0046-shared-code-lives-in-functions-src-shared.md)). The app imports it as `@/functions/src/shared/...`. It holds only relative imports. Never add a copy or a parity test.
 - Functions deploy in codebases (`functions/codebases.json`; `docs/plans/FUNCTION_CODEBASES.md`). `extension/` is its own package, and an extension change raises its version in the same PR.
 
 ## Plans and backlogs

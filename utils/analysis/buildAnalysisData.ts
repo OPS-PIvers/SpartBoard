@@ -7,7 +7,7 @@ import {
   type GradebookMark,
   type GradebookSettingsBody,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   buildColumns,
   rowLookup,

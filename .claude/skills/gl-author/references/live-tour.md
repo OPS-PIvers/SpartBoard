@@ -120,7 +120,7 @@ demonstrate the live tour.
 Every tagged element carries `data-tour="<id>"`, with
 `data-tour-widget-type` on per-type, per-widget and per-field anchors and
 `data-tour-field` on per-field anchors. The registry is
-`config/tourAnchors.ts` (over 1,200 ids): read its `label`s to plan which
+`functions/src/shared/tour/tourAnchors.ts` (over 1,200 ids): read its `label`s to plan which
 controls a tour can point at, and `routes` in `list_tour_anchors` for the
 clicks that open each one.
 
@@ -181,7 +181,7 @@ warns about:
 - The name is the English label, so the step falls back to its slide for a
   teacher using German, Spanish or French.
 - Tour health and Publish list the step as unknown until the control is
-  tagged in `config/tourAnchors.ts`. Name each untagged control in the
+  tagged in `functions/src/shared/tour/tourAnchors.ts`. Name each untagged control in the
   handoff so it can be tagged in a code PR.
 - A control with no accessible name (a bare date input, an icon button
   without a title) can't be bound this way; it needs a tag.

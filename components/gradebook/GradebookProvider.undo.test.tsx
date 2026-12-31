@@ -6,7 +6,7 @@ import {
   DEFAULT_GRADEBOOK_SETTINGS,
   DEFAULT_PROFICIENCY_SCALE,
   type GradebookMark,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { GradebookSource } from '@/hooks/useGradebookSource';
 import { GradebookProvider } from './GradebookProvider';
 import { useGradebook, type GradebookMarkWriter } from './GradebookContext';

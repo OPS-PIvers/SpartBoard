@@ -17,7 +17,10 @@ import {
   type FocusCaller,
   type FocusDeps,
 } from './sessions';
-import { DEFAULT_FOCUS_WINDOW, type FocusSessionDoc } from './shared.gen';
+import {
+  DEFAULT_FOCUS_WINDOW,
+  type FocusSessionDoc,
+} from '../shared/focus/contract';
 import { createMemoryFirestore } from './testFirestore';
 
 const EMULATOR = !!process.env.FIRESTORE_EMULATOR_HOST;

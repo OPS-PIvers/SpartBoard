@@ -4,7 +4,7 @@ import { db } from '@/config/firebase';
 import {
   IMPORT_INBOX_COLLECTION,
   type ImportInboxItem,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { parseImportInboxItem } from '@/utils/import/inbox';
 import { isExpired } from '@/hooks/inboxExpiry';
 

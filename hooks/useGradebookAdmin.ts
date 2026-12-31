@@ -18,7 +18,7 @@ import {
   type GradingPeriod,
   storedScale,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { useGradingPeriodSets } from '@/hooks/useGradingPeriods';
 import {
   parseDistrictConfig,

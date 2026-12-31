@@ -36,7 +36,7 @@ import {
 import { multiAnswerOptions } from './quizMultiAnswer';
 import { fibBlankCount } from './quizFibBlanks';
 import { blankTypeOf, dropdownChoices, wordBankWords } from './quizBlankTypes';
-import { lastFirstOrUnnamed } from '@/utils/studentName';
+import { lastFirstOrUnnamed } from '@/functions/src/shared/studentName';
 import { paperRubricOf } from './rubricPoints';
 
 export function seededRandom(seed: string): () => number {

@@ -12,12 +12,9 @@ import {
   zoneOf,
   IN_USE_WINDOW_MS,
 } from './boardStore';
-import {
-  BOARD_TEMPLATES,
-  DEFAULT_SCREEN,
-  SNAP_ZONE_LAYOUTS,
-  placeInZone,
-} from './boardEngine.gen';
+import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
+import { DEFAULT_SCREEN, placeInZone } from '../shared/boardLayout/geometry';
+import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 
 vi.mock('../featureGrant', () => ({
   deriveTeacherTier: vi.fn(() => Promise.resolve('internal')),

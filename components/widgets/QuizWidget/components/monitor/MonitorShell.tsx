@@ -177,7 +177,7 @@ import {
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
-import type { SupportActors } from '@/utils/supportStaff/contract';
+import type { SupportActors } from '@/functions/src/shared/supportStaff';
 import { formatClockTime } from '@/utils/formatDates';
 import {
   monitorFooterButtonStyle,

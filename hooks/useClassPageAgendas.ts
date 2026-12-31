@@ -11,7 +11,7 @@ import {
   COURSE_MAX_NAME_LENGTH,
   type CourseAgenda,
   type CoursePinnedLink,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 
 export interface ClassPageCopyRow {
   teacherUid: string;

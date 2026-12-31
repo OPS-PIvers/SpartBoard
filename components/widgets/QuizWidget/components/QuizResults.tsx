@@ -72,7 +72,7 @@ import {
   type QuizLiveLogEntry,
   type Rubric,
 } from '@/types';
-import { rawClassId } from '@/utils/districtClassId';
+import { rawClassId } from '@/functions/src/shared/districtClassId';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   buildReviewRanking,
@@ -186,7 +186,7 @@ import { saveAttemptPolicy } from '@/hooks/gradebook/useGradebookColumnWrites';
 import {
   DEFAULT_ATTEMPT_POLICY,
   type AttemptPolicy,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { useFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
 import {
   applyFinalScoresToEntries,
@@ -322,7 +322,7 @@ import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ModToggle } from './results/ModificationLevelBadge';
 import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';

@@ -10,7 +10,7 @@ import {
   classChecker,
 } from './classStillTaught';
 import { HttpsError } from 'firebase-functions/v2/https';
-import type { SupportStaffGrant } from './shared.gen';
+import type { SupportStaffGrant } from '../shared/supportStaff';
 
 export type ClassLive = (
   grant: Pick<

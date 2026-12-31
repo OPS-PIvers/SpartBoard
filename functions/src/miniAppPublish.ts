@@ -2,7 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { readAnswerKey, readManifest } from './miniAppGrading';
+import { readAnswerKey, readManifest } from './shared/miniAppGrading';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isRecord, isFiniteNumber } from './utils/guards';
 import type { ServerScoreVisibility } from './quizResultsVisibilityServer';

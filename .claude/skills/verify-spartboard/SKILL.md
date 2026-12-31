@@ -80,7 +80,7 @@ Stable handles in this app:
 - Sidebar: button title `Open Menu`; inside it `Boards & Collections`, `Profile & Settings`, `My Classes`, `Admin Settings` (title/aria-label), `Close Menu`.
 - Dock: button title `Open Tools`; tool tiles are found by their label (`Clock`, `Timer`, `Note`, …). Clicking a tile adds that widget.
 - Widgets: every widget root has class `.widget`. Clock face: `[data-testid="clock-time-container"]`. Select a widget by clicking inside it; its gear is the button named `Settings (Alt+S)` and opens a `role="dialog"` drawer with `role="switch"` toggles named by label (e.g. `Show Seconds`).
-- Live-tour anchors: `[data-tour="<id>"]`, registry in `config/tourAnchors.ts` (e.g. `sidebar.admin-settings`). Good stable selectors for any control.
+- Live-tour anchors: `[data-tour="<id>"]`, registry in `functions/src/shared/tour/tourAnchors.ts` (e.g. `sidebar.admin-settings`). Good stable selectors for any control.
 - Feature flags in Isolated mode: set `localStorage.authBypassFeatureOverrides = '{"<GlobalFeature id>": true|false}'` then reload. This is how to see a flag-gated feature on or off.
 - Harness pages (Isolated mode, DEV only): `/library-managers-dev`, `/session-views-dev` (student quiz/VA views), `/student-landing-dev`, `/gl-views-dev`, `/notebook-views-dev`, `/live-tour-views-dev`, `/assign-stepper-dev`, `/gradebook-dev`, `/library-dev`, `/media-review-dev`, `/teams-*-dev`, `/widget-grader-dev`, `/sparty-dev`. Full list: `grep "pathname === '/.*-dev'" App.tsx`.
 

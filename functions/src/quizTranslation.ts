@@ -14,7 +14,7 @@ import {
   hashQuestionForTranslation,
   type HashableQuestion,
 } from './quizTranslationHash';
-import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
+import { categoriesOf, parseCategorizeAnswer } from './shared/quizCategorize';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { aiAccessMessages } from './aiMessages';
 import { generateAi } from './aiRouter';

@@ -8,7 +8,7 @@ import {
   shouldRecordCheck,
   slidesIdFromText,
 } from './agendaLogic';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 
 const course: Course = {
   id: 'c1',
