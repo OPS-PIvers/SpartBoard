@@ -17,6 +17,7 @@ vi.mock('./webTourHealthSummary', () => ({
     `building_guided_learning_tours/${id}/stats/health`,
 }));
 
+import * as logger from 'firebase-functions/logger';
 import {
   buildTourHealthEmail,
   runWebTourHealthDigest,
@@ -95,7 +96,9 @@ const getUser = vi.fn((uid: string) =>
         disabled: false,
         providerData: [{ providerId: 'google.com' }],
       })
-    : Promise.reject(new Error('no user'))
+    : Promise.reject(
+        Object.assign(new Error('no user'), { code: 'auth/user-not-found' })
+      )
 );
 const allowed = vi.fn<DigestDeps['allowed']>();
 
@@ -122,6 +125,7 @@ const health = () => docs.get(HEALTH) as { alerted: string[] };
 
 beforeEach(() => {
   docs.clear();
+  vi.mocked(logger.warn).mockClear();
   allowed.mockReset();
   allowed.mockImplementation(() => Promise.resolve(true));
   docs.set(SWITCH, { enabled: true });
@@ -233,6 +237,44 @@ describe('web tour health digest', () => {
     allowed.mockImplementation((_email, uid) =>
       Promise.resolve(uid === 'publisher')
     );
+    expect(await run()).toMatchObject({ queued: 1 });
+    expect(mail()[0][1].to).toEqual(['publisher@orono.k12.mn.us']);
+  });
+
+  it.each([
+    [
+      'the web tours gate',
+      () =>
+        allowed.mockImplementationOnce(() =>
+          Promise.reject(new Error('unavailable for maker@orono.k12.mn.us'))
+        ),
+    ],
+    [
+      'the account lookup',
+      () =>
+        getUser.mockImplementationOnce(() =>
+          Promise.reject(new Error('unavailable for maker@orono.k12.mn.us'))
+        ),
+    ],
+  ])(
+    'skips the tour for the day when %s throws for one person',
+    async (_name, breakOnce) => {
+      breakOnce();
+      expect(await run()).toEqual({ scanned: 1, queued: 0 });
+      expect(mail()).toEqual([]);
+      expect(health().alerted).toEqual([]);
+      const logged = JSON.stringify(vi.mocked(logger.warn).mock.calls);
+      expect(logged).toContain('set-1');
+      expect(logged).not.toContain('@');
+      expect(await run(new Date('2027-01-01T12:43:00Z'))).toMatchObject({
+        queued: 2,
+      });
+      expect(health().alerted).toEqual(['b', 'c']);
+    }
+  );
+
+  it('still emails the publisher when the maker has no account', async () => {
+    docs.set('building_web_tours/set-1', { authorUid: 'gone' });
     expect(await run()).toMatchObject({ queued: 1 });
     expect(mail()[0][1].to).toEqual(['publisher@orono.k12.mn.us']);
   });

@@ -5,7 +5,7 @@ import * as admin from './firebaseAdmin';
 import { GL_TOURS_COLLECTION } from './glTours';
 import { localParts } from './groupReminderSchedule';
 import type { MailContent } from './mailDoc';
-import { provenGoogleEmailForUid } from './mailRecipients';
+import { provenGoogleEmail } from './mailRecipients';
 import { projectOrigin } from './projectOrigin';
 import { safeErr } from './safeLog';
 import { escapeHtml } from './utils/escapeHtml';
@@ -118,10 +118,10 @@ export interface DigestDeps {
   origin: string;
 }
 
-const alreadyExists = (err: unknown): boolean => {
-  const code = (err as { code?: unknown }).code;
-  return code === 6 || code === 'already-exists';
-};
+const codeOf = (err: unknown): unknown => (err as { code?: unknown }).code;
+
+const alreadyExists = (err: unknown): boolean =>
+  codeOf(err) === 6 || codeOf(err) === 'already-exists';
 
 export async function runWebTourHealthDigest(
   db: Firestore,
@@ -137,18 +137,18 @@ export async function runWebTourHealthDigest(
   const emailFor = (uid: string) => {
     let hit = recipients.get(uid);
     if (!hit) {
-      hit = provenGoogleEmailForUid(deps.auth, uid)
-        .then(async (email) =>
-          email && (await deps.allowed(email, uid)) ? email : null
-        )
+      hit = deps.auth
+        .getUser(uid)
         .catch((err: unknown) => {
-          logger.warn('webTourHealthDigest: recipient check failed', {
-            uid,
-            err: safeErr(err),
-          });
-          return null;
+          if (codeOf(err) === 'auth/user-not-found') return null;
+          throw err;
+        })
+        .then(async (user) => {
+          const email = provenGoogleEmail(user);
+          return email && (await deps.allowed(email, uid)) ? email : null;
         });
       recipients.set(uid, hit);
+      hit.catch(() => recipients.delete(uid));
     }
     return hit;
   };
@@ -175,9 +175,17 @@ export async function runWebTourHealthDigest(
       [str(draft.data()?.authorUid), str(full.publishedBy)].filter(Boolean)
     );
     const to: { uid: string; email: string }[] = [];
-    for (const uid of uids) {
-      const email = await emailFor(uid);
-      if (email) to.push({ uid, email });
+    try {
+      for (const uid of uids) {
+        const email = await emailFor(uid);
+        if (email) to.push({ uid, email });
+      }
+    } catch (err) {
+      logger.warn('webTourHealthDigest: recipient check failed', {
+        setId: tour.id,
+        code: codeOf(err) ?? 'unknown',
+      });
+      return 0;
     }
     if (to.length === 0) return 0;
 
