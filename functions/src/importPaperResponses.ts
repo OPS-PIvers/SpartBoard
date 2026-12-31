@@ -7,6 +7,7 @@ import {
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import { rubricScoreToScoreOf } from './rubricScore';
+import { scalePoints } from './rubricRescore.gen';
 import * as admin from './firebaseAdmin';
 import {
   PAPER_SETTINGS_PATH,
@@ -203,7 +204,7 @@ export type ParsedWrittenBox = Omit<PaperWrittenPayloadBox, 'storagePath'> & {
   mimeType: CropMime;
   noTranscript?: true;
   blanks?: number;
-  scoreMax?: number;
+  printedTotal?: number;
 };
 
 export interface ImportPaperResponsesInput {
@@ -601,6 +602,36 @@ const printedOutOf = (row: Record<string, unknown>, points: number): boolean =>
       row.tens === 0 &&
       row.ones === points + 1;
 
+function printedTotalOf(
+  rows: readonly Record<string, unknown>[],
+  points: number,
+  sharedByVersions: boolean
+): number | null {
+  if (rows.every((row) => printedOutOf(row, points))) return points;
+  const total = rows[0]?.points;
+  return !sharedByVersions &&
+    typeof total === 'number' &&
+    total > 0 &&
+    rows.every((row) => row.points === total)
+    ? total
+    : null;
+}
+
+function versionedQuestionIds(batch: BatchDoc): Set<string> {
+  const versions: unknown[] = Array.isArray(batch.versions)
+    ? batch.versions
+    : [];
+  return new Set(
+    versions.flatMap((v) =>
+      isRecord(v) && isRecord(v.swaps)
+        ? Object.entries(v.swaps).flatMap(([from, to]) =>
+            typeof to === 'string' ? [from, to] : []
+          )
+        : []
+    )
+  );
+}
+
 interface BatchMapIndex {
   mc: Set<string>;
   written: Map<string, number[]>;
@@ -744,6 +775,7 @@ export async function handleImportPaperResponses(
   }
   const mapIndex = batchV2 ? indexPageMaps(batch.pageMaps) : null;
 
+  const versionedIds = versionedQuestionIds(batch);
   const versionBySeat = new Map<number, SeatVersion>();
   for (const sheet of input.sheets) {
     if (
@@ -777,16 +809,16 @@ export async function handleImportPaperResponses(
         invalid('A written answer is not a box on that page of this batch.');
       if (seatIndex?.image.has(box.questionId)) box.noTranscript = true;
       if (box.score !== undefined) {
-        if (!seatIndex?.scored.has(box.questionId))
-          invalid('A score is not a score row on this batch.');
+        const rows = seatIndex?.scored.get(box.questionId);
+        if (!rows) invalid('A score is not a score row on this batch.');
         const points = pointsById.get(box.questionId) ?? 1;
-        if (box.score > points) delete box.score;
-        else if (
-          seatIndex.scored
-            .get(box.questionId)
-            ?.every((row) => printedOutOf(row, points))
-        )
-          box.scoreMax = points;
+        const printed = printedTotalOf(
+          rows,
+          points,
+          versionedIds.has(box.questionId)
+        );
+        if (box.score > (printed ?? points)) delete box.score;
+        else if (printed !== null) box.printedTotal = printed;
       }
       const blanks = seatIndex?.blanks.get(box.questionId);
       if (blanks) box.blanks = blanks;
@@ -1447,40 +1479,44 @@ async function importSeat(
       );
     const edited = typeof privateData?.editedAt === 'number';
     if (box.score !== undefined) {
+      const max = ctx.pointsById.get(box.questionId) ?? 1;
+      const bubbled =
+        box.printedTotal !== undefined
+          ? { points: box.score, max: box.printedTotal }
+          : null;
+      const score =
+        bubbled && bubbled.max !== max ? scalePoints(bubbled, max) : box.score;
       const paperScore = {
         scanId,
-        score: box.score,
-        ...(box.scoreMax !== undefined
-          ? {
-              max: box.scoreMax,
-              bubbled: { points: box.score, max: box.scoreMax },
-            }
-          : {}),
+        score,
+        ...(bubbled ? { max, bubbled } : {}),
       };
       const prev = isRecord(grade) ? grade : null;
       const prevPaper = isRecord(prev?.paperScore) ? prev.paperScore : null;
       const overridden =
         prev !== null &&
         (prevPaper === null || prev.pointsAwarded !== prevPaper.score);
-      if (!overridden) {
+      if (!overridden && !bubbled && typeof prevPaper?.max === 'number') {
+        outcome.keptScores.push({ questionId: box.questionId, score });
+      } else if (!overridden) {
         const base = { ...(prev ?? {}) };
         delete base.pointsMax;
         delete base.scaledFrom;
         paperGrades[box.questionId] = {
           ...base,
-          pointsAwarded: box.score,
-          ...(box.scoreMax !== undefined ? { pointsMax: box.scoreMax } : {}),
+          pointsAwarded: score,
+          ...(bubbled ? { pointsMax: max } : {}),
+          ...(bubbled && bubbled.max !== max && score > 0
+            ? { scaledFrom: bubbled }
+            : {}),
           gradedBy: ctx.uid,
           gradedAt: ctx.now,
           paperScore,
         };
       } else {
         paperGrades[box.questionId] = { ...prev, paperScore };
-        if (prev.pointsAwarded !== box.score)
-          outcome.keptScores.push({
-            questionId: box.questionId,
-            score: box.score,
-          });
+        if (prev.pointsAwarded !== score)
+          outcome.keptScores.push({ questionId: box.questionId, score });
       }
     }
     if (graded || edited) {

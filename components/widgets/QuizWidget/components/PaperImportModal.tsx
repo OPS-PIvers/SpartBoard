@@ -47,6 +47,7 @@ import {
 } from '@/utils/paperCropStore';
 import {
   assemblePaperScan,
+  printedScoreTotal,
   sheetPageCount,
   sheetRowOf,
   skipSheetPage,
@@ -1015,7 +1016,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           for (const box of read.written) {
             if (!box.score) continue;
             const id = seatQuestionId(batch, read.marker.seat, box.questionId);
-            const points = pointsOf(id);
+            const points =
+              printedScoreTotal(batch, read.marker.seat, id) ?? pointsOf(id);
             const value = box.score.value;
             if (
               box.score.doubt ||
@@ -2186,7 +2188,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 seat={sheet.seat}
                 written={w}
                 label={writtenLabelOf(w.questionId, w.label)}
-                points={pointsOf(w.questionId)}
+                points={
+                  (batch &&
+                    printedScoreTotal(batch, sheet.seat, w.questionId)) ??
+                  pointsOf(w.questionId)
+                }
                 crop={crops.get(scoreCropKey(sheet.seat, w.questionId))}
                 onScore={(score) => setScore(sheet.seat, w.questionId, score)}
               />

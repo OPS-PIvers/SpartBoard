@@ -141,7 +141,10 @@ const rasterizer = (pages: RasterizedPage['page'][]) =>
 
 type ImportFn = React.ComponentProps<typeof PaperImportModal>['onImport'];
 
-const setup = (pages: RasterizedPage['page'][]) => {
+const setup = (
+  pages: RasterizedPage['page'][],
+  shown: { quiz: QuizData; batch: PaperBatch } = { quiz, batch }
+) => {
   const onImport = vi.fn<ImportFn>().mockImplementation((_b, _a, sheets) =>
     Promise.resolve({
       written: sheets.map((s) => s.seat),
@@ -154,9 +157,9 @@ const setup = (pages: RasterizedPage['page'][]) => {
   );
   render(
     <PaperImportModal
-      quiz={quiz}
+      quiz={shown.quiz}
       uid="teacher-1"
-      batches={[batch]}
+      batches={[shown.batch]}
       rosters={[roster]}
       assignments={[]}
       onCreateAssignment={() => Promise.resolve('assignment-1')}
@@ -235,6 +238,40 @@ describe('PaperImportModal with score bubbles', () => {
     const bySeat = await importAll(onImport);
     expect(bySeat.get(1)?.written?.[0].score).toBe(1.5);
     expect(bySeat.get(2)?.written?.[0]).not.toHaveProperty('score');
+  });
+
+  it('reviews a score out of the total the sheet printed after the question total changed', async () => {
+    const rescored = {
+      quiz: {
+        ...quiz,
+        questions: quiz.questions.map((q) =>
+          q.id === 's3' ? { ...q, points: 10 } : q
+        ),
+      },
+      batch: {
+        ...batch,
+        pageMaps: pageMaps.map((m) => ({
+          ...m,
+          items: m.items.map((i) =>
+            i.kind === 'written' && i.score
+              ? { ...i, score: { ...i.score, points: 4 } }
+              : i
+          ),
+        })),
+      },
+    };
+    setup(
+      [
+        sheet(1, [{ questionId: 's3', values: [4, 0.5] }]),
+        sheet(2, [{ questionId: 's3', values: [3] }]),
+      ],
+      rescored
+    );
+    const input = await screen.findByLabelText('Question 3 score');
+    expect(screen.getByText('More than 4 points')).toBeInTheDocument();
+    expect(screen.getByText('of 4')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: '5' } });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('leaves a doubtful score ungraded when the teacher says so', async () => {
