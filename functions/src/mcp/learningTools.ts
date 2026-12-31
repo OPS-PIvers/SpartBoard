@@ -46,12 +46,8 @@ import {
   type StoredPart,
 } from '../plAuthoring';
 import { stringsIn } from '../utils/guards';
-import {
-  MAX_ATTEMPTS,
-  MAX_STATEMENTS,
-  MAX_STATEMENT_TEXT,
-  MAX_WAIT_HOURS,
-} from '../plProgressLogic';
+import { MAX_ATTEMPTS, MAX_WAIT_HOURS } from '../plProgressLogic';
+import { MAX_STATEMENTS, MAX_STATEMENT_TEXT } from '../shared/learningFeedback';
 
 export const LEARNING_TOOLS = [
   'list_learning_modules',

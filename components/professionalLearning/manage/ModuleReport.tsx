@@ -10,10 +10,8 @@ import {
   type ModuleReport as ModuleReportData,
   type PartResults,
 } from '@/config/professionalLearningReports';
-import {
-  MAX_RATING,
-  type LearningModule,
-} from '@/config/professionalLearningModules';
+import { type LearningModule } from '@/config/professionalLearningModules';
+import { MAX_RATING } from '@/functions/src/shared/learningFeedback';
 import {
   grantAttempt,
   loadModuleReport,

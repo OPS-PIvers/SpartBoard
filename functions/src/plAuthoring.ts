@@ -4,13 +4,13 @@ import {
   type PathNext,
   type PathNode,
 } from './plPathLogic';
+import { attemptLimits } from './plProgressLogic';
 import {
-  attemptLimits,
   MAX_STATEMENTS,
   MAX_STATEMENT_TEXT,
   readStatements,
-  type PlStatement,
-} from './plProgressLogic';
+  type FeedbackStatement,
+} from './shared/learningFeedback';
 
 export const PL_CATEGORIES = [
   'A',
@@ -120,7 +120,7 @@ export interface StoredPart {
   itemId?: string;
   url?: string;
   prompt?: string;
-  statements?: PlStatement[];
+  statements?: FeedbackStatement[];
   requirement: {
     kind: PlRequirementKind;
     minPercent?: number;
@@ -202,9 +202,9 @@ export function buildDetails(
 
 function buildStatements(
   inputs: readonly { id?: string; text: string }[],
-  previous: readonly PlStatement[],
+  previous: readonly FeedbackStatement[],
   newId: () => string
-): PlStatement[] {
+): FeedbackStatement[] {
   const before = new Set(previous.map((s) => s.id));
   const used = new Set<string>();
   return inputs.flatMap((s) => {

@@ -3,9 +3,6 @@ import {
   ACTIVITY_PART_KINDS,
   BUILDING_LEVELS,
   MANDATORY_TOPICS,
-  MAX_RATING,
-  MAX_STATEMENTS,
-  MAX_STATEMENT_TEXT,
   MODULE_FORMATS,
   PELSB_CATEGORIES,
   REQUIREMENT_OPTIONS,
@@ -20,7 +17,6 @@ import {
   pathDoc,
   pathProblems,
 } from '@/config/professionalLearningPaths';
-import * as server from '@/functions/src/plProgressLogic';
 import {
   PL_ACTIVITY_KINDS,
   PL_CATEGORIES,
@@ -146,14 +142,6 @@ describe('connector authoring matches the client', () => {
     expect(edited[0].statements?.[0].id).not.toBe(kept);
     expect(buildParts([form([{ text: ' ' }])], [], newId).problems).toEqual([
       'Part 1 needs a statement.',
-    ]);
-  });
-
-  it('uses the same Feedback form limits', () => {
-    expect([MAX_STATEMENTS, MAX_STATEMENT_TEXT, MAX_RATING]).toEqual([
-      server.MAX_STATEMENTS,
-      server.MAX_STATEMENT_TEXT,
-      server.MAX_RATING,
     ]);
   });
 

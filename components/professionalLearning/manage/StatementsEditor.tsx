@@ -8,7 +8,7 @@ import {
   MAX_STATEMENTS,
   MAX_STATEMENT_TEXT,
   type FeedbackStatement,
-} from '@/config/professionalLearningModules';
+} from '@/functions/src/shared/learningFeedback';
 import { newPartId } from './newPartId';
 
 interface Props {

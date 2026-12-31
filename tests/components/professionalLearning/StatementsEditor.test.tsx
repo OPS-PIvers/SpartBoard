@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { StatementsEditor } from '@/components/professionalLearning/manage/StatementsEditor';
-import { MAX_STATEMENTS } from '@/config/professionalLearningModules';
+import { MAX_STATEMENTS } from '@/functions/src/shared/learningFeedback';
 
 const statements = [
   { id: 's1', text: 'Useful' },

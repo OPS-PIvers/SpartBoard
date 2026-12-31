@@ -1,17 +1,17 @@
 import { PL_MAX_HOURS } from './plAuthoring';
+import {
+  MAX_RATING,
+  readStatements,
+  type FeedbackStatement,
+} from './shared/learningFeedback';
 import { stringsIn } from './utils/guards';
 import type { PlLearner } from './plProgress';
-
-export interface PlStatement {
-  id: string;
-  text: string;
-}
 
 export interface PlPart {
   id: string;
   kind: string;
   itemId: string;
-  statements?: PlStatement[];
+  statements?: FeedbackStatement[];
   requirement: {
     kind: string;
     minPercent: number;
@@ -121,27 +121,6 @@ export interface PlPartDone {
   score?: number;
   file?: PlUpload;
   ratings?: Record<string, number>;
-}
-
-export const MAX_STATEMENTS = 10;
-export const MAX_STATEMENT_TEXT = 200;
-export const MAX_RATING = 5;
-
-export function readStatements(raw: unknown): PlStatement[] {
-  if (!Array.isArray(raw)) return [];
-  const out = new Map<string, PlStatement>();
-  for (const item of raw as unknown[]) {
-    if (!item || typeof item !== 'object') continue;
-    const s: Record<string, unknown> = { ...item };
-    const id = typeof s.id === 'string' ? s.id.trim() : '';
-    const text =
-      typeof s.text === 'string'
-        ? s.text.trim().slice(0, MAX_STATEMENT_TEXT).trim()
-        : '';
-    if (id && id.length <= 40 && text && !out.has(id))
-      out.set(id, { id, text });
-  }
-  return [...out.values()].slice(0, MAX_STATEMENTS);
 }
 
 const isRating = (v: unknown): v is number =>

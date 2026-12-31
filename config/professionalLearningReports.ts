@@ -1,8 +1,8 @@
 import {
   MANDATORY_TOPICS,
-  MAX_RATING,
   PART_KIND_LABELS,
 } from '@/config/professionalLearningModules';
+import { MAX_RATING } from '@/functions/src/shared/learningFeedback';
 
 export const topicLabel = (id: string): string =>
   MANDATORY_TOPICS.find((t) => t.id === id)?.label ?? id;

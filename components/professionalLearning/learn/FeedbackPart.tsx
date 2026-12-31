@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import {
-  RATING_CHOICES,
-  type FeedbackStatement,
-} from '@/config/professionalLearningModules';
+import { RATING_CHOICES } from '@/config/professionalLearningModules';
+import { type FeedbackStatement } from '@/functions/src/shared/learningFeedback';
 
 interface Props {
   anchorKey: string;
