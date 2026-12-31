@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { modificationLevelOf } from '@/functions/src/shared/quizModificationLevels';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
@@ -39,11 +39,11 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const StudentVersionDialog = lazy(() =>
-  import('../StudentVersionEditor').then((m) => ({
-    default: m.StudentVersionDialog,
-  }))
+const StudentVersionDialog = lazyNamed(
+  () => import('../StudentVersionEditor'),
+  'StudentVersionDialog'
 );
 
 export interface ModificationsQuizContext {

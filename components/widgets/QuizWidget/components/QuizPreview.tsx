@@ -68,11 +68,11 @@ import {
 } from '@/components/quiz/useQuizPassageTools';
 import { STUDENT_VIEW_SESSION_ID } from '@/utils/quizStudentViewSession';
 import type { WrittenResponseEditorHandle } from '@/components/quiz/WrittenResponseEditor';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const WrittenResponseEditor = React.lazy(() =>
-  import('@/components/quiz/WrittenResponseEditor').then((m) => ({
-    default: m.WrittenResponseEditor,
-  }))
+const WrittenResponseEditor = lazyNamed(
+  () => import('@/components/quiz/WrittenResponseEditor'),
+  'WrittenResponseEditor'
 );
 
 function fisherYatesShuffle<T>(arr: T[]): T[] {

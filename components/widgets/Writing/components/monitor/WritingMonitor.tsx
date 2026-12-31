@@ -1,6 +1,5 @@
 import React, {
   Suspense,
-  lazy,
   useCallback,
   useContext,
   useMemo,
@@ -92,11 +91,11 @@ import {
   type SupportActors,
 } from '@/functions/src/shared/supportStaff';
 import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const WatchPanel = lazy(() =>
-  import('./WritingLiveViewPanel').then((m) => ({
-    default: m.WritingLiveViewPanel,
-  }))
+const WatchPanel = lazyNamed(
+  () => import('./WritingLiveViewPanel'),
+  'WritingLiveViewPanel'
 );
 
 const TYPE = 'writing';

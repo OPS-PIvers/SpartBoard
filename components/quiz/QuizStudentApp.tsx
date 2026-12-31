@@ -490,6 +490,7 @@ import { closeWithPass } from '@/utils/periodAccess';
 import { ownWindowInForce } from '@/functions/src/shared/studentWindow';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
 const OUTBOX_RESEND_GRACE_MS = 5 * 60_000;
@@ -503,16 +504,16 @@ function savingWaitOver(since: { current: number | null }): boolean {
   return now - since.current >= SAVING_BLOCK_MS;
 }
 
-const QuizGamePlay = React.lazy(() =>
-  import('./game/QuizGamePlay').then((m) => ({ default: m.QuizGamePlay }))
+const QuizGamePlay = lazyNamed(
+  () => import('./game/QuizGamePlay'),
+  'QuizGamePlay'
 );
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
 );
-const WrittenResponseEditor = React.lazy(() =>
-  import('./WrittenResponseEditor').then((m) => ({
-    default: m.WrittenResponseEditor,
-  }))
+const WrittenResponseEditor = lazyNamed(
+  () => import('./WrittenResponseEditor'),
+  'WrittenResponseEditor'
 );
 
 interface QuizStudentAppProps {

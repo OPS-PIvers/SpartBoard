@@ -1,6 +1,5 @@
 import React, {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -64,9 +63,11 @@ import { PageFrame } from '@/components/common/PageFrame';
 import { usePageFrame } from '@/hooks/usePageFrame';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const QuizzesSection = lazy(() =>
-  import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
+const QuizzesSection = lazyNamed(
+  () => import('./QuizzesSection'),
+  'QuizzesSection'
 );
 
 export type LibrarySection =

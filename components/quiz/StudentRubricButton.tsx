@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Table2 } from 'lucide-react';
 import type {
@@ -7,11 +7,11 @@ import type {
   WrittenAnswerRubricScore,
 } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const RubricTableModal = lazy(() =>
-  import('@/components/widgets/QuizWidget/components/RubricTableModal').then(
-    (m) => ({ default: m.RubricTableModal })
-  )
+const RubricTableModal = lazyNamed(
+  () => import('@/components/widgets/QuizWidget/components/RubricTableModal'),
+  'RubricTableModal'
 );
 
 const withPublishedExamples = (

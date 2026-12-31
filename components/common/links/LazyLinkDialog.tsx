@@ -1,9 +1,8 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import type { LinkDialogProps } from './LinkDialog';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const LinkDialogImpl = lazy(() =>
-  import('./LinkDialog').then((m) => ({ default: m.LinkDialog }))
-);
+const LinkDialogImpl = lazyNamed(() => import('./LinkDialog'), 'LinkDialog');
 
 export const LazyLinkDialog: React.FC<LinkDialogProps> = (props) =>
   props.isOpen ? (
