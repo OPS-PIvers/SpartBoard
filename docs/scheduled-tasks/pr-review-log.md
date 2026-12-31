@@ -5576,3 +5576,14 @@ rather than "no data") is also still open.
   - #8381 (AB-729, Upload Parts): Ready with minor notes. The server and client use different apostrophes in the upload error, and the new wording still needs Paul's OK.
   - #8362 (mathlive 0.112.1): Ready with minor notes. The hold is cleared: npm still lists 0.112.1 as latest, with no newer or withdrawn release. A check on a real Chromebook is still worth doing.
   - #7203 (Lunch Count release 2 of 2): no change since Dec 19. It still waits on Paul's release-order decision.
+
+## 2026-12-31
+- PRs checked: 4 open PRs, all into `dev-paul`: #8410, #8407, #8405, #7203.
+  - #8386, #8385, #8383, #8381 and #8362 are no longer open. #8410, #8407 and #8405 are new to this log.
+- Comments processed: 9 total (0 fixed, 9 answered). On #8405, 6 inline bot threads had no reply. Each was already fixed by a later commit on the branch, and I checked each against the code before replying. On #8410, a PR comment answers the 2 non-blocking bot notes: one is already handled and the other predates the PR. #8410 and #8407 had nothing else open, and #7203 had no new comments.
+- Fixes pushed: none.
+- Reviews posted: 4
+  - #8410 (AB-743, web tour health email): Ready with minor notes. It is off behind `admin_settings/web_tour_health_emails` until PT-655, and the switch wording still needs Paul's OK.
+  - #8407 (AB-897, web tour list for another district's admin): Ready. The draft-scoping gap is filed as AB-904.
+  - #8405 (AB-888, AB-896, own times after Let in or a removed time): Ready with minor notes. It is large and touches saved access data, so it gets a second-reviewer pass. Paul should confirm the one unflagged behaviour change, and it needs a try on dev. More than 100 failing own-time checks could hold up newer ones.
+  - #7203 (Lunch Count release 2 of 2): no change since Dec 19. It still waits on Paul's release-order decision.
