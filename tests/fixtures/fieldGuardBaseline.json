@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "components/activityWall/engagement/CommentComposer.tsx": 3,
+    "components/activityWall/engagement/CommentComposer.tsx": 1,
     "components/activityWall/submission/ContentFields.tsx": 5,
     "components/activityWall/submission/MapPinPicker.tsx": 2,
     "components/admin/access/AccessFeatureRow.tsx": 2,
@@ -237,7 +237,6 @@
     "components/tours/resolveTourAnchor.ts": 1,
     "components/tours/web/FreshserviceSendDialog.tsx": 1,
     "components/tours/web/FreshserviceSettings.tsx": 1,
-    "components/widgets/Flashcards/CardImageControls.tsx": 1,
     "components/widgets/Flashcards/FlashcardLanguageField.tsx": 1,
     "components/widgets/Flashcards/results/FlashcardCheckRoster.tsx": 1,
     "components/widgets/GuidedLearning/components/recorder/resolveAnchor.ts": 1,

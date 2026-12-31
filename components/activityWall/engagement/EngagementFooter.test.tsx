@@ -28,7 +28,7 @@ const renderFooter = (overrides: Partial<EngagementFooterProps> = {}) => {
       allowComments: true,
       allowCommentResponses: true,
     },
-    identificationMode: 'anonymous',
+    participantLabel: 'Anonymous',
     showNames: true,
     likeInfo: { count: 0, viewerLiked: false },
     comments: [],
@@ -121,25 +121,6 @@ describe('EngagementFooter', () => {
       expect(
         screen.queryByPlaceholderText('Write a reply…')
       ).not.toBeInTheDocument()
-    );
-  });
-
-  it('requires a name in name mode and builds the participant label', async () => {
-    const props = renderFooter({ identificationMode: 'name' });
-    const box = screen.getByPlaceholderText('Leave a comment…');
-    fireEvent.change(box, { target: { value: 'Hello' } });
-    fireEvent.submit(box.closest('form') as HTMLFormElement);
-    expect(await screen.findByText('Please enter your name.')).toBeVisible();
-    expect(props.onPostComment).not.toHaveBeenCalled();
-
-    fireEvent.change(screen.getByPlaceholderText('Your name'), {
-      target: { value: 'Grace' },
-    });
-    fireEvent.submit(box.closest('form') as HTMLFormElement);
-    await waitFor(() =>
-      expect(props.onPostComment).toHaveBeenCalledWith(
-        expect.objectContaining({ participantLabel: 'Grace' })
-      )
     );
   });
 

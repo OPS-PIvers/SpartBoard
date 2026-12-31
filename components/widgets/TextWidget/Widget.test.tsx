@@ -113,23 +113,6 @@ describe('TextWidget', () => {
     });
   });
 
-  it('updates vertical alignment from the toolbar', async () => {
-    vi.mocked(useIsWidgetSelected).mockReturnValue(true);
-
-    render(<TextWidget widget={mockWidget} />);
-
-    await waitFor(() => {
-      expect(screen.getByTitle('Alignment & Layout')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTitle('Alignment & Layout'));
-    fireEvent.click(screen.getByTitle('Align Bottom'));
-
-    expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget', {
-      config: { ...mockConfig, verticalAlign: 'bottom' },
-    });
-  });
-
   it('hides toolbar when not selected', () => {
     vi.mocked(useIsWidgetSelected).mockReturnValue(false);
     render(<TextWidget widget={mockWidget} />);

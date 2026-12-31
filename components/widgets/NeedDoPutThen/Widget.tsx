@@ -580,7 +580,7 @@ export const NeedDoPutThenWidget: React.FC<{ widget: WidgetData }> = ({
       updateWidget(widget.id, {
         config: {
           drawerSize: {
-            ...(drawerSize ?? {}),
+            ...drawerSize,
             [key]: sizePx,
           },
         },

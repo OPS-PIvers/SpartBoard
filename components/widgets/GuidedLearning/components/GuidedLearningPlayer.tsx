@@ -510,9 +510,7 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     if (timerRuns) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- starts an interval timer
       startTimer();
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
+    } else if (timerRef.current) clearInterval(timerRef.current);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };

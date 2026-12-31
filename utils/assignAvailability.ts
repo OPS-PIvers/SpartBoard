@@ -446,7 +446,7 @@ function withStudentWindows(
   const out = { ...overridesByKey };
   for (const [key, window] of Object.entries(windows)) {
     const standing = students?.find((s) => s.key === key)?.defaultOverride;
-    out[key] = { ...(out[key] ?? standing ?? {}), ...window };
+    out[key] = { ...(out[key] ?? standing), ...window };
   }
   return out;
 }

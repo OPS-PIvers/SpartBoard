@@ -276,7 +276,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
       );
       await updateRoster(mode.rosterId, {
         students: result.students,
-        ...(rosterMeta ?? {}),
+        ...rosterMeta,
       });
       if (result.addedCount === 0 && result.matchedCount === 0) {
         addToast(

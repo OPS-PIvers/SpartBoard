@@ -31,6 +31,7 @@ vi.mock('./mcp/glTools', () => ({ MAX_SLIDE_BYTES: 3_500_000 }));
 import { AiUnavailableError } from './aiRouter';
 import {
   buildWritingParts,
+  loadDistrictTour,
   parseWritingRequest,
   parseWritingResponse,
   runWebTourWriting,
@@ -187,6 +188,34 @@ describe('parseWritingResponse', () => {
     );
     expect(out[0].title).toBeUndefined();
     expect(out[0].tip?.length).toBeLessThanOrEqual(500);
+  });
+});
+
+describe('loadDistrictTour (AB-904)', () => {
+  const load = (draftOrg: string | undefined, callerOrg: string | null) => {
+    const data: Record<string, unknown> = { ...tour(), orgId: draftOrg };
+    const db = {
+      collection: () => ({
+        doc: () => ({
+          get: () =>
+            Promise.resolve({
+              exists: true,
+              data: () => data,
+              get: (field: string) => data[field],
+            }),
+        }),
+      }),
+    } as unknown as Parameters<typeof loadDistrictTour>[0];
+    return loadDistrictTour(db, { orgId: callerOrg }, 'set1');
+  };
+
+  it('writes for the draft’s own district, no stamp being Orono', async () => {
+    expect(await load(undefined, 'orono')).toBeTruthy();
+    expect(await load('orono', null)).toBeTruthy();
+    expect(await load('district2', 'district2')).toBeTruthy();
+    expect(await load(undefined, 'district2')).toBeNull();
+    expect(await load('orono', 'district2')).toBeNull();
+    expect(await load('district2', 'orono')).toBeNull();
   });
 });
 

@@ -407,7 +407,7 @@ const buildWidget = (params: WorkingWidgetParams): WidgetData => {
     customTitle: fixture?.customTitle ?? null,
     config: structuredClone({
       ...base,
-      ...(fixture?.config ?? {}),
+      ...fixture?.config,
       ...liveConfig,
     }),
   };

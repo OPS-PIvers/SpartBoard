@@ -94,7 +94,7 @@ export function classStudentRows(
         if (defaultOverride) {
           existing.defaultOverride = {
             ...defaultOverride,
-            ...(existing.defaultOverride ?? {}),
+            ...existing.defaultOverride,
           };
         }
         continue;
