@@ -226,7 +226,7 @@ export const FeatureConfigurationPanel: React.FC<
         }}
         onChange={(dockDefaults) =>
           updatePermission(tool.type, {
-            config: { ...(permission.config ?? {}), dockDefaults },
+            config: { ...permission.config, dockDefaults },
           })
         }
       />

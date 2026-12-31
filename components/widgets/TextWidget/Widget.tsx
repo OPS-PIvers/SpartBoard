@@ -296,7 +296,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           ensureTopLevelBlocks(editorRef.current);
           toggleList(editorRef.current, listTag, 'div');
           handleInput();
-          return;
         }
       }
     },

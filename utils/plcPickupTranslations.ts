@@ -40,7 +40,7 @@ export async function pickupTranslationIndex(
   deps: PickupTranslationDeps
 ): Promise<QuizMetadata['translations']> {
   const seeded: Record<string, QuizTranslationIndexEntry> = {
-    ...(meta.translations ?? {}),
+    ...meta.translations,
   };
   let seededCount = 0;
   const { saveTranslation } = deps;

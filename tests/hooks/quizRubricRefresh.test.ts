@@ -31,14 +31,14 @@ const { store, failRefreshFor, FakeFieldPath, applyUpdate } = vi.hoisted(() => {
   ) => {
     let at = target;
     for (const s of segments.slice(0, -1)) {
-      at[s] = { ...(at[s] ?? {}) };
+      at[s] = { ...(at[s] as Record<string, unknown> | undefined) };
       at = at[s] as Record<string, unknown>;
     }
     at[segments[segments.length - 1]] = value;
   };
 
   const applyUpdate = (path: string, args: unknown[]) => {
-    const next = { ...(store.get(path) ?? {}) };
+    const next = { ...store.get(path) };
     const pairs: Array<[string[], unknown]> = [];
     if (args.length === 1) {
       for (const [k, v] of Object.entries(args[0] as Record<string, unknown>))

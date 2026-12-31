@@ -430,7 +430,7 @@ const groupWords = (
     pairs.map(([left]) => left),
     tr.matchingLeft
   );
-  const choices = rights ? { ...rights, ...(extras ?? {}) } : undefined;
+  const choices = rights ? { ...rights, ...extras } : undefined;
   return { ...(choices ? { choices } : {}), ...(terms ? { terms } : {}) };
 };
 

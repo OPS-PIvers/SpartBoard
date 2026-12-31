@@ -167,7 +167,7 @@ const Profile: React.FC<{
       writes.push([type, preset]);
       setPresets((prev) => ({
         ...prev,
-        [type]: { ...(prev[type] ?? {}), ...preset },
+        [type]: { ...prev[type], ...preset },
       }));
     },
     [writes]

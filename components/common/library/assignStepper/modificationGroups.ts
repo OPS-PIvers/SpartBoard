@@ -313,7 +313,7 @@ export function overrideForGroup(
   standing: StudentOverride | undefined,
   questions?: OverrideEditorQuestion[]
 ): StudentOverride {
-  const next: StudentOverride = { ...(standing ?? {}) };
+  const next: StudentOverride = { ...standing };
   if (group.time !== 'standard')
     next.timeMultiplier = moreTime(standing?.timeMultiplier, group.time);
   const standingRule = standingAnswerChoicesRule(standing);

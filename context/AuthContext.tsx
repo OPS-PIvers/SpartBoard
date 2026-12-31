@@ -2358,7 +2358,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const newConfigs = {
         ...savedWidgetConfigsRef.current,
         [type]: {
-          ...(savedWidgetConfigsRef.current[type] ?? {}),
+          ...savedWidgetConfigsRef.current[type],
           ...filtered,
         },
       };
@@ -2423,7 +2423,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         const newPresets = {
           ...prev,
           [type]: {
-            ...(prev[type] ?? {}),
+            ...prev[type],
             ...preset,
           },
         };

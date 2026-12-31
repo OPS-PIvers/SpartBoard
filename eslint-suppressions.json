@@ -1,0 +1,3229 @@
+{
+  "components/activityWall/ActivityWallGalleryView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/activityWall/ActivityWallStudentApp.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/activityWall/render/SubmissionCard.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/activityWall/render/timelineDates.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/activityWall/submission/ComposerSheet.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/activityWall/submission/submitPost.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/activityWall/useActivityWallStudentSession.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/AdminWeatherFetcher.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/Analytics/AnalyticsManager.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/admin/Analytics/analyticsData.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/Announcements/EmbedConfigEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/Announcements/Widget.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/admin/CalendarConfigurationModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/CatalystConfigurationModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/DistrictLibrary/DistrictLibraryFolderView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/DistrictLibrary/DistrictLibraryPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/FeaturePermissionsManager.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/HelpCenter/HelpCenterManager.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/HelpCenter/HelpItemDetail.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/Organization/OrganizationPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/Organization/views/MediaReviewView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/Organization/views/UsersView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/PdfLibraryModal.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/admin/SpecialistScheduleConfigurationModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/StarterPackConfigurationModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/SupportStaff/SupportStaffAdminPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/WidgetPermissionCardBody.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/admin/access/AccessFeatureRow.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/admin/access/useGlobalPermissionsEditor.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/analysis/AnalysisRouteHost.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/analysis/AnalysisView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/announcements/AnnouncementOverlay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/assignmentsHub/AssignmentDetailPane.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/assignmentsHub/AssignmentsHubModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/assignmentsHub/BellReminderHost.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/assignmentsHub/HubAssignedList.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/assignmentsHub/useUnifiedAssignments.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/auth/PlcInviteAcceptance.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/boardsModal/BoardCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/boardsModal/BoardsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/boardsModal/CollectionCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/boardsModal/useSubShares.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/classes/RosterEditorModal.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/classes/StandingAccommodationRules.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/classes/course/AgendaSetup.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/classes/course/agenda/AgendaDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/classroomAddon/AssignToClassroomModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/classroomAddon/StudentSpikeRoute.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/classroomAddon/TeacherDiscoveryRoute.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/classroomAddon/TeacherReviewRoute.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/claudeConnector/ConnectPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/Checkbox.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/ChecklistSelect.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/DraggableWindow.tsx": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "components/common/EditorModalShell.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/EditorTabs.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/Modal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/OverflowMenu.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/PageNavRail.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/SegmentedControl.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/Select.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/SettingsRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/StatusBadge.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/ToggleRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/WritingPlayback.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/dictate/DictateButton.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/imagePicker/ImagePicker.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/AssignAvailabilitySection.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/common/library/AssignModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/AssignStudentPicker.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/AssignTargetingSection.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/AssignmentArchiveCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/AssignmentSettingsToggleGroup.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/DeleteFolderDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/FolderSidebar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/FolderTree.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/FolderViewHeader.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/LibraryItemCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/LibraryShell.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/OverrideEditorRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/QuizBehaviorSettingsPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/StudentVersionEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/AssignStepper.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/AssignWhenStep.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/ModificationGroupsStep.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/common/library/assignStepper/ModificationsView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/QuizFeedbackStep.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/SupportsEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/VideoAssignStepper.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/assignOpenCheck.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/assignWhenValue.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assignStepper/modificationGroups.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/common/library/assigned/AssignedHomeRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/AssignedList.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/AssignedRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/RunAssignedTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/assignedChips.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/assignedHomeModel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/assignedMenu.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/assignedWording.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/assigned/bellReminder.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/importer/ImportWizard.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/common/library/importer/TestAndKeyUploader.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/library/useFolderLibraryView.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/links/LinkDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/sessionViews/SegmentedTabs.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/common/useDialogFocus.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/connections/ConnectionEditorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/connections/ConnectionsRunner.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/flashcards/FlashcardAssignmentPage.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/flashcards/FlashcardCheckResults.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/flashcards/FlashcardPlayer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/flashcards/FlashcardsMode.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/flashcards/PlayerPrimitives.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/flashcards/SpeakMode.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/flashcards/TestMode.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/flashcards/WriteMode.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/flashcards/flashcardStudentView.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/gettingStarted/GettingStartedPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/gradebook/GradebookRouteHost.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/gradebook/GradebookSubBar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/gradebook/popovers/GradebookCellPopover.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/gradebook/popovers/GradebookHeaderPopover.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/gradebook/settings/GradebookSettingsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/guidedLearning/GuidedLearningStudentApp.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/guidedLearning/GuidedLearningStudentScreens.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/guidedLearning/glStudentViewState.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/help/HelpGuidesTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/help/HelpResourceViewer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/import/ImportScreen.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/import/ImportScreenHost.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/import/course/CourseImportHost.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/import/importTargets.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/AnnotationOverlay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/BoardNavFab.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/layout/CollectionSwitcherMenu.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/DashboardView.tsx": {
+    "complexity": {
+      "count": 4
+    },
+    "max-depth": {
+      "count": 5
+    }
+  },
+  "components/layout/Dock.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/layout/TeacherApp.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/WhatsNewModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/dock/FolderItem.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/dock/ToolDockItem.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/dock/WidgetLibrary.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/layout/sidebar/PlcEditModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/sidebar/Sidebar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/layout/sidebar/SidebarClasses.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/libraryPage/VideoActivitiesSection.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/lti/LtiDeepLinkPicker.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/lti/LtiLaunchPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/miniApp/MiniAppStudentApp.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/FrameView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/PackedFrame.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/PieceControls.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/PieceView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/PlaygroundEditor.tsx": {
+    "complexity": {
+      "count": 9
+    },
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "components/playground/PlaygroundLeftPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/ShapeView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/WorkingWidgetFrame.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/playground/frameLayers.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/playground/liveEdits.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/sketchOps.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/playground/useSketchEditor.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/workingWidget/PlaygroundWidgetPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/playground/workingWidget/liveEditsPage.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "components/plc/PlcNewQuizAssignmentModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/PlcNewVideoActivityAssignmentModal.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "components/plc/PlcShareTargetModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/PlcTeammatePrintModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/assessments/PlcAssessmentDetail.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/plc/assessments/PlcAssessmentList.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/plc/assessments/assessmentListSelectors.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/assignments/PlcQuizSessionContent.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/assignments/PlcVideoSessionContent.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/bodies/NotesBody.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/bodies/PlcVideoActivitiesBody.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/goals/GoalEditorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/settings/LearningTargetsManager.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/tabs/PlcAssignmentsInProgressSubTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/building/BuildingHubView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/data/DataOverviewPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/data/DataOverviewView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/data/GoalView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/data/dataOverviewModel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/data/dev/TeamsPlcDataDevHarness.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/department/DepartmentHubView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/dev/TeamsShellDevHarness.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/plc/teams/shell/TeamDashboard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/poll/PollVoteApp.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/poll/pollSession.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/professionalLearning/PathMap.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/professionalLearning/ProfessionalLearningPage.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/professionalLearning/learn/ModuleView.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/professionalLearning/manage/ManageModules.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/professionalLearning/manage/PathEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/professionalLearning/useLearnerData.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/professionalLearning/useLearningRole.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/CategorizeResponseInput.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/OrderingResponseInput.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/PreviousAnswerPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/QuestionAudioButton.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/QuizStimulusView.tsx": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "components/quiz/QuizStudentApp.tsx": {
+    "complexity": {
+      "count": 11
+    }
+  },
+  "components/quiz/StimulusSelectionToolbar.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/quiz/WrittenResponseEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/game/QuizGamePlay.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/quiz/paper/PaperCropPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/paper/markup/PaperMarkupLayer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/paper/markup/PaperMarkupToolbar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/paper/markup/markupKeys.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/readAloud/useQuizReadAloud.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/quiz/recording/AudioResponseCapture.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/recording/ResponsePlaybackCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/recording/WhiteboardResponseCapture.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/whiteboard/WhiteboardReplayView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/quiz/whiteboard/whiteboardLog.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/remote/RemoteWidgetCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/remote/controls/RemoteActivityWallControl.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/remote/controls/RemotePollControl.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/remote/controls/RemoteRandomControl.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/settings/SettingsDrawer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/settings/SettingsDrawerHost.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/settings/renderer/FieldRenderer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/settings/schema/validateSchema.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 7
+    }
+  },
+  "components/share/ImportShareModePicker.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/share/ShareCollectionLinkCreatorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/share/ShareWithSubModal.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/student/MyAssignmentsPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/student/ProjectStudentPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/student/ResultsProtectionGate.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/student/landing/LandingOverview.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/student/landing/LandingRows.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/student/writing/WritingAssignmentPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/student/writing/WritingReturnedFeedback.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/student/writing/WritingStudentShell.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/subs/SubCollectionBoardScreen.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/subs/SubLaunchPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/subs/SubsAuthGate.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/subs/SubsDashboardProvider.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/supportStaff/caseload/CaseloadPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/supportStaff/caseload/SupportPageShell.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/supportStaff/notes/NotesTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/supportStaff/studentSupports/StudentSupportsPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/LiveTourRunner.tsx": {
+    "complexity": {
+      "count": 8
+    }
+  },
+  "components/tours/TourBar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/TourSpotlight.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/TourTip.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/editor/TourAnchorPicker.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/editor/TourEditorPanel.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/tours/editor/TourWidgetFields.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/editor/shell/TourEditorShell.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/publicLink/PublicLinkConfirm.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/publicLink/usePublicLinkControls.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/resolveTourAnchor.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/steps/StepPicture.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/steps/StepsWalkthrough.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/useAnchorElement.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/useStepRhythm.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/web/FreshserviceSendDialog.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/tours/web/WebCropEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/web/WebPictureStage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/web/WebStepCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/web/WebTourEditor.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/tours/web/WebTourHubPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/web/WebTourList.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/web/WebToursPage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/tours/web/extensionProtocol.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/tours/web/recorderProtocol.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/videoActivity/QuestionOverlay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/videoActivity/VideoActivityLiveStudent.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/videoActivity/VideoActivityStudentApp.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/videoActivity/VideoPlayer.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "components/widgets/ActivityWall/ActivityWallManager.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/ActivityWall/ShareModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/ActivityWall/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/ActivityWall/editor/WallEditorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/ActivityWall/hooks/useActivityWallSession.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/ActivityWall/hooks/useLinkedBoardActivityWall.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Agenda/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Checklist/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Checklist/components/ChecklistCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/ClockWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/CustomWidget/BlockRenderer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/CustomWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "components/widgets/CustomWidget/blockReducer.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/DiceWidget/chance/ChanceWidget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/DrawingWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/DrawingWidget/clipboard.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/DrawingWidget/useDrawingCanvas.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/DrawingWidget/useSelection.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Embed/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/ExpectationsWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/FlashcardAssignStepper.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/Flashcards/FlashcardAssignmentRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/FlashcardAssignmentSettingsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/FlashcardLibrary.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/FlashcardSetEditorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/results/FlashcardCheckRoster.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/results/FlashcardMonitor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/results/FlashcardResultsScreen.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/results/FlashcardResultsView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/useFlashcardLibraryController.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Flashcards/utils/flashcardImport.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Focus/FocusLive.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Focus/FocusSetup.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Focus/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GraphicOrganizer/Widget.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/GuidedLearning/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/adapters/guidedLearningImportAdapter.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/GuidedLearningManager.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/GuidedLearning/components/GuidedLearningPlayer.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/GuidedLearning/components/GuidedLearningResults.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/GuidedLearning/components/GuidedLearningStage.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/GuidedLearning/components/ScreenCaptureModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/editorHistory.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/GuidedLearning/components/interactions/QuestionInteraction.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/interactions/TextPopoverInteraction.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/interactions/TooltipInteraction.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/recorder/FrameReview.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/results/GuidedLearningMonitor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/studio/GuidedLearningStudio.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/studio/StudioCanvas.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/studio/StudioEditLayer.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/widgets/GuidedLearning/components/studio/StudioRegionControls.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/studio/StudioStepFields.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/studio/calloutHandles.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/components/useGuidedLearningEditorState.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 2
+    }
+  },
+  "components/widgets/GuidedLearning/components/useSetDraftPersistence.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/widgets/GuidedLearning/guidedLearningAssign.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/GuidedLearning/utils/generatedStep.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/InstructionalRoutines/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/LunchCount/redesign/RedesignedLunchCount.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/LunchCount/redesign/useLunchCountModel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/LunchCount/useNutrislice.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 7
+    }
+  },
+  "components/widgets/MaterialsWidget/CustomMaterialForm.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MaterialsWidget/settingsFields.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MathToolInstance/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MiniApp/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MiniApp/components/MiniAppEditorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MiniApp/components/MiniAppManager.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MiniApp/components/MiniAppResultsView.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/MiniApp/components/MiniAppSubmissionsMonitor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MiniApp/components/SubmissionsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MiniApp/miniAppAssign.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 2
+    }
+  },
+  "components/widgets/MiniApp/useMiniAppAssignFlow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/MusicWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/NeedDoPutThen/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/NeedDoPutThen/redesign/SectionColumn.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/NextUp/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/PdfWidget/PdfWidget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/PollWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/PollWidget/settingsFields.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Projects/components/ProjectBoardView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Projects/components/ProjectEditorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Projects/components/ProjectGrader.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Projects/components/ProjectGroupsManager.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Projects/components/ProjectSetupGroupsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Projects/components/ProjectsManager.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/Projects/components/board/GroupRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QRWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/adapters/quizImportAdapter.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/AnnotatedResponseView.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/QuizWidget/components/BankPickerModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/BankSlotRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/CalcQuestionFields.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/CartridgeBankImportModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/ChoiceOptionsEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/CommentBankList.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/DistrictLibraryModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/widgets/QuizWidget/components/PaperImportModal.tsx": {
+    "complexity": {
+      "count": 5
+    },
+    "max-depth": {
+      "count": 12
+    }
+  },
+  "components/widgets/QuizWidget/components/PaperPrintModal.tsx": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "components/widgets/QuizWidget/components/PaperReprintModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizAssignStepper.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizAssignedTab.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizAssignmentSettingsModal.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizBanksTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizDocumentReview.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizEditor.tsx": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizEditorModal.tsx": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizLanguagesPane.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizManager.tsx": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizPreview.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/QuizResults.tsx": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "components/widgets/QuizWidget/components/ResultsPrintModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/RubricBuilderPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/RubricGradingPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/RubricTableModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/SharePlcResultsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/StartReviewModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/StimulusManagerPanel.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/QuizWidget/components/WhiteboardAnnotatedResponseView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/CurrentQuestionCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/LiveViewPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/MonitorShell.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/RosterList.tsx": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/printSeats.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/reopenOptions.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/monitor/rosterNotJoined.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/present/PresentScreen.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/questionFieldUpdates.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/results/StudentAnswerLine.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/results/StudentResultsBulkBar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/results/StudentResultsControl.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/components/useQuizEditorState.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/controller/useQuizScoreboardLink.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/controller/useQuizWidgetController.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/screens/QuizLibraryEditors.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/screens/QuizLibraryScreen.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/screens/QuizMonitorScreen.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/screens/QuizResultsScreen.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/useLiveScoreboardSync.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/QuizWidget/utils/quizScoreboard.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/RecessGear/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Schedule/ScheduleWidget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Schedule/components/ScheduleRow.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/Schedule/components/SortableScheduleItem.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Schedule/useScheduleFaceEdit.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Scoreboard/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Scoreboard/settingsFields.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SeatingChart/v2/RoomCanvas.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SeatingChart/v2/SeatPiece.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SeatingChart/v2/editorKeys.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SmartNotebook/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SmartNotebook/components/PageEditor.tsx": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "components/widgets/SmartNotebook/components/PageEditorOverlay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SmartNotebook/components/Viewer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SoundWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/SpecialistSchedule/SpecialistScheduleWidget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Stations/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Stations/components/StationCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Stations/components/StationEditor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Stations/hooks/stationsActions.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/TalkingTool/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/TextWidget/FormattingToolbar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/TextWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/TimeTool/TimeToolWidget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/Results.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/Timeline.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/VideoActivityAssignedTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/VideoActivityEditorModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/VideoActivityLivePlayer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/VideoActivityManager.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/VideoAssignmentSettingsModal.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/monitor/VaRosterList.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/monitor/VideoActivityMonitor.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/components/useVideoActivityEditorState.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/VideoActivityWidget/videoActivityAssign.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Weather/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Weather/details.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Webcam/Widget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/WidgetRenderer.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "components/widgets/Writing/components/WritingAssignedTab.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Writing/components/WritingAssignmentRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Writing/components/WritingManager.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Writing/components/monitor/WritingLiveViewPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Writing/components/monitor/WritingMonitor.tsx": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "components/widgets/Writing/components/results/WritingResults.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/Writing/components/results/WritingResultsView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/math-tools/NumberLineTool.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/random/RandomClassContextButton.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/random/RandomGroups.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/random/RandomWidget.tsx": {
+    "complexity": {
+      "count": 6
+    }
+  },
+  "components/widgets/random/StudentChip.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "components/widgets/random/groupChipFit.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "config/professionalLearningDelivery.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "context/AuthContext.tsx": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "context/DashboardContext.tsx": {
+    "complexity": {
+      "count": 14
+    }
+  },
+  "hooks/gradebook/useFinalScoreOverlay.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/gradebook/useGradebookMarkWrites.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/quizAssign/builders.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/quizAssignments/publishGrading.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/quizAssignments/sessionPatch.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/quizAssignments/writers.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/quizRubricRefresh.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/quizSession/grading.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/quizSession/publicQuestion.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useAssignmentDetailActions.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useAssignmentPseudonyms.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useFlashcardAssignments.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "hooks/useFlashcardSets.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useFolderTree.ts": {
+    "max-depth": {
+      "count": 2
+    }
+  },
+  "hooks/useGooglePicker.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useGuidedLearningAssignments.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useGuidedLearningSession.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useKeepTabInPage.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useLastAssignWhen.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useLinkedCollectionImport.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useLinkedCollectionSync.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useLiveSession.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useMiniAppSession.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/usePaperTestStimulusFiles.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "hooks/usePeriodAccess.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/usePeriodGate.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/usePlcAggregate.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/usePlcAssessments.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/usePlcQuizActions.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "hooks/usePlcQuizzes.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/usePlcs.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useProjectRun.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useQuiz.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "hooks/useQuizAssign.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useQuizAssignmentSettingsSave.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useQuizAssignments.ts": {
+    "complexity": {
+      "count": 7
+    }
+  },
+  "hooks/useQuizPaperAssign.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useQuizPublish.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useQuizSession.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "max-depth": {
+      "count": 5
+    }
+  },
+  "hooks/useReconcileExpiredSubShares.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "hooks/useRosters.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "hooks/useSharedCollection.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "hooks/useStudentAssignments.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "hooks/useSubstituteShares.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useVideoActivityAssignments.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "hooks/useVideoActivitySession.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "hooks/useWhiteboardRecording.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "hooks/useWritingPiece.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "mcpApps/quizPreview/FlashcardsCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/activityCompleteness.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/activityWallNormalize.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/adminBuildingConfig.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/ai_security.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/assignAvailability.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/assignedStatus.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/assignmentExportShared.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "utils/assignmentWindowEdit.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/bundleSubShareContent.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/commentBank.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/contentEditableBlocks.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/contentEditableLists.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/datePicker.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/districtLibraryPackage.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/driveAppFolder.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/driveRequest.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/gradeDraft.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/gradebook/gradebookModel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/groupReminders.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/import/googleForms.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/import/guessTargets.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/inputSignals.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/legacyConnections.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/linkedCollectionSync.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/localDate.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/mediaGrading.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/migrateProportionalLayout.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/migration.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/olfConverter.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/paperImportAssemble.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/paperImportPlan.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/paperPageMap.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/paperQuestionOcr.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/paperScanSheetPrint.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/paperSheetPlan.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/paperSheetPrint.ts": {
+    "complexity": {
+      "count": 5
+    }
+  },
+  "utils/paperSheetReader.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 2
+    }
+  },
+  "utils/paperSheetReprint.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/paperSheetStimulusBlocks.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/paperTestStimuli.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/passesAtClose.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/periodPlan.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/pieceMarker.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/pieceStyle.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/plcMeetingCadence.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/plcMeetingExport.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/publishGradePush.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/questionBanks.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizAutoTranslate.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/answerKey.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/quizDocumentImport/cartridgeReader.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "utils/quizDocumentImport/index.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/keyForms.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/mathMarkup.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/quizDocumentImport/mathText.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/mergeKey.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/parseQuestions.ts": {
+    "complexity": {
+      "count": 10
+    }
+  },
+  "utils/quizDocumentImport/pdfBrowserDeps.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/pdfMarks.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/pdfPictures.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/quizDocumentImport/pdfReader.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "utils/quizDocumentImport/plainVersions.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/readTestDocument.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/rtfReader.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 10
+    }
+  },
+  "utils/quizDocumentImport/structure/apply.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDocumentImport/structure/key.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/quizDocumentImport/structure/passages.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/quizDocumentImport/structure/scan.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/quizDocumentImport/toQuizData.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizDriveService.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizExport.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/quizMerge.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizQuestionDrilldown.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizResultsVisibility.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizShareContent.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizStudentDrilldown.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizStudentPhase.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizStudentReportPrint.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizStudentViewSession.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizSupportEmbed.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/quizTimeLimit.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/richTextPlainText.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/rubricCsv.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/rubricPoints.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/scanContrast.ts": {
+    "max-depth": {
+      "count": 7
+    }
+  },
+  "utils/selectMenu.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/spotifyAuth.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/studentLanding.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/studentOverrideSummary.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/studentPagePreviewLoad.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/studentTargetRef.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/studentTurnIn.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/subShareNames.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/subShareSnapshot.ts": {
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "utils/supportStaff/logLine.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/supportStaff/paperCopy.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/timeToolClock.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/unpackMeasure.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/unpackPicture.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/unpackWidget.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "utils/urlHelpers.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "utils/videoActivityGrading.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/videoActivitySessionDoc.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/whiteboard/startingPage.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/widgetHistory.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/writingAssign.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/writingLog.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/writingMonitor.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/writingStudentView.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "utils/writtenAnnotations.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "utils/youtubeSearch.ts": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}
