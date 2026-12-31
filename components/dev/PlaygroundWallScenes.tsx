@@ -192,7 +192,6 @@ export const WallGalleryScene: React.FC = () => {
       share={share}
       viewer={VIEWER}
       session={session}
-      sessionLoaded
       submissions={shown}
       submissionsReady
       engagement={sampleEngagement(posts)}
