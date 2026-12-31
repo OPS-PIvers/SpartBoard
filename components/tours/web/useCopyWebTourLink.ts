@@ -4,13 +4,15 @@ import { resolveShortLink } from '@/utils/shortLinksApi';
 import { buildShortUrl } from '@/utils/shortLinkValidation';
 import { logError } from '@/utils/logError';
 import { buildTourUrl, tourShortLinkCode } from './tourLinks';
+import { useTourAuthor } from './useTourAuthor';
 import { copyText } from '@/utils/copyText';
 
 export function useCopyWebTourLink(): (
   setId: string,
   title: string
 ) => Promise<boolean> {
-  const { createShortLink } = useCreateShortLink();
+  const { author } = useTourAuthor();
+  const { createShortLink } = useCreateShortLink({ tourAuthor: author });
 
   const shareUrl = useCallback(
     async (setId: string, title: string): Promise<string> => {

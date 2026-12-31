@@ -2,7 +2,7 @@
 
 Goal: Paul's whole department records, edits, publishes and shares web tours without becoming SpartBoard admins, and the Web tours page stays usable once many people are adding tours across many sites.
 
-Settled with Paul on 2026-11-23. It builds on [CHROME_EXTENSION.md](CHROME_EXTENSION.md) and [WEB_TOURS_UX.md](shipped/WEB_TOURS_UX.md), and on the FreshService build-out on branch `feat/freshservice-article-options` (per-tour folder, tags and keywords; not merged when this was written).
+Settled with Paul on 2026-11-23. It builds on [CHROME_EXTENSION.md](../CHROME_EXTENSION.md) and [WEB_TOURS_UX.md](WEB_TOURS_UX.md), and on the FreshService build-out on branch `feat/freshservice-article-options` (per-tour folder, tags and keywords; not merged when this was written).
 
 **Code references** were taken at `dev-paul` `4bb32b15c`. Symbol names are authoritative; line numbers are hints.
 

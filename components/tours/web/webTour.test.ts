@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GuidedLearningStep } from '@/types';
-import { parseTourPath, tourShortLinkCode } from './tourLinks';
+import {
+  buildTourUrl,
+  isTourUrl,
+  parseTourPath,
+  tourShortLinkCode,
+} from './tourLinks';
 import {
   canCheckWebTours,
   canPlayWebTours,
@@ -59,6 +64,22 @@ describe('tour links', () => {
     expect(parseTourPath('/tour/')).toBeNull();
     expect(parseTourPath('/tour/a.b')).toBeNull();
     expect(parseTourPath('/help/abc')).toBeNull();
+  });
+
+  it('accepts only the address of a tour page on this site', () => {
+    const url = buildTourUrl('set-1');
+    expect(isTourUrl(url)).toBe(true);
+    for (const other of [
+      `${url}?next=https://evil.example.com`,
+      `${url}#x`,
+      `${url}/edit`,
+      buildTourUrl('from-link'),
+      `${window.location.origin}/admin`,
+      'https://evil.example.com/tour/set-1',
+      `${window.location.origin}.evil.example.com/tour/set-1`,
+      '',
+    ])
+      expect(isTourUrl(other), other).toBe(false);
   });
 
   it('makes one short code per tour, within the slug limit', () => {
