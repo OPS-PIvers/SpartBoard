@@ -234,6 +234,25 @@ export async function createSyncedQuizGroup(
   });
 }
 
+function assertCanPublish(
+  current: SyncedQuizGroup,
+  input: PublishSyncedQuizInput
+): void {
+  if (current.districtItemId) throw new Error(DISTRICT_READ_ONLY_MESSAGE);
+  if (
+    !current.participants ||
+    !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
+  ) {
+    throw new SyncedGroupNotParticipantError();
+  }
+  if (current.version !== input.expectedVersion) {
+    throw new SyncedQuizVersionConflictError(
+      input.expectedVersion,
+      current.version
+    );
+  }
+}
+
 export async function publishSyncedQuiz(
   groupId: string,
   input: PublishSyncedQuizInput
@@ -245,19 +264,7 @@ export async function publishSyncedQuiz(
       throw new Error('Synced quiz group not found.');
     }
     const current = snap.data() as SyncedQuizGroup;
-    if (current.districtItemId) throw new Error(DISTRICT_READ_ONLY_MESSAGE);
-    if (
-      !current.participants ||
-      !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
-    ) {
-      throw new SyncedGroupNotParticipantError();
-    }
-    if (current.version !== input.expectedVersion) {
-      throw new SyncedQuizVersionConflictError(
-        input.expectedVersion,
-        current.version
-      );
-    }
+    assertCanPublish(current, input);
     const nextVersion = current.version + 1;
     const now = Date.now();
     const questions = markTargetEdits(current.questions ?? [], input.questions);
