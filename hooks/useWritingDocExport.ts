@@ -30,6 +30,7 @@ export interface WritingDocExport {
 }
 
 interface Outcome {
+  sessionId: string;
   link: WritingDocLink | null;
   failed: WritingDocStudent[];
   error: string | null;
@@ -37,6 +38,7 @@ interface Outcome {
 }
 
 const EMPTY: Outcome = {
+  sessionId: '',
   link: null,
   failed: [],
   error: null,
@@ -45,20 +47,25 @@ const EMPTY: Outcome = {
 
 export function useWritingDocExport(
   sessionId: string,
-  title: string
+  title: string,
+  submitted: readonly WritingDocStudent[]
 ): WritingDocExport {
   const { ensureGoogleScope, refreshGoogleToken, isExternalUser } = useAuth();
   const outward = useViewAsOutward();
   const [exporting, setExporting] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome>(EMPTY);
+  const [saved, setOutcome] = useState<Outcome>(EMPTY);
+  const outcome =
+    saved.sessionId === sessionId ? saved : { ...EMPTY, sessionId };
 
-  const exportDocs = async (
-    students: WritingDocStudent[],
-    previous: Outcome
-  ): Promise<void> => {
+  const exportDocs = async (students: WritingDocStudent[]): Promise<void> => {
+    const previous = outcome;
     if (students.length === 0 || exporting) return;
     if (outward.active && !(await outward.confirm('Export to Docs'))) return;
     const asFolder = previous.asFolder || students.length > 1;
+    const attempted = new Set(students.map((s) => s.studentUid));
+    const untouched = previous.failed.filter(
+      (f) => !attempted.has(f.studentUid)
+    );
     setExporting(true);
     setOutcome({ ...previous, error: null });
     try {
@@ -78,8 +85,9 @@ export function useWritingDocExport(
       });
       const url = asFolder ? result.folderUrl : result.docUrls[0];
       setOutcome({
+        sessionId,
         link: url ? { kind: asFolder ? 'folder' : 'doc', url } : previous.link,
-        failed: result.failed,
+        failed: [...untouched, ...result.failed],
         error: result.needsAccess ? ACCESS_ERROR : null,
         asFolder,
       });
@@ -99,7 +107,12 @@ export function useWritingDocExport(
     locked: outward.locked,
     lockedTitle: outward.lockedTitle,
     available: !isExternalUser,
-    run: (students) => exportDocs(students, EMPTY),
-    retry: () => exportDocs(outcome.failed, outcome),
+    run: exportDocs,
+    retry: () =>
+      exportDocs(
+        outcome.failed.map(
+          (f) => submitted.find((s) => s.studentUid === f.studentUid) ?? f
+        )
+      ),
   };
 }

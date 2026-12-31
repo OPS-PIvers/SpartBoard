@@ -6,6 +6,7 @@ import { useWritingDocExport } from './useWritingDocExport';
 const m = vi.hoisted(() => ({
   ensureGoogleScope: vi.fn(),
   create: vi.fn(),
+  load: vi.fn(() => Promise.resolve('<p>Hi</p>')),
 }));
 
 vi.mock('@/context/useAuth', () => ({
@@ -19,7 +20,7 @@ vi.mock('@/hooks/useViewAsOutward', () => ({
   useViewAsOutward: () => ({ active: false, locked: false }),
 }));
 vi.mock('@/hooks/useWritingResults', () => ({
-  fetchWritingDraftHtml: () => Promise.resolve('<p>Hi</p>'),
+  fetchWritingDraftHtml: m.load,
 }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/utils/googleDriveService', () => ({
@@ -34,6 +35,11 @@ const students = [
   { studentUid: 'b', name: 'Johnson, Noah', draftId: '1' },
 ];
 
+const setup = (submitted = students) =>
+  renderHook((latest) => useWritingDocExport('s1', 'Essay', latest), {
+    initialProps: submitted,
+  });
+
 describe('useWritingDocExport', () => {
   beforeEach(() => {
     m.ensureGoogleScope.mockReset().mockResolvedValue('token');
@@ -46,7 +52,7 @@ describe('useWritingDocExport', () => {
 
   it('retries only the students who did not export', async () => {
     m.create.mockRejectedValueOnce(new Error('500'));
-    const { result } = renderHook(() => useWritingDocExport('s1', 'Essay'));
+    const { result } = setup();
     await act(() => result.current.run(students));
     expect(result.current.failed).toEqual([students[0]]);
     m.create.mockClear();
@@ -58,7 +64,7 @@ describe('useWritingDocExport', () => {
   });
 
   it('links one student to the Doc itself', async () => {
-    const { result } = renderHook(() => useWritingDocExport('s1', 'Essay'));
+    const { result } = setup();
     await act(() => result.current.run([students[0]]));
     expect(result.current.link).toEqual({
       kind: 'doc',
@@ -68,12 +74,32 @@ describe('useWritingDocExport', () => {
 
   it('asks for Drive access and says so when none is given', async () => {
     m.ensureGoogleScope.mockResolvedValue(null);
-    const { result } = renderHook(() => useWritingDocExport('s1', 'Essay'));
+    const { result } = setup();
     await act(() => result.current.run(students));
     expect(m.ensureGoogleScope).toHaveBeenCalledWith('drive.file', {
       interactive: true,
     });
     expect(result.current.error).toContain('Google Drive access is required');
     expect(m.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps earlier failures when another student is exported', async () => {
+    m.create.mockRejectedValue(new Error('500'));
+    const { result } = setup();
+    await act(() => result.current.run(students));
+    m.create.mockResolvedValue({ id: 'x', webViewLink: 'link:x' });
+    await act(() => result.current.run([students[0]]));
+    expect(result.current.failed).toEqual([students[1]]);
+    expect(result.current.link?.kind).toBe('folder');
+  });
+
+  it('retries with the draft submitted since the first try', async () => {
+    m.create.mockRejectedValueOnce(new Error('500'));
+    const { result, rerender } = setup();
+    await act(() => result.current.run([students[0]]));
+    rerender([{ ...students[0], draftId: '2' }]);
+    m.load.mockClear();
+    await act(() => result.current.retry());
+    expect(m.load).toHaveBeenCalledWith('s1', 'a', '2');
   });
 });
