@@ -1,12 +1,12 @@
 import type { PassHold } from '@/types';
 import {
-  classNeverOpened,
   type ClosingSession,
   opensWithClass,
   outlastsClassClose,
   ownOpenAhead,
   pendingPasses,
 } from '@/utils/periodAccess';
+import { classNeverOpened } from '@/functions/src/shared/laterCloses';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -40,7 +40,7 @@ export function passesAtClose(
       if (
         closeAt > now &&
         outlastsClassClose(session, row, closeAt) &&
-        !classNeverOpened(session, row, now) &&
+        !classNeverOpened(row, session.accessMode, now) &&
         !removed &&
         !students[uid]
       )

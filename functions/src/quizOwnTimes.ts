@@ -6,6 +6,7 @@ import {
   type QuizPassChanges,
   type StudentPass,
 } from './quizStudentPasses';
+import { classNeverOpened, outlastsScheduledClose } from './shared/laterCloses';
 import type { StudentOverride } from './studentAssignmentTargets';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -137,19 +138,12 @@ function endWithoutClass(
   return closes.find((c) => c > from) ?? Math.max(dayLater, rowOpen ?? 0);
 }
 
-function neverOpened(row: Doc, accessMode: unknown): boolean {
-  const openAt = num(row.openAt);
-  if (openAt === null)
-    return accessMode === 'assessment' && num(row.openedAt) === null;
-  return (num(row.closedAt) ?? openAt) < openAt;
-}
-
-function classEnd(row: Doc, accessMode: unknown): number | null {
+function classEnd(row: Doc, accessMode: unknown, now: number): number | null {
   if (row.state === 'paused') return null;
   const closeAt = num(row.closeAt);
   if (row.state !== 'closed') return closeAt;
   const closedAt = num(row.closedAt);
-  if (closedAt === null || neverOpened(row, accessMode)) return null;
+  if (closedAt === null || classNeverOpened(row, accessMode, now)) return null;
   return Math.min(closedAt, closeAt ?? closedAt);
 }
 
@@ -157,11 +151,12 @@ function pastClassClose(
   closeAt: number,
   row: Doc,
   runCloses: readonly (number | null)[],
-  accessMode: unknown
+  accessMode: unknown,
+  now: number
 ): StudentPass | null {
-  const scheduled = [num(row.closeAt), ...runCloses].find((c) => c !== null);
-  if (scheduled != null && scheduled >= closeAt) return null;
-  const from = classEnd(row, accessMode);
+  if (!outlastsScheduledClose(closeAt, [row.closeAt, ...runCloses]))
+    return null;
+  const from = classEnd(row, accessMode, now);
   return from === null ? null : overridePass({ openAt: from, closeAt });
 }
 
@@ -176,7 +171,7 @@ export function ownTimesPass(
   if (!own || !row) return null;
   if (own.closeAt !== null)
     return own.openAt === OPENS_WITH_CLASS
-      ? pastClassClose(own.closeAt, row, runCloses, accessMode)
+      ? pastClassClose(own.closeAt, row, runCloses, accessMode, now)
       : overridePass({ openAt: own.openAt, closeAt: own.closeAt });
   const until = endWithoutClass(own.openAt, row, runCloses, now);
   return until === null ? null : { from: own.openAt, until };

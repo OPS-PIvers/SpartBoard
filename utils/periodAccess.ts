@@ -4,6 +4,7 @@ import type {
   PeriodAccessSessionFields,
 } from '@/types';
 
+import { outlastsScheduledClose } from '@/functions/src/shared/laterCloses';
 import { classCloseAt } from '@/functions/src/shared/studentWindow';
 
 export type ClosingSession = PeriodAccessSessionFields & {
@@ -107,16 +108,6 @@ export function studentSetTime(
     : null;
 }
 
-export function classNeverOpened(
-  session: PeriodAccessSessionFields | null | undefined,
-  row: PeriodAccess,
-  nowMs: number
-): boolean {
-  if (row.openAt == null)
-    return session?.accessMode === 'assessment' && row.openedAt == null;
-  return (row.closedAt ?? nowMs) < row.openAt;
-}
-
 const classCloseTime = (row: PeriodAccess): number | null | undefined =>
   row.closedAt != null && row.closeAt != null
     ? Math.min(row.closedAt, row.closeAt)
@@ -151,8 +142,11 @@ export function outlastsClassClose(
   row: PeriodAccess | undefined,
   closeAt: number
 ): boolean {
-  const scheduled = row?.closeAt ?? classCloseAt(session) ?? dueLockAt(session);
-  return scheduled === null || scheduled < closeAt;
+  return outlastsScheduledClose(closeAt, [
+    row?.closeAt,
+    classCloseAt(session),
+    dueLockAt(session),
+  ]);
 }
 
 export function laterClosesOf(
