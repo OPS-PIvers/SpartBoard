@@ -19,7 +19,7 @@ The compiler catches a missing entry only in the maps marked "exhaustive". Then 
 6. Admin config: see the `admin-widget-config` skill. At least a panel in `BUILDING_CONFIG_PANELS`, and a `case` in `getAdminBuildingConfig` (`utils/adminBuildingConfig.ts`); without the `case`, saved building defaults are ignored.
 7. Tour anchors: tag the primary actions with `tourAttr('<type>.<action>', widget.id)` as a string literal and register each in `functions/src/shared/tour/tourAnchors.ts` with `perWidget: true`. Add the widget's face to `functions/src/shared/tour/tourSurfaces/widgets.ts` and its admin panel to `functions/src/shared/tour/tourSurfaces/admin.ts`. Set `persists: true` on a click that assigns, shares, publishes, goes live or changes account settings, and `destructive: true` on one that deletes or clears.
 8. `data-pii` on elements that show student faces, photos, drawings or free-form student content, so tour recordings blur them. Roster names in text are matched automatically.
-9. Release gate: `'<type>': 'admin'` in `WIDGET_DEFAULT_ACCESS_LEVEL` (`config/featureDefaults.ts`). **Without it a widget with no permission record is public to every teacher.** Also add the type to `WIDGET_PACKAGES` in both `config/districtPackages.ts` and `functions/src/districtPackages.ts`.
+9. Release gate: `'<type>': 'admin'` in `WIDGET_DEFAULT_ACCESS_LEVEL` (`config/featureDefaults.ts`). **Without it a widget with no permission record is public to every teacher.** Also add the type to `WIDGET_PACKAGES` in `functions/src/shared/districtPackages.ts`.
 
 ## Transparency
 
