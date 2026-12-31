@@ -222,7 +222,7 @@ export function assertWindowOpen(
   now: number
 ): void {
   const openAt = windowField(pointer, session, 'openAt');
-  const closeAt = windowField(pointer, session, 'closeAt');
+  const closeAt = resolveWritingCloseAt(session, pointer.closeAt);
   if (openAt !== null && now < openAt - WRITING_CLOSE_GRACE_MS)
     throw new HttpsError('failed-precondition', 'Not open yet.');
   if (closeAt !== null && now > closeAt + WRITING_CLOSE_GRACE_MS)
@@ -629,7 +629,9 @@ export async function staffRunWriting(
   sid: string,
   studentUid: string,
   action:
-    { type: 'end' } | { type: 'reopen' } | { type: 'add-time'; ms: number },
+    | { type: 'end' }
+    | { type: 'reopen' }
+    | { type: 'add-time'; ms: number },
   mark: Data,
   now: number,
   record: (tx: Transaction) => Promise<() => void>

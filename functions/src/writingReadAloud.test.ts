@@ -194,10 +194,19 @@ describe('synthesizeWritingAudio', () => {
     expect(spoken).toEqual([]);
   });
 
-  it('reads to a student whose own close is later than the class close', async () => {
-    const { deps } = makeDeps();
-    docs[SESSION].closeAt = NOW - 600_000;
-    docs[POINTER].closeAt = NOW + 600_000;
+  it('closes with the class while one student has a later close', async () => {
+    const later = NOW + 600_000;
+    const { deps, spoken } = makeDeps();
+    docs[SESSION].closeAt = later;
+    docs[SESSION].studentWindows = {
+      closeAt: later,
+      classCloseAt: NOW - 600_000,
+    };
+    await expect(
+      synthesizeWritingAudio(prompt, caller, deps)
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    expect(spoken).toEqual([]);
+    docs[POINTER].closeAt = later;
     await expect(
       synthesizeWritingAudio(prompt, caller, deps)
     ).resolves.toMatchObject({ mimeType: 'audio/mpeg' });
