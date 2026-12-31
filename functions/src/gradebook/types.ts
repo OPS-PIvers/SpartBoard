@@ -54,6 +54,7 @@ export interface SessionMeta {
   studentWindows?: boolean;
   viewOnly?: boolean;
   passUntilByUid?: Record<string, number>;
+  ownTimes?: { ownTimesTaken: unknown; studentOwnTimes: unknown };
   openPeriodCloseAt?: Record<string, number | null>;
   rosterIdByClassId: Record<string, string>;
   dueAtByRosterId: Record<string, number>;

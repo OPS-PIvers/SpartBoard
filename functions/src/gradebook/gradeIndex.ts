@@ -23,6 +23,7 @@ import {
   type QuizContext,
   isReviewQuiz,
 } from './gradeRowMath';
+import { ownWindowInForce } from '../studentWindow';
 import { writingGradingMax } from '../writingResponseState';
 import type { ClassStudents } from './projectMemberAuthority';
 import { RosterUnavailableError } from './rosterUnavailable';
@@ -303,11 +304,12 @@ async function targetingFor(
       teacherUid: meta.ownerUid,
     });
   if (!live || !data) return { assigned: !meta.individualTargeting, ...none };
+  const ownWindow = ownWindowInForce(meta.ownTimes, studentUid, data);
   return {
     assigned: true,
     pointerDueAt: toMillis(data.dueAt),
-    pointerCloseAt: meta.studentWindows ? toMillis(data.closeAt) : null,
-    pointerExtendedTo: toMillis(asRecord(data.override).closeAt),
+    pointerCloseAt: meta.studentWindows ? toMillis(ownWindow?.closeAt) : null,
+    pointerExtendedTo: toMillis(asRecord(ownWindow?.override).closeAt),
     pointerClassId: asString(data.classId) || null,
   };
 }

@@ -486,7 +486,8 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { staysPastClose } from '@/utils/quizTeacherSubmit';
-import { closeWithPass, ownTimesTakenAway } from '@/utils/periodAccess';
+import { closeWithPass } from '@/utils/periodAccess';
+import { ownWindowInForce } from '@/utils/studentWindow';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
 
@@ -908,9 +909,7 @@ const QuizJoinFlow: React.FC<{
   );
   const myEffectiveWindow = resolveEffectiveWindow(
     session,
-    ownTimesTakenAway(session, myStudentUid, pointerOverride?.openAt)
-      ? null
-      : myPointer
+    ownWindowInForce(session, myStudentUid, myPointer)
   );
   const bankSlots =
     session?.bankSlots && session.bankSlots.length > 0

@@ -12,13 +12,13 @@ import {
   effectivePeriodState,
   closeWithPass,
   isLetIn,
-  ownTimesTakenAway,
   ownOpenAhead,
   studentCanEnter,
   studentClassesClosed,
   studentSetTime,
 } from '@/utils/periodAccess';
 import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
+import { ownTimesTakenAway } from '@/utils/studentWindow';
 import { hasResponseDoc, readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';

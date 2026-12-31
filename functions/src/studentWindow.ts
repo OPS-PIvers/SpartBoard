@@ -52,3 +52,35 @@ export function studentDueAt(
   }
   return num(session.dueAt);
 }
+
+interface OwnTimesSignals {
+  ownTimesTaken?: unknown;
+  studentOwnTimes?: unknown;
+}
+
+const entryOf = (map: unknown, uid: string): unknown =>
+  typeof map === 'object' && map !== null
+    ? (map as Record<string, unknown>)[uid]
+    : undefined;
+
+export function ownTimesTakenAway(
+  session: OwnTimesSignals | null | undefined,
+  uid: string | null | undefined,
+  ownOpenAt: unknown
+): boolean {
+  const openAt = num(ownOpenAt);
+  return (
+    !!uid &&
+    openAt !== null &&
+    num(entryOf(session?.ownTimesTaken, uid)) === openAt &&
+    entryOf(session?.studentOwnTimes, uid) === undefined
+  );
+}
+
+export function ownWindowInForce<T extends { openAt?: unknown }>(
+  session: OwnTimesSignals | null | undefined,
+  uid: string | null | undefined,
+  own: T | null | undefined
+): T | null | undefined {
+  return ownTimesTakenAway(session, uid, own?.openAt) ? null : own;
+}
