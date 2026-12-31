@@ -169,7 +169,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
     );
   if (phase === 'loading') return <PageLoading />;
   const text = noExtension
-    ? 'Open this page from the SpartBoard extension.'
+    ? 'Open this page from the Spartboard extension.'
     : phase === 'denied'
       ? "This account can't save web tours."
       : status === 'saving'

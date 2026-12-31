@@ -52,7 +52,7 @@ const ReaderProblems: React.FC = () => {
       <h3 className="text-base font-bold text-slate-900">Reader problems</h3>
       <p className="mt-1 text-sm text-slate-600">
         Pages and files where a reader couldn&apos;t find what it expected. For
-        pages, SpartBoard used the general page read instead.
+        pages, Spartboard used the general page read instead.
       </p>
       {loading ? (
         <PageSkeleton
@@ -163,7 +163,7 @@ export const ImportBlockListPanel: React.FC = () => {
         <h2 className="text-lg font-bold text-slate-900">Import block list</h2>
       </div>
       <p className="mb-6 text-sm text-slate-600">
-        SpartBoard won&apos;t import from pages that match these addresses, and
+        Spartboard won&apos;t import from pages that match these addresses, and
         the Send button stays hidden on them.
       </p>
 

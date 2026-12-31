@@ -381,7 +381,7 @@ describe('WebTourEditor', () => {
     expect(main()).toBeDisabled();
     await waitFor(() =>
       expect(statusLine()).toHaveTextContent(
-        'Checking needs the SpartBoard extension'
+        'Checking needs the Spartboard extension'
       )
     );
   });
@@ -1347,7 +1347,7 @@ describe('WebTourEditor', () => {
       screen.getByRole('button', { name: 'Stop receiving steps' })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/open the SpartBoard extension/)
+      screen.getByText(/open the Spartboard extension/)
     ).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: 'Stop receiving steps' })
@@ -1778,7 +1778,7 @@ describe('WebTourEditor', () => {
     ).toBeInTheDocument();
     const whole = writeText.mock.calls[0][0];
     expect(whole).toContain(
-      'my SpartBoard web tour "Schoology materials" (set_id: t1)'
+      'my Spartboard web tour "Schoology materials" (set_id: t1)'
     );
     expect(whole).toContain('Fetch it first with get_web_tour.');
     fireEvent.click(screen.getByTestId('web-tour-step-copy-for-claude'));

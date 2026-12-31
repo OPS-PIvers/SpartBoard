@@ -19,7 +19,7 @@ type CardState =
   | { kind: 'view'; view: PreviewView };
 
 const app = new App(
-  { name: 'SpartBoard preview', version: '2.0.0' },
+  { name: 'Spartboard preview', version: '2.0.0' },
   { availableDisplayModes: ['inline', 'fullscreen'] },
   { autoResize: false }
 );
@@ -107,7 +107,7 @@ app.ontoolresult = (result) => {
       state = {
         kind: 'message',
         text: result.isError
-          ? 'Claude could not load this from SpartBoard.'
+          ? 'Claude could not load this from Spartboard.'
           : 'Nothing to preview.',
       };
       emit();

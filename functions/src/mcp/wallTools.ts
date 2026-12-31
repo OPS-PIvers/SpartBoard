@@ -530,7 +530,7 @@ export function registerWallTools(server: McpServer, ctx: ToolContext): void {
         });
         return {
           ...result,
-          where_to_find_it: 'SpartBoard > Activity Wall widget > library',
+          where_to_find_it: 'Spartboard > Activity Wall widget > library',
         };
       })
   );

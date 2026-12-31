@@ -100,7 +100,7 @@ describe('list_app_errors', () => {
     h.admin = false;
     const res = await call();
     expect(res.error).toBe(true);
-    expect(res.text).toMatch(/Only SpartBoard admins/);
+    expect(res.text).toMatch(/Only Spartboard admins/);
     expect(h.reads).toEqual([]);
   });
 

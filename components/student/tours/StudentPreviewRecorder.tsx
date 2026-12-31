@@ -79,8 +79,8 @@ export const StudentPreviewRecorder: React.FC = () => {
               className="text-sm font-semibold text-slate-800"
             >
               {phase === 'sent'
-                ? 'Finish in your SpartBoard tab. Review the pictures and save there.'
-                : "This recording couldn't be saved. Keep your SpartBoard tab open and record again."}
+                ? 'Finish in your Spartboard tab. Review the pictures and save there.'
+                : "This recording couldn't be saved. Keep your Spartboard tab open and record again."}
             </p>
             <Button
               type="button"

@@ -315,7 +315,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
   } else if (rows.length === 0) {
     body = (
       <p className="py-12 text-center text-sm text-slate-500">
-        Nothing waiting. Use Send to SpartBoard on a Schoology quiz or question
+        Nothing waiting. Use Send to Spartboard on a Schoology quiz or question
         bank and it shows up here.
       </p>
     );

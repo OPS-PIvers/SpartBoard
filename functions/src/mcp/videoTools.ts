@@ -93,7 +93,7 @@ function summarize(id: string, data: Record<string, unknown>) {
 function assertNotSynced(meta: Record<string, unknown>): void {
   if (meta.sync) {
     throw new ToolError(
-      "This video activity is shared with a PLC, so it has to be edited in SpartBoard where teammates' copies stay in sync."
+      "This video activity is shared with a PLC, so it has to be edited in Spartboard where teammates' copies stay in sync."
     );
   }
 }
@@ -315,7 +315,7 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
         return {
           result: {
             ...result,
-            where_to_find_it: 'SpartBoard > Video Activity widget > library',
+            where_to_find_it: 'Spartboard > Video Activity widget > library',
           },
           view: videoView(saved.id, saved, meta ?? {}),
         };

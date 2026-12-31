@@ -202,7 +202,7 @@ export async function refreshGrant(
   const eligibility = await checkEligibility(db, parsed.uid, outcome.email);
   if (!eligibility.ok) {
     await ref.update({ revokedAt: now });
-    throw new OAuthError('invalid_grant', 'Access to SpartBoard was removed');
+    throw new OAuthError('invalid_grant', 'Access to Spartboard was removed');
   }
   return issue(db, parsed.uid, outcome.email, parsed.grantId, outcome.secret);
 }

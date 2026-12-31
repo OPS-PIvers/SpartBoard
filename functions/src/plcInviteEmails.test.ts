@@ -420,7 +420,7 @@ describe('plcInvitationEmail trigger', () => {
   it('applies from / replyTo overrides from the config doc', async () => {
     adminMock.configDoc = {
       enabled: true,
-      from: 'SpartBoard <noreply@spartboard.app>',
+      from: 'Spartboard <noreply@spartboard.app>',
       replyTo: 'support@spartboard.app',
     };
     await runTrigger(
@@ -431,7 +431,7 @@ describe('plcInvitationEmail trigger', () => {
       })
     );
     expect(adminMock.mailSets[0].payload.from).toBe(
-      'SpartBoard <noreply@spartboard.app>'
+      'Spartboard <noreply@spartboard.app>'
     );
     expect(adminMock.mailSets[0].payload.replyTo).toBe(
       'support@spartboard.app'

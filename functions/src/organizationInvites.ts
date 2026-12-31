@@ -263,10 +263,10 @@ export function buildInvitationEmail(opts: {
     timeZone: 'UTC',
   });
 
-  const subject = `You're invited to ${orgName} on SpartBoard`;
+  const subject = `You're invited to ${orgName} on Spartboard`;
 
   const textLines = [
-    `You've been invited to join ${orgName} on SpartBoard as a ${roleLabel}.`,
+    `You've been invited to join ${orgName} on Spartboard as a ${roleLabel}.`,
     '',
   ];
   if (personalMessage && personalMessage.trim()) {
@@ -310,7 +310,7 @@ export function buildInvitationEmail(opts: {
             <div style="font-size:20px;font-weight:600;color:#1d2a5d;">You're invited to ${safeOrg}</div>
           </td></tr>
           <tr><td style="padding:0 0 16px 0;color:#334155;font-size:15px;line-height:1.5;">
-            You've been invited to join <strong>${safeOrg}</strong> on SpartBoard as a <strong>${safeRole}</strong>.
+            You've been invited to join <strong>${safeOrg}</strong> on Spartboard as a <strong>${safeRole}</strong>.
           </td></tr>
           ${messageBlock}
           <tr><td style="padding:16px 0;">

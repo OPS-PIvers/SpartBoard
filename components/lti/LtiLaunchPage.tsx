@@ -34,7 +34,7 @@ interface LtiExchangeResult {
 type Phase = 'working' | 'done' | 'error';
 
 const NO_CODE_MESSAGE =
-  'No launch code found. Open SpartBoard from inside Schoology.';
+  'No launch code found. Open Spartboard from inside Schoology.';
 
 const LaunchLoading: React.FC = () => <PageLoader className="bg-slate-50" />;
 
@@ -134,8 +134,8 @@ export const LtiLaunchPage: React.FC = () => {
             </p>
             <p className="text-sm text-slate-500">
               {result.studentRole
-                ? 'This assignment isn’t linked to a SpartBoard quiz. Ask your teacher to re-add it.'
-                : 'This assignment isn’t linked to a SpartBoard quiz. Remove it and add it again from Schoology’s resource picker.'}
+                ? 'This assignment isn’t linked to a Spartboard quiz. Ask your teacher to re-add it.'
+                : 'This assignment isn’t linked to a Spartboard quiz. Remove it and add it again from Schoology’s resource picker.'}
             </p>
             <a
               href="/"
@@ -143,7 +143,7 @@ export const LtiLaunchPage: React.FC = () => {
               rel="noopener noreferrer"
               className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand-blue-primary hover:underline"
             >
-              Open SpartBoard
+              Open Spartboard
               <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
           </div>

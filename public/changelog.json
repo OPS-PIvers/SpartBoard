@@ -116,7 +116,7 @@
     {
       "version": "2026.12.25.3",
       "date": "2026-12-25",
-      "title": "Small fixes across SpartBoard",
+      "title": "Small fixes across Spartboard",
       "overview": [
         {
           "type": "improvement",
@@ -149,7 +149,7 @@
           "subtitle": "Classes",
           "items": [
             {
-              "text": "Changes you make to a class on one device now stay when you edit the same class on another device. Refresh SpartBoard on both devices first."
+              "text": "Changes you make to a class on one device now stay when you edit the same class on another device. Refresh Spartboard on both devices first."
             },
             {
               "text": "You now see a message when a new class can't be saved to Google Drive. Connect Google Drive before you add or import students."
@@ -546,7 +546,7 @@
           "subtitle": "Claude",
           "items": [
             {
-              "text": "When you use SpartBoard in Claude, paste a picture into the chat. Claude can add it to a quiz question or a Guided Learning slide. The picture is saved in your Google Drive."
+              "text": "When you use Spartboard in Claude, paste a picture into the chat. Claude can add it to a quiz question or a Guided Learning slide. The picture is saved in your Google Drive."
             }
           ]
         }
@@ -788,7 +788,7 @@
           "subtitle": "Board",
           "items": [
             {
-              "text": "Connect widgets so one starts or changes another. Tap Connect on a widget, add the steps, and SpartBoard runs them in order, like a timer that picks the next name when it ends. Links you set up before, like a timer that changes the traffic light, became Connections on their own."
+              "text": "Connect widgets so one starts or changes another. Tap Connect on a widget, add the steps, and Spartboard runs them in order, like a timer that picks the next name when it ends. Links you set up before, like a timer that changes the traffic light, became Connections on their own."
             }
           ]
         }
@@ -844,7 +844,7 @@
           "subtitle": "Improvements",
           "items": [
             {
-              "text": "Dropdowns and date and time fields open SpartBoard's own lists, which work the same with a mouse, a keyboard or a finger."
+              "text": "Dropdowns and date and time fields open Spartboard's own lists, which work the same with a mouse, a keyboard or a finger."
             },
             {
               "text": "Quizzes and rubrics you make with Claude show as a preview card in the chat. You can ask for a change to a question right from the card."
@@ -870,7 +870,7 @@
               "text": "Quizzes no longer use game extras like speed bonus, streaks, the podium and sound effects. Review games keep them."
             },
             {
-              "text": "If you publish scores while a quiz is still open, SpartBoard asks first. End & Publish Scores closes the quiz as it publishes."
+              "text": "If you publish scores while a quiz is still open, Spartboard asks first. End & Publish Scores closes the quiz as it publishes."
             },
             {
               "text": "Grade Free Response lists students Last, First, and you can drag the pane edges to resize them."
@@ -1146,7 +1146,7 @@
               "text": "On a student's assignment list, a quiz or video activity they started but did not submit now shows In progress instead of looking finished."
             },
             {
-              "text": "Students see only the classes their teachers have set up in SpartBoard. If their classes fail to load, they see a Retry button instead of rows labeled Class."
+              "text": "Students see only the classes their teachers have set up in Spartboard. If their classes fail to load, they see a Retry button instead of rows labeled Class."
             },
             {
               "text": "The New Group and Add Student buttons no longer show two plus signs."
@@ -1539,7 +1539,7 @@
         },
         {
           "type": "improvement",
-          "text": "\"Last computed\" is now \"Last updated\" in every language SpartBoard offers."
+          "text": "\"Last computed\" is now \"Last updated\" in every language Spartboard offers."
         }
       ]
     },
@@ -2288,7 +2288,7 @@
           "subtitle": "Google Classroom",
           "items": [
             {
-              "text": "Open a student's attached SpartBoard quiz from Google Classroom and grade it — written responses included — right inside Classroom, then send the grades to your gradebook."
+              "text": "Open a student's attached Spartboard quiz from Google Classroom and grade it — written responses included — right inside Classroom, then send the grades to your gradebook."
             }
           ]
         },
@@ -2309,7 +2309,7 @@
               "text": "Students who finish a self-paced quiz attached to Classroom now see their results as soon as you publish, instead of waiting for you to end the quiz."
             },
             {
-              "text": "The SpartBoard screens that appear inside Classroom — for both you and your students — have been redesigned to be clean and on-brand."
+              "text": "The Spartboard screens that appear inside Classroom — for both you and your students — have been redesigned to be clean and on-brand."
             }
           ]
         },
@@ -2337,7 +2337,7 @@
       "details": [
         {
           "type": "feature",
-          "text": "Grade quizzes right inside Google Classroom. When you open a student's attached SpartBoard quiz from a Classroom assignment, you now get a grading view inside Classroom — see every student, grade their written responses, publish scores, and send grades to your Classroom gradebook, all without leaving Classroom to go back to your board. Grades arrive in Classroom as drafts that you finish returning with Classroom's own grading tool. (Video activities still open in SpartBoard for review.)"
+          "text": "Grade quizzes right inside Google Classroom. When you open a student's attached Spartboard quiz from a Classroom assignment, you now get a grading view inside Classroom — see every student, grade their written responses, publish scores, and send grades to your Classroom gradebook, all without leaving Classroom to go back to your board. Grades arrive in Classroom as drafts that you finish returning with Classroom's own grading tool. (Video activities still open in Spartboard for review.)"
         },
         {
           "type": "feature",
@@ -2353,7 +2353,7 @@
         },
         {
           "type": "improvement",
-          "text": "A polished Google Classroom experience. The SpartBoard screens that appear inside Google Classroom — both the setup screen you see when attaching an activity and the screen your students open — have been redesigned to be clean, readable, and on-brand, with all developer and debug information removed."
+          "text": "A polished Google Classroom experience. The Spartboard screens that appear inside Google Classroom — both the setup screen you see when attaching an activity and the screen your students open — have been redesigned to be clean, readable, and on-brand, with all developer and debug information removed."
         },
         {
           "type": "fix",
@@ -2479,10 +2479,10 @@
           "subtitle": "Google Classroom",
           "items": [
             {
-              "text": "Attach a SpartBoard quiz or video activity to a Google Classroom assignment, and your students open and take it right inside Classroom."
+              "text": "Attach a Spartboard quiz or video activity to a Google Classroom assignment, and your students open and take it right inside Classroom."
             },
             {
-              "text": "Connect a SpartBoard class to one of your active Google Classroom courses with the new \"Link to Google Classroom\" button in your Classes panel."
+              "text": "Connect a Spartboard class to one of your active Google Classroom courses with the new \"Link to Google Classroom\" button in your Classes panel."
             },
             {
               "text": "Two things now flow back to you automatically, with no student personal information ever stored:",
@@ -2501,11 +2501,11 @@
       "details": [
         {
           "type": "feature",
-          "text": "Google Classroom — you can now attach a SpartBoard quiz or video activity to a Google Classroom assignment from inside Classroom. Students open the assignment and take the quiz or complete the activity right in the Classroom view, without leaving for a separate link or code."
+          "text": "Google Classroom — you can now attach a Spartboard quiz or video activity to a Google Classroom assignment from inside Classroom. Students open the assignment and take the quiz or complete the activity right in the Classroom view, without leaving for a separate link or code."
         },
         {
           "type": "feature",
-          "text": "Link to Google Classroom — a new button in your Classes panel lists your active Google Classroom courses and lets you connect any of them to a SpartBoard class in one step. Once linked, that course can attach SpartBoard activities and receive grades."
+          "text": "Link to Google Classroom — a new button in your Classes panel lists your active Google Classroom courses and lets you connect any of them to a Spartboard class in one step. Once linked, that course can attach Spartboard activities and receive grades."
         },
         {
           "type": "feature",
@@ -2918,7 +2918,7 @@
         },
         {
           "type": "fix",
-          "text": "AI-generated quiz questions, mini-app pieces and other AI output no longer fail on a response SpartBoard could not read. \"Couldn't read the AI response\" errors on otherwise good generations are gone."
+          "text": "AI-generated quiz questions, mini-app pieces and other AI output no longer fail on a response Spartboard could not read. \"Couldn't read the AI response\" errors on otherwise good generations are gone."
         },
         {
           "type": "fix",
@@ -3338,7 +3338,7 @@
       "details": [
         {
           "type": "feature",
-          "text": "SMART Notebook import — bring your existing SMART Notebook lessons into SpartBoard. Pages now arrive in their true order instead of scrambled, and embedded images that used to show up blank come through intact."
+          "text": "SMART Notebook import — bring your existing SMART Notebook lessons into Spartboard. Pages now arrive in their true order instead of scrambled, and embedded images that used to show up blank come through intact."
         },
         {
           "type": "feature",
