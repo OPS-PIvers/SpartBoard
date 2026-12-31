@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { GuidedLearningSet } from '@/types';
+import { AuthContext } from '@/context/AuthContextValue';
 import { loadTourRuns } from '@/components/tours/tourRuns';
 import {
   tourPublishStatus,
@@ -84,13 +85,14 @@ function watchStats(
     const load = seed
       ? Promise.resolve(seed.runs[setId] ?? [])
       : loadTourRuns(setId);
-    load.then(
-      (runs) => {
-        if (alive && !summarized)
-          onChange({ field: webFieldStatsOf(runs, version) });
-      },
-      (err: unknown) => logError('webTourList runs', err, { setId })
-    );
+    const showRuns = (runs: Parameters<typeof webFieldStatsOf>[0]) => {
+      if (alive && !summarized)
+        onChange({ field: webFieldStatsOf(runs, version) });
+    };
+    load.then(showRuns, (err: unknown) => {
+      logError('webTourList runs', err, { setId });
+      showRuns([]);
+    });
   };
   const stop = watchTourStats(
     setId,
@@ -171,12 +173,13 @@ export function useWebTourListData(
   const [links, setLinks] = useState<Readonly<
     Record<string, PublicLinkRecord>
   > | null>(null);
+  const adminDoc = useContext(AuthContext)?.adminDoc ?? null;
   useEffect(
     () =>
-      watchPublishedWebTours(setPublished, (err) =>
+      watchPublishedWebTours(adminDoc, setPublished, (err) =>
         logError('webTourList published', err)
       ),
-    []
+    [adminDoc]
   );
   useEffect(() => {
     if (!author) return;

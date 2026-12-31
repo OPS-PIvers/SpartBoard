@@ -481,6 +481,33 @@ describe('admins keep district-wide docs in their own district', () => {
     );
   });
 
+  it("a second district's admin lists published web tours only with its own orgId filter (AB-897)", async () => {
+    const D2_SYNCED_ADMIN = 'da@district2.example.org';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${D2_SYNCED_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: D2,
+        roleId: 'domain_admin',
+      });
+      await setDoc(doc(db, 'building_guided_learning_tours/orono-web'), {
+        surface: 'web',
+      });
+      await setDoc(doc(db, 'building_guided_learning_tours/d2-web'), {
+        orgId: D2,
+        surface: 'web',
+      });
+    });
+    const db = as('d2-da', D2_SYNCED_ADMIN, claim(D2));
+    const web = query(
+      collection(db, 'building_guided_learning_tours'),
+      where('surface', '==', 'web')
+    );
+    await assertFails(getDocs(web));
+    await assertSucceeds(getDocs(query(web, where('orgId', '==', D2))));
+    await assertFails(getDocs(query(web, where('orgId', '==', ORONO))));
+  });
+
   it("a second district's admin reads a missing building guide in a save's transaction; its teacher can't", async () => {
     const D2_SYNCED_ADMIN = 'da@district2.example.org';
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
