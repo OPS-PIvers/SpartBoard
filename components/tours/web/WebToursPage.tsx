@@ -606,9 +606,13 @@ export const WebToursPage: React.FC = () => {
         {listFailed ? (
           loadError
         ) : tours === null ? (
-          <div className="flex justify-center py-10">
-            <Spinner size="ml" tone="muted" label="Loading web tours" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            padded={false}
+            toolbar={false}
+            searchBar
+            label="Loading web tours"
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {tours.length > 0 && (
