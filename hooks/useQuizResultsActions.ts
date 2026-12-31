@@ -10,6 +10,7 @@ import type {
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { UseBankSourcesResult } from '@/hooks/useBankSources';
+import type { UseQuestionBanksResult } from '@/hooks/useQuestionBanks';
 import type { UseQuizResult } from '@/hooks/useQuiz';
 import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
 import {
@@ -19,8 +20,14 @@ import {
   type RubricPeersOptions,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
+import { saveRubricToBanks } from '@/hooks/bankRubricSave';
 import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
+import {
+  drawnQuestionsWithRubric,
+  writableSlotBankIds,
+} from '@/utils/bankRubricEdit';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
+import { logError } from '@/utils/logError';
 import {
   assignmentFrozenFileId,
   keyFixOptionsFor,
@@ -47,6 +54,8 @@ interface UseQuizResultsActionsArgs {
   saveQuiz: UseQuizResult['saveQuiz'];
   saveDriveSnapshot: UseQuizResult['saveDriveSnapshot'];
   loadBankContentsForQuiz: UseBankSourcesResult['loadBankContentsForQuiz'];
+  banks: UseQuestionBanksResult['banks'];
+  editBankQuestions: UseQuestionBanksResult['editBankQuestions'];
   updateAssignmentSettings: UseQuizAssignmentsResult['updateAssignmentSettings'];
   setLoadedQuizData: Dispatch<SetStateAction<QuizData | null>>;
 }
@@ -63,6 +72,8 @@ export const useQuizResultsActions = ({
   saveQuiz,
   saveDriveSnapshot,
   loadBankContentsForQuiz,
+  banks,
+  editBankQuestions,
   updateAssignmentSettings,
   setLoadedQuizData,
 }: UseQuizResultsActionsArgs) => {
@@ -151,6 +162,18 @@ export const useQuizResultsActions = ({
         meta.driveFileId
       );
     }
+    void saveRubricToBanks({
+      uid: user.uid,
+      bankIds: writableSlotBankIds(stored, banks, user.uid),
+      drawn: drawnQuestionsWithRubric(loadedQuizData, stored, rubric),
+      rubric,
+      editBankQuestions,
+    }).catch((err: unknown) => {
+      logError('useQuizResultsActions.saveRubricToBanks', err, {
+        quizId: meta.id,
+      });
+      addToast('Could not save to bank.', 'error');
+    });
     const libraryIds = new Set([...inQuiz.libraryIds, ...shownNow.libraryIds]);
     setLoadedQuizData((prev) =>
       prev

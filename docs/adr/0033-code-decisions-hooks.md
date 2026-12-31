@@ -4,6 +4,11 @@ These are the non-obvious decisions, invariants and platform quirks that used to
 
 Status: accepted. 464 entries.
 
+## `hooks/bankRubricSave.ts`
+
+- **bank-rubric-background**: A rubric edited on Results is also saved to the bank question it was drawn from, after the assignment and quiz copies are saved and without waiting for it. A slow or failed bank save then never holds up or undoes the scores.
+- **bank-rubric-newer-wins**: Only the same question, with the same type, is updated, and only while its rubric still matches the one the edit replaced. A rubric changed in the bank since the draw stays. After a failed save the replaced versions are remembered until the page closes, so the next edit still catches the bank up.
+
 ## `hooks/gradebook/gradebookUndoStore.ts`
 
 - **gradebook-undo-scope**: Teacher and class the change belongs to, so another class or account never undoes it.

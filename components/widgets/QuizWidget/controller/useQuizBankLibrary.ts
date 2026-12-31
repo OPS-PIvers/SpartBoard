@@ -40,6 +40,7 @@ export const useQuizBankLibrary = ({
     shareBankWithPlc,
     unshareBankFromPlc,
     appendQuestionsToBank,
+    editBankQuestions,
   } = useQuestionBanks(user?.uid);
   const sharedBankSources = useMemo(
     () => bankSources.filter((s) => s.kind === 'plc'),
@@ -103,6 +104,7 @@ export const useQuizBankLibrary = ({
     moveBankToLibraryFolder,
     shareBankWithPlc,
     unshareBankFromPlc,
+    editBankQuestions,
     sharedBankSources,
     districtBankSources,
     removeDistrictSource,

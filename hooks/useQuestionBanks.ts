@@ -28,6 +28,7 @@ import type {
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
 import { BankDriveService, type BankDriveLike } from '@/utils/bankDriveService';
+import type { EditBankQuestions } from '@/hooks/bankRubricSave';
 import { copyBankQuestions, type BankContent } from '@/utils/questionBanks';
 import {
   buildBankMetadata,
@@ -49,6 +50,7 @@ import {
 } from '@/utils/plcContentWrites';
 
 export const BANKS_COLLECTION = 'question_banks';
+const BANK_EDIT_TRIES = 3;
 export const SYNCED_BANKS_COLLECTION = 'synced_question_banks';
 export const SYNCED_BANK_OWNERS_COLLECTION = 'synced_bank_owners';
 
@@ -82,6 +84,7 @@ export interface UseQuestionBanksResult {
     questions: QuizQuestion[],
     stimuli: QuizStimulus[]
   ) => Promise<QuestionBankMetadata>;
+  editBankQuestions: EditBankQuestions;
   isDriveConnected: boolean;
 }
 
@@ -485,6 +488,34 @@ export const useQuestionBanks = (
     [userId, getDriveService, readMeta, saveBank]
   );
 
+  const editBankQuestions = useCallback<EditBankQuestions>(
+    async (bankId, edit) => {
+      if (!userId) throw new Error('Not authenticated');
+      const drive = getDriveService();
+      for (let i = 0; i < BANK_EDIT_TRIES; i++) {
+        const meta = await readMeta(userId, bankId);
+        if (!meta) return;
+        const bank = await drive.loadBank(meta.driveFileId);
+        const questions = edit(bank.questions);
+        if (!questions) return;
+        const [latest, latestMeta] = await Promise.all([
+          drive.loadBank(meta.driveFileId),
+          readMeta(userId, bankId),
+        ]);
+        if (!latestMeta) return;
+        if (
+          latest.updatedAt !== bank.updatedAt ||
+          latestMeta.driveFileId !== meta.driveFileId
+        )
+          continue;
+        await saveBank({ ...bank, id: bankId, questions }, meta.driveFileId);
+        return;
+      }
+      throw new Error('Question bank kept changing');
+    },
+    [userId, getDriveService, readMeta, saveBank]
+  );
+
   return {
     banks,
     loading,
@@ -498,6 +529,7 @@ export const useQuestionBanks = (
     shareBankWithPlc,
     unshareBankFromPlc,
     appendQuestionsToBank,
+    editBankQuestions,
     isDriveConnected: isAuthBypass || isConnected,
   };
 };

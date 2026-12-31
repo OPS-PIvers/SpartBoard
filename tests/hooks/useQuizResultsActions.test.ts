@@ -10,6 +10,7 @@ import {
 import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
 import { RubricSavedError } from '@/utils/rubricPoints';
 import type {
+  QuestionBankMetadata,
   QuizAssignment,
   QuizConfig,
   QuizData,
@@ -23,6 +24,7 @@ vi.mock('@/hooks/quizRubricRefresh', () => ({
   rubricPeerRecalculations: vi.fn(() => Promise.resolve(['s1'])),
   writeRubricToFrozenCopy: vi.fn(() => Promise.resolve()),
 }));
+vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/hooks/useRubrics', () => ({
   getRubricDoc: vi.fn(() => Promise.resolve(null)),
   saveRubricDoc: vi.fn(() => Promise.resolve()),
@@ -71,6 +73,7 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
   const loadQuizData = vi.fn<Args['loadQuizData']>();
   const saveQuiz = vi.fn();
   const saveDriveSnapshot = vi.fn<Args['saveDriveSnapshot']>();
+  const editBankQuestions = vi.fn<Args['editBankQuestions']>();
   const updateAssignmentSettings = vi.fn();
   const setLoadedQuizData = vi.fn();
   const render = (over: Partial<Args> = {}) =>
@@ -90,6 +93,8 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
         saveQuiz,
         saveDriveSnapshot,
         loadBankContentsForQuiz: vi.fn(),
+        banks: [],
+        editBankQuestions,
         updateAssignmentSettings,
         setLoadedQuizData,
         ...over,
@@ -163,6 +168,78 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
         expect.anything()
       );
       expect(saveQuiz).not.toHaveBeenCalled();
+    });
+
+    describe('for a bank-drawn question', () => {
+      const bank = { id: '', driveFileId: 'drive-b' } as QuestionBankMetadata;
+      let bankCount = 0;
+      const drawnRender = () =>
+        render({
+          assignments: [active({ resolvedDriveFileId: 'drawn-1' })],
+          banks: [bank],
+        });
+      const edited = rubric(8, { title: 'v2' });
+
+      beforeEach(() => {
+        bank.id = `b${++bankCount}`;
+        loadQuizData.mockImplementation(() =>
+          Promise.resolve({
+            ...quiz(),
+            questions: [],
+            bankSlots: [
+              {
+                id: 's1',
+                bankId: bank.id,
+                bankTitle: 'Bank',
+                mode: 'random' as const,
+              },
+            ],
+          })
+        );
+        editBankQuestions.mockReset().mockResolvedValue(undefined);
+      });
+
+      it('saves the edited rubric and points to the bank question', async () => {
+        await drawnRender().saveRubric(quiz(rubric(4)), edited);
+        await vi.waitFor(() =>
+          expect(editBankQuestions).toHaveBeenCalledTimes(1)
+        );
+        const [bankId, edit] = editBankQuestions.mock.calls[0];
+        expect(bankId).toBe(bank.id);
+        expect(edit(quiz(rubric(4)).questions)?.[0]).toMatchObject({
+          rubricSnapshot: edited,
+          points: 8,
+        });
+      });
+
+      it('finishes the rubric save while the bank save is still running', async () => {
+        editBankQuestions.mockReturnValue(new Promise(() => undefined));
+        await drawnRender().saveRubric(quiz(rubric(4)), edited);
+        expect(refreshRubricPeers).toHaveBeenCalledTimes(1);
+        expect(addToast).toHaveBeenCalledWith('Rubric saved.', 'success');
+      });
+
+      it('says so when the bank save fails, and keeps the rubric save', async () => {
+        editBankQuestions.mockRejectedValue(new Error('offline'));
+        await drawnRender().saveRubric(quiz(rubric(4)), edited);
+        await vi.waitFor(() =>
+          expect(addToast).toHaveBeenCalledWith(
+            'Could not save to bank.',
+            'error'
+          )
+        );
+        expect(addToast).toHaveBeenCalledWith('Rubric saved.', 'success');
+      });
+
+      it('leaves the bank alone when the assignment copy would not save', async () => {
+        vi.mocked(writeRubricToFrozenCopy).mockRejectedValueOnce(
+          new Error('offline')
+        );
+        await expect(
+          drawnRender().saveRubric(quiz(rubric(4)), edited)
+        ).rejects.toThrow('offline');
+        expect(editBankQuestions).not.toHaveBeenCalled();
+      });
     });
 
     it('leaves a library rubric alone when it has newer edits', async () => {
