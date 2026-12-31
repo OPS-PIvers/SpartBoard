@@ -19,13 +19,9 @@ export type {
 
 export interface MakeEngagementFooterOptions extends Pick<
   EngagementFooterProps,
-  | 'viewerUid'
-  | 'canWrite'
-  | 'flags'
-  | 'identificationMode'
-  | 'participantLabel'
-  | 'showNames'
+  'viewerUid' | 'canWrite' | 'flags' | 'showNames'
 > {
+  participantLabel?: string;
   engagement: WallEngagement;
 }
 
@@ -37,14 +33,13 @@ export const makeEngagementFooter = ({
   viewerUid,
   canWrite,
   flags,
-  identificationMode,
   participantLabel: viewerLabel,
   showNames,
   engagement,
 }: MakeEngagementFooterOptions): RenderEngagementFooter | undefined => {
   if (!flags.allowLikes && !flags.allowComments) return undefined;
   const participantLabel = showNames
-    ? viewerLabel
+    ? (viewerLabel ?? ANONYMOUS_PARTICIPANT_LABEL)
     : ANONYMOUS_PARTICIPANT_LABEL;
   return function renderEngagementFooter(submission) {
     return React.createElement(EngagementFooter, {
@@ -52,7 +47,6 @@ export const makeEngagementFooter = ({
       viewerUid,
       canWrite,
       flags,
-      identificationMode,
       participantLabel,
       showNames,
       likeInfo: engagement.likeIndex.get(submission.id) ?? EMPTY_LIKE_INFO,
