@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ROW_OPEN_INNER_CONTROLS,
   ROW_OPEN_STRETCH,
+  openOnRowClick,
 } from '@/components/common/rowOpen';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -352,7 +353,16 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
                   index={i}
                 />
               )}
-              <div className={`contents ${ROW_OPEN_INNER_CONTROLS}`}>
+              <div
+                className={`contents ${ROW_OPEN_INNER_CONTROLS}`}
+                onClick={
+                  canExpand && row.status === 'done'
+                    ? openOnRowClick(() =>
+                        setExpanded(open ? null : row.sourcedId)
+                      )
+                    : undefined
+                }
+              >
                 <RowBadges row={row} kind={result.kind} clock={clock} />
               </div>
               {canExpand && row.status === 'done' && (

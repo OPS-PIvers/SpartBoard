@@ -46,6 +46,7 @@ import { Spinner } from '@/components/common/Spinner';
 import {
   ROW_OPEN_INNER_CONTROLS,
   ROW_OPEN_STRETCH,
+  openOnRowClick,
 } from '@/components/common/rowOpen';
 
 const rowBtnBase = `inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold disabled:opacity-50 ${focusRing}`;
@@ -564,6 +565,8 @@ const WebTourRow: React.FC<{
     }
   };
 
+  const openEditor = openOnRowClick(() => onEdit(set));
+
   const meta = (
     <p className={`mt-0.5 text-xs ${chromeMuted}`}>
       {stepCount} step{stepCount === 1 ? '' : 's'}
@@ -578,6 +581,7 @@ const WebTourRow: React.FC<{
       {counts && (
         <span
           className="relative z-10"
+          onClick={openEditor}
           data-testid="web-tour-counts"
           title="Views count each time someone starts the tour in the Chrome extension. Link-only views count opens of the public link page."
         >
@@ -615,12 +619,14 @@ const WebTourRow: React.FC<{
       <div
         className={`relative z-10 hidden max-w-56 truncate text-sm 2xl:block ${chromeMuted}`}
         title={site ?? undefined}
+        onClick={openEditor}
       >
         {site}
       </div>
       <div
         className={`relative z-10 hidden max-w-56 truncate text-sm 2xl:block ${chromeMuted}`}
         title={set.authorName}
+        onClick={openEditor}
       >
         {set.authorName}
       </div>

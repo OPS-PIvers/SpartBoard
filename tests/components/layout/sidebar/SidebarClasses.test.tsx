@@ -190,4 +190,28 @@ describe('SidebarClassRow row open', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(onEdit).not.toHaveBeenCalled();
   });
+
+  it('opens the class from the load error that keeps a tooltip', async () => {
+    const onEdit = vi.fn();
+    render(
+      <SidebarClassRow
+        roster={
+          {
+            id: 'r4',
+            name: 'Period 4',
+            students: [],
+            loadError: 'Drive is offline',
+          } as unknown as ClassRoster
+        }
+        classLinkEnabled={false}
+        rowKey="r4"
+        onEdit={onEdit}
+        onSyncClassLink={vi.fn()}
+        onLinkClassroom={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    await userEvent.click(screen.getByTitle('Drive is offline'));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
 });

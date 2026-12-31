@@ -381,6 +381,25 @@ describe('WebToursPage', () => {
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
   });
 
+  it('opens the editor from the raised cells that keep a tooltip', async () => {
+    h.published = new Map([
+      ['a', { set: tour('a', 'Tour A'), publishedAt: 200 }],
+    ]);
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A', { authorName: 'Pat Author' })]);
+    const row = screen.getByTestId('web-tour-row');
+    for (const cell of [
+      () => within(row).getByTitle('Pat Author'),
+      () =>
+        within(screen.getByTestId('web-tour-row')).getByTitle('example.com'),
+      () => screen.getByTestId('web-tour-counts'),
+    ]) {
+      fireEvent.click(cell());
+      expect(await screen.findByTestId('editor')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('close editor'));
+    }
+  });
+
   it('shares the tour URL with a toast', async () => {
     h.copy.mockResolvedValue(true);
     h.published = new Map([

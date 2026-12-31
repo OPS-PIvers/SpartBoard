@@ -11,6 +11,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   ROW_OPEN_INNER_CONTROLS,
   ROW_OPEN_STRETCH,
+  openOnRowClick,
 } from '@/components/common/rowOpen';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
@@ -72,7 +73,10 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
         >
           {r.name}
         </button>
-        <div className={ROW_OPEN_INNER_CONTROLS}>
+        <div
+          className={ROW_OPEN_INNER_CONTROLS}
+          onClick={openOnRowClick(onEdit)}
+        >
           {r.loadError ? (
             <div
               className="text-xxs font-semibold text-red-500 uppercase tracking-widest"

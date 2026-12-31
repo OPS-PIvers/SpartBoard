@@ -135,7 +135,7 @@ describe('CaseloadWorkView with run controls', () => {
               sourcedId: 's1',
               status: 'done',
               percent: 80,
-              awaitingGrade: false,
+              awaitingGrade: true,
               submittedAt: null,
               answered: null,
               response: null,
@@ -166,5 +166,7 @@ describe('CaseloadWorkView with run controls', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await userEvent.keyboard('{Enter}');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(screen.getByTitle(/Ungraded written answers/));
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 });
