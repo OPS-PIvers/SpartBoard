@@ -66,7 +66,7 @@ describe('ReferenceEmbedStep', () => {
   it('never places a blank Embed when the page refuses framing', async () => {
     const { onPlace, onConvert } = renderStep(false);
     expect(
-      await screen.findByText(/can.t show inside SpartBoard/)
+      await screen.findByText(/can.t show inside Spartboard/)
     ).toBeInTheDocument();
     expect(
       screen.getByText(

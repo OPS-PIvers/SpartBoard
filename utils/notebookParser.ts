@@ -29,7 +29,7 @@ export class NotebookTooLargeError extends Error {
   constructor(public readonly sizeMb: number) {
     super(
       `This SMART Notebook is ${sizeMb}MB — too large to import directly. ` +
-        `Use the SpartBoard converter to shrink it, then import the .spartnb file.`
+        `Use the Spartboard converter to shrink it, then import the .spartnb file.`
     );
     this.name = 'NotebookTooLargeError';
   }

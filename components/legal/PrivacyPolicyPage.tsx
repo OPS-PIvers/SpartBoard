@@ -6,15 +6,15 @@ const PRIVACY_CONTACT = 'spartboard@orono.k12.mn.us';
 export const PrivacyPolicyPage: React.FC = () => (
   <LegalPageLayout title="Privacy Policy" lastUpdated="October 23, 2026">
     <LegalP>
-      SpartBoard is a classroom-management tool that any educator with a Google
-      account may use to create a free account. SpartBoard is operated by Orono
+      Spartboard is a classroom-management tool that any educator with a Google
+      account may use to create a free account. Spartboard is operated by Orono
       Public Schools (&ldquo;the District,&rdquo; &ldquo;we,&rdquo;
       &ldquo;us&rdquo;), which also makes it available to its own staff and
-      students. This policy explains what information SpartBoard collects, how
+      students. This policy explains what information Spartboard collects, how
       it is used, and the choices available to you. The data practices described
       below apply to all users; some sections note where additional protections
       apply specifically to Orono Public Schools staff and students. If you use
-      SpartBoard&rsquo;s free tier outside of Orono Public Schools, you are the
+      Spartboard&rsquo;s free tier outside of Orono Public Schools, you are the
       party responsible for the information you put into the service and for
       complying with the laws that apply to you and your students (see
       &ldquo;Free-tier and external users&rdquo; below).
@@ -36,11 +36,11 @@ export const PrivacyPolicyPage: React.FC = () => (
         </>,
         <>
           <strong>Student activity.</strong> When students join an activity
-          (quiz, video activity, and similar), SpartBoard records their
+          (quiz, video activity, and similar), Spartboard records their
           responses and progress so teachers can review them. By design, student
           responses are keyed by a non-identifying pseudonym; student names and
           class PINs are kept in the teacher&rsquo;s Google Drive, not in
-          SpartBoard&rsquo;s database.
+          Spartboard&rsquo;s database.
         </>,
         <>
           <strong>Operational data.</strong> Basic technical and usage
@@ -53,7 +53,7 @@ export const PrivacyPolicyPage: React.FC = () => (
     <LegalH2>How we use information</LegalH2>
     <LegalList
       items={[
-        'To provide and maintain SpartBoard for classrooms.',
+        'To provide and maintain Spartboard for classrooms.',
         'To save and sync teacher content across sessions and devices.',
         'To let teachers run activities and review student work and grades.',
         'To secure the service, troubleshoot problems, and improve features.',
@@ -66,14 +66,14 @@ export const PrivacyPolicyPage: React.FC = () => (
 
     <LegalH2>Free-tier and external users</LegalH2>
     <LegalP>
-      Any educator with a Google account may create a free SpartBoard account.
+      Any educator with a Google account may create a free Spartboard account.
       If you are not a member of Orono Public Schools, your use of the free tier
       is self-serve, and you act as the data controller for the information you
       put into the service. Orono Public Schools operates the platform but does
       not act as your data processor or as a &ldquo;school official&rdquo; for
       your institution, and it does not enter into a data-processing agreement
       with you or your school at the free tier. You are responsible for your own
-      use of SpartBoard, including obtaining any consent your own laws and
+      use of Spartboard, including obtaining any consent your own laws and
       policies require and not entering student personal information unless you
       have your own legal basis to do so. The Orono-specific protections in the
       &ldquo;Student data, FERPA, and children&rsquo;s privacy&rdquo; section
@@ -83,14 +83,14 @@ export const PrivacyPolicyPage: React.FC = () => (
 
     <LegalH2>Google services and third parties</LegalH2>
     <LegalP>
-      SpartBoard runs on Google infrastructure and integrates with Google
+      Spartboard runs on Google infrastructure and integrates with Google
       services, including:
     </LegalP>
     <LegalList
       items={[
         'Google Sign-In and Firebase (Authentication, Firestore, Storage) for sign-in and data storage.',
         'Google Drive, Calendar, and Sheets, when a teacher chooses to connect them. These connected-Google-account features are not available at the free tier.',
-        'Google Classroom add-on APIs, when SpartBoard is launched from a Classroom assignment, to validate the launch and return grades to the gradebook. These features are not available at the free tier.',
+        'Google Classroom add-on APIs, when Spartboard is launched from a Classroom assignment, to validate the launch and return grades to the gradebook. These features are not available at the free tier.',
         'Google Gemini, for optional AI-assisted features such as OCR and content generation. Content sent to these features is not used to train Google’s general models under the applicable terms.',
       ]}
     />
@@ -104,7 +104,7 @@ export const PrivacyPolicyPage: React.FC = () => (
       District&rsquo;s.
     </LegalP>
     <LegalP>
-      SpartBoard&rsquo;s use and transfer of information received from Google
+      Spartboard&rsquo;s use and transfer of information received from Google
       APIs adheres to the{' '}
       <a
         className="text-blue-700 underline hover:text-blue-900"
@@ -123,10 +123,10 @@ export const PrivacyPolicyPage: React.FC = () => (
       artificial-intelligence or machine-learning models.
     </LegalP>
 
-    <LegalH2>SpartBoard Chrome extension</LegalH2>
+    <LegalH2>Spartboard Chrome extension</LegalH2>
     <LegalP>
-      The SpartBoard Chrome extension is installed by the District for Orono
-      Public Schools staff. It shows web tours created in SpartBoard on other
+      The Spartboard Chrome extension is installed by the District for Orono
+      Public Schools staff. It shows web tours created in Spartboard on other
       websites and lets District staff record new tours.
     </LegalP>
     <LegalList
@@ -144,7 +144,7 @@ export const PrivacyPolicyPage: React.FC = () => (
           default, emails, ID and phone numbers, names written Last, First, and
           typed-in fields are blurred in the picture; table rows and images can
           be blurred too. The recorder reviews each step before sending it.
-          Steps go only to that staff member&rsquo;s open SpartBoard tab, which
+          Steps go only to that staff member&rsquo;s open Spartboard tab, which
           saves them as a draft tour.
         </>,
         <>
@@ -152,7 +152,7 @@ export const PrivacyPolicyPage: React.FC = () => (
           the control each step points to and reports how each step was found.
           When a step is missed or matches weakly, it also sends the closest
           control&rsquo;s code clues (its page path, link address, test id, and
-          position, but not its words), which SpartBoard saves with the run so
+          position, but not its words), which Spartboard saves with the run so
           the tour can be repaired. Pictures and page text are not sent.
         </>,
         <>
@@ -173,10 +173,10 @@ export const PrivacyPolicyPage: React.FC = () => (
     */}
     <LegalP>
       This section applies to students of Orono Public Schools. For those
-      students, student information in SpartBoard constitutes &ldquo;education
+      students, student information in Spartboard constitutes &ldquo;education
       records&rdquo; under the Family Educational Rights and Privacy Act (FERPA)
       and remains under the control of Orono Public Schools. The District
-      operates SpartBoard as part of its educational program. For students under
+      operates Spartboard as part of its educational program. For students under
       13, the school provides consent for the use of this educational tool
       consistent with the Children&rsquo;s Online Privacy Protection Act
       (COPPA). Student data is used only for educational purposes and is never

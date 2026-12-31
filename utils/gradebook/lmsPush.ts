@@ -17,7 +17,7 @@ export function isGradebookPushKind(
 export type GradebookLmsLink =
   | { lms: 'classroom'; attachments: ClassroomAttachmentLink[] }
   | { lms: 'schoology'; mode: 'launch' }
-  /** SpartBoard makes the gradebook column itself (SCHOOLOGY_TOOL_COLUMNS.md D9). */
+  /** Spartboard makes the gradebook column itself (SCHOOLOGY_TOOL_COLUMNS.md D9). */
   | { lms: 'schoology'; mode: 'tool-column'; columnExists: boolean }
   | null;
 

@@ -712,7 +712,7 @@ export async function handleImportPaperResponses(
   if (batchV2 && input.layoutVersion !== 2)
     throw new HttpsError(
       'failed-precondition',
-      'Refresh SpartBoard to import this batch.'
+      'Refresh Spartboard to import this batch.'
     );
   if (!batchV2 && input.layoutVersion === 2)
     invalid('This batch was not printed with a page map.');

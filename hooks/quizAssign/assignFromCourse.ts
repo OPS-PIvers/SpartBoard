@@ -224,7 +224,7 @@ export async function assignFromCourse({
     notify,
     logScope,
     failedMessage:
-      'Added for the whole class, but individual student targeting failed to save. Adjust it from the SpartBoard assignment.',
+      'Added for the whole class, but individual student targeting failed to save. Adjust it from the Spartboard assignment.',
   });
   return { assignmentId, code, maxPoints };
 }

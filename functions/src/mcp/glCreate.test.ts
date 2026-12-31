@@ -126,7 +126,7 @@ describe('create_guided_learning', () => {
           steps: [tourStep({ tour: { anchor: 'nope.x', action: 'click' } })],
         })
       )
-    ).toThrow(/not a SpartBoard tour anchor/);
+    ).toThrow(/not a Spartboard tour anchor/);
     expect(() => validateCreate(input({ tour_widgets: ['clocks'] }))).toThrow(
       /"clocks" is not a widget type/
     );

@@ -267,7 +267,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     const meta = quizzes.find((q) => q.id === quizId);
     if (!meta) {
       setErrorMsg(
-        'This quiz isn’t in your SpartBoard library, so it can’t be graded ' +
+        'This quiz isn’t in your Spartboard library, so it can’t be graded ' +
           'here. The teacher who created it can grade and push grades.'
       );
       return;
@@ -652,8 +652,8 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       <AddonShell maxWidthClassName="max-w-md">
         <AddonHeader
           icon={GraduationCap}
-          title="Review in SpartBoard"
-          subtitle="Open this video activity's results from the SpartBoard dashboard to grade and push grades."
+          title="Review in Spartboard"
+          subtitle="Open this video activity's results from the Spartboard dashboard to grade and push grades."
         />
       </AddonShell>
     );
@@ -680,7 +680,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
               });
             }}
           >
-            Sign in to SpartBoard
+            Sign in to Spartboard
           </AddonButton>
         </AddonCard>
         <div className="mt-4">

@@ -472,7 +472,7 @@ describe('ImportScreen', () => {
       droppedPage: { status: 'use-extension' },
     });
     expect(
-      screen.getByText(/send it with the SpartBoard extension/)
+      screen.getByText(/send it with the Spartboard extension/)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Link' })).toBeInTheDocument();
   });
@@ -480,7 +480,7 @@ describe('ImportScreen', () => {
   it('says so when nothing can read the Source', () => {
     renderScreen({ initialSource: { file: file('song.mp3', 'audio/mpeg') } });
     expect(screen.getByRole('status')).toHaveTextContent(
-      'SpartBoard can’t import this yet.'
+      'Spartboard can’t import this yet.'
     );
   });
 

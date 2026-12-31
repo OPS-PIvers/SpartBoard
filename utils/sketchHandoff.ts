@@ -6,7 +6,7 @@ import {
 } from '@/functions/src/shared/sketch/changes';
 
 export const connectorName = (isDev: boolean = IS_DEV_PROJECT): string =>
-  isDev ? 'SpartBoard-Dev' : 'SpartBoard';
+  isDev ? 'Spartboard-Dev' : 'Spartboard';
 
 export function sketchHandoffLine(
   sketch: Pick<Sketch, 'id' | 'title'>,

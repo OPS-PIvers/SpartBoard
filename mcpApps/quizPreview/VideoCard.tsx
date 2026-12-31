@@ -146,10 +146,10 @@ export const VideoCard: React.FC<{
           type="button"
           className="rounded-lg p-1.5 text-slate-200 transition-colors hover:bg-white/10"
           onClick={() => actions.open(openUrl)}
-          title="Open SpartBoard"
+          title="Open Spartboard"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-          <span className="sr-only">Open SpartBoard</span>
+          <span className="sr-only">Open Spartboard</span>
         </button>
       </div>
       {superseded && (
@@ -160,7 +160,7 @@ export const VideoCard: React.FC<{
       <div className="space-y-3 p-4">
         {view.shared_with_plc && (
           <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
-            This activity is shared with a PLC, so it is edited in SpartBoard.
+            This activity is shared with a PLC, so it is edited in Spartboard.
           </p>
         )}
         <ol className="divide-y divide-slate-100 rounded-lg border border-slate-200">

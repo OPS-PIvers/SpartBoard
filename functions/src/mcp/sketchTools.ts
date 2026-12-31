@@ -152,12 +152,12 @@ const keepBases = (raw: Raw[], before: readonly SketchFrame[]): Raw[] => {
 };
 
 const ADMINS_ONLY =
-  'Only SpartBoard admins can read or edit Playground sketches.';
+  'Only Spartboard admins can read or edit Playground sketches.';
 const CONFLICT =
-  'Someone saved this sketch in SpartBoard after you read it. Call get_sketch again and redo the change on the new version.';
+  'Someone saved this sketch in Spartboard after you read it. Call get_sketch again and redo the change on the new version.';
 
 export const SKETCH_FORMAT = [
-  'A Sketch is a tree of real SpartBoard parts, not a drawing (ADR 0019).',
+  'A Sketch is a tree of real Spartboard parts, not a drawing (ADR 0019).',
   'frames: [{ id, name, x, y, w, h, content, showChrome, showSettings, sizesDesignedAt: [{w,h}], fill? }]. x/y place the Frame on the canvas; w/h are its design size in pixels. fill is the Frame surface colour, or the working widget window colour: one of bg-white, bg-slate-50 to bg-slate-900, bg-brand-blue-lighter, bg-brand-blue-light, bg-brand-blue-primary, bg-brand-blue-dark, bg-brand-red, bg-emerald-100, bg-emerald-600, bg-amber-100, bg-amber-500, bg-red-100, bg-red-600, bg-pink-600, bg-teal-600, bg-orange-600, or a custom colour as bg-[#rrggbb].',
   "content is one of { kind: 'shell', shell: 'blank' | 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader', packed? } (packed true shows the Frame as a live preview where linked Pieces open other Frames, which the editor's Preview and Edit toggle sets; blank is an empty widget with no header, footer or regions, drawn from scratch with Pieces, so build exactly what the Pieces show; standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress', windowW?, windowH?, unpack?, view?, toolbar?, flags? } (a working widget: the canvas and the Playground run the real widget code on sample data, so a widget Frame is the fastest true picture of a real screen. To show a widget or one of its screens, add a widget Frame. Never read the source code or redraw a widget with Pieces for this. get_sketch lists each widget's views in widget_views. windowW/windowH are the widget window's size inside the Frame; leave them and the Frame's w/h out to use the widget's own size; view names the screen it shows on sample data, such as 'library', 'assigned', 'monitor', 'results', 'grader', 'editor', 'assign' or 'student', and absent means the widget's own face; toolbar true means it shows selected with its floating toolbars; flags maps a feature id (a preview or feature switch from Admin Settings > Access) to true or false for this Frame only, so a widget shows a flag-gated layout, and absent ids keep what a teacher sees; unpack { state: 'open' | 'locked', fingerprint } means the Frame's Pieces are that widget taken apart in place (Edit in the editor; Preview packs it again), and an admin may have moved or restyled them, so build what the Pieces show; get_sketch gives such a Frame changes_from_live_widget, every Piece added, removed or changed since then with old and new values, which says exactly what to change in the real widget) or { kind: 'unpacked', widgetType, fixture }.",
   'pieces are flat: [{ id, frameId, parentId (null at the top of the Frame), order (lowest first), x, y, w, h (relative to the parent, in design pixels), kind, ... }].',
@@ -170,7 +170,7 @@ export const SKETCH_FORMAT = [
 ].join(' ');
 
 const SITE_NOTE =
-  'Each site keeps its own Sketches: use the SpartBoard connector for prod and the SpartBoard-Dev connector for dev. A pasted sketch line names its connector; otherwise use the one the admin names, and SpartBoard when they name none.';
+  'Each site keeps its own Sketches: use the Spartboard connector for prod and the Spartboard-Dev connector for dev. A pasted sketch line names its connector; otherwise use the one the admin names, and Spartboard when they name none.';
 
 const looseArray = (max: number) =>
   z.array(z.record(z.string(), z.unknown())).max(max);
@@ -595,7 +595,7 @@ export async function restoreSketchRevision(
   const id = String(rev.get('itemId'));
   const { snap, sketch } = await loadSketch(ctx, id).catch(() => {
     throw new ToolError(
-      'The sketch no longer exists in SpartBoard, so it cannot be restored.'
+      'The sketch no longer exists in Spartboard, so it cannot be restored.'
     );
   });
   const data = rev.get('data') as Record<string, unknown>;

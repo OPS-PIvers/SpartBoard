@@ -62,7 +62,7 @@ export const SpotifyCallback: React.FC = () => {
   const showError = postError !== null;
   const orphanedMessage = initial.initialError
     ? `Spotify reported: ${initial.initialError}`
-    : 'Return to SpartBoard to finish connecting Spotify.';
+    : 'Return to Spartboard to finish connecting Spotify.';
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">

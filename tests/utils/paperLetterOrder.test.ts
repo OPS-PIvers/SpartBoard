@@ -60,7 +60,7 @@ const MODES: {
   studentReads: (q: QuizQuestion, batch: PaperBatch) => string[];
 }[] = [
   {
-    name: 'Questions & Responses (options print on SpartBoard paper)',
+    name: 'Questions & Responses (options print on Spartboard paper)',
     input: {},
     studentReads: (q, batch) => batch.choiceOrder?.[q.id] ?? [],
   },

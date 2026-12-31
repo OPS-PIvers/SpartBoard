@@ -211,7 +211,7 @@ describe('issueLines and termsOf', () => {
       });
     });
 
-    it('starts on the SpartBoard folder and sends as a live tour', async () => {
+    it('starts on the Spartboard folder and sends as a live tour', async () => {
       api.loadFreshserviceCatalog.mockResolvedValue({
         ...catalog,
         saved: null,
@@ -220,7 +220,7 @@ describe('issueLines and termsOf', () => {
           {
             id: '3',
             name: 'Apps',
-            folders: [{ id: '30', name: 'SpartBoard', visibility: 2 }],
+            folders: [{ id: '30', name: 'Spartboard', visibility: 2 }],
           },
         ],
       });
@@ -239,7 +239,7 @@ describe('issueLines and termsOf', () => {
       expect(api.sendTourToFreshservice).not.toHaveBeenCalled();
     });
 
-    it('offers a new SpartBoard folder when the site has none', async () => {
+    it('offers a new Spartboard folder when the site has none', async () => {
       api.loadFreshserviceCatalog.mockResolvedValue({
         ...catalog,
         saved: null,
@@ -248,7 +248,7 @@ describe('issueLines and termsOf', () => {
       const onDone = openLive();
       const name =
         await screen.findByLabelText<HTMLInputElement>('Folder name');
-      expect(name.value).toBe('SpartBoard');
+      expect(name.value).toBe('Spartboard');
       expect(screen.getByLabelText<HTMLSelectElement>('Category').value).toBe(
         '1'
       );
@@ -256,7 +256,7 @@ describe('issueLines and termsOf', () => {
       await waitFor(() => expect(onDone).toHaveBeenCalled());
       expect(api.createFreshserviceFolder).toHaveBeenCalledWith(
         '1',
-        'SpartBoard',
+        'Spartboard',
         2,
         'live'
       );

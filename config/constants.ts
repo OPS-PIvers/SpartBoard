@@ -1,4 +1,4 @@
-export const APP_NAME = 'SpartBoard';
+export const APP_NAME = 'Spartboard';
 
 export const QUIZ_SSO_REDIRECT_ENABLED = false;
 

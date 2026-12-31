@@ -18,7 +18,7 @@ export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
         <a href="/" className="flex items-center gap-2">
           <img src="/favicon.png" alt="" className="h-8 w-8 rounded-sm" />
           <span className="text-lg font-semibold text-slate-900">
-            SpartBoard
+            Spartboard
           </span>
         </a>
         <nav className="flex gap-5 text-sm">

@@ -56,7 +56,7 @@ export const chromeStudentModeDeps: StudentModeDeps = {
       .setPopup({ popup: student ? STUDENT_POPUP : '' })
       .catch(() => undefined);
     await chrome.action
-      .setTitle({ title: student ? 'SpartBoard' : 'SpartBoard tours' })
+      .setTitle({ title: student ? 'Spartboard' : 'Spartboard tours' })
       .catch(() => undefined);
     if (student) {
       await chrome.contextMenus.removeAll().catch(() => undefined);

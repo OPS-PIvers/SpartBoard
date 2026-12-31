@@ -231,7 +231,7 @@ const send = createSendWorker({
     if (on && !(await isStudentDevice()))
       chrome.contextMenus.create({
         id: SEND_MENU_ID,
-        title: 'Send to SpartBoard',
+        title: 'Send to Spartboard',
         contexts: ['page', 'selection'],
         documentUrlPatterns: ['https://*/*', 'http://*/*'],
       });

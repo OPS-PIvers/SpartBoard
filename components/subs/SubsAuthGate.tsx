@@ -186,7 +186,7 @@ const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
         <GraduationCap className="w-5 h-5 text-white" />
       </div>
       <div>
-        <div className="text-sm font-bold tracking-tight">SpartBoard</div>
+        <div className="text-sm font-bold tracking-tight">Spartboard</div>
         <div className="text-[11px] text-slate-500 -mt-0.5">
           Substitute Portal
         </div>

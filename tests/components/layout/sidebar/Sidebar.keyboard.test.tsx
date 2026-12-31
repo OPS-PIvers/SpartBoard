@@ -135,7 +135,7 @@ const openMenu = async () => {
   return { user, opener };
 };
 const menu = () =>
-  screen.queryByRole('dialog', { name: /^(SpartBoard|My Classes)$/ });
+  screen.queryByRole('dialog', { name: /^(Spartboard|My Classes)$/ });
 
 describe('Sidebar from the keyboard', () => {
   it('takes focus, keeps Tab inside, closes on Escape and gives focus back', async () => {

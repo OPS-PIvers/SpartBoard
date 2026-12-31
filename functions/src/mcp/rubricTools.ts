@@ -379,7 +379,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
           result: {
             ...summarize(doc.id, { ...doc }),
             where_to_find_it:
-              'SpartBoard > Quiz editor > a Free Response question > Rubric',
+              'Spartboard > Quiz editor > a Free Response question > Rubric',
             attach_it:
               'Pass rubric_id on a free_response question in update_quiz or update_question_bank.',
           },

@@ -148,7 +148,7 @@ export const CROSS_SITE_PROTOCOL = 14;
 export const PICK_ANY_PROTOCOL = 16;
 
 export const NEEDS_UPDATE_MESSAGE =
-  'This tour needs a newer version of the SpartBoard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.';
+  'This tour needs a newer version of the Spartboard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.';
 
 const webSteps = (snap: StoredSnapshot): StoredStep[] =>
   playableSteps<StoredStep>(snap.set?.steps).slice(0, MAX_STEPS);

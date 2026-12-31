@@ -132,7 +132,7 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     docId: CLAUDE_MANAGED_AUTH_SETTINGS_DOC,
     title: 'Claude sign-in without Connect',
     description:
-      'Staff connect Claude without the Connect step, once a SpartBoard admin sets the issuer in Organization > Overview.',
+      'Staff connect Claude without the Connect step, once a Spartboard admin sets the issuer in Organization > Overview.',
     normalize: normalizeClaudeManagedAuthSettings,
     superAdminOnly: true,
   },

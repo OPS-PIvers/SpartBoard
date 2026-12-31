@@ -412,7 +412,7 @@ describe('buildInvitationEmail', () => {
 
   it('generates subject with org name', () => {
     const { subject } = buildInvitationEmail(base);
-    expect(subject).toBe("You're invited to Orono Schools on SpartBoard");
+    expect(subject).toBe("You're invited to Orono Schools on Spartboard");
   });
 
   it('text and html both carry the claim URL', () => {

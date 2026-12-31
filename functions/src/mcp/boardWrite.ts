@@ -142,9 +142,9 @@ const LIBRARY_TOOL: Readonly<Record<string, string>> = {
 export const NOTE_EMBED_ACCESS =
   'Embedded Google files only show for viewers who can open them; remind the teacher to share the file with view access.';
 export const NOTE_CLASS =
-  'Class-based widgets use the class picked in SpartBoard. If none is picked, the teacher picks one on the board.';
+  'Class-based widgets use the class picked in Spartboard. If none is picked, the teacher picks one on the board.';
 export const NOTE_KEPT_CLASS =
-  'Class and student fields inside lists (such as station sizes or vote counts) were left as they were; the teacher changes those in SpartBoard.';
+  'Class and student fields inside lists (such as station sizes or vote counts) were left as they were; the teacher changes those in Spartboard.';
 export const NOTE_SHARE_TOO_BIG =
   'A Mini App on this board is too large to copy into the shared board, so the people it is shared with may see it empty. Tell the teacher.';
 export const NOTE_ASSIGN =
@@ -279,7 +279,7 @@ function guardSettings(type: string, settings: Doc | undefined): void {
         `put the ${LIBRARY_ITEM_KEYS[type].kind.replace('_', ' ')} on the widget with library_item_id instead of \`${key}\``
       );
     if (type === 'embed' && EMBED_CHECK_KEYS.has(key))
-      throw new OpProblem(`\`${key}\` is set by SpartBoard's link check`);
+      throw new OpProblem(`\`${key}\` is set by Spartboard's link check`);
   }
   const marker = findMarker(settings, 0);
   if (marker)
@@ -407,14 +407,14 @@ function assertShown(type: string, settings: Doc, stored: Doc): void {
     if (typeof value === 'string') {
       if (!shownInFull(value, 2))
         throw new OpProblem(
-          `\`${key}\` is longer than get_board shows, so Claude can't replace it; change it in SpartBoard`
+          `\`${key}\` is longer than get_board shows, so Claude can't replace it; change it in Spartboard`
         );
       continue;
     }
     if (typeof value !== 'object' || value === null) continue;
     if (tooLarge || !shownInFull(value))
       throw new OpProblem(
-        `\`${key}\` holds more than get_board shows, so Claude can't replace it; change it in SpartBoard`
+        `\`${key}\` holds more than get_board shows, so Claude can't replace it; change it in Spartboard`
       );
   }
 }
@@ -724,7 +724,7 @@ async function applyOps(
               hasClassTeams(current)
             )
               throw new OpProblem(
-                'these scoreboard teams come from a class; change them in SpartBoard'
+                'these scoreboard teams come from a class; change them in Spartboard'
               );
             const built =
               !!op.settings &&
@@ -922,7 +922,7 @@ export function revisionData(board: Doc): { data: Doc; inkLeftOut: boolean } {
   delete trimmed.annotationOverlay;
   if (byteSize(trimmed) > MAX_BOARD_BYTES)
     throw new ToolError(
-      'Nothing was changed: this board is too large to keep a previous version of. Make this change in SpartBoard.'
+      'Nothing was changed: this board is too large to keep a previous version of. Make this change in Spartboard.'
     );
   return { data: trimmed, inkLeftOut: true };
 }
@@ -1120,7 +1120,7 @@ async function commitBoardAttempts(
       if (!writeDidNotLand(err)) spend.maybeLanded = true;
       if (isPreconditionFailure(err))
         throw new ToolError(
-          'Nothing was changed: the board kept changing in SpartBoard. Try again in a moment.'
+          'Nothing was changed: the board kept changing in Spartboard. Try again in a moment.'
         );
       throw err;
     }
@@ -1407,7 +1407,7 @@ export async function restoreBoard(
     ctx,
     boardId,
     'restore',
-    'The board no longer exists in SpartBoard, so it cannot be restored.',
+    'The board no longer exists in Spartboard, so it cannot be restored.',
     (before) => {
       const versions = new Map(
         boardWidgets(before).map((w) => [str(w.id), finiteOrZero(w.version)])

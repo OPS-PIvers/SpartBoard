@@ -70,7 +70,7 @@ export const SchoologyReviewHost: React.FC = () => {
         void connectExtension().then((ok) => {
           if (ok) {
             addToast(
-              'Connected. Reload your Schoology page to see Send to SpartBoard.',
+              'Connected. Reload your Schoology page to see Send to Spartboard.',
               'success'
             );
             return;
@@ -82,7 +82,7 @@ export const SchoologyReviewHost: React.FC = () => {
         });
       };
       addToast(
-        'Connect the SpartBoard extension so Send to SpartBoard shows in Schoology.',
+        'Connect the Spartboard extension so Send to Spartboard shows in Schoology.',
         'info',
         {
           label: 'Connect',
