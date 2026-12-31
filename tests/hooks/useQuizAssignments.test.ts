@@ -1951,6 +1951,68 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     expect(patch.publicQuestions[0].choices).toEqual(['d', 'c', 'b', 'a']);
   });
 
+  it.each([
+    ['still published', {}, 'Newer easier wording'],
+    ['hidden', { modifiedHidden: true }, undefined],
+  ])(
+    'refreshes the level docs when the wording is %s on the session',
+    async (_label, extra, publicWording) => {
+      const batchSet = vi.fn();
+      mockWriteBatch.mockReturnValue({
+        update: batchUpdate,
+        delete: batchDelete,
+        set: batchSet,
+        commit: batchCommit,
+      });
+      const { pullSyncedQuizContent } =
+        await import('@/hooks/useSyncedQuizGroups');
+      const q0 = { id: 'q0', type: 'FIB' as const, text: 'Q0', timeLimit: 0 };
+      (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
+        title: 'T',
+        questions: [
+          {
+            ...q0,
+            correctAnswer: 'a',
+            incorrectAnswers: [],
+            modifiedText: 'Newer easier wording',
+          },
+        ],
+        version: 5,
+      });
+      mockGetDoc
+        .mockResolvedValueOnce({
+          exists: () => true,
+          data: () => ({
+            id: ASSIGNMENT_ID,
+            teacherUid: TEACHER_UID,
+            sync: { groupId: 'group-1', syncedVersion: 1 },
+          }),
+        })
+        .mockResolvedValueOnce({
+          exists: () => true,
+          data: () => ({ publicQuestions: [q0], ...extra }),
+        });
+      mockGetDocs.mockResolvedValueOnce({ docs: [] });
+      const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+      await act(async () => {
+        await result.current.syncAssignmentToLatest(ASSIGNMENT_ID);
+      });
+      const sessionCall = batchUpdate.mock.calls.find(
+        ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
+      );
+      const patch = sessionCall?.[1] as {
+        publicQuestions: QuizPublicQuestion[];
+      };
+      expect(patch.publicQuestions[0].modifiedText).toBe(publicWording);
+      expect(batchSet).toHaveBeenCalledWith('modified/level1', {
+        questions: [{ id: 'q0', modifiedText: 'Newer easier wording' }],
+      });
+      expect(batchSet).toHaveBeenCalledWith('modified/level2', {
+        questions: [],
+      });
+    }
+  );
+
   it('refuses the sync when the canonical lost a locale the session serves', async () => {
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
@@ -3393,6 +3455,66 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
       readAloudAll: true,
       language: 'es-US',
     });
+  });
+
+  it('saves modified wording to its own level docs in the same batch', async () => {
+    const question = {
+      id: 'q1',
+      type: 'FIB' as const,
+      text: 'Hard wording',
+      correctAnswer: 'x',
+      incorrectAnswers: [],
+      timeLimit: 0,
+    };
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    const settings = { sessionMode: 'student' as const, sessionOptions: {} };
+    await act(async () => {
+      await result.current.createAssignment(
+        {
+          ...QUIZ,
+          questions: [
+            {
+              ...question,
+              modifiedText: 'Easier wording',
+              modifiedLevel2: { text: 'Easiest wording' },
+            },
+          ],
+        },
+        settings
+      );
+    });
+    const levelDocs = () =>
+      batchSet.mock.calls.filter(
+        ([ref]) => typeof ref === 'string' && ref.startsWith('modified/')
+      );
+    expect(levelDocs()).toEqual([
+      [
+        'modified/level1',
+        { questions: [{ id: 'q1', modifiedText: 'Easier wording' }] },
+      ],
+      [
+        'modified/level2',
+        {
+          questions: [
+            { id: 'q1', modifiedLevel2: { text: 'Easiest wording' } },
+          ],
+        },
+      ],
+    ]);
+    expect(batchCommit).toHaveBeenCalledTimes(1);
+    expect(findSessionSet()).not.toHaveProperty('modifiedHidden');
+    expect(findSessionSet().publicQuestions).toMatchObject([
+      { modifiedText: 'Easier wording' },
+    ]);
+
+    batchSet.mockClear();
+    await act(async () => {
+      await result.current.createAssignment(
+        { ...QUIZ, questions: [question] },
+        settings
+      );
+    });
+    expect(levelDocs()).toEqual([]);
   });
 
   it('leaves readAloudAll off a staff assignment', async () => {

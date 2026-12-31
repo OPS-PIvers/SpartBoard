@@ -292,11 +292,42 @@ describe('useQuizAssignments — per-period sessions', () => {
     expect(batchDelete).toHaveBeenCalledWith('quiz_sessions/a-1');
   });
 
+  const rejectDeletesOf = (part: string, message: string) =>
+    (deleteDoc as Mock).mockImplementation((path: string) =>
+      path.includes(part)
+        ? Promise.reject(new Error(message))
+        : Promise.resolve()
+    );
+
+  it('still removes the assignment when its modified wording cannot be deleted', async () => {
+    (getDoc as Mock).mockResolvedValue({
+      data: () => ({ code: 'ABC123', questionsInContent: true }),
+    });
+    rejectDeletesOf('modified/', 'permission-denied');
+    const logged = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.deleteAssignment('a-1');
+    });
+    expect(deleteDoc).toHaveBeenCalledWith(
+      'quiz_sessions/a-1/content/questions'
+    );
+    expect(batchDelete).toHaveBeenCalledWith('quiz_sessions/a-1');
+    expect(batchDelete).toHaveBeenCalledWith(
+      `users/${TEACHER_UID}/quiz_assignments/a-1`
+    );
+    expect(logged).toHaveBeenCalledWith(
+      '[deleteAssignment] modified wording cleanup failed:',
+      expect.any(Error)
+    );
+    logged.mockRestore();
+  });
+
   it('keeps the session when its content doc fails to delete', async () => {
     (getDoc as Mock).mockResolvedValue({
       data: () => ({ code: 'ABC123', questionsInContent: true }),
     });
-    (deleteDoc as Mock).mockRejectedValueOnce(new Error('offline'));
+    rejectDeletesOf('content/questions', 'offline');
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {
       await expect(result.current.deleteAssignment('a-1')).rejects.toThrow(
