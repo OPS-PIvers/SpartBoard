@@ -5,6 +5,8 @@ import {
   parsePublishedTour,
   type PublishedTour,
 } from '@/components/tours/tourSnapshot';
+import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { parseTourCounts, type TourCounts } from './useTourCounts';
 import { webToursDevSeed } from './webToursDevSeed';
 import type { TourHealthCounts } from './webTourHealthRule';
@@ -36,6 +38,7 @@ export function parseTourHealth(data: unknown): TourHealthCounts | null {
 }
 
 export function watchPublishedWebTours(
+  adminDoc: AdminDocProvenance | null,
   onChange: (tours: ReadonlyMap<string, PublishedTour>) => void,
   onError: (err: unknown) => void
 ): () => void {
@@ -51,23 +54,38 @@ export function watchPublishedWebTours(
     return () => undefined;
   }
   let confirmed = false;
-  return onSnapshot(
-    query(collection(db, GL_TOURS_COLLECTION), where('surface', '==', 'web')),
-    { includeMetadataChanges: true },
-    (snap) => {
-      confirmed ||= !snap.metadata.fromCache;
-      if (!confirmed) return;
-      onChange(
-        new Map(
-          snap.docs.flatMap((d) => {
-            const tour = parsePublishedTour(d.id, d.data());
-            return tour ? [[d.id, tour] as const] : [];
-          })
-        )
-      );
-    },
-    onError
-  );
+  let stopped = false;
+  let stop: (() => void) | null = null;
+  const listen = ({ orgId }: { orgId?: string }) => {
+    if (stopped) return;
+    stop = onSnapshot(
+      query(
+        collection(db, GL_TOURS_COLLECTION),
+        where('surface', '==', 'web'),
+        ...(orgId ? [where('orgId', '==', orgId)] : [])
+      ),
+      { includeMetadataChanges: true },
+      (snap) => {
+        confirmed ||= !snap.metadata.fromCache;
+        if (!confirmed) return;
+        onChange(
+          new Map(
+            snap.docs.flatMap((d) => {
+              const tour = parsePublishedTour(d.id, d.data());
+              return tour ? [[d.id, tour] as const] : [];
+            })
+          )
+        );
+      },
+      onError
+    );
+  };
+  if (isGlobalAdminDoc(adminDoc)) listen({});
+  else void sessionDistrictStamp().then(listen);
+  return () => {
+    stopped = true;
+    stop?.();
+  };
 }
 
 export function watchTourStats(

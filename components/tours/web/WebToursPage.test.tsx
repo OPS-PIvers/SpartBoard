@@ -95,6 +95,7 @@ vi.mock('./useCopyWebTourLink', () => ({
 }));
 vi.mock('./webTourListSources', () => ({
   watchPublishedWebTours: (
+    _adminDoc: unknown,
     onChange: (tours: ReadonlyMap<string, unknown>) => void
   ) => {
     onChange(h.published);
@@ -741,5 +742,21 @@ describe('WebToursPage in the page frame', () => {
       screen.getByRole('button', { name: 'Fix issues in Tour A' })
     ).toBeVisible();
     expect(h.runs).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows Published when a tour has no summary and its runs fail to load', async () => {
+    h.published = publishedTour();
+    h.health.set('a', null);
+    h.runs.mockRejectedValue(new Error('offline'));
+    render(<WebToursPage />);
+    await act(async () => {
+      showDrafts([tour('a', 'Tour A')]);
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByRole('button', {
+        name: 'Tour A is published. Check it again',
+      })
+    ).toHaveTextContent('Published');
   });
 });

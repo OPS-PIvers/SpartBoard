@@ -31,6 +31,12 @@ export interface AdminDocProvenance {
   roleId?: string;
 }
 
+export const isGlobalAdminDoc = (
+  adminDoc: AdminDocProvenance | null | undefined
+): boolean =>
+  adminDoc?.source !== 'organizationMembersSync' ||
+  (adminDoc.orgId === OPERATOR_ORG_ID && adminDoc.roleId === 'super_admin');
+
 export const isSiteAdminActor = (
   isAdmin: boolean | null,
   adminDoc: AdminDocProvenance | null | undefined

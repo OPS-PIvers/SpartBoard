@@ -1,4 +1,0 @@
-- **AB-897 Web tour list shows no status for another district's admin** (S, client). From the review of release 2026.12.30b. `components/tours/web/webTourListSources.ts` lists published web tours by `surface` only. The list rule refuses that query for an admin outside Orono who isn't a global admin, so every row loses its status and counts. No other district was live at this release.
-  - Add the `orgId` filter for those admins only. Orono's older tours have no `orgId`.
-  - In the same file, a tour with no summary whose one-time runs read fails shows no status pill until reload. Show Published instead.
-  - Done when a rules test covers the query for an admin of another district.
