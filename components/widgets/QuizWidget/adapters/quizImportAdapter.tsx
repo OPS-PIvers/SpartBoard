@@ -146,6 +146,7 @@ function renderQuizPreview(data: QuizData): React.ReactNode {
           {`${data.questions.length} question${data.questions.length === 1 ? '' : 's'} ready`}
         </p>
         {data.title ? (
+          // allow-uppercase-label: quiz title, not a section label
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 truncate max-w-[60%]">
             {data.title}
           </p>

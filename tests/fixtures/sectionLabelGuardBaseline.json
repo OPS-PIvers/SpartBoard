@@ -28,7 +28,6 @@
   "components/widgets/InstructionalRoutines/LibraryManager.tsx": 1,
   "components/widgets/MiniApp/components/MiniAppResultsView.tsx": 1,
   "components/widgets/QRWidget/Widget.tsx": 1,
-  "components/widgets/QuizWidget/adapters/quizImportAdapter.tsx": 1,
   "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": 1,
   "components/widgets/QuizWidget/components/QuizPreview.tsx": 2,
   "components/widgets/QuizWidget/components/StimulusPickerModal.tsx": 1,

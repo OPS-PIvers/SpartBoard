@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
@@ -115,18 +115,14 @@ export const CardImageButton: React.FC<ButtonProps> = ({
   return (
     <button
       type="button"
-      disabled={image.uploading}
+      disabled
       className={buttonClassName}
       style={{ padding: 'min(5px, 1.2cqmin)' }}
       aria-label={`Add image to ${label}`}
       title={image.failed ? "Image didn't upload" : 'Add image'}
       {...anchor}
     >
-      {image.uploading ? (
-        <Spinner size="ml" style={ICON} />
-      ) : (
-        <ImagePlus style={ICON} aria-hidden />
-      )}
+      <Spinner size="ml" style={ICON} />
     </button>
   );
 };
