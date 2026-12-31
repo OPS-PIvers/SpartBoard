@@ -167,7 +167,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     expect(h.open).toHaveBeenCalledWith('s1');
     expect(h.start).not.toHaveBeenCalled();
     expect(screen.queryByText('sign in')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Start again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     await waitFor(() => expect(h.open).toHaveBeenCalledTimes(2));
   });
 
@@ -177,7 +177,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
       .mockResolvedValueOnce({ ok: true, tabId: 7 })
       .mockResolvedValueOnce({ ok: false, error: 'unavailable' });
     render(<WebTourHubPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Start again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start over' }));
     expect(
       await screen.findByText("The tour couldn't start. Try again.")
     ).toBeTruthy();
@@ -189,6 +189,84 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     h.open.mockResolvedValue({ ok: false, error: 'unavailable' });
     render(<WebTourHubPage />);
     expect(await screen.findByText('sign in')).toBeTruthy();
+  });
+
+  it.each(['refused', 'unsupported', 'invalid', 'no-reply'])(
+    'falls back to the signed-in page when opening answers %s',
+    async (error) => {
+      h.auth.user = null;
+      h.ping = staff8;
+      h.open.mockResolvedValue({ ok: false, error });
+      render(<WebTourHubPage />);
+      expect(await screen.findByText('sign in')).toBeTruthy();
+    }
+  );
+
+  it('shows the step the tour is on, and where it ended', async () => {
+    h.auth.user = null;
+    h.ping = staff8;
+    h.open.mockResolvedValue({ ok: true, tabId: 7 });
+    render(<WebTourHubPage />);
+    await screen.findByText('Your tour is open in the other tab');
+    const step = (stepIndex: number) =>
+      act(() => {
+        h.onEvent?.({
+          type: 'web-tour/step',
+          setId: 's1',
+          stepIndex,
+          stepId: 's',
+          match: 'role',
+        });
+      });
+    step(8);
+    expect(screen.getByText('Step 9')).toBeTruthy();
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/closed', setId: 's1', stepIndex: 8 });
+    });
+    expect(screen.getByRole('heading').textContent).toBe(
+      "The tour's tab was closed."
+    );
+    expect(screen.getByText('Step 9')).toBeTruthy();
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/exit', setId: 's1', stepIndex: 2 });
+    });
+    expect(screen.getByRole('heading').textContent).toBe('You left the tour.');
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/done', setId: 's1' });
+    });
+    expect(screen.getByRole('heading').textContent).toBe(
+      'You finished this tour.'
+    );
+    expect(screen.queryByText(/^Step \d/)).toBeNull();
+    expect(h.startLog).not.toHaveBeenCalled();
+  });
+
+  it('clears the old progress on Start over, and keeps it when that fails', async () => {
+    h.ping = staff8;
+    h.open
+      .mockResolvedValueOnce({ ok: true, tabId: 7 })
+      .mockResolvedValueOnce({ ok: false, error: 'unavailable' })
+      .mockResolvedValueOnce({ ok: true, tabId: 8 });
+    render(<WebTourHubPage />);
+    await screen.findByText('Your tour is open in the other tab');
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/closed', setId: 's1', stepIndex: 1 });
+    });
+    const startOver = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+        await Promise.resolve();
+      });
+    await startOver();
+    expect(
+      screen.getByText("The tour couldn't start. Try again.")
+    ).toBeTruthy();
+    expect(screen.getByText('Step 2')).toBeTruthy();
+    await startOver();
+    expect(screen.queryByText('Step 2')).toBeNull();
+    expect(screen.getByRole('heading').textContent).toBe(
+      'Your tour is open in the other tab'
+    );
   });
 
   it('keeps the old flow for a 0.1.12 extension', async () => {

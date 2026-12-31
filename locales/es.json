@@ -5172,7 +5172,7 @@
     "resume": "Continuar en el paso {{number}}",
     "playing": "El recorrido está abierto en otra pestaña. Tu progreso se muestra aquí.",
     "openedTitle": "Su recorrido está abierto en la otra pestaña",
-    "startAgain": "Empezar de nuevo",
+    "stepNumber": "Paso {{number}}",
     "closed": "Se cerró la pestaña del recorrido.",
     "exited": "Saliste del recorrido.",
     "done": "Terminaste este recorrido.",

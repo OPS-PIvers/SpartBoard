@@ -5170,7 +5170,7 @@
     "resume": "Reprendre à l'étape {{number}}",
     "playing": "La visite est ouverte dans un autre onglet. Votre progression s'affiche ici.",
     "openedTitle": "Votre visite est ouverte dans l'autre onglet",
-    "startAgain": "Recommencer",
+    "stepNumber": "Étape {{number}}",
     "closed": "L'onglet de la visite a été fermé.",
     "exited": "Vous avez quitté la visite.",
     "done": "Vous avez terminé cette visite.",
