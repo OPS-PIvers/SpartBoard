@@ -167,7 +167,6 @@ describe('saveWritingRubricToLibrary', () => {
       await saveWritingRubricToLibrary({
         uid: 't1',
         sessionId: 's1',
-        sessionId: 's1',
         itemId: 'w1',
         rubricId: 'lib-1',
         before: edited,
