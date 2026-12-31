@@ -25,6 +25,7 @@ import { backfillRosters, readClassPeriods } from './classLinkPeriods';
 import { buildCleanClassNames } from './classLinkClassName';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const TEST_PREFIX = 'test:';
 
@@ -372,13 +373,21 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
       <p className="text-xs text-slate-500 mb-4">{subtitle}</p>
 
       {loading && (
-        <div className="flex flex-col items-center justify-center gap-3 py-10 text-slate-400">
-          <Spinner size="lg" tone="brand" />
+        <div className="flex flex-col gap-3 text-slate-400">
           <SectionLabel as="p" tone="inherit" space="none">
             {t('sidebar.classes.classLinkConnecting', {
               defaultValue: 'Connecting to ClassLink…',
             })}
           </SectionLabel>
+          <PageSkeleton
+            layout="list"
+            padded={false}
+            toolbar={false}
+            rows={3}
+            label={t('sidebar.classes.classLinkConnecting', {
+              defaultValue: 'Connecting to ClassLink…',
+            })}
+          />
         </div>
       )}
 

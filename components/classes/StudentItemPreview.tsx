@@ -13,8 +13,8 @@ import { ProjectOwnGroupSteps } from '@/components/student/project/ProjectOwnGro
 import { ProjectGroupWork } from '@/components/student/project/ProjectGroupWork';
 import { ProjectRubricSheet } from '@/components/student/project/ProjectRubricSheet';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
-import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -75,7 +75,7 @@ const Frame: React.FC<{
       <div className="relative min-h-0 flex-1">
         <Suspense
           fallback={
-            <Spinner layout="block" size="lg" className="bg-slate-50" />
+            <PageSkeleton layout="cards" className="h-full bg-slate-50" />
           }
         >
           {children}
