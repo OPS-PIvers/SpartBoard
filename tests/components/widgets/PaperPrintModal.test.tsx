@@ -1099,6 +1099,48 @@ describe('PaperPrintModal with handwritten answers', () => {
     expect(buildPaperSheetsHtml(job)).not.toContain('Explain w1');
   });
 
+  it.each([
+    ['bubble rows with the question text', true],
+    ['write-in lines on a response sheet only', false],
+  ])('prints drop-down and word bank blanks as %s', async (_, withText) => {
+    const blank = (id: string, over: Partial<QuizQuestion>): QuizQuestion => ({
+      ...mc(id),
+      type: 'FIB',
+      text: 'Ice ____ when heated.',
+      correctAnswer: 'melts',
+      incorrectAnswers: [],
+      ...over,
+    });
+    const { onSaveBatch, print } = setup({
+      quiz: quiz({
+        questions: [
+          mc('q1'),
+          blank('drop', {
+            blankType: 'dropdown',
+            blankChoices: [{ choices: ['melts', 'freezes'] }],
+          }),
+          blank('bank', { blankType: 'drag', wordBank: ['sinks', 'floats'] }),
+        ],
+      }),
+    });
+    if (!withText)
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Include question text' })
+      );
+    await printIt(print);
+    const batch = onSaveBatch.mock.calls[0][0];
+    const items = batch.pageMaps?.flatMap((m) => m.items) ?? [];
+    expect(items.map((i) => [i.questionId, i.kind])).toEqual([
+      ['q1', 'mc'],
+      ['drop', withText ? 'mc' : 'written'],
+      ['bank', withText ? 'mc' : 'written'],
+    ]);
+    expect(batch.blankChoices).toBe(withText ? true : undefined);
+    expect(print.mock.calls[0][0].blankAnswers).toEqual(
+      withText ? {} : { drop: ['melts'], bank: ['melts'] }
+    );
+  });
+
   it('sizes written boxes here, starting from the saved size or the word limit', () => {
     setup({
       quiz: quiz({

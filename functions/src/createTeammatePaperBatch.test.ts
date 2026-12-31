@@ -953,6 +953,11 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
     it.each([
       ['an older client does not ask', { ...ASK, blanks: undefined }, true],
       ['the caller does not have the feature', ASK, false],
+      [
+        'only the response sheet prints, with nothing to say what a letter means',
+        { ...ASK, answersOnly: true },
+        true,
+      ],
     ])('prints write-in lines when %s', async (_name, input, has) => {
       const { run } = create(
         writtenState(blankQuiz),

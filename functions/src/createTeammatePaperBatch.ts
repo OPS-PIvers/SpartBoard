@@ -664,6 +664,7 @@ export async function handleCreateTeammatePaperBatch(
   const blanksOn =
     input.groups === true &&
     input.blanks === true &&
+    !input.answersOnly &&
     !!deps.isFeatureGranted &&
     (await deps.isFeatureGranted(
       PAPER_COPY_BUBBLES_FEATURE,
