@@ -4077,13 +4077,24 @@ service cloud.firestore {
       // Question content for per-period sessions, readable by a student only
       // once their period is open or their own results show their responses, or by anyone once the quiz has ended. `seats/{uid}` maps the caller to their
       // response, whose classId is the period (anonymous keys aren't the uid).
-      match /content/{docId} {
-        allow read: if signedIn() && qcReadOk(pinUid());
+      // `modified/level1` and `modified/level2` hold a quiz's modified wording; a student also needs that level themselves.
+      match /{qcoll}/{docId} {
+        allow read: if qcoll in ['content', 'modified'] && signedIn() && qcReadOk(pinUid());
         function qcReadOk(u) {
           return liveU(sessionTeacherUid(), u) || isAdmin() ||
-          isSubMonitor(sessionData(), u) || sessionData().status == 'ended' ||
-          (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u))) ||
-          qcReviewOk(dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data, sessionData());
+          isSubMonitor(sessionData(), u) ||
+          ((qcoll == 'content' || myLevelOk(u, docId == 'level1' ? 1 : 2)) &&
+           (sessionData().status == 'ended' ||
+            (qcoll == 'modified' && sessionData().get('questionsInContent', false) != true) ||
+            (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u))) ||
+            qcReviewOk(dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data, sessionData())));
+        }
+        // The teacher's pointer gives this student level n, or the server stamped it on their response (students can't write either).
+        function myLevelOk(u, n) {
+          let o = dbGet4('student_assignments', u, 'items', sessionId).data;
+          return dbGet4('quiz_sessions', sessionId, 'responses', u).data.modificationLevel >= n ||
+                 (o.teacherUid == sessionTeacherUid() && o.override.modifiedQuestions == true &&
+                  (n == 1 || o.override.modificationLevel == 2));
         }
         // A student who submitted keeps the questions once their own results show their responses (utils/quizResultsVisibility.ts);
         // an unexpired per-student override wins over the class's published level.
@@ -4098,7 +4109,7 @@ service cloud.firestore {
                    s.get('showRightWrongOnSubmit', false) == true && r.get('score', null) is number));
         }
         // getAfter so the session and its content can land in one batch.
-        allow write: if contentWriteOkPin('quiz_sessions', sessionId);
+        allow write: if qcoll in ['content', 'modified'] && contentWriteOkPin('quiz_sessions', sessionId);
       }
       match /seats/{uid} {
         allow read: if signedIn() && pinUid() == uid;

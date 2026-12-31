@@ -1,3 +1,8 @@
+import { useModifiedLevelDocs } from '@/hooks/useModifiedLevels';
+import {
+  mergeModifiedLevels,
+  readsModifiedLevels,
+} from '@/utils/quizModifiedLevels';
 import { quizResponseRef } from '@/hooks/quizSession/quizResponseRef';
 import {
   needsQuizPassword,
@@ -315,9 +320,17 @@ export const useQuizSessionTeacher = (
       }
     );
   }, [sessionId, inContent]);
+  const { docs: modifiedLevels } = useModifiedLevelDocs(
+    readsModifiedLevels(rawSession) ? sessionId : null,
+    2
+  );
   const session = useMemo(
-    () => mergeQuizSessionContent(rawSession, content),
-    [rawSession, content]
+    () =>
+      mergeModifiedLevels(
+        mergeQuizSessionContent(rawSession, content),
+        modifiedLevels
+      ),
+    [rawSession, content, modifiedLevels]
   );
   useBlockReload(
     session !== null &&

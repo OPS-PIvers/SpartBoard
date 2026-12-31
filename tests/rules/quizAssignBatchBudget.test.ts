@@ -45,7 +45,12 @@ afterAll(async () => {
 function assignBatch(
   sessionId: string,
   code: string,
-  opts: { plc: boolean; perPeriod: boolean; scoreKey: boolean }
+  opts: {
+    plc: boolean;
+    perPeriod: boolean;
+    scoreKey: boolean;
+    modified?: boolean;
+  }
 ) {
   const db = asTeacher();
   const now = 1000;
@@ -94,6 +99,10 @@ function assignBatch(
       publicQuestions: [{ id: 'q1' }],
     });
   }
+  for (const level of opts.modified ? ['level1', 'level2'] : [])
+    batch.set(doc(db, 'quiz_sessions', sessionId, 'modified', level), {
+      questions: [{ id: 'q1' }],
+    });
   batch.set(doc(db, 'quiz_join_codes', code), {
     teacherUid: TEACHER_UID,
     createdAt: now,
@@ -113,6 +122,17 @@ describe('createAssignment batch fits the rules get() budget', () => {
         plc: true,
         perPeriod: true,
         scoreKey: true,
+      })
+    );
+  });
+
+  it('commits the largest shape with both modified wording docs', async () => {
+    await assertSucceeds(
+      assignBatch('assign-plc-modified', 'BUDG06', {
+        plc: true,
+        perPeriod: true,
+        scoreKey: true,
+        modified: true,
       })
     );
   });

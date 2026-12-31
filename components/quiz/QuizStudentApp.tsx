@@ -455,6 +455,7 @@ import type { GetPaperWrittenCropCall } from '@/utils/paperCropFetch';
 import { listOpenQuestions } from '@/utils/quizCompleteness';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import { useMyStudentVersions } from '@/hooks/useMyStudentVersions';
+import { useStudentModifiedSession } from '@/hooks/useModifiedLevels';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import { resolveEffectiveWindow } from '@/utils/assignmentWindow';
@@ -672,10 +673,16 @@ const QuizJoinFlow: React.FC<{
     waitingForStart,
     markedAbsent,
   } = useQuizSessionStudent();
+  const modified = useStudentModifiedSession(
+    loadedSession,
+    ownResponse,
+    isStudentRole
+  );
   const session = useMemo(
     () =>
-      loadedSession && openViewOnlyQuiz(withoutNotScoredReveals(loadedSession)),
-    [loadedSession]
+      modified.session &&
+      openViewOnlyQuiz(withoutNotScoredReveals(modified.session)),
+    [modified.session]
   );
   usePreloadWhiteboardCapture(session);
   useQuizScoreOnSubmit(session, ownResponse);
@@ -1585,6 +1592,7 @@ const QuizJoinFlow: React.FC<{
     hasError: !!error,
     periodLocked,
     questionsPending: contentPending || dealPending || studentVersions.pending,
+    wordingPending: modified.pending,
     hadResponse,
     needsMicCheck:
       !isViewOnly &&
