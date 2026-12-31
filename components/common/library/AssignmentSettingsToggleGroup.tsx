@@ -128,7 +128,6 @@ export interface AssignmentSettingsToggleGroupProps {
   shuffleQuestionsAvailable?: boolean;
   shuffleQuestionsHint?: string;
   hideShuffleQuestions?: boolean;
-  excludeSections?: AssignmentSettingsSection[];
   showCopyPasteToggle?: boolean;
   hideCorrectOnBoard?: boolean;
   showLearningTargetsToggle?: boolean;
@@ -156,7 +155,6 @@ export const AssignmentSettingsToggleGroup: React.FC<
   shuffleQuestionsHint = 'Self-paced only.',
   hideShuffleQuestions = false,
   hideCorrectOnBoard = false,
-  excludeSections,
   trailingSlot,
   afterAttemptLimitSlot,
   integritySectionLabel,
@@ -170,9 +168,6 @@ export const AssignmentSettingsToggleGroup: React.FC<
     key: K,
     value: BaseSessionOptions[K]
   ) => onOptionsChange({ ...options, [key]: value });
-
-  const showSection = (section: AssignmentSettingsSection): boolean =>
-    !excludeSections?.includes(section);
 
   const showAttempts =
     attemptLimit !== undefined && onAttemptLimitChange !== undefined;
@@ -194,164 +189,146 @@ export const AssignmentSettingsToggleGroup: React.FC<
         </SectionLabel>
       )}
 
-      {showSection('integrity') && (
-        <>
-          <SectionHeader label={integritySectionLabel ?? 'Quiz Integrity'} />
-          {showAttempts && (
-            <AttemptLimitRow
-              value={attemptLimit ?? null}
-              onChange={onAttemptLimitChange}
-            />
-          )}
-          {afterAttemptLimitSlot}
-          <ToggleRow
-            label="Focus mode"
-            checked={options.tabWarningsEnabled ?? true}
-            onChange={(v) => update('tabWarningsEnabled', v)}
-            anchor={
-              anchors?.focusMode ??
-              tourFieldAttr('assign-settings.toggle', 'assign', 'focus-mode')
-            }
-          />
-          {afterTabWarningsSlot}
-          {showCopyPasteToggle && (
-            <ToggleRow
-              label="Block Copy & Paste"
-              checked={options.blockCopyPaste ?? false}
-              onChange={(v) => update('blockCopyPaste', v)}
-              anchor={
-                anchors?.copyPaste ??
-                tourFieldAttr(
-                  'assign-settings.toggle',
-                  'assign',
-                  'block-copy-paste'
-                )
-              }
-            />
-          )}
-        </>
+      <SectionHeader label={integritySectionLabel ?? 'Quiz Integrity'} />
+      {showAttempts && (
+        <AttemptLimitRow
+          value={attemptLimit ?? null}
+          onChange={onAttemptLimitChange}
+        />
+      )}
+      {afterAttemptLimitSlot}
+      <ToggleRow
+        label="Focus mode"
+        checked={options.tabWarningsEnabled ?? true}
+        onChange={(v) => update('tabWarningsEnabled', v)}
+        anchor={
+          anchors?.focusMode ??
+          tourFieldAttr('assign-settings.toggle', 'assign', 'focus-mode')
+        }
+      />
+      {afterTabWarningsSlot}
+      {showCopyPasteToggle && (
+        <ToggleRow
+          label="Block Copy & Paste"
+          checked={options.blockCopyPaste ?? false}
+          onChange={(v) => update('blockCopyPaste', v)}
+          anchor={
+            anchors?.copyPaste ??
+            tourFieldAttr(
+              'assign-settings.toggle',
+              'assign',
+              'block-copy-paste'
+            )
+          }
+        />
       )}
 
-      {showSection('randomization') && (
-        <CollapsibleSection
-          label="Question Randomization"
-          anchor={tourFieldAttr(
-            'assign-settings.section',
-            'assign',
-            'randomization'
-          )}
-        >
-          {!hideShuffleQuestions && (
-            <ToggleRow
-              compact
-              label="Shuffle Questions"
-              checked={options.shuffleQuestions ?? false}
-              onChange={(v) => update('shuffleQuestions', v)}
-              anchor={
-                anchors?.shuffleQuestions ??
-                tourFieldAttr(
-                  'assign-settings.toggle',
-                  'assign',
-                  'shuffle-questions'
-                )
-              }
-              disabled={!shuffleQuestionsAvailable}
-              hint={
-                shuffleQuestionsAvailable ? undefined : shuffleQuestionsHint
-              }
-            />
-          )}
+      <CollapsibleSection
+        label="Question Randomization"
+        anchor={tourFieldAttr(
+          'assign-settings.section',
+          'assign',
+          'randomization'
+        )}
+      >
+        {!hideShuffleQuestions && (
           <ToggleRow
             compact
-            label="Shuffle Answer Options"
-            checked={options.shuffleAnswerOptions ?? true}
-            onChange={(v) => update('shuffleAnswerOptions', v)}
+            label="Shuffle Questions"
+            checked={options.shuffleQuestions ?? false}
+            onChange={(v) => update('shuffleQuestions', v)}
             anchor={
-              anchors?.shuffleAnswerOptions ??
+              anchors?.shuffleQuestions ??
               tourFieldAttr(
                 'assign-settings.toggle',
                 'assign',
-                'shuffle-answers'
+                'shuffle-questions'
               )
             }
+            disabled={!shuffleQuestionsAvailable}
+            hint={shuffleQuestionsAvailable ? undefined : shuffleQuestionsHint}
           />
-        </CollapsibleSection>
-      )}
+        )}
+        <ToggleRow
+          compact
+          label="Shuffle Answer Options"
+          checked={options.shuffleAnswerOptions ?? true}
+          onChange={(v) => update('shuffleAnswerOptions', v)}
+          anchor={
+            anchors?.shuffleAnswerOptions ??
+            tourFieldAttr('assign-settings.toggle', 'assign', 'shuffle-answers')
+          }
+        />
+      </CollapsibleSection>
 
-      {showSection('feedback') && (
-        <CollapsibleSection
-          label="Answer Feedback"
+      <CollapsibleSection
+        label="Answer Feedback"
+        anchor={tourFieldAttr('assign-settings.section', 'assign', 'feedback')}
+      >
+        {feedbackLeadingSlot}
+        <ToggleRow
+          compact
+          label="Show right or wrong after each answer"
           anchor={tourFieldAttr(
-            'assign-settings.section',
+            'assign-settings.toggle',
             'assign',
-            'feedback'
+            'show-right-wrong'
           )}
-        >
-          {feedbackLeadingSlot}
+          checked={options.showResultToStudent ?? false}
+          onChange={(v) =>
+            onOptionsChange(
+              v
+                ? { ...options, showResultToStudent: true }
+                : {
+                    ...options,
+                    showResultToStudent: false,
+                    showCorrectAnswerToStudent: false,
+                  }
+            )
+          }
+        />
+        <ToggleRow
+          compact
+          label="Show the correct answer when wrong"
+          anchor={tourFieldAttr(
+            'assign-settings.toggle',
+            'assign',
+            'reveal-correct'
+          )}
+          checked={
+            (options.showResultToStudent ?? false) &&
+            (options.showCorrectAnswerToStudent ?? false)
+          }
+          onChange={(v) => update('showCorrectAnswerToStudent', v)}
+          disabled={!options.showResultToStudent}
+        />
+        {!hideCorrectOnBoard && (
           <ToggleRow
             compact
-            label="Show right or wrong after each answer"
+            label="Show correct answer on board"
             anchor={tourFieldAttr(
               'assign-settings.toggle',
               'assign',
-              'show-right-wrong'
+              'correct-on-board'
             )}
-            checked={options.showResultToStudent ?? false}
-            onChange={(v) =>
-              onOptionsChange(
-                v
-                  ? { ...options, showResultToStudent: true }
-                  : {
-                      ...options,
-                      showResultToStudent: false,
-                      showCorrectAnswerToStudent: false,
-                    }
-              )
-            }
+            checked={options.showCorrectOnBoard ?? false}
+            onChange={(v) => update('showCorrectOnBoard', v)}
           />
+        )}
+        {showLearningTargetsToggle && (
           <ToggleRow
             compact
-            label="Show the correct answer when wrong"
+            label="Group results by learning target"
             anchor={tourFieldAttr(
               'assign-settings.toggle',
               'assign',
-              'reveal-correct'
+              'learning-targets'
             )}
-            checked={
-              (options.showResultToStudent ?? false) &&
-              (options.showCorrectAnswerToStudent ?? false)
-            }
-            onChange={(v) => update('showCorrectAnswerToStudent', v)}
-            disabled={!options.showResultToStudent}
+            checked={options.showLearningTargets ?? false}
+            onChange={(v) => update('showLearningTargets', v)}
           />
-          {!hideCorrectOnBoard && (
-            <ToggleRow
-              compact
-              label="Show correct answer on board"
-              anchor={tourFieldAttr(
-                'assign-settings.toggle',
-                'assign',
-                'correct-on-board'
-              )}
-              checked={options.showCorrectOnBoard ?? false}
-              onChange={(v) => update('showCorrectOnBoard', v)}
-            />
-          )}
-          {showLearningTargetsToggle && (
-            <ToggleRow
-              compact
-              label="Group results by learning target"
-              anchor={tourFieldAttr(
-                'assign-settings.toggle',
-                'assign',
-                'learning-targets'
-              )}
-              checked={options.showLearningTargets ?? false}
-              onChange={(v) => update('showLearningTargets', v)}
-            />
-          )}
-        </CollapsibleSection>
-      )}
+        )}
+      </CollapsibleSection>
 
       {trailingSlot}
     </>

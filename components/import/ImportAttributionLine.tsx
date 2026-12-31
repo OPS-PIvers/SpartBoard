@@ -22,8 +22,7 @@ const safeUrl = (url: string): URL | null => {
 export const ImportAttributionLine: React.FC<{
   attribution: ImportAttribution;
   className?: string;
-  style?: React.CSSProperties;
-}> = ({ attribution, className, style }) => {
+}> = ({ attribution, className }) => {
   const url = safeUrl(attribution.sourceUrl);
   const site =
     (attribution.platform && attribution.platform !== GENERIC_PLATFORM
@@ -33,7 +32,7 @@ export const ImportAttributionLine: React.FC<{
   const title = attribution.sourceTitle.trim();
   const text = `Imported from ${site}${title ? ` · ${title}` : ''}`;
   return (
-    <p className={`truncate ${className ?? ''}`} style={style} title={text}>
+    <p className={`truncate ${className ?? ''}`} title={text}>
       {url ? (
         <a
           href={url.toString()}

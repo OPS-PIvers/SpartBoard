@@ -33,13 +33,9 @@ const LINE_TONE: Record<PageSkeletonTone, string> = {
 
 const ToneContext = createContext<PageSkeletonTone>('light');
 
-const Bone: React.FC<{ className: string; style?: React.CSSProperties }> = ({
-  className,
-  style,
-}) => (
+const Bone: React.FC<{ className: string }> = ({ className }) => (
   <div
     className={`${BONE} ${BONE_TONE[useContext(ToneContext)]} ${className}`}
-    style={style}
   />
 );
 

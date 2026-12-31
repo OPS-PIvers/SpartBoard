@@ -25,7 +25,6 @@ type RadioGroupProps<V> = {
   value: V;
   onSelect: (value: V) => void;
   selectedClass?: (value: V) => string;
-  disabled?: boolean;
   anchor?: ReturnType<typeof tourAttr>;
 };
 
@@ -37,7 +36,6 @@ function TimeToolRadioGroup<V extends string | number | null>({
   value,
   onSelect,
   selectedClass,
-  disabled = false,
   anchor,
 }: RadioGroupProps<V>) {
   const values = options.map((option) => option.value);
@@ -48,11 +46,7 @@ function TimeToolRadioGroup<V extends string | number | null>({
       role="radiogroup"
       aria-labelledby={labelId}
       aria-label={labelId ? undefined : name}
-      aria-disabled={disabled || undefined}
-      onKeyDown={(e) => {
-        if (disabled) return;
-        handleRadioGroupKeyDown(e, values, onSelect);
-      }}
+      onKeyDown={(e) => handleRadioGroupKeyDown(e, values, onSelect)}
       className="flex flex-wrap gap-1 bg-slate-100 rounded-lg p-1"
       {...anchor}
     >
@@ -70,7 +64,6 @@ function TimeToolRadioGroup<V extends string | number | null>({
             role="radio"
             aria-checked={selected}
             tabIndex={tabbable ? 0 : -1}
-            disabled={disabled}
             onClick={() => onSelect(option.value)}
             className={`flex-1 flex items-center justify-center text-xs px-2 py-1.5 rounded-md transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-offset-1 focus:ring-brand-blue-primary disabled:opacity-50 disabled:cursor-not-allowed ${
               selected ? activeClass : 'text-slate-600 hover:text-slate-900'

@@ -216,9 +216,8 @@ export const SaveToBankButton: React.FC<{
   text: string;
   color?: CommentBankItem['color'];
   onSaved: (item: CommentBankItem) => void;
-  onOpenChange?: (open: boolean) => void;
   look?: 'button' | 'add';
-}> = ({ text, color, onSaved, onOpenChange, look = 'button' }) => {
+}> = ({ text, color, onSaved, look = 'button' }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
   const [form, setForm] = useState<{ name: string; groupId: string } | null>(
@@ -261,10 +260,7 @@ export const SaveToBankButton: React.FC<{
               })
             : undefined
         }
-        onClick={() => {
-          onOpenChange?.(true);
-          setForm({ name: nameFromText(clean), groupId: '' });
-        }}
+        onClick={() => setForm({ name: nameFromText(clean), groupId: '' })}
         aria-label={
           look === 'add'
             ? t('commentBank.saveNote', 'Save note to Comment bank')
@@ -290,7 +286,6 @@ export const SaveToBankButton: React.FC<{
       return res ? res.bank : bank;
     });
     setForm(null);
-    onOpenChange?.(false);
     if (saved) onSaved(saved);
   };
   return (
@@ -326,10 +321,7 @@ export const SaveToBankButton: React.FC<{
           variant="outline"
           size="xs"
           textCase="sentence"
-          onClick={() => {
-            setForm(null);
-            onOpenChange?.(false);
-          }}
+          onClick={() => setForm(null)}
         >
           {t('commentBank.cancel', 'Cancel')}
         </Button>

@@ -264,15 +264,13 @@ export const TourShellHeader: React.FC<{
 
 export const TourShellOutlineFoot: React.FC<{
   adapter: TourShellAdapter;
-  extra?: React.ReactNode;
-}> = ({ adapter, extra }) => {
+}> = ({ adapter }) => {
   const { t } = useTranslation();
   if (
     !adapter.onAddStep &&
     !adapter.onAddMessage &&
     !adapter.onRecord &&
-    !adapter.notice &&
-    !extra
+    !adapter.notice
   )
     return null;
   return (
@@ -319,7 +317,6 @@ export const TourShellOutlineFoot: React.FC<{
             {adapter.recordLabel ?? t('tourPicker.recordFromHere')}
           </button>
         )}
-        {extra}
       </div>
     </>
   );
