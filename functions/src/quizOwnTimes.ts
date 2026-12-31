@@ -7,13 +7,12 @@ import {
   type StudentPass,
 } from './quizStudentPasses';
 import { classNeverOpened, outlastsScheduledClose } from './shared/laterCloses';
+import { OPENS_WITH_CLASS } from './shared/studentWindow';
 import type { StudentOverride } from './studentAssignmentTargets';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const HANDOVER_LEAD_MS = 6 * 60 * 1000;
-
-export const OPENS_WITH_CLASS = 0;
 
 type Doc = Record<string, unknown>;
 
@@ -187,7 +186,7 @@ function startedPass(
     kept !== null &&
     kept.from >= window.from &&
     kept.from <= now &&
-    kept.until > now;
+    kept.until > now - HANDOVER_LEAD_MS;
   return { ...window, from: underWay ? kept.from : now };
 }
 
@@ -263,6 +262,11 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     let pass = kept;
     const row = classId in rows ? rec(rows[classId]) : null;
     const window = ownTimesPass(own, row, runCloses, now, session.accessMode);
+    const keptOwnOpens =
+      own.openAt !== OPENS_WITH_CLASS &&
+      kept !== null &&
+      kept.from <= now &&
+      kept.until > now - HANDOVER_LEAD_MS;
     const follows =
       !ours &&
       current.until !== null &&
@@ -271,7 +275,9 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     const want =
       follows && own.openAt !== OPENS_WITH_CLASS
         ? followingPass(window, current.from ?? letInStart(uid, current), now)
-        : startedPass(window, kept, now);
+        : keptOwnOpens
+          ? followingPass(window, kept.from, now)
+          : startedPass(window, kept, now);
     const givesAccess =
       want !== null
         ? want.until > now

@@ -1256,6 +1256,31 @@ describe('a quiz follows the session pass and own Opens', () => {
     expect(past({}, { override: { closeAt: own.closeAt } })).toEqual(kept);
   });
 
+  it('drops a removed Closes that had no Opens of its own', () => {
+    const closeAt = NOW + 2 * HOUR;
+    const seen = (
+      gate: Parameters<typeof quiz>[1],
+      openAt?: number
+    ): number | undefined =>
+      withPassWindow(
+        quiz('open', gate, {
+          openAt,
+          closeAt,
+          override: { closeAt },
+          runCloseAt: NOW + HOUR,
+        }),
+        'u',
+        NOW
+      ).closeAt;
+    const gone = { ownTimesTaken: { u: 0 } };
+    expect(seen(gone)).toBe(NOW + HOUR);
+    expect(seen(gone, NOW - HOUR)).toBe(NOW + HOUR);
+    expect(seen({})).toBe(closeAt);
+    expect(seen({ ownTimesTaken: { v: 0 } })).toBe(closeAt);
+    const mark = { studentOwnTimes: { u: { withClass: true as const } } };
+    expect(seen({ ...gone, ...mark })).toBe(closeAt);
+  });
+
   it('knows the restored close is a locked due date', () => {
     const own = { openAt: NOW - 3 * HOUR, closeAt: NOW - HOUR };
     const row = withPointer(

@@ -484,6 +484,58 @@ describe('own times through a run', () => {
       ).toBe(t(9, 15));
     });
 
+    describe('and saved again', () => {
+      const timed = { sessionMode: 'student', timeLimitMinutes: 60 };
+      const due = ({ session }: State, now: number) =>
+        quizAttemptDeadline(
+          session,
+          { studentUid: 'u', classId: 'c', attemptStartedAt: t(9, 5) },
+          undefined,
+          now
+        );
+      const own = { openAt: t(9, 0), closeAt: t(10, 0) };
+      const working = (first: Times, row: Record<string, unknown>) =>
+        classTo(
+          save(start(manualOpen, timed), first, t(8, 30)),
+          { ...row, pausedAt: t(9, 20) },
+          t(9, 20)
+        );
+      const pausedRow = { ...manualOpen, state: 'paused' };
+      const shutRow = { state: 'closed', closedAt: t(9, 20) };
+
+      it('does not hand back time worked when the Closes is extended', () => {
+        for (const [first, row] of [
+          [own, pausedRow],
+          [{ closeAt: own.closeAt }, shutRow],
+        ] as const) {
+          let s = working(first, row);
+          expect(due(s, t(9, 50))).toBe(t(10, 5));
+          s = save(s, { ...first, closeAt: t(10, 30) }, t(10, 1));
+          expect(due(s, t(10, 1))).toBe(t(10, 5));
+          s = save(s, { ...first, closeAt: t(11, 0) }, t(10, 31));
+          expect(due(s, t(10, 31))).toBe(t(10, 5));
+        }
+      });
+
+      it('does not hand it back when the Opens moves while they work', () => {
+        for (const openAt of [t(8, 0), t(9, 10)]) {
+          const s = save(working(own, pausedRow), { ...own, openAt }, t(9, 30));
+          expect(due(s, t(9, 30))).toBe(t(10, 5));
+        }
+      });
+
+      it('does not count hours they were shut out after the Closes', () => {
+        for (const [first, row] of [
+          [own, pausedRow],
+          [{ closeAt: own.closeAt }, shutRow],
+        ] as const) {
+          const late = { ...first, closeAt: t(14, 0) };
+          const s = save(working(first, row), late, t(13, 0));
+          expect(due(s, t(13, 0))).toBeGreaterThan(t(13, 0));
+        }
+      });
+    });
+
     it('keeps it when the times replace or follow another pass', () => {
       const pass = (from: number, until: number) => ({
         studentAccess: { u: until },
