@@ -2604,19 +2604,16 @@ service cloud.firestore {
         dlProfileMatch(d, dbGet4('users', authUid(), 'userProfile', 'profile').data);
     }
     match /district_library/{itemId} {
-      // An item's district is its orgId (none = Orono), and no edit moves it (AB-915). One rule per audience, so each helper expands once.
+      // An item's district is its orgId (none = Orono), and no edit moves it (AB-915).
+      // A missing item counts as the caller's own, because an upload reads before it writes.
+      allow get, delete: if dlAdmin(resource == null ? tok().get('orgId', 'orono') : existing().get('orgId', 'orono'));
+      allow get: if docStaff(cur()) && existing().status == 'published' && dlTargeted(existing());
       // Orono lists with no orgId filter, because its items carry none; another district filters on its own.
-      function dlUnfiltered() { return request.method == 'list' && tok().get('orgId', 'orono') == 'orono'; }
-      // The district to judge an admin by. A missing item is their own, because an upload reads before it writes.
-      function dlOrg() {
-        return request.method in ['create', 'update'] ? incoming().get('orgId', 'orono')
-          : request.method == 'list' ? (dlUnfiltered() ? 'orono' : existing().orgId)
-          : noDoc() ? tok().get('orgId', 'orono') : existing().get('orgId', 'orono');
-      }
-      allow read, write: if dlAdmin(dlOrg()) && (request.method in ['get', 'list', 'delete'] || dlWriteOk());
       // Staff list only items naming them; building, grade and everyone items come from the index doc.
-      allow read: if docStaff(dlUnfiltered() ? {} : cur()) && existing().status == 'published' &&
-        (request.method == 'list' ? myEmail() in existing().targetEmails : dlTargeted(existing()));
+      allow list: if docSiteAdmin({}) || dlDistrictAdmin(existing().orgId) ||
+        ((isDistrictStaff() || docStaff(existing())) && existing().status == 'published' && myEmail() in existing().targetEmails);
+      // No nested ternaries in these rules: the rules engine throws on one instead of denying.
+      allow create, update: if dlAdmin(incoming().get('orgId', 'orono')) && dlWriteOk();
       function dlWriteOk() {
         return (noDoc() || orgKept(existing()))
         && dlItemKeysOk()
@@ -2645,7 +2642,8 @@ service cloud.firestore {
         let p = indexId.split('__');
         return p.size() == 2 ? p[1] : 'orono';
       }
-      allow get: if indexId.split('__')[0] != 'audiences' && docStaff({'orgId': dlIxOrg()});
+      allow get: if (indexId in ['published', 'folders'] && isDistrictStaff()) ||
+        (indexId.split('__')[0] != 'audiences' && docStaff({'orgId': dlIxOrg()}));
       allow get, write: if indexId.split('__')[0] in ['published', 'folders', 'audiences'] && dlAdmin(dlIxOrg());
     }
 
