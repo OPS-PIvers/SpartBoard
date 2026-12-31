@@ -885,6 +885,23 @@ describe("web tour pictures stay in the tour's district (AB-904)", () => {
     });
   });
 
+  it("SECURITY: a district admin cannot restamp their own district's picture", async () => {
+    const over = (st: FirebaseStorage, d: District, stamp: District) =>
+      uploadBytes(ref(st, pictureOf(d)), new Uint8Array(16), {
+        contentType: 'image/png',
+        ...stampOf(stamp),
+      });
+    const oronoAdmin = as('orono', 'admin');
+    try {
+      await assertFails(over(oronoAdmin, 'orono', 'lakeview'));
+      await assertFails(over(lakeviewAdmin(), 'lakeview', 'orono'));
+      await assertSucceeds(over(oronoAdmin, 'orono', 'orono'));
+      await assertSucceeds(over(lakeviewAdmin(), 'lakeview', 'lakeview'));
+    } finally {
+      await Promise.all(DISTRICTS.map((d) => seedObject(pictureOf(d))));
+    }
+  });
+
   it("a super admin lists and deletes every district's pictures", async () => {
     for (const d of DISTRICTS) {
       expect(await list(asSuperAdmin(), folderOf(d))).toEqual(['step.png']);

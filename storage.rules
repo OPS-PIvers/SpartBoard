@@ -656,7 +656,8 @@ service firebase.storage {
       allow delete: if fileInMyDistrict() ? isTourAuthor() : isAdmin();
       // Create only: a live tour's picture is never replaced in place, so changes go through publish.
       // A global admin's picture for another district's tour carries that tour's district.
-      allow create: if (uploadStampOk() ? isTourAuthor() : isAdmin()) &&
+      // Not isAdmin(): on an overwrite it judges the stored file, so a district admin could restamp their own.
+      allow create: if (uploadStampOk() ? isTourAuthor() : isGlobalAdmin()) &&
         request.resource.size <= 5 * 1024 * 1024 &&
         request.resource.contentType is string &&
         request.resource.contentType.matches('image/(png|jpeg|webp)');
