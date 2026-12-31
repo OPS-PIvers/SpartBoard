@@ -428,7 +428,7 @@ export const WritingStudentShell: React.FC<{
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-800">
           {readAloud && (
-            <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="-mr-2 mb-3 flex flex-wrap items-center gap-1.5 sm:mr-0 sm:gap-2">
               <ReadAloudControls
                 controller={readAloud.controller}
                 reads="prompt"

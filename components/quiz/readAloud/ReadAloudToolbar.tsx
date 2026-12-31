@@ -45,7 +45,9 @@ export const ReadAloudControls: React.FC<{
         }
         aria-pressed={whole === 'playing'}
         aria-busy={whole === 'loading'}
-        className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60 ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 text-sm font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60 ${
+          promptOnly ? 'px-3 sm:px-4' : 'px-4'
+        } ${
           active
             ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary'
             : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
@@ -75,11 +77,11 @@ export const ReadAloudControls: React.FC<{
         variant="outline"
         textCase="sentence"
         shape="pill"
-        className="min-h-11 min-w-11"
+        className={`min-h-11 min-w-11 ${promptOnly ? 'max-sm:px-2' : ''}`}
       >
         {rateLabel}
       </Button>
-      <ReadAloudVolume />
+      <ReadAloudVolume shrinks={promptOnly} />
       {!promptOnly && (
         <ToggleRow
           layout="inline"

@@ -180,6 +180,29 @@ describe('synthesizeWritingAudio', () => {
     ).rejects.toMatchObject(denied);
   });
 
+  it.each([
+    ['before it opens', { openAt: NOW + 600_000 }, {}],
+    ['after it closes', { closeAt: NOW - 600_000 }, {}],
+    ['after this student closes', {}, { closeAt: NOW - 600_000 }],
+  ])('refuses %s', async (_name, onSession, onPointer) => {
+    const { deps, spoken } = makeDeps();
+    Object.assign(docs[SESSION], onSession);
+    Object.assign(docs[POINTER], onPointer);
+    await expect(
+      synthesizeWritingAudio(prompt, caller, deps)
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    expect(spoken).toEqual([]);
+  });
+
+  it('reads to a student whose own close is later than the class close', async () => {
+    const { deps } = makeDeps();
+    docs[SESSION].closeAt = NOW - 600_000;
+    docs[POINTER].closeAt = NOW + 600_000;
+    await expect(
+      synthesizeWritingAudio(prompt, caller, deps)
+    ).resolves.toMatchObject({ mimeType: 'audio/mpeg' });
+  });
+
   it('refuses once the assignment ended or the class is paused', async () => {
     const { deps } = makeDeps();
     docs[SESSION].periodAccess = { c1: { state: 'paused' } };

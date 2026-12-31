@@ -216,6 +216,19 @@ export async function loadStudentAccess(
   return { session, pointer, classId };
 }
 
+export function assertWindowOpen(
+  session: Data,
+  pointer: Data,
+  now: number
+): void {
+  const openAt = windowField(pointer, session, 'openAt');
+  const closeAt = windowField(pointer, session, 'closeAt');
+  if (openAt !== null && now < openAt - WRITING_CLOSE_GRACE_MS)
+    throw new HttpsError('failed-precondition', 'Not open yet.');
+  if (closeAt !== null && now > closeAt + WRITING_CLOSE_GRACE_MS)
+    throw new HttpsError('failed-precondition', 'This assignment is closed.');
+}
+
 export function assertPeriodOpen(
   session: Data,
   uid: string,
@@ -376,12 +389,7 @@ export async function handleOpenWriting(
     }
     if (session.status === 'ended')
       throw new HttpsError('failed-precondition', 'This assignment has ended.');
-    const openAt = windowField(pointer, session, 'openAt');
-    const closeAt = windowField(pointer, session, 'closeAt');
-    if (openAt !== null && now < openAt - WRITING_CLOSE_GRACE_MS)
-      throw new HttpsError('failed-precondition', 'Not open yet.');
-    if (closeAt !== null && now > closeAt + WRITING_CLOSE_GRACE_MS)
-      throw new HttpsError('failed-precondition', 'This assignment is closed.');
+    assertWindowOpen(session, pointer, now);
     assertPeriodOpen(session, caller.uid, classId, now);
     const override = (pointer.override ?? {}) as Data;
     const deadlineAt = writingDeadline(

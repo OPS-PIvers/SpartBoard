@@ -1811,9 +1811,10 @@ export const synthesizeQuizAudioV1 = onCall(
     const studentRole = request.auth.token.studentRole === true;
     if ((request.data as { mode?: unknown } | null)?.mode === 'writing') {
       const { synthesizeWritingAudio } = await import('./writingReadAloud');
+      const { writingCallerFrom } = await import('./writingResponses');
       return synthesizeWritingAudio(
         request.data,
-        { uid: request.auth.uid, student: studentRole, classIds },
+        writingCallerFrom(request.auth),
         buildDefaultDeps()
       );
     }

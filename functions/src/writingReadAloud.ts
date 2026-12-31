@@ -12,6 +12,7 @@ import { sessionIdOf } from './writingSessionId';
 import {
   WRITING_RESPONSES,
   assertPeriodOpen,
+  assertWindowOpen,
   loadStudentAccess,
   sessionRef,
   type WritingCaller,
@@ -19,10 +20,10 @@ import {
 
 export async function synthesizeWritingAudio(
   data: unknown,
-  caller: WritingCaller,
+  caller: WritingCaller | null,
   deps: ReadAloudDeps
 ): Promise<SynthesizeQuizAudioResult> {
-  if (!caller.student)
+  if (!caller?.student)
     throw new HttpsError('permission-denied', 'Student sign-in required.');
   const sid = sessionIdOf(data);
   const part = parsePart((data as { part?: unknown }).part);
@@ -41,6 +42,7 @@ export async function synthesizeWritingAudio(
     );
   if (session.status === 'ended')
     throw new HttpsError('failed-precondition', 'This assignment has ended.');
+  assertWindowOpen(session, pointer, deps.now());
   if (session.periodAccess || session.pausedStudents) {
     const response = await sessionRef(deps.db, sid)
       .collection(WRITING_RESPONSES)

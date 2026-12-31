@@ -92,11 +92,12 @@ const WritingPiecePage: React.FC<{
     letInUntil: session.studentAccess?.[studentUid] ?? null,
     letInFrom: session.studentAccessFrom?.[studentUid] ?? null,
   };
+  const closed = writingClosed(session, pointerFacts, now);
   const piece = useWritingPiece({
     sessionId: session.id,
     studentUid,
     allowPaste: session.allowPaste === true,
-    closed: writingClosed(session, pointerFacts, now),
+    closed,
     isPaused: (own) => writingPaused(session, studentUid, own ?? classId, now),
   });
   const view = deriveWritingView({
@@ -179,7 +180,7 @@ const WritingPiecePage: React.FC<{
       signedIn &&
       (session.readAloudAll === true || override?.readAloud === true) &&
       session.status === 'active' &&
-      view.mode !== 'closed' &&
+      !closed &&
       !piece.paused,
   });
 

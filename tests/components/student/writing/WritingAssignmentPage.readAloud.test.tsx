@@ -5,6 +5,7 @@ import type { StudentAssignmentPointer, StudentOverride } from '@/types';
 interface PageState {
   pinLogin: boolean;
   paused: boolean;
+  status: string;
   pointer: StudentAssignmentPointer | null;
   session: Record<string, unknown>;
 }
@@ -12,6 +13,7 @@ interface PageState {
 const state = vi.hoisted((): PageState => ({
   pinLogin: false,
   paused: false,
+  status: 'draft',
   pointer: null,
   session: {},
 }));
@@ -48,7 +50,7 @@ vi.mock('@/components/quiz/WrittenResponseEditor', () => ({
 }));
 vi.mock('@/hooks/useWritingPiece', () => ({
   useWritingPiece: () => ({
-    response: { status: 'draft', tabId: 'me', classId: 'c1', html: '' },
+    response: { status: state.status, tabId: 'me', classId: 'c1', html: '' },
     myTabId: 'me',
     holding: true,
     online: true,
@@ -97,6 +99,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.pinLogin = false;
   state.paused = false;
+  state.status = 'draft';
   state.pointer = null;
   state.session = {
     teacherUid: 'teacher-1',
@@ -199,6 +202,14 @@ describe('WritingAssignmentPage: read aloud', () => {
       () => {
         state.session.readAloudAll = true;
         state.session.status = 'ended';
+      },
+    ],
+    [
+      'for a submitted student once the class closed',
+      () => {
+        state.session.readAloudAll = true;
+        state.session.closeAt = Date.now() - 600_000;
+        state.status = 'turned-in';
       },
     ],
   ])('stays hidden %s', (_name, arrange) => {
