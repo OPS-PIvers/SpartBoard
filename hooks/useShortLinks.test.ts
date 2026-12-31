@@ -136,6 +136,57 @@ describe('useCreateShortLink', () => {
     expect(mockRunTransaction).not.toHaveBeenCalled();
   });
 
+  it('lets a tour author mint a link to a tour page and nothing else', async () => {
+    mockUseAuth.mockReturnValue({
+      user: { uid: 'author-1', email: 'author@school.org' },
+      isAdmin: false,
+    });
+    const set = configureTransaction(0);
+    const { result } = renderHook(() =>
+      useCreateShortLink({ tourAuthor: true })
+    );
+    const refused = {
+      ok: false,
+      reason: 'Only admins can create short links.',
+    };
+
+    for (const destination of [
+      'https://example.com/tour/set-1',
+      `${window.location.origin}/admin`,
+      `${window.location.origin}/tour/set-1?next=https://example.com`,
+    ])
+      expect(await result.current.createShortLink({ destination })).toEqual(
+        refused
+      );
+    expect(mockRunTransaction).not.toHaveBeenCalled();
+
+    const destination = `${window.location.origin}/tour/set-1`;
+    const res = await result.current.createShortLink({
+      destination,
+      slug: 'tour-set-1',
+    });
+    expect(res.ok).toBe(true);
+    expect(set).toHaveBeenCalledWith(
+      { __ref: 'short_links/tour-set-1' },
+      expect.objectContaining({ destination, createdBy: 'author-1' })
+    );
+  });
+
+  it('refuses a tour link from someone who is not a tour author', async () => {
+    mockUseAuth.mockReturnValue({
+      user: { uid: 'u', email: 'u@school.org' },
+      isAdmin: false,
+    });
+    const { result } = renderHook(() => useCreateShortLink());
+
+    const res = await result.current.createShortLink({
+      destination: `${window.location.origin}/tour/set-1`,
+    });
+
+    expect(res.ok).toBe(false);
+    expect(mockRunTransaction).not.toHaveBeenCalled();
+  });
+
   it('surfaces a destination validation failure', async () => {
     mockUseAuth.mockReturnValue(adminUser);
     const { result } = renderHook(() => useCreateShortLink());

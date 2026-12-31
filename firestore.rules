@@ -1219,8 +1219,9 @@ service cloud.firestore {
 
     // Admin-created short links resolved at /r/:code.
     // get: public. list: admin-only (blocks anonymous enumeration of codes+targets).
-    // create: admins, plus non-anon users minting an Activity Wall gallery link
-    // stamped with their own uid. edit/delete: admin-only.
+    // create: admins, plus non-anon users minting an Activity Wall gallery link, and tour
+    // authors minting a /tour/ link (WEB_TOUR_AUTHORS.md B7), each stamped with their own uid.
+    // edit/delete: admin-only.
     // update: narrow anonymous path - may only bump `clicks` by exactly 1 and stamp
     // `lastClickedAt` within +/-5min of server time (blocks counter inflation/reset).
     match /short_links/{code} {
@@ -1230,11 +1231,13 @@ service cloud.firestore {
       // destination they stamp with their own uid — not an arbitrary redirect.
       // Student SSO sessions are custom-token (non-anonymous), so they need an
       // explicit exclusion or they would qualify as minters too.
+      // The anchored pattern allows a gallery or a tour page on this site; anything but a gallery needs a tour author.
       allow create: if isAdmin() ||
         (staffSignedIn() &&
          myCreatedBy() &&
          isStr('destination') &&
-         incoming().destination.matches('^https://(spartboard[.]web[.]app|spartboard[.]firebaseapp[.]com|spartboard--[a-z0-9-]+[.]web[.]app)/activity-wall/gallery/[A-Za-z0-9_-]+$'));
+         incoming().destination.matches('^https://(spartboard[.]web[.]app|spartboard[.]firebaseapp[.]com|spartboard--[a-z0-9-]+[.]web[.]app)/(activity-wall/gallery|tour)/[A-Za-z0-9_-]+$') &&
+         (incoming().destination.matches('.*/gallery/.*') || listedTourAuthor()));
       allow update: if isAdmin()
         || (changedOnly(['clicks', 'lastClickedAt'])
             && incoming().clicks == existing().get('clicks', 0) + 1
