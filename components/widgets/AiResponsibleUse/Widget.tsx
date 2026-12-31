@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Ban,
   Dices,
   Lightbulb,
+  Pin,
+  Repeat,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -11,9 +13,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardActions } from '@/context/dashboardCanvasStore';
-import { useAuth } from '@/context/useAuth';
-import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
-import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   AI_POLICY_LINE,
@@ -25,13 +24,15 @@ import {
   flattenAiQuestions,
   parseBoldSpans,
   pickRandomQuestionId,
-  resolveAiContent,
+  clampAiRotateSec,
+  nextAiQuestionId,
+  withCustomAiContent,
 } from '@/utils/aiResponsibleUse';
 import type {
   AiLevelContent,
   AiLevelId,
+  AiResponsibleUseCardConfig,
   AiResponsibleUseConfig,
-  AiResponsibleUseGlobalConfig,
   AiResponsibleUseView,
   WidgetData,
 } from '@/types';
@@ -39,6 +40,7 @@ import { WidgetLayout } from '../WidgetLayout';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { categoryTint } from '@/utils/styles';
+import { useAiBuildingContent } from './useAiBuildingContent';
 
 const LEVEL_ICONS: Record<string, LucideIcon> = {
   Ban,
@@ -83,26 +85,21 @@ const Paragraphs: React.FC<{ text: string; gap: string }> = ({ text, gap }) => (
 export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { updateWidget } = useDashboardActions();
-  const { featurePermissions } = useAuth();
-  const buildingId = useWidgetBuildingId(widget);
+  const { updateWidget, addWidget } = useDashboardActions();
+  const buildingContent = useAiBuildingContent(widget);
   const config = widget.config as AiResponsibleUseConfig;
   const view = config.view ?? 'today';
   const [openTermId, setOpenTermId] = useState<string | null>(null);
 
-  const content = useMemo(() => {
-    const perm = featurePermissions.find(
-      (p) => p.widgetType === 'ai-responsible-use'
-    );
-    const global = perm?.config as AiResponsibleUseGlobalConfig | undefined;
-    const building = buildingId
-      ? canonicalizeBuildingKeyedRecord(global?.buildingDefaults ?? {})[
-          buildingId
-        ]
-      : undefined;
-    return resolveAiContent(building);
-  }, [featurePermissions, buildingId]);
-
+  const content = withCustomAiContent(
+    buildingContent,
+    config.customTerms,
+    config.customQuestions
+  );
+  const customIds = new Set([
+    ...(config.customTerms ?? []).map((t) => t.id),
+    ...(config.customQuestions ?? []).map((q) => q.id),
+  ]);
   const activeLevel = findAiLevel(content.levels, config.activeLevel);
   const phaseFilter = content.questionPhases.some(
     (p) => p.id === config.questionPhaseFilter
@@ -119,6 +116,43 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
 
   const update = (patch: Partial<AiResponsibleUseConfig>) =>
     updateWidget(widget.id, { config: { ...config, ...patch } });
+
+  const rotating = config.rotateQuestions === true;
+  const rotateSec = clampAiRotateSec(config.rotateIntervalSec);
+  const nextQuestionId =
+    rotating && view === 'questions'
+      ? nextAiQuestionId(filteredQuestions, config.featuredQuestionId)
+      : null;
+
+  useEffect(() => {
+    if (!nextQuestionId) return;
+    const timer = setTimeout(() => {
+      updateWidget(
+        widget.id,
+        { config: { featuredQuestionId: nextQuestionId } },
+        { skipHistory: true }
+      );
+    }, rotateSec * 1000);
+    return () => clearTimeout(timer);
+  }, [nextQuestionId, rotateSec, updateWidget, widget.id]);
+
+  const pinCard = (card: AiResponsibleUseCardConfig) =>
+    addWidget('ai-responsible-use-card', {
+      buildingId: widget.buildingId,
+      config: card,
+    });
+
+  const yoursMarker = (
+    <span
+      className="shrink-0 rounded-full bg-slate-200 font-bold text-slate-700"
+      style={{
+        fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+        padding: '0 min(6px, 1.5cqmin)',
+      }}
+    >
+      Yours
+    </span>
+  );
   const setLevel = (id: AiLevelId | null) => update({ activeLevel: id });
 
   const levelSwitcher = (
@@ -590,43 +624,86 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         {content.terms.map((term) => {
           const open = openTermId === term.id;
           return (
-            <button
+            <div
               key={term.id}
-              type="button"
-              {...tourFieldAttr(
-                'ai-responsible-use.term',
-                'ai-responsible-use',
-                term.id
-              )}
-              aria-expanded={open}
-              onClick={() => setOpenTermId(open ? null : term.id)}
-              className={`rounded-xl text-left text-slate-900 transition-colors ${
+              className={`flex flex-col rounded-xl text-slate-900 transition-colors ${
                 open ? 'bg-white shadow-md' : 'bg-white/80 hover:bg-white'
               }`}
-              style={{ padding: 'min(10px, 2.2cqmin)' }}
             >
-              <div
-                className="font-black"
-                style={{
-                  fontSize:
-                    'calc(min(16px, 4.4cqmin) * var(--widget-text-scale, 1))',
-                }}
+              <button
+                type="button"
+                {...tourFieldAttr(
+                  'ai-responsible-use.term',
+                  'ai-responsible-use',
+                  term.id
+                )}
+                aria-expanded={open}
+                onClick={() => setOpenTermId(open ? null : term.id)}
+                className="rounded-xl text-left"
+                style={{ padding: 'min(10px, 2.2cqmin)' }}
               >
-                {term.term}
-              </div>
-              {open ? (
                 <div
-                  className="leading-snug text-slate-700"
+                  className="flex flex-wrap items-center font-black"
                   style={{
+                    gap: 'min(6px, 1.5cqmin)',
                     fontSize:
-                      'calc(min(14px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    marginTop: 'min(4px, 1cqmin)',
+                      'calc(min(16px, 4.4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
-                  {term.definition}
+                  <span className="min-w-0 break-words">{term.term}</span>
+                  {customIds.has(term.id) ? yoursMarker : null}
                 </div>
+                {open && term.definition ? (
+                  <div
+                    className="break-words leading-snug text-slate-700"
+                    style={{
+                      fontSize:
+                        'calc(min(14px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      marginTop: 'min(4px, 1cqmin)',
+                    }}
+                  >
+                    {term.definition}
+                  </div>
+                ) : null}
+              </button>
+              {open ? (
+                <button
+                  type="button"
+                  {...tourFieldAttr(
+                    'ai-responsible-use.pin-term',
+                    'ai-responsible-use',
+                    term.id
+                  )}
+                  onClick={() =>
+                    pinCard({
+                      kind: 'term',
+                      refId: term.id,
+                      snapshot: {
+                        title: term.term,
+                        body: term.definition ?? '',
+                        color: '#ffffff',
+                      },
+                    })
+                  }
+                  className="flex items-center self-end rounded-lg font-bold text-slate-700 hover:bg-slate-100"
+                  style={{
+                    gap: 'min(4px, 1cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
+                    padding: 'min(4px, 1cqmin) min(10px, 2.2cqmin)',
+                  }}
+                >
+                  <Pin
+                    aria-hidden
+                    style={{
+                      width: 'min(14px, 3.8cqmin)',
+                      height: 'min(14px, 3.8cqmin)',
+                    }}
+                  />
+                  Pin to board
+                </button>
               ) : null}
-            </button>
+            </div>
           );
         })}
       </div>
@@ -657,7 +734,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
             {AI_QUESTIONS_HEADING}
           </div>
           <div
-            className="flex items-center"
+            className="flex flex-wrap items-center"
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
             <Select
@@ -688,7 +765,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                   ),
                 })
               }
-              className="flex items-center rounded-lg border border-slate-200 bg-white font-bold text-slate-900 hover:bg-slate-50"
+              className="flex items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white font-bold text-slate-900 hover:bg-slate-50"
               style={{
                 gap: 'min(4px, 1cqmin)',
                 fontSize:
@@ -704,6 +781,44 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 }}
               />
               Random question
+            </button>
+            <button
+              type="button"
+              {...tourAttr('ai-responsible-use.rotate-questions', widget.id)}
+              aria-pressed={rotating}
+              onClick={() =>
+                update({
+                  rotateQuestions: !rotating,
+                  ...(!rotating && !featured
+                    ? {
+                        featuredQuestionId: nextAiQuestionId(
+                          filteredQuestions,
+                          null
+                        ),
+                      }
+                    : {}),
+                })
+              }
+              className={`flex items-center rounded-lg border font-bold ${
+                rotating
+                  ? 'border-slate-800 bg-slate-800 text-white'
+                  : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+              }`}
+              style={{
+                gap: 'min(4px, 1cqmin)',
+                fontSize:
+                  'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
+              }}
+            >
+              <Repeat
+                aria-hidden
+                style={{
+                  width: 'min(16px, 4.2cqmin)',
+                  height: 'min(16px, 4.2cqmin)',
+                }}
+              />
+              Rotate
             </button>
           </div>
         </div>
@@ -746,7 +861,9 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
             <button
               type="button"
               {...tourAttr('ai-responsible-use.clear-featured', widget.id)}
-              onClick={() => update({ featuredQuestionId: null })}
+              onClick={() =>
+                update({ featuredQuestionId: null, rotateQuestions: false })
+              }
               aria-label="Stop showing this question"
               title="Stop showing this question"
               className="touch-target-expand absolute rounded-full bg-white/60 hover:bg-white"
@@ -822,6 +939,39 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                         ) : null}
                         {q.text}
                       </p>
+                      {customIds.has(q.id) ? yoursMarker : null}
+                      <button
+                        type="button"
+                        {...tourFieldAttr(
+                          'ai-responsible-use.pin-question',
+                          'ai-responsible-use',
+                          q.id
+                        )}
+                        onClick={() =>
+                          pinCard({
+                            kind: 'question',
+                            refId: q.id,
+                            snapshot: {
+                              title: phase.title,
+                              body: q.label ? `${q.label}: ${q.text}` : q.text,
+                              color: phase.color,
+                            },
+                          })
+                        }
+                        aria-label="Pin to board"
+                        title="Pin to board"
+                        className="touch-target-expand shrink-0 rounded-full hover:bg-slate-200"
+                        style={{ padding: 'min(4px, 1cqmin)' }}
+                      >
+                        <Pin
+                          aria-hidden
+                          className="text-slate-500"
+                          style={{
+                            width: 'min(18px, 4.6cqmin)',
+                            height: 'min(18px, 4.6cqmin)',
+                          }}
+                        />
+                      </button>
                       <button
                         type="button"
                         {...tourFieldAttr(
@@ -832,6 +982,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                         onClick={() =>
                           update({
                             featuredQuestionId: isFeatured ? null : q.id,
+                            ...(isFeatured ? { rotateQuestions: false } : {}),
                           })
                         }
                         aria-pressed={isFeatured}

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  clampAiRotateSec,
+  nextAiQuestionId,
+  withCustomAiContent,
   findAiLevel,
   flattenAiQuestions,
   parseBoldSpans,
@@ -132,5 +135,26 @@ describe('district content', () => {
       ...DEFAULT_AI_TASK_GROUPS.flatMap((g) => g.tasks.map((t) => t.id)),
     ];
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('custom board content', () => {
+  const base = resolveAiContent(undefined);
+
+  it('files a question with an unknown phase under the first phase', () => {
+    const merged = withCustomAiContent(
+      base,
+      [],
+      [{ id: 'mine', phaseId: 'gone', text: 'Why?' }]
+    );
+    expect(merged.questionPhases[0].questions.at(-1)?.id).toBe('mine');
+  });
+
+  it('wraps to the first question and holds a safe interval', () => {
+    const all = flattenAiQuestions(base.questionPhases);
+    expect(nextAiQuestionId(all, all.at(-1)?.id)).toBe(all[0].id);
+    expect(nextAiQuestionId([], null)).toBeNull();
+    expect(clampAiRotateSec(1)).toBe(30);
+    expect(clampAiRotateSec(undefined)).toBe(60);
   });
 });

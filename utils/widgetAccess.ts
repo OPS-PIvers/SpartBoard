@@ -23,6 +23,9 @@ export interface WidgetAccessContext {
   selectedBuildings: readonly string[];
 }
 
+export const widgetPermissionType = (widgetType: WidgetType): WidgetType =>
+  widgetType === 'ai-responsible-use-card' ? 'ai-responsible-use' : widgetType;
+
 export function resolveWidgetAccess(
   widgetType: WidgetType | InternalToolType,
   permission: FeaturePermission | undefined,

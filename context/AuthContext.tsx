@@ -107,7 +107,10 @@ import {
   FEATURE_DEFAULTS,
   isAdminPreviewFeature,
 } from '@/config/featureDefaults';
-import { resolveWidgetAccess } from '@/utils/widgetAccess';
+import {
+  resolveWidgetAccess,
+  widgetPermissionType,
+} from '@/utils/widgetAccess';
 import {
   canAccessQuizMediaResponse,
   QUIZ_MEDIA_FEATURE_ID,
@@ -2738,10 +2741,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!user) return false;
       if (!packageAllowsWidget(districtPackage, widgetType)) return false;
 
+      const gateType = widgetPermissionType(widgetType);
       return resolveWidgetAccess(
-        widgetType,
+        gateType,
         featurePermissions.find(
-          (p: FeaturePermission) => p.widgetType === widgetType
+          (p: FeaturePermission) => p.widgetType === gateType
         ),
         {
           isAdmin,

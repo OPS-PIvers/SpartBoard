@@ -86,7 +86,8 @@ export type WidgetType =
   | 'focus'
   | 'writing'
   | 'agenda'
-  | 'ai-responsible-use';
+  | 'ai-responsible-use'
+  | 'ai-responsible-use-card';
 
 export interface ClassLinkClass {
   sourcedId: string;
@@ -1311,6 +1312,20 @@ export interface AiResponsibleUseConfig {
   activityLabel?: string;
   featuredQuestionId?: string | null;
   questionPhaseFilter?: string | null;
+  customTerms?: AiTerm[];
+  customQuestions?: AiCustomQuestion[];
+  rotateQuestions?: boolean;
+  rotateIntervalSec?: number;
+}
+
+export interface AiCustomQuestion extends AiQuestion {
+  phaseId: string;
+}
+
+export interface AiResponsibleUseCardConfig {
+  kind: 'term' | 'question';
+  refId: string;
+  snapshot?: { title: string; body: string; color: string };
 }
 
 export interface AiLevelContent {
@@ -7261,7 +7276,8 @@ export type WidgetConfig =
   | FocusConfig
   | WritingConfig
   | AgendaConfig
-  | AiResponsibleUseConfig;
+  | AiResponsibleUseConfig
+  | AiResponsibleUseCardConfig;
 
 export type ConfigForWidget<T extends WidgetType> = T extends 'url'
   ? UrlWidgetConfig
@@ -7407,7 +7423,9 @@ export type ConfigForWidget<T extends WidgetType> = T extends 'url'
                                                                                                                                               ? AgendaConfig
                                                                                                                                               : T extends 'ai-responsible-use'
                                                                                                                                                 ? AiResponsibleUseConfig
-                                                                                                                                                : never;
+                                                                                                                                                : T extends 'ai-responsible-use-card'
+                                                                                                                                                  ? AiResponsibleUseCardConfig
+                                                                                                                                                  : never;
 
 export interface WidgetComponentProps {
   widget: WidgetData;

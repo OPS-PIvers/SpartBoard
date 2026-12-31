@@ -549,6 +549,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "activity-wall#fontFamily",
       "activity-wall#managedNotice",
       "ai-responsible-use#activityLabel",
+      "ai-responsible-use#customQuestions",
+      "ai-responsible-use#customTerms",
+      "ai-responsible-use#rotateIntervalSec",
       "arts-letters-agenda#cardColor",
       "arts-letters-agenda#fontColor",
       "arts-letters-agenda#fontFamily",
@@ -882,6 +885,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "keys": [
       "activity-wall#content",
       "agenda#content",
+      "ai-responsible-use#behavior",
       "ai-responsible-use#content",
       "arts-letters-agenda#content",
       "blending-board#content",
@@ -101351,6 +101355,54 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "ai-responsible-use.clear-featured",
     "label": "Stop showing the large question in AI Responsible Use",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.pin-term",
+    "label": "Pin to board button on an AI Responsible Use term, by term id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.pin-question",
+    "label": "Pin to board button on an AI Responsible Use question, by question id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.rotate-questions",
+    "label": "Rotate button in AI Responsible Use questions",
     "scope": "widget",
     "routes": [
       {

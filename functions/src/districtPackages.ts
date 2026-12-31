@@ -37,6 +37,7 @@ export const WIDGET_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'work-symbols': 'basic',
   'blooms-taxonomy': 'basic',
   'blooms-detail': 'basic',
+  'ai-responsible-use-card': 'basic',
   'need-do-put-then': 'basic',
   breathing: 'basic',
   numberLine: 'basic',
