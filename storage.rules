@@ -279,14 +279,26 @@ service firebase.storage {
       function dlItemInMyDistrict(item) {
         return item != null && dlOrg(item) == request.auth.token.get('orgId', 'orono');
       }
+      // Another district's domain admin manages their own library's pictures (AB-915). They have no /admins doc, so the
+      // member doc is read first: with the item doc that is the two Firestore reads a Storage rule may make.
+      function dlDistrictAdmin() {
+        return request.auth != null && liveToken() && request.auth.token.get('viewAs', null) == null &&
+          request.auth.token.get('email_verified', false) == true &&
+          !(request.auth.token.get('orgId', '') in ['', 'orono']) &&
+          dlDomainAdminMember(firestore.get(/databases/(default)/documents/organizations/$(request.auth.token.orgId)/members/$(request.auth.token.email.lower())));
+      }
+      function dlDomainAdminMember(member) {
+        return districtStaffMember(member) && member.data.get('roleId', '') == 'domain_admin';
+      }
       // Each district's pictures load only in that district (Paul, Dec 12); quizzes keep loading them by download URL.
       allow get: if request.auth != null && (fileInMyDistrict() || isSiteAdmin());
-      allow list: if isGlobalAdmin() || (isSiteAdmin() && dlItemInMyDistrict(dlItem()));
-      allow create, update: if isSiteAdmin() &&
+      allow list: if (dlDistrictAdmin() && dlItemInMyDistrict(dlItem())) ||
+        isGlobalAdmin() || (isSiteAdmin() && dlItemInMyDistrict(dlItem()));
+      allow create, update: if ((dlDistrictAdmin() && fileInMyDistrict() && uploadStampOk()) || isSiteAdmin()) &&
         fileOrg(request.resource) == dlOrg(dlItem()) &&
         request.resource.size <= 10 * 1024 * 1024 &&
         request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
-      allow delete: if isSiteAdmin();
+      allow delete: if (dlDistrictAdmin() && fileInMyDistrict()) || isSiteAdmin();
     }
 
     // Global PDFs (AB-299): district staff and admins read through the SDK; only admins write. Boards load them by download URL.
