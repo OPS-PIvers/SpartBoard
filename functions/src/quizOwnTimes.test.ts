@@ -442,6 +442,64 @@ describe('own times through a run', () => {
       expect(s).toEqual(start(manualOpen));
   });
 
+  describe('own Opens and Closes saved after a timed student started', () => {
+    const t = (h: number, m: number) => NOW + ((h - 9) * 60 + m) * 60_000;
+    const paused = {
+      ...manualOpen,
+      pauseSpans: [{ from: t(8, 20), to: t(8, 50) }],
+    };
+    const deadline = (
+      row: Record<string, unknown>,
+      more: Record<string, unknown> = {},
+      openAt = t(8, 0)
+    ) => {
+      const { session } = save(
+        start(row, {
+          sessionMode: 'student',
+          timeLimitMinutes: 30,
+          ...more,
+        }),
+        { openAt, closeAt: t(11, 0) }
+      );
+      return quizAttemptDeadline(
+        session,
+        { studentUid: 'u', classId: 'c', attemptStartedAt: t(8, 5) },
+        undefined,
+        NOW
+      );
+    };
+
+    it('keeps the time the class was paused or closed', () => {
+      expect(deadline(paused)).toBe(t(9, 5));
+      expect(deadline(paused, {}, t(9, 0))).toBe(t(9, 5));
+      expect(
+        deadline({
+          state: 'closed',
+          closedAt: t(8, 20),
+          pausedAt: t(8, 20),
+        })
+      ).toBe(t(9, 15));
+      expect(
+        deadline({ ...manualOpen, state: 'paused', pausedAt: t(8, 20) })
+      ).toBe(t(9, 15));
+    });
+
+    it('keeps it when the times replace or follow another pass', () => {
+      const pass = (from: number, until: number) => ({
+        studentAccess: { u: until },
+        studentAccessFrom: { u: from },
+      });
+      const letInAt = (from: number, until: number) => ({
+        studentAccess: { u: until },
+        studentLetIn: { u: { at: from, until } },
+      });
+      expect(deadline(paused, pass(t(14, 0), t(15, 0)))).toBe(t(9, 5));
+      expect(deadline(paused, pass(t(8, 55), t(9, 5)))).toBe(t(9, 5));
+      expect(deadline(paused, letInAt(t(8, 55), t(9, 5)))).toBe(t(9, 5));
+      expect(deadline(paused, letInAt(t(8, 10), t(8, 15)))).toBe(t(9, 5));
+    });
+  });
+
   describe('with a later Closes alone', () => {
     const own = { closeAt: at(5) };
     const running = { ...scheduled, openAt: at(-1) };

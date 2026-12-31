@@ -191,6 +191,15 @@ function startedPass(
   return { ...window, from: underWay ? kept.from : now };
 }
 
+function followingPass(
+  window: StudentPass | null,
+  previousStart: number | null,
+  now: number
+): StudentPass | null {
+  if (!window || window.from > now || previousStart === null) return window;
+  return { ...window, from: Math.max(window.from, previousStart) };
+}
+
 function planner(session: Doc, runCloseAt: number | null, now: number) {
   const rows = rec(session.periodAccess);
   const hold = (session.passHold as PassHold | null | undefined) ?? null;
@@ -209,6 +218,11 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
 
   const setTaken = (uid: string, openAt: number | null): void => {
     if (num(takenNow[uid]) !== openAt) taken.set(uid, openAt);
+  };
+
+  const letInStart = (uid: string, was: PassSlot): number | null => {
+    const letIn = rec(rec(session.studentLetIn)[uid]);
+    return num(letIn.until) === was.until ? num(letIn.at) : null;
   };
 
   const letInOver = (uid: string, was: PassSlot): void => {
@@ -249,8 +263,15 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     let pass = kept;
     const row = classId in rows ? rec(rows[classId]) : null;
     const window = ownTimesPass(own, row, runCloses, now, session.accessMode);
+    const follows =
+      !ours &&
+      current.until !== null &&
+      current.until > now - HANDOVER_LEAD_MS &&
+      (current.from === null || current.from <= now);
     const want =
-      own.openAt === OPENS_WITH_CLASS ? startedPass(window, kept, now) : window;
+      follows && own.openAt !== OPENS_WITH_CLASS
+        ? followingPass(window, current.from ?? letInStart(uid, current), now)
+        : startedPass(window, kept, now);
     const givesAccess =
       want !== null
         ? want.until > now

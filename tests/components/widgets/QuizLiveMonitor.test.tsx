@@ -761,6 +761,42 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     }
   );
 
+  it('shows a monitor time after the class when a later Closes is saved', () => {
+    const closeAt = Date.now() + 60_000;
+    renderMonitor({
+      session: {
+        sessionMode: 'student',
+        periodAccess: {
+          'cl-1': {
+            state: 'open',
+            openAt: null,
+            closeAt,
+            bellPeriodId: null,
+            verified: true,
+            label: 'Period 1',
+          },
+        },
+        studentOwnTimes: { 'u-1': { withClass: true } },
+        studentAccess: { 'u-1': closeAt + 6 * 3_600_000 },
+        studentAccessFrom: { 'u-1': closeAt + 5 * 3_600_000 },
+      },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          studentUid: 'u-1',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          status: 'joined',
+          answers: [],
+        }),
+      ],
+      config: { monitorBoardView: false },
+      overridesByStudentUid: { 'u-1': { closeAt: closeAt + 3_600_000 } },
+    });
+    openBucket(/Not started/);
+    expect(document.querySelector('.lucide-calendar-clock')).not.toBeNull();
+  });
+
   it('offers Remove schedule for a later Closes without marking the row', () => {
     const closeAt = Date.now() + 60_000;
     const openedAt = Date.now() - 45 * 60_000;
@@ -793,6 +829,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
         }),
       ],
       config: { monitorBoardView: false },
+      overridesByStudentUid: { 'u-1': { closeAt: closeAt + 60_000 } },
     });
     openBucket(/Not started/);
     expect(document.querySelector('.lucide-calendar-clock')).toBeNull();

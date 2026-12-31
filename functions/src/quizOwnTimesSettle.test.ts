@@ -711,7 +711,7 @@ describe('own times replaced by a monitor time', () => {
     await save({ ...own, closeAt: at(14) }, at(10, 30));
     expect(passOf()).toEqual({ from: at(10), until: at(11) });
     await runOwnTimeChecks(db, at(11));
-    expect(passOf()).toEqual({ from: at(9), until: at(14) });
+    expect(passOf()).toEqual({ from: at(10), until: at(14) });
   });
 
   it('schedules the check in the save itself, keeping an earlier one', async () => {

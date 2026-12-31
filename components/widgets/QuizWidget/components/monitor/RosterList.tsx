@@ -110,6 +110,7 @@ interface RosterListProps {
   onStartHeld?: (studentUid: string) => void;
   onOpenPart?: (response: QuizResponse, part: number) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
+  overridesByStudentUid?: Record<string, StudentOverride> | null;
   supportActors?: SupportActors | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
   boardViewChip?: boolean;
@@ -126,8 +127,9 @@ const StudentSetTimeText: React.FC<{
   session: QuizSession;
   uid: string | undefined;
   classKey: string | null | undefined;
-}> = ({ session, uid, classKey }) => {
-  const time = timeSetInMonitor(session, uid, classKey);
+  savedCloseAt: number | undefined;
+}> = ({ session, uid, classKey, savedCloseAt }) => {
+  const time = timeSetInMonitor(session, uid, classKey, savedCloseAt);
   return time ? <SetTimeText time={time} /> : null;
 };
 
@@ -401,6 +403,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onStartHeld,
   onOpenPart,
   overridesBySourcedId = null,
+  overridesByStudentUid = null,
   supportActors = null,
   targetRefKeyByStudentUid = null,
   boardViewChip = false,
@@ -617,6 +620,7 @@ export const RosterList: React.FC<RosterListProps> = ({
                 session={session}
                 uid={r.studentUid}
                 classKey={r.classId}
+                savedCloseAt={overridesByStudentUid?.[r.studentUid]?.closeAt}
               />
             )}
             {bucket === 'inProgress' && (
@@ -928,7 +932,12 @@ export const RosterList: React.FC<RosterListProps> = ({
             onClick: () => onStartHeld(uid),
           });
         }
-        const setTime = timeSetInMonitor(session, s.studentUid, s.periodKey);
+        const setTime = timeSetInMonitor(
+          session,
+          s.studentUid,
+          s.periodKey,
+          s.studentUid ? overridesByStudentUid?.[s.studentUid]?.closeAt : null
+        );
         if (onSetTime && s.studentUid) {
           const uid = s.studentUid;
           items.push({

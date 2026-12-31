@@ -525,16 +525,23 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         ?.response.classId ??
       data.allNotJoined.find((s) => s.studentUid === timeFor.uid)?.periodKey)
     : null;
+  const timeForSavedClose = timeFor
+    ? overridesByStudentUid?.[timeFor.uid]?.closeAt
+    : null;
   const timeForSet = timeFor
-    ? (timeSetInMonitor(session, timeFor.uid, timeForClass) ??
-      timeUnderWay(session, timeFor.uid, timeFor.at))
+    ? (timeSetInMonitor(
+        session,
+        timeFor.uid,
+        timeForClass,
+        timeForSavedClose
+      ) ?? timeUnderWay(session, timeFor.uid, timeFor.at))
     : null;
   const timeForLaterCloses = timeFor
     ? laterClosesOf(
         session,
         timeFor.uid,
         timeForClass,
-        overridesByStudentUid?.[timeFor.uid]?.closeAt,
+        timeForSavedClose,
         timeFor.at
       )
     : null;
@@ -1953,6 +1960,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     : undefined
                 }
                 overridesBySourcedId={overridesBySourcedId}
+                overridesByStudentUid={overridesByStudentUid}
                 supportActors={supportActors}
                 targetRefKeyByStudentUid={data.targetRefKeyByStudentUid}
                 boardViewChip={!!assignmentSettings}

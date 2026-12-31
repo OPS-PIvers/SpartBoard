@@ -158,22 +158,54 @@ describe('a later Closes alone, running from the class close', () => {
   });
 
   it('is not shown as a time set in the monitor', () => {
-    expect(timeSetInMonitor(session, 'u')).toBeNull();
-    expect(timeSetInMonitor(session, 'v')).toEqual({
+    expect(timeSetInMonitor(session, 'u', null, NOW + 9)).toBeNull();
+    expect(timeSetInMonitor(session, 'v', null, NOW + 9)).toEqual({
       from: NOW + 5,
       until: NOW + 9,
     });
     const moved = { ...session, studentAccessFrom: { u: NOW + 6 } };
-    expect(timeSetInMonitor(moved, 'u')).toBeNull();
+    expect(timeSetInMonitor(moved, 'u', null, NOW + 9)).toBeNull();
     const before = { ...session, studentAccessFrom: { u: NOW + 4 } };
-    expect(timeSetInMonitor(before, 'u')?.from).toBe(NOW + 4);
+    expect(timeSetInMonitor(before, 'u', null, NOW + 9)?.from).toBe(NOW + 4);
     const closedAgain = {
       ...session,
       periodAccess: {
         A: period({ state: 'closed', closeAt: NOW + 5, closedAt: NOW + 7 }),
       },
     };
-    expect(timeSetInMonitor(closedAgain, 'u', 'A')).toBeNull();
+    expect(timeSetInMonitor(closedAgain, 'u', 'A', NOW + 9)).toBeNull();
+  });
+
+  it('still shows a monitor time after the class when a later Closes is saved', () => {
+    const time = { from: NOW + 50, until: NOW + 60 };
+    const withTime = {
+      ...session,
+      studentAccess: { u: time.until },
+      studentAccessFrom: { u: time.from },
+    };
+    expect(timeSetInMonitor(withTime, 'u', 'A', NOW + 10)).toEqual(time);
+    expect(timeSetInMonitor(withTime, 'u', 'A', time.until)).toBeNull();
+  });
+
+  it('gives a start for every class that has opened', () => {
+    const from = (row: Partial<PeriodAccess>, accessMode?: 'assessment') =>
+      laterClosesOf(
+        {
+          accessMode,
+          periodAccess: { A: period(row) },
+          studentOwnTimes: { u: { withClass: true } },
+        },
+        'u',
+        'A',
+        NOW + 9,
+        NOW
+      )?.from;
+    expect(from({})).toBe(NOW);
+    expect(from({ openAt: NOW + 2 })).toBe(NOW + 2);
+    expect(from({ state: 'paused' })).toBe(NOW);
+    expect(from({}, 'assessment')).toBeNull();
+    expect(from({ state: 'closed', closedAt: null })).toBeNull();
+    expect(from({ state: 'closed', openAt: NOW - 2 })).toBeNull();
   });
 
   it('gives the later Closes from the pass, else from the saved times', () => {
@@ -195,7 +227,7 @@ describe('a later Closes alone, running from the class close', () => {
       from: NOW - 4,
       until: NOW + 90,
     });
-    expect(laterClosesOf(session, 'u', 'gone', null, NOW)?.from).toBeNull();
+    expect(laterClosesOf(session, 'u', 'gone', null, NOW)?.from).toBe(NOW);
     expect(laterClosesOf(waiting, 'u', 'A', undefined, NOW)).toBeNull();
     expect(laterClosesOf(session, 'v', 'A', NOW + 90, NOW)).toBeNull();
   });
@@ -231,14 +263,14 @@ describe('a later Closes alone, running from the class close', () => {
         B: period({ closeAt: NOW + 5 }),
       },
     };
-    expect(timeSetInMonitor(two, 'u', 'A')).toBeNull();
-    expect(timeSetInMonitor(two, 'u', 'B')).toBeNull();
+    expect(timeSetInMonitor(two, 'u', 'A', NOW + 9)).toBeNull();
+    expect(timeSetInMonitor(two, 'u', 'B', NOW + 9)).toBeNull();
     const late = { A: two.periodAccess.B, B: period({ closeAt: NOW + 6 }) };
     expect(
-      timeSetInMonitor({ ...two, periodAccess: late }, 'u', 'B')?.from
+      timeSetInMonitor({ ...two, periodAccess: late }, 'u', 'B', NOW + 9)?.from
     ).toBe(NOW + 5);
-    expect(timeSetInMonitor(two, 'u', 'gone')).toBeNull();
-    expect(timeSetInMonitor(two, 'u')).toBeNull();
+    expect(timeSetInMonitor(two, 'u', 'gone', NOW + 9)).toBeNull();
+    expect(timeSetInMonitor(two, 'u', null, NOW + 9)).toBeNull();
   });
 });
 

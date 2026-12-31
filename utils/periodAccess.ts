@@ -4,7 +4,10 @@ import type {
   PeriodAccessSessionFields,
 } from '@/types';
 
-import { outlastsScheduledClose } from '@/functions/src/shared/laterCloses';
+import {
+  classNeverOpened,
+  outlastsScheduledClose,
+} from '@/functions/src/shared/laterCloses';
 import { classCloseAt } from '@/functions/src/shared/studentWindow';
 
 export type ClosingSession = PeriodAccessSessionFields & {
@@ -116,10 +119,12 @@ const classCloseTime = (row: PeriodAccess): number | null | undefined =>
 export function timeSetInMonitor(
   session: PeriodAccessSessionFields | null | undefined,
   uid: string | null | undefined,
-  classKey?: string | null
+  classKey: string | null | undefined,
+  savedCloseAt: number | null | undefined
 ): { from: number; until: number } | null {
   const time = studentSetTime(session, uid);
   if (!time || !opensWithClass(session, uid)) return time;
+  if (time.until !== savedCloseAt) return time;
   const rows = session?.periodAccess ?? {};
   const own = classKey ? rows[classKey] : undefined;
   const startsAfterClass = (own ? [own] : Object.values(rows)).some(
@@ -149,6 +154,18 @@ export function outlastsClassClose(
   ]);
 }
 
+function classStart(
+  row: PeriodAccess | undefined,
+  accessMode: unknown,
+  nowMs: number
+): number | null {
+  if (!row) return nowMs;
+  if (row.state !== 'closed' && row.openAt != null && row.openAt > nowMs)
+    return row.openAt;
+  if (classNeverOpened(row, accessMode, nowMs)) return null;
+  return row.openAt ?? row.openedAt ?? nowMs;
+}
+
 export function laterClosesOf(
   session: ClosingSession | null | undefined,
   uid: string,
@@ -161,7 +178,7 @@ export function laterClosesOf(
   if (until == null || until <= nowMs) return null;
   const row = classKey ? session.periodAccess?.[classKey] : undefined;
   if (!outlastsClassClose(session, row, until)) return null;
-  return { from: row?.openAt ?? row?.openedAt ?? null, until };
+  return { from: classStart(row, session.accessMode, nowMs), until };
 }
 
 export function studentClassesClosed(
