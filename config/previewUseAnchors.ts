@@ -17,6 +17,7 @@ export const PREVIEW_USE_ANCHORS: Partial<
   gradebook: ['sidebar.gradebook'],
   'group-reminders': ['group-wizard.add-alert'],
   'library-page': ['sidebar.library'],
+  'mini-app-delete-attempt': ['assignment-monitor.student-delete-attempt-pick'],
   'need-do-put-then-redesign': ['need-do-put-then.*'],
   'noise-meter-pro': ['sound.restart-goal', 'sound.summary'],
   'paper-image-markup': ['quiz-grading.markup-*'],

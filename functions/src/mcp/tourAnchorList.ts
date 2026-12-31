@@ -7359,6 +7359,64 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assignment-monitor.student-delete-attempt",
+    "label": "Delete attempt row in a student row menu in the Mini App monitor; opens the attempts side menu",
+    "scope": "widget type",
+    "panel": true,
+    "side_menu": true,
+    "persists": true,
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app.submissions",
+        "kind": "modal",
+        "path": [
+          "mini-app.card-run:miniApp",
+          "mini-app.toolbar-sessions:miniApp",
+          "mini-app.session-submissions:miniApp#row-1",
+          "assignment-monitor.row-actions:miniApp#row-1"
+        ],
+        "reveal": "assignment-monitor.row-actions:miniApp#row-1",
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "assignment-monitor.student-delete-attempt-pick",
+    "label": "One attempt in the Delete attempt side menu of the Mini App monitor",
+    "scope": "widget type",
+    "panel": true,
+    "destructive": true,
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app.submissions",
+        "kind": "modal",
+        "path": [
+          "mini-app.card-run:miniApp",
+          "mini-app.toolbar-sessions:miniApp",
+          "mini-app.session-submissions:miniApp#row-1",
+          "assignment-monitor.row-actions:miniApp#row-1",
+          "assignment-monitor.student-delete-attempt:miniApp"
+        ],
+        "reveal": "assignment-monitor.student-delete-attempt:miniApp",
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "assign-step.classes",
     "label": "Classes step header in the Assign dialog",
     "scope": "board",

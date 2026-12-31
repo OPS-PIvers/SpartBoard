@@ -139,6 +139,20 @@ export async function setMiniAppStudentResults(
   return res.data;
 }
 
+export async function deleteMiniAppAttempt(
+  sessionId: string,
+  responseKey: string,
+  attempt: number
+): Promise<void> {
+  await httpsCallable<
+    { sessionId: string; responseKey: string; attempt: number },
+    { current: number }
+  >(
+    functions,
+    'deleteMiniAppAttemptV1'
+  )({ sessionId, responseKey, attempt });
+}
+
 export async function readPublishedMiniAppOverride(
   sessionId: string,
   docId: string

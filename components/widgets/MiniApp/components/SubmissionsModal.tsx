@@ -37,6 +37,7 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
 import { unnamedStudentNames } from '../utils/miniAppStudentNames';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
+import { useDeleteMiniAppAttempt } from '../hooks/useDeleteMiniAppAttempt';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SubmissionRow extends StaffResponseFields {
@@ -97,6 +98,10 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   });
   const pauseOn =
     canAccessFeature('student-let-in') && session.status !== 'ended';
+  const deleteAttempt = useDeleteMiniAppAttempt(session);
+  const canDeleteAttempt =
+    canAccessFeature('mini-app-delete-attempt') &&
+    user?.uid === session.teacherUid;
   const {
     byAssignmentPseudonym: rosterNames,
     loading: namesLoading,
@@ -256,6 +261,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           submittedAt: s.submittedAt,
           payload: s.payload,
           best: s.best ?? null,
+          attemptCount: s.attemptCount,
         }))}
         loading={loading}
         error={error}
@@ -278,6 +284,12 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                 void runPeriod(() =>
                   periodActions.letIn(uid, resumePassUntil(getServerNow()))
                 )
+            : undefined
+        }
+        onDeleteAttempt={
+          canDeleteAttempt
+            ? (id, attempt, attempts) =>
+                void deleteAttempt(id, attempt, attempts)
             : undefined
         }
       />

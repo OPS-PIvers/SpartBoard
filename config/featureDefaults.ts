@@ -81,6 +81,7 @@ import {
   BookOpenText,
   FileInput,
   LayoutTemplate,
+  Trash2,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -839,6 +840,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     previewWidgets: ['miniApp'],
     description:
       'Boards link to library Mini Apps instead of copying them. Each board holds more.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'mini-app-delete-attempt': {
+    label: 'Delete attempt for Mini Apps',
+    icon: Trash2,
+    previewWidgets: ['miniApp'],
+    description:
+      "Teachers delete one of a student's Mini App attempts from the monitor.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

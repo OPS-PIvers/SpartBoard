@@ -1586,6 +1586,21 @@ export const TOUR_ANCHORS = {
     perField: true,
     persists: true,
   },
+  'assignment-monitor.student-delete-attempt': {
+    label:
+      'Delete attempt row in a student row menu in the Mini App monitor; opens the attempts side menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'assignment-monitor.student-delete-attempt-pick': {
+    label:
+      'One attempt in the Delete attempt side menu of the Mini App monitor',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
   'assign-step.classes': {
     label: 'Classes step header in the Assign dialog',
     panel: true,

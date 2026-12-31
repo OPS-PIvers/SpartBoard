@@ -42,6 +42,9 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn(), rosters: [] }),
 }));
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ showConfirm: vi.fn() }),
+}));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'teacher-1' },

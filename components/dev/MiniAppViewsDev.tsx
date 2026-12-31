@@ -224,6 +224,7 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
       submissions={SUBMISSIONS.map((sub, i) => ({
         ...sub,
         best: ROWS[i].best,
+        attemptCount: ROWS[i].attemptCount,
       }))}
       loading={false}
       error={null}
@@ -232,6 +233,7 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
       namesError={false}
       orgId="orono"
       onClose={noop}
+      onDeleteAttempt={noop}
     />
   );
 };
