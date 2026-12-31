@@ -1433,6 +1433,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const rubricCriteriaCount = effectiveRubric?.criteria.length ?? 0;
 
   const [pointsInput, setPointsInput] = useState('');
+  const [paperRestored, setPaperRestored] = useState(false);
   const [comment, setComment] = useState('');
   const [draftAnnotations, setDraftAnnotations] = useState<
     WrittenAnswerAnnotation[]
@@ -1578,6 +1579,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     setHydratedQuestionIdx(questionIdx);
     const hydrated = draftFromGrade(savedGrade);
     setPointsInput(hydrated.pointsInput);
+    setPaperRestored(false);
     setComment(hydrated.comment);
     setDraftAnnotations(hydrated.annotations);
     setDraftRubricScores(hydrated.rubricScores);
@@ -1634,6 +1636,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     } else if (scoringKey !== scoredWithKey && isShown(syncedScore)) {
       setSyncedScore(savedScore);
       setPointsInput(saved.pointsInput);
+      setPaperRestored(false);
       if (!rubricScoreListsEqual(draftRubricScores, saved.rubricScores)) {
         setDraftRubricScores(saved.rubricScores);
         setRubricReset((n) => n + 1);
@@ -1920,6 +1923,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
 
   const draft: GradeDraft = {
     pointsInput,
+    paperRestored,
     comment,
     annotations: draftAnnotations,
     rubricScores: draftRubricScores,
@@ -2486,6 +2490,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     if (!paperScore) return;
     editSourceRef.current = 'points';
     setPointsInput(String(paperScore.score));
+    setPaperRestored(true);
   };
   const headerVocabulary = row?.notCounted
     ? NOT_COUNTED_VOCABULARY
@@ -3722,6 +3727,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       editSourceRef.current = 'points';
                       setScoredWithKey(scoringKey);
                       setPointsInput(e.target.value);
+                      setPaperRestored(false);
                     }}
                     onKeyDown={handlePointsKeyDown}
                     onBlur={

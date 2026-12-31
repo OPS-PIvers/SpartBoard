@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   QuizAssignment,
   QuizData,
@@ -152,6 +152,8 @@ import {
   keyFixOptionsFor,
   loadAssignmentAnswerKeyQuiz,
 } from '@/utils/quizAssignBankDraw';
+import { resetDriveRequestStateForTests } from '@/utils/driveRequest';
+import { QuizDriveService } from '@/utils/quizDriveService';
 import { mergeScoreOnSubmitKey } from '@/utils/quizScoreOnSubmit';
 import {
   applyRubricEdit,
@@ -1265,7 +1267,10 @@ describe('refreshRubricForSession', () => {
       paperScore: paperOutOf(3, 4),
     });
     expect(typed).toMatchObject({ pointsAwarded: 6, pointsMax: 8 });
-    const cleared = commentOn(typed, 8, { pointsInput: '3' });
+    const cleared = commentOn(typed, 8, {
+      pointsInput: '3',
+      paperRestored: true,
+    });
     expect(cleared).toMatchObject({ pointsAwarded: 3, pointsMax: 4 });
     setResponse({ grading: { w1: cleared } });
     await editFrom(6, 6);
@@ -1310,7 +1315,10 @@ describe('refreshRubricForSession', () => {
     const after = response('a1').grading.w1 as WrittenAnswerGrade;
     expect(after).toMatchObject({ pointsAwarded: 4, pointsMax: 8 });
     expect(after.paperScore).toEqual({ scanId: 'x', score: 3 });
-    const cleared = commentOn(after, 8, { pointsInput: '3' });
+    const cleared = commentOn(after, 8, {
+      pointsInput: '3',
+      paperRestored: true,
+    });
     expect(cleared.pointsAwarded).toBe(3);
     expect(cleared).not.toHaveProperty('pointsMax');
   });
@@ -2092,30 +2100,68 @@ describe('refreshRubricPeers', () => {
       expect(most).toBe(4);
     });
 
-    it.each([
-      ['Firestore is offline', { code: 'unavailable' }],
-      ['Drive is busy', { status: 503 }],
-      ['Drive limits requests', { status: 429 }],
-    ])('stops the save when %s', async (_name, detail) => {
+    it('stops the save when Firestore is offline', async () => {
       seedSession('p2');
       seedSession('p3');
       await expect(
         students([assignment('p2'), assignment('p3')], {
           loadGradingQuiz: (a) =>
             a.id === 'p2'
-              ? Promise.reject(Object.assign(new Error('x'), detail))
+              ? Promise.reject(
+                  Object.assign(new Error('x'), { code: 'unavailable' })
+                )
               : Promise.resolve(edited(5)),
         })
       ).rejects.toThrow('The rubric could not be saved.');
     });
 
-    it('stops the save when the network drops', async () => {
-      seedSession('p2');
-      await expect(
-        students([assignment('p2')], {
-          loadGradingQuiz: () => Promise.reject(new TypeError('fetch failed')),
-        })
-      ).rejects.toThrow('The rubric could not be saved.');
+    describe('when Drive fails', () => {
+      const answer =
+        (status: number, reason = '') =>
+        () =>
+          Promise.resolve(
+            new Response(JSON.stringify({ error: { errors: [{ reason }] } }), {
+              status,
+            })
+          );
+      const countWith = (fetchQuiz: () => Promise<Response>) => {
+        vi.stubGlobal('fetch', vi.fn(fetchQuiz));
+        const drive = new QuizDriveService('t');
+        seedSession('p2');
+        seedSession('p3');
+        return students([assignment('p2'), assignment('p3')], {
+          loadGradingQuiz: (a) =>
+            a.id === 'p2' ? drive.loadQuiz('file') : Promise.resolve(edited(5)),
+        });
+      };
+      beforeEach(() => resetDriveRequestStateForTests());
+      afterEach(() => vi.unstubAllGlobals());
+
+      it.each([
+        ['access has expired', answer(401)],
+        ['requests are limited', answer(429)],
+        ['the user is over a rate limit', answer(403, 'userRateLimitExceeded')],
+        ['Drive is down', answer(503)],
+        [
+          'the request times out',
+          () => Promise.reject(new DOMException('Aborted', 'AbortError')),
+        ],
+        [
+          'the network drops',
+          () => Promise.reject(new TypeError('Failed to fetch')),
+        ],
+      ])('stops the save when %s', async (_name, fetchQuiz) => {
+        await expect(countWith(fetchQuiz)).rejects.toThrow(
+          'The rubric could not be saved.'
+        );
+      });
+
+      it.each([
+        ['is gone', answer(404)],
+        ['is no longer shared', answer(403, 'insufficientFilePermissions')],
+      ])('leaves out an assignment whose file %s', async (_name, fetchQuiz) => {
+        expect(await countWith(fetchQuiz)).toEqual(['s1']);
+      });
     });
 
     it('leaves out an assignment it cannot read and keeps the rest', async () => {

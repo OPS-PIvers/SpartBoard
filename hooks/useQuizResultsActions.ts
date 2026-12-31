@@ -109,7 +109,9 @@ export const useQuizResultsActions = ({
       loaded.set(fileId, file);
       return file;
     };
-    const stored = await loadOnce(meta.driveFileId);
+    const stored = await loadOnce(meta.driveFileId).catch((err: unknown) => {
+      throw new Error('The rubric could not be saved.', { cause: err });
+    });
     const before =
       applyRubricEdit(stored.questions, rubric).before ??
       applyRubricEdit(loadedQuizData.questions, rubric).before;

@@ -179,6 +179,23 @@ describe('FreeResponseGrader paper scores', () => {
     });
   });
 
+  it('records the current maximum when the same score is typed by hand', async () => {
+    const onSave = renderGrader(
+      graded(2, { ...PAPER, max: 9, bubbled: { points: 3, max: 9 } }),
+      privateDoc
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear override' }));
+    const pts = screen.getByLabelText(/^Score$/);
+    fireEvent.change(pts, { target: { value: '1' } });
+    fireEvent.change(pts, { target: { value: '3' } });
+    fireEvent.keyDown(pts, { key: 'Enter' });
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][2]).toMatchObject({
+      pointsAwarded: 3,
+      pointsMax: 4,
+    });
+  });
+
   it('Clear override puts the paper score back', async () => {
     const onSave = renderGrader(graded(2, PAPER), privateDoc);
     expect(screen.queryByText(/Paper score/)).toBeNull();

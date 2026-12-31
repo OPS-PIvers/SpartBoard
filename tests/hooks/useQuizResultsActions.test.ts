@@ -224,6 +224,15 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       expect(loadQuizData).toHaveBeenCalledTimes(1);
     });
 
+    it('says the rubric was not saved when the quiz file will not load', async () => {
+      loadQuizData.mockRejectedValueOnce(
+        new Error('Failed to download quiz from Drive')
+      );
+      await expect(
+        render().rubricPeerKeys(quiz(rubric(4)), rubric(8))
+      ).rejects.toThrow('The rubric could not be saved.');
+    });
+
     it('is empty for a quiz that left the library', async () => {
       expect(
         await render({ quizzes: [] }).rubricPeerKeys(quiz(), rubric(4))

@@ -20,6 +20,7 @@ export type Adjudication = 'none' | 'excuse' | 'blank' | 'substitute';
 
 export interface GradeDraft {
   pointsInput: string;
+  paperRestored?: boolean;
   comment: string;
   annotations: WrittenAnswerAnnotation[];
   rubricScores: WrittenAnswerRubricScore[];
@@ -141,7 +142,7 @@ function maximumFor(
       );
   if (fromNewLevels) return current;
   if (points === saved.pointsAwarded) return recordedMaximumOf(saved);
-  if (saved.paperScore && points === saved.paperScore.score)
+  if (draft.paperRestored && points === saved.paperScore?.score)
     return paperRecordedMaximum(saved.paperScore);
   return current;
 }

@@ -185,18 +185,25 @@ describe('buildGradeFromDraft', () => {
       expect(next).not.toHaveProperty('scaledFrom');
     });
 
+    const paperScore = {
+      scanId: 'x',
+      score: 3,
+      max: 6,
+      bubbled: { points: 3, max: 6 },
+    };
+    const besidePaper = { savedGrade: { ...saved, paperScore }, paperScore };
+
     it('keeps the maximum of a paper score that is put back', () => {
-      const paperScore = {
-        scanId: 'x',
-        score: 3,
-        max: 6,
-        bubbled: { points: 3, max: 6 },
-      };
-      const next = grade(
-        { pointsInput: '3' },
-        { savedGrade: { ...saved, paperScore }, paperScore }
-      );
-      expect(next).toMatchObject({ pointsAwarded: 3, pointsMax: 6 });
+      expect(
+        grade({ pointsInput: '3', paperRestored: true }, besidePaper)
+      ).toMatchObject({ pointsAwarded: 3, pointsMax: 6 });
+    });
+
+    it('records the current maximum when a typed score equals the paper score', () => {
+      expect(grade({ pointsInput: '3' }, besidePaper)).toMatchObject({
+        pointsAwarded: 3,
+        pointsMax: 10,
+      });
     });
 
     it('records the current maximum when new levels give the same score', () => {
