@@ -871,13 +871,26 @@ service cloud.firestore {
         }
       }
       // A member of the Synced or View-Only share this board hosts reads its pages and objects.
-      // The share ends when its doc is deleted; writes stay owner-only.
+      // The share ends when its doc is deleted.
       match /drawings/{widgetId}/pages/{rest=**} {
         allow read: if drawShareOk();
         function drawShareOk() {
           let s = dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data;
           return s.originalAuthor == userId && s.hostDashboardId == dashboardId &&
             s.intendedMode in ['synced', 'view-only'] && authUid() in s.participants;
+        }
+      }
+      // A Synced collaborator writes only the objects they drew; one with no author is the host's.
+      match /drawings/{widgetId}/pages/{pageId}/objects/{objectId} {
+        allow write: if drawAuthorOk(authUid());
+        function drawAuthorOk(u) {
+          return (noDoc() || existing().authorUid == u) &&
+            (request.method == 'delete' || incoming().authorUid == u) &&
+            drawCollabOk(dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data, u) && isDistrictStaff();
+        }
+        function drawCollabOk(s, u) {
+          return s.originalAuthor == userId && s.hostDashboardId == dashboardId &&
+            s.intendedMode == 'synced' && s.participants[u].role == 'collaborator';
         }
       }
     }

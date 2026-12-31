@@ -155,6 +155,28 @@ describe('applyCommand', () => {
       expect(next).toEqual([a, b]);
     });
 
+    it('reverse keeps what someone else drew after the clear', () => {
+      const a = rect({ id: 'a' });
+      const later = rect({ id: 'later' });
+      const next = applyCommand(
+        [later],
+        { kind: 'clear', objects: [a] },
+        'reverse'
+      );
+      expect(next).toEqual([later, a]);
+    });
+
+    it('forward removes only the captured objects', () => {
+      const a = rect({ id: 'a' });
+      const other = rect({ id: 'other' });
+      const next = applyCommand(
+        [a, other],
+        { kind: 'clear', objects: [a] },
+        'forward'
+      );
+      expect(next).toEqual([other]);
+    });
+
     it('reverse returns a fresh array (caller cannot mutate stored snapshot)', () => {
       const a = rect({ id: 'a' });
       const stored = [a];

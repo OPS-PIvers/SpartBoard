@@ -844,7 +844,7 @@ describe('DashboardContext Sharing Logic', () => {
     });
 
     const run = async (
-      role: 'viewer' | 'collaborator',
+      role: 'viewer' | 'collaborator' | 'owner',
       remotes: Array<Record<string, unknown>>
     ) => {
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
@@ -920,8 +920,15 @@ describe('DashboardContext Sharing Logic', () => {
       expect(seen).toEqual(['one', 'two']);
     });
 
-    it('leaves a collaborator without it', async () => {
+    it('records it for a collaborator of a synced share', async () => {
       const seen = await run('collaborator', [
+        { intendedMode: 'synced', hostDashboardId: 'host-board' },
+      ]);
+      expect(seen).toEqual(['host-board']);
+    });
+
+    it('leaves the owner without it', async () => {
+      const seen = await run('owner', [
         { intendedMode: 'synced', hostDashboardId: 'host-board' },
       ]);
       expect(seen).toEqual([undefined]);

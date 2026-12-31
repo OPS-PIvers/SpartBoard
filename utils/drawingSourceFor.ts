@@ -3,9 +3,14 @@ import type { Dashboard } from '@/types';
 export interface DrawingSource {
   ownerUid: string | null;
   ownerDashboardId: string | null;
+  collaborates: boolean;
 }
 
-const OWN_SOURCE: DrawingSource = { ownerUid: null, ownerDashboardId: null };
+const OWN_SOURCE: DrawingSource = {
+  ownerUid: null,
+  ownerDashboardId: null,
+  collaborates: false,
+};
 
 export const drawingSourceFor = (
   dashboard:
@@ -17,10 +22,14 @@ export const drawingSourceFor = (
         | 'linkedShareHostDashboardId'
       >
     | null
-    | undefined
+    | undefined,
+  collaboratorsShareCanvas: boolean
 ): DrawingSource => {
+  const collaborates =
+    collaboratorsShareCanvas && dashboard?.linkedShareRole === 'collaborator';
   if (
-    dashboard?.linkedShareRole !== 'viewer' ||
+    !dashboard ||
+    (dashboard.linkedShareRole !== 'viewer' && !collaborates) ||
     dashboard.linkedShareEnded ||
     !dashboard.linkedShareHostUid ||
     !dashboard.linkedShareHostDashboardId
@@ -30,5 +39,6 @@ export const drawingSourceFor = (
   return {
     ownerUid: dashboard.linkedShareHostUid,
     ownerDashboardId: dashboard.linkedShareHostDashboardId,
+    collaborates,
   };
 };

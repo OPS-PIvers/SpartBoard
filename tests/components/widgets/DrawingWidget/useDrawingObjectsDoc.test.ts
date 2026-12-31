@@ -465,6 +465,44 @@ describe('useDrawingObjectsDoc', () => {
       expect(writeBatchMock).not.toHaveBeenCalled();
     });
 
+    it('writes to the host path for a collaborator', async () => {
+      const batchDelete = vi.fn();
+      writeBatchMock = vi.fn(() => ({
+        delete: batchDelete,
+        commit: vi.fn().mockResolvedValue(undefined),
+      }));
+      const { result } = renderHook(() =>
+        useDrawingObjectsDoc({
+          dashboardId: 'collab-board',
+          widgetId: 'w-collab',
+          pageId: 'pA',
+          ownerUid: 'host',
+          ownerDashboardId: 'host-board',
+          collaborates: true,
+        })
+      );
+      const path = colPath('host', 'host-board', 'w-collab', 'pA');
+      act(() => emitSnapshot(path, [pathObj({ id: 'mine' })]));
+      await act(async () => {
+        await result.current.addObject(pathObj({ id: 'x' }));
+        await result.current.updateObject(pathObj({ id: 'mine' }));
+        await result.current.removeObject('mine');
+        await result.current.clear();
+      });
+      expect(setDocMock.mock.calls.map(([ref]) => ref as unknown)).toEqual([
+        { kind: 'docRef', path: `${path}/x` },
+        { kind: 'docRef', path: `${path}/mine` },
+      ]);
+      expect(deleteDocMock).toHaveBeenCalledWith({
+        kind: 'docRef',
+        path: `${path}/mine`,
+      });
+      expect(batchDelete).toHaveBeenCalledWith({
+        kind: 'docRef',
+        path: `${path}/mine`,
+      });
+    });
+
     it('reads the viewer own path once the owner options are dropped', async () => {
       const { rerender } = renderHook(
         ({ owned }: { owned: boolean }) =>

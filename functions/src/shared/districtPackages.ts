@@ -116,6 +116,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'document-camera-pro': 'basic',
   'noise-meter-pro': 'basic',
   'whiteboard-pro': 'basic',
+  'drawing-shared-canvas': 'basic',
   'routine-guide': 'basic',
   'roster-groups': 'basic',
   'group-reminders': 'basic',

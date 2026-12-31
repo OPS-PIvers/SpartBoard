@@ -4621,7 +4621,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             stableStringify(connections ?? []) !==
             stableStringify(x.connections ?? []);
           const hostDashboardId =
-            x.linkedShareRole !== 'viewer'
+            x.linkedShareRole === 'owner'
               ? x.linkedShareHostDashboardId
               : (remote.intendedMode === 'synced' ||
                     remote.intendedMode === 'view-only') &&

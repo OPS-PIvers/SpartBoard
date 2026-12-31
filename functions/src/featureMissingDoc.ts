@@ -67,6 +67,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'noise-meter-pro',
   'document-camera-pro',
   'whiteboard-pro',
+  'drawing-shared-canvas',
   'music-my-songs',
   'focus-sessions',
   'input-signals',

@@ -201,7 +201,11 @@ export const DrawingWidget: React.FC<{
   const activePage: DrawingPage = pages[currentPage] ?? pages[0];
 
   const dashboardId = activeDashboard?.id ?? null;
-  const { ownerUid, ownerDashboardId } = drawingSourceFor(activeDashboard);
+  const { ownerUid, ownerDashboardId, collaborates } = drawingSourceFor(
+    activeDashboard,
+    canAccessFeature('drawing-shared-canvas')
+  );
+  const collaboratorUid = collaborates ? user?.uid : undefined;
   const {
     objects: subcollectionObjects,
     addObject: subAddObject,
@@ -215,11 +219,19 @@ export const DrawingWidget: React.FC<{
     pageId: activePage.id,
     ownerUid,
     ownerDashboardId,
+    collaborates,
   });
 
   const objects: DrawableObject[] = config.subcollectionMigrated
     ? subcollectionObjects
     : activePage.objects;
+  const editableObjects = useMemo(
+    () =>
+      collaboratorUid
+        ? objects.filter((o) => o.authorUid === collaboratorUid)
+        : objects,
+    [objects, collaboratorUid]
+  );
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -309,13 +321,18 @@ export const DrawingWidget: React.FC<{
     [addToast, widget.id]
   );
   const writeObjects = useCallback(
-    (next: DrawableObject[]) => {
+    (changed: DrawableObject[]) => {
+      const prevById = new Map(objects.map((o) => [o.id, o]));
+      const next = collaboratorUid
+        ? changed.map((o) =>
+            prevById.has(o.id) ? o : { ...o, authorUid: collaboratorUid }
+          )
+        : changed;
       if (config.subcollectionMigrated) {
         if (next.length === 0 && objects.length > 0) {
           subClearObjects().catch(onSubWriteError);
           return;
         }
-        const prevById = new Map(objects.map((o) => [o.id, o]));
         const nextById = new Map(next.map((o) => [o.id, o]));
         for (const [id] of prevById) {
           if (!nextById.has(id)) {
@@ -346,6 +363,7 @@ export const DrawingWidget: React.FC<{
       pages,
       currentPage,
       objects,
+      collaboratorUid,
       subAddObject,
       subUpdateObject,
       subRemoveObject,
@@ -520,7 +538,8 @@ export const DrawingWidget: React.FC<{
     selectObject,
     guides,
   } = useSelection({
-    objects,
+    objects: editableObjects,
+    guideObjects: objects,
     activeTool,
     onTransformPreview: handleTransformPreview,
     onTransformCommit: handleTransformCommit,
@@ -537,6 +556,7 @@ export const DrawingWidget: React.FC<{
       id: crypto.randomUUID(),
       z: nextZ(objects),
     };
+    delete copy.authorUid;
     pushAdd(copy);
     selectObject(copy.id);
   };
@@ -742,8 +762,8 @@ export const DrawingWidget: React.FC<{
   };
 
   const clear = () => {
-    if (objects.length === 0) return;
-    commandStack.push({ kind: 'clear', objects: [...objects] });
+    if (editableObjects.length === 0) return;
+    commandStack.push({ kind: 'clear', objects: [...editableObjects] });
   };
 
   const undo = () => {
@@ -1170,12 +1190,12 @@ export const DrawingWidget: React.FC<{
     const ids = objectEraseQueueRef.current;
     objectEraseQueueRef.current = new Set();
     if (ids.size === 0) return;
-    const removed = objects.filter((o) => ids.has(o.id));
+    const removed = editableObjects.filter((o) => ids.has(o.id));
     if (removed.length === 0) return;
     commandStack.push({ kind: 'bulkRemove', objects: removed });
   };
   const queueObjectEraseHits = (p: Point) => {
-    for (const obj of objects) {
+    for (const obj of editableObjects) {
       if (objectEraseQueueRef.current.has(obj.id)) continue;
       if (hitTestObject(obj, p, view?.zoom)) {
         objectEraseQueueRef.current.add(obj.id);
@@ -1193,7 +1213,9 @@ export const DrawingWidget: React.FC<{
     const poly = lassoPoints;
     setLassoPoints(null);
     if (!poly || poly.length < 3) return;
-    const enclosed = objects.filter((o) => isObjectEnclosedByPolygon(o, poly));
+    const enclosed = editableObjects.filter((o) =>
+      isObjectEnclosedByPolygon(o, poly)
+    );
     if (enclosed.length === 0) return;
     commandStack.push({ kind: 'bulkRemove', objects: enclosed });
   };
@@ -1296,7 +1318,7 @@ export const DrawingWidget: React.FC<{
             type="button"
             {...tourAttr('drawing.clear', widget.id, widget.type)}
             onClick={clear}
-            disabled={objects.length === 0}
+            disabled={editableObjects.length === 0}
             title="Clear All"
             aria-label="Clear All"
             className={`${actionBtnBase} hover:bg-red-500/20! hover:text-red-300`}
@@ -1635,7 +1657,9 @@ export const DrawingWidget: React.FC<{
     const viewPos = view ? viewport.clientToPage(e.clientX, e.clientY) : null;
     const px = viewPos?.x ?? (e.clientX - rect.left) * scaleX;
     const py = viewPos?.y ?? (e.clientY - rect.top) * scaleY;
-    const texts = objects.filter((o): o is TextObject => o.kind === 'text');
+    const texts = editableObjects.filter(
+      (o): o is TextObject => o.kind === 'text'
+    );
     const sorted = [...texts].sort((a, b) => b.z - a.z);
     const hit = sorted.find((o) => hitTestObject(o, { x: px, y: py }));
     if (hit) setEditingText(hit);
