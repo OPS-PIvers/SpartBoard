@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { signInWithCustomToken } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -15,17 +15,16 @@ import {
   AddonStatus,
   AddonError,
 } from './AddonShell';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const QuizStudentApp = lazy(() =>
-  import('@/components/quiz/QuizStudentApp').then((m) => ({
-    default: m.QuizStudentApp,
-  }))
+const QuizStudentApp = lazyNamed(
+  () => import('@/components/quiz/QuizStudentApp'),
+  'QuizStudentApp'
 );
 
-const VideoActivityStudentApp = lazy(() =>
-  import('@/components/videoActivity/VideoActivityStudentApp').then((m) => ({
-    default: m.VideoActivityStudentApp,
-  }))
+const VideoActivityStudentApp = lazyNamed(
+  () => import('@/components/videoActivity/VideoActivityStudentApp'),
+  'VideoActivityStudentApp'
 );
 
 const FullPage: React.FC<{ children: React.ReactNode }> = ({ children }) => (

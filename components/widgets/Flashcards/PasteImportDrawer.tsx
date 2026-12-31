@@ -13,13 +13,11 @@ import { countOf } from '@/utils/countOf';
 interface PasteImportDrawerProps {
   onClose: () => void;
   onImport: (cards: FlashcardCard[]) => void;
-  termOnly?: boolean;
 }
 
 export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
   onClose,
   onImport,
-  termOnly = false,
 }) => {
   const [source, setSource] = useState('');
   const [separator, setSeparator] = useState<FlashcardImportSeparator>('auto');
@@ -31,7 +29,7 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
         result: parseFlashcardText(source, {
           separator,
           customSeparator,
-          termOnly,
+          termOnly: true,
         }),
         error: null,
       };
@@ -41,7 +39,7 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
         error: error instanceof Error ? error.message : String(error),
       };
     }
-  }, [customSeparator, separator, source, termOnly]);
+  }, [customSeparator, separator, source]);
 
   const cards = preview.result?.cards ?? [];
 

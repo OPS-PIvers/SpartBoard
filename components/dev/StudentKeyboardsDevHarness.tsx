@@ -50,7 +50,6 @@ export const StudentKeyboardsDevHarness: React.FC = () => {
             onChange={setMulti}
             onEnter={() => undefined}
             disabled={false}
-            light
             inputClassName={fibCls}
             math
           />

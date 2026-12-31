@@ -64,7 +64,6 @@ export interface OverrideEditorRowProps {
   speechToTextAvailable?: boolean;
   pageProtectionsAvailable?: boolean;
   writingMode?: boolean;
-  allowWindowShift?: boolean;
   expanded?: boolean;
   onExpandedChange?: (next: boolean) => void;
   extraChips?: string[];
@@ -116,7 +115,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   speechToTextAvailable = false,
   pageProtectionsAvailable = false,
   writingMode = false,
-  allowWindowShift = true,
   expanded: expandedProp,
   onExpandedChange,
   extraChips = [],
@@ -679,39 +677,37 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
             </div>
           )}
 
-          {allowWindowShift && (
-            <div>
-              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
-                {t('studentOverride.windowShift', 'Window shift')}
-              </SectionLabel>
-              <div className="mt-1 grid grid-cols-2 gap-2">
-                <label className="text-xs text-slate-600">
-                  {t('studentOverride.opensAt', 'Opens')}
-                  <input
-                    type="datetime-local"
-                    value={msToLocalInputValue(override.openAt)}
-                    {...tourAttr('override-row.window-open')}
-                    onChange={(e) =>
-                      patch({ openAt: localInputValueToMs(e.target.value) })
-                    }
-                    className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700"
-                  />
-                </label>
-                <label className="text-xs text-slate-600">
-                  {t('studentOverride.closesAt', 'Closes')}
-                  <input
-                    type="datetime-local"
-                    value={msToLocalInputValue(override.closeAt)}
-                    {...tourAttr('override-row.window-close')}
-                    onChange={(e) =>
-                      patch({ closeAt: localInputValueToMs(e.target.value) })
-                    }
-                    className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700"
-                  />
-                </label>
-              </div>
+          <div>
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
+              {t('studentOverride.windowShift', 'Window shift')}
+            </SectionLabel>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              <label className="text-xs text-slate-600">
+                {t('studentOverride.opensAt', 'Opens')}
+                <input
+                  type="datetime-local"
+                  value={msToLocalInputValue(override.openAt)}
+                  {...tourAttr('override-row.window-open')}
+                  onChange={(e) =>
+                    patch({ openAt: localInputValueToMs(e.target.value) })
+                  }
+                  className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700"
+                />
+              </label>
+              <label className="text-xs text-slate-600">
+                {t('studentOverride.closesAt', 'Closes')}
+                <input
+                  type="datetime-local"
+                  value={msToLocalInputValue(override.closeAt)}
+                  {...tourAttr('override-row.window-close')}
+                  onChange={(e) =>
+                    patch({ closeAt: localInputValueToMs(e.target.value) })
+                  }
+                  className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700"
+                />
+              </label>
             </div>
-          )}
+          </div>
 
           {flashcardsMode && answerChoicesAvailable && (
             <div>

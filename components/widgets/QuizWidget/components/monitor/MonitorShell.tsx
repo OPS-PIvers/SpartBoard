@@ -1,6 +1,5 @@
 import { Button } from '@/components/common/Button';
 import React, {
-  lazy,
   Suspense,
   useCallback,
   useContext,
@@ -184,6 +183,7 @@ import {
   monitorFooterIcon,
   monitorFooterButton,
 } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 export interface QuizLiveMonitorProps {
   widgetId?: string;
@@ -263,8 +263,9 @@ const STATUS_RANK: Record<ClassStatus, number> = {
   closed: 4,
 };
 
-const LiveViewPanel = lazy(() =>
-  import('./LiveViewPanel').then((m) => ({ default: m.LiveViewPanel }))
+const LiveViewPanel = lazyNamed(
+  () => import('./LiveViewPanel'),
+  'LiveViewPanel'
 );
 
 const SCREEN_TITLES: Record<

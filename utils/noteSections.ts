@@ -29,31 +29,6 @@ function trimBlankEdges(text: string): string {
   return text.replace(/^\s*\n/, '').replace(/\n\s*$/, '');
 }
 
-export function joinNoteSections(sections: readonly NoteSection[]): string {
-  const parts: string[] = [];
-  for (const s of sections) {
-    if (s.heading === null) {
-      if (s.content.trim()) parts.push(s.content, '');
-      continue;
-    }
-    parts.push(`## ${s.heading}`);
-    parts.push(s.content.trim() ? s.content : '');
-    parts.push('');
-  }
-  return parts.join('\n').replace(/\n+$/, '\n');
-}
-
-export function replaceSectionContent(
-  body: string,
-  index: number,
-  content: string
-): string {
-  const sections = splitNoteSections(body);
-  if (!sections[index]) return body;
-  sections[index] = { ...sections[index], content };
-  return joinNoteSections(sections);
-}
-
 export function noteHeadings(body: string): string[] {
   return splitNoteSections(body)
     .map((s) => s.heading)

@@ -55,7 +55,6 @@ export type SubShareTarget =
   | { kind: 'collection'; collection: Collection };
 
 interface ShareWithSubModalProps {
-  isOpen: boolean;
   target: SubShareTarget | null;
   existingShares: SharedCollection[];
   onClose: () => void;
@@ -87,7 +86,6 @@ function isValidOronoEmail(email: string): boolean {
 }
 
 export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
-  isOpen,
   target,
   existingShares,
   onClose,
@@ -190,9 +188,9 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     subscribeCalendarNames,
     getCalendarNames
   );
-  const unnamedCalendarIds = isOpen
-    ? calendarIds.filter((id) => !calendarNames[id]).join('\n')
-    : '';
+  const unnamedCalendarIds = calendarIds
+    .filter((id) => !calendarNames[id])
+    .join('\n');
   useEffect(() => {
     if (!unnamedCalendarIds) return;
     let cancelled = false;
@@ -245,7 +243,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
 
   const seedKey = `${sourceId ?? ''}|${buildingId}`;
   const [seededFor, setSeededFor] = useState<string | null>(null);
-  if (isOpen && buildingId && !presetsLoading && seededFor !== seedKey) {
+  if (buildingId && !presetsLoading && seededFor !== seedKey) {
     setSeededFor(seedKey);
     setEmails(
       existing?.subEmails ?? presetEmails.filter((e) => isValidOronoEmail(e))
@@ -537,7 +535,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     t,
   ]);
 
-  if (!isOpen || !target || !tree) return null;
+  if (!target || !tree) return null;
 
   const targetName =
     target.kind === 'board' ? target.dashboard.name : target.collection.name;

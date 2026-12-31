@@ -51,7 +51,6 @@ const renderBlanks = (
       onChange={onChange}
       onEnter={vi.fn()}
       disabled={false}
-      light
       inputClassName=""
       dictation={onInsert ? { languages: ['en'], onInsert } : undefined}
     />

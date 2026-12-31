@@ -8,8 +8,7 @@ const ANNOUNCE_AT_MS = [QUIZ_TIME_LIMIT_WARN_MS, 10_000];
 
 export const QuizTimeLimitClock: React.FC<{
   deadline: number;
-  light: boolean;
-}> = ({ deadline, light }) => {
+}> = ({ deadline }) => {
   const { t } = useTranslation();
   const now = useServerNow(1000);
   const left = Math.max(0, deadline - now);
@@ -27,11 +26,7 @@ export const QuizTimeLimitClock: React.FC<{
       seconds: !warn ? null : crossed ? Math.ceil(left / 1000) : heard.seconds,
     });
   }
-  const tone = warn
-    ? light
-      ? 'text-amber-700 font-semibold'
-      : 'text-amber-300 font-semibold'
-    : 'text-slate-500';
+  const tone = warn ? 'text-amber-700 font-semibold' : 'text-slate-500';
   const text = formatTimeLeft(left);
   return (
     <span

@@ -35,7 +35,6 @@ export interface WhiteboardAnnotatedResponseViewProps {
   authorUid: string;
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
-  disabled?: boolean;
   rubric?: Rubric;
   seekToMs?: number;
   seekNonce?: number;
@@ -63,7 +62,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
   authorUid,
   activeId,
   onActiveIdChange,
-  disabled = false,
   rubric,
   seekToMs = 0,
   seekNonce = 0,
@@ -247,7 +245,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
             type="button"
             onClick={addAtCursor}
             {...tourTypeAttr('quiz-grading.whiteboard-add-comment', 'quiz')}
-            disabled={disabled}
             variant="outline"
             textCase="sentence"
             size="sm"
@@ -270,7 +267,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
             base: seekNonce,
           }))
         }
-        disabled={disabled}
         rubric={rubric}
       />
     </div>

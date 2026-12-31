@@ -1,4 +1,4 @@
-import { PlcActionItem, PlcMeeting, PlcNote, PlcTodo } from '@/types';
+import { PlcActionItem, PlcNote, PlcTodo } from '@/types';
 
 export const MAX_ACTION_ITEMS = 200;
 
@@ -159,23 +159,6 @@ export function buildImportedTodosNote(
     body: `Imported ${todos.length} to-do${todos.length === 1 ? '' : 's'} from the legacy PLC to-do list on ${new Date(now).toLocaleDateString()}.`,
     actionItems,
   };
-}
-
-export function actionItemFromMeetingItem(
-  item: PlcMeeting['actionItems'][number],
-  createdBy: string,
-  now: number
-): PlcActionItem {
-  const result: PlcActionItem = {
-    id: item.id,
-    text: item.text,
-    done: false,
-    createdBy,
-    createdAt: now,
-  };
-  if (item.assigneeUid !== undefined) result.assigneeUid = item.assigneeUid;
-  if (item.dueAt !== undefined) result.dueAt = item.dueAt;
-  return result;
 }
 
 export function mergeActionItems(

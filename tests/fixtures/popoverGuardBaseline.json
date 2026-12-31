@@ -17,7 +17,6 @@
   "components/layout/dock/FolderItem.tsx": 1,
   "components/layout/dock/ToolDockItem.tsx": 1,
   "components/layout/dock/WidgetLibrary.tsx": 1,
-  "components/plc/redesignMockup/HeaderPanels.tsx": 1,
   "components/plc/teams/shell/TeamHeaderPanels.tsx": 1,
   "components/share/ShareStatusBanner.tsx": 1,
   "components/student/project/ProjectStepStatePicker.tsx": 1,

@@ -9864,49 +9864,11 @@ export const TOUR_ANCHORS = {
     label: 'Close button in the Learning targets dialog header',
     panel: true,
   },
-  'teams.template.close': {
-    label: 'Close button in the note template dialog header',
-    panel: true,
-  },
   'teams.tracker.filter': {
     label: 'Filter pairs menu in the mentoring tracker',
   },
   'teams.updates.filter': {
     label: 'Filter updates menu in the team Updates page',
-  },
-  'teams.actions.add': {
-    label: 'Add action item box in a note',
-  },
-  'teams.actions.check': {
-    label: 'Complete circle for a note action item',
-    perField: true,
-    persists: true,
-    rows: true,
-    rowList: 'teams-actions-rows',
-  },
-  'teams.actions.due-date': {
-    label: 'Due date button for a note action item',
-    perField: true,
-    rows: true,
-    rowList: 'teams-actions-due-date',
-  },
-  'teams.actions.owner': {
-    label: 'Owner select for a note action item',
-    perField: true,
-    rows: true,
-    rowList: 'teams-actions-rows',
-  },
-  'teams.actions.remove': {
-    label: 'Remove button for a note action item',
-    perField: true,
-    destructive: true,
-    rowList: 'teams-actions-rows',
-  },
-  'teams.actions.text': {
-    label: 'Text box for a note action item',
-    perField: true,
-    rows: true,
-    rowList: 'teams-actions-rows',
   },
   'teams.add-doc.cancel': {
     label: 'Cancel button in the Add a doc dialog',
@@ -10251,125 +10213,11 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'teams-my-items-check',
   },
-  'teams.note-block.assessment-picker': {
-    label: 'Assessment select in a note data block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows-2',
-  },
-  'teams.note-block.clear-revisit': {
-    label: 'Clear revisit date button in a note decision block',
-    perField: true,
-    destructive: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.decision-status': {
-    label: 'Mark decided button in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.decision-text': {
-    label: 'Decision text box in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.link-picker': {
-    label: 'Link select in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows-2',
-  },
-  'teams.note-block.open-data': {
-    label: 'Open in Data overview button in a note data block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.open-link': {
-    label: 'Linked item button in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
   'teams.note-block.remove-agenda': {
     label: 'Remove agenda item button in a note',
     perField: true,
     destructive: true,
     rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.remove-data': {
-    label: 'Remove block button in a note data block',
-    perField: true,
-    destructive: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.remove-decision': {
-    label: 'Remove block button in a note decision block',
-    perField: true,
-    destructive: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.revisit-date': {
-    label: 'Revisit date button in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.notes.add-block': {
-    label: 'Add block button in the open note',
-  },
-  'teams.notes.add-block-item': {
-    label: 'Menu item in the Add block menu',
-    perField: true,
-    panel: true,
-  },
-  'teams.notes.delete-note': {
-    label: 'Delete note item in the note options menu',
-    panel: true,
-    destructive: true,
-  },
-  'teams.notes.doc-open': {
-    label: 'Open in Docs link in the Google Doc view',
-  },
-  'teams.notes.doc-remove': {
-    label: 'Remove doc button in the Google Doc view',
-    destructive: true,
-  },
-  'teams.notes.list-entry': {
-    label: 'Note or doc entry in the Notes & Docs list',
-    perField: true,
-    rows: true,
-    rowList: 'teams-notes-list-entry',
-  },
-  'teams.notes.new-meeting-note': {
-    label: 'New meeting note button in the Notes & Docs list',
-    persists: true,
-  },
-  'teams.notes.new-menu': {
-    label: 'Other new items button in the Notes & Docs list',
-  },
-  'teams.notes.new-menu-item': {
-    label: 'Menu item in the Other new items menu',
-    perField: true,
-    panel: true,
-    persists: true,
-  },
-  'teams.notes.open-in-docs': {
-    label: 'Open in Docs item in the note options menu',
-    panel: true,
-    persists: true,
-  },
-  'teams.notes.options': {
-    label: 'Note options button in the open note',
-  },
-  'teams.notes.section-body': {
-    label: 'Section text box in the open note',
-    perField: true,
-  },
-  'teams.notes.title': {
-    label: 'Note title box in the open note',
   },
   'teams.pairing.add': {
     label: 'Add pair button in the mentoring pairings settings',
@@ -10483,40 +10331,6 @@ export const TOUR_ANCHORS = {
   'teams.targets.show-all': {
     label: 'Show all button in the Manage targets dialog',
     panel: true,
-  },
-  'teams.template.add': {
-    label: 'Add section button in the meeting-note template editor',
-    panel: true,
-  },
-  'teams.template.cancel': {
-    label: 'Cancel button in the meeting-note template editor',
-    panel: true,
-  },
-  'teams.template.heading': {
-    label: 'Section heading box in the meeting-note template editor',
-    perField: true,
-    panel: true,
-  },
-  'teams.template.kind': {
-    label: 'Block type select in the meeting-note template editor',
-    perField: true,
-    panel: true,
-  },
-  'teams.template.remove': {
-    label: 'Remove section button in the meeting-note template editor',
-    perField: true,
-    panel: true,
-    destructive: true,
-  },
-  'teams.template.restore': {
-    label: 'Restore default button in the meeting-note template editor',
-    panel: true,
-    destructive: true,
-  },
-  'teams.template.save': {
-    label: 'Save button in the meeting-note template editor',
-    panel: true,
-    persists: true,
   },
   'teams.tracker.open-submission': {
     label: 'Open submission button in the mentoring task tracker',
@@ -21201,26 +21015,8 @@ export const TOUR_ANCHORS = {
     label: 'Sort by this column button in the column popover',
     panel: true,
   },
-  'gradebook.column.edit': {
-    label: 'Edit assignment button in the column popover',
-    panel: true,
-  },
   'gradebook.column.hide': {
     label: 'Hide column button in the column popover',
-    panel: true,
-  },
-  'gradebook.column.delete': {
-    label: 'Delete assignment button in the column popover',
-    destructive: true,
-    panel: true,
-  },
-  'gradebook.column.delete-confirm': {
-    label: 'Confirm delete button in the column popover',
-    destructive: true,
-    panel: true,
-  },
-  'gradebook.column.confirm-cancel': {
-    label: 'Cancel button on the delete confirmation in the column popover',
     panel: true,
   },
   'gradebook.column.results': {
@@ -21229,11 +21025,6 @@ export const TOUR_ANCHORS = {
   },
   'gradebook.column.analyze': {
     label: 'Analyze button in the column popover',
-    panel: true,
-  },
-  'gradebook.column.publish': {
-    label: 'Publish or Unpublish scores button in the column popover',
-    persists: true,
     panel: true,
   },
   'gradebook.column.push-lms': {

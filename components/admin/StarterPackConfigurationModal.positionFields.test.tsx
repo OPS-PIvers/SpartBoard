@@ -24,7 +24,7 @@ describe('StarterPackConfigurationModal position fields', () => {
   afterEach(cleanup);
 
   it('lets the new-widget X field be cleared and retyped', async () => {
-    render(<StarterPackConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<StarterPackConfigurationModal onClose={vi.fn()} />);
     fireEvent.click(await screen.findByText('New Pack'));
     fireEvent.click(screen.getByText('Show Manual'));
     const x = document.querySelector(
@@ -39,7 +39,7 @@ describe('StarterPackConfigurationModal position fields', () => {
 
   it('closes from the pack list with Escape', async () => {
     const onClose = vi.fn();
-    render(<StarterPackConfigurationModal isOpen onClose={onClose} />);
+    render(<StarterPackConfigurationModal onClose={onClose} />);
     await screen.findByText('New Pack');
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -47,7 +47,7 @@ describe('StarterPackConfigurationModal position fields', () => {
 
   it('goes back to the pack list with Escape from the editor', async () => {
     const onClose = vi.fn();
-    render(<StarterPackConfigurationModal isOpen onClose={onClose} />);
+    render(<StarterPackConfigurationModal onClose={onClose} />);
     fireEvent.click(await screen.findByText('New Pack'));
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(await screen.findByText('New Pack')).toBeTruthy();

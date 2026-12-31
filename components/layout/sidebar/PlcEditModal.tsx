@@ -24,14 +24,12 @@ import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 
 interface PlcEditModalProps {
-  isOpen: boolean;
   plc: Plc | null;
   onClose: () => void;
   onCreate: (name: string, groupType: PlcGroupType) => Promise<void>;
 }
 
 export const PlcEditModal: React.FC<PlcEditModalProps> = ({
-  isOpen,
   plc,
   onClose,
   onCreate,
@@ -187,7 +185,7 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       maxWidth="max-w-lg"
       title={title}

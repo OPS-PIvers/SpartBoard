@@ -57,7 +57,6 @@ import { Spinner } from '@/components/common/Spinner';
 import { FIREBASE_APP_ID } from '@/config/firebaseAppId';
 
 interface StarterPackConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission?: FeaturePermission;
   onSave?: (updates: Partial<FeaturePermission>) => void;
@@ -206,7 +205,7 @@ const SnapZonePicker: React.FC<SnapZonePickerProps> = ({
 
 export const StarterPackConfigurationModal: React.FC<
   StarterPackConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const fieldId = useId();
   const { activeDashboard, addToast } = useDashboard();
   const { showConfirm } = useDialog();
@@ -247,11 +246,11 @@ export const StarterPackConfigurationModal: React.FC<
   };
 
   useEffect(() => {
-    if (isOpen && permission?.config) {
+    if (permission?.config) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setGlobalConfig(permission.config);
     }
-  }, [isOpen, permission?.config]);
+  }, [permission?.config]);
 
   const resetSnapState = useCallback(() => {
     setSnappingWidgetIndex(null);
@@ -278,7 +277,6 @@ export const StarterPackConfigurationModal: React.FC<
   }, [formData, openedForm, resetSnapState, showConfirm]);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
     const onEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(e)) return;
@@ -289,10 +287,9 @@ export const StarterPackConfigurationModal: React.FC<
     window.addEventListener('keydown', onEscape, { capture: true });
     return () =>
       window.removeEventListener('keydown', onEscape, { capture: true });
-  }, [handleBack, isOpen, onClose, view]);
+  }, [handleBack, onClose, view]);
 
   useEffect(() => {
-    if (!isOpen) return;
     if (isAuthBypass) {
       setTimeout(() => setLoading(false), 0);
       return;
@@ -316,7 +313,7 @@ export const StarterPackConfigurationModal: React.FC<
     });
 
     return () => unsub();
-  }, [isOpen]);
+  }, []);
 
   const handleWidgetTypeChange = useCallback((type: WidgetType) => {
     setNewWidgetType(type);
@@ -489,8 +486,6 @@ export const StarterPackConfigurationModal: React.FC<
     }
   };
 
-  if (!isOpen) return null;
-
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
@@ -569,7 +564,7 @@ export const StarterPackConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       maxWidth="max-w-5xl"
       customHeader={header}

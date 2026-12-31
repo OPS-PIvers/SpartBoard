@@ -8,8 +8,6 @@ import {
   defaultAvailability,
   type WorkKindSetting,
 } from '@/utils/assignAvailability';
-import { scaledFont } from './assignWindowUtils';
-import type { AssignPeriodAccessContext } from './AssignPeriodAccessSection';
 import { AssignStudentPicker } from './AssignStudentPicker';
 import {
   OverrideEditorRow,
@@ -55,25 +53,11 @@ export interface AssignTargetingSectionProps {
   allowModifications?: boolean;
   canPickClasses?: boolean;
   useRosterDefaults?: boolean;
-  cqScaled?: boolean;
-  periodAccess?: AssignPeriodAccessContext;
   availabilityEachClass?: boolean;
   workKind?: WorkKindSetting;
   scheduleHidden?: boolean;
   noTopRule?: boolean;
 }
-
-const scaledIcon = (
-  cqScaled: boolean | undefined,
-  px: number,
-  cqmin: number
-): React.CSSProperties | undefined =>
-  cqScaled
-    ? {
-        width: `min(${px}px, ${cqmin}cqmin)`,
-        height: `min(${px}px, ${cqmin}cqmin)`,
-      }
-    : undefined;
 
 function buildStudentIndex(
   rosters: ClassRoster[]
@@ -104,8 +88,6 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
   allowModifications = true,
   canPickClasses = true,
   useRosterDefaults = true,
-  cqScaled = false,
-  periodAccess,
   availabilityEachClass = true,
   workKind: workKindSetting,
   scheduleHidden = false,
@@ -212,20 +194,10 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
         onClick={openModifications}
         aria-expanded={false}
         {...tourAttr('assign-targeting.open')}
-        className={
-          cqScaled
-            ? 'group flex w-full items-center gap-2 py-1 font-bold text-brand-blue-dark hover:text-brand-blue-primary transition-colors'
-            : 'group flex w-full items-center gap-2 py-1 text-sm font-bold text-brand-blue-dark hover:text-brand-blue-primary transition-colors'
-        }
-        style={scaledFont(cqScaled, 14, 5.5)}
+        className="group flex w-full items-center gap-2 py-1 text-sm font-bold text-brand-blue-dark hover:text-brand-blue-primary transition-colors"
       >
         <SlidersHorizontal
-          className={
-            cqScaled
-              ? 'text-brand-blue-primary'
-              : 'w-4 h-4 text-brand-blue-primary'
-          }
-          style={scaledIcon(cqScaled, 16, 4.5)}
+          className="w-4 h-4 text-brand-blue-primary"
           aria-hidden="true"
         />
         {t('assignTargeting.expandAffordance', 'Edit or add modifications')}
@@ -236,26 +208,14 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
         )}
         <ChevronRight
           aria-hidden="true"
-          className={
-            cqScaled
-              ? 'ml-auto text-slate-400'
-              : 'ml-auto w-4 h-4 text-slate-400'
-          }
-          style={scaledIcon(cqScaled, 16, 4.5)}
+          className="ml-auto w-4 h-4 text-slate-400"
         />
       </button>
     </div>
   ) : (
     <div className="border-t border-slate-200/70 pt-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span
-          className={
-            cqScaled
-              ? 'font-bold text-brand-blue-dark'
-              : 'text-sm font-bold text-brand-blue-dark'
-          }
-          style={scaledFont(cqScaled, 14, 5.5)}
-        >
+        <span className="text-sm font-bold text-brand-blue-dark">
           {t('assignTargeting.modificationsLabel', 'Modifications')}
         </span>
         <div className="flex items-center gap-3">
@@ -264,12 +224,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
               type="button"
               onClick={clearModifications}
               {...tourAttr('assign-targeting.clear')}
-              className={
-                cqScaled
-                  ? 'font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
-                  : 'text-xs font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
-              }
-              style={scaledFont(cqScaled, 12, 4.5)}
+              className="text-xs font-medium text-slate-500 hover:text-brand-red-primary transition-colors"
             >
               {t(
                 'assignTargeting.clearModifications',
@@ -281,12 +236,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
             type="button"
             onClick={() => setExpanded(false)}
             {...tourAttr('assign-targeting.collapse')}
-            className={
-              cqScaled
-                ? 'font-medium text-slate-500 hover:text-slate-700 transition-colors'
-                : 'text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors'
-            }
-            style={scaledFont(cqScaled, 12, 4.5)}
+            className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors"
           >
             {t('assignTargeting.collapse', 'Done')}
           </button>
@@ -305,7 +255,6 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
         readAloudAvailable={readAloudAvailable}
         speechToTextAvailable={speechToTextOn}
         canPickClasses={canPickClasses}
-        cqScaled={cqScaled}
         showAll={showAll}
         onShowAllChange={setShowAll}
       />
@@ -315,26 +264,14 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
   const legacySection = (
     <div className="border-t border-slate-200/70 pt-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span
-          className={
-            cqScaled
-              ? 'font-bold text-brand-blue-dark'
-              : 'text-sm font-bold text-brand-blue-dark'
-          }
-          style={scaledFont(cqScaled, 14, 5.5)}
-        >
+        <span className="text-sm font-bold text-brand-blue-dark">
           {t('assignTargeting.sectionLabel', 'Individual students & overrides')}
         </span>
         <button
           type="button"
           onClick={collapse}
           {...tourAttr('assign-targeting.revert')}
-          className={
-            cqScaled
-              ? 'font-medium text-slate-500 hover:text-slate-700 transition-colors'
-              : 'text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors'
-          }
-          style={scaledFont(cqScaled, 12, 4.5)}
+          className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors"
         >
           {t('assignTargeting.revertToClass', 'Assign to whole class')}
         </button>
@@ -345,27 +282,15 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
           type="button"
           onClick={() => setPickerOpen(true)}
           {...tourAttr('assign-targeting.choose-students')}
-          className={
-            cqScaled
-              ? 'inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 font-semibold text-white hover:bg-brand-blue-dark transition-colors'
-              : 'inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors'
-          }
-          style={scaledFont(cqScaled, 12, 4.5)}
+          className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors"
         >
-          <Users
-            className={cqScaled ? undefined : 'w-3.5 h-3.5'}
-            style={scaledIcon(cqScaled, 14, 3.5)}
-            aria-hidden="true"
-          />
+          <Users className="w-3.5 h-3.5" aria-hidden="true" />
           {value.targetStudents.length > 0
             ? t('assignTargeting.editStudents', 'Edit students')
             : t('assignTargeting.chooseStudents', 'Choose students')}
         </button>
         {value.targetStudents.length > 0 && (
-          <span
-            className={cqScaled ? 'text-slate-500' : 'text-xs text-slate-500'}
-            style={scaledFont(cqScaled, 12, 4.5)}
-          >
+          <span className="text-xs text-slate-500">
             {t('assignTargeting.selectedCount', '{{count}} selected', {
               count: value.targetStudents.length,
             })}
@@ -374,10 +299,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
       </div>
 
       {selectedRows.length === 0 ? (
-        <p
-          className={cqScaled ? 'text-slate-500' : 'text-xs text-slate-500'}
-          style={scaledFont(cqScaled, 12, 4.5)}
-        >
+        <p className="text-xs text-slate-500">
           {t('assignTargeting.noStudentsYet', 'No students chosen.')}
         </p>
       ) : (
@@ -414,19 +336,7 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
                     'assign',
                     row.key
                   )}
-                  className={
-                    cqScaled
-                      ? 'font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
-                      : 'mt-1 text-xs font-medium text-slate-500 hover:text-brand-red-primary transition-colors'
-                  }
-                  style={
-                    cqScaled
-                      ? {
-                          marginTop: 'min(4px, 1cqmin)',
-                          ...scaledFont(cqScaled, 12, 4.5),
-                        }
-                      : undefined
-                  }
+                  className="mt-1 text-xs font-medium text-slate-500 hover:text-brand-red-primary transition-colors"
                   aria-label={t(
                     'assignTargeting.removeStudent',
                     'Remove {{name}}',
@@ -473,16 +383,13 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
         <AssignAvailabilitySection
           value={
             value.availability ??
-            defaultAvailability(openedAt, !!periodAccess, workKind, {
+            defaultAvailability(openedAt, false, workKind, {
               rosters: rosters.filter((r) => effectiveRosterIds.includes(r.id)),
-              bellWindow: periodAccess?.bellWindow,
             })
           }
           onChange={(availability) => patch({ availability })}
           rosters={rosters.filter((r) => effectiveRosterIds.includes(r.id))}
-          periodAccess={periodAccess}
           eachClass={availabilityEachClass}
-          cqScaled={cqScaled}
           noTopRule={noTopRule}
           workKind={workKind}
           onWorkKindChange={

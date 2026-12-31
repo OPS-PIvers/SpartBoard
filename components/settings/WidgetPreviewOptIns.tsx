@@ -7,13 +7,11 @@ import { usePreviewOptIns } from '@/hooks/usePreviewOptIns';
 interface WidgetPreviewOptInsProps {
   widget: { type: string };
   headingClass: string;
-  className?: string;
 }
 
 export const WidgetPreviewOptIns: React.FC<WidgetPreviewOptInsProps> = ({
   widget,
   headingClass,
-  className = '',
 }) => {
   const { t } = useTranslation();
   const { items, setOptIn } = usePreviewOptIns(widget.type);
@@ -21,7 +19,6 @@ export const WidgetPreviewOptIns: React.FC<WidgetPreviewOptInsProps> = ({
   return (
     <section
       data-testid="widget-preview-opt-ins"
-      className={className}
       {...tourFieldAttr('settings.previews', widget.type, 'previews')}
     >
       <div className={headingClass}>

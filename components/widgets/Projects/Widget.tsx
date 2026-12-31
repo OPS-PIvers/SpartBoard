@@ -222,7 +222,6 @@ const GroupsManagerHost: React.FC<{
 
   return (
     <ProjectGroupsManager
-      isOpen
       projectTitle={title}
       runId={run?.id ?? null}
       orgId={orgId}

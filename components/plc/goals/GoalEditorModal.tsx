@@ -46,7 +46,6 @@ interface GoalEditorModalProps {
   onSave: (draft: PlcGoalDraft) => Promise<void>;
   onDelete?: () => Promise<void>;
   onClose: () => void;
-  showProgress?: boolean;
   allowPlain?: boolean;
 }
 
@@ -71,7 +70,6 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
   onSave,
   onDelete,
   onClose,
-  showProgress = false,
   allowPlain = false,
 }) => {
   const { t } = useTranslation();
@@ -223,9 +221,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
     </div>
   );
 
-  const progressKeys = PLC_GOAL_PROGRESS_KEYS.filter(
-    (k) => showProgress || k !== 'current'
-  );
+  const progressKeys = PLC_GOAL_PROGRESS_KEYS;
   const defaultGradeLabel = gradeLevels.length
     ? t('plcGoals.grades', {
         range: formatGradeRange([...gradeLevels]),

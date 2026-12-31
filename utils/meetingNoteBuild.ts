@@ -1,18 +1,8 @@
-import type {
-  Plc,
-  PlcNoteBlock,
-  TeamTypeDefaults,
-  PlcCommonAssessment,
-  PlcAssessmentAggregate,
-} from '@/types';
+import type { Plc, PlcNoteBlock, TeamTypeDefaults } from '@/types';
 import { getPlcGroupType } from '@/types';
 import { BUILT_IN_TEAM_TYPE_PRESETS } from '@/config/teamTypePresets';
-import { dateAggregates } from '@/utils/plcDataOverview';
 import { newBlockId } from '@/utils/plcNoteBlocks';
-import type {
-  MeetingNoteTemplateSection,
-  ParsedMeetingNoteTemplate,
-} from '@/utils/meetingNoteTemplate';
+import type { ParsedMeetingNoteTemplate } from '@/utils/meetingNoteTemplate';
 
 export type MeetingTemplateSource = 'team' | 'admin' | 'preset' | 'none';
 
@@ -36,14 +26,6 @@ export function resolveMeetingNoteTemplate(
   return builtIn
     ? { markdown: builtIn, source: 'preset' }
     : { markdown: null, source: 'none' };
-}
-
-export function latestAssessmentWithResults(
-  aggregates: readonly PlcAssessmentAggregate[],
-  assessments: readonly PlcCommonAssessment[]
-): string | null {
-  const dated = dateAggregates(aggregates, assessments);
-  return dated.length ? dated[dated.length - 1].aggregate.assessmentId : null;
 }
 
 export interface MeetingNoteDraft {
@@ -89,20 +71,4 @@ export function buildMeetingNoteFromTemplate(
     }
   }
   return { body: parts.length ? `${parts.join('\n\n')}\n` : '', blocks };
-}
-
-const looksLikeActionItems = (heading: string): boolean => {
-  const h = heading.trim().toLowerCase();
-  return h === 'action items' || h === 'next steps';
-};
-
-export function actionItemsSectionOf(
-  sections: readonly MeetingNoteTemplateSection[],
-  bodyHeadings: readonly string[]
-): string | null {
-  const fromTemplate = sections.find(
-    (s) => s.kind === 'actionItems' && bodyHeadings.includes(s.heading)
-  );
-  if (fromTemplate) return fromTemplate.heading;
-  return bodyHeadings.find(looksLikeActionItems) ?? null;
 }
