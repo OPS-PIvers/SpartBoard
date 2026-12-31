@@ -767,6 +767,8 @@ export const useQuizWidgetController = ({
     loadQuizData,
     saveQuiz,
     saveDriveSnapshot,
+    banks,
+    editBankQuestions: bankLibrary.editBankQuestions,
     loadBankContentsForQuiz,
     updateAssignmentSettings,
     setLoadedQuizData,

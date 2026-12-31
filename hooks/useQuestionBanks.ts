@@ -28,6 +28,7 @@ import type {
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
 import { BankDriveService, type BankDriveLike } from '@/utils/bankDriveService';
+import type { EditBankQuestions } from '@/hooks/bankRubricSave';
 import { copyBankQuestions, type BankContent } from '@/utils/questionBanks';
 import {
   buildBankMetadata,
@@ -49,6 +50,7 @@ import {
 } from '@/utils/plcContentWrites';
 
 export const BANKS_COLLECTION = 'question_banks';
+const BANK_EDIT_TRIES = 3;
 export const SYNCED_BANKS_COLLECTION = 'synced_question_banks';
 export const SYNCED_BANK_OWNERS_COLLECTION = 'synced_bank_owners';
 
@@ -82,6 +84,7 @@ export interface UseQuestionBanksResult {
     questions: QuizQuestion[],
     stimuli: QuizStimulus[]
   ) => Promise<QuestionBankMetadata>;
+  editBankQuestions: EditBankQuestions;
   isDriveConnected: boolean;
 }
 
@@ -236,6 +239,20 @@ export const useQuestionBanks = (
     []
   );
 
+  const publishBank = useCallback(
+    async (
+      uid: string,
+      bank: QuestionBankData,
+      sync: QuestionBankSyncLinkage | undefined,
+      now: number
+    ) => {
+      if (!sync) return;
+      await publishSynced(uid, bank, sync.groupId, sync.plcIds, now);
+      await mirrorHeaders(bank, sync, now);
+    },
+    [publishSynced, mirrorHeaders]
+  );
+
   const saveBank = useCallback(
     async (
       bank: QuestionBankData,
@@ -257,19 +274,32 @@ export const useQuestionBanks = (
         existing ?? (placement ? { folderId: placement.folderId } : null)
       );
       await setDoc(bankMetaRef(userId, bank.id), metadata);
-      if (existing?.sync) {
-        await publishSynced(
-          userId,
-          updated,
-          existing.sync.groupId,
-          existing.sync.plcIds,
-          now
-        );
-        await mirrorHeaders(updated, existing.sync, now);
-      }
+      await publishBank(userId, updated, existing?.sync, now);
       return metadata;
     },
-    [userId, getDriveService, readMeta, publishSynced, mirrorHeaders]
+    [userId, getDriveService, readMeta, publishBank]
+  );
+
+  const saveBankContent = useCallback(
+    async (uid: string, bank: QuestionBankData, driveFileId: string) => {
+      const drive = getDriveService();
+      const now = Date.now();
+      const updated: QuestionBankData = { ...bank, updatedAt: now };
+      const savedFileId = await drive.saveBank(updated, driveFileId);
+      try {
+        await updateDoc(bankMetaRef(uid, bank.id), {
+          ...buildBankMetadata(updated, savedFileId),
+        });
+      } catch (err) {
+        if ((err as { code?: string }).code !== 'not-found') throw err;
+        if (savedFileId !== driveFileId)
+          await drive.deleteBankFile(savedFileId);
+        return;
+      }
+      const current = await readMeta(uid, bank.id);
+      await publishBank(uid, updated, current?.sync, now);
+    },
+    [getDriveService, readMeta, publishBank]
   );
 
   const loadBankData = useCallback(
@@ -485,6 +515,38 @@ export const useQuestionBanks = (
     [userId, getDriveService, readMeta, saveBank]
   );
 
+  const editBankQuestions = useCallback<EditBankQuestions>(
+    async (bankId, edit) => {
+      if (!userId) throw new Error('Not authenticated');
+      const drive = getDriveService();
+      for (let i = 0; i < BANK_EDIT_TRIES; i++) {
+        const meta = await readMeta(userId, bankId);
+        if (!meta) return;
+        const bank = await drive.loadBank(meta.driveFileId);
+        const questions = edit(bank.questions);
+        if (!questions) return;
+        const [latest, latestMeta] = await Promise.all([
+          drive.loadBank(meta.driveFileId),
+          readMeta(userId, bankId),
+        ]);
+        if (!latestMeta) return;
+        if (
+          latest.updatedAt !== bank.updatedAt ||
+          latestMeta.driveFileId !== meta.driveFileId
+        )
+          continue;
+        await saveBankContent(
+          userId,
+          { ...bank, id: bankId, questions },
+          meta.driveFileId
+        );
+        return;
+      }
+      throw new Error('Question bank kept changing');
+    },
+    [userId, getDriveService, readMeta, saveBankContent]
+  );
+
   return {
     banks,
     loading,
@@ -498,6 +560,7 @@ export const useQuestionBanks = (
     shareBankWithPlc,
     unshareBankFromPlc,
     appendQuestionsToBank,
+    editBankQuestions,
     isDriveConnected: isAuthBypass || isConnected,
   };
 };
