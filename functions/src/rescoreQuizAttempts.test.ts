@@ -1049,6 +1049,108 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       expect(stub.get(SCORES)?.attempts).toMatchObject([waiting]);
     });
 
+    describe('a published attempt with an ungraded recording', () => {
+      const w2 = { ...written, id: 'w2', text: 'Compare' };
+      const w2Rubric = {
+        ...w2,
+        rubricSnapshot: { criteria: [{ id: 'c1' }, { id: 'c2' }] },
+      };
+      const mark = (pointsAwarded: number, gradedAt: number, over = {}) => ({
+        pointsAwarded,
+        gradedBy: 't1',
+        gradedAt,
+        ...over,
+      });
+      const held = { ...old, points: 3, max: 7 };
+      const waiting = { n: 1, points: null, max: 7, state: 'awaiting-grade' };
+      const published = (grading: StubData, w2Key: StubData = w2) =>
+        ({
+          stub: setup(
+            [
+              { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
+              { id: 'w1', type: 'free-response', text: 'Explain' },
+              { id: 'w2', type: 'free-response', text: 'Compare' },
+            ],
+            {
+              answers: [
+                m1,
+                take(),
+                { questionId: 'w2', answer: 'Both', answeredAt: T },
+              ],
+              grading,
+              score: 43,
+            },
+            {},
+            {
+              [SCORES]: {
+                sessionId: 'qs1',
+                studentUid: 'u1',
+                attempts: [held],
+              },
+            }
+          ),
+          files: { file1: { questions: [mc(), recorded, w2Key] } },
+        }) as const;
+      const write = (
+        { stub, files }: ReturnType<typeof published>,
+        before: StubData
+      ) => {
+        const after = stub.get(COPY(1)) as StubData;
+        return applyAttemptGradeWrite(
+          stub.db as unknown as Db,
+          {
+            sessionId: 'qs1',
+            responseKey: 'u1',
+            n: 1,
+            before: { ...after, grading: before },
+            after,
+          },
+          {
+            db: stub.db as unknown as Drive['db'],
+            getAccessToken: () => Promise.resolve('token'),
+            verifiedEmail: () => Promise.resolve('t1@orono.k12.mn.us'),
+            downloadDriveFile: drive(files),
+          }
+        );
+      };
+
+      it.each([
+        ['regrades', { w2: mark(2, 1) }, { w2: mark(3, 2) }],
+        ['first grades', {}, { w2: mark(3, 2) }],
+        [
+          'clears the grade of',
+          { w2: mark(2, 1), m1: mark(0, 1) },
+          { w2: mark(2, 1) },
+        ],
+      ])(
+        'waits when the teacher %s another question',
+        async (_name, before, after) => {
+          const p = published(after);
+          await write(p, before);
+          expect(p.stub.get(SCORES)?.attempts).toMatchObject([waiting]);
+        }
+      );
+
+      it('keeps the score when a rubric re-score rewrites another grade', async () => {
+        const p = published({ w2: mark(3, 1, { pointsMax: 3 }) });
+        await write(p, { w2: mark(6, 1, { pointsMax: 6 }) });
+        await expect(recompute(p.stub, p.files)).resolves.toEqual({
+          attempts: 1,
+          failures: 0,
+        });
+        expect(p.stub.get(SCORES)?.attempts).toEqual([held]);
+      });
+
+      it('waits after a re-score when a rubric is also partly filled', async () => {
+        const p = published(
+          { w2: mark(1, 1, { rubricScores: [{ criterionId: 'c1' }] }) },
+          w2Rubric
+        );
+        await recompute(p.stub, p.files);
+        expect(p.stub.get(SCORES)?.attempts).toMatchObject([waiting]);
+      });
+    });
+
     it('keeps a published score while the recording is still ungraded', async () => {
       const id = 'quiz__qs1__u1';
       const other = { n: 2, at: T + 2, points: 1, max: 4, state: 'scored' };

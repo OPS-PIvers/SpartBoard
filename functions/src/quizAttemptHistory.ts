@@ -506,11 +506,20 @@ const keepScoredAttempt = (
     : mergeAttempts(previous, score);
 };
 
-function clearsGrade(before: Doc, after: Doc): boolean {
-  const kept = asRecord(after.grading);
-  return Object.entries(asRecord(before.grading)).some(
-    ([key, grade]) => grade != null && kept[key] == null
-  );
+function keepsGraderStamps(before: Doc, after: Doc): boolean {
+  const old = asRecord(before.grading);
+  const next = asRecord(after.grading);
+  return [...new Set([...Object.keys(old), ...Object.keys(next)])]
+    .filter((key) => stableStringify(old[key]) !== stableStringify(next[key]))
+    .every((key) => {
+      const { gradedAt, gradedBy } = asRecord(next[key]);
+      const was = asRecord(old[key]);
+      return (
+        gradedAt != null &&
+        gradedAt === was.gradedAt &&
+        gradedBy === was.gradedBy
+      );
+    });
 }
 
 const LEVELS: readonly ServedModificationLevel[] = [0, 1, 2];
@@ -547,7 +556,7 @@ export async function rescoreAttemptCopy(
     sessionId: string;
     responseKey: string;
     n: number;
-    gradeCleared?: boolean;
+    automatic: boolean;
   },
   patchCopy?: (fresh: Doc, score: RowScore) => Doc | null,
   fallback?: KeyedContext
@@ -633,13 +642,15 @@ export async function rescoreAttemptCopy(
     const patched = patch !== null;
     if (!list.exists) return { row: false, patched, unkeyed };
     const rescored = { ...score, attemptNumber: n };
-    const publishedAndWaiting =
-      score.state === 'awaiting-grade' &&
+    const holdPublished =
+      target.automatic &&
       typeof fresh.score === 'number' &&
-      target.gradeCleared !== true;
+      !!scoring.quiz &&
+      quizQuestionScore(scoring.session, attempt, scoring.quiz, responseKey)
+        .awaitingRecordingsOnly;
     const merge = patchCopy
       ? raiseAttempt
-      : publishedAndWaiting
+      : holdPublished
         ? keepScoredAttempt
         : mergeAttempts;
     const now = Date.now();
@@ -698,7 +709,7 @@ export async function applyAttemptGradeWrite(
           sessionId: w.sessionId,
           responseKey: w.responseKey,
           n: w.n,
-          gradeCleared: clearsGrade(before, after),
+          automatic: keepsGraderStamps(before, after),
         },
         undefined,
         fallback

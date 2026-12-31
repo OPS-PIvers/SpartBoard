@@ -767,6 +767,7 @@ export interface LocalGrade {
   pointsMax: number;
   state: LocalGradeState;
   excused?: true;
+  awaitsRecording?: true;
 }
 
 function multiAnswerParts(value: string): string[] {

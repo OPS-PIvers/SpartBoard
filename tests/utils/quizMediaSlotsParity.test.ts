@@ -226,7 +226,8 @@ describe('recordings score the same on the server as in the app', () => {
           scoringGradeFor(response.grading, question)
         )
       );
-      const server = serverTotal(doc).questions[1].grade;
+      const server = { ...serverTotal(doc).questions[1].grade };
+      delete server.awaitsRecording;
       expect({ name, ...server }).toEqual({ name, ...app });
     }
   });

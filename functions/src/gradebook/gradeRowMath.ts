@@ -381,6 +381,7 @@ export interface QuestionScore {
   earned: number;
   max: number;
   awaiting: boolean;
+  awaitingRecordingsOnly: boolean;
   noKey: boolean;
   notScored: boolean;
   excused: boolean;
@@ -424,6 +425,14 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     earned: round2(total.earned),
     max: round2(total.max),
     awaiting: total.awaiting,
+    awaitingRecordingsOnly:
+      total.awaiting &&
+      total.questions.every(
+        (t) =>
+          !t.counted ||
+          t.state !== 'awaiting-grade' ||
+          t.grade.awaitsRecording === true
+      ),
     noKey: total.noKey,
     notScored: total.notScored,
     excused: total.excused,

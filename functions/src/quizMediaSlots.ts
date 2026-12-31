@@ -204,11 +204,15 @@ export function applyMediaSlots(
     if (own === 'awaiting-grade') state = own;
     else if (state === 'not-attempted') state = own;
   }
+  const awaitsRecording =
+    state === 'awaiting-grade' &&
+    !(base.state === 'awaiting-grade' && (primary.grade || !primaryIsMedia));
   const earned = Math.max(0, Math.min(max, points));
   return {
     isCorrect: max > 0 && earned === max,
     pointsEarned: earned,
     pointsMax: max,
     state,
+    ...(awaitsRecording ? { awaitsRecording: true } : {}),
   };
 }
