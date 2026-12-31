@@ -19,6 +19,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
 const S = 'quiz_sessions/a1';
 const FROM = 1000;
 const UNTIL = 2000;
+type Doc = Record<string, unknown>;
 const update = vi.fn();
 const set = vi.fn();
 
@@ -36,10 +37,12 @@ const commit = async (
       set,
     })) as never);
   await commitQuizLifecycle('t1', 'a1', { type });
-  const patch = (update.mock.calls as unknown[][]).find(([r]) => r === S)?.[1];
+  const patch = (update.mock.calls as unknown[][]).find(
+    ([r]) => r === S
+  )?.[1] as Doc;
   const docs = Object.fromEntries(
-    (set.mock.calls as unknown[][]).map(([r, data]) => [r, data])
-  );
+    (set.mock.calls as unknown[][]).map(([r, data]) => [String(r), data])
+  ) as Record<string, unknown>;
   return { patch, docs };
 };
 

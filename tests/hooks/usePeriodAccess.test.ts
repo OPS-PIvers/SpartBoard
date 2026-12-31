@@ -8,13 +8,7 @@ import {
   type Mock,
 } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import {
-  FieldPath,
-  getDocs,
-  updateDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
+import { getDocs, updateDoc, where, writeBatch } from 'firebase/firestore';
 import type {
   BuildingScheduleDefaults,
   FeaturePermission,
