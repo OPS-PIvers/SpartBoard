@@ -51,17 +51,19 @@ export function paperBubbleEdit(
     if (items.length === 0) return null;
     const group = items[0].group;
     const across = !!items[0].across;
+    const partChoices = printedPartChoices(
+      items,
+      questionId,
+      options,
+      batch.versions ? question : undefined
+    );
+    if (partChoices?.length === 0) return null;
     return {
       question,
       options,
       group,
       across,
-      partChoices: printedPartChoices(
-        items,
-        questionId,
-        options,
-        batch.versions ? question : undefined
-      ),
+      partChoices,
       rows: items.map((item) => ({
         label:
           item.group && item.group !== 'all'

@@ -85,6 +85,57 @@ describe('paperBubbleEdit', () => {
     expect(answerOfBubbles(edit, [[3, 0]])).toBe('Paris|Bern');
   });
 
+  it('offers no bubbles when nothing recorded says where a drop-down list starts', () => {
+    const quiz = {
+      id: 'q',
+      title: 'T',
+      questions: [
+        {
+          ...question('d1', 'MC', ''),
+          type: 'FIB',
+          text: 'Ice ____ when ____.',
+          correctAnswer: 'melts\u001Fheated',
+          incorrectAnswers: [],
+          blankType: 'dropdown',
+          blankChoices: [
+            { choices: ['melts', 'freezes'] },
+            { choices: ['heated', 'cooled', 'shaken'] },
+          ],
+        },
+      ],
+    } as unknown as QuizData;
+    const planned = planPaperPages({
+      entries: [
+        {
+          kind: 'mc',
+          questionId: 'd1',
+          label: '1',
+          group: 'blank',
+          parts: 2,
+          choices: 3,
+          partChoices: [2, 3],
+        },
+      ],
+      grid: 2,
+      stems: false,
+    });
+    if (!planned.ok) throw new Error('plan refused');
+    const editFor = (printed: string[]) =>
+      paperBubbleEdit(
+        quiz,
+        batch({
+          layoutVersion: 2,
+          pageMaps: planned.pageMaps,
+          choiceOrder: { d1: printed },
+        }),
+        1,
+        'd1'
+      );
+    const printed = ['melts', 'freezes', 'heated', 'cooled', 'shaken'];
+    expect(editFor(printed)?.partChoices).toEqual([2, 3]);
+    expect(editFor([...printed, 'stirred'])).toBeNull();
+  });
+
   it('returns null for a question the sheet never printed', () => {
     const quiz = {
       id: 'q',
