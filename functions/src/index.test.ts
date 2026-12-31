@@ -3676,6 +3676,7 @@ describe('index barrel — deployed export set', () => {
     'tourPublicLinkGuard',
     'tourPublicLinkStartV1',
     'tourRunCounter',
+    'webTourHealthDigest',
     'schoologyImportStatusV1',
     'schoologyImportInboxV1',
     'schoologyImportInboxCleanup',

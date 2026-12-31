@@ -24,7 +24,7 @@ import {
   watchWebTourDrafts,
 } from '@/components/tours/webTours';
 import { logError } from '@/utils/logError';
-import { EDIT_WEB_TOUR_PARAM } from './tourLinks';
+import { EDIT_WEB_TOUR_PARAM, EDIT_WEB_TOUR_STEP_PARAM } from './tourLinks';
 import { WebTourList, type Notice, type TourSort } from './WebTourList';
 import { useWebTourListData, type RowFacts } from './useWebTourListData';
 import { useTourAuthor } from './useTourAuthor';
@@ -172,6 +172,9 @@ export const WebToursPage: React.FC = () => {
   const [linkedId] = useState(() =>
     new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_PARAM)
   );
+  const [linkedStepId] = useState(() =>
+    new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_STEP_PARAM)
+  );
 
   useEffect(() => {
     if (webToursDevSeed()) return;
@@ -265,13 +268,14 @@ export const WebToursPage: React.FC = () => {
     if (!linkedId) return;
     const url = new URL(window.location.href);
     url.searchParams.delete(EDIT_WEB_TOUR_PARAM);
+    url.searchParams.delete(EDIT_WEB_TOUR_STEP_PARAM);
     window.history.replaceState(window.history.state, '', url.toString());
     if (!SET_ID.test(linkedId)) return;
     let cancelled = false;
     loadWebTourDraft(linkedId).then(
       (set) => {
         if (cancelled) return;
-        if (set) setOpen({ set });
+        if (set) setOpen({ set, stepId: linkedStepId ?? undefined });
         else setMessage("That web tour wasn't found.");
       },
       (err: unknown) => {
@@ -282,7 +286,7 @@ export const WebToursPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [linkedId]);
+  }, [linkedId, linkedStepId]);
 
   const create = async () => {
     setCreating(true);

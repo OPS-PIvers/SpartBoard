@@ -1,5 +1,5 @@
 /**
- * Web tour health backfill (docs/plans/WEB_TOUR_HEALTH_ALERTS.md H11).
+ * Web tour health backfill (docs/plans/shipped/WEB_TOUR_HEALTH_ALERTS.md H11).
  *
  * Writes `building_guided_learning_tours/{setId}/stats/health` for every
  * published web tour from the runs of its published version, with the counting
