@@ -1055,37 +1055,70 @@ describe('an assignment that runs from its own copy with no stored key', () => {
         { state: 'awaiting-grade' }
       ));
 
-    it('keeps the score for grades only the app can total', async () => {
-      const graded = { w1: { pointsAwarded: 2 } };
-      for (const stub of [
-        recording({ w1: { pointsAwarded: 0, excused: true } }),
-        recording({ ...graded, 'w1::addendum': { pointsAwarded: 1 } }),
-        recording(graded, take({ slot: 'addendum' })),
-        recording({ w1: { pointsAwarded: 2, answeredAt: T + 5 } }),
-        recording({}, take({ uploadState: 'failed' })),
-        recording(
-          {},
-          {
-            ...take(),
-            artifacts: [
-              {
-                id: 'x1',
-                kind: 'whiteboard',
-                slot: 'primary',
-                uploadState: 'failed',
-              },
-              { id: 'x2', kind: 'audio', slot: 'primary' },
-            ],
-          }
-        ),
-        recording(graded, {
-          ...take(),
-          artifacts: [],
-          unresponded: 'device-gated',
-        }),
-      ])
-        await expectKept(stub, files);
+    const graded = { w1: { pointsAwarded: 2 } };
+    const scored = (points: number, max = 4) => ({
+      points,
+      max,
+      state: 'scored',
     });
+    const waiting = { points: null, max: 4, state: 'awaiting-grade' };
+    it.each([
+      [
+        'an excused recording leaves the total',
+        { w1: { pointsAwarded: 0, excused: true } },
+        take(),
+        scored(1, 1),
+      ],
+      [
+        'a graded addendum adds its points',
+        { ...graded, 'w1::addendum': { pointsAwarded: 1 } },
+        take(),
+        scored(4),
+      ],
+      [
+        'an ungraded addendum waits',
+        graded,
+        take({ slot: 'addendum' }),
+        waiting,
+      ],
+      [
+        'a grade for an older answer waits',
+        { w1: { pointsAwarded: 2, answeredAt: T + 5 } },
+        take(),
+        waiting,
+      ],
+      [
+        'a take that never uploaded is a zero',
+        {},
+        take({ uploadState: 'failed' }),
+        scored(1),
+      ],
+      [
+        'a drawing that never uploaded is a zero with its audio',
+        {},
+        {
+          ...take(),
+          artifacts: [
+            {
+              id: 'x1',
+              kind: 'whiteboard',
+              slot: 'primary',
+              uploadState: 'failed',
+            },
+            { id: 'x2', kind: 'audio', slot: 'primary' },
+          ],
+        },
+        scored(1),
+      ],
+      [
+        'a grade with no comment for a device that could not record is a zero',
+        graded,
+        { ...take(), artifacts: [], unresponded: 'device-gated' },
+        scored(1),
+      ],
+    ])('%s', (_name, grading, answer, expected) =>
+      expectScored(recording(grading, answer), files, expected)
+    );
   });
 
   describe('calculated question for a student with a modification level', () => {

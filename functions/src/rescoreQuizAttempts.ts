@@ -95,6 +95,7 @@ function acceptedAnswerPatch(
       modificationLevel: quiz.modificationLevel?.(uid, attempt) ?? 0,
       paperAttested: parsed.paperAttested,
       manualGrades: parsed.manualGrades,
+      media: parsed.media,
     });
     const graded = total.questions.find((t) => t.question.id === questionId);
     const answer = graded?.answer;

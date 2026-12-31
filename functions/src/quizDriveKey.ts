@@ -31,14 +31,7 @@ import {
   modifiedTextFor,
   type ServedModificationLevel,
 } from './quizModificationLevels.gen';
-import { currentShortAnswerGrading } from './recomputePlcAssessments';
-import {
-  asRecord,
-  asString,
-  isFiniteNumber,
-  isRecord,
-  stringsIn,
-} from './utils/guards';
+import { asRecord, asString, isRecord, stringsIn } from './utils/guards';
 import { isShortId } from './utils/ids';
 
 type Doc = Record<string, unknown>;
@@ -285,66 +278,6 @@ function sameCalcAsServed(
   });
 }
 
-type RecordedState = 'ready' | 'awaiting' | 'unsafe';
-
-const DEAD_ARCHIVES = new Set<unknown>(['failed', 'lost']);
-
-function takeCounts(artifact: Doc, archive: Doc): boolean {
-  const status = archive.archiveStatus;
-  if (status === 'archived' && archive.driveFileId) return true;
-  return (
-    artifact.uploadState !== 'failed' ||
-    (!!status && !DEAD_ARCHIVES.has(status))
-  );
-}
-
-function recordedState(copy: Doc, id: string): RecordedState {
-  const grading = asRecord(copy.grading);
-  const entries = recordsIn(copy.answers).filter((a) => a.questionId === id);
-  const taken = entries
-    .filter((a) => !a.unresponded)
-    .map((a) => recordsIn(a.artifacts));
-  if (
-    grading[`${id}::addendum`] !== undefined ||
-    taken.flat().some((a) => a.slot === 'addendum')
-  )
-    return 'unsafe';
-  const archives = asRecord(copy.artifactArchive);
-  const media = taken.flatMap((artifacts) => {
-    const picture = artifacts.find(
-      (a) => a.kind === 'whiteboard' && a.part !== 'log'
-    );
-    return [
-      ...(picture ? [picture] : []),
-      ...artifacts.filter(
-        (a) => a.kind === 'video' || (a.kind === 'audio' && !picture)
-      ),
-    ];
-  });
-  const counted = media.some((a) =>
-    takeCounts(a, asRecord(archives[asString(a.id)]))
-  );
-  const unavailable =
-    !counted &&
-    entries.some(
-      (a) =>
-        a.unresponded === 'device-gated' ||
-        a.unresponded === 'capture-unavailable'
-    );
-  if (grading[id] === undefined || grading[id] === null) {
-    if (counted || unavailable) return 'awaiting';
-    return media.length > 0 ? 'unsafe' : 'ready';
-  }
-  const grade = asRecord(
-    asRecord(currentShortAnswerGrading(grading, copy.answers))[id]
-  );
-  if (grade.excused === true || !isFiniteNumber(grade.pointsAwarded))
-    return 'unsafe';
-  return unavailable && !asString(grade.overallComment).trim()
-    ? 'unsafe'
-    : 'ready';
-}
-
 function copyScorer(
   ctx: SessionContext,
   keyed: QuizContext,
@@ -368,21 +301,14 @@ function copyScorer(
     const served = subset.length > 0 ? subset : publicIds;
     if (served.length === 0) return null;
     const level = ctx.session.sessionMode === 'student' ? savedLevel(copy) : 0;
-    const awaiting = new Set<string>();
     for (const id of served) {
       const key = keys.get(id);
       if (!key || !sameCalcAsServed(key, shown.get(id), level)) return null;
-      if (!key.recording) continue;
-      const state = recordedState(copy, id);
-      if (state === 'unsafe') return null;
-      if (state === 'awaiting') awaiting.add(id);
     }
     const given = new Set([...publicIds, ...served]);
     const quiz: QuizContext = {
       ...keyed,
-      questions: keyed.questions
-        .filter((q) => given.has(q.id))
-        .map((q) => (awaiting.has(q.id) ? { ...q, teacherScored: true } : q)),
+      questions: keyed.questions.filter((q) => given.has(q.id)),
     };
     return withQuiz(ctx, quiz);
   };

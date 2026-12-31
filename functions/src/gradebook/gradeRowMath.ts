@@ -17,6 +17,7 @@ import {
   parseManualGrades,
 } from '../recomputePlcAssessments';
 import type { FibExtras } from '../quizFibMatch';
+import type { ResponseMedia } from '../quizMediaSlots';
 import { parseChooseSections } from '../quizSectionsChosen';
 import { isCompletionOnly, type TargetEvidence } from '../gradebookCore';
 import { scoreResponseTotal } from '../quizResponseTotal';
@@ -364,6 +365,7 @@ export interface QuestionScoreInput {
   answers: RawAnswer[];
   servedQuestionIds?: string[];
   manualGrades?: Record<string, ManualGrade>;
+  media?: ResponseMedia;
   fibAnswersByQuestion?: Record<string, FibExtras>;
   sectionsRaw?: unknown;
   countedChoices?: Record<string, string[]>;
@@ -381,6 +383,7 @@ export interface QuestionScore {
   awaiting: boolean;
   noKey: boolean;
   notScored: boolean;
+  excused: boolean;
   evidence: TargetEvidence[];
 }
 
@@ -392,6 +395,7 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     sections: parseChooseSections(input.sectionsRaw),
     countedChoices: input.countedChoices,
     manualGrades: input.manualGrades,
+    media: input.media,
     fibAnswersFor: (id) => input.fibAnswersByQuestion?.[id],
     paperAttested: input.paperAttested,
     extraPickScoring: input.extraPickScoring,
@@ -402,7 +406,12 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
   });
   const evidence = new Map<string, TargetEvidence>();
   for (const t of total.questions) {
-    if (!t.counted || t.state === 'awaiting-grade' || t.state === 'no-key')
+    if (
+      !t.counted ||
+      t.grade.excused ||
+      t.state === 'awaiting-grade' ||
+      t.state === 'no-key'
+    )
       continue;
     addEvidence(
       evidence,
@@ -417,6 +426,7 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     awaiting: total.awaiting,
     noKey: total.noKey,
     notScored: total.notScored,
+    excused: total.excused,
     evidence: [...evidence.values()].sort((a, b) =>
       a.targetId < b.targetId ? -1 : a.targetId > b.targetId ? 1 : 0
     ),
@@ -428,6 +438,12 @@ export function keyQuestions(
   snapshotRaw: unknown = [],
   publicRaw: unknown = []
 ): GroupQuestion[] {
+  const publicQuestions = (Array.isArray(publicRaw) ? publicRaw : [])
+    .map(parsePublicQuestion)
+    .filter((q): q is GroupQuestion => q !== null);
+  const recorded = new Set(
+    publicQuestions.filter((q) => q.recording).map((q) => q.id)
+  );
   const snapshotTargets = new Map<string, GroupQuestion['targets']>();
   for (const entry of Array.isArray(snapshotRaw) ? snapshotRaw : []) {
     const parsed = parsePublicQuestion(entry);
@@ -437,15 +453,11 @@ export function keyQuestions(
   const fromKey = (Array.isArray(keyRaw) ? keyRaw : [])
     .map(parseSyncedQuestion)
     .filter((q): q is GroupQuestion => q !== null);
-  const base =
-    fromKey.length > 0
-      ? fromKey
-      : (Array.isArray(publicRaw) ? publicRaw : [])
-          .map(parsePublicQuestion)
-          .filter((q): q is GroupQuestion => q !== null);
+  const base = fromKey.length > 0 ? fromKey : publicQuestions;
   const seen = new Set<string>();
   return base
     .filter((q) => (seen.has(q.id) ? false : (seen.add(q.id), true)))
+    .map((q) => (recorded.has(q.id) ? { ...q, recording: true } : q))
     .map((q) =>
       q.targets.length === 0 && snapshotTargets.has(q.id)
         ? { ...q, targets: snapshotTargets.get(q.id) ?? [] }
@@ -523,6 +535,7 @@ export function quizQuestionScore(
       ? parsed.servedQuestionIds
       : ctx.overrideQuestionIds(studentUid),
     manualGrades: parsed.manualGrades,
+    media: parsed.media,
     fibAnswersByQuestion: ctx.fibAnswersByStudent(studentUid),
     modificationLevel: ctx.modificationLevel?.(studentUid, response) ?? 0,
     sectionsRaw: session.sections,
@@ -578,9 +591,10 @@ export function scoreQuizResponse(
     };
   }
   const submittedAt = trustedTurnInMs(response, 'submittedAt');
-  if (q.notScored) {
+  if (q.notScored || q.excused) {
     return {
       ...base,
+      ...(q.excused ? { excused: true as const } : {}),
       rawPct: null,
       points: null,
       max: null,

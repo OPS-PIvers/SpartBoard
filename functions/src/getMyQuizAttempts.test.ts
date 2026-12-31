@@ -125,6 +125,52 @@ describe('handleGetMyQuizAttempts', () => {
     });
   });
 
+  it.each([
+    [
+      'full marks across the recording and its addendum',
+      { q1: 1, add: 1 },
+      true,
+    ],
+    ['part marks', { q1: 1, add: 0 }, false],
+    ['no grade yet', {}, undefined],
+    ['an excused recording', { q1: 0, excused: true }, undefined],
+  ])('marks a recorded answer with %s', async (_name, grade, isCorrect) => {
+    const { q1, add, excused } = grade as {
+      q1?: number;
+      add?: number;
+      excused?: boolean;
+    };
+    const stub = seed({
+      'users/t1/quiz_assignments/qs1/key/answers': {
+        questions: [
+          { id: 'q1', type: 'free-response', points: 2, recording: true },
+        ],
+      },
+      [`${RESPONSE}/attempts/1`]: copy(
+        1,
+        [
+          {
+            questionId: 'q1',
+            answer: '',
+            artifacts: [{ id: 'x1', kind: 'audio', slot: 'primary' }],
+          },
+        ],
+        {
+          grading: {
+            ...(q1 === undefined
+              ? {}
+              : { q1: { pointsAwarded: q1, ...(excused ? { excused } : {}) } }),
+            ...(add === undefined
+              ? {}
+              : { 'q1::addendum': { pointsAwarded: add } }),
+          },
+        }
+      ),
+    });
+    const { attempts } = await call(stub);
+    expect(attempts[0].answers?.[0].isCorrect).toBe(isCorrect);
+  });
+
   it('reads the live attempt grade from the grade doc like the old copy', async () => {
     const answers = [
       { questionId: 'q1', answer: 'A' },
