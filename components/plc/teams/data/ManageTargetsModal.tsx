@@ -78,6 +78,7 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
     [draft.targets]
   );
   const [opened, setOpened] = useState<{
+    assessmentId: string;
     questionId: string;
     tags: QuestionTargetTag[];
   } | null>(null);
@@ -100,7 +101,9 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
     };
   });
   const picking =
-    editor && questions.some((q) => q.questionId === opened?.questionId)
+    editor &&
+    opened?.assessmentId === set?.assessmentId &&
+    questions.some((q) => q.questionId === opened?.questionId)
       ? opened
       : null;
 
@@ -112,7 +115,9 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
       questionId,
       top: bodyRef.current?.parentElement?.scrollTop ?? 0,
     };
-    setOpened({ questionId, tags });
+    if (set) {
+      setOpened({ assessmentId: set.assessmentId, questionId, tags });
+    }
   };
   const isPicking = picking !== null;
   useLayoutEffect(() => {

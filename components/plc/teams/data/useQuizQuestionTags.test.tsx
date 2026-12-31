@@ -112,6 +112,21 @@ describe('useQuizQuestionTags', () => {
     });
   });
 
+  it('publishes nothing when the targets do not change', async () => {
+    const theirs = { id: 't2', kind: 'plc' as const, label: 'Theirs' };
+    api.loadQuizData.mockResolvedValue({
+      id: 'quiz',
+      questions: [{ id: 'q1', targets: [theirs] }],
+    });
+    const { result } = await ready();
+    await act(async () => {
+      await result.current?.save('q1', [], []);
+    });
+    expect(api.saveQuiz).not.toHaveBeenCalled();
+    expect(api.mirror).not.toHaveBeenCalled();
+    expect(result.current?.tagsOf.get('q1')).toEqual([theirs]);
+  });
+
   it('retries once after a version conflict', async () => {
     api.saveQuiz.mockRejectedValueOnce(new SyncedQuizVersionConflictError(1, 2));
     const { result } = await ready();

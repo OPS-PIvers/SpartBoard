@@ -21,6 +21,14 @@ export interface QuestionTagEditor {
   ) => Promise<void>;
 }
 
+const sameTargets = (
+  a: readonly QuestionTargetTag[],
+  b: readonly QuestionTargetTag[]
+) => {
+  const ids = new Set(a.map((t) => t.id));
+  return a.length === b.length && b.every((t) => ids.has(t.id));
+};
+
 const applyTagEdit = (
   current: readonly QuestionTargetTag[],
   next: readonly QuestionTargetTag[],
@@ -112,14 +120,20 @@ export function useQuizQuestionTags(
             ? meta
             : await pullSyncedQuiz(meta);
         const quiz = await loadQuizData(current.driveFileId);
-        if (!quiz.questions.some((q) => q.id === questionId)) {
+        const question = quiz.questions.find((q) => q.id === questionId);
+        if (!question) {
           throw new Error('Question is no longer in the quiz.');
         }
-        const questions = quiz.questions.map((q) => {
-          if (q.id !== questionId) return q;
-          const targets = applyTagEdit(q.targets ?? [], tags, openedWith);
-          return { ...q, targets: targets.length ? targets : undefined };
-        });
+        const before = question.targets ?? [];
+        const targets = applyTagEdit(before, tags, openedWith);
+        if (sameTargets(before, targets)) {
+          return { saved: null, questions: quiz.questions };
+        }
+        const questions = quiz.questions.map((q) =>
+          q.id === questionId
+            ? { ...q, targets: targets.length ? targets : undefined }
+            : q
+        );
         const saved = await saveQuiz(
           { ...quiz, questions },
           current.driveFileId
@@ -139,6 +153,7 @@ export function useQuizQuestionTags(
           ? { groupId, tagsOf: tagMap(questions) }
           : prev
       );
+      if (!saved) return;
       const published = getQuizBehavior(saved);
       void mirrorPlcQuizHeadersBySyncGroup([plcId], groupId, {
         title: saved.title,

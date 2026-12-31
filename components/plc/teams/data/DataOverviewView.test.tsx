@@ -401,6 +401,32 @@ describe('ManageTargetsModal question tagging', () => {
     expect(rowButton()).toHaveFocus();
   });
 
+  it('closes an open picker when a duplicate quiz takes its place', () => {
+    const modal = (selected: 'u1' | 'u2', groupId: string) => (
+      <ManageTargetsModal
+        list={{ targets: LEARNING_TARGETS, updatedAt: 1 }}
+        questionSets={[
+          sets[0],
+          { ...sets[0], assessmentId: 'u2', quizGroupId: 'g2' },
+        ]}
+        selectedSetId={selected}
+        onSelectSet={vi.fn()}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        tagEditor={{
+          groupId,
+          tagsOf: new Map([['q1', [tag('7.RP.1')]]]),
+          save: vi.fn(),
+        }}
+      />
+    );
+    const { rerender } = render(modal('u1', 'g1'));
+    fireEvent.click(rowButton());
+    rerender(modal('u2', 'g2'));
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+    expect(screen.getByText('Cutoffs')).toBeInTheDocument();
+  });
+
   it('shows the save failure on the row', async () => {
     const { save } = renderModal({
       save: vi.fn().mockRejectedValue(new Error('offline')),

@@ -29,6 +29,7 @@ import type {
   SyncedQuizGroup,
   SyncedQuizVersionSnapshot,
   QuizContent,
+  QuizQuestion,
 } from '@/types';
 
 const SYNCED_QUIZZES_COLLECTION = 'synced_quizzes';
@@ -42,6 +43,7 @@ export interface PublishSyncedQuizInput extends QuizContent {
 
 export interface PublishSyncedQuizResult {
   version: number;
+  questions?: QuizQuestion[];
 }
 
 export class SyncedGroupNotParticipantError extends Error {
@@ -258,10 +260,11 @@ export async function publishSyncedQuiz(
     }
     const nextVersion = current.version + 1;
     const now = Date.now();
+    const questions = markTargetEdits(current.questions ?? [], input.questions);
     tx.update(ref, {
       version: nextVersion,
       title: input.title,
-      questions: markTargetEdits(current.questions ?? [], input.questions),
+      questions,
       stimuli:
         input.stimuli && input.stimuli.length > 0
           ? input.stimuli
@@ -288,6 +291,7 @@ export async function publishSyncedQuiz(
     });
     return {
       version: nextVersion,
+      questions,
       preEditContent: buildQuizVersionContent(current),
       preEditVersion: current.version,
     };
@@ -305,7 +309,7 @@ export async function publishSyncedQuiz(
     }
   );
 
-  return { version: result.version };
+  return { version: result.version, questions: result.questions };
 }
 
 function buildQuizVersionContent(

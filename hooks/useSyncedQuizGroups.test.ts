@@ -208,6 +208,17 @@ describe('publishSyncedQuiz target edits', () => {
     ).toEqual([false, false, false]);
   });
 
+  it('returns the marked questions to the saver', async () => {
+    seedGroup({ questions: [question('a')] });
+    const result = await publishSyncedQuiz(GROUP_ID, {
+      title: 'T',
+      questions: [question('a', ['x'])],
+      expectedVersion: 1,
+      uid: UID,
+    });
+    expect(result.questions).toEqual(canonicalGroup().questions);
+  });
+
   it('keeps the mark through a later save', async () => {
     expect(
       await publish(
