@@ -29,7 +29,7 @@ import {
   resolveBellWindow,
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
-import { dueLockAt, isLetInPass } from '@/utils/periodAccess';
+import { closedRow, dueLockAt, isLetInPass } from '@/utils/periodAccess';
 import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
@@ -146,12 +146,6 @@ export function startCloseAt(
     nowMs
   );
 }
-
-export const closedRow = (now: number): Partial<PeriodAccess> => ({
-  state: 'closed',
-  closedAt: now,
-  pausedAt: now,
-});
 
 interface PeriodRefs {
   session: DocumentReference;
@@ -336,7 +330,8 @@ export function usePeriodAccess(
     async (keys: readonly string[], now = Date.now()) => {
       if (!periodAccess || keys.length === 0) return;
       const rows: Record<string, Partial<PeriodAccess>> = {};
-      for (const key of keys) if (periodAccess[key]) rows[key] = closedRow(now);
+      for (const key of keys)
+        if (periodAccess[key]) rows[key] = closedRow(periodAccess[key], now);
       await write(rows);
     },
     [periodAccess, write]

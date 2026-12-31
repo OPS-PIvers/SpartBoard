@@ -32,11 +32,6 @@ vi.mock('@/hooks/usePeriodAccess', () => ({
     store.periodArgs = args;
     return periods;
   },
-  closedRow: (now: number) => ({
-    state: 'closed',
-    closedAt: now,
-    pausedAt: now,
-  }),
 }));
 vi.mock('firebase/firestore', () => {
   class FieldPath {
@@ -186,6 +181,24 @@ describe('useAssignmentClassActions', () => {
       assignmentId: 'a1',
       refreshIdle: false,
     });
+  });
+
+  it('closing a paused class keeps when its pause began', async () => {
+    const x = setup(
+      run({
+        periodAccess: {
+          c1: row({ state: 'paused', pausedAt: 5 }),
+          c2: row(),
+        },
+      }),
+      lifecycleOf()
+    );
+    await act(() => x.current.closeClass('c1'));
+    expect(store.writes).toHaveLength(2);
+    for (const [, fields] of store.writes) {
+      expect(fields['periodAccess.c1.pausedAt']).toBe(5);
+      expect(fields['periodAccess.c1.closedAt']).toBeGreaterThan(5);
+    }
   });
 
   it('turns the last class in after End when End does not turn work in', async () => {
@@ -456,7 +469,12 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
       return Promise.resolve();
     }),
     closeClass: vi.fn(
-      (_id: string, key: string, _closedAt: number, hold: boolean) => {
+      (
+        _id: string,
+        key: string,
+        _row: Partial<PeriodAccess>,
+        hold: boolean
+      ) => {
         sent.push(['closeClass', { key, hold }]);
         return Promise.resolve(hold ? HELD : null);
       }
@@ -524,6 +542,20 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
     expect(sent).toEqual([['closeClass', { key: 'c1', hold: false }]]);
     expect(lifecycle.end).not.toHaveBeenCalled();
     noDirectWrites();
+  });
+
+  it('closing a paused class through the writer keeps when its pause began', async () => {
+    const x = setupWriter(
+      run({ periodAccess: { c1: row({ state: 'paused', pausedAt: 5 }) } }),
+      writingLifecycle()
+    );
+    await act(() => x.current.closeClass('c1'));
+    expect(writer.closeClass).toHaveBeenLastCalledWith(
+      'a1',
+      'c1',
+      { state: 'closed', closedAt: expect.any(Number) as number, pausedAt: 5 },
+      false
+    );
   });
 
   it('asks the server to hold the run for passes, and reports the hold', async () => {

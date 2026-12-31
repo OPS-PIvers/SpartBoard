@@ -18,6 +18,7 @@ import {
 import type {
   BuildingScheduleDefaults,
   FeaturePermission,
+  PauseSpan,
   PeriodAccess,
 } from '@/types';
 import {
@@ -26,7 +27,12 @@ import {
   startCloseAt,
   usePeriodAccess,
   LET_IN_FALLBACK_MS,
+  type PeriodAccessActions,
 } from '@/hooks/usePeriodAccess';
+import { reopenFields } from '@/hooks/quizAssignments/reopenFields';
+import { quizAttemptDeadline } from '@/functions/src/quizTurnIn';
+import { closedRow } from '@/utils/periodAccess';
+import { resolveAttemptDeadline } from '@/utils/quizTimeLimit';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
 
 vi.mock('firebase/firestore', () => ({
@@ -514,6 +520,129 @@ describe('usePeriodAccess', () => {
       periodAccess: { a: row, b: row, ready: row },
     });
     expect(writeBatch).not.toHaveBeenCalled();
+  });
+
+  const paused = (over: Partial<PeriodAccess> = {}) =>
+    period({ state: 'paused', pausedAt: at(8, 10), ...over });
+
+  it.each([
+    [
+      'closing one class',
+      (r: { current: PeriodAccessActions }) => r.current.closePeriod('cl-1'),
+    ],
+    [
+      'closing all classes',
+      (r: { current: PeriodAccessActions }) => r.current.closeAllPeriods(),
+    ],
+  ])('%s keeps when a pause began', async (_name, act1) => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        { ...session, periodAccess: { 'cl-1': paused() } },
+        collections,
+        rosters
+      )
+    );
+    await act(() => act1(result));
+    const row = {
+      'periodAccess.cl-1.state': 'closed',
+      'periodAccess.cl-1.closedAt': at(8, 30),
+      'periodAccess.cl-1.pausedAt': at(8, 10),
+    };
+    expect(fieldWrites('quiz_sessions/s1')).toEqual([row]);
+    expect(fieldWrites('users/teacher-1/quiz_assignments/s1')).toEqual([row]);
+  });
+
+  it('credits a timed student from the pause when a class is paused, closed and reopened', async () => {
+    (getDocs as Mock).mockResolvedValue({ docs: [] });
+    vi.setSystemTime(at(8, 20));
+    const closed = {
+      ...paused(),
+      ...closedRow(paused(), at(8, 20)),
+    };
+    vi.setSystemTime(at(8, 30));
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        { ...session, periodAccess: { 'cl-1': closed } },
+        collections,
+        rosters
+      )
+    );
+    await act(() => result.current.reopenPeriod('cl-1'));
+    const spans = fieldWrites('quiz_sessions/s1')[0][
+      'periodAccess.cl-1.pauseSpans'
+    ] as PauseSpan[];
+    expect(spans).toEqual([{ from: at(8, 10), to: at(8, 30) }]);
+    expect(resolveAttemptDeadline(at(8, 0), 15, undefined, spans)).toBe(
+      at(8, 35)
+    );
+  });
+
+  it.each([
+    ['its close time or the bell', { closeAt: at(8, 20) }, {}],
+    ['a locking due date', {}, { dueLocks: true, dueAt: at(8, 20) }],
+  ])(
+    'credits the whole pause when a paused class passes %s',
+    async (_name, over, run) => {
+      (getDocs as Mock).mockResolvedValue({ docs: [] });
+      const { result } = renderHook(() =>
+        usePeriodAccess(
+          { ...session, ...run, periodAccess: { 'cl-1': paused(over) } },
+          collections,
+          rosters
+        )
+      );
+      await act(() => result.current.startPeriod('cl-1'));
+      expect(fieldWrites('quiz_sessions/s1')[0]).toMatchObject({
+        'periodAccess.cl-1.pauseSpans': [{ from: at(8, 10), to: at(8, 30) }],
+      });
+    }
+  );
+
+  it('the server credits the pause when it checks time at the close', () => {
+    const closed = { ...paused(), ...closedRow(paused(), at(8, 30)) };
+    expect(
+      quizAttemptDeadline(
+        {
+          sessionMode: 'student',
+          timeLimitMinutes: 15,
+          periodAccess: { 'cl-1': closed },
+        },
+        { classId: 'cl-1', attemptStartedAt: at(8, 0), studentUid: 'u1' },
+        undefined,
+        at(8, 30)
+      )
+    ).toBe(at(8, 35));
+  });
+
+  it('stamps the close when an earlier pause was already credited', () => {
+    const now = at(8, 30);
+    const credited = [{ from: at(8, 10), to: at(8, 15) }];
+    expect(closedRow(paused({ pauseSpans: credited }), now).pausedAt).toBe(now);
+    expect(
+      closedRow(
+        period({ state: 'open', pausedAt: at(8, 10), pauseSpans: credited }),
+        now
+      ).pausedAt
+    ).toBe(now);
+    expect(
+      closedRow(period({ state: 'open', pausedAt: at(8, 10) }), now).pausedAt
+    ).toBe(now);
+    expect(closedRow(undefined, now).pausedAt).toBe(now);
+  });
+
+  it('keeps the pause when Let students back in shuts a paused class', () => {
+    const fields = reopenFields(
+      undefined,
+      { 'cl-1': paused() },
+      { uids: ['u1'], letInUids: ['u1'], until: at(9, 0) }
+    ).session as unknown[];
+    const i = fields.findIndex(
+      (f) =>
+        f instanceof FieldPath &&
+        (f as unknown as { segments: string[] }).segments.join('.') ===
+          'periodAccess.cl-1.pausedAt'
+    );
+    expect(fields[i + 1]).toBe(at(8, 10));
   });
 
   it('extends a live period by ten minutes or clears its close', async () => {

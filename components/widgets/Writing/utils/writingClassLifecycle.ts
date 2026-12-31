@@ -5,7 +5,6 @@ import type {
   AssignmentRun,
   AssignmentWriter,
 } from '@/hooks/useAssignmentClassActions';
-import { closedRow } from '@/hooks/usePeriodAccess';
 import type { UseSetAssignmentTargetsResult } from '@/hooks/useSetAssignmentTargets';
 import {
   updateWritingSession,
@@ -26,11 +25,11 @@ export const WRITING_CLASS_WRITER: AssignmentWriter = {
   clearWindow: async (sessionId, window) => {
     await updateWritingSession({ sessionId, window });
   },
-  closeClass: async (sessionId, key, closedAt, holdForPasses) =>
+  closeClass: async (sessionId, key, row, holdForPasses) =>
     (
       await updateWritingSession({
         sessionId,
-        periodAccess: { [key]: closedRow(closedAt) },
+        periodAccess: { [key]: row },
         endIfAllClosed: true,
         ...(holdForPasses ? { holdForPasses } : {}),
       })
