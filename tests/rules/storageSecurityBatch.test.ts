@@ -111,7 +111,8 @@ describe('student media reads end at View as exp (NHJU)', () => {
     const rules = readFileSync(STORAGE_RULES, 'utf8');
     const block = (from: string) => {
       const start = rules.indexOf(from);
-      return rules.slice(start, rules.indexOf('allow read', start) + 120);
+      const next = rules.indexOf('\n    match /', start);
+      return rules.slice(start, next);
     };
     for (const from of [
       'match /activity_wall_photos/',
@@ -120,7 +121,9 @@ describe('student media reads end at View as exp (NHJU)', () => {
       'match /plc_norming_media/',
       'match /project_uploads/',
     ]) {
-      expect(block(from)).toMatch(/allow read: if[^;]*viewAsReadOk\(\)/);
+      const reads = block(from).match(/allow (read|get|list)\b[^;]*;/g) ?? [];
+      expect(reads.length).toBeGreaterThan(0);
+      for (const read of reads) expect(read).toContain('viewAsReadOk()');
     }
   });
 });
