@@ -1,4 +1,4 @@
-import { countWritingWords } from '@/utils/writingResponseState';
+import { countWritingWords } from '@/functions/src/shared/writingResponseState';
 
 export const countWords = (html: string): number => countWritingWords(html);
 

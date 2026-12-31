@@ -11,7 +11,7 @@ import {
   type ImportBlock,
   type ImportImage,
   type ImportSendRequest,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 
 export const MAX_IMAGES = 50;
 const MIN_IMAGE_PX = 48;

@@ -1,6 +1,6 @@
 import type { GlobalFeature, WidgetType } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
-import type { SketchFixture } from '@/types/sketch';
+import type { SketchFixture } from '@/functions/src/shared/sketch/types';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { findWidgetView } from './widgetViews';
 import {

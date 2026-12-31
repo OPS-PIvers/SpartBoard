@@ -19,7 +19,7 @@ import {
   vaGradeStamp,
   type VaGradeDoc,
 } from '@/utils/videoActivityGradeDocs';
-import { quizGradeApplies } from '@/utils/readQuizGrade';
+import { quizGradeApplies } from '@/functions/src/shared/readQuizGrade';
 import { isVaResponseCompleted } from '@/utils/videoActivityState';
 
 async function writeShortAnswerMark(

@@ -77,7 +77,7 @@ import {
 import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { logError } from '@/utils/logError';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import {
   SessionBadge,
   ScorePill,

@@ -6,7 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { classCloseAt, studentDueAt } from '@/utils/studentWindow';
+import {
+  classCloseAt,
+  studentDueAt,
+} from '@/functions/src/shared/studentWindow';
 import {
   collection,
   doc,
@@ -49,7 +52,7 @@ import { deriveRunState } from '@/utils/sessionLifecycle';
 import {
   resolveWorkKind,
   type WorkKind,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   DOC_ID_STRATEGY,
   readStudentResponseDoc,

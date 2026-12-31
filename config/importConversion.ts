@@ -1,4 +1,4 @@
-import type { ImportTarget } from '@/utils/import/contract';
+import type { ImportTarget } from '@/functions/src/shared/import/contract';
 import { isRecord } from '@/utils/guards';
 
 export const IMPORT_CONVERSION_SETTINGS_DOC = 'import_conversion';

@@ -11,7 +11,7 @@ import {
   type StudentGradeEntry,
   type ProficiencyLevel,
   type StudentStandardEntry,
-} from './gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export interface StudentGradesData {
   entries: Record<string, StudentGradeEntry & { updatedAt?: number }>;

@@ -29,7 +29,7 @@ import {
   type FocusStartRequest,
   type FocusStudentDoc,
   type FocusStudentSummary,
-} from '@/utils/focus/contract';
+} from '@/functions/src/shared/focus/contract';
 import type { FocusSessionRow } from './focusWidgetState';
 
 const SESSION_HISTORY_LIMIT = 200;

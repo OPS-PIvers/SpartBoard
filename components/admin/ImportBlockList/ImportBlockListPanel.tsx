@@ -9,11 +9,11 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   isUrlBlocked,
   normalizeBlockPattern,
-} from '@/utils/import/sendBlockList';
+} from '@/functions/src/shared/import/sendBlockList';
 import {
   IMPORT_MAX_BLOCK_PATTERNS,
   IMPORT_SEND_BLOCK_LIST_DOC,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';

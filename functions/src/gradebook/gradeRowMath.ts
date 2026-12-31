@@ -1,5 +1,5 @@
-import type { ServedModificationLevel } from '../quizModificationLevels.gen';
-import { calcAttemptKey } from '../quizCalculated';
+import type { ServedModificationLevel } from '../shared/quizModificationLevels';
+import { calcAttemptKey } from '../shared/quizCalculated';
 import {
   parsePublicQuestion,
   parseSyncedQuestion,
@@ -16,17 +16,17 @@ import {
   parsePaperWrittenQuestionIds,
   parseManualGrades,
 } from '../recomputePlcAssessments';
-import type { FibExtras } from '../quizFibMatch';
+import type { FibExtras } from '../shared/quizFibMatch';
 import type { ResponseMedia } from '../quizMediaSlots';
 import { parseChooseSections } from '../quizSectionsChosen';
-import { isCompletionOnly, type TargetEvidence } from '../gradebookCore';
+import { isCompletionOnly, type TargetEvidence } from '../shared/gradebookCore';
 import { scoreResponseTotal } from '../quizResponseTotal';
 import {
   classCloseAt,
   hasStudentWindows,
   studentCloseAt,
   studentDueAt,
-} from '../studentWindow';
+} from '../shared/studentWindow';
 import type {
   BuildState,
   GradeKind,

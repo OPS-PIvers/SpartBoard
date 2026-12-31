@@ -9,7 +9,8 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { ToolContext } from './activity';
 import { PAGE_SIZE, publicOrigin } from './config';
-import { BOARD_TEMPLATES, SNAP_ZONE_LAYOUTS } from './boardEngine.gen';
+import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
+import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 import { loadWidgetAccessContext, canUseWidget } from './boardConfig';
 import {
   LIBRARY_ITEM_KEYS,

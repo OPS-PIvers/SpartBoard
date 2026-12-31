@@ -1,7 +1,7 @@
 import type * as admin from './firebaseAdmin';
 import { GL_TOURS_COLLECTION } from './glTours';
 import { isWebTourSnapshot } from './mcp/webTours';
-import { healthCountsOf, type FieldRun } from './webTourHealthRule.gen';
+import { healthCountsOf, type FieldRun } from './shared/tour/webTourHealthRule';
 
 export const TOUR_HEALTH_PATH = (setId: string) =>
   `${GL_TOURS_COLLECTION}/${setId}/stats/health`;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ImportSendRequest } from '@/utils/import/contract';
-import { DEFAULT_SEND_BLOCK_PATTERNS } from '@/utils/import/sendBlockList';
+import type { ImportSendRequest } from '@/functions/src/shared/import/contract';
+import { DEFAULT_SEND_BLOCK_PATTERNS } from '@/functions/src/shared/import/sendBlockList';
 import type { ApiResult } from '../spartboardApi';
 import {
   createSendWorker,

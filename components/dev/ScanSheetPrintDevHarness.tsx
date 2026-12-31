@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { ResultsPrintModal } from '@/components/widgets/QuizWidget/components/ResultsPrintModal';
 import type { PaperBatch, QuizData, QuizResponse } from '@/types';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import type { KeptPageLoader } from '@/utils/paperPageFetch';
 import type { PaperCropResolver } from '@/utils/paperCropFetch';
 import { gradeQuestionForResponse } from '@/utils/quizQuestionStats';

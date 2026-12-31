@@ -1,8 +1,8 @@
 import { doc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { GuidedLearningResponse, TurnInStamp } from '@/types';
-import { quizGradeStamp } from '@/utils/readQuizGrade';
-import { glSubmittedAt } from '@/utils/readGuidedLearningGrade';
+import { quizGradeStamp } from '@/functions/src/shared/readQuizGrade';
+import { glSubmittedAt } from '@/functions/src/shared/readGuidedLearningGrade';
 
 export const GL_GRADES_COLLECTION = 'grades';
 

@@ -4,7 +4,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { qualifyClassId } from './districtClassId';
+import { qualifyClassId } from './shared/districtClassId';
 import {
   CLASS_NOT_TAUGHT_MESSAGE,
   refusedAddedClassTargets,

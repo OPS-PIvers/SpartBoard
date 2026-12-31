@@ -1,5 +1,5 @@
 import type { PauseSpan, StudentOverride } from '@/types';
-import type { SupportRunState } from './supportStaff/contract';
+import type { SupportRunState } from '@/functions/src/shared/supportStaff';
 import { applyTimeMultiplier } from './applyTimeMultiplier';
 
 export const QUIZ_TIME_LIMIT_FEATURE = 'quiz-time-limit';

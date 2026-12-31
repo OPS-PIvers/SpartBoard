@@ -1,5 +1,8 @@
 node_modules
-functions/
+functions/*
+!functions/src
+functions/src/*
+!functions/src/shared
 dist
 .git
 .github

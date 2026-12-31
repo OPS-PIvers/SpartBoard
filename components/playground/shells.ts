@@ -1,4 +1,4 @@
-import type { SketchFrame } from '@/types/sketch';
+import type { SketchFrame } from '@/functions/src/shared/sketch/types';
 import type { Rect } from './sketchOps';
 
 export interface ShellZone {

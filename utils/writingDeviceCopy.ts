@@ -2,7 +2,7 @@ import type { WritingResponseSummary } from '@/types';
 import {
   isWritingUnlocked,
   type WritingResponseStatus,
-} from '@/utils/writingResponseState';
+} from '@/functions/src/shared/writingResponseState';
 
 export interface WritingDeviceCopy {
   v: 1;

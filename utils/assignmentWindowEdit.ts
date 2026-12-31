@@ -17,7 +17,7 @@ import {
 import { earliestDueAt } from '@/utils/perClassDueDates';
 import { periodKeyForRoster } from '@/utils/periodPlan';
 import { sameClassId } from '@/utils/districtClassMatch';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 
 export interface WindowBaseline {
   value: AssignAvailability;

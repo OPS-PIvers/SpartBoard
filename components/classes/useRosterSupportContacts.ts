@@ -6,7 +6,7 @@ import {
   listSupportStaff,
   supportStaffStudentKey,
 } from '@/utils/supportStaff/api';
-import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
+import type { SupportStaffListEntry } from '@/functions/src/shared/supportStaff';
 
 export interface SupportContact {
   email: string;

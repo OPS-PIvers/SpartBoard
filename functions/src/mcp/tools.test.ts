@@ -13,7 +13,7 @@ import { prepareSpeakSave } from './flashcardSpeak';
 import {
   firestoreBytes,
   SPEAK_DOC_BUDGET_BYTES,
-} from '../pronunciation/fitSpeakToDoc';
+} from '../shared/fitSpeakToDoc';
 
 const mocks = vi.hoisted(() => ({
   writingOn: vi.fn(),

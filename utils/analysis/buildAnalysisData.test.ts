@@ -4,7 +4,7 @@ import {
   DEFAULT_GRADEBOOK_SETTINGS,
   newColumnConfig,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { buildAnalysisData, shortClassName } from './buildAnalysisData';
 import {
   EMPTY_ANALYSIS_FILTER,

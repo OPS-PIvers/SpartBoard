@@ -8,7 +8,10 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { librarySharePath } from '@/utils/shareRoutes';
-import { readAnswerKey, readManifest } from '@/utils/miniAppGrading';
+import {
+  readAnswerKey,
+  readManifest,
+} from '@/functions/src/shared/miniAppGrading';
 import type {
   MiniAppAnswerKey,
   MiniAppHtmlFile,

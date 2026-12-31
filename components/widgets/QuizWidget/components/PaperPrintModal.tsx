@@ -170,7 +170,10 @@ import {
   sectionOfQuestion,
   sessionSectionsFor,
 } from '@/utils/quizSections';
-import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import {
+  compareLastFirst,
+  lastFirst,
+} from '@/functions/src/shared/studentName';
 import { printedSelectCount } from '@/utils/quizSelectCount';
 import { partLetters } from '@/utils/quizPartGroups';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';

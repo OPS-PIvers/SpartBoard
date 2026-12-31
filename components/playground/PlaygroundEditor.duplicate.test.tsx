@@ -2,7 +2,10 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { SKETCH_SCHEMA_VERSION, type Sketch } from '@/types/sketch';
+import {
+  SKETCH_SCHEMA_VERSION,
+  type Sketch,
+} from '@/functions/src/shared/sketch/types';
 import { memoryComponentLibrary } from './componentLibrary';
 import { PlaygroundEditor } from './PlaygroundEditor';
 import { PAGE_HOST, PlaygroundHostContext } from './playgroundHost';

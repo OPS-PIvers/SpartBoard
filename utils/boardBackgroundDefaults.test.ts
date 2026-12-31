@@ -11,7 +11,8 @@ const {
   firstBoardOnDefault,
   normalizeBoardBackgroundDefaults,
 } = await import('./boardBackgroundDefaults');
-const { DEFAULT_BOARD_BACKGROUND } = await import('@/config/backgrounds');
+const { DEFAULT_BOARD_BACKGROUND } =
+  await import('@/functions/src/shared/backgrounds');
 
 describe('board background defaults', () => {
   it('reads the district and buildings, dropping junk', () => {

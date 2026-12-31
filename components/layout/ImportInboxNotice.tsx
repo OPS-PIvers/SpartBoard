@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Globe, X } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
-import type { ImportInboxItem } from '@/utils/import/contract';
+import type { ImportInboxItem } from '@/functions/src/shared/import/contract';
 import { IconButton } from '@/components/common/IconButton';
 
 interface ImportInboxNoticeProps {

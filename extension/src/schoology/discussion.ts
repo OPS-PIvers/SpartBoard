@@ -3,7 +3,7 @@ import {
   IMPORT_MAX_TITLE_CHARS,
   type ImportBlock,
   type ImportDiscussion,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { readBlocks } from '../send/readPage';
 import { isSchoologyHost, pageTitle } from './page';
 

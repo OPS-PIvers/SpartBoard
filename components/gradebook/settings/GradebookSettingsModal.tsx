@@ -20,7 +20,7 @@ import type { ProficiencyValue } from './ProficiencyFields';
 import type {
   GradebookConfigRef,
   GradebookSettingsBody,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   BUILTIN_CONFIG_ENTRY,
   applyToastText,

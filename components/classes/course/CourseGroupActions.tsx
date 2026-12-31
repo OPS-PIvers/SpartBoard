@@ -10,7 +10,7 @@ import {
   COURSE_MAX_CLASSES,
   COURSE_MAX_NAME_LENGTH,
   type Course,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 import { courseEditRequests } from '@/utils/course/courseEditRequests';
 import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseGroupProps, CourseRoster } from './types';

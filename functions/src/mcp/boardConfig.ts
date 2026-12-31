@@ -2,7 +2,10 @@ import type * as admin from '../firebaseAdmin';
 import { isLiveAdmin } from '../authz';
 import { canonicalizeBuildingIdsServer } from '../buildingIds';
 import { isExcludedFrom } from '../permissionExclusion';
-import { packageAllowsWidget, type DistrictPackage } from '../districtPackages';
+import {
+  packageAllowsWidget,
+  type DistrictPackage,
+} from '../shared/districtPackages';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {

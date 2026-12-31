@@ -37,7 +37,7 @@ import {
   sessionDistrictStamp,
   uploadDistrictMetadata,
 } from '@/utils/sessionDistrict';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 export const WEB_TOURS_COLLECTION = 'building_web_tours';
 export const WEB_TOUR_PICTURES_PREFIX = 'web_tour_pictures';

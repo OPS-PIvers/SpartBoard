@@ -1,4 +1,4 @@
-import { stripTagsOnce } from './writingResponseState';
+import { stripTagsOnce } from './shared/writingResponseState';
 
 export interface ChooseSection {
   id?: string;

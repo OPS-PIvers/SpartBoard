@@ -19,7 +19,7 @@ import type {
   FocusReportRequest,
   FocusSessionDoc,
   FocusStudentDoc,
-} from './shared.gen';
+} from '../shared/focus/contract';
 
 const NOW = 1_800_000_000_000;
 const UID = 'student-uid';

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Sketch, SketchFrame, SketchPiece } from '@/types/sketch';
-import { piecesFingerprint } from '@/utils/sketchChanges';
+import type {
+  Sketch,
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
+import { piecesFingerprint } from '@/functions/src/shared/sketch/changes';
 import { liveEdits } from './liveEdits';
 import {
   foldWrappers,

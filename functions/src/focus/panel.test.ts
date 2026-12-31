@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type * as admin from '../firebaseAdmin';
 import { handleFocusPanel } from './panel';
 import type { FocusCaller, FocusDeps } from './sessions';
-import type { FocusPanelListReply, FocusStartReply } from './shared.gen';
+import type {
+  FocusPanelListReply,
+  FocusStartReply,
+} from '../shared/focus/contract';
 import { createMemoryFirestore } from './testFirestore';
 
 const NOW = Date.UTC(2026, 9, 27, 15, 0, 0);

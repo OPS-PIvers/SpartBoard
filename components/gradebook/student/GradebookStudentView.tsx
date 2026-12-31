@@ -10,7 +10,7 @@ import { Private } from '@/components/gradebook/Private';
 import { buildGradebookPath } from '@/utils/gradebookPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { spaNavigate, spaReplace } from '@/utils/plcPath';
-import { proficiencyLevel } from '@/utils/gradebook/gradebookCore';
+import { proficiencyLevel } from '@/functions/src/shared/gradebookCore';
 import {
   collectTargets,
   proficiencyTable,

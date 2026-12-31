@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rubricFromSend } from './rubricFromSend';
-import type { ImportRubric } from './contract';
+import type { ImportRubric } from '@/functions/src/shared/import/contract';
 
 const level = (label: string, points: number | null, description?: string) => ({
   label,

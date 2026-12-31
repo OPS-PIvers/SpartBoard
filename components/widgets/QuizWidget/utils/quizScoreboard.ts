@@ -42,7 +42,7 @@ import {
   responseColorIndex,
   responseTeamId,
 } from './resolveDisplayName';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 
 type QuizScoringSession =
   | (Partial<Pick<QuizSession, 'speedBonusEnabled' | 'streakBonusEnabled'>> &

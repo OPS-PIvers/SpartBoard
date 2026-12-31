@@ -24,7 +24,7 @@ import {
   SUPPORT_STAFF_COLLECTIONS,
   schoolYearOf,
   supportStaffGrantId,
-} from './shared.gen';
+} from '../shared/supportStaff';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const YEAR = schoolYearOf(NOW);

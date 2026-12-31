@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClassRoster, FocusConfig, WidgetData } from '@/types';
-import type { FocusStudentDoc } from '@/utils/focus/contract';
+import type { FocusStudentDoc } from '@/functions/src/shared/focus/contract';
 import {
   SubShareContentContext,
   type SubShareContentValue,

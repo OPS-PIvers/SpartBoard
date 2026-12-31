@@ -9,7 +9,7 @@ import {
   type GradebookKind,
   type GradebookMark,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { GradebookSource } from '@/hooks/useGradebookSource';
 import { GradebookProvider } from '@/components/gradebook/GradebookProvider';
 import { GradebookPage } from '@/components/gradebook/GradebookPage';

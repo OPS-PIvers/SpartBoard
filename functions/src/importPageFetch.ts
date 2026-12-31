@@ -16,9 +16,11 @@ import {
   IMPORT_SEND_BLOCK_LIST_DOC,
   UNIVERSAL_IMPORT_FEATURE,
   IMPORT_DROP_FEATURE,
+} from './shared/import/contract';
+import {
   isUrlBlocked,
   resolveBlockPatterns,
-} from './import/shared.gen';
+} from './shared/import/sendBlockList';
 import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 

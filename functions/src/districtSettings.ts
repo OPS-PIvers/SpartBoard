@@ -1,9 +1,10 @@
 import type * as admin from './firebaseAdmin';
+import { OPERATOR_ORG_ID } from './shared/organization';
 import {
   FEATURE_PACKAGES,
-  OPERATOR_ORG_ID,
   WIDGET_PACKAGES,
-} from './districtPackages';
+  type PackageSlot,
+} from './shared/districtPackages';
 import {
   LOOKUP_FAILED,
   resolveCallerOrgId,
@@ -49,7 +50,8 @@ export function isDistrictSwitchable(
   id: string
 ): boolean {
   if (kind === 'feature' && LOCKED_FEATURES.includes(id)) return false;
-  const table = kind === 'widget' ? WIDGET_PACKAGES : FEATURE_PACKAGES;
+  const table: Readonly<Record<string, PackageSlot>> =
+    kind === 'widget' ? WIDGET_PACKAGES : FEATURE_PACKAGES;
   const slot = Object.prototype.hasOwnProperty.call(table, id)
     ? table[id]
     : undefined;

@@ -7,7 +7,7 @@ import type {
   PaperPageMap,
   PaperRowGroup,
 } from './paperWrittenTypes';
-import { lastFirstOrUnnamed } from './studentName.gen';
+import { lastFirstOrUnnamed } from './shared/studentName';
 import {
   paperRubricOf,
   planRubricPages,

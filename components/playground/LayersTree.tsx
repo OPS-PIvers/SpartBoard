@@ -16,8 +16,12 @@ import {
   Type,
   type LucideIcon,
 } from 'lucide-react';
-import type { ShapeKind, Sketch, SketchPiece } from '@/types/sketch';
-import { childPieces } from '@/utils/sketch';
+import type {
+  ShapeKind,
+  Sketch,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
+import { childPieces } from '@/functions/src/shared/sketch/parse';
 import { selectedFrameIds, type Selection } from './selection';
 import { lucideIcon, pieceLabel } from './pieceStyle';
 import { frameWindowPiece } from './frameLayers';

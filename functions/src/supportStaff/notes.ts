@@ -22,7 +22,7 @@ import {
   type SupportNotesResult,
   type SupportNotesUnread,
   type SupportStaffGrant,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import { stringsIn } from '../utils/guards';
 import { invalid } from '../utils/invalid';
 import { mapLimited } from '../utils/mapLimited';

@@ -7,7 +7,7 @@ import type {
 } from '@/types';
 import { activeResultsOverride } from '@/utils/quizResultsVisibility';
 import { sumRubricScorePoints } from '@/utils/rubricPoints';
-import { writingGradingMax } from '@/utils/writingResponseState';
+import { writingGradingMax } from '@/functions/src/shared/writingResponseState';
 
 export interface WritingStudentName {
   givenName: string;

@@ -6,7 +6,7 @@ import type { GradebookScaleOption } from '@/hooks/useGradebookSettings';
 import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradebookConfigRef,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   defaultSettingsBody,
   resolveClassConfig,

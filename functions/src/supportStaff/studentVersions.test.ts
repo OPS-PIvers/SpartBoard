@@ -21,7 +21,7 @@ import {
   sanitizeStudentVersionContent,
   servedFor,
 } from './studentVersions';
-import { schoolYearOf, studentVersionId } from './shared.gen';
+import { schoolYearOf, studentVersionId } from '../shared/supportStaff';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const YEAR = schoolYearOf(NOW);
