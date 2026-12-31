@@ -50,6 +50,11 @@ export function isLetIn(
   return typeof from !== 'number' || from <= nowMs;
 }
 
+export const isLetInPass = (
+  until: number | null | undefined,
+  from: number | null | undefined
+): boolean => typeof until === 'number' && typeof from !== 'number';
+
 export function pendingPasses(
   session: PeriodAccessSessionFields | null | undefined,
   nowMs: number

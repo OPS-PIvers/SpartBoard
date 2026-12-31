@@ -954,5 +954,151 @@
       "canWork": true,
       "nextChangeAt": 2000
     }
+  },
+  {
+    "name": "own times the teacher took away no longer close the run",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": null
+        }
+      },
+      "ownTimesTaken": {
+        "a": 100
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c1"],
+    "own": {
+      "openAt": 100,
+      "closeAt": 900
+    },
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "own times the teacher took away no longer hold the run back",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": null
+        }
+      },
+      "ownTimesTaken": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c1"],
+    "own": {
+      "openAt": 2000
+    },
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "own times stay in force with no signal",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": null
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c1"],
+    "own": {
+      "openAt": 100,
+      "closeAt": 900
+    },
+    "expected": {
+      "door": "closed",
+      "reason": "own-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "own times given back count again",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": null
+        }
+      },
+      "ownTimesTaken": {
+        "a": 100
+      },
+      "studentOwnTimes": {
+        "a": {
+          "openAt": 100
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c1"],
+    "own": {
+      "openAt": 100,
+      "closeAt": 900
+    },
+    "expected": {
+      "door": "closed",
+      "reason": "own-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a signal for other own times is ignored",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": null
+        }
+      },
+      "ownTimesTaken": {
+        "a": 50
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c1"],
+    "own": {
+      "openAt": 100,
+      "closeAt": 900
+    },
+    "expected": {
+      "door": "closed",
+      "reason": "own-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
   }
 ]

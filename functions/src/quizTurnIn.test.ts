@@ -171,6 +171,36 @@ describe('quizAttemptDeadline', () => {
     );
   });
 
+  it('counts a finished Let in as time worked once an own time follows it', () => {
+    const deadline = (
+      startedAt: number,
+      from: number,
+      until: number,
+      now: number
+    ) =>
+      quizAttemptDeadline(
+        {
+          ...timed,
+          timeLimitMinutes: 30,
+          periodAccess: { c1: { state: 'closed', pausedAt: T } },
+          studentAccess: { u1: T + until * MIN },
+          studentAccessFrom: { u1: T + from * MIN },
+          studentLetIn: {
+            u1: { at: T + 60 * MIN, until: T + 110 * MIN, done: T + 110 * MIN },
+          },
+        },
+        {
+          studentUid: 'u1',
+          classId: 'c1',
+          attemptStartedAt: T + startedAt * MIN,
+        },
+        1,
+        T + now * MIN
+      );
+    expect(deadline(80, 90, 180, 100)).toBe(T + 110 * MIN);
+    expect(deadline(90, 300, 360, 305)).toBe(T + 310 * MIN);
+  });
+
   it("runs the clock through Support staff's pass for a held student", () => {
     const held = {
       ...timed,

@@ -691,6 +691,8 @@ describe('studentSessionView', () => {
         studentAccess: { me: 100, other: 200 },
         absentUntil: { other: 300 },
         pausedStudents: { me: 400, other: 500 },
+        studentOwnTimes: { me: { openAt: 600 }, other: { openAt: 700 } },
+        ownTimesTaken: { me: 800, other: 900 },
         sessionOptions: { seconds: 5 },
       },
       'me'
@@ -700,6 +702,8 @@ describe('studentSessionView', () => {
       createdAt: 42,
       studentAccess: { [CASELOAD_STUDENT_KEY]: 100 },
       pausedStudents: { [CASELOAD_STUDENT_KEY]: 400 },
+      studentOwnTimes: { [CASELOAD_STUDENT_KEY]: { openAt: 600 } },
+      ownTimesTaken: { [CASELOAD_STUDENT_KEY]: 800 },
     });
   });
 

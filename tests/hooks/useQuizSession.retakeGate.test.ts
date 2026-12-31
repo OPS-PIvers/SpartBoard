@@ -184,6 +184,15 @@ describe('opening a quiz again after submitting, with attempts left', () => {
     expect((await open(marked)).reset).toBe(false);
   });
 
+  it('goes by the class once the teacher took the own times away', async () => {
+    const openAt = past - DAY;
+    pointer = { sessionId: 's1', kind: 'quiz', openAt, closeAt: past };
+    const run = { periodAccess: { A: row() } };
+    expect((await open(run)).reset).toBe(false);
+    const taken = { ...run, ownTimesTaken: { [UID]: openAt } };
+    expect((await open(taken)).reset).toBe(true);
+  });
+
   it("keeps the submitted attempt when the student's own times can't be read", async () => {
     pointerFails = 'unavailable';
     const { error, reset } = await open({ periodAccess: { A: row() } });

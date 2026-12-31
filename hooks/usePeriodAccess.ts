@@ -29,7 +29,7 @@ import {
   resolveBellWindow,
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
-import { dueLockAt } from '@/utils/periodAccess';
+import { dueLockAt, isLetInPass } from '@/utils/periodAccess';
 import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
@@ -161,7 +161,8 @@ interface PeriodRefs {
 async function endReopenFor(
   refs: PeriodRefs,
   sessionId: string,
-  uid: string
+  uid: string,
+  keepOwnTimes: boolean
 ): Promise<void> {
   const snap = await getDocs(
     query(
@@ -176,8 +177,9 @@ async function endReopenFor(
     deleteField(),
     new FieldPath('studentAccessFrom', uid),
     deleteField(),
-    new FieldPath('studentOwnTimes', uid),
-    deleteField(),
+    ...(keepOwnTimes
+      ? []
+      : [new FieldPath('studentOwnTimes', uid), deleteField()]),
     new FieldPath('reopenedFor'),
     arrayRemove(uid)
   );
@@ -446,13 +448,17 @@ export function usePeriodAccess(
         });
         return;
       }
+      const keepOwnTimes = isLetInPass(
+        session?.studentAccess?.[uid],
+        session?.studentAccessFrom?.[uid]
+      );
       if (
         !time &&
         sessionId &&
         sessionCollection === 'quiz_sessions' &&
         (session?.reopenedFor ?? []).includes(uid)
       )
-        await endReopenFor(refs, sessionId, uid);
+        await endReopenFor(refs, sessionId, uid, keepOwnTimes);
       else
         await updateDoc(
           refs.session,
@@ -460,7 +466,7 @@ export function usePeriodAccess(
           time ? time.until : deleteField(),
           new FieldPath('studentAccessFrom', uid),
           time ? time.from : deleteField(),
-          ...(!time && session?.studentOwnTimes?.[uid]
+          ...(!time && !keepOwnTimes && session?.studentOwnTimes?.[uid]
             ? [new FieldPath('studentOwnTimes', uid), deleteField()]
             : [])
         );
@@ -475,6 +481,8 @@ export function usePeriodAccess(
       sessionId,
       sessionCollection,
       session?.reopenedFor,
+      session?.studentAccess,
+      session?.studentAccessFrom,
       session?.studentOwnTimes,
     ]
   );

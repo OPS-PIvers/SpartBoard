@@ -10,6 +10,7 @@ import { generateAi, type AiRequest, type AiResult } from './aiRouter';
 import { LANGUAGE_TAG_RE } from './languageTag';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isGlobalFeatureGranted } from './featureGrant';
+import { ownWindowInForce } from './studentWindow';
 import { isExcludedFrom } from './permissionExclusion';
 import { SESSION_COLLECTION_BY_KIND } from './studentAssignmentTargets';
 import { invalid } from './utils/invalid';
@@ -339,7 +340,7 @@ async function assigningTeacher(
   )
     return null;
   if (hasStudentPass(data, uid, nowMs)) return teacherUid;
-  const closeAt: unknown = pointer.closeAt;
+  const closeAt: unknown = ownWindowInForce(data, uid, pointer)?.closeAt;
   if (typeof closeAt === 'number' && nowMs >= closeAt + CLOSE_GRACE_MS)
     return null;
   return teacherUid;

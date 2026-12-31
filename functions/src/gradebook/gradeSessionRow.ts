@@ -28,6 +28,7 @@ import {
   rowId,
   toMillis,
 } from './gradeRowMath';
+import { ownWindowInForce } from '../studentWindow';
 import type { SessionContext } from './gradeIndex';
 import type { ClassStudents } from './projectMemberAuthority';
 import { RosterUnavailableError } from './rosterUnavailable';
@@ -173,7 +174,12 @@ async function namedStudents(
           return;
         const override = asRecord(data.override);
         const dueAt = toMillis(data.dueAt);
-        const extendedTo = extendedToFor(meta, uid, toMillis(override.closeAt));
+        const ownWindow = ownWindowInForce(meta.ownTimes, uid, data);
+        const extendedTo = extendedToFor(
+          meta,
+          uid,
+          toMillis(asRecord(ownWindow?.override).closeAt)
+        );
         const max =
           nonEmptyStringsIn(override.questionIds).length > 0
             ? emptyScore(ctx, uid).max

@@ -2,6 +2,8 @@ import { logger } from 'firebase-functions';
 import * as admin from './firebaseAdmin';
 import { safeErr } from './safeLog';
 import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
+import { ownTimesChanges } from './quizOwnTimes';
+import { writePassChanges } from './quizPassWrites';
 
 const MAX_PER_RUN = 200;
 
@@ -259,7 +261,15 @@ async function processHeld(
       index.ownerUid === teacherUid &&
       Array.isArray(plc?.memberUids) &&
       plc.memberUids.includes(teacherUid);
-    const s = heldRunStep(data, Date.now(), spec.over);
+    const now = Date.now();
+    const s = heldRunStep(data, now, spec.over);
+    if (s.kind === 'end' && spec === HELD_KINDS.quiz && assignmentRef) {
+      const own = ownTimesChanges(data, assignment, now);
+      if (own && [...own.passes.values()].some((p) => p && p.until > now)) {
+        await writePassChanges(tx, ref, assignmentRef, data.reopenedFor, own);
+        return 'wait';
+      }
+    }
     if (s.kind === 'clear') {
       tx.update(ref, { passHold: del() });
       if (assignment && assignmentRef)

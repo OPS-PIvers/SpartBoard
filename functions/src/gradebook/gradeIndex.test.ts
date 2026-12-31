@@ -1128,6 +1128,7 @@ describe('Resource sessions', () => {
     expect(
       sessionWriteMatters({ rubricRefreshedAt: 1 }, { rubricRefreshedAt: 2 })
     ).toBe(true);
+    expect(sessionWriteMatters({}, { ownTimesTaken: { u1: 1 } })).toBe(true);
   });
 });
 

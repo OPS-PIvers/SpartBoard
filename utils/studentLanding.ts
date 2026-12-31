@@ -12,10 +12,13 @@ import {
   effectivePeriodState,
   closeWithPass,
   isLetIn,
+  ownOpenAhead,
+  studentCanEnter,
   studentClassesClosed,
   studentSetTime,
 } from '@/utils/periodAccess';
 import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
+import { ownTimesTakenAway } from '@/utils/studentWindow';
 import { hasResponseDoc, readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
@@ -86,13 +89,62 @@ function passDueAt(
     : a.dueAt;
 }
 
+function withSessionOpens(
+  a: AssignmentSummary,
+  uid: string | null,
+  nowMs: number
+): AssignmentSummary {
+  const gate = a.periodGate;
+  if (a.kind !== 'quiz' || !gate || !uid) return a;
+  if (a.openAt === undefined || a.openAt <= nowMs) return a;
+  if (isLetIn(gate, uid, nowMs)) return { ...a, openAt: undefined };
+  if (
+    a.runOpenAt !== undefined &&
+    !gate.studentOwnTimes?.[uid] &&
+    !ownTimesTakenAway(gate, uid, a.openAt)
+  )
+    return a;
+  const ownOpen = ownOpenAhead(gate, uid, nowMs);
+  const passFrom = studentSetTime(gate, uid)?.from ?? 0;
+  const ahead = [ownOpen ?? 0, passFrom].filter((t) => t > nowMs);
+  const inWithClass = studentCanEnter(gate, gate.periodKeys, uid, nowMs);
+  const runOpenAt = a.runOpenAt === undefined ? a.openAt : a.runOpenAt;
+  const openAt =
+    ahead.length > 0 && !inWithClass
+      ? Math.min(...ahead)
+      : (runOpenAt ?? undefined);
+  return openAt === a.openAt ? a : { ...a, openAt };
+}
+
+function withoutTakenCloses(
+  a: AssignmentSummary,
+  uid: string | null
+): AssignmentSummary {
+  return a.kind === 'quiz' &&
+    a.runCloseAt !== undefined &&
+    ownTimesTakenAway(a.periodGate, uid, a.override?.openAt)
+    ? {
+        ...a,
+        closeAt: a.runCloseAt ?? undefined,
+        closeIsDueLock: a.runCloseIsDueLock,
+      }
+    : a;
+}
+
 export function withPassWindow(
   listed: AssignmentSummary,
   uid: string | null,
   nowMs: number
 ): AssignmentSummary {
   const dueAt = passDueAt(listed, uid, nowMs);
-  const a = dueAt === listed.dueAt ? listed : { ...listed, dueAt };
+  const a = withoutTakenCloses(
+    withSessionOpens(
+      dueAt === listed.dueAt ? listed : { ...listed, dueAt },
+      uid,
+      nowMs
+    ),
+    uid
+  );
   if (!a.periodGate || !isLetIn(a.periodGate, uid, nowMs)) return a;
   if (a.closeIsDueLock)
     return { ...a, closeAt: undefined, closeIsDueLock: undefined };

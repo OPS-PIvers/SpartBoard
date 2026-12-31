@@ -11,8 +11,10 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
   deleteField: () => ({ _delete: true }),
 }));
 
+import { FieldPath } from 'firebase/firestore';
 import {
   nextHold,
+  quizPassDocs,
   readPasses,
   restorePasses,
   scheduleStudents,
@@ -164,4 +166,55 @@ describe('the client batch restore path', () => {
     expect(at('studentAccessFrom', 'b')).toBe(100);
     expect(at('studentAccess', 'c')).toMatchObject({ _delete: true });
   });
+});
+
+describe('a held quiz time and the times from Modifications', () => {
+  const docs = quizPassDocs('t1', 'a1');
+  const HOUR = 3_600_000;
+  const stored = (data: Record<string, unknown>) =>
+    getDocMock.mockResolvedValue({ get: (f: string) => data[f] });
+  const written = async (run: () => Promise<void>) => {
+    const update = vi.fn();
+    writeBatchMock.mockReturnValue({ update, commit: () => Promise.resolve() });
+    await run();
+    const args = (update.mock.calls as unknown[][])[0];
+    const i = args.findIndex(
+      (arg) =>
+        arg instanceof FieldPath &&
+        arg.isEqual(new FieldPath('studentOwnTimes', 'u'))
+    );
+    return i < 0 ? 'kept' : args[i + 1];
+  };
+
+  it.each([
+    ['a scheduled time', { u: 100 }, HOUR, { _delete: true }],
+    ['a Let in before the own Opens', {}, HOUR, 'kept'],
+    ['a Let in after the own Opens', {}, -HOUR, 'kept'],
+  ])('removing %s', async (_name, studentAccessFrom, opensIn, expected) => {
+    stored({
+      studentAccess: { u: Date.now() + HOUR },
+      studentAccessFrom,
+      studentOwnTimes: { u: { openAt: Date.now() + opensIn } },
+    });
+    expect(
+      await written(() => setHeldStudentTime(docs, null, 'u', null))
+    ).toEqual(expected);
+  });
+
+  it.each([
+    ['a Let in', { u: 900 }],
+    ['no pass', {}],
+  ])(
+    'undoing a Schedule over %s puts the own Opens back',
+    async (_n, access) => {
+      stored({
+        studentAccess: access,
+        studentOwnTimes: { u: { openAt: 5000 } },
+      });
+      const prior = await readPasses(docs, ['u']);
+      expect(await written(() => restorePasses(docs, prior))).toEqual({
+        openAt: 5000,
+      });
+    }
+  );
 });

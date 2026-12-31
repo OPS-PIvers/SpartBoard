@@ -8,10 +8,18 @@ export async function writePassChanges(
   sessionRef: admin.firestore.DocumentReference,
   assignmentRef: admin.firestore.DocumentReference,
   reopened: unknown,
-  { passes, hold, opens, records }: OwnTimesChanges
+  {
+    passes,
+    hold,
+    opens,
+    taken,
+    records,
+    letInsDone,
+  }: Omit<OwnTimesChanges, 'checkAt'>
 ): Promise<void> {
-  if (passes.size + opens.size + records.size === 0 && hold === undefined)
-    return;
+  const changed =
+    passes.size + opens.size + taken.size + records.size + letInsDone.size;
+  if (changed === 0 && hold === undefined) return;
   const endedReopens = [...passes]
     .filter(
       ([uid, pass]) =>
@@ -34,12 +42,18 @@ export async function writePassChanges(
   const studentAccess: Record<string, unknown> = {};
   const studentAccessFrom: Record<string, unknown> = {};
   const studentOwnTimes: Record<string, unknown> = {};
+  const ownTimesTaken: Record<string, unknown> = {};
+  const studentLetIn: Record<string, unknown> = {};
   const ownTimesByStudentUid: Record<string, unknown> = {};
   const sessionFields: admin.firestore.FieldPath[] = [];
   const assignmentFields: admin.firestore.FieldPath[] = [];
   for (const [uid, openAt] of opens) {
     studentOwnTimes[uid] = openAt === null ? del : { openAt };
     sessionFields.push(new FieldPath('studentOwnTimes', uid));
+  }
+  for (const [uid, openAt] of taken) {
+    ownTimesTaken[uid] = openAt ?? del;
+    sessionFields.push(new FieldPath('ownTimesTaken', uid));
   }
   for (const [uid, pass] of passes) {
     studentAccess[uid] = pass ? pass.until : del;
@@ -48,6 +62,10 @@ export async function writePassChanges(
       new FieldPath('studentAccess', uid),
       new FieldPath('studentAccessFrom', uid)
     );
+  }
+  for (const [uid, done] of letInsDone) {
+    studentLetIn[uid] = { done };
+    sessionFields.push(new FieldPath('studentLetIn', uid, 'done'));
   }
   for (const [uid, record] of records) {
     ownTimesByStudentUid[uid] = record ?? del;
@@ -71,6 +89,8 @@ export async function writePassChanges(
       {
         ...(passes.size > 0 ? { studentAccess, studentAccessFrom } : {}),
         ...(opens.size > 0 ? { studentOwnTimes } : {}),
+        ...(taken.size > 0 ? { ownTimesTaken } : {}),
+        ...(letInsDone.size > 0 ? { studentLetIn } : {}),
         ...shared,
       },
       { mergeFields: sessionFields }

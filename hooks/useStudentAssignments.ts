@@ -83,8 +83,11 @@ export interface AssignmentSummary {
   resultsAt?: number;
   individualTargeting?: boolean;
   openAt?: number;
+  runOpenAt?: number | null;
   closeAt?: number;
+  runCloseAt?: number | null;
   closeIsDueLock?: true;
+  runCloseIsDueLock?: true;
   dueAt?: number;
   override?: StudentOverride;
   acceptingResponses?: boolean;
@@ -511,6 +514,8 @@ export function buildAssignmentSummary(
             .studentAccessFrom,
           studentOwnTimes: (record as PeriodAccessSessionFields)
             .studentOwnTimes,
+          ownTimesTaken: (record as PeriodAccessSessionFields).ownTimesTaken,
+          studentTimes: (record as PeriodAccessSessionFields).studentTimes,
           absentUntil: (record as PeriodAccessSessionFields).absentUntil,
           periodKeys: studentPeriodKeys(record, [...studentClassIds]),
         }
@@ -534,7 +539,14 @@ export function withPointer(
     ...base,
     classIds,
     openAt: pointer.openAt ?? base.openAt,
+    ...(pointer.openAt == null ? {} : { runOpenAt: base.openAt ?? null }),
     closeAt: pointer.closeAt ?? base.closeAt,
+    ...(pointer.closeAt == null
+      ? {}
+      : {
+          runCloseAt: base.closeAt ?? null,
+          runCloseIsDueLock: base.closeIsDueLock,
+        }),
     closeIsDueLock: pointer.closeAt == null ? base.closeIsDueLock : undefined,
     dueAt: pointer.dueAt ?? base.dueAt,
     override: pointer.override,

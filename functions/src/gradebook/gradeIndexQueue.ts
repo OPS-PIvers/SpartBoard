@@ -68,6 +68,7 @@ const SESSION_WATCHED = [
   'studentTargetClassIds',
   'studentWindows',
   'studentAccess',
+  'ownTimesTaken',
   'mode',
   'assignmentMode',
   'submissionsEnabled',

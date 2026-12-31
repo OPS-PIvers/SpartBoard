@@ -49,9 +49,17 @@ export async function finalizeClassQuizResponses(
     const label = s.periodAccess?.[classKey]?.label ?? '';
     return (
       responseInClass(r, classKey, label) &&
+      !waitsForOwnTimes(s, r.studentUid) &&
       !staysOpenAtClose(s, r, now, { blank: false, closeAt: closedAt })
     );
   });
+}
+
+function waitsForOwnTimes(s: QuizSession, uid: string): boolean {
+  return (
+    s.studentOwnTimes?.[uid] !== undefined &&
+    s.studentAccessFrom?.[uid] === undefined
+  );
 }
 
 type SessionGate = (s: QuizSession | undefined) => boolean;

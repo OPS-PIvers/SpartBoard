@@ -119,7 +119,10 @@ interface PauseSource {
   >;
   studentAccess?: Record<string, number>;
   studentAccessFrom?: Record<string, number>;
-  studentLetIn?: Record<string, { at?: unknown; until?: unknown }>;
+  studentLetIn?: Record<
+    string,
+    { at?: unknown; until?: unknown; done?: unknown }
+  >;
 }
 
 export function studentPassWindow(
@@ -140,11 +143,19 @@ export function studentPassWindow(
   return start !== null && until > start ? { from: start, to: until } : null;
 }
 
-function minusWindow(
-  spans: readonly PauseSpan[],
-  w: PauseSpan | null
-): PauseSpan[] {
-  if (!w) return [...spans];
+function studentPassWindows(session: PauseSource, uid: unknown): PauseSpan[] {
+  if (typeof uid !== 'string') return [];
+  const pass = studentPassWindow(session, uid);
+  const { at, done } = session.studentLetIn?.[uid] ?? {};
+  return unionSpans([
+    ...(pass ? [pass] : []),
+    ...(typeof at === 'number' && typeof done === 'number'
+      ? [{ from: at, to: done }]
+      : []),
+  ]);
+}
+
+function minusWindow(spans: readonly PauseSpan[], w: PauseSpan): PauseSpan[] {
   return spans.flatMap((s) =>
     [
       { from: s.from, to: Math.min(s.to, w.from) },
@@ -172,19 +183,15 @@ export function classPauses(
 ): { pauseSpans: PauseSpan[]; pausedAt?: number; paused: boolean } {
   const row =
     typeof classId === 'string' ? session.periodAccess?.[classId] : undefined;
-  const w = pass ? studentPassWindow(session, pass.uid) : null;
+  const windows = pass ? studentPassWindows(session, pass.uid) : [];
   let rowOpenAt =
     row && row.state !== 'open' && hasOpenPause(row.pauseSpans, row.pausedAt)
       ? row.pausedAt
       : undefined;
-  const rowSpans = minusWindow(row?.pauseSpans ?? [], w);
-  if (
-    w &&
-    pass &&
-    w.from <= pass.now &&
-    typeof rowOpenAt === 'number' &&
-    w.to > rowOpenAt
-  ) {
+  const rowSpans = windows.reduce(minusWindow, [...(row?.pauseSpans ?? [])]);
+  for (const w of windows) {
+    if (!pass || rowOpenAt === undefined || w.from > pass.now) break;
+    if (w.to <= rowOpenAt) continue;
     rowSpans.push({ from: rowOpenAt, to: w.from });
     rowOpenAt = w.to <= pass.now ? w.to : undefined;
   }
@@ -198,7 +205,9 @@ export function classPauses(
   const lastTo = pauseSpans.length ? pauseSpans[pauseSpans.length - 1].to : 0;
   const pausedAt =
     opens.length > 0 ? Math.max(Math.min(...opens), lastTo + 1) : undefined;
-  const onPass = !!w && !!pass && pass.now >= w.from && pass.now < w.to;
+  const onPass = windows.some(
+    (w) => !!pass && pass.now >= w.from && pass.now < w.to
+  );
   const rowHeld =
     !onPass &&
     !!row &&

@@ -552,6 +552,7 @@ describe('usePeriodAccess', () => {
       ...session,
       reopenedFor: ['u1', 'u2'],
       studentAccess: { u1: at(9, 0), u2: at(9, 0) },
+      studentAccessFrom: { u1: at(8, 0) },
     };
     const { result } = renderHook(() =>
       usePeriodAccess(reopened, collections, rosters)
@@ -592,6 +593,58 @@ describe('usePeriodAccess', () => {
       await result.current.setStudentTime('u1', null);
     });
     expect(getDocs).not.toHaveBeenCalled();
+    expect(letInWrites()).toEqual({
+      'studentAccess.u1': '__delete__',
+      'studentAccessFrom.u1': '__delete__',
+    });
+  });
+
+  it.each([[[] as string[]], [['u1']]])(
+    'clearing a Let in keeps the times from Modifications (reopened: %j)',
+    async (reopenedFor) => {
+      (getDocs as Mock).mockResolvedValue({ docs: [] });
+      const { result } = renderHook(() =>
+        usePeriodAccess(
+          {
+            ...session,
+            reopenedFor,
+            studentAccess: { u1: at(9, 0) },
+            studentOwnTimes: { u1: { openAt: at(13, 0) } },
+          },
+          collections,
+          rosters
+        )
+      );
+      await act(async () => {
+        await result.current.setStudentTime('u1', null);
+      });
+      const writes =
+        reopenedFor.length > 0
+          ? fieldWrites('quiz_sessions/s1')[0]
+          : letInWrites();
+      expect(writes).toMatchObject({
+        'studentAccess.u1': '__delete__',
+        'studentAccessFrom.u1': '__delete__',
+      });
+      expect(writes).not.toHaveProperty(['studentOwnTimes.u1']);
+    }
+  );
+
+  it('clearing a Let in leaves an own time that has started to the server', async () => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        {
+          ...session,
+          studentAccess: { u1: at(9, 0) },
+          studentOwnTimes: { u1: { openAt: at(8, 20) } },
+        },
+        collections,
+        rosters
+      )
+    );
+    await act(async () => {
+      await result.current.setStudentTime('u1', null);
+    });
     expect(letInWrites()).toEqual({
       'studentAccess.u1': '__delete__',
       'studentAccessFrom.u1': '__delete__',

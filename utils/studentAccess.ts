@@ -1,3 +1,5 @@
+import { ownWindowInForce } from './studentWindow';
+
 export type DoorState = 'not-open-yet' | 'open' | 'paused' | 'closed';
 
 export type AttemptState = 'not-started' | 'working' | 'submitted';
@@ -231,7 +233,11 @@ function doorOf(
   return { door: 'open', reason: 'open' };
 }
 
-export function studentAccess(input: StudentAccessInput): StudentAccess {
+export function studentAccess(raw: StudentAccessInput): StudentAccess {
+  const input = {
+    ...raw,
+    own: ownWindowInForce(raw.session, raw.uid, raw.own),
+  };
   const attempt = attemptOf(input.attempt);
   const { door, reason } = doorOf(input, attempt);
   const canWork =

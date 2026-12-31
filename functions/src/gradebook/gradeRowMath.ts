@@ -158,6 +158,14 @@ export function parseSessionMeta(
       ? { viewOnly: true }
       : {}),
     passUntilByUid: numberMap(session.studentAccess),
+    ...(session.ownTimesTaken
+      ? {
+          ownTimes: {
+            ownTimesTaken: session.ownTimesTaken,
+            studentOwnTimes: session.studentOwnTimes,
+          },
+        }
+      : {}),
     openPeriodCloseAt,
     rosterIdByClassId,
     dueAtByRosterId: numberMap(assignment.dueAtByRosterId),
