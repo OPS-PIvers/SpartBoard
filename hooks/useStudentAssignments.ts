@@ -513,6 +513,7 @@ export function buildAssignmentSummary(
             .studentAccessFrom,
           studentOwnTimes: (record as PeriodAccessSessionFields)
             .studentOwnTimes,
+          studentTimes: (record as PeriodAccessSessionFields).studentTimes,
           absentUntil: (record as PeriodAccessSessionFields).absentUntil,
           periodKeys: studentPeriodKeys(record, [...studentClassIds]),
         }

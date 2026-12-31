@@ -316,6 +316,31 @@ describe('QuizStudentApp — per-student window shift', () => {
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
   });
 
+  it('keeps the own Closes on a quiz that runs on student times', async () => {
+    const own = { openAt: Date.now() - 60_000, closeAt: Date.now() - 5_000 };
+    hookState.session = buildSession({
+      classIds: ['class-1'],
+      studentTimes: true,
+      periodAccess: {
+        'class-1': {
+          state: 'open',
+          openAt: null,
+          closeAt: null,
+          bellPeriodId: null,
+          verified: true,
+          label: 'P1',
+        },
+      },
+    });
+    hookState.pointer = { ...buildPointer(own.closeAt), ...own, override: own };
+
+    render(<QuizStudentApp />);
+
+    await waitFor(() => {
+      expect(mockCompleteQuiz).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('auto-submits at a shortened per-student close before the session close', async () => {
     hookState.session = buildSession({ closeAt: Date.now() + 60_000 });
     hookState.pointer = buildPointer(Date.now() - 5_000);

@@ -1231,6 +1231,24 @@ describe('a quiz follows the session pass and own Opens', () => {
     expect(past({}, { override: { closeAt: own.closeAt } })).toEqual(kept);
   });
 
+  it('keeps the own times of a quiz that runs on student times', () => {
+    const gate = { studentTimes: true };
+    expect(shown(quiz('open', gate))).toEqual(['upcoming', 'locked', OPENS]);
+    expect(shown(quiz('closed', gate))[2]).toBe(OPENS);
+    const letIn = quiz('closed', { ...gate, studentAccess: { u: NOW + HOUR } });
+    expect(shown(letIn)).toEqual(['open', 'open', undefined]);
+    const own = { openAt: NOW - 3 * HOUR, closeAt: NOW - HOUR };
+    const over = quiz('open', gate, {
+      ...own,
+      override: own,
+      runCloseAt: null,
+    });
+    const p = partitionLanding([over], checked(over, 'not-started'), NOW, 'u');
+    expect([...p.work, ...p.expired].map((r) => r.assignment.closeAt)).toEqual([
+      own.closeAt,
+    ]);
+  });
+
   it('leaves the other kinds as they were', () => {
     const video = quiz('open', {}, { kind: 'video-activity' });
     expect(shown(video)).toEqual(['upcoming', 'locked', OPENS]);

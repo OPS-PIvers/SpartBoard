@@ -46,3 +46,10 @@ describe('buildAssignmentSummary outsideClasses', () => {
     expect(build({}, ['english-9']).outsideClasses).toBeUndefined();
   });
 });
+
+describe('buildAssignmentSummary periodGate', () => {
+  it('says when a quiz runs on student times', () => {
+    const run = { classIds: ['c1'], periodAccess: {}, studentTimes: true };
+    expect(build(run, ['c1']).periodGate?.studentTimes).toBe(true);
+  });
+});
