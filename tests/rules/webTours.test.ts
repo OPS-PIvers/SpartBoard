@@ -621,7 +621,9 @@ describe('web_tour_pictures storage', () => {
     expect(body).toContain(
       'allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();'
     );
-    expect(body).toContain('allow list, delete: if isTourAuthor();');
+    expect(body).toContain(
+      'allow delete: if isTourAuthor() && (fileInMyDistrict() || isAdmin());'
+    );
     expect(body).toContain(
       'allow create: if uploadStampOk() && isTourAuthor() &&'
     );

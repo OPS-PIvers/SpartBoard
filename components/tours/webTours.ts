@@ -5,9 +5,12 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  query,
   setDoc,
   updateDoc,
+  where,
   type DocumentData,
+  type Query,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import {
@@ -33,7 +36,9 @@ import { webTourListing } from './webTourListing';
 import { newWebTour } from './web/recordedSteps';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
 import {
+  districtOf,
   sessionDistrictStamp,
   uploadDistrictMetadata,
 } from '@/utils/sessionDistrict';
@@ -173,6 +178,20 @@ function changedBy(at: number): {
   };
 }
 
+type DistrictDraft = GuidedLearningSet & { orgId?: unknown };
+
+const districtId = (doc: unknown): string =>
+  districtOf(doc).orgId ?? OPERATOR_ORG_ID;
+
+const districtForSave = async (
+  set: DistrictDraft,
+  saved: { exists: boolean; orgId: unknown } | null
+): Promise<string> => {
+  if (saved?.exists) return districtId(saved);
+  if (set.orgId !== undefined) return districtId(set);
+  return districtId(await sessionDistrictStamp());
+};
+
 export class WebTourSaveConflict extends Error {}
 
 export async function saveWebTourDraft(
@@ -186,6 +205,7 @@ export async function saveWebTourDraft(
       authorUid: snap.get('authorUid') as unknown,
       authorName: snap.get('authorName') as unknown,
       updatedAt: snap.get('updatedAt') as unknown,
+      orgId: snap.get('orgId') as unknown,
     }),
     () => null
   );
@@ -197,6 +217,7 @@ export async function saveWebTourDraft(
     !isOwnWebTourStamp(set.id, storedAt)
   )
     throw new WebTourSaveConflict();
+  const orgId = await districtForSave(set, saved);
   const now = stampFor(set.id);
   const savedList = saved?.exists ? saved.list : undefined;
   const byPath = new Map<string, number>();
@@ -214,6 +235,7 @@ export async function saveWebTourDraft(
     ...(webRevisionPictures.length ? { webRevisionPictures } : {}),
     ...authorOf(set, saved),
     ...changedBy(now),
+    orgId,
     surface: 'web',
     updatedAt: now,
   };
@@ -273,23 +295,49 @@ const fromDraftDoc = (
     id: snap.id,
   });
 
-export async function listWebTourDrafts(): Promise<GuidedLearningSet[]> {
-  const snap = await getDocs(collection(db, WEB_TOURS_COLLECTION));
-  return snap.docs.map(fromDraftDoc);
+async function districtDrafts(adminDoc: AdminDocProvenance | null): Promise<{
+  drafts: Query;
+  listed: (snap: QueryDocumentSnapshot<DocumentData>) => boolean;
+}> {
+  const drafts = collection(db, WEB_TOURS_COLLECTION);
+  if (adminDoc && isGlobalAdminDoc(adminDoc))
+    return { drafts, listed: () => true };
+  const { orgId } = await sessionDistrictStamp();
+  return orgId
+    ? { drafts: query(drafts, where('orgId', '==', orgId)), listed: () => true }
+    : { drafts, listed: (snap) => !districtOf(snap.data()).orgId };
+}
+
+export async function listWebTourDrafts(
+  adminDoc: AdminDocProvenance | null
+): Promise<GuidedLearningSet[]> {
+  const { drafts, listed } = await districtDrafts(adminDoc);
+  const snap = await getDocs(drafts);
+  return snap.docs.filter(listed).map(fromDraftDoc);
 }
 
 export function watchWebTourDrafts(
+  adminDoc: AdminDocProvenance | null,
   onChange: (sets: GuidedLearningSet[]) => void,
   onError?: (err: unknown) => void
 ): () => void {
-  return onSnapshot(
-    collection(db, WEB_TOURS_COLLECTION),
-    (snap) => onChange(snap.docs.map(fromDraftDoc)),
-    (err) => {
-      logError('watchWebTourDrafts', err);
-      onError?.(err);
-    }
-  );
+  let stopped = false;
+  let stop: (() => void) | null = null;
+  void districtDrafts(adminDoc).then(({ drafts, listed }) => {
+    if (stopped) return;
+    stop = onSnapshot(
+      drafts,
+      (snap) => onChange(snap.docs.filter(listed).map(fromDraftDoc)),
+      (err) => {
+        logError('watchWebTourDrafts', err);
+        onError?.(err);
+      }
+    );
+  });
+  return () => {
+    stopped = true;
+    stop?.();
+  };
 }
 
 export async function deleteWebTourDraft(setId: string): Promise<void> {
@@ -400,12 +448,12 @@ export async function publishWebTour(
     throw new Error('A SpartBoard tour already uses this id');
   }
   const content = buildTourContent(draft);
-  const district = previous.exists()
-    ? (previous.get('orgId') as string | undefined)
-    : (await sessionDistrictStamp()).orgId;
+  const orgId = districtId(
+    previous.exists() ? { orgId: previous.get('orgId') as unknown } : draft
+  );
   const publishedAt = Date.now();
   const data = {
-    orgId: district ?? OPERATOR_ORG_ID,
+    orgId,
     set: { ...content, surface: 'web' },
     surface: 'web',
     publishedAt,

@@ -9,14 +9,18 @@ service firebase.storage {
     // sign-in allows a self-reported address that could match an /admins doc.
     // liveToken(): a deactivated member fails every admin branch with no extra Firestore read.
     function isAdmin() {
+      return hasAdminDoc() &&
+             (fileInMyDistrict() && claimedOrOrono() ||
+              globalAdminRecord(firestore.get(/databases/(default)/documents/admins/$(request.auth.token.email.lower())).data));
+    }
+    // An admin of some district; says nothing about which files they reach.
+    function hasAdminDoc() {
       return request.auth != null &&
              request.auth.token.email != null &&
              request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('viewAs', null) == null &&
              liveToken() &&
-             firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email.lower())) &&
-             (fileInMyDistrict() && claimedOrOrono() ||
-              globalAdminRecord(firestore.get(/databases/(default)/documents/admins/$(request.auth.token.email.lower())).data));
+             firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email.lower()));
     }
     // A file's district is its orgId metadata (none = Orono); the caller's is the orgId claim (none = Orono).
     function fileOrg(f) {
@@ -639,7 +643,16 @@ service firebase.storage {
     // Web tour step pictures (CHROME_EXTENSION.md T6): staff of the picture's district and admins get through the SDK; admins and tour authors list and write.
     match /web_tour_pictures/{setId}/{fileName} {
       allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();
-      allow list, delete: if isTourAuthor();
+      // A list has no file to read a district from, so outside Orono the tour's draft decides (AB-904).
+      // Orono keeps isTourAuthor(): with the draft an author's list would make a third Firestore read.
+      allow list: if request.auth.token.get('orgId', 'orono') == 'orono'
+        ? isTourAuthor()
+        : isGlobalAdmin() || (hasAdminDoc() && draftInMyDistrict());
+      function draftInMyDistrict() {
+        let draft = firestore.get(/databases/(default)/documents/building_web_tours/$(setId));
+        return draft != null && draft.data.get('orgId', 'orono') == request.auth.token.orgId;
+      }
+      allow delete: if isTourAuthor() && (fileInMyDistrict() || isAdmin());
       // Create only: a live tour's picture is never replaced in place, so changes go through publish.
       allow create: if uploadStampOk() && isTourAuthor() &&
         request.resource.size <= 5 * 1024 * 1024 &&

@@ -1,7 +1,14 @@
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { withDistrictCaller } from './districtScope';
+import {
+  LOOKUP_FAILED,
+  districtCallerOf,
+  resolveCallerOrgId,
+  withDistrictCaller,
+  type DistrictCaller,
+} from './districtScope';
+import { OPERATOR_ORG_ID } from './authz';
 import * as admin from './firebaseAdmin';
 import { isExcludedFrom } from './permissionExclusion';
 import { Type, type Schema } from '@google/genai';
@@ -292,7 +299,26 @@ export async function runWebTourWriting(
   }
 }
 
-function defaultDeps(db: Firestore): WritingDeps {
+const orgOf = (orgId: unknown): string =>
+  typeof orgId === 'string' && orgId !== '' ? orgId : OPERATOR_ORG_ID;
+
+export async function loadDistrictTour(
+  db: Firestore,
+  caller: DistrictCaller,
+  setId: string
+): Promise<StoredWebTour | null> {
+  const [snap, orgId] = await Promise.all([
+    db.collection(WEB_TOURS).doc(setId).get(),
+    resolveCallerOrgId(db, caller, { strict: true }),
+  ]);
+  if (orgId === LOOKUP_FAILED)
+    throw new HttpsError('unavailable', "Your district couldn't be checked.");
+  return snap.exists && orgOf(snap.get('orgId')) === orgOf(orgId)
+    ? (snap.data() as StoredWebTour)
+    : null;
+}
+
+function defaultDeps(db: Firestore, caller: DistrictCaller): WritingDeps {
   return {
     isAdmin: async (token) =>
       (await resolveCallerIsAdmin(db, token)) ||
@@ -316,10 +342,7 @@ function defaultDeps(db: Firestore): WritingDeps {
             (await authorPassesFlag(db, WEB_TOURS_FEATURE_ID, token.email))))
       );
     },
-    loadTour: async (setId) => {
-      const snap = await db.collection(WEB_TOURS).doc(setId).get();
-      return snap.exists ? (snap.data() as StoredWebTour) : null;
-    },
+    loadTour: (setId) => loadDistrictTour(db, caller, setId),
     loadPicture: async (path) => {
       const file = admin.storage().bucket().file(path);
       const [meta] = await file.getMetadata();
@@ -364,7 +387,7 @@ export const writeWebTourTextV1 = onCall(
       parseWritingRequest(request.data),
       request.auth.uid,
       request.auth.token,
-      defaultDeps(admin.firestore())
+      defaultDeps(admin.firestore(), districtCallerOf(request.auth))
     );
   })
 );

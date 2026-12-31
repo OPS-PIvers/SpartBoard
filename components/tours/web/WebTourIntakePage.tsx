@@ -53,7 +53,8 @@ const connectExtension = (): ChromePort | null => {
 type Phase = 'loading' | 'signin' | 'denied' | 'ready';
 
 export const WebTourIntakePage: React.FC = () => {
-  const { user, loading, globalPermissionsLoaded, isAdmin } = useAuth();
+  const { user, loading, globalPermissionsLoaded, isAdmin, adminDoc } =
+    useAuth();
   const access = useTourAuthor();
   const phase: Phase = loading
     ? 'loading'
@@ -91,7 +92,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
       try {
         post({
           type: 'intake/ready',
-          drafts: await intakeDrafts(),
+          drafts: await intakeDrafts(adminDoc ?? null),
           protocol: EXTENSION_PROTOCOL_VERSION,
         });
       } catch (err) {

@@ -779,3 +779,98 @@ describe('admin folder lists stay inside the admin’s district (AB-527)', () =>
     }
   );
 });
+
+describe("web tour pictures stay in the tour's district (AB-904)", () => {
+  const LAKEVIEW_ADMIN = 'mdis.synced@lakeview.k12.mn.us';
+  const AUTHOR = 'mdis.author@orono.k12.mn.us';
+  const tourOf = (d: District) => `mdis-ab904-${d}`;
+  const folderOf = (d: District) => `web_tour_pictures/${tourOf(d)}`;
+  const pictureOf = (d: District) => `${folderOf(d)}/step.png`;
+  const NO_DRAFT = 'web_tour_pictures/mdis-ab904-lakeview-no-draft';
+  const signedIn = (uid: string, email: string, orgId?: District) =>
+    testEnv
+      .authenticatedContext(uid, {
+        email,
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+        ...(orgId ? { orgId } : {}),
+      })
+      .storage();
+  const lakeviewAdmin = () =>
+    signedIn('mdis-lakeview-synced', LAKEVIEW_ADMIN, 'lakeview');
+  const author = () => signedIn('mdis-author', AUTHOR);
+  const list = async (st: FirebaseStorage, folder: string) =>
+    (await listAll(ref(st, folder))).items.map((i) => i.name);
+
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(db, `admins/${LAKEVIEW_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: 'lakeview',
+        roleId: 'domain_admin',
+      });
+      await setDoc(doc(db, `tour_authors/${AUTHOR}`), { addedAt: 1 });
+      await setDoc(doc(db, `organizations/orono/members/${AUTHOR}`), {
+        email: AUTHOR,
+        orgId: 'orono',
+        roleId: 'teacher',
+        status: 'active',
+      });
+      await setDoc(doc(db, `building_web_tours/${tourOf('orono')}`), {
+        surface: 'web',
+      });
+      await setDoc(doc(db, `building_web_tours/${tourOf('lakeview')}`), {
+        surface: 'web',
+        orgId: 'lakeview',
+      });
+    });
+    await Promise.all([
+      ...DISTRICTS.map((d) => seedObject(pictureOf(d))),
+      seedObject(`${NO_DRAFT}/step.png`),
+    ]);
+  });
+
+  it("SECURITY: a lakeview admin cannot list, read or delete an Orono draft's pictures", async () => {
+    await assertFails(list(lakeviewAdmin(), folderOf('orono')));
+    await assertFails(getBytes(ref(lakeviewAdmin(), pictureOf('orono'))));
+    await tryDelete(lakeviewAdmin(), pictureOf('orono'));
+  });
+
+  it("a lakeview admin lists and deletes its own draft's pictures", async () => {
+    expect(await list(lakeviewAdmin(), folderOf('lakeview'))).toEqual([
+      'step.png',
+    ]);
+    await assertFails(list(lakeviewAdmin(), NO_DRAFT));
+    await assertSucceeds(
+      deleteObject(ref(lakeviewAdmin(), pictureOf('lakeview')))
+    );
+    await seedObject(pictureOf('lakeview'));
+  });
+
+  it('SECURITY: with no district claim, a lakeview admin lists and deletes nothing', async () => {
+    const st = signedIn('mdis-lakeview-synced', LAKEVIEW_ADMIN);
+    for (const d of DISTRICTS) {
+      await assertFails(list(st, folderOf(d)));
+      await tryDelete(st, pictureOf(d));
+    }
+  });
+
+  it.each([
+    ['admin', () => as('orono', 'admin')],
+    ['tour author', author],
+  ])("Orono's %s lists and deletes Orono pictures only", async (_who, st) => {
+    expect(await list(st(), folderOf('orono'))).toEqual(['step.png']);
+    await assertSucceeds(deleteObject(ref(st(), pictureOf('orono'))));
+    await seedObject(pictureOf('orono'));
+    await tryDelete(st(), pictureOf('lakeview'));
+  });
+
+  it("a super admin lists and deletes every district's pictures", async () => {
+    for (const d of DISTRICTS) {
+      expect(await list(asSuperAdmin(), folderOf(d))).toEqual(['step.png']);
+      await assertSucceeds(deleteObject(ref(asSuperAdmin(), pictureOf(d))));
+      await seedObject(pictureOf(d));
+    }
+  });
+});
