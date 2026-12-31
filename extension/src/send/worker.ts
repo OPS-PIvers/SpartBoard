@@ -3,8 +3,8 @@ import type {
   ImportSendReply,
   ImportSendRequest,
   ImportStatusReply,
-} from '@/utils/import/contract';
-import { isUrlBlocked } from '@/utils/import/sendBlockList';
+} from '@/functions/src/shared/import/contract';
+import { isUrlBlocked } from '@/functions/src/shared/import/sendBlockList';
 import { schoologyPage } from '../schoology/page';
 import {
   parseSendPageMessage,

@@ -17,7 +17,6 @@ export const RecapChoiceList: React.FC<{
   correctAnswer: string | undefined;
   rightPicks?: readonly string[];
   pictures: ReadonlyMap<string, AnswerPicture>;
-  light: boolean;
 }> = ({
   question,
   canonicalChoices,
@@ -27,7 +26,6 @@ export const RecapChoiceList: React.FC<{
   correctAnswer,
   rightPicks,
   pictures,
-  light,
 }) => {
   const { t } = useTranslation();
   const hidden = new Set(hiddenChoices ?? []);
@@ -56,13 +54,11 @@ export const RecapChoiceList: React.FC<{
     correctAnswer,
     rightPicks
   );
-  const rightText = light ? 'text-emerald-700' : 'text-emerald-300';
-  const wrongText = light ? 'text-red-700' : 'text-red-300';
-  const plainText = light ? 'text-slate-700' : 'text-slate-200';
-  const mutedText = light ? 'text-slate-500' : 'text-slate-300';
-  const lines = light
-    ? 'border-slate-200 divide-slate-200'
-    : 'border-slate-700 divide-slate-700';
+  const rightText = 'text-emerald-700';
+  const wrongText = 'text-red-700';
+  const plainText = 'text-slate-700';
+  const mutedText = 'text-slate-500';
+  const lines = 'border-slate-200 divide-slate-200';
 
   return (
     <>
@@ -86,17 +82,11 @@ export const RecapChoiceList: React.FC<{
                   : mutedText;
           const rowBg =
             mark === 'right'
-              ? light
-                ? 'bg-emerald-50'
-                : 'bg-emerald-500/10'
+              ? 'bg-emerald-50'
               : mark === 'wrong'
-                ? light
-                  ? 'bg-red-50'
-                  : 'bg-red-500/10'
+                ? 'bg-red-50'
                 : mark === 'picked'
-                  ? light
-                    ? 'bg-slate-100'
-                    : 'bg-slate-700/40'
+                  ? 'bg-slate-100'
                   : '';
           const tag = isPick
             ? t('quizStudent.results.yourAnswerTag')
@@ -116,16 +106,10 @@ export const RecapChoiceList: React.FC<{
                   <XIcon className={`h-4 w-4 ${wrongText}`} aria-hidden />
                 ) : (
                   <span
-                    className={`h-3.5 w-3.5 border-2 ${
-                      question.type === 'MA' ? 'rounded-sm' : 'rounded-full'
-                    } ${
+                    className={`h-3.5 w-3.5 border-2 ${question.type === 'MA' ? 'rounded-sm' : 'rounded-full'} ${
                       mark === 'picked'
-                        ? light
-                          ? 'border-slate-700 bg-slate-700'
-                          : 'border-slate-200 bg-slate-200'
-                        : light
-                          ? 'border-slate-300'
-                          : 'border-slate-500'
+                        ? 'border-slate-700 bg-slate-700'
+                        : 'border-slate-300'
                     }`}
                     aria-hidden
                   />

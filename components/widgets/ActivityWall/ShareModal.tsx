@@ -39,7 +39,6 @@ interface ActivityWallShareModalProps {
   studentUrl: string;
   existingGalleryUrl?: string;
   onAddQr?: () => void;
-  onShareCreated?: (code: string) => void;
 }
 
 const TABS: { id: ShareTab; label: string }[] = [
@@ -133,7 +132,6 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
   studentUrl,
   existingGalleryUrl,
   onAddQr,
-  onShareCreated,
 }) => {
   const { addToast } = useDashboardActions();
   const [tab, setTab] = useState<ShareTab>('student');
@@ -238,7 +236,6 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
           { latestShareCode: code },
           { merge: true }
         );
-        onShareCreated?.(code);
       }
 
       const primary = code ? buildShortLinkUrl(origin, code) : gallery;

@@ -3,7 +3,7 @@ import type {
   GradeIndexRow,
   GradebookKind,
   TargetEvidence,
-} from '../gradebookCore';
+} from '../shared/gradebookCore';
 
 export type GradeKind = GradebookKind;
 

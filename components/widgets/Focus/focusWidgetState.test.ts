@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FocusStudentDoc } from '@/utils/focus/contract';
+import type { FocusStudentDoc } from '@/functions/src/shared/focus/contract';
 import type { ClassRoster, WidgetData } from '@/types';
 import {
   addFocusSite,

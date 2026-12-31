@@ -26,7 +26,7 @@ import {
   parseNowInput,
   type NowDeps,
 } from './now';
-import { schoolYearOf, supportStaffGrantId } from './shared.gen';
+import { schoolYearOf, supportStaffGrantId } from '../shared/supportStaff';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const DAY = 86_400_000;

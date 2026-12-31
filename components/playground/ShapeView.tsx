@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ShapePiece } from '@/types/sketch';
+import type { ShapePiece } from '@/functions/src/shared/sketch/types';
 import { tokenColor } from '@/config/playgroundTokens';
 import {
   DEFAULT_SHAPE_THICKNESS,

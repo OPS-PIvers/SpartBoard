@@ -2,7 +2,7 @@ import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
 import type {
   AttemptPolicy,
   GradeAttempt,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { NOW, makeQuizSession } from './sessionViewsMocks';
 
 const POLICIES: AttemptPolicy[] = ['latest', 'highest', 'average'];

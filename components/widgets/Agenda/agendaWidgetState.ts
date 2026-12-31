@@ -1,5 +1,5 @@
 import type { AgendaConfig, ClassRoster } from '@/types';
-import { isDriveFileId, type Course } from '@/utils/course/contract';
+import { isDriveFileId, type Course } from '@/functions/src/shared/course';
 import { courseGroups } from '@/utils/course/courseGroups';
 
 export type AgendaRoster = Pick<ClassRoster, 'id' | 'name'>;

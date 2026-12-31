@@ -1,4 +1,4 @@
-import { modificationLevelOf } from './quizModificationLevels.gen';
+import { modificationLevelOf } from './shared/quizModificationLevels';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { parseChooseSections, parseCountedChoices } from './quizSectionsChosen';
 import * as logger from 'firebase-functions/logger';
@@ -30,10 +30,11 @@ import {
 import { activePlcMemberUids } from './plcActiveMembers';
 import { syncedGroupHasParticipant } from './syncedGroupTrust';
 import { sessionClassPredicate } from './sessionClassFilter';
-import { calcAttemptKey } from './quizCalculated';
+import { calcAttemptKey } from './shared/quizCalculated';
 import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
-import { readVideoGradeSnaps } from './readVideoActivityGrade';
+import { readVideoGradeSnaps } from './shared/readVideoActivityGrade';
 import { asString } from './utils/guards';
+import { parseMediaArtifact, parseResponseMedia } from './quizMediaSlots';
 import { isDocumentId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
@@ -63,15 +64,7 @@ function parseAnswer(raw: unknown): RawAnswer | null {
       ? { paperScanId: r.paperScanId }
       : {}),
     ...(Array.isArray(r.artifacts) && r.artifacts.length > 0
-      ? {
-          artifacts: r.artifacts.map((x: unknown) => {
-            const state =
-              typeof x === 'object' && x !== null
-                ? (x as { uploadState?: unknown }).uploadState
-                : undefined;
-            return typeof state === 'string' ? { uploadState: state } : {};
-          }),
-        }
+      ? { artifacts: r.artifacts.map(parseMediaArtifact) }
       : {}),
   };
 }
@@ -102,6 +95,7 @@ export function parseCompletedResponse(
       asString(raw.paperWrittenBatchId) !== '',
     manualGrades: parseManualGrades(grading),
     ...excusedField(grading),
+    media: parseResponseMedia(grading, raw.artifactArchive),
     countedChoices: parseCountedChoices(raw),
     modificationLevel: raw.modificationLevel,
   };

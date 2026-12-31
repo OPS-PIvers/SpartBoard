@@ -37,7 +37,7 @@ import {
   speakCardsFor,
   type FlashcardSpeakStamp,
 } from '@/components/widgets/Flashcards/utils/flashcardAssign';
-import { fitSpeakToDoc } from '@/utils/pronunciation/fitSpeakToDoc';
+import { fitSpeakToDoc } from '@/functions/src/shared/fitSpeakToDoc';
 import {
   applyVoiceResults,
   startVoiceFill,

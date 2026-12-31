@@ -35,10 +35,7 @@ export interface AssignStepperProps {
     anchor?: TourAnchorAttrs;
   };
   onCancel?: () => void;
-  cancelLabel?: string;
-  cancelAnchor?: TourAnchorAttrs;
   submitAnchor?: TourAnchorAttrs;
-  stickyFooter?: boolean;
   viewAsGuard?: boolean;
   aside?: React.ReactNode;
   joining?: boolean;
@@ -66,11 +63,8 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   inline = false,
   altAction,
   onCancel,
-  cancelLabel = 'Cancel',
-  cancelAnchor,
   submitAnchor = tourAttr('assign-stepper.submit'),
   viewAsGuard = true,
-  stickyFooter = false,
   aside,
   joining = false,
   liveAlert,
@@ -275,11 +269,10 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
         {topSwitch && <div className="mb-4">{topSwitch}</div>}
         {stepList}
         <div
-          className={`flex items-center pt-3 ${onCancel ? 'justify-between' : 'justify-end'} ${stickyFooter ? 'sticky bottom-0 bg-white pb-1 mt-2 border-t border-slate-100' : ''}`}
+          className={`flex items-center pt-3 ${onCancel ? 'justify-between' : 'justify-end'}`}
         >
           {onCancel && (
             <Button
-              {...cancelAnchor}
               type="button"
               onClick={onCancel}
               disabled={submitting}
@@ -287,7 +280,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
               textCase="sentence"
               shape="xl"
             >
-              {cancelLabel}
+              Cancel
             </Button>
           )}
           {submitButton}

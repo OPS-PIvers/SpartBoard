@@ -2,7 +2,7 @@ import type { LibraryFolder } from '@/types';
 import type { CartridgeBank, CourseMaterial } from '@/utils/quizDocumentImport';
 import { folderNames } from '@/utils/cartridgeBankImport';
 import { looksLikeTwoColumns } from './guessTargets';
-import { MAX_AI_CONVERSIONS_PER_IMPORT } from './contract';
+import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/functions/src/shared/import/contract';
 
 export type CourseRowKind =
   'quiz' | 'bank' | 'page' | 'file' | 'link' | 'discussion';

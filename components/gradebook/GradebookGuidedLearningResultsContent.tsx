@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -9,11 +9,12 @@ import { withFrozenAnswerKeys } from '@/components/widgets/GuidedLearning/utils/
 import { logError } from '@/utils/logError';
 import { Spinner } from '@/components/common/Spinner';
 import type { ResultsClass } from '@/utils/gradebook/resultsView';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningResults = lazy(() =>
-  import('@/components/widgets/GuidedLearning/components/GuidedLearningResults').then(
-    (m) => ({ default: m.GuidedLearningResults })
-  )
+const GuidedLearningResults = lazyNamed(
+  () =>
+    import('@/components/widgets/GuidedLearning/components/GuidedLearningResults'),
+  'GuidedLearningResults'
 );
 
 interface Props {

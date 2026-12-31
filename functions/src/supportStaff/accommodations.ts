@@ -41,7 +41,7 @@ import {
   type SupportAccommodationKey,
   type SupportAccommodationsDoc,
   type SupportStaffGrant,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import {
   addLogEntry,
   assertSupportStaffFeature,

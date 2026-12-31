@@ -34,7 +34,7 @@ import type {
   SupportStaffListEntry,
   SupportStaffRequestRow,
   SupportStaffLogRow,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import type { SupportNotesSource } from '@/utils/supportStaff/notes';
 
 const NOW = Date.UTC(2026, 10, 30, 18);

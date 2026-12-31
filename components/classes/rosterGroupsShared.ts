@@ -1,5 +1,8 @@
 import type { Student } from '@/types';
-import { compareLastFirst, lastFirstOrUnnamed } from '@/utils/studentName';
+import {
+  compareLastFirst,
+  lastFirstOrUnnamed,
+} from '@/functions/src/shared/studentName';
 
 export const lastFirst = lastFirstOrUnnamed;
 

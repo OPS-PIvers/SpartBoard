@@ -114,40 +114,6 @@ export const Section: React.FC<{
   </section>
 );
 
-export const ActionItem: React.FC<{
-  title: string;
-  meta: React.ReactNode;
-  done?: boolean;
-  trailing?: React.ReactNode;
-}> = ({ title, meta, done = false, trailing }) => (
-  <li className="flex items-center gap-3 py-2.5">
-    <button // no-tour-anchor: dev-only redesign mockup, never on the board
-      type="button"
-      role="checkbox"
-      aria-checked={done}
-      aria-label={title}
-      className={`shrink-0 rounded-full transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
-        done ? 'text-emerald-500' : 'text-slate-300 hover:text-emerald-500'
-      }`}
-    >
-      {done ? (
-        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-      ) : (
-        <Circle className="h-4 w-4" aria-hidden="true" />
-      )}
-    </button>
-    <div className="min-w-0 flex-1">
-      <p
-        className={`truncate text-sm ${done ? 'text-slate-500 line-through' : 'text-slate-800'}`}
-      >
-        {title}
-      </p>
-      <p className={`${META} mt-0.5 truncate`}>{meta}</p>
-    </div>
-    {trailing}
-  </li>
-);
-
 export const Figure: React.FC<{
   value: React.ReactNode;
   label: React.ReactNode;

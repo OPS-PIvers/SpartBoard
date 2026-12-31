@@ -1,4 +1,4 @@
-import { MAX_PICTURE } from '@/utils/sketch';
+import { MAX_PICTURE } from '@/functions/src/shared/sketch/parse';
 
 export { MAX_PICTURE };
 

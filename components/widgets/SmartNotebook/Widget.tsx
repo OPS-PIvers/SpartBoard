@@ -66,7 +66,7 @@ import { useBoardLinkedShareId } from '@/context/boardLinkedShare';
 
 import { Library } from './components/Library';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
-import { UNIVERSAL_IMPORT_FEATURE } from '@/utils/import/contract';
+import { UNIVERSAL_IMPORT_FEATURE } from '@/functions/src/shared/import/contract';
 import { pageSourceKind, readPageSource } from '@/utils/import/pageImages';
 import { ImportWizard } from '@/components/common/library/importer';
 import {

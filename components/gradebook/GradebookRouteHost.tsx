@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { withCourseProficiency } from '@/utils/gradebook/gradebookCore';
+import { withCourseProficiency } from '@/functions/src/shared/gradebookCore';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useGradebookRoster } from '@/hooks/useGradebookRoster';
 import { useGradebookSource } from '@/hooks/useGradebookSource';
 import { useGradebookSettings } from '@/hooks/useGradebookSettings';
-import { resolveScale } from '@/utils/gradebook/gradebookCore';
+import { resolveScale } from '@/functions/src/shared/gradebookCore';
 import { isGradebookRoster } from '@/utils/gradebookRoster';
 import { spaNavigate, spaReplace } from '@/utils/plcPath';
 import {

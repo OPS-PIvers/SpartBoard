@@ -46,6 +46,7 @@ export default {
     './utils/**/*.{js,ts,jsx,tsx}',
     './*.{js,ts,jsx,tsx}',
     './config/**/*.ts',
+    './functions/src/shared/**/*.ts',
   ],
 
   theme: {

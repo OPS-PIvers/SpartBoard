@@ -8,8 +8,8 @@ import { rescoreWritingResponse, WRITING_RESPONSES } from './writingResponses';
 import {
   rubricExamplesByCriterion,
   stripRubricExamples,
-} from './rubricExamples';
-import type { RescoreRubric } from './rubricRescore.gen';
+} from './shared/rubricExamples';
+import type { RescoreRubric } from './shared/rubricRescore';
 
 type Data = Record<string, unknown>;
 

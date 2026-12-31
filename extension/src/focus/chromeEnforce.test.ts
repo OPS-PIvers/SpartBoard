@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FocusActiveSession } from '@/utils/focus/contract';
+import type { FocusActiveSession } from '@/functions/src/shared/focus/contract';
 import type { FocusLocalState } from './focusState';
 import {
   createChromeEnforcer,

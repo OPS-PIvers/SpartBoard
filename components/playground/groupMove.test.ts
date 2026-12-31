@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptySketch } from '@/utils/sketch';
-import type { Sketch, SketchPiece } from '@/types/sketch';
+import { createEmptySketch } from '@/functions/src/shared/sketch/parse';
+import type { Sketch, SketchPiece } from '@/functions/src/shared/sketch/types';
 import { addPiece, duplicatePieces, updatePiece } from './sketchOps';
 import { dropGroup, floatGroup, selectedAround } from './groupMove';
 

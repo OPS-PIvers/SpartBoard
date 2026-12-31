@@ -719,7 +719,6 @@ const StageBody: React.FC<
           <div className="pointer-events-auto">
             <AudioInteraction
               step={activeStep}
-              autoPlay
               onEnded={advance}
               paused={mediaPaused}
               onError={onMediaError}

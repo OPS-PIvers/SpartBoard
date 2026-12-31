@@ -1,8 +1,11 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Star } from 'lucide-react';
-import type { SketchFrame, SketchPiece } from '@/types/sketch';
-import { childPieces } from '@/utils/sketch';
+import type {
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
+import { childPieces } from '@/functions/src/shared/sketch/parse';
 import { PieceView } from './PieceView';
 import { frameRadius } from './frameClip';
 import { shellZones } from './shells';

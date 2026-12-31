@@ -49,7 +49,7 @@ import { stableStringify } from '@/utils/stableStringify';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { Popover } from '@/components/common/Popover';
-import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
+import type { SupportStaffListEntry } from '@/functions/src/shared/supportStaff';
 import {
   useRosterSupportContacts,
   type SupportContact,

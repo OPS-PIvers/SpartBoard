@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { SearchField } from '@/components/common/SearchField';
-import type { PieceCopy } from '@/types/sketch';
+import type { PieceCopy } from '@/functions/src/shared/sketch/types';
 import {
   type CopyEntry,
   type CopyIndex,

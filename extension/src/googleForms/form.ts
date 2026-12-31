@@ -13,7 +13,7 @@ import {
   type ImportFormOption,
   type ImportFormQuestion,
   type ImportFormQuestionKind,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 
 export { GOOGLE_FORMS_PLATFORM };
 

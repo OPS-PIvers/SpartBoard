@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type { StudentVersionServed } from '@/utils/supportStaff/contract';
+import type { StudentVersionServed } from '@/functions/src/shared/supportStaff';
 
 const getMine = () =>
   httpsCallable<{ sessionId: string }, { versions: StudentVersionServed }>(

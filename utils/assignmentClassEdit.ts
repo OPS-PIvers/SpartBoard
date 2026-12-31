@@ -1,6 +1,6 @@
 import type { DocumentReference, WriteBatch } from 'firebase/firestore';
 import type { AccessMode, ClassRoster, PeriodAccess } from '@/types';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import {
   batchUpdateWithPaths,
   periodAccessWrites,

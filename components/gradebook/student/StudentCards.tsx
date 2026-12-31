@@ -22,7 +22,7 @@ import { InsightList } from '@/components/analysis/InsightList';
 import type {
   ProficiencyMethod,
   ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   categoryGrades,
   comparisonRows,

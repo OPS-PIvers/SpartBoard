@@ -10,7 +10,7 @@ import {
   PLC_GRADEBOOK_META_ID,
   type GradebookSettingsBody,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   parseProficiencyScale,
   parseSettingsBody,

@@ -48,24 +48,6 @@ export const PLC_TEAM: MockTeam = {
   ],
 };
 
-export const DEPT_TEAM: MockTeam = {
-  name: 'Middle School Math',
-  typeLabel: 'Department',
-  whatsNew: 3,
-  myItems: 1,
-  memberCount: 8,
-  members: [
-    { name: 'Hannah Olson', role: 'Lead', online: true },
-    { name: 'Priya Shah', role: 'Member', online: false },
-    { name: 'Jordan Kim', role: 'Member', online: false },
-    { name: 'Elena Ruiz', role: 'Member', online: true },
-    { name: 'Marcus Bell', role: 'Member', online: false },
-    { name: 'Rachel Moen', role: 'Member', online: false },
-    { name: 'David Strand', role: 'Member', online: false },
-    { name: 'Julie Kraft', role: 'Member', online: false },
-  ],
-};
-
 export const STAFF = [
   'Erin Walsh',
   'Mark Johnson',

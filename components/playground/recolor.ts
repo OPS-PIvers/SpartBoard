@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { PieceStyle } from '@/types/sketch';
+import type { PieceStyle } from '@/functions/src/shared/sketch/types';
 import { isPieceName, type PieceName } from '@/config/pieceManifest';
 import { tokenColor } from '@/config/playgroundTokens';
 

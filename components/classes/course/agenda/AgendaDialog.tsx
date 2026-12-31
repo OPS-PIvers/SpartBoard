@@ -16,7 +16,10 @@ import {
   secondaryBtn,
 } from '@/components/common/lightChrome';
 import { tourAttr } from '@/config/tourAnchors';
-import type { CourseAgenda, CoursePinnedLink } from '@/utils/course/contract';
+import type {
+  CourseAgenda,
+  CoursePinnedLink,
+} from '@/functions/src/shared/course';
 import { PinnedLinksEditor } from './PinnedLinksEditor';
 import { DeckChooser } from './DeckChooser';
 import { deckUrl, type SharingProblem } from './agendaLogic';

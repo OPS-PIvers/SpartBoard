@@ -37,7 +37,6 @@ interface TargetProps {
   description: string;
   onClick: () => void;
   disabled?: boolean;
-  dashed?: boolean;
   anchor?: Record<string, string>;
 }
 
@@ -89,7 +88,6 @@ const Target: React.FC<TargetProps> = ({
   description,
   onClick,
   disabled,
-  dashed,
   anchor,
 }) => {
   const descId = useId();
@@ -101,7 +99,7 @@ const Target: React.FC<TargetProps> = ({
       onClick={onClick}
       disabled={disabled}
       aria-describedby={descId}
-      className={targetClass(disabled, dashed)}
+      className={targetClass(disabled)}
     >
       <TargetBody
         icon={icon}

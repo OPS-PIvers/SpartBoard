@@ -40,7 +40,7 @@ import {
   type TeammatePrintRoster,
 } from '@/hooks/usePlcTeammatePrintContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';

@@ -4,7 +4,7 @@ import {
   DEFAULT_GRADEBOOK_SETTINGS,
   type FinalScore,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { GradebookCellPopover } from './GradebookCellPopover';
 
 const setPublish = vi.hoisted(() => vi.fn(() => Promise.resolve('b1')));

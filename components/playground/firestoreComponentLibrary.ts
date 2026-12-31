@@ -9,8 +9,11 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { auth, db } from '@/config/firebase';
-import { COMPONENTS_COLLECTION } from '@/types/sketch';
-import { newSketchId, parseSavedComponent } from '@/utils/sketch';
+import { COMPONENTS_COLLECTION } from '@/functions/src/shared/sketch/types';
+import {
+  newSketchId,
+  parseSavedComponent,
+} from '@/functions/src/shared/sketch/parse';
 import {
   COMPONENT_LIST_LIMIT,
   type ComponentLibrary,

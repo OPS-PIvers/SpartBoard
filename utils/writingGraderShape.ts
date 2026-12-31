@@ -11,7 +11,7 @@ import type {
   WritingResultRow,
 } from '@/utils/writingGrading';
 import { writingMaxPoints } from '@/utils/writingGrading';
-import { withRubricExamples } from '@/utils/rubricExamples';
+import { withRubricExamples } from '@/functions/src/shared/rubricExamples';
 
 const PREFIX = 'draft-back-';
 

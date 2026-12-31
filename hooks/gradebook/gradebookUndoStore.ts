@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { GradebookMark } from '@/utils/gradebook/gradebookCore';
+import type { GradebookMark } from '@/functions/src/shared/gradebookCore';
 
 export interface UndoMarkSnapshot {
   markId: string;

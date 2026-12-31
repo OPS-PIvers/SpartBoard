@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import * as core from './gradebookCore';
+import * as core from '@/functions/src/shared/gradebookCore';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
 
 interface CoreCase {
@@ -14,12 +14,6 @@ interface CoreCase {
   args: unknown[];
   expected: unknown;
 }
-
-const MARKER = '// ---- shared body ----';
-const bodyOf = (path: string): string => {
-  const src = readFileSync(resolve(__dirname, path), 'utf8');
-  return src.slice(src.indexOf(MARKER));
-};
 
 const rounded = (v: unknown): unknown =>
   typeof v === 'number'
@@ -38,12 +32,6 @@ const cases = JSON.parse(
 ) as CoreCase[];
 
 describe('gradebook core', () => {
-  it('matches the functions mirror byte for byte', () => {
-    const client = bodyOf('gradebookCore.ts');
-    expect(client.startsWith(MARKER)).toBe(true);
-    expect(bodyOf('../../functions/src/gradebookCore.ts')).toBe(client);
-  });
-
   it.each(cases)('$fn: $name', ({ fn, args, expected }) => {
     const call = core[fn] as (...a: unknown[]) => unknown;
     const got = call(...args);

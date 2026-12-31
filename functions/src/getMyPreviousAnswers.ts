@@ -3,8 +3,9 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { loadSessionContext } from './gradebook/gradeIndex';
-import { calcAttemptKey, withLevelCalcValues } from './quizCalculated';
+import { calcAttemptKey, withLevelCalcValues } from './shared/quizCalculated';
 import { gradeGroupAnswer, trustedPaperTranscript } from './plcAssessmentMath';
+import { applyMediaSlots } from './quizMediaSlots';
 import { parseCompletedResponse } from './recomputePlcAssessments';
 import { representativeAnswers } from './quizScoreOnSubmit';
 import { QUIZ_ATTEMPTS_SUBCOLLECTION } from './quizAttemptHistory';
@@ -134,17 +135,21 @@ export async function handleGetMyPreviousAnswers(
   const answers = picked.map((a): PreviousAnswer => {
     const q = byId.get(a.questionId);
     if (!q || unscored.has(q.id)) return plain(a);
-    const g = gradeGroupAnswer(
-      {
-        ...withLevelCalcValues(q, attemptKey, level),
-        ...(gates.has(q.id) ? { partGateClosed: true } : {}),
-      },
-      a.answer,
-      parsed.manualGrades?.[q.id],
-      q.type === 'FIB' ? fib[q.id] : undefined,
-      trustedPaperTranscript(q, parsed.paperAttested, a)
+    const g = applyMediaSlots(
+      q,
+      parsed,
+      gradeGroupAnswer(
+        {
+          ...withLevelCalcValues(q, attemptKey, level),
+          ...(gates.has(q.id) ? { partGateClosed: true } : {}),
+        },
+        a.answer,
+        parsed.manualGrades?.[q.id],
+        q.type === 'FIB' ? fib[q.id] : undefined,
+        trustedPaperTranscript(q, parsed.paperAttested, a)
+      )
     );
-    if (g.state !== 'scored') return plain(a);
+    if (g.state !== 'scored' || g.excused) return plain(a);
     const verdict = answerVerdict(q, a.answer, g);
     if (q.type === 'MC' || q.type === 'MA') {
       delete verdict.earnedPoints;

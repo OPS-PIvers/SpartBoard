@@ -5,7 +5,7 @@ import {
 } from '@/types';
 import type { NameMatcher } from '@/components/widgets/GuidedLearning/components/recorder/redaction';
 import { findStudentData } from './studentData';
-import { isAllowedLocatorCss } from './locatorCss';
+import { isAllowedLocatorCss } from '@/functions/src/shared/tour/webTourLocatorCss';
 
 export const FIX_CLUES = ['role', 'name', 'text', 'css', 'heading'] as const;
 

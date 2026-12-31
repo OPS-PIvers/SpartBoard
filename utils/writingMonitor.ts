@@ -4,8 +4,8 @@ import type {
   WritingResponseSummary,
 } from '@/types';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
-import { deriveWritingStatus } from '@/utils/writingResponseState';
-import { lastFirst } from '@/utils/studentName';
+import { deriveWritingStatus } from '@/functions/src/shared/writingResponseState';
+import { lastFirst } from '@/functions/src/shared/studentName';
 
 const SUMMARY_NUMBERS = [
   'wordCount',

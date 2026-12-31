@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { FlashcardAssignment, FlashcardSession } from '@/types';
-import { qualifyClassId } from '@/utils/districtClassId';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
 
 const state = vi.hoisted(
   (): {

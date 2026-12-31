@@ -1,5 +1,5 @@
 import { QuizConfig, QuizResponse, QuizSession } from '@/types';
-import { compareNameText } from '@/utils/studentName';
+import { compareNameText } from '@/functions/src/shared/studentName';
 import type { MonitorStudent } from './useMonitorData';
 import type { BucketKey } from './StatusBuckets';
 

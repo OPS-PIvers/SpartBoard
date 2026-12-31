@@ -99,7 +99,7 @@ import {
   IMPORT_DROP_FEATURE,
   UNIVERSAL_IMPORT_FEATURE,
   type ImportTarget,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import {
   boardDropOffers,
   importSourceKind,
@@ -117,33 +117,28 @@ import {
 import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hooks/useWallBoardAccessCleanup';
 import { PageLoader } from '@/components/common/PageLoader';
 import { isTypingFieldActive } from '@/utils/isTypingFieldActive';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const DeepLinkShareImporter = React.lazy(() =>
-  import('./DeepLinkShareImporter').then((m) => ({
-    default: m.DeepLinkShareImporter,
-  }))
+const DeepLinkShareImporter = lazyNamed(
+  () => import('./DeepLinkShareImporter'),
+  'DeepLinkShareImporter'
 );
 const BellReminderHost = React.lazy(
   () => import('@/components/assignmentsHub/BellReminderHost')
 );
-const Sidebar = React.lazy(() =>
-  import('./sidebar/Sidebar').then((m) => ({ default: m.Sidebar }))
+const Sidebar = lazyNamed(() => import('./sidebar/Sidebar'), 'Sidebar');
+const Dock = lazyNamed(() => import('./Dock'), 'Dock');
+const WebTourEditorHost = lazyNamed(
+  () => import('@/components/tours/web/WebTourEditorHost'),
+  'WebTourEditorHost'
 );
-const Dock = React.lazy(() =>
-  import('./Dock').then((m) => ({ default: m.Dock }))
+const ImportScreenHost = lazyNamed(
+  () => import('@/components/import/ImportScreenHost'),
+  'ImportScreenHost'
 );
-const WebTourEditorHost = React.lazy(() =>
-  import('@/components/tours/web/WebTourEditorHost').then((m) => ({
-    default: m.WebTourEditorHost,
-  }))
-);
-const ImportScreenHost = React.lazy(() =>
-  import('@/components/import/ImportScreenHost').then((m) => ({
-    default: m.ImportScreenHost,
-  }))
-);
-const BoardMenuHost = React.lazy(() =>
-  import('./BoardMenuHost').then((m) => ({ default: m.BoardMenuHost }))
+const BoardMenuHost = lazyNamed(
+  () => import('./BoardMenuHost'),
+  'BoardMenuHost'
 );
 const opensWebTour = () =>
   new URLSearchParams(window.location.search).has(EDIT_WEB_TOUR_PARAM);

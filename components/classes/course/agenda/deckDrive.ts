@@ -1,7 +1,7 @@
 import { authError } from '@/utils/driveAuthErrors';
 import { DRIVE_API_URL, DriveSession } from '@/utils/driveRequest';
 import { aspectFromPageSize } from '@/utils/course/agendaFrame';
-import { cleanAgendaAspect } from '@/utils/course/contract';
+import { cleanAgendaAspect } from '@/functions/src/shared/course';
 import type { DrivePermission } from '@/utils/googleDriveService';
 import {
   deckSharingOf,

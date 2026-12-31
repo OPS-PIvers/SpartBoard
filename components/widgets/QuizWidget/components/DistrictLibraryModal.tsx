@@ -48,7 +48,6 @@ function itemSources(
 }
 
 export interface DistrictLibraryModalProps {
-  isOpen: boolean;
   onClose: () => void;
   items: DistrictLibraryItem[];
   addedQuizItemIds: ReadonlySet<string>;
@@ -61,7 +60,6 @@ export interface DistrictLibraryModalProps {
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
-  isOpen,
   onClose,
   items,
   addedQuizItemIds,
@@ -228,7 +226,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
     return (
       <Modal
         accent={LIBRARY_HEADER_ACCENTS.quiz}
-        isOpen={isOpen}
+        isOpen
         onClose={onClose}
         title="District library"
         maxWidth="max-w-2xl"
@@ -513,7 +511,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
   return (
     <Modal
       accent={LIBRARY_HEADER_ACCENTS.quiz}
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title="District library"
       maxWidth="max-w-3xl"

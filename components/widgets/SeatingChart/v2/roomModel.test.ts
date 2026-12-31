@@ -18,7 +18,10 @@ import {
   handleCursor,
   stretchFor,
 } from './roomModel';
-import { buildRoomLayout, ROOM_LAYOUT_IDS } from './roomLayouts';
+import {
+  buildRoomLayout,
+  ROOM_LAYOUT_IDS,
+} from '@/functions/src/shared/seatingLayouts';
 import { liveSeats, placeStudent, seatsForClass, seatsPatch } from './seats';
 
 const desk = (id: string, x: number, y: number): FurnitureItem => ({

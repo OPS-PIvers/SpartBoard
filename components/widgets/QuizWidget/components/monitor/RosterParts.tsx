@@ -14,7 +14,7 @@ import {
   ROW_OPEN_STRETCH,
 } from '@/components/common/rowOpen';
 import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
-import type { SupportRunMark } from '@/utils/supportStaff/contract';
+import type { SupportRunMark } from '@/functions/src/shared/supportStaff';
 import { formatScorePoints } from '@/utils/quizResultsVisibility';
 import {
   OverflowMenu,

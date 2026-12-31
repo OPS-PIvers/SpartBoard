@@ -28,15 +28,8 @@ const writeDismissedBuild = (buildId: string): void => {
   }
 };
 
-interface UpdateNotificationProps {
-  checkInterval?: number;
-}
-
-export const UpdateNotification = ({
-  checkInterval = 60000,
-}: UpdateNotificationProps) => {
-  const { updateAvailable, mustReload, reloadApp } =
-    useAppVersion(checkInterval);
+export const UpdateNotification = () => {
+  const { updateAvailable, mustReload, reloadApp } = useAppVersion(60000);
   const dismissKey = mustReload
     ? `${currentBuildId()}:must-reload`
     : currentBuildId();

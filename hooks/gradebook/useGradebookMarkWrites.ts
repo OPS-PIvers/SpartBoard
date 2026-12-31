@@ -15,7 +15,7 @@ import {
   type GradebookFlagDef,
   type GradebookHistoryField,
   type GradebookMark,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type {
   GradebookCellData,
   GradebookColumnRef,

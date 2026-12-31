@@ -8,7 +8,7 @@ import {
   compareLastFirst,
   compareNameText,
   lastFirst,
-} from '@/utils/studentName';
+} from '@/functions/src/shared/studentName';
 
 export interface PickedTargetFields {
   targetMode?: 'class' | 'students';

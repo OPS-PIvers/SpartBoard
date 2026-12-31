@@ -19,7 +19,6 @@ export const PreviousAnswerPanel: React.FC<{
   locale: string | undefined;
   previous: PreviousAnswer;
   showMarks: boolean;
-  light: boolean;
   beside?: React.ReactNode;
   onCopy?: (answer: string) => void;
 }> = ({
@@ -28,7 +27,6 @@ export const PreviousAnswerPanel: React.FC<{
   locale,
   previous,
   showMarks,
-  light,
   beside,
   onCopy,
 }) => {
@@ -49,17 +47,11 @@ export const PreviousAnswerPanel: React.FC<{
       : null;
   const tone =
     written || verdict === undefined
-      ? light
-        ? 'text-slate-800'
-        : 'text-slate-100'
+      ? 'text-slate-800'
       : verdict
-        ? light
-          ? 'text-emerald-700'
-          : 'text-emerald-300'
-        : light
-          ? 'text-red-600'
-          : 'text-red-300';
-  const muted = light ? 'text-slate-500' : 'text-slate-300';
+        ? 'text-emerald-700'
+        : 'text-red-600';
+  const muted = 'text-slate-500';
   const pictures = publicImageOnlyPictures(question);
 
   return (
@@ -70,11 +62,7 @@ export const PreviousAnswerPanel: React.FC<{
           {...tourAttr('student.quiz.previous-answer')}
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 ${
-            light
-              ? 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-brand-blue-primary'
-              : 'border-white/15 text-slate-200 hover:bg-white/10 focus-visible:outline-sky-300'
-          }`}
+          className="inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-brand-blue-primary"
         >
           <History className="h-4 w-4" aria-hidden />
           {open
@@ -84,13 +72,7 @@ export const PreviousAnswerPanel: React.FC<{
         {beside}
       </div>
       {open && (
-        <div
-          className={`mt-3 w-full space-y-2 rounded-xl border p-3 ${
-            light
-              ? 'border-slate-200 bg-slate-50'
-              : 'border-slate-700 bg-slate-800/50'
-          }`}
-        >
+        <div className="mt-3 w-full space-y-2 rounded-xl border p-3 border-slate-200 bg-slate-50">
           <div className="flex items-center justify-between gap-2">
             <span className={`text-xs font-bold ${muted}`}>
               {t('quizPreviousAnswers.heading', 'Your last answer')}
@@ -111,7 +93,6 @@ export const PreviousAnswerPanel: React.FC<{
               correctAnswer={undefined}
               rightPicks={showMarks ? previous.rightPicks : undefined}
               pictures={pictures}
-              light={light}
             />
           ) : written ? (
             previous.answer ? (
@@ -119,7 +100,7 @@ export const PreviousAnswerPanel: React.FC<{
                 mode="read"
                 snapshot={sanitizeQuizResponse(previous.answer)}
                 annotations={[]}
-                light={light}
+                light
               />
             ) : (
               <p className={`text-xs ${muted}`}>
@@ -156,11 +137,7 @@ export const PreviousAnswerPanel: React.FC<{
               type="button"
               {...tourAttr('student.quiz.previous-answer-copy')}
               onClick={() => onCopy(previous.answer)}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                light
-                  ? 'border-slate-200 bg-white text-brand-blue-primary hover:border-brand-blue-primary focus-visible:outline-brand-blue-primary'
-                  : 'border-white/15 text-sky-200 hover:bg-white/10 focus-visible:outline-sky-300'
-              }`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 border-slate-200 bg-white text-brand-blue-primary hover:border-brand-blue-primary focus-visible:outline-brand-blue-primary"
             >
               <Copy className="h-4 w-4" aria-hidden />
               {t('quizPreviousAnswers.copy', 'Copy to my answer')}

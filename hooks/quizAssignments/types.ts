@@ -23,7 +23,7 @@ import type {
   AssignmentTargetingFields,
   QuizContent,
 } from '@/types';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import type { PeriodAccessWindowEdits } from '@/utils/assignAvailability';
 import type { LoadBankContentsForQuiz } from '@/utils/quizShareContent';
 import type { SessionTargets } from '@/utils/resolveAssignmentTargets';

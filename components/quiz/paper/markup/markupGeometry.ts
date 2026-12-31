@@ -7,7 +7,6 @@ import type {
 import { MIN_SHAPE_MM, pointItemRadiusMm } from './markupStyle';
 
 export type RectMarkupItem = Extract<PaperMarkupItem, { rectMm: PaperRectMm }>;
-export type PointMarkupItem = Extract<PaperMarkupItem, { atMm: PaperPointMm }>;
 export type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se';
 
 export const isRectItem = (item: PaperMarkupItem): item is RectMarkupItem =>
