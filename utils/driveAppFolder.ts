@@ -1,4 +1,3 @@
-import { APP_NAME } from '@/config/constants';
 import { DRIVE_APP_FOLDER } from '@/config/devProject';
 
 export interface DriveParentMeta {
@@ -12,7 +11,11 @@ export type GetDriveParentMeta = (
   fileId: string
 ) => Promise<DriveParentMeta | null>;
 
-const APP_FOLDER_NAMES = new Set([APP_NAME, DRIVE_APP_FOLDER, 'SPART Board']);
+const APP_FOLDER_NAMES = new Set([
+  'SpartBoard',
+  DRIVE_APP_FOLDER,
+  'SPART Board',
+]);
 const DRIVE_ID = /^[A-Za-z0-9_-]{10,200}$/;
 
 export const GL_SLIDE_APP_PROPERTY = 'spartboardGlSlide';

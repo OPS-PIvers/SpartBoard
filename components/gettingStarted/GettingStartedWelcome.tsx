@@ -71,7 +71,7 @@ const WelcomeCard: React.FC<{ uid: string; onAnswer: () => void }> = ({
     >
       <TourDialog
         title={t('gettingStarted.welcomeTitle', {
-          defaultValue: 'Welcome to SpartBoard',
+          defaultValue: 'Welcome to Spartboard',
         })}
         body={t('gettingStarted.welcomeBody', {
           defaultValue:

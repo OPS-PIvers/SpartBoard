@@ -46,7 +46,7 @@ type CanvasState =
   | { kind: 'view'; view: CanvasView; load: number };
 
 const app = new App(
-  { name: 'SpartBoard sketch canvas', version: '1.0.0' },
+  { name: 'Spartboard sketch canvas', version: '1.0.0' },
   { availableDisplayModes: ['inline', 'fullscreen'] },
   { autoResize: false }
 );
@@ -316,7 +316,7 @@ const CanvasEditor: React.FC<{
   if (stopped === 'refused')
     return (
       <Message
-        text="This sketch is too large to save here. Open it in SpartBoard."
+        text="This sketch is too large to save here. Open it in Spartboard."
         action={
           view.open_url ? (
             // no-tour-anchor: the canvas runs in a Claude chat, where live tours can't go
@@ -325,7 +325,7 @@ const CanvasEditor: React.FC<{
               onClick={() => open(view.open_url)}
               className="rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
             >
-              Open in SpartBoard
+              Open in Spartboard
             </button>
           ) : undefined
         }

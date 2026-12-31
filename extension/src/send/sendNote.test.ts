@@ -8,7 +8,7 @@ describe('sendNote', () => {
     ).toEqual({
       ok: true,
       open: 'import',
-      text: 'Sent this page to SpartBoard.',
+      text: 'Sent this page to Spartboard.',
     });
     expect(
       sendNote({
@@ -16,17 +16,17 @@ describe('sendNote', () => {
         reply: { ok: true, blocks: 1, images: 0 },
         selectionOnly: true,
       }).text
-    ).toBe('Sent your selection to SpartBoard.');
+    ).toBe('Sent your selection to Spartboard.');
   });
 
   it('says when a lesson went, and refuses a video stored on Edpuzzle', () => {
     const reply = { ok: true, blocks: 3, images: 0 };
     expect(
       sendNote({ kind: 'reply', reply, lesson: { skipped: 0 } }).text
-    ).toBe('Sent this lesson to SpartBoard.');
+    ).toBe('Sent this lesson to Spartboard.');
     expect(
       sendNote({ kind: 'reply', reply, lesson: { skipped: 2 } }).text
-    ).toMatch(/2 questions SpartBoard has no kind for were skipped/);
+    ).toMatch(/2 questions Spartboard has no kind for were skipped/);
     expect(
       sendNote({ kind: 'reply', reply, fellBack: 'edpuzzle' }).text
     ).toMatch(/^The Edpuzzle reader couldn't read this page/);
@@ -40,7 +40,7 @@ describe('sendNote', () => {
     expect(sendNote({ kind: 'reply', reply, cards: 24 })).toEqual({
       ok: true,
       open: 'import',
-      text: 'Sent this set to SpartBoard (24 cards).',
+      text: 'Sent this set to Spartboard (24 cards).',
     });
     expect(
       sendNote({ kind: 'reply', reply, fellBack: 'quizlet' }).text
@@ -59,11 +59,11 @@ describe('sendNote', () => {
     expect(sendNote({ kind: 'reply', reply, questions: 12 })).toEqual({
       ok: true,
       open: 'import',
-      text: 'Sent to SpartBoard.',
+      text: 'Sent to Spartboard.',
     });
     expect(
       sendNote({ kind: 'reply', reply, fellBack: 'google-forms' }).text
-    ).toBe('Form couldn’t be read. Page text was sent to SpartBoard.');
+    ).toBe('Form couldn’t be read. Page text was sent to Spartboard.');
   });
 
   it('says a Schoology rubric or discussion was sent, or what went wrong', () => {
@@ -71,14 +71,14 @@ describe('sendNote', () => {
     expect(sendNote({ kind: 'reply', reply, schoology: 'rubric' })).toEqual({
       ok: true,
       open: 'import',
-      text: 'Sent this rubric to SpartBoard.',
+      text: 'Sent this rubric to Spartboard.',
     });
     expect(
       sendNote({ kind: 'reply', reply, schoology: 'discussion' }).text
-    ).toBe('Sent this discussion prompt to SpartBoard.');
+    ).toBe('Sent this discussion prompt to Spartboard.');
     expect(
       sendNote({ kind: 'reply', reply, fellBack: 'schoology-rubric' }).text
-    ).toBe('Rubric couldn’t be read. Page text was sent to SpartBoard.');
+    ).toBe('Rubric couldn’t be read. Page text was sent to Spartboard.');
     expect(sendNote({ kind: 'no-prompt' })).toEqual({
       ok: false,
       text: 'This discussion couldn’t be read. Select the prompt and send it again.',

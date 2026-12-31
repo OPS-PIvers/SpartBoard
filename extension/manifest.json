@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SpartBoard",
-  "version": "0.1.104",
-  "description": "Live tours of websites, started from SpartBoard.",
+  "name": "Spartboard",
+  "version": "0.1.105",
+  "description": "Live tours of websites, started from Spartboard.",
   "minimum_chrome_version": "116",
   "icons": {
     "128": "icon-128.png"
@@ -24,7 +24,7 @@
   ],
   "host_permissions": ["<all_urls>"],
   "action": {
-    "default_title": "SpartBoard tours"
+    "default_title": "Spartboard tours"
   },
   "web_accessible_resources": [
     {

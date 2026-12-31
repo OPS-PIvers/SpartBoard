@@ -318,7 +318,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     setBusy(true);
     setErrorMsg(null);
     try {
-      append('Signing in to SpartBoard…');
+      append('Signing in to Spartboard…');
       await signInWithGoogle();
       append('Signed in. Pick something to attach.');
     } catch (err) {
@@ -496,7 +496,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       return;
     }
     if (!googleAccessToken) {
-      append('No Google Drive token — sign in to SpartBoard again.');
+      append('No Google Drive token — sign in to Spartboard again.');
       return;
     }
 
@@ -542,7 +542,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     saveLastAssignSettings(splitAssignSettings);
 
     const attachmentId = await createAttachment(
-      `SpartBoard: ${selectedQuiz.title}`,
+      `Spartboard: ${selectedQuiz.title}`,
       {
         quizCode: code,
         kind: 'quiz',
@@ -623,7 +623,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       return;
     }
     if (!googleAccessToken) {
-      append('No Google Drive token — sign in to SpartBoard again.');
+      append('No Google Drive token — sign in to Spartboard again.');
       return;
     }
 
@@ -753,7 +753,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     }
 
     const attachmentId = await createAttachment(
-      `SpartBoard: ${selectedActivity.title}`,
+      `Spartboard: ${selectedActivity.title}`,
       {
         sessionId,
         kind: 'va',
@@ -827,7 +827,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         append('Missing courseId/itemId in the URL.');
         setErrorMsg(
           'This assignment is missing its Classroom context. Re-open the ' +
-            'SpartBoard add-on from the assignment.'
+            'Spartboard add-on from the assignment.'
         );
         return;
       }
@@ -880,7 +880,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
 
   return (
     <AddonShell>
-      <AddonHeader icon={Paperclip} title="Attach a SpartBoard activity" />
+      <AddonHeader icon={Paperclip} title="Attach a Spartboard activity" />
 
       {existingAttachmentId ? (
         <AddonCard className="p-5">
@@ -895,11 +895,11 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       ) : !user ? (
         <AddonCard className="p-6">
           <p className="mb-4 text-sm text-slate-500">
-            Sign in with your school Google account to load your SpartBoard
+            Sign in with your school Google account to load your Spartboard
             library.
           </p>
           <AddonButton onClick={() => void signIn()} loading={busy}>
-            Sign in to SpartBoard
+            Sign in to Spartboard
           </AddonButton>
         </AddonCard>
       ) : (
@@ -967,7 +967,7 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
             )}
           </AddonCard>
 
-          {/* Per-assignment settings — parity with the normal SpartBoard
+          {/* Per-assignment settings — parity with the normal Spartboard
               assign flow. Shown only once something is selected; all fields
               are optional. Class targeting is auto-derived from the
               Classroom course link, so there's no class/roster picker here. */}

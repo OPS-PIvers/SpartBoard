@@ -68,7 +68,7 @@ export const FramePackToggle: React.FC<Props> = ({
       return;
     }
     if (!canUnpack) {
-      setMessage('Open this sketch in SpartBoard to edit the widget.');
+      setMessage('Open this sketch in Spartboard to edit the widget.');
       return;
     }
     if (unpacking.has(frame.id)) return;

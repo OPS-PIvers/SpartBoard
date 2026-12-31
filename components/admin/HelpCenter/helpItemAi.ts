@@ -34,7 +34,7 @@ export function buildClaudePrompt(opts: {
   const category = categories.find((c) => c.id === item.categoryId);
   const widgets = item.widgetTypes.map((w) => widgetLabels.get(w) ?? w);
   return [
-    `Update the Help Center details for the SpartBoard live tour "${item.title}" with the SpartBoard connector.`,
+    `Update the Help Center details for the Spartboard live tour "${item.title}" with the Spartboard connector.`,
     '',
     `Tour set_id: ${item.setId ?? ''}`,
     '',

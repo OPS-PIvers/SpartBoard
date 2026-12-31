@@ -7,8 +7,8 @@ Outputs (in this folder):
   - card-banner-220x140.png  220x140 application card banner
 
 Source of truth is public/favicon.png (72x72 RGBA — the navy "whiteboard"
-SpartBoard mark). The two icons are high-quality resamples that preserve the
-favicon's transparent margins; the card banner composes the mark + "SpartBoard"
+Spartboard mark). The two icons are high-quality resamples that preserve the
+favicon's transparent margins; the card banner composes the mark + "Spartboard"
 wordmark over a brand-blue vertical gradient (#2d3f89 -> #1d2a5d).
 
 Re-run after the favicon changes:  python marketplace-assets/generate_assets.py
@@ -65,7 +65,7 @@ def load_bold_font(size):
 
 font, font_path = load_bold_font(26)
 draw = ImageDraw.Draw(banner)
-text = "SpartBoard"
+text = "Spartboard"
 bbox = draw.textbbox((0, 0), text, font=font)
 tx = (W - (bbox[2] - bbox[0])) // 2 - bbox[0]
 draw.text((tx, 92), text, font=font, fill=(255, 255, 255, 255))

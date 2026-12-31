@@ -68,7 +68,7 @@ export const SchoologyExportGuide: React.FC<{
       {canSend && hasExtension && (
         <p className="text-xs text-slate-600">
           Or open the {kind === 'banks' ? 'question bank' : 'quiz'} in Schoology
-          and select <strong>Send to SpartBoard</strong>.
+          and select <strong>Send to Spartboard</strong>.
         </p>
       )}
       <TextLinkButton

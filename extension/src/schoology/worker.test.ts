@@ -210,7 +210,7 @@ describe('sendOutcome', () => {
       sendOutcome({ ok: false, why: 'no-access', message: 'Review first.' })
     ).toEqual({ ok: false, text: 'Review first.' });
     expect(sendOutcome({ ok: false, why: 'offline' }).text).toMatch(
-      /reach SpartBoard/
+      /reach Spartboard/
     );
     expect(
       sendOutcome(new SchoologyReadError('no questions were found.')).text

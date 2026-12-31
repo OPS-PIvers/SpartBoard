@@ -58,7 +58,7 @@
       },
       {
         "id": "d6208da5-80e0-4018-ac80-526d91496619",
-        "title": "Adjust your SpartBoard user settings",
+        "title": "Adjust your Spartboard user settings",
         "anchors": [
           "behavior.alignment-guides-toggle",
           "behavior.close-warning-toggle",
@@ -249,7 +249,7 @@
       },
       {
         "id": "600985fc-93f9-49f4-b736-74b98e279c31",
-        "title": "Find help in SpartBoard",
+        "title": "Find help in Spartboard",
         "anchors": [
           "board-actions.help",
           "help-center.close",
@@ -404,7 +404,7 @@
       },
       {
         "id": "cfb8af47-8d81-40f3-badb-fdfd0cb86192",
-        "title": "Set how SpartBoard behaves",
+        "title": "Set how Spartboard behaves",
         "anchors": [
           "behavior.alignment-guides-toggle",
           "behavior.close-warning-toggle",
@@ -594,7 +594,7 @@
       },
       {
         "id": "d6208da5-80e0-4018-ac80-526d91496619",
-        "title": "Adjust your SpartBoard user settings",
+        "title": "Adjust your Spartboard user settings",
         "anchors": [
           "behavior.alignment-guides-toggle",
           "behavior.close-warning-toggle",
@@ -785,7 +785,7 @@
       },
       {
         "id": "600985fc-93f9-49f4-b736-74b98e279c31",
-        "title": "Find help in SpartBoard",
+        "title": "Find help in Spartboard",
         "anchors": [
           "board-actions.help",
           "help-center.close",
@@ -910,7 +910,7 @@
       },
       {
         "id": "cfb8af47-8d81-40f3-badb-fdfd0cb86192",
-        "title": "Set how SpartBoard behaves",
+        "title": "Set how Spartboard behaves",
         "anchors": [
           "behavior.alignment-guides-toggle",
           "behavior.close-warning-toggle",

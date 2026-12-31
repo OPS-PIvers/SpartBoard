@@ -94,7 +94,7 @@ const STATUS_META: Record<UserStatus, { label: string; description: string }> =
   {
     active: {
       label: 'Active',
-      description: 'Can sign in and use SpartBoard.',
+      description: 'Can sign in and use Spartboard.',
     },
     invited: {
       label: 'Invited',
@@ -1323,7 +1323,7 @@ const InviteModal: React.FC<{
             rows={3}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Welcome to SpartBoard! You'll use this to run classroom boards…"
+            placeholder="Welcome to Spartboard! You'll use this to run classroom boards…"
           />
         </Field>
       </div>

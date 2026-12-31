@@ -156,7 +156,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     profile: 'staff',
   };
 
-  it('opens the tour without asking for SpartBoard sign-in', async () => {
+  it('opens the tour without asking for Spartboard sign-in', async () => {
     h.auth.user = null;
     h.ping = staff8;
     h.open.mockResolvedValue({ ok: true, tabId: 7 });
@@ -221,7 +221,7 @@ describe('WebTourHubPage', () => {
     expect(await screen.findByText("This tour isn't available")).toBeTruthy();
   });
 
-  it('is unavailable for a SpartBoard tour or a missing one', async () => {
+  it('is unavailable for a Spartboard tour or a missing one', async () => {
     h.published = webTour('spartboard');
     const { unmount } = render(<WebTourHubPage />);
     expect(await screen.findByText("This tour isn't available")).toBeTruthy();
@@ -237,7 +237,7 @@ describe('WebTourHubPage', () => {
     expect(await screen.findByText('Post a Schoology update')).toBeTruthy();
     expect(
       await screen.findByText(
-        'Add the SpartBoard Chrome extension so this tour can point to each step on the site. For now, follow the pictures below.'
+        'Add the Spartboard Chrome extension so this tour can point to each step on the site. For now, follow the pictures below.'
       )
     ).toBeTruthy();
     expect(screen.getByText('Open the course')).toBeTruthy();
@@ -363,7 +363,7 @@ describe('WebTourHubPage', () => {
     vi.stubEnv('VITE_SPART_EXTENSION_ID', 'abcdefghijklmnopabcdefghijklmnop');
     render(<WebTourHubPage />);
     const get = await screen.findByRole('link', {
-      name: 'Get the SpartBoard extension',
+      name: 'Get the Spartboard extension',
     });
     expect(get.getAttribute('href')).toBe(
       'https://chromewebstore.google.com/detail/abcdefghijklmnopabcdefghijklmnop'
@@ -386,7 +386,7 @@ describe('WebTourHubPage', () => {
     render(<WebTourHubPage />);
     expect(
       await screen.findByText(
-        'Your SpartBoard extension needs an update to play this tour. For now, follow the pictures below.'
+        'Your Spartboard extension needs an update to play this tour. For now, follow the pictures below.'
       )
     ).toBeTruthy();
   });

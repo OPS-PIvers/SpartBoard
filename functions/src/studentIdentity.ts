@@ -496,12 +496,12 @@ export const studentLoginV1 = onCall(
         case 'rejected-domain':
           throw new HttpsError(
             'permission-denied',
-            'This SpartBoard is only available to schools that have signed up.'
+            'This Spartboard is only available to schools that have signed up.'
           );
         case 'unlicensed':
           throw new HttpsError(
             'permission-denied',
-            'This district does not have a SpartBoard license.',
+            'This district does not have a Spartboard license.',
             { reason: 'unlicensed' }
           );
         case 'not-in-roster':

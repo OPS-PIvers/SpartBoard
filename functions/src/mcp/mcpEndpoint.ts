@@ -189,7 +189,7 @@ export const mcpServer = onRequest(
     const header = req.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     if (!token) {
-      unauthorized(res, 'Sign in to SpartBoard to continue');
+      unauthorized(res, 'Sign in to Spartboard to continue');
       return;
     }
     const claims = await verifyAccessToken(db, token);
@@ -198,7 +198,7 @@ export const mcpServer = onRequest(
       return;
     }
     if (!(await isGrantActive(db, claims))) {
-      unauthorized(res, 'This SpartBoard connection was disconnected');
+      unauthorized(res, 'This Spartboard connection was disconnected');
       return;
     }
     if (req.method !== 'POST') {
@@ -218,7 +218,7 @@ export const mcpServer = onRequest(
         jsonrpc: '2.0',
         error: {
           code: -32000,
-          message: 'Daily SpartBoard request limit reached.',
+          message: 'Daily Spartboard request limit reached.',
         },
         id: null,
       });
@@ -243,7 +243,7 @@ export const mcpServer = onRequest(
     const server = new McpServer(
       {
         name: 'spartboard',
-        title: 'SpartBoard',
+        title: 'Spartboard',
         version: '1.0.0',
         websiteUrl: publicOrigin(),
         icons: [

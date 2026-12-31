@@ -102,18 +102,18 @@ import { resolveBoardScreen } from './boardStore';
 import { safeErr } from '../safeLog';
 
 export const SERVER_INSTRUCTIONS = [
-  "SpartBoard is a classroom dashboard. These tools read and write the signed-in teacher's own library.",
+  "Spartboard is a classroom dashboard. These tools read and write the signed-in teacher's own library.",
   'Before editing an item, fetch it with the matching get_* tool and send back the full updated content.',
   'Before creating, agree a short plan with the teacher; after saving, say where to find it and what to double-check instead of repeating the content.',
   'Every edit keeps the previous version for 30 days; use list_revisions and restore_revision to undo.',
-  'Nothing here can delete items, assign work to students, or share content; the teacher does that in SpartBoard.',
+  'Nothing here can delete items, assign work to students, or share content; the teacher does that in Spartboard.',
   'No student-level data is available through this connector; results summaries are class-level and hidden for fewer than 5 students.',
-  "Quizzes, question banks and video activities are saved in the teacher's Google Drive; items shared with a PLC can only be edited in SpartBoard.",
+  "Quizzes, question banks and video activities are saved in the teacher's Google Drive; items shared with a PLC can only be edited in Spartboard.",
   "Pictures the teacher shares in the chat can go on quiz and bank questions (add_picture), flashcards (term_picture, definition_picture) and Guided Learning slides. Call start_picture_upload, post the file yourself if you can run code and reach upload_url, and otherwise give the teacher page_url and then call list_uploaded_pictures for the ref. For these items never say it can't be done from the chat; answer choices, video activities and boards take no pictures here.",
-  "Meeting notes are saved as a draft that a group editor reviews in SpartBoard; Claude never edits a group's notes directly.",
+  "Meeting notes are saved as a draft that a group editor reviews in Spartboard; Claude never edits a group's notes directly.",
   "Quiz, question bank, video and Guided Learning questions have a Learning Targets field. Tag Minnesota standards first: find codes with search_standards and save them in each question's standards. Use learning_targets only when the teacher gives their own or PLC targets. For quiz and question bank questions, also set each question's dok (Depth of Knowledge 1-4, rating the thinking it asks for) as you tag its standards, and write its explanation plus option_explanations for every multiple choice or choose all choice, unless the teacher says not to.",
   'Admins writing a live tour read get_live_tour_guide first. For a live tour, skip the plan: build it, check it with dry_run, save it and report back as the guide says.',
-  'Professional Learning Authors and Managers can draft staff learning modules and paths here. The author publishes and assigns them in SpartBoard. A quiz or video activity built for a module uses only questions that score themselves, because no one grades staff answers; add a free_response question only when the author asks for one.',
+  'Professional Learning Authors and Managers can draft staff learning modules and paths here. The author publishes and assigns them in Spartboard. A quiz or video activity built for a module uses only questions that score themselves, because no one grades staff answers; add a free_response question only when the author asks for one.',
   "When the board tools are available, read get_board_guide before building or changing a board: ask only for what you can't infer, state a short plan, then build, and check the wireframe picture each board tool returns. Small tweaks after that need no new plan. Claude never deletes a board and can't change boards another teacher shares with this teacher.",
 ].join(' ');
 
@@ -186,7 +186,7 @@ const speakSummary = (speak: SpeakSaveResult) =>
           cards_unavailable: speak.counts.unavailable,
           ...(speak.counts.to_check > 0
             ? {
-                note: 'Ask the teacher to check the flagged cards in the set editor in SpartBoard.',
+                note: 'Ask the teacher to check the flagged cards in the set editor in Spartboard.',
               }
             : {}),
         },
@@ -213,7 +213,7 @@ const languageInput = z
   .describe('BCP 47 read-aloud language, e.g. es-MX. Default en-US.');
 
 const SET_CONFLICT =
-  'This set changed in SpartBoard while Claude was saving. Fetch it again and redo the change.';
+  'This set changed in Spartboard while Claude was saving. Fetch it again and redo the change.';
 
 const RESCORE_WAIT_MS = 20_000;
 
@@ -282,7 +282,7 @@ async function saveFlashcardEdit(
       err: safeErr(err),
     });
     warning =
-      'Saved, but open Study assignments still show the old cards until the teacher re-saves the set in SpartBoard.';
+      'Saved, but open Study assignments still show the old cards until the teacher re-saves the set in Spartboard.';
   }
   let checksUpdated: number | undefined;
   try {
@@ -314,7 +314,7 @@ async function saveFlashcardEdit(
       err: safeErr(err),
     });
     warning =
-      'Saved, but open assignments still show the old cards until the teacher re-saves the set in SpartBoard.';
+      'Saved, but open assignments still show the old cards until the teacher re-saves the set in Spartboard.';
   }
   return {
     ...summarizeSet(normalized),
@@ -334,7 +334,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     'get_my_account',
     {
-      title: 'Get my SpartBoard account',
+      title: 'Get my Spartboard account',
       description:
         'Returns the connected teacher, supported content and daily limits.',
       inputSchema: {},
@@ -654,7 +654,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         return {
           result: {
             ...summarizeSet(set),
-            where_to_find_it: 'SpartBoard > Flashcards widget > library',
+            where_to_find_it: 'Spartboard > Flashcards widget > library',
             ...speakSummary(speak),
           },
           view: flashcardView(set),
@@ -835,7 +835,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const loaded = await readSetForSave(db, uid, itemId);
         if (!loaded) {
           throw new ToolError(
-            'The item no longer exists in SpartBoard, so it cannot be restored.'
+            'The item no longer exists in Spartboard, so it cannot be restored.'
           );
         }
         await reserveWrite(ctx);

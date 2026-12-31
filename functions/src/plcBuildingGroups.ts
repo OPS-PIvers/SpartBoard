@@ -537,7 +537,7 @@ export async function createBuildingGroup(
   if (!lead) {
     throw new HttpsError(
       'failed-precondition',
-      `${payload.leadEmail} has not signed in to SpartBoard yet.`
+      `${payload.leadEmail} has not signed in to Spartboard yet.`
     );
   }
   const coLeads: AccountInfo[] = [];
@@ -555,7 +555,7 @@ export async function createBuildingGroup(
   if (missing.length > 0) {
     throw new HttpsError(
       'failed-precondition',
-      `Not signed in to SpartBoard yet: ${missing.join(', ')}.`
+      `Not signed in to Spartboard yet: ${missing.join(', ')}.`
     );
   }
 

@@ -15,10 +15,10 @@ add-on). Generated from `public/favicon.png` by `generate_assets.py`.
 Notes:
 
 - `icon-128.png` is upscaled (~1.8×) from the 72×72 favicon — there is no vector
-  source, so it is slightly soft. If a higher-res SpartBoard mark turns up, drop it
+  source, so it is slightly soft. If a higher-res Spartboard mark turns up, drop it
   in and re-run for a sharper 128.
 - The card banner uses the brand-blue vertical gradient (`#2d3f89` → `#1d2a5d`)
-  with the mark + "SpartBoard" wordmark.
+  with the mark + "Spartboard" wordmark.
 - Regenerate: `python marketplace-assets/generate_assets.py`
 
 ## Screenshots

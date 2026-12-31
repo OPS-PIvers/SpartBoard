@@ -588,6 +588,62 @@ describe('a joiner without the district claim stamps the session district', () =
   });
 });
 
+describe('wall and project joiners without the claim stamp the parent’s district (AB-514)', () => {
+  const guestWall = (d: District) => `${teacherOf(d)}_mdis-guest-wall`;
+  const guestRun = (d: District) => `${teacherOf(d)}_mdis-guest-run`;
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      for (const d of DISTRICTS) {
+        const district = d === 'orono' ? {} : { orgId: d };
+        await setDoc(doc(db, `activity_wall_sessions/${guestWall(d)}`), {
+          teacherUid: teacherOf(d),
+          allowGuests: true,
+          allowedTypes: { photo: true },
+          ...district,
+        });
+        await setDoc(doc(db, `project_runs/${guestRun(d)}`), {
+          teacherUid: teacherOf(d),
+          acceptingUpdates: true,
+          ...district,
+        });
+        await setDoc(doc(db, `project_runs/${guestRun(d)}/groups/g1`), {
+          memberUids: [anonOf(d)],
+          submittedAt: 0,
+        });
+      }
+    });
+  });
+  const FOLDERS: readonly [string, (d: District) => string][] = [
+    [
+      'wall photo',
+      (d) => `activity_wall_media/${guestWall(d)}/${anonOf(d)}__1`,
+    ],
+    ['project file', (d) => `project_uploads/${guestRun(d)}/g1/u1`],
+  ];
+  for (const [label, folder] of FOLDERS) {
+    const put = (d: District, name: string, orgId?: string) =>
+      uploadBytes(
+        ref(asAnon(d), `${folder(d)}/${name}.png`),
+        new Uint8Array(16),
+        {
+          contentType: 'image/png',
+          ...(orgId ? { customMetadata: { orgId } } : {}),
+        }
+      );
+    it(`${label}: an Orono joiner uploads with no stamp, as today`, async () => {
+      await assertSucceeds(put('orono', 'ok'));
+    });
+    it(`${label}: a lakeview joiner uploads stamped lakeview`, async () => {
+      await assertSucceeds(put('lakeview', 'ok', 'lakeview'));
+    });
+    it(`${label}: a joiner cannot stamp another district`, async () => {
+      await assertFails(put('orono', 'bad', 'lakeview'));
+      await assertFails(put('lakeview', 'bad', 'elsewhere'));
+    });
+  }
+});
+
 describe('an admin with no orgId claim yet counts as Orono only on an Orono address (AB-524)', () => {
   const CLAIMLESS = 'mdis.claimless@lakeview.k12.mn.us';
   const hotspot = (d: District) =>
@@ -744,6 +800,34 @@ describe('admin folder lists stay inside the admin’s district (AB-527)', () =>
     await assertFails(
       put(asSuperAdmin(), 'district_library/mdis-no-such-item', 'lakeview')
     );
+  });
+
+  it("lakeview's domain admin manages its own library pictures only (AB-915)", async () => {
+    const st = as('lakeview', 'admin');
+    const put = (folder: string, orgId?: District) =>
+      uploadBytes(ref(st, `${folder}/v3/q1.png`), new Uint8Array(16), {
+        contentType: 'image/png',
+        ...(orgId ? { customMetadata: { orgId } } : {}),
+      });
+    const mine = libraryFolder('lakeview');
+    const theirs = libraryFolder('orono');
+    await assertSucceeds(put(mine, 'lakeview'));
+    await assertSucceeds(list(st, mine));
+    await assertSucceeds(getBytes(ref(st, `${mine}/v3/q1.png`)));
+    await assertFails(
+      getBytes(ref(as('orono', 'teacher'), `${mine}/v3/q1.png`))
+    );
+    await assertFails(
+      deleteObject(ref(as('orono', 'admin'), `${mine}/v3/q1.png`))
+    );
+    await assertSucceeds(deleteObject(ref(st, `${mine}/v3/q1.png`)));
+    await assertFails(put(mine));
+    await assertFails(put(theirs));
+    await assertFails(put(theirs, 'lakeview'));
+    await assertFails(list(st, theirs));
+    await assertFails(deleteObject(ref(st, `${theirs}/v1/q1.png`)));
+    for (const role of ['teacher', 'building'] as const)
+      await assertFails(list(as('lakeview', role), mine));
   });
 
   it.each(SHARED_FOLDERS)('only a super admin lists %s', async (folder) => {
