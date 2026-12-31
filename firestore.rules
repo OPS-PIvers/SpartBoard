@@ -2604,15 +2604,21 @@ service cloud.firestore {
         dlProfileMatch(d, dbGet4('users', authUid(), 'userProfile', 'profile').data);
     }
     match /district_library/{itemId} {
-      // An item's district is its orgId (none = Orono), and no edit moves it (AB-915).
-      allow get: if dlAdmin(cur().get('orgId', 'orono')) ||
-        (docStaff(cur()) && existing().status == 'published' && dlTargeted(existing()));
-      // Staff list only items naming them; building, grade and everyone items come from the index doc.
+      // An item's district is its orgId (none = Orono), and no edit moves it (AB-915). One rule per audience, so each helper expands once.
       // Orono lists with no orgId filter, because its items carry none; another district filters on its own.
-      allow list: if docSiteAdmin({}) || dlDistrictAdmin(existing().orgId) ||
-        ((isDistrictStaff() || docStaff(existing())) && existing().status == 'published' && myEmail() in existing().targetEmails);
-      allow create, update: if dlAdmin(incoming().get('orgId', 'orono'))
-        && (noDoc() || orgKept(existing()))
+      function dlUnfiltered() { return request.method == 'list' && tok().get('orgId', 'orono') == 'orono'; }
+      // The district to judge an admin by. A missing item is their own, because an upload reads before it writes.
+      function dlOrg() {
+        return request.method in ['create', 'update'] ? incoming().get('orgId', 'orono')
+          : request.method == 'list' ? (dlUnfiltered() ? 'orono' : existing().orgId)
+          : noDoc() ? tok().get('orgId', 'orono') : existing().get('orgId', 'orono');
+      }
+      allow read, write: if dlAdmin(dlOrg()) && (request.method in ['get', 'list', 'delete'] || dlWriteOk());
+      // Staff list only items naming them; building, grade and everyone items come from the index doc.
+      allow read: if docStaff(dlUnfiltered() ? {} : cur()) && existing().status == 'published' &&
+        (request.method == 'list' ? myEmail() in existing().targetEmails : dlTargeted(existing()));
+      function dlWriteOk() {
+        return (noDoc() || orgKept(existing()))
         && dlItemKeysOk()
         && incoming().id == itemId
         && myUpdatedBy()
@@ -2629,7 +2635,7 @@ service cloud.firestore {
         && (incoming().status != 'published' || incoming().contentVersion > 0)
         // The random canonical id is minted once with the draft; it is never derived or swapped.
         && (resource == null || (unchanged('syncGroupId') && unchanged('kind')));
-      allow delete: if dlAdmin(cur().get('orgId', 'orono'));
+      }
     }
     // One doc ('published') mapping each published item id to its building/grade/everyone targeting, without names.
     // 'folders' holds folder names for staff; 'audiences' holds folder audiences, which name teachers, for admins only.
@@ -2639,10 +2645,8 @@ service cloud.firestore {
         let p = indexId.split('__');
         return p.size() == 2 ? p[1] : 'orono';
       }
-      allow get: if (indexId in ['published', 'folders'] && isDistrictStaff()) ||
-        (!indexId.matches('audiences.*') && docStaff({'orgId': dlIxOrg()})) || dlAdmin(dlIxOrg());
-      allow list: if false;
-      allow write: if indexId.split('__')[0] in ['published', 'folders', 'audiences'] && dlAdmin(dlIxOrg());
+      allow get: if indexId.split('__')[0] != 'audiences' && docStaff({'orgId': dlIxOrg()});
+      allow get, write: if indexId.split('__')[0] in ['published', 'folders', 'audiences'] && dlAdmin(dlIxOrg());
     }
 
     // ---- Shared / Synced VIDEO ACTIVITY parallel collections (PR3) ----
