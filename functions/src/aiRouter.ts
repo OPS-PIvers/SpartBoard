@@ -124,7 +124,7 @@ export class AiUnavailableError extends Error {}
 
 export class AiNotInPackageError extends AiUnavailableError {
   constructor() {
-    super("AI isn't part of your district's SpartBoard package.");
+    super("AI isn't part of your district's Spartboard package.");
   }
 }
 

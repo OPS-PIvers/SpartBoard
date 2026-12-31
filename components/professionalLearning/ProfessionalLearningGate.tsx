@@ -1,16 +1,15 @@
-import React, { lazy, Suspense, useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { PageLoading } from '@/components/layout/PageLoading';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const SignInPage = lazy(() =>
-  import('@/components/auth/SignInPage').then((m) => ({
-    default: m.SignInPage,
-  }))
+const SignInPage = lazyNamed(
+  () => import('@/components/auth/SignInPage'),
+  'SignInPage'
 );
-const ProfessionalLearningPage = lazy(() =>
-  import('./ProfessionalLearningPage').then((m) => ({
-    default: m.ProfessionalLearningPage,
-  }))
+const ProfessionalLearningPage = lazyNamed(
+  () => import('./ProfessionalLearningPage'),
+  'ProfessionalLearningPage'
 );
 
 const ToBoard: React.FC = () => {

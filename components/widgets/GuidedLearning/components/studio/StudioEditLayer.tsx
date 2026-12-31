@@ -742,7 +742,6 @@ export const StudioEditLayer: React.FC<StudioEditLayerProps> = ({
         rect.x = clampRange(rect.x, 0, w - rect.w);
         rect.y = clampRange(rect.y, 0, h - rect.h);
         showCallout(gesture, rect, guidesNow);
-        return;
       }
     }
   };

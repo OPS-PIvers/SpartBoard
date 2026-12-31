@@ -169,7 +169,7 @@ describe('ClassroomAddonTeacherReview on Schoology', () => {
         platform="schoology"
       />
     );
-    expect(screen.getByText('Sign in to SpartBoard')).toBeTruthy();
+    expect(screen.getByText('Sign in to Spartboard')).toBeTruthy();
     expect(screen.queryByText('Responses')).toBeNull();
   });
 

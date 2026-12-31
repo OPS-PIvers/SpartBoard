@@ -325,7 +325,7 @@ export const useFlashcardAssignments = (
           : {}),
         ...windows,
         ...perRosterDue,
-        ...(periodGate ?? {}),
+        ...periodGate,
         ...audienceSessionFields(input.audience),
       };
 

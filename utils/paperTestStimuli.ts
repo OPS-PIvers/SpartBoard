@@ -119,7 +119,7 @@ export function paperTestStimulus(
       kind: 'image',
       ...withTitle,
       src: image,
-      ...(files.imageSizes?.[s.id] ?? {}),
+      ...files.imageSizes?.[s.id],
     };
   const pages = files.pages[s.id];
   if (pages?.length)

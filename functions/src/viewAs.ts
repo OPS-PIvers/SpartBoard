@@ -150,7 +150,7 @@ export const startViewAsSessionV1 = onCall(
       if ((err as { code?: string }).code === 'auth/user-not-found') {
         throw new HttpsError(
           'not-found',
-          `${targetEmail} has not signed in to SpartBoard yet.`
+          `${targetEmail} has not signed in to Spartboard yet.`
         );
       }
       throw err;

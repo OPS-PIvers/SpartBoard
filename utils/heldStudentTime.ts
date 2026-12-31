@@ -94,7 +94,7 @@ export function nextHold(
   pass: HeldPass | null,
   nowMs: number
 ): PassHold {
-  const students = { ...(hold?.students ?? {}) };
+  const students = { ...hold?.students };
   if (pass) students[uid] = pass;
   else delete students[uid];
   const untils = Object.values(students).map((p) => p.until);

@@ -10,27 +10,15 @@ export const ItemAnalysisLegend: React.FC = () => (
 
 export const ItemAnalysisChart: React.FC<{
   questions: ItemAnalysisQuestion[];
-  flagReteach?: boolean;
   breakAfterReteach?: boolean;
   targetOf?: Record<string, string>;
-  compact?: boolean;
-}> = ({
-  questions,
-  flagReteach = true,
-  breakAfterReteach = true,
-  targetOf,
-  compact = false,
-}) => (
+}> = ({ questions, breakAfterReteach = true, targetOf }) => (
   <BarRows
     rows={itemAnalysisRows(questions, {
-      flagReteach,
+      flagReteach: true,
       breakAfterReteach,
       targetOf,
     })}
-    columns={
-      compact
-        ? 'grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,14rem)]'
-        : 'grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,15rem)]'
-    }
+    columns="grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,15rem)]"
   />
 );

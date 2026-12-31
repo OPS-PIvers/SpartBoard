@@ -76,7 +76,6 @@ const renderManager = () => {
   const onClose = vi.fn();
   render(
     <ProjectGroupsManager
-      isOpen
       projectTitle="Ecosystem poster"
       runId="teacher_project"
       orgId="org"
@@ -245,7 +244,6 @@ describe('ProjectGroupsManager', () => {
     const onClose = vi.fn();
     render(
       <ProjectGroupsManager
-        isOpen
         projectTitle="Ecosystem poster"
         runId="teacher_project"
         orgId="org"

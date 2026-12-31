@@ -1,10 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Heart, MessageSquare } from 'lucide-react';
-import type {
-  ActivityWallComment,
-  ActivityWallIdentificationMode,
-  ActivityWallSubmission,
-} from '@/types';
+import type { ActivityWallComment, ActivityWallSubmission } from '@/types';
 import { CommentComposer } from './CommentComposer';
 import { CommentNode } from './CommentNode';
 import type {
@@ -20,8 +16,7 @@ export interface EngagementFooterProps {
   viewerUid: string | null;
   canWrite: boolean;
   flags: EngagementFlags;
-  identificationMode: ActivityWallIdentificationMode;
-  participantLabel?: string;
+  participantLabel: string;
   showNames: boolean;
   likeInfo: LikeInfo;
   comments: ActivityWallComment[];
@@ -34,7 +29,6 @@ export const EngagementFooter: React.FC<EngagementFooterProps> = ({
   viewerUid,
   canWrite,
   flags,
-  identificationMode,
   participantLabel,
   showNames,
   likeInfo,
@@ -124,7 +118,6 @@ export const EngagementFooter: React.FC<EngagementFooterProps> = ({
                 <CommentNode
                   key={comment.id}
                   flags={flags}
-                  identificationMode={identificationMode}
                   participantLabel={participantLabel}
                   showNames={showNames}
                   submissionId={submission.id}
@@ -138,7 +131,6 @@ export const EngagementFooter: React.FC<EngagementFooterProps> = ({
           )}
           {writable && (
             <CommentComposer
-              identificationMode={identificationMode}
               participantLabel={participantLabel}
               submissionId={submission.id}
               parentCommentId={null}

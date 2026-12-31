@@ -36,7 +36,6 @@ export interface AudioAnnotatedResponseViewProps {
   authorUid: string;
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
-  disabled?: boolean;
   rubric?: Rubric;
   seekToMs?: number;
   seekNonce?: number;
@@ -56,7 +55,6 @@ export const AudioAnnotatedResponseView: React.FC<
   authorUid,
   activeId,
   onActiveIdChange,
-  disabled = false,
   rubric,
   seekToMs = 0,
   seekNonce = 0,
@@ -297,7 +295,6 @@ export const AudioAnnotatedResponseView: React.FC<
           type="button"
           onClick={addAtCursor}
           {...tourTypeAttr('quiz-grading.audio-add-comment', 'quiz')}
-          disabled={disabled}
           variant="outline"
           textCase="sentence"
           size="sm"
@@ -314,7 +311,6 @@ export const AudioAnnotatedResponseView: React.FC<
         activeId={activeId}
         onActiveIdChange={onActiveIdChange}
         onSeek={seekTo}
-        disabled={disabled}
         rubric={rubric}
       />
     </div>

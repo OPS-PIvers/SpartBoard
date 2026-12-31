@@ -267,8 +267,8 @@ export async function uploadSlides(
 }
 
 const WHERE = {
-  mine: 'SpartBoard > Guided Learning widget > library',
-  building: 'SpartBoard > Guided Learning widget > library, building sets',
+  mine: 'Spartboard > Guided Learning widget > library',
+  building: 'Spartboard > Guided Learning widget > library, building sets',
 };
 
 export interface SavedSet {
@@ -408,7 +408,7 @@ export function registerCreateGuidedLearning(
     {
       title: 'Create a Guided Learning set',
       description:
-        'Creates a hotspot activity on slide images: pass public https image links or picture refs in slide_urls, which are copied into SpartBoard. Step rules match update_guided_learning; xPct/yPct are % of the slide.',
+        'Creates a hotspot activity on slide images: pass public https image links or picture refs in slide_urls, which are copied into Spartboard. Step rules match update_guided_learning; xPct/yPct are % of the slide.',
       inputSchema: {
         source: z
           .enum(['mine', 'building'])

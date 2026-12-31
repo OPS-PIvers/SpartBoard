@@ -99,7 +99,7 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     lastRosterIds: (setId) => config.lastRosterIdsBySetId?.[setId] ?? [],
     onAssigned: (set, rosterIds, assignedOn) => {
       const nextRosterMap = {
-        ...(configRef.current.lastRosterIdsBySetId ?? {}),
+        ...configRef.current.lastRosterIdsBySetId,
       };
       if (rosterIds.length > 0) nextRosterMap[set.id] = rosterIds;
       else delete nextRosterMap[set.id];

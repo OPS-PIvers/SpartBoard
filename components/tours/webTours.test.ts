@@ -1,7 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const docs = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 const h = vi.hoisted(() => ({
-  docs: new Map<string, Record<string, unknown>>(),
+  docs,
+  unsubscribe: vi.fn(),
+  listed: (q: { name: string; filters: [string, unknown][] }) => ({
+    docs: [...docs]
+      .filter(
+        ([path, data]) =>
+          path.startsWith(`${q.name}/`) &&
+          q.filters.every(([field, value]) => data[field] === value)
+      )
+      .map(([path, data]) => ({
+        id: path.slice(q.name.length + 1),
+        data: () => data,
+      })),
+  }),
   writes: [] as { path: string; data: Record<string, unknown> }[],
   deleted: [] as string[],
   afterWrite: null as null | (() => void),
@@ -9,6 +23,7 @@ const h = vi.hoisted(() => ({
   created: new Map<string, number>(),
   readFails: false,
   stamp: {},
+  queries: [] as unknown[],
 }));
 
 vi.mock('@/config/firebase', () => ({
@@ -19,10 +34,25 @@ vi.mock('@/config/firebase', () => ({
   },
 }));
 vi.mock('firebase/firestore', () => ({
-  collection: vi.fn(),
+  collection: (_db: unknown, name: string) => ({ name, filters: [] }),
+  query: (from: { name: string }, ...filters: [string, unknown][]) => ({
+    name: from.name,
+    filters,
+  }),
+  where: (field: string, _op: string, value: unknown) => [field, value],
   deleteDoc: vi.fn(),
-  getDocs: vi.fn(),
-  onSnapshot: vi.fn(),
+  getDocs: (q: { name: string; filters: [string, unknown][] }) => {
+    h.queries.push(q);
+    return Promise.resolve(h.listed(q));
+  },
+  onSnapshot: (
+    q: { name: string; filters: [string, unknown][] },
+    next: (snap: unknown) => void
+  ) => {
+    h.queries.push(q);
+    next(h.listed(q));
+    return h.unsubscribe;
+  },
   doc: (_db: unknown, coll: string, id: string) => ({ path: `${coll}/${id}` }),
   getDoc: ({ path }: { path: string }) => {
     if (h.readFails) {
@@ -43,9 +73,9 @@ vi.mock('firebase/firestore', () => ({
     return Promise.resolve();
   },
 }));
-vi.mock('@/utils/sessionDistrict', () => ({
+vi.mock('@/utils/sessionDistrict', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/sessionDistrict')>()),
   sessionDistrictStamp: () => Promise.resolve(h.stamp),
-  uploadDistrictMetadata: () => Promise.resolve({}),
 }));
 vi.mock('firebase/storage', () => ({
   ref: (_s: unknown, path: string) => ({ path }),
@@ -70,11 +100,13 @@ import { auth } from '@/config/firebase';
 import {
   duplicateWebTourDraft,
   isWebTourPicturePath,
+  listWebTourDrafts,
   ORPHAN_GRACE_MS,
   publishWebTour,
   saveWebTourDraft,
   sweepWebTourPictures,
   uploadWebTourPicture,
+  watchWebTourDrafts,
   webTourPicturePaths,
   WebTourSaveConflict,
 } from './webTours';
@@ -98,6 +130,7 @@ beforeEach(() => {
   h.files = [];
   h.created.clear();
   h.stamp = {};
+  h.queries.length = 0;
 });
 
 describe('web tour picture paths', () => {
@@ -163,6 +196,20 @@ describe('web tour picture paths', () => {
     expect(a).not.toBe(b);
   });
 
+  it("stamps the draft's district, not the uploader's (AB-904)", async () => {
+    const stampOn = async (orgId?: string) => {
+      h.docs.set('building_web_tours/w1', { ...draft([]), orgId });
+      await uploadWebTourPicture('w1', new Blob(['x']), 'image/png');
+      return vi.mocked(uploadBytes).mock.lastCall?.[2];
+    };
+    expect(await stampOn('district2')).toEqual({
+      contentType: 'image/png',
+      customMetadata: { orgId: 'district2' },
+    });
+    expect(await stampOn('orono')).toEqual({ contentType: 'image/png' });
+    expect(await stampOn()).toEqual({ contentType: 'image/png' });
+  });
+
   it('refuses a set id that would leave the pictures folder', async () => {
     await expect(
       uploadWebTourPicture('w1/x', new Blob(['x']), 'image/png')
@@ -189,14 +236,18 @@ describe('publishWebTour', () => {
     });
   });
 
-  it("stamps a first publish with the publisher's district, and a republish keeps the tour's", async () => {
+  it("stamps a first publish with the draft's district, and a republish keeps the tour's", async () => {
     const TOUR = 'building_guided_learning_tours/w1';
     const target = { web: { urlPattern: 'https://app.example.com/' } };
-    h.docs.set('building_web_tours/w1', draft([target, pic('a.png')]));
-    h.stamp = { orgId: 'wayzata' };
+    const steps = [target, pic('a.png')];
+    h.docs.set('building_web_tours/w1', {
+      ...draft(steps),
+      orgId: 'wayzata',
+    });
     await publishWebTour('w1', 'admin-uid');
     expect(h.docs.get(TOUR)?.orgId).toBe('wayzata');
-    h.stamp = {};
+    expect(h.docs.get(TOUR)?.set).not.toHaveProperty('orgId');
+    h.docs.set('building_web_tours/w1', draft(steps));
     await publishWebTour('w1', 'admin-uid');
     expect(h.docs.get(TOUR)?.orgId).toBe('wayzata');
     h.docs.delete(TOUR);
@@ -245,7 +296,7 @@ describe('publishWebTour', () => {
     expect(h.deleted).toEqual([]);
   });
 
-  it('refuses to overwrite a SpartBoard tour with the same id', async () => {
+  it('refuses to overwrite a Spartboard tour with the same id', async () => {
     h.docs.set('building_guided_learning_tours/w1', { set: { steps: [] } });
     h.docs.set('building_web_tours/w1', draft([]));
     await expect(publishWebTour('w1', 'admin-uid')).rejects.toThrow();
@@ -339,6 +390,88 @@ describe('saveWebTourDraft', () => {
     expect(h.docs.get('building_web_tours/w1')).not.toHaveProperty(
       'webRevisionPictures'
     );
+  });
+});
+
+describe('web tour draft district (AB-904)', () => {
+  const PATH = 'building_web_tours/w1';
+  const orgIds = () => h.writes.map((w) => w.data.orgId);
+
+  it("stamps a new draft with the author's district, Orono without a claim", async () => {
+    await saveWebTourDraft(draft([]) as never);
+    h.docs.clear();
+    h.stamp = { orgId: 'district2' };
+    await saveWebTourDraft(draft([]) as never);
+    expect(orgIds()).toEqual(['orono', 'district2']);
+  });
+
+  it("keeps the stored district when another district's admin saves", async () => {
+    h.docs.set(PATH, { ...draft([]), orgId: 'district2' });
+    await saveWebTourDraft(draft([]) as never);
+    h.docs.set(PATH, draft([]));
+    h.stamp = { orgId: 'district2' };
+    await saveWebTourDraft(draft([]) as never);
+    expect(orgIds()).toEqual(['district2', 'orono']);
+  });
+
+  it('keeps the loaded district when the stored copy cannot be read', async () => {
+    h.readFails = true;
+    await saveWebTourDraft({ ...draft([]), orgId: 'district2' } as never);
+    expect(orgIds()).toEqual(['district2']);
+  });
+
+  const seedList = () => {
+    h.docs.set('building_web_tours/old', draft([]));
+    h.docs.set('building_web_tours/orono', { ...draft([]), orgId: 'orono' });
+    h.docs.set('building_web_tours/d2', { ...draft([]), orgId: 'district2' });
+  };
+  const synced = (orgId: string) => ({
+    source: 'organizationMembersSync',
+    orgId,
+    roleId: 'domain_admin',
+  });
+  const everything = { name: 'building_web_tours', filters: [] };
+
+  it.each([
+    ['an Orono admin', synced('orono')],
+    ['a tour author', null],
+  ])('lists old unstamped drafts for %s', async (_who, adminDoc) => {
+    seedList();
+    const listed = await listWebTourDrafts(adminDoc);
+    expect(listed.map((s) => s.id)).toEqual(['old', 'orono']);
+    expect(h.queries).toEqual([everything]);
+  });
+
+  it("asks only for another district's own drafts", async () => {
+    seedList();
+    h.stamp = { orgId: 'district2' };
+    const listed = await listWebTourDrafts(synced('district2'));
+    expect(listed.map((s) => s.id)).toEqual(['d2']);
+    expect(h.queries).toEqual([
+      { ...everything, filters: [['orgId', 'district2']] },
+    ]);
+  });
+
+  it('lists every district for a hand-made admin', async () => {
+    seedList();
+    expect(await listWebTourDrafts({})).toHaveLength(3);
+  });
+
+  it('watches the same drafts and stops cleanly', async () => {
+    seedList();
+    const onChange = vi.fn<(sets: { id: string }[]) => void>();
+    const stop = watchWebTourDrafts(synced('orono'), onChange);
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(onChange.mock.calls[0][0].map((s) => s.id)).toEqual([
+      'old',
+      'orono',
+    ]);
+    stop();
+    expect(h.unsubscribe).toHaveBeenCalledTimes(1);
+    watchWebTourDrafts(synced('orono'), onChange)();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(h.queries).toHaveLength(1);
   });
 });
 

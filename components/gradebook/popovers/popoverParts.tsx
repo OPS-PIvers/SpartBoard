@@ -55,16 +55,12 @@ export const Btn: React.FC<
 );
 
 export const IconBtn: React.FC<
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { danger?: boolean }
-> = ({ danger, className = '', ...rest }) => (
+  React.ButtonHTMLAttributes<HTMLButtonElement>
+> = ({ className = '', ...rest }) => (
   <button
     type="button"
     {...rest}
-    className={`inline-grid h-[30px] w-[30px] place-items-center rounded-md text-slate-500 transition-colors aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary ${
-      danger
-        ? 'hover:bg-rose-50 hover:text-brand-red-primary'
-        : 'hover:bg-slate-100 hover:text-slate-800'
-    } ${FOCUS_RING} ${className}`}
+    className={`inline-grid h-[30px] w-[30px] place-items-center rounded-md text-slate-500 transition-colors aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary hover:bg-slate-100 hover:text-slate-800 ${FOCUS_RING} ${className}`}
   />
 );
 

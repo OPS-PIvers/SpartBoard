@@ -40,7 +40,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
 
     render(
       <GraphicOrganizerConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={basePermission({
           buildings: {},
@@ -70,7 +69,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
 
     render(
       <GraphicOrganizerConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={basePermission({ buildings: {}, buildingDefaults: {} })}
         onSave={onSave}
@@ -103,7 +101,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
 
     render(
       <GraphicOrganizerConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={basePermission({
           buildings: {
@@ -141,7 +138,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
 
     render(
       <GraphicOrganizerConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={basePermission({ buildings: {}, buildingDefaults: {} })}
         onSave={onSave}
@@ -172,7 +168,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
 
     render(
       <GraphicOrganizerConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={basePermission({
           buildings: {},

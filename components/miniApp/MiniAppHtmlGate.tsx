@@ -6,21 +6,13 @@ import type { MiniAppHtmlState } from '@/hooks/useMiniAppHtml';
 
 export const MiniAppHtmlGate: React.FC<{
   state: MiniAppHtmlState;
-  tone?: 'light' | 'dark';
   children: (html: string) => React.ReactNode;
-}> = ({ state, tone = 'light', children }) => {
+}> = ({ state, children }) => {
   if (state.status === 'ready') return <>{children(state.html)}</>;
-  const dark = tone === 'dark';
   return (
-    <div
-      className={`flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center ${dark ? 'text-slate-200' : 'text-slate-600'}`}
-    >
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center text-slate-600">
       {state.status === 'loading' ? (
-        <Spinner
-          layout="block"
-          tone={dark ? 'onDark' : 'brand'}
-          text="Loading app"
-        />
+        <Spinner layout="block" tone="brand" text="Loading app" />
       ) : (
         <>
           <p className="max-w-xs text-sm font-medium" role="alert">
@@ -29,7 +21,7 @@ export const MiniAppHtmlGate: React.FC<{
           </p>
           {/* no-tour-anchor: only shown after a failed download */}
           <Button
-            variant={dark ? 'secondary' : 'primary'}
+            variant="primary"
             size="sm"
             textCase="sentence"
             icon={<RotateCcw className="h-4 w-4" />}

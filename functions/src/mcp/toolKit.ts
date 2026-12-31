@@ -169,7 +169,7 @@ export async function run(
       content: [
         {
           type: 'text',
-          text: 'SpartBoard could not complete that request. Try again shortly.',
+          text: 'Spartboard could not complete that request. Try again shortly.',
         },
       ],
     };

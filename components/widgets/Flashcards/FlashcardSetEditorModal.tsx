@@ -573,7 +573,6 @@ export const FlashcardSetEditorModal: React.FC<
         <PasteImportDrawer
           onClose={() => setPasteOpen(false)}
           onImport={importCards}
-          termOnly
         />
       )}
     </EditorModalShell>

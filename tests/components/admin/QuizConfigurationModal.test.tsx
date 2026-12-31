@@ -68,7 +68,6 @@ describe('QuizConfigurationModal', () => {
   it('defaults the raise-hand mode to teacher choice', () => {
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={permission}
         onSave={vi.fn()}
@@ -83,7 +82,6 @@ describe('QuizConfigurationModal', () => {
     const onClose = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={onClose}
         permission={permission}
         onSave={onSave}
@@ -101,7 +99,6 @@ describe('QuizConfigurationModal', () => {
     const onSave = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={{
           ...permission,
@@ -125,7 +122,6 @@ describe('QuizConfigurationModal', () => {
     const onClose = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={onClose}
         permission={permission}
         onSave={() => Promise.resolve(false)}
@@ -144,7 +140,6 @@ describe('QuizConfigurationModal', () => {
   it('hydrates the stored mode for the selected building', () => {
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={{
           ...permission,
@@ -161,7 +156,6 @@ describe('QuizConfigurationModal', () => {
     const onSave = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={permission}
         onSave={onSave}
@@ -177,7 +171,6 @@ describe('QuizConfigurationModal', () => {
   it('shows the languages panel on its tab', () => {
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={permission}
         onSave={vi.fn()}
@@ -191,7 +184,6 @@ describe('QuizConfigurationModal', () => {
   it('hides the footer save on the languages tab so the panel keeps its own', () => {
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={permission}
         onSave={vi.fn()}
@@ -205,7 +197,6 @@ describe('QuizConfigurationModal', () => {
   it('keeps the languages draft alive across tab switches', () => {
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={permission}
         onSave={vi.fn()}
@@ -224,7 +215,6 @@ describe('QuizConfigurationModal', () => {
     const onClose = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={onClose}
         permission={permission}
         onSave={vi.fn()}
@@ -243,7 +233,6 @@ describe('QuizConfigurationModal', () => {
     const onClose = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={onClose}
         permission={permission}
         onSave={vi.fn()}
@@ -258,7 +247,6 @@ describe('QuizConfigurationModal', () => {
     const onClose = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={onClose}
         permission={permission}
         onSave={vi.fn()}
@@ -275,7 +263,6 @@ describe('QuizConfigurationModal', () => {
     const onClose = vi.fn();
     render(
       <QuizConfigurationModal
-        isOpen
         onClose={onClose}
         permission={permission}
         onSave={vi.fn()}

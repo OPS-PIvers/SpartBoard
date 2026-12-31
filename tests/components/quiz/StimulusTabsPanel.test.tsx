@@ -18,11 +18,7 @@ const renderBody = (s: QuizStimulus) => <p>Body {s.id}</p>;
 describe('StimulusTabsPanel', () => {
   it('shows one stimulus with no tabs', () => {
     render(
-      <StimulusTabsPanel
-        stimuli={[stim('a')]}
-        light
-        renderStimulus={renderBody}
-      />
+      <StimulusTabsPanel stimuli={[stim('a')]} renderStimulus={renderBody} />
     );
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.getByText('Body a')).toBeVisible();
@@ -37,7 +33,6 @@ describe('StimulusTabsPanel', () => {
           stim('b'),
           stim('c', { type: 'calculator' }),
         ]}
-        light
         renderStimulus={renderBody}
       />
     );

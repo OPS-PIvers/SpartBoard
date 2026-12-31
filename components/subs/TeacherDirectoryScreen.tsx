@@ -79,7 +79,7 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
             <GraduationCap className="w-5 h-5 text-white" />
           </div>
           <div>
-            <div className="text-sm font-bold tracking-tight">SpartBoard</div>
+            <div className="text-sm font-bold tracking-tight">Spartboard</div>
             <div className="text-[11px] text-slate-500 -mt-0.5">
               Substitute Portal
             </div>

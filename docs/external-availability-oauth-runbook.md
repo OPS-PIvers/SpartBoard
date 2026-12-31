@@ -188,7 +188,7 @@ submitting so the review isn't bounced for missing assets.
 
 ### 3.1 Branding / consent-screen assets (Console → Branding)
 
-- [ ] **App name:** `SpartBoard` (matches `config/constants.ts` `APP_NAME`).
+- [ ] **App name:** `Spartboard` (matches `config/constants.ts` `APP_NAME`).
 - [ ] **App logo:** upload the SpartBoard logo (square PNG, ≤ 1 MB, no rounded
       corners added by you — Google crops). A logo upload **triggers
       brand-verification** and is required for External anyway.

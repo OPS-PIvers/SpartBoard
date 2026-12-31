@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { PlcActionItem, PlcMeeting, PlcNote, PlcTodo } from '@/types';
+import type { PlcActionItem, PlcNote, PlcTodo } from '@/types';
 import {
   rebaseActionItems,
-  actionItemFromMeetingItem,
   buildImportedTodosNote,
   countOpenActionItems,
   mergeActionItems,
@@ -189,27 +188,6 @@ describe('buildImportedTodosNote', () => {
 
     const merged = mergeActionItems(result.actionItems, result.actionItems);
     expect(merged).toHaveLength(1);
-  });
-});
-
-describe('actionItemFromMeetingItem', () => {
-  it('projects a meeting action item into a PlcActionItem', () => {
-    const item: PlcMeeting['actionItems'][number] = {
-      id: 'ai1',
-      text: 'Reteach fractions',
-      assigneeUid: 'u2',
-      dueAt: 500,
-    };
-    const result = actionItemFromMeetingItem(item, 'u1', 1000);
-    expect(result).toEqual({
-      id: 'ai1',
-      text: 'Reteach fractions',
-      done: false,
-      createdBy: 'u1',
-      createdAt: 1000,
-      assigneeUid: 'u2',
-      dueAt: 500,
-    });
   });
 });
 

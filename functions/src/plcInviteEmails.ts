@@ -83,10 +83,10 @@ export function buildPlcInvitationEmail(opts: {
 }): MailContent {
   const { plcName, invitedByName, acceptUrl } = opts;
 
-  const subject = `${invitedByName} invited you to join "${plcName}" on SpartBoard`;
+  const subject = `${invitedByName} invited you to join "${plcName}" on Spartboard`;
 
   const text = [
-    `${invitedByName} has invited you to join the Professional Learning Community "${plcName}" on SpartBoard.`,
+    `${invitedByName} has invited you to join the Professional Learning Community "${plcName}" on Spartboard.`,
     '',
     'Accept your invitation:',
     acceptUrl,
@@ -108,7 +108,7 @@ export function buildPlcInvitationEmail(opts: {
             <div style="font-size:20px;font-weight:600;color:#1d2a5d;">You're invited to a PLC</div>
           </td></tr>
           <tr><td style="padding:0 0 16px 0;color:#334155;font-size:15px;line-height:1.5;">
-            <strong>${safeInviter}</strong> has invited you to join the Professional Learning Community <strong>${safePlc}</strong> on SpartBoard.
+            <strong>${safeInviter}</strong> has invited you to join the Professional Learning Community <strong>${safePlc}</strong> on Spartboard.
           </td></tr>
           <tr><td style="padding:16px 0;">
             <a href="${safeUrl}" style="display:inline-block;background:#2d3f89;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;font-size:15px;">Accept invitation</a>

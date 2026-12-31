@@ -116,9 +116,8 @@ const OptionList: React.FC<OptionListProps> = ({
 export const AlternateAnswersEditor: React.FC<{
   alternates: string[];
   onChange: (next: string[]) => void;
-  itemAnchor?: (index: number) => TourAnchorAttrs;
   renderInput?: RenderAnswerInput;
-}> = ({ alternates, onChange, itemAnchor, renderInput }) => (
+}> = ({ alternates, onChange, renderInput }) => (
   <div className="mt-3">
     <OptionList
       label="Also Accept (optional)"
@@ -128,7 +127,6 @@ export const AlternateAnswersEditor: React.FC<{
       items={alternates}
       minItems={0}
       inputClassName={inputClass}
-      itemAnchor={itemAnchor}
       renderInput={renderInput}
       onItemsChange={onChange}
     />

@@ -247,8 +247,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['class', 'student-data'],
     files: [`${GB}popovers/`, `${GB}targets/`],
     inner: {
-      'gradebook.column.delete-confirm': 'gradebook.column.delete',
-      'gradebook.column.confirm-cancel': 'gradebook.column.delete',
       'gradebook.column.standards-search': 'gradebook.column.standards',
       'gradebook.column.standard-option': 'gradebook.column.standards',
     },

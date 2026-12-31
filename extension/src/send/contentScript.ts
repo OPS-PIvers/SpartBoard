@@ -92,7 +92,7 @@ function sendIcon(): SVGSVGElement {
   return svg;
 }
 
-const LABEL = 'Send to SpartBoard';
+const LABEL = 'Send to Spartboard';
 
 interface Ui {
   tab: HTMLButtonElement;
@@ -172,7 +172,7 @@ function showNote(n: SendNote) {
       el('button', {
         className: 'open',
         type: 'button',
-        textContent: 'Open in SpartBoard',
+        textContent: 'Open in Spartboard',
         onclick: () => {
           note.hidden = true;
           render();

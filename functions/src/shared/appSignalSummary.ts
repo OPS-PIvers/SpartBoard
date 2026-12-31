@@ -6,7 +6,9 @@ export interface AppErrorRow {
   page: string;
   times: number;
   people: number;
+  firstDay: string;
   lastDay: string;
+  timesByDay: Record<string, number>;
 }
 
 export interface HelpSearchRow {
@@ -54,11 +56,15 @@ export function summarizeAppSignals(
           page,
           times: 0,
           people: 0,
+          firstDay: day,
           lastDay: '',
+          timesByDay: {},
         },
         people: new Set<string>(),
       };
       bucket.row.times += times;
+      bucket.row.timesByDay[day] = (bucket.row.timesByDay[day] ?? 0) + times;
+      if (day < bucket.row.firstDay) bucket.row.firstDay = day;
       if (day > bucket.row.lastDay) bucket.row.lastDay = day;
       people.forEach((p) => bucket.people.add(p));
       errors.set(key, bucket);

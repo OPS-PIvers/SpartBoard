@@ -12,7 +12,6 @@ export interface TourPictureMarkupProps {
   shapes: readonly TourMarkupShape[];
   width: number;
   height: number;
-  className?: string;
   overDim?: boolean;
 }
 
@@ -20,7 +19,6 @@ export const TourPictureMarkup: React.FC<TourPictureMarkupProps> = ({
   shapes,
   width,
   height,
-  className = '',
   overDim = false,
 }) => {
   if (shapes.length === 0 || width <= 0 || height <= 0) return null;
@@ -33,7 +31,7 @@ export const TourPictureMarkup: React.FC<TourPictureMarkupProps> = ({
       data-testid="tour-picture-markup"
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
-      className={`pointer-events-none absolute inset-0 h-full w-full overflow-visible ${className}`}
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
       style={overDim ? { zIndex: Z_INDEX.tourLift } : undefined}
     >
       {shapes.map((s) => {

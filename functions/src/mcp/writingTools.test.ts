@@ -315,7 +315,7 @@ describe('writing tools', () => {
       action: 'create',
       itemType: 'writing_assignment',
     });
-    expect(out.where_to_find_it).toBe('SpartBoard > Writing widget > library');
+    expect(out.where_to_find_it).toBe('Spartboard > Writing widget > library');
   });
 
   it('refuses min_words above max_words and an unknown rubric', async () => {

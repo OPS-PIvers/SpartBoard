@@ -63,7 +63,7 @@ const sampleDoc: RolloutRequestDoc = {
   organization: 'Example Public Schools',
   domain: 'example.org',
   size: '120',
-  message: 'We saw SpartBoard at a conference & want it!',
+  message: 'We saw Spartboard at a conference & want it!',
   status: 'new',
   createdAt: 1765000000000,
   submittedByUid: 'uid-123',
@@ -84,7 +84,7 @@ describe('buildRolloutRequestEmail', () => {
       sampleDoc
     );
     expect(subject).toBe(
-      '[SpartBoard] District rollout request from Example Public Schools'
+      '[Spartboard] District rollout request from Example Public Schools'
     );
     for (const value of [
       'Jane Doe',
@@ -117,7 +117,7 @@ describe('rolloutRequestEmail trigger', () => {
     loggerMock.info.mockClear();
   });
 
-  it('queues a mail doc addressed to the SpartBoard team', async () => {
+  it('queues a mail doc addressed to the Spartboard team', async () => {
     expect(triggerHolder.handler).toBeTruthy();
     await triggerHolder.handler!({
       params: { requestId: 'abc123' },

@@ -17,6 +17,7 @@ import {
   MAX_SLIDE_BYTES,
   setDistrict,
 } from './glTools';
+import { OPERATOR_ORG_ID } from '../authz';
 import { LOG_TTL_MS } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { isWebTour, isWebTourSnapshot } from './webTours';
@@ -51,10 +52,10 @@ export const WEB_TOUR_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 const NOT_WEB =
-  'That set is not a web tour. Use get_live_tour or get_guided_learning for SpartBoard sets.';
+  'That set is not a web tour. Use get_live_tour or get_guided_learning for Spartboard sets.';
 const FIND = 'list_web_tours lists every web tour draft with its set_id.';
 const CONFLICT =
-  'Someone saved this web tour in SpartBoard while Claude was editing it. Fetch it again and redo the change.';
+  'Someone saved this web tour in Spartboard while Claude was editing it. Fetch it again and redo the change.';
 
 interface WebLocator {
   role?: unknown;
@@ -272,12 +273,14 @@ export function publicWebStep(step: WebStep, index: number, fix?: StepFix) {
 export async function loadWebTour(ctx: ToolContext, setId: string) {
   if (!setId || setId.includes('/'))
     throw new ToolError(`No web tour has that set_id. ${FIND}`);
-  const snap = await ctx.db.collection(WEB_TOURS).doc(setId).get();
+  const [snap, district] = await Promise.all([
+    ctx.db.collection(WEB_TOURS).doc(setId).get(),
+    buildingDistrict(ctx),
+  ]);
+  if (snap.exists && setDistrict(snap.get('orgId')) !== district)
+    throw new ToolError(`No web tour has that set_id. ${FIND}`);
   if (!snap.exists) {
-    const [other, district] = await Promise.all([
-      ctx.db.doc(`building_guided_learning/${setId}`).get(),
-      buildingDistrict(ctx),
-    ]);
+    const other = await ctx.db.doc(`building_guided_learning/${setId}`).get();
     const mine = other.exists && setDistrict(other.get('orgId')) === district;
     throw new ToolError(
       mine ? NOT_WEB : `No web tour has that set_id. ${FIND}`
@@ -502,7 +505,7 @@ export function writtenLocator(
   if (css) {
     if (!isAllowedLocatorCss(css))
       throw new ToolError(
-        `${at} locator.css must be SpartBoard's [data-tour="..."] selector or a path of tags, #ids, .classes, > and :nth-of-type(n), such as main > div.toolbar > button:nth-of-type(2). Use attrs for other attributes.`
+        `${at} locator.css must be Spartboard's [data-tour="..."] selector or a path of tags, #ids, .classes, > and :nth-of-type(n), such as main > div.toolbar > button:nth-of-type(2). Use attrs for other attributes.`
       );
     checkText(`${at} locator.css`, css, warnings);
     out.css = css;
@@ -941,7 +944,7 @@ export async function restoreWebTourRevision(
       title,
       step_count: steps.length,
       previous_version_revision_id: saved.revisionId,
-      note: 'Restored every step, with its target and picture, and the goal and start page, as a draft; publishing stays with the admin in SpartBoard.',
+      note: 'Restored every step, with its target and picture, and the goal and start page, as a draft; publishing stays with the admin in Spartboard.',
     };
   }
   const known = new Set(loaded.set.steps.map((s) => s.id));
@@ -966,12 +969,12 @@ export async function restoreWebTourRevision(
     set_id: loaded.set.id,
     title,
     previous_version_revision_id: saved.revisionId,
-    note: 'Restored the titles, tips, goal and start page as a draft; publishing stays with the admin in SpartBoard.',
+    note: 'Restored the titles, tips, goal and start page as a draft; publishing stays with the admin in Spartboard.',
   };
 }
 
 const STEP_LIST =
-  "Each step: id, number, kind (recorded for a step an admin recorded on a page, written for one Claude added from written clues, message for a Message step that says something without pointing at a control and has no action, address, locator or picture), title, tip, action (click, type, select or observe), url_pattern (the page it plays on, ids as *), locator (the role, name, text, nearby heading, page title and stable attrs it finds its control by), has_picture, pick_any when the step lights every control like its target (the editor's Which one: Any one like it), when set the step's page and conditions (open_url, show_when and done_when, each condition { kind: target } or { kind: url, url_pattern }), and when set the admin's private note for Claude (note, never shown to teachers) and the question SpartBoard's Write with Claude left on the step (question). goal is what the admin said the tour explains. suggested_fix, when present, is what a run of the tour found instead when the step missed or matched weakly: the clues (locator, whose name, text and heading are always the step's own, never words from the page it was found on), which clues differ (changed), where it came from (source: check for the admin's Check tour, admin for an admin's own run, teacher for teachers' runs, shown once at least two agree), and how many runs found it (runs). Claude can recommend a fix; only the admin can use it, in SpartBoard.";
+  "Each step: id, number, kind (recorded for a step an admin recorded on a page, written for one Claude added from written clues, message for a Message step that says something without pointing at a control and has no action, address, locator or picture), title, tip, action (click, type, select or observe), url_pattern (the page it plays on, ids as *), locator (the role, name, text, nearby heading, page title and stable attrs it finds its control by), has_picture, pick_any when the step lights every control like its target (the editor's Which one: Any one like it), when set the step's page and conditions (open_url, show_when and done_when, each condition { kind: target } or { kind: url, url_pattern }), and when set the admin's private note for Claude (note, never shown to teachers) and the question Spartboard's Write with Claude left on the step (question). goal is what the admin said the tour explains. suggested_fix, when present, is what a run of the tour found instead when the step missed or matched weakly: the clues (locator, whose name, text and heading are always the step's own, never words from the page it was found on), which clues differ (changed), where it came from (source: check for the admin's Check tour, admin for an admin's own run, teacher for teachers' runs, shown once at least two agree), and how many runs found it (runs). Claude can recommend a fix; only the admin can use it, in Spartboard.";
 
 const CONDITION_SCHEMA = z.union([
   z.object({ kind: z.literal('target') }).strict(),
@@ -1110,7 +1113,7 @@ export function registerWebTourTools(
     {
       title: 'List web tours',
       description:
-        'Admins only. Lists the web tour drafts admins recorded with the SpartBoard Chrome extension or that Claude added written steps to, newest first. Web tours play on other websites, so the live tour tools do not open them; use get_web_tour. publish_state is "draft" (never published), "published" or "changed" (saved since the last publish).',
+        'Admins only. Lists the web tour drafts admins recorded with the Spartboard Chrome extension or that Claude added written steps to, newest first. Web tours play on other websites, so the live tour tools do not open them; use get_web_tour. publish_state is "draft" (never published), "published" or "changed" (saved since the last publish).',
       inputSchema: {
         search: z
           .string()
@@ -1124,20 +1127,26 @@ export function registerWebTourTools(
       run('list_web_tours', ctx, async () => {
         await assertWebTourAccess(ctx);
         const words = (search ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-        const snap = await ctx.db
-          .collection(WEB_TOURS)
-          .select(
-            'title',
-            'updatedAt',
-            'helpCenter',
-            'steps',
-            'surface',
-            'webPicturesChecked'
-          )
-          .get();
+        const [snap, district] = await Promise.all([
+          ctx.db
+            .collection(WEB_TOURS)
+            .select(
+              'title',
+              'updatedAt',
+              'helpCenter',
+              'steps',
+              'surface',
+              'webPicturesChecked',
+              'orgId'
+            )
+            .get(),
+          buildingDistrict(ctx),
+        ]);
         const rows = snap.docs
           .map((d) => ({ id: d.id, data: d.data() }))
-          .filter((r) => isWebTour(r.data))
+          .filter(
+            (r) => isWebTour(r.data) && setDistrict(r.data.orgId) === district
+          )
           .filter((r) =>
             words.every((w) => str(r.data.title).toLowerCase().includes(w))
           )
@@ -1165,7 +1174,7 @@ export function registerWebTourTools(
     'get_web_tour',
     {
       title: 'Get a web tour',
-      description: `Admins only. Returns a web tour draft with every step, in play order. ${STEP_LIST} start_page is the page the tour opens on (null: the first step's page). A step's open_url, show_when and done_when, when set, are its Step page and conditions. Look at a step's picture with get_web_tour_step_picture before rewriting its words. Claude can make a new draft (create_web_tour), set the title, goal and start page (update_web_tour_settings), rewrite titles and tips (update_web_tour_text) and add Message steps, add steps from written clues, set a step's page and conditions, move steps and remove steps (update_web_tour_steps); recording steps with pictures, checking and publishing stay with the admin in SpartBoard.`,
+      description: `Admins only. Returns a web tour draft with every step, in play order. ${STEP_LIST} start_page is the page the tour opens on (null: the first step's page). A step's open_url, show_when and done_when, when set, are its Step page and conditions. Look at a step's picture with get_web_tour_step_picture before rewriting its words. Claude can make a new draft (create_web_tour), set the title, goal and start page (update_web_tour_settings), rewrite titles and tips (update_web_tour_text) and add Message steps, add steps from written clues, set a step's page and conditions, move steps and remove steps (update_web_tour_steps); recording steps with pictures, checking and publishing stay with the admin in Spartboard.`,
       inputSchema: { set_id: z.string().min(1).max(100) },
       annotations: READ_ONLY,
     },
@@ -1253,7 +1262,7 @@ export function registerWebTourTools(
     'create_web_tour',
     {
       title: 'Create a web tour draft',
-      description: `Admins only. Makes a new web tour draft, as New web tour in SpartBoard does, owned by the signed-in admin: a title, and optionally the goal, the start page and the first steps (Message steps and written steps, as update_web_tour_steps adds them). Make one only when the admin asks for a new tour; to change one that exists, use the update tools. Nothing reaches teachers: the draft is listed on SpartBoard's Web tours page, where the admin runs Check tour (it must find every written step) and publishes. Text that looks like student data is refused. Returns the set_id the other web tour tools take.`,
+      description: `Admins only. Makes a new web tour draft, as New web tour in Spartboard does, owned by the signed-in admin: a title, and optionally the goal, the start page and the first steps (Message steps and written steps, as update_web_tour_steps adds them). Make one only when the admin asks for a new tour; to change one that exists, use the update tools. Nothing reaches teachers: the draft is listed on Spartboard's Web tours page, where the admin runs Check tour (it must find every written step) and publishes. Text that looks like student data is refused. Returns the set_id the other web tour tools take.`,
       inputSchema: {
         title: TITLE_SCHEMA,
         goal: GOAL_SCHEMA.optional(),
@@ -1276,6 +1285,7 @@ export function registerWebTourTools(
           ? applyWebStepList([], steps)
           : { steps: [], added: [], warnings: [] };
         warnings.push(...listed.warnings);
+        const orgId = (await buildingDistrict(ctx)) ?? OPERATOR_ORG_ID;
         await reserveWrite(ctx);
         const id = randomUUID();
         const now = Date.now();
@@ -1287,6 +1297,7 @@ export function registerWebTourTools(
           steps: listed.steps,
           mode: 'tour',
           surface: 'web',
+          orgId,
           createdAt: now,
           updatedAt: now,
           authorUid: ctx.uid,
@@ -1310,8 +1321,8 @@ export function registerWebTourTools(
           steps: listed.steps.map((s, i) => publicWebStep(s, i)),
           ...(warnings.length ? { warnings } : {}),
           note: listed.steps.some((s) => s.web)
-            ? "Saved as a new draft on SpartBoard's Web tours page. The written steps have no picture and are unchecked: the admin runs Check tour there, which must find every step, then publishes."
-            : "Saved as a new draft on SpartBoard's Web tours page. Add its steps with update_web_tour_steps; it needs at least one step that points at a control, and the admin's Check tour, before it can be published.",
+            ? "Saved as a new draft on Spartboard's Web tours page. The written steps have no picture and are unchecked: the admin runs Check tour there, which must find every step, then publishes."
+            : "Saved as a new draft on Spartboard's Web tours page. Add its steps with update_web_tour_steps; it needs at least one step that points at a control, and the admin's Check tour, before it can be published.",
         };
       })
   );
@@ -1320,7 +1331,7 @@ export function registerWebTourTools(
     'update_web_tour_settings',
     {
       title: "Set a web tour's title, goal and start page",
-      description: `Admins only. Changes what the editor's Settings tab holds: the tour title, the goal (what the tour explains, read by Claude and never shown to teachers) and the start page (the page the tour opens on). "" clears the goal or the start page; the tour then opens on its first step's page, or only that site when the address has a *. Steps stay as saved. Saves the draft only and keeps the old title, goal and start page as a revision restore_revision puts back. Teachers keep the published tour until an admin publishes. If the tour is open in the SpartBoard editor, the admin reloads it there first, or its next save puts the old settings back.`,
+      description: `Admins only. Changes what the editor's Settings tab holds: the tour title, the goal (what the tour explains, read by Claude and never shown to teachers) and the start page (the page the tour opens on). "" clears the goal or the start page; the tour then opens on its first step's page, or only that site when the address has a *. Steps stay as saved. Saves the draft only and keeps the old title, goal and start page as a revision restore_revision puts back. Teachers keep the published tour until an admin publishes. If the tour is open in the Spartboard editor, the admin reloads it there first, or its next save puts the old settings back.`,
       inputSchema: {
         set_id: z.string().min(1).max(100),
         title: TITLE_SCHEMA.optional(),
@@ -1375,7 +1386,7 @@ export function registerWebTourTools(
               : startPage || null,
           previous_version_revision_id: saved.revisionId,
           ...(warnings.length ? { warnings } : {}),
-          note: 'Saved as a draft. Teachers keep the published tour until an admin opens it in SpartBoard and publishes.',
+          note: 'Saved as a draft. Teachers keep the published tour until an admin opens it in Spartboard and publishes.',
         };
       })
   );
@@ -1384,7 +1395,7 @@ export function registerWebTourTools(
     'update_web_tour_text',
     {
       title: "Rewrite a web tour's titles and tips",
-      description: `Admins only. Changes only the tour title and the named steps' titles and tips, by step id; every other step and field stays as saved, recorded or written (addresses, controls, actions, pictures, order and the picture check). "" clears a title or tip. Text that looks like student data (an email, id number or uuid) is refused, as publishing would refuse it. Tips are at most ${MAX_WEB_TIP} characters and titles ${MAX_WEB_STEP_TITLE}. Saves the draft only: teachers keep the published tour until an admin opens it in SpartBoard (Guided Learning library, Live tours) and publishes. If the tour is open in the SpartBoard editor, the admin reloads it there first, or its next save puts the old words back.`,
+      description: `Admins only. Changes only the tour title and the named steps' titles and tips, by step id; every other step and field stays as saved, recorded or written (addresses, controls, actions, pictures, order and the picture check). "" clears a title or tip. Text that looks like student data (an email, id number or uuid) is refused, as publishing would refuse it. Tips are at most ${MAX_WEB_TIP} characters and titles ${MAX_WEB_STEP_TITLE}. Saves the draft only: teachers keep the published tour until an admin opens it in Spartboard (Guided Learning library, Live tours) and publishes. If the tour is open in the Spartboard editor, the admin reloads it there first, or its next save puts the old words back.`,
       inputSchema: {
         set_id: z.string().min(1).max(100),
         title: z.string().trim().min(1).max(MAX_WEB_TOUR_TITLE).optional(),
@@ -1432,7 +1443,7 @@ export function registerWebTourTools(
             .map((s, i) => publicWebStep(s, i))
             .filter((s) => changed.has(s.id)),
           ...(warnings.length ? { warnings } : {}),
-          note: 'Saved as a draft. Teachers keep the published tour until an admin opens it in SpartBoard and publishes; the publish check there also looks for roster names.',
+          note: 'Saved as a draft. Teachers keep the published tour until an admin opens it in Spartboard and publishes; the publish check there also looks for roster names.',
         };
       })
   );
@@ -1440,7 +1451,7 @@ export function registerWebTourTools(
     'update_web_tour_steps',
     {
       title: "Add, move or remove a web tour's steps",
-      description: `Admins only. Sets the draft's whole step list in its new order. Name each step to keep by id (with an optional new title or tip); add a Message step with new_message: true, a tip and an optional title; add a step that points at a control with new_step: true, its page (url_pattern), action and written locator; any step left out is removed, recorded steps included. A Message step shows a centered tip with no picture and plays on whatever page the teacher is on: use it for an opening, a closing, or before the tour moves to another site, and only when the admin asks for one. A written step plays like a recorded one but has no picture, and nobody has checked its clues against the real page: write them from what the page really shows, prefer a stable attribute or SpartBoard's data-tour selector over words that change, and tell the admin to run Check tour in SpartBoard, since publishing needs every step found. The SpartBoard extension's own Send to SpartBoard tab and Schoology import button can be found from extension version 0.1.51 on. Any other control inside a closed shadow root can't be found by any clue; use a Message step there. A step can take open_url, its Step page: the real page Go and a start on it open, for a step that starts a page the tour doesn't click its way to (without one the extension opens the address url_pattern guesses, which is only the site when it has a *). show_when and done_when set when it plays and when it moves on, as the editor's conditions do. pick_any: true lights every option like the step's control, such as each row of a list, and moves on when the teacher picks any one; give such a step a css that matches every option (row positions like :nth-of-type are dropped) or a role with the list's heading; name and text don't narrow it, since they differ per option. Extension versions before 0.1.52 light only the one control. To change where a step points, remove it and add a written one. A tour needs at least one step that points at a control to publish. Saves the draft only and keeps the whole old list, targets and pictures included, as a revision restore_revision puts back exactly. Text that looks like student data is refused. If the tour is open in the SpartBoard editor, the admin reloads it there first, or its next save puts the old steps back.`,
+      description: `Admins only. Sets the draft's whole step list in its new order. Name each step to keep by id (with an optional new title or tip); add a Message step with new_message: true, a tip and an optional title; add a step that points at a control with new_step: true, its page (url_pattern), action and written locator; any step left out is removed, recorded steps included. A Message step shows a centered tip with no picture and plays on whatever page the teacher is on: use it for an opening, a closing, or before the tour moves to another site, and only when the admin asks for one. A written step plays like a recorded one but has no picture, and nobody has checked its clues against the real page: write them from what the page really shows, prefer a stable attribute or Spartboard's data-tour selector over words that change, and tell the admin to run Check tour in Spartboard, since publishing needs every step found. The Spartboard extension's own Send to Spartboard tab and Schoology import button can be found from extension version 0.1.51 on. Any other control inside a closed shadow root can't be found by any clue; use a Message step there. A step can take open_url, its Step page: the real page Go and a start on it open, for a step that starts a page the tour doesn't click its way to (without one the extension opens the address url_pattern guesses, which is only the site when it has a *). show_when and done_when set when it plays and when it moves on, as the editor's conditions do. pick_any: true lights every option like the step's control, such as each row of a list, and moves on when the teacher picks any one; give such a step a css that matches every option (row positions like :nth-of-type are dropped) or a role with the list's heading; name and text don't narrow it, since they differ per option. Extension versions before 0.1.52 light only the one control. To change where a step points, remove it and add a written one. A tour needs at least one step that points at a control to publish. Saves the draft only and keeps the whole old list, targets and pictures included, as a revision restore_revision puts back exactly. Text that looks like student data is refused. If the tour is open in the Spartboard editor, the admin reloads it there first, or its next save puts the old steps back.`,
       inputSchema: {
         set_id: z.string().min(1).max(100),
         steps: STEP_LIST_SCHEMA,
@@ -1471,8 +1482,8 @@ export function registerWebTourTools(
           removed_steps: edited.removed,
           ...(edited.warnings.length ? { warnings: edited.warnings } : {}),
           note: edited.steps.some((s) => s.web && edited.added.includes(s.id))
-            ? 'Saved as a draft. The written steps have no picture and are unchecked: the admin runs Check tour in SpartBoard, which must find every step before the tour can be published. Teachers keep the published tour until then.'
-            : 'Saved as a draft. Teachers keep the published tour until an admin opens it in SpartBoard and publishes.',
+            ? 'Saved as a draft. The written steps have no picture and are unchecked: the admin runs Check tour in Spartboard, which must find every step before the tour can be published. Teachers keep the published tour until then.'
+            : 'Saved as a draft. Teachers keep the published tour until an admin opens it in Spartboard and publishes.',
         };
       })
   );

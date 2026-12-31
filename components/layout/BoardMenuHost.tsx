@@ -25,16 +25,15 @@ import {
   replayClipboardAsPaste,
 } from './boardMenuUtils';
 import { copyText } from '@/utils/copyText';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const BackgroundsModal = React.lazy(() =>
-  import('@/components/backgroundsModal/BackgroundsModal').then((m) => ({
-    default: m.BackgroundsModal,
-  }))
+const BackgroundsModal = lazyNamed(
+  () => import('@/components/backgroundsModal/BackgroundsModal'),
+  'BackgroundsModal'
 );
-const ShareLinkCreatorModal = React.lazy(() =>
-  import('@/components/share/ShareLinkCreatorModal').then((m) => ({
-    default: m.ShareLinkCreatorModal,
-  }))
+const ShareLinkCreatorModal = lazyNamed(
+  () => import('@/components/share/ShareLinkCreatorModal'),
+  'ShareLinkCreatorModal'
 );
 
 const GEOMETRY_KEYS = ['x', 'y', 'w', 'h'] as const;
@@ -267,10 +266,8 @@ export const BoardMenuHost: React.FC = () => {
             ),
           }),
         ]);
-      } else {
-        if (!(await copyText(await linkPromise))) {
-          throw new Error('Clipboard refused the link');
-        }
+      } else if (!(await copyText(await linkPromise))) {
+        throw new Error('Clipboard refused the link');
       }
       addToast(
         t('boardMenu.toast.linkCopied', {

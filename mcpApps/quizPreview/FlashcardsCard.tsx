@@ -61,10 +61,10 @@ export const FlashcardsCard: React.FC<{
           type="button"
           className="rounded-lg p-1.5 text-slate-200 transition-colors hover:bg-white/10"
           onClick={() => actions.open(openUrl)}
-          title="Open SpartBoard"
+          title="Open Spartboard"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-          <span className="sr-only">Open SpartBoard</span>
+          <span className="sr-only">Open Spartboard</span>
         </button>
       </div>
       {superseded && (

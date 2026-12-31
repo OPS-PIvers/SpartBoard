@@ -916,7 +916,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       {/* Mounted only while open, so a second trip through the dialog starts clean. */}
       {subShareTarget && canSubShare && (
         <ShareWithSubModal
-          isOpen
           target={subShareTarget}
           existingShares={subShares.shares}
           onClose={() => setSubShareTarget(null)}

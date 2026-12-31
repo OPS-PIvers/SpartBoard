@@ -235,7 +235,7 @@ describe('intake saving', () => {
   });
 
   it('lists drafts newest first', async () => {
-    expect(await intakeDrafts()).toEqual([
+    expect(await intakeDrafts(null)).toEqual([
       { setId: 'new', title: 'New' },
       { setId: 'old', title: 'Old' },
     ]);
