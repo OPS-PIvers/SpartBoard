@@ -1,1 +1,7 @@
-- **AB-239 Re-tighten `claimClassOk`** (S, security). Re-tighten `claimClassOk` in `firestore.rules` once no previous-client page can be live, with a rules test.
+- **AB-239 Require a class on student responses (`claimClassOk`)** (M, security, client first, then rules a release later). `claimClassOk` in `firestore.rules` lets a signed-in student leave `classId` off a response. Any `classId` they do send must be in their own claim, and a session with `periodAccess` already requires one. Checked 2026-12-31: the rule can't be tightened yet, because the current client, not just an old tab, still leaves `classId` off.
+  - Video Activity (`hooks/useVideoActivitySession.ts`) and Guided Learning (`GuidedLearningStudentApp.tsx`) send `classId` only when the session has `periodAccess`.
+  - Quiz (`hooks/useQuizSession.ts`) leaves it off when the student is in two of the session's classes, when a class period was picked, and when reading the claim fails.
+  - Flashcards (`resolveClassId` in `FlashcardAssignmentPage.tsx`) can send an empty string.
+  - Requiring it today would lock those students out of joining. The accept tests are in `tests/rules/quizPeriodAccess.test.ts` ("accepts no class on a multi-class session").
+  - What leaving it off does: `assembleRow` in `functions/src/gradebook/gradeRowMath.ts` has no class for a multi-class session, so the row takes the session's due date instead of the class's.
+  - Next: every client sends a class from the student's claim on a session with classes, including a choice for a student in two of them. One release after that, drop `[null, '']` from `claimClassOk` for sessions with `classIds` and flip the accept tests to denials.
