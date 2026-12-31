@@ -7,7 +7,7 @@ import {
   snapTo,
   type FurnitureType,
   type RoomSize,
-} from './roomLayouts';
+} from '@/functions/src/shared/seatingLayouts';
 
 export { MAX_ROOM, ROOM_GRID, snapTo, type FurnitureType, type RoomSize };
 

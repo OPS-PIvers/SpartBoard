@@ -7,8 +7,11 @@ import {
   type FocusPanelRequest,
   type FocusPanelSession,
   type FocusSite,
-} from '@/utils/focus/contract';
-import { isFocusSite, parseFocusSite } from '@/utils/focus/allowlist';
+} from '@/functions/src/shared/focus/contract';
+import {
+  isFocusSite,
+  parseFocusSite,
+} from '@/functions/src/shared/focus/allowlist';
 import type { ApiResult } from '../spartboardApi';
 
 export interface FocusPanelMessage {

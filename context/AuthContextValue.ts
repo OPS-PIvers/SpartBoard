@@ -19,7 +19,7 @@ import {
 } from '@/types';
 import type { BuildingRecord } from '@/types/organization';
 import type { AdminDocProvenance } from '@/utils/superAdmin';
-import type { DistrictPackage } from '@/config/districtPackages';
+import type { DistrictPackage } from '@/functions/src/shared/districtPackages';
 import type { DistrictOffLists } from '@/config/districtSettings';
 import type { GraderMode } from '@/utils/gradeTraversal';
 

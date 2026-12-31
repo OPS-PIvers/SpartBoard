@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { Plus } from 'lucide-react';
-import type { FocusSite } from '@/utils/focus/contract';
+import type { FocusSite } from '@/functions/src/shared/focus/contract';
 import { tourAttr } from '@/config/tourAnchors';
 import { explainFocusSite } from './focusWidgetState';
 import { FocusButton } from './ui';

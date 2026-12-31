@@ -25,7 +25,14 @@ function filesMatching(files: string[], pattern: RegExp): string[] {
   );
 }
 
-const CLIENT_DIRS = ['components', 'context', 'hooks', 'utils', 'config'];
+const CLIENT_DIRS = [
+  'components',
+  'context',
+  'hooks',
+  'utils',
+  'config',
+  'functions/src/shared',
+];
 
 describe('access checks have one path', () => {
   it('share-link tracking goes through canAccessFeature', () => {

@@ -6,8 +6,8 @@ import type {
   PieceStyle,
   SketchPiece,
   TextRun,
-} from '@/types/sketch';
-import { newSketchId } from '@/utils/sketch';
+} from '@/functions/src/shared/sketch/types';
+import { newSketchId } from '@/functions/src/shared/sketch/parse';
 import { isClickable } from '@/utils/clickable';
 import { readPieceMarker } from '@/utils/pieceMarker';
 import { MAX_PICTURE, drawingUrl } from '@/utils/unpackPicture';

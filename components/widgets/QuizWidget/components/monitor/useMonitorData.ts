@@ -38,7 +38,7 @@ import {
 } from './rosterNotJoined';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { sessionQuestionAt } from '@/utils/quizSessionPhase';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/bucketLabels';
 
 export interface MonitorStudent {

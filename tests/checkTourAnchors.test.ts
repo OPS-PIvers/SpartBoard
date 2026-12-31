@@ -5,6 +5,7 @@ import { join, resolve, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { TOUR_ANCHORS } from '@/config/tourAnchors';
 import {
+  REGISTRY_PATH,
   addedLines,
   brokenInUse,
   inUseAnchors,
@@ -24,9 +25,7 @@ const snapshot = JSON.parse(
 
 describe('tour anchors saved tours use', () => {
   it('reads the same ids from source as the registry exports', () => {
-    expect(registryIds(read('config/tourAnchors.ts'))).toEqual(
-      Object.keys(TOUR_ANCHORS)
-    );
+    expect(registryIds(read(REGISTRY_PATH))).toEqual(Object.keys(TOUR_ANCHORS));
   });
 
   it('loads in plain Node, as the live tour validator does', () => {

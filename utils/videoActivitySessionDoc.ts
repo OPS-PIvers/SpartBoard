@@ -8,7 +8,7 @@ import type {
   VideoActivitySessionOptions,
   VideoActivitySessionSettings,
 } from '@/types';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import {
   schoolProfileSessionField,
   withPageProtectionGate,

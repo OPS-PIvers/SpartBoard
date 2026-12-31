@@ -7,7 +7,7 @@ import {
   tagFromBenchmark,
   tagFromTarget,
 } from '@/utils/learningTargets';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
+import type { GradebookTargetTag } from '@/functions/src/shared/gradebookCore';
 
 export function useColumnTargetCatalog(): {
   entries: { tag: GradebookTargetTag }[];

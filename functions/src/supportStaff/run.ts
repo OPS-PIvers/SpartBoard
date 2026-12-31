@@ -21,7 +21,7 @@ import {
   type SupportActors,
   type SupportRunMark,
   type SupportStaffLogAction,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import { loadStaffGrants } from './grants';
 import {
   RESPONSE_FIELDS,
@@ -54,11 +54,11 @@ import {
 } from '../paperAnswerSheetsSettings';
 import { quizAttemptDeadline } from '../quizTurnIn';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from '../quizFinalize';
-import { isForeignPointer } from '../pointerOwnership';
+import { isForeignPointer } from '../shared/pointerOwnership';
 import {
   WRITING_CLOSE_GRACE_MS,
   resolveWritingCloseAt,
-} from '../writingResponseState';
+} from '../shared/writingResponseState';
 import { staffRunWriting } from '../writingResponses';
 import {
   isWaitingForStart,

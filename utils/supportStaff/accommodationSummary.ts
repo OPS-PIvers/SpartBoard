@@ -1,4 +1,4 @@
-import { modificationLevelOf } from '@/utils/quizModificationLevels';
+import { modificationLevelOf } from '@/functions/src/shared/quizModificationLevels';
 import type { StudentOverride } from '@/types';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 

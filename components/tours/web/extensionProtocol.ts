@@ -1,4 +1,4 @@
-import { isAllowedLocatorCss } from './locatorCss';
+import { isAllowedLocatorCss } from '@/functions/src/shared/tour/webTourLocatorCss';
 import {
   WEB_TOUR_ATTR_KEYS,
   type WebTourAction,

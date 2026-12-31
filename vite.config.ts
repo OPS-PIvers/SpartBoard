@@ -146,7 +146,7 @@ export default defineConfig({
             },
             {
               name: 'tourAnchors',
-              test: /[\\/]config[\\/]tourAnchors\.ts$/,
+              test: /[\\/]shared[\\/]tour[\\/]tourAnchors\.ts$/,
               priority: 5,
               includeDependenciesRecursively: false,
             },

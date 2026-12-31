@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GRADEBOOK_FLAGS } from './gradebookCore';
+import { DEFAULT_GRADEBOOK_FLAGS } from '@/functions/src/shared/gradebookCore';
 import {
   BUILTIN_CONFIG_ENTRY,
   applyToastText,

@@ -1,7 +1,7 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { QuizResponse } from '@/types';
-import type { SupportRunState } from '@/utils/supportStaff/contract';
+import type { SupportRunState } from '@/functions/src/shared/supportStaff';
 import { getServerNow } from '@/utils/serverTime';
 import { teacherActionMark } from '@/utils/teacherActionMark';
 

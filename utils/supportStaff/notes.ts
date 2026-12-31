@@ -12,7 +12,7 @@ import {
   type SupportNotesLatest,
   type SupportNotesResult,
   type SupportNotesUnread,
-} from './contract';
+} from '@/functions/src/shared/supportStaff';
 
 export interface NewSupportNote {
   studentSourcedId: string;

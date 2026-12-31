@@ -9,7 +9,7 @@ import {
   type Course,
   type SaveCourseReply,
   type SaveCourseRequest,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 
 export interface UseCoursesResult {
   courses: Course[];

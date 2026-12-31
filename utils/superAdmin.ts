@@ -1,4 +1,4 @@
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 export const isSuperAdminActor = (
   email: string | null | undefined,

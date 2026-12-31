@@ -1,4 +1,4 @@
-import { stripTagsOnce } from '@/utils/writingResponseState';
+import { stripTagsOnce } from '@/functions/src/shared/writingResponseState';
 import type {
   QuizCountedChoices,
   QuizData,

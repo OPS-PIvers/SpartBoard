@@ -6,7 +6,7 @@ import { Toggle as SharedToggle } from '@/components/common/Toggle';
 import type {
   ActiveFlag,
   GradebookFlagDef,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { flagSwatch } from './popoverFormat';
 import { FOCUS_RING } from '@/components/common/focusRing';
 

@@ -19,7 +19,7 @@ import {
   type TokenInfo,
 } from './extensionAuth';
 import { safeErr } from './safeLog';
-import { isAllowedLocatorCss } from './webTourLocatorCss';
+import { isAllowedLocatorCss } from './shared/tour/webTourLocatorCss';
 import { authorPassesFlag, isListedTourAuthor } from './tourAuthors';
 import {
   MAX_STEPS,

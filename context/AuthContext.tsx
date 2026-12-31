@@ -30,7 +30,7 @@ import { httpsCallable } from 'firebase/functions';
 import {
   packageAllowsFeature,
   packageAllowsWidget,
-} from '@/config/districtPackages';
+} from '@/functions/src/shared/districtPackages';
 import {
   districtPackageOrg,
   useDistrictPackage,
@@ -142,8 +142,8 @@ import {
   withOwnGrants,
 } from '@/utils/betaAccess';
 import { isOnOwnSwitch, isOpenToOptIn } from '@/utils/previewOptIn';
-import { inRollout } from '@/utils/rolloutBucket';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { inRollout } from '@/functions/src/shared/rolloutBucket';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { normalizePenColors } from '@/utils/penColors';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
 import type { GraderMode } from '@/utils/gradeTraversal';

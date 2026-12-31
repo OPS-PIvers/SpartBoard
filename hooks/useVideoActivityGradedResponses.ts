@@ -9,9 +9,9 @@ import {
 } from '@/utils/videoActivityGradeDocs';
 import {
   applyVideoActivityGrades,
-  readVideoActivityGrade,
   type VideoActivityGradesByKey,
-} from '@/utils/readVideoActivityGrade';
+} from '@/utils/applyVideoActivityGrades';
+import { readVideoActivityGrade } from '@/functions/src/shared/readVideoActivityGrade';
 import { keptListeners, type KeptRelease } from '@/utils/keptListeners';
 import { logError } from '@/utils/logError';
 

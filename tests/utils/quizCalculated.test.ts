@@ -10,7 +10,7 @@ import {
   formulaVariables,
   parseStudentNumber,
   type CalcSpec,
-} from '@/utils/quizCalculated';
+} from '@/functions/src/shared/quizCalculated';
 
 const speed: CalcSpec = {
   seed: 'seed-1',

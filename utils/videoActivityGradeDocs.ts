@@ -6,7 +6,7 @@ import type {
   WrittenAnswerGrade,
 } from '@/types';
 import { gradeShowsResponses } from '@/hooks/quizAssignments/gradeDocs';
-import { quizGradeStamp } from '@/utils/readQuizGrade';
+import { quizGradeStamp } from '@/functions/src/shared/readQuizGrade';
 import {
   currentShortAnswerGrading,
   firstVaAnswers,

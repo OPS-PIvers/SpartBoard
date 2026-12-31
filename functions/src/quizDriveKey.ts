@@ -18,7 +18,7 @@ import {
   calcModifiedNeedsAnswer,
   parseCalcSpec,
   type CalcSpec,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import {
   randomSlots,
   recordsIn,
@@ -30,7 +30,7 @@ import { savedLevel } from './quizAttemptLevel';
 import {
   modifiedTextFor,
   type ServedModificationLevel,
-} from './quizModificationLevels.gen';
+} from './shared/quizModificationLevels';
 import { asRecord, asString, isRecord, stringsIn } from './utils/guards';
 import { isShortId } from './utils/ids';
 

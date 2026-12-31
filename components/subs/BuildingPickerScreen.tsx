@@ -4,7 +4,7 @@ import { GraduationCap, LogOut, School } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SubsHelpButton } from './tours/SubsHelpButton';
 

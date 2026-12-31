@@ -7,7 +7,7 @@ import {
   workingWidgetUrl,
   type WorkingWidgetParams,
 } from './frameParams';
-import { parseSketch } from '@/utils/sketch';
+import { parseSketch } from '@/functions/src/shared/sketch/parse';
 
 const base: WorkingWidgetParams = {
   widgetType: 'quiz',

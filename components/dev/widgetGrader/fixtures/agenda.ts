@@ -1,5 +1,5 @@
 import type { ClassRoster } from '@/types';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import { defineFixtures, type FixtureName } from './types';
 import { STRESS, makeRoster, range } from './stress';
 

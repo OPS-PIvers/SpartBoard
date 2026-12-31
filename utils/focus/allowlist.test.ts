@@ -5,8 +5,8 @@ import {
   matchFocusUrl,
   normalizeFocusSites,
   parseFocusSite,
-} from './allowlist';
-import { FOCUS_MAX_SITES } from './contract';
+} from '@/functions/src/shared/focus/allowlist';
+import { FOCUS_MAX_SITES } from '@/functions/src/shared/focus/contract';
 
 describe('parseFocusSite', () => {
   it.each([

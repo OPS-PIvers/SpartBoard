@@ -22,20 +22,22 @@ import {
   COMPONENTS_COLLECTION,
   COMPONENT_FRAME_ID,
   MAX_COMPONENT_PIECES,
-  MAX_NOTE_POINTERS,
   SHAPE_DIRECTIONS,
   SKETCHES_COLLECTION,
   SKETCH_SCHEMA_VERSION,
-  childPieces,
-  parseSavedComponent,
-  parseSketch,
   type SavedComponent,
   type Sketch,
   type SketchFrame,
   type SketchPerson,
   type SketchPiece,
-} from './sketchTypes';
-import { capBases, frameChangesText } from './sketchChanges.gen';
+} from '../shared/sketch/types';
+import {
+  MAX_NOTE_POINTERS,
+  childPieces,
+  parseSavedComponent,
+  parseSketch,
+} from '../shared/sketch/parse';
+import { capBases, frameChangesText } from '../shared/sketch/changes';
 
 export const SKETCH_TOOLS: ReadonlySet<string> = new Set([
   'list_sketches',

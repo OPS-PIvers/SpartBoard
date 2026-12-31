@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_GRADEBOOK_FLAGS,
   type FinalScore,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   buildGradebookExportRows,
   DEFAULT_EXPORT_OPTIONS,

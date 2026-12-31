@@ -16,7 +16,10 @@ import {
 } from '@/types';
 import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
-import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
+import {
+  categoriesOf,
+  parseCategorizeAnswer,
+} from '@/functions/src/shared/quizCategorize';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
 import { selectLimit } from '@/utils/quizSelectCount';
 import {

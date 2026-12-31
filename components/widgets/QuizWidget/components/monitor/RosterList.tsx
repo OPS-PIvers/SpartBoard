@@ -81,7 +81,7 @@ import type { NotJoinedStudent } from './rosterNotJoined';
 import {
   namedSupportMark,
   type SupportActors,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 
 interface RosterListProps {
   bucket: BucketKey;

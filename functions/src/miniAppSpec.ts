@@ -1,4 +1,4 @@
-import type { MiniAppQuestionType } from './miniAppGrading';
+import type { MiniAppQuestionType } from './shared/miniAppGrading';
 
 export const QUESTION_TYPE_HELP: Record<MiniAppQuestionType, string> = {
   mc: 'one choice; key `correct` is the choice text',

@@ -11,7 +11,7 @@ import {
   type AvailabilityPoint,
   type AvailabilitySpec,
 } from '@/utils/assignAvailability';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import {
   TagPrompt,
   type AssignPeriodAccessContext,

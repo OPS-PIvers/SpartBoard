@@ -25,7 +25,7 @@ import {
   type GradebookConfigRef,
   type GradebookSettingsBody,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   inBuildings,
   parseDistrictConfig,

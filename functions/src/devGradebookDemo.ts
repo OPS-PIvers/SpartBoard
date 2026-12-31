@@ -32,9 +32,9 @@ import {
 } from './devGradebookDemo/studentWork';
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
-import { writingGradingMax } from './writingResponseState';
+import { writingGradingMax } from './shared/writingResponseState';
 import { projectRow, projectSessionRow } from './gradebook/gradeProjection';
-import { isSessionRow } from './gradebookCore';
+import { isSessionRow } from './shared/gradebookCore';
 import type { IndexRow } from './gradebook/types';
 
 type Firestore = admin.firestore.Firestore;

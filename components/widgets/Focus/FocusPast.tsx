@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
-import { FOCUS_RETENTION_DAYS } from '@/utils/focus/contract';
+import { FOCUS_RETENTION_DAYS } from '@/functions/src/shared/focus/contract';
 import {
   focusAwayMs,
   formatFocusDuration,

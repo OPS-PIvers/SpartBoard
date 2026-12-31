@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SupportAccommodationKey } from '@/utils/supportStaff/contract';
+import type { SupportAccommodationKey } from '@/functions/src/shared/supportStaff';
 import type { ChangesByKey } from '@/utils/supportStaff/sharedAccommodations';
 import { SectionLabel } from '@/components/common/SectionLabel';
 

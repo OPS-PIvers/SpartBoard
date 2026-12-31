@@ -4,7 +4,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   proficiencyLevel,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { SCALE_COLOR_STYLES } from '@/utils/gradebook/scaleColors';
 import {
   formatDueDate,

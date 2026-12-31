@@ -23,7 +23,7 @@ import {
   type GradingPeriod,
   type ProficiencyMethod,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   EMPTY_ANALYSIS_FILTER,
   activeFilterCount,

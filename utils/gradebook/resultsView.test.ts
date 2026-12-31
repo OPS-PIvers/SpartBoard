@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GradeIndexRow } from './gradebookCore';
+import type { GradeIndexRow } from '@/functions/src/shared/gradebookCore';
 import { resultsClassFor } from './resultsView';
 
 const roster = { id: 'r1', name: 'Hour 1', classlinkClassId: 'roster-class' };

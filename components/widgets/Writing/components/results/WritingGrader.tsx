@@ -21,7 +21,7 @@ import {
 import type { WritingRecordChunk } from '@/utils/writingRecord';
 import { PeerCommentsForTeacher } from '../peerReview/PeerCommentsForTeacher';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import { writingEventAllowed } from '@/utils/writingResponseState';
+import { writingEventAllowed } from '@/functions/src/shared/writingResponseState';
 import {
   writingCallReason,
   type WritingResultRow,

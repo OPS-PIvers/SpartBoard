@@ -1,6 +1,6 @@
 import type { QuizQuestion, QuizResponse, QuizTranslation } from '@/types';
 import { fibTranslationIssue } from './quizFibTranslation';
-import type { FibExtras } from './quizFibMatch';
+import type { FibExtras } from '@/functions/src/shared/quizFibMatch';
 
 export type LocalizedFibAnswers = Record<string, Record<string, string[]>>;
 

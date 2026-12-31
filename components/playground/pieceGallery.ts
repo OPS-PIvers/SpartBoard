@@ -25,7 +25,7 @@ import {
   TEXT_LINK_TONES,
 } from '@/config/pieceManifest';
 import type { NewPiece } from './sketchOps';
-import type { SketchPiece } from '@/types/sketch';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
 
 export interface GalleryTile {
   id: string;

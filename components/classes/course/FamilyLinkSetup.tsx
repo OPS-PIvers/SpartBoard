@@ -9,7 +9,10 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import { COURSES_SUBCOLLECTION, type Course } from '@/utils/course/contract';
+import {
+  COURSES_SUBCOLLECTION,
+  type Course,
+} from '@/functions/src/shared/course';
 import { emailDomain } from '@/utils/course/deckSharing';
 import { familyPageUrl } from '@/components/family/familyPageModel';
 import {

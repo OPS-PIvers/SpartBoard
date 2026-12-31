@@ -4,7 +4,7 @@ vi.mock('@/config/firebase', () => ({ functions: {} }));
 
 import type { ClassRoster } from '@/types';
 import { foldCaseloadStudents, type CaseloadClass } from './caseload';
-import type { SupportStaffListEntry } from './contract';
+import type { SupportStaffListEntry } from '@/functions/src/shared/supportStaff';
 import {
   buildSupportedStudents,
   supportableRosters,
