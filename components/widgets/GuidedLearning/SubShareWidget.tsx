@@ -13,7 +13,7 @@ import type {
   SubShareGuidedLearningPayload,
   WidgetData,
 } from '@/types';
-import { LazySpinner } from '@/components/widgets/GuidedLearning/LazySpinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const GuidedLearningPlayer = lazy(() =>
   import('./components/GuidedLearningPlayer').then((m) => ({
@@ -81,7 +81,7 @@ export const SubShareGuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">
-          <Suspense fallback={<LazySpinner />}>
+          <Suspense fallback={<WidgetSkeleton />}>
             <GuidedLearningPlayer
               set={set as GuidedLearningSet}
               revealAnswers

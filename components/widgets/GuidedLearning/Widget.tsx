@@ -111,8 +111,7 @@ import {
 import { withFrozenAnswerKeys } from './utils/resultsScoring';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { tourAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
-import { LazySpinner } from '@/components/widgets/GuidedLearning/LazySpinner';
+import { PageSkeleton, WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const GuidedLearningManager = lazy(() =>
   import('./components/GuidedLearningManager').then((m) => ({
@@ -148,19 +147,15 @@ const HELP_MOVE_TOAST: Record<MoveOutcome, string> = {
   kept: 'Help Center has the earlier copy. Your edited set stays in the library.',
 };
 
-const LazyOverlaySpinner: React.FC = () => (
-  <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/30">
-    <Spinner
-      size="ml"
-      style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-      className="text-white"
-    />
+const LazyOverlaySkeleton: React.FC = () => (
+  <div className="absolute inset-0 z-widget-internal-overlay bg-white/95">
+    <WidgetSkeleton />
   </div>
 );
 
 const ModalChunkFallback: React.FC = () => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40">
-    <Spinner size="lg" className="text-white" />
+  <div className="fixed inset-0 z-50 flex bg-slate-50">
+    <PageSkeleton layout="cards" rail />
   </div>
 );
 
@@ -921,22 +916,7 @@ const TeacherGuidedLearningWidget: React.FC<{
   });
 
   if (loadingSet) {
-    return (
-      <WidgetLayout
-        content={
-          <div className="h-full flex items-center justify-center">
-            <Spinner
-              size="ml"
-              style={{
-                width: 'min(32px, 8cqmin)',
-                height: 'min(32px, 8cqmin)',
-              }}
-              className="text-indigo-400"
-            />
-          </div>
-        }
-      />
-    );
+    return <WidgetLayout content={<WidgetSkeleton />} />;
   }
 
   return (
@@ -947,7 +927,7 @@ const TeacherGuidedLearningWidget: React.FC<{
         content={
           <div className="relative h-full w-full">
             {config.view === 'library' && (
-              <Suspense fallback={<LazySpinner />}>
+              <Suspense fallback={<WidgetSkeleton />}>
                 <GuidedLearningManager
                   userId={user?.uid}
                   sets={sets}
@@ -1135,7 +1115,7 @@ const TeacherGuidedLearningWidget: React.FC<{
             )}
 
             {config.view === 'player' && activeSet && (
-              <Suspense fallback={<LazySpinner />}>
+              <Suspense fallback={<WidgetSkeleton />}>
                 <GuidedLearningPlayer
                   set={activeSet}
                   onClose={() =>
@@ -1257,7 +1237,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                   </div>
                 ) : null;
                 return (
-                  <Suspense fallback={<LazySpinner />}>
+                  <Suspense fallback={<WidgetSkeleton />}>
                     <MonitorClose
                       kind="guided-learning"
                       run={isViewOnlyResults ? null : resultsAssignment}
@@ -1282,7 +1262,7 @@ const TeacherGuidedLearningWidget: React.FC<{
               })()}
 
             {aiLibrary && canUseAi && (
-              <Suspense fallback={<LazyOverlaySpinner />}>
+              <Suspense fallback={<LazyOverlaySkeleton />}>
                 <GuidedLearningAIGenerator
                   mediaHome={aiLibrary === 'building' ? 'storage' : 'drive'}
                   onClose={() => setAiLibrary(null)}

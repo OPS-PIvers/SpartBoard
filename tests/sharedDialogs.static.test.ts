@@ -49,10 +49,6 @@ const FULL_SCREEN_OVERLAYS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'loading spinner',
   },
-  'components/widgets/GuidedLearning/Widget.tsx': {
-    count: 1,
-    why: 'loading spinner',
-  },
   'components/widgets/QuizWidget/components/QuizAssignmentSettingsModal.tsx': {
     count: 1,
     why: 'loading spinner',
