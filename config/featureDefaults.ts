@@ -794,6 +794,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'paper-teammate-copy-bubbles': {
+    label: 'Bubble rows for blanks on teammate copies',
+    icon: CircleDot,
+    description:
+      'Paper copies printed for a PLC teammate use bubble rows for drop-down and word bank blanks.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'rubric-ai-import': {
     label: 'Import rubrics with AI',
     icon: Sparkles,

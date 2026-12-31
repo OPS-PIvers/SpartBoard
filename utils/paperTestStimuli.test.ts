@@ -336,6 +336,29 @@ describe('teammate test paper', () => {
     });
   });
 
+  it('lists the choices of a blank once, as bubble rows or as a printed list', () => {
+    const withBlank = teammateQuizStimuli({
+      questions: [
+        {
+          id: 'q1',
+          type: 'FIB',
+          correctAnswer: 'melts',
+          blankType: 'dropdown',
+          blankChoices: [{ choices: ['melts', 'freezes'] }],
+          stimulusIds: ['p'],
+        },
+      ],
+      stimuli: [{ id: 'p', type: 'text', text: 'Read this' }],
+    });
+    const row = { row: 1, questionId: 'q1', text: 'Ice ____.', choices: [] };
+    const kinds = (r: typeof row & { group?: 'blank' }) =>
+      teammateTestPaper([r], withBlank, NO_FILES).questions[0].stimuli?.map(
+        (s) => s.kind
+      );
+    expect(kinds(row)).toEqual(['text', 'word-bank']);
+    expect(kinds({ ...row, group: 'blank' })).toEqual(['text']);
+  });
+
   it('prints as before when the quiz has no stimuli', () => {
     const rows = [{ row: 1, questionId: 'q1', text: 'One', choices: ['a'] }];
     expect(

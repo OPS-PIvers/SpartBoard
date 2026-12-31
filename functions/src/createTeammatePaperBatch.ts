@@ -15,10 +15,12 @@ import {
 } from './getTeammatePrintContext';
 import {
   analyzePaperQuiz,
+  hasChoiceBlanks,
   isPaperBoxSize,
   isPaperBoxStyle,
   MAX_PAGE,
   matchingPairs,
+  paperBlankLetters,
   planPaperBatch,
   paperRubricInputs,
   planPaperPages,
@@ -29,6 +31,7 @@ import {
 } from './paperBatchPlan';
 import type { PaperRubric } from './paperRubricPlan';
 import {
+  PAPER_COPY_BUBBLES_FEATURE,
   PAPER_HANDWRITTEN_FEATURE,
   PAPER_SCORE_BUBBLES_FEATURE,
   PAPER_RUBRIC_PAGES_FEATURE,
@@ -80,6 +83,7 @@ export interface CreateTeammatePaperBatchInput {
   spareCount: number;
   written: boolean;
   groups?: boolean;
+  blanks?: boolean;
   answersOnly?: boolean;
   boxImageQuestionIds?: string[];
 }
@@ -101,6 +105,7 @@ export interface TeammateTestPaperRow {
   part?: string;
   selectCount?: number;
   terms?: string[];
+  partChoices?: number[];
   choicePictures?: ({ url: string; alt?: string; only?: true } | null)[];
 }
 
@@ -234,6 +239,7 @@ export function parseCreateTeammatePaperBatchInput(
     spareCount,
     written: raw.written === true,
     groups: raw.groups === true,
+    blanks: raw.blanks === true,
     answersOnly: raw.answersOnly === true,
     boxImageQuestionIds: Array.isArray(raw.boxImageQuestionIds)
       ? raw.boxImageQuestionIds
@@ -307,6 +313,11 @@ async function readTargetRosters(
   );
 }
 
+const stringsIn = (raw: unknown): string[] =>
+  Array.isArray(raw)
+    ? raw.filter((c): c is string => typeof c === 'string')
+    : [];
+
 function toPaperQuestion(raw: unknown): PaperQuestion | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   return {
@@ -336,6 +347,19 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
             (c): c is string => typeof c === 'string'
           ),
         }
+      : {}),
+    ...(raw.blankType === 'dropdown' || raw.blankType === 'drag'
+      ? { blankType: raw.blankType }
+      : {}),
+    ...(Array.isArray(raw.blankChoices)
+      ? {
+          blankChoices: raw.blankChoices.map((b) => ({
+            choices: isRecord(b) ? stringsIn(b.choices) : [],
+          })),
+        }
+      : {}),
+    ...(Array.isArray(raw.wordBank)
+      ? { wordBank: stringsIn(raw.wordBank) }
       : {}),
     ...(raw.recording ? { recording: true } : {}),
     ...(raw.teacherScored === true ? { teacherScored: true } : {}),
@@ -637,6 +661,15 @@ export async function handleCreateTeammatePaperBatch(
       actor.email ?? null,
       actor.uid
     ));
+  const blanksOn =
+    input.groups === true &&
+    input.blanks === true &&
+    !!deps.isFeatureGranted &&
+    (await deps.isFeatureGranted(
+      PAPER_COPY_BUBBLES_FEATURE,
+      actor.email ?? null,
+      actor.uid
+    ));
   const analysis = analyzePaperQuiz(questions, {
     written: writtenOn,
     scoreBubbles: scoreOn,
@@ -645,6 +678,7 @@ export async function handleCreateTeammatePaperBatch(
     sections: content.sections,
     order: content.order,
     groups: input.groups === true,
+    blanks: blanksOn,
   });
   if (analysis.writtenRefusals.length > 0)
     throw new HttpsError(
@@ -729,6 +763,9 @@ export async function handleCreateTeammatePaperBatch(
       ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
       ...(pageMaps ? { pageMaps } : {}),
       ...(input.answersOnly ? { answersOnly: true as const } : {}),
+      ...(blanksOn && questions.some(hasChoiceBlanks)
+        ? { blankChoices: true as const }
+        : {}),
       createdAt: now,
     });
   } catch (err) {
@@ -820,6 +857,8 @@ export async function handleCreateTeammatePaperBatch(
               ...(e.group === 'match'
                 ? { terms: matchingPairs(q.correctAnswer).map(([l]) => l) }
                 : {}),
+              ...(e.group === 'blank' ? { terms: paperBlankLetters(q) } : {}),
+              ...(e.partChoices ? { partChoices: [...e.partChoices] } : {}),
             },
           ];
         }

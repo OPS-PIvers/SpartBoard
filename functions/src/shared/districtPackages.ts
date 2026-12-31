@@ -196,6 +196,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'paper-image-markup': 'full',
   'paper-score-bubbles': 'full',
   'paper-rubric-pages': 'full',
+  'paper-teammate-copy-bubbles': 'full',
   'rubric-score-scaling': 'full',
   'writing-peer-review': 'full',
   'writing-student-results': 'full',

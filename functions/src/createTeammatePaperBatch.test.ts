@@ -877,6 +877,103 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
     expect(plain.batch.questionCount).toBe(1);
   });
 
+  describe('bubble rows for drop-down and word bank blanks', () => {
+    const blankQuiz = {
+      questions: [
+        QUESTIONS[0],
+        {
+          id: 'q-drop',
+          type: 'FIB',
+          text: 'Ice ___ when ___.',
+          correctAnswer: 'melts\u001Fheated',
+          blankType: 'dropdown',
+          blankChoices: [
+            { choices: ['melts', 'freezes'] },
+            { choices: ['heated', 'cooled', 'shaken'] },
+          ],
+        },
+        {
+          id: 'q-bank',
+          type: 'FIB',
+          text: 'Steam ___.',
+          correctAnswer: 'rises',
+          blankType: 'drag',
+          wordBank: ['sinks', 'rises', 7],
+        },
+      ],
+    };
+    const ASK = { ...WRITTEN_INPUT, groups: true, blanks: true };
+
+    it('prints one row per blank when the caller has the feature', async () => {
+      const { run, writes } = create(
+        writtenState(blankQuiz),
+        writtenDeps(),
+        ASK
+      );
+      const result = await run();
+      expect(granted).toHaveBeenCalledWith(
+        'paper-teammate-copy-bubbles',
+        null,
+        CALLER_UID
+      );
+      const items = result.batch.pageMaps?.[0].items ?? [];
+      expect(
+        items.flatMap((i) =>
+          i.kind === 'mc' && i.group ? [[i.questionId, i.part, i.choices]] : []
+        )
+      ).toEqual([
+        ['q-drop', 0, 2],
+        ['q-drop', 1, 3],
+        ['q-bank', 0, 2],
+      ]);
+      expect(result.batch.questionCount).toBe(3);
+      expect(batchWrite(writes)?.data).toMatchObject({
+        blankChoices: true,
+        choiceOrder: {
+          'q-drop': ['melts', 'freezes', 'heated', 'cooled', 'shaken'],
+        },
+      });
+      expect(result.testPaper[1]).toEqual({
+        row: 2,
+        questionId: 'q-drop',
+        text: 'Ice ___ (a) when ___ (b).',
+        choices: ['melts', 'freezes', 'heated', 'cooled', 'shaken'],
+        group: 'blank',
+        terms: ['a', 'b'],
+        partChoices: [2, 3],
+      });
+      expect(result.testPaper[2]).toMatchObject({
+        group: 'blank',
+        terms: [''],
+      });
+      expect(result.testPaper[2]).not.toHaveProperty('partChoices');
+      expect(result.blankAnswers).toBeUndefined();
+    });
+
+    it.each([
+      ['an older client does not ask', { ...ASK, blanks: undefined }, true],
+      ['the caller does not have the feature', ASK, false],
+    ])('prints write-in lines when %s', async (_name, input, has) => {
+      const { run } = create(
+        writtenState(blankQuiz),
+        writtenDeps({
+          isFeatureGranted: (id) =>
+            Promise.resolve(has || id !== 'paper-teammate-copy-bubbles'),
+        }),
+        input
+      );
+      const result = await run();
+      expect(
+        (result.batch.pageMaps?.[0].items ?? []).map((i) => i.kind)
+      ).toEqual(['mc', 'written', 'written']);
+      expect(result.batch.blankChoices).toBeUndefined();
+      expect(result.blankAnswers).toEqual({
+        'q-drop': ['melts', 'heated'],
+        'q-bank': ['rises'],
+      });
+    });
+  });
+
   it('prints a written question inside an "answer any" section', async () => {
     const { run } = create(
       writtenState({

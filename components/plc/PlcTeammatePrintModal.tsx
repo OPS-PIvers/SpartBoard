@@ -28,7 +28,10 @@ import {
   paperTestPacketCopies,
   type PaperTestQuestion,
 } from '@/utils/paperTestPrint';
-import { PAPER_HANDWRITTEN_FEATURE } from '@/utils/paperWritten';
+import {
+  PAPER_COPY_BUBBLES_FEATURE,
+  PAPER_HANDWRITTEN_FEATURE,
+} from '@/utils/paperWritten';
 import { logError } from '@/utils/logError';
 import {
   buildPrintSelections,
@@ -237,6 +240,9 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         spareCount,
         written: writtenOn,
         groups: true,
+        ...(canAccessFeature(PAPER_COPY_BUBBLES_FEATURE)
+          ? { blanks: true }
+          : {}),
         ...(answersOnly ? { answersOnly: true } : {}),
         ...(Object.keys(writtenImages).length > 0
           ? { boxImageQuestionIds: Object.keys(writtenImages) }

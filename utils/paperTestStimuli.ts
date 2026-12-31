@@ -7,7 +7,10 @@ import type {
   QuizStimulusPaperPlacement,
 } from '@/types';
 import { parseWordBank, wordBankColumns } from './quizWordBank';
-import { withPaperBlankStimuli } from './paperBlankChoices';
+import {
+  isPaperBlankStimulus,
+  withPaperBlankStimuli,
+} from './paperBlankChoices';
 import { paperPrintWords, type PaperPrintWords } from './paperPrintWords';
 import { stimulusDocFileId } from './quizStimuli';
 import { passageExcerptHtml } from './quizPassagePrint';
@@ -363,7 +366,7 @@ export function teammateQuizStimuli(
 }
 
 export function teammateTestPaper<
-  Row extends { row: number | string; questionId?: string },
+  Row extends { row: number | string; questionId?: string; group?: string },
 >(
   rows: readonly Row[],
   quiz: TeammateQuizStimuli,
@@ -375,9 +378,18 @@ export function teammateTestPaper<
   const printed = rows.flatMap((r) =>
     r.questionId ? [{ questionId: r.questionId, row: r.row }] : []
   );
+  const questionsById = new Map(quiz.questionsById);
+  for (const r of rows) {
+    const q = r.questionId ? questionsById.get(r.questionId) : undefined;
+    if (r.group !== 'blank' || !q) continue;
+    questionsById.set(q.id, {
+      ...q,
+      stimulusIds: q.stimulusIds?.filter((id) => !isPaperBlankStimulus({ id })),
+    });
+  }
   const placed = attachPaperTestStimuli(
     printed,
-    quiz.questionsById,
+    questionsById,
     quiz.stimuli,
     files
   );

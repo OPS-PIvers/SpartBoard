@@ -554,6 +554,92 @@ describe('client/server parity for matching, ordering and choose all', () => {
   });
 });
 
+describe('client/server parity for drop-down and word bank blanks', () => {
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`);
+  const blanks: QuizQuestion[] = [
+    {
+      ...question('d1', 'melts\u001Fheated', [], 'FIB'),
+      blankType: 'dropdown',
+      blankChoices: [
+        { choices: ['melts', ' freezes ', 'Melts', ''] },
+        { choices: ['heated', 'cooled', 'shaken'] },
+      ],
+    },
+    {
+      ...question('d2', 'w3', [], 'FIB'),
+      blankType: 'dropdown',
+      blankChoices: [{ choices: words(12) }],
+    },
+    {
+      ...question('d3', 'a\u001Fb', [], 'FIB'),
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['a', 'c'] }],
+    },
+    {
+      ...question('d4', 'w0', [], 'FIB'),
+      blankType: 'dropdown',
+      blankChoices: [{ choices: words(21) }],
+    },
+    {
+      ...question('b1', 'cell\u001Fwall\u001Fcell', [], 'FIB'),
+      blankType: 'drag',
+      wordBank: ['cell', 'wall', 'Cell', ' ', 'vacuole', 'nucleus'],
+    },
+    {
+      ...question('b2', 'w0', [], 'FIB'),
+      blankType: 'drag',
+      wordBank: words(21),
+    },
+    question('t1', 'typed', [], 'FIB'),
+  ];
+
+  it('picks, letters and lays out the same bubble rows', () => {
+    for (let lead = 0; lead <= 48; lead += 6) {
+      const questions = [
+        ...Array.from({ length: lead }, (_, i) =>
+          question(`m${i}`, 'Yes', ['No', 'Maybe'])
+        ),
+        ...blanks,
+      ];
+      const quiz = {
+        id: 'quiz',
+        title: 'Quiz',
+        questions,
+        createdAt: 0,
+        updatedAt: 0,
+      };
+      for (const written of [true, false]) {
+        const options = { written, fib: true, groups: true, blanks: true };
+        const client = clientAnalyze(quiz, options);
+        const server = serverAnalyze(questions, options);
+        expect(server.entries).toEqual(client.entries);
+        expect(server.groups).toEqual(client.groups);
+        expect(server.written).toEqual(client.written);
+        expect(client.groups.map((g) => g.questionId)).toEqual([
+          'd1',
+          'd2',
+          'b1',
+        ]);
+        for (const grid of [1, 2] as const) {
+          const input = { entries: client.entries, grid, stems: true };
+          expect(serverPages(input), `${lead} / ${grid}`).toEqual(
+            clientPages(input)
+          );
+        }
+      }
+      const plan = {
+        ...clientInput,
+        questions: questions.filter((q) => !['d3', 'd4', 'b2'].includes(q.id)),
+        questionCount: questions.length,
+        blankChoices: true as const,
+      };
+      expect(serverPlan({ ...serverInput, ...plan }).batch).toEqual(
+        clientPlan(plan).batch
+      );
+    }
+  });
+});
+
 describe('client/server parity for rubric pages', () => {
   const level = (id: string, points: number, label: string, text = '') => ({
     id,
