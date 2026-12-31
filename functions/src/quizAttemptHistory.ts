@@ -18,12 +18,14 @@ import {
   trustedTurnInMs,
 } from './gradebook/gradeRowMath';
 import type { IndexAttempt, RowScore } from './gradebook/types';
-import type { DriveQuizReader } from './paperRescore';
 import {
   lacksAnswerKeys,
+  type AnswerKeyReader,
   withDriveKey,
   type KeyedContext,
 } from './quizDriveKey';
+import { savedLevel, withAttemptLevel } from './quizAttemptLevel';
+import type { ServedModificationLevel } from './quizModificationLevels.gen';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
@@ -56,6 +58,7 @@ const COPIED_FIELDS = [
   'countedChoices',
   'paperBatchId',
   'paperWrittenBatchId',
+  'modificationLevel',
 ] as const;
 
 const WATCHED_WHILE_DONE = [
@@ -488,6 +491,32 @@ function raiseAttempt(
   return better ? [...previous] : mergeAttempts(previous, score);
 }
 
+const LEVELS: readonly ServedModificationLevel[] = [0, 1, 2];
+
+function levelUnknown(
+  { quiz, session }: SessionContext,
+  attempt: Doc,
+  responseKey: string
+): boolean {
+  if (
+    !quiz ||
+    session.sessionMode !== 'student' ||
+    savedLevel(attempt) !== null
+  )
+    return false;
+  const scores = LEVELS.map((level) =>
+    stableStringify(
+      quizQuestionScore(
+        session,
+        attempt,
+        { ...quiz, modificationLevel: () => level },
+        responseKey
+      )
+    )
+  );
+  return new Set(scores).size > 1;
+}
+
 export async function rescoreAttemptCopy(
   db: Firestore,
   ctx: SessionContext,
@@ -500,6 +529,7 @@ export async function rescoreAttemptCopy(
   patched: boolean;
   unkeyed?: boolean;
   stale?: boolean;
+  levelUnknown?: boolean;
 }> {
   const { sessionId, responseKey, n } = target;
   const copyRef = responseRef(db, sessionId, responseKey)
@@ -509,13 +539,15 @@ export async function rescoreAttemptCopy(
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
   return db.runTransaction(async (tx) => {
     const none = { row: false, patched: false };
-    const [copySnap, list, sessionSnap] = await Promise.all([
+    const [copySnap, liveSnap, list, sessionSnap] = await Promise.all([
       tx.get(copyRef),
+      tx.get(responseRef(db, sessionId, responseKey)),
       tx.get(listRef),
       patchCopy ? null : tx.get(sessionRef),
     ]);
-    const fresh: Doc | undefined = copySnap.data();
-    if (!fresh) return none;
+    const stored: Doc | undefined = copySnap.data();
+    if (!stored) return none;
+    const fresh = withAttemptLevel(ctx, stored, liveSnap.data() ?? {});
     if (
       sessionSnap &&
       sessionSnap.data()?.rubricRefreshedAt !== ctx.session.rubricRefreshedAt
@@ -546,15 +578,13 @@ export async function rescoreAttemptCopy(
       quizQuestionScore(c.session, attempt, c.quiz, responseKey).noKey;
     let scoring = ctx;
     let unkeyed = !patchCopy && lacksKey(ctx);
-    if (
-      unkeyed &&
-      fallback &&
-      !fallback.unsafeFromDrive(fresh) &&
-      !lacksKey(fallback.ctx)
-    ) {
-      scoring = fallback.ctx;
+    const keyed = unkeyed && fallback ? fallback.forCopy(fresh) : null;
+    if (keyed && !lacksKey(keyed)) {
+      scoring = keyed;
       unkeyed = false;
     }
+    if (levelUnknown(scoring, attempt, responseKey))
+      return { ...none, levelUnknown: true };
     const score = scoring.score(studentUid, attempt, responseKey);
     if (!score) return none;
     const entries: unknown = list.data()?.attempts;
@@ -605,7 +635,7 @@ const STALE_RELOADS = 3;
 export async function applyAttemptGradeWrite(
   db: Firestore,
   w: AttemptGradeWrite,
-  drive?: DriveQuizReader
+  drive?: AnswerKeyReader
 ): Promise<void> {
   const { before, after } = w;
   if (!before || !after || after.closed !== true) return;
@@ -620,17 +650,16 @@ export async function applyAttemptGradeWrite(
         drive && lacksAnswerKeys(loaded)
           ? await withDriveKey(drive, loaded)
           : undefined;
-      const { row, unkeyed, stale } = await rescoreAttemptCopy(
-        db,
-        loaded,
-        indexOn,
-        w,
-        undefined,
-        fallback
-      );
+      const {
+        row,
+        unkeyed,
+        stale,
+        levelUnknown: noLevel,
+      } = await rescoreAttemptCopy(db, loaded, indexOn, w, undefined, fallback);
       if (stale) continue;
-      if (unkeyed)
-        logger.warn('quizAttemptHistory: kept a score with no answer key', {
+      if (unkeyed || noLevel)
+        logger.warn('quizAttemptHistory: kept an earlier score', {
+          reason: noLevel ? 'no saved modification level' : 'no answer key',
           sessionId: w.sessionId,
           responseKey: w.responseKey,
           n: w.n,
@@ -687,6 +716,10 @@ const KEPT_ON_RESTORE = new Set<string>([
   'tabExits',
 ]);
 
+const keptOnRestore = (field: string, copy: Doc): boolean =>
+  KEPT_ON_RESTORE.has(field) ||
+  (field === 'modificationLevel' && savedLevel(copy) === null);
+
 export const DISCARDED_ATTEMPTS_FIELD = 'discardedAttempts';
 
 export function restorePatch(copy: Doc, n: number): Doc {
@@ -697,7 +730,7 @@ export function restorePatch(copy: Doc, n: number): Doc {
     completedAttempts: n,
   };
   for (const f of COPIED_FIELDS) {
-    if (KEPT_ON_RESTORE.has(f)) continue;
+    if (keptOnRestore(f, copy)) continue;
     patch[f] = copy[f] !== undefined ? copy[f] : del;
   }
   patch.score = null;
@@ -713,7 +746,7 @@ export function restoredResponse(live: Doc, copy: Doc, n: number): Doc {
     completedAttempts: n,
   };
   for (const f of COPIED_FIELDS) {
-    if (KEPT_ON_RESTORE.has(f)) continue;
+    if (keptOnRestore(f, copy)) continue;
     if (copy[f] !== undefined) out[f] = copy[f];
     else delete out[f];
   }

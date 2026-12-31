@@ -24,6 +24,9 @@ import {
   pickAttemptNumber,
   withinCopyBudget,
   type AttemptWrite,
+  attemptCopy,
+  restorePatch,
+  restoredResponse,
 } from './quizAttemptHistory';
 import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
@@ -158,6 +161,34 @@ describe('attemptActionFor', () => {
   it('numbers legacy completed docs as attempt 1', () => {
     expect(attemptNumberOf({ status: 'completed' })).toBe(1);
     expect(attemptNumberOf({ completedAttempts: 3 })).toBe(3);
+  });
+});
+
+describe('the modification level of an attempt', () => {
+  it('is saved with the copy', () => {
+    for (const modificationLevel of [0, 1, 2])
+      expect(attemptCopy({ modificationLevel }, 1, 5)).toMatchObject({
+        modificationLevel,
+      });
+  });
+
+  it('comes back with a restored attempt that has one', () => {
+    for (const modificationLevel of [0, 2]) {
+      const copy = { answers: [], modificationLevel };
+      expect(restorePatch(copy, 1)).toMatchObject({ modificationLevel });
+      expect(restoredResponse({ modificationLevel: 1 }, copy, 1)).toMatchObject(
+        { modificationLevel }
+      );
+    }
+  });
+
+  it('stays on the response when an attempt without one is restored', () => {
+    expect(restorePatch({ answers: [] }, 1)).not.toHaveProperty(
+      'modificationLevel'
+    );
+    expect(
+      restoredResponse({ modificationLevel: 1 }, { answers: [] }, 1)
+    ).toMatchObject({ modificationLevel: 1 });
   });
 });
 

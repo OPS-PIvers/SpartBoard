@@ -32,6 +32,7 @@ import {
   type RescoreAttemptsCaller,
 } from './rescoreQuizAttempts';
 import { applyAttemptGradeWrite } from './quizAttemptHistory';
+import { LEVELS_STAMPED_SINCE } from './quizAttemptLevel';
 import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
 import { GRADE_INDEX, GRADE_INDEX_QUEUE } from './gradebook/gradeIndex';
@@ -124,6 +125,7 @@ const call = (
   handleRescoreQuizAttempts(stub.db as unknown as Db, caller, data, {
     db: stub.db as unknown as Drive['db'],
     getAccessToken: () => Promise.resolve('token'),
+    verifiedEmail: () => Promise.resolve('t1@orono.k12.mn.us'),
     downloadDriveFile,
   });
 
@@ -277,22 +279,6 @@ describe('handleRescoreQuizAttempts', () => {
     expect(stub.get(SCORES)?.attempts).toMatchObject([{ n: 1, points: 0 }]);
   });
 
-  it('skips the quiz file when the assignment uses a different copy', async () => {
-    const stub = seed();
-    seedDriveQuiz(stub);
-    stub.store.set('users/t1/quiz_assignments/qs1', {
-      quizId: 'quiz1',
-      frozenDriveFileId: 'older',
-      localizedFibAnswers: { q1: { '*': ['colour'] } },
-    });
-    const download = driveFile();
-    await expect(call(stub, teacher, undefined, download)).resolves.toEqual({
-      attempts: 0,
-      failures: 1,
-    });
-    expect(download).not.toHaveBeenCalled();
-  });
-
   const expectUntouchedFromDrive = async (
     stub: ReturnType<typeof seed>,
     questions: unknown[]
@@ -324,31 +310,21 @@ describe('handleRescoreQuizAttempts', () => {
     ]);
   });
 
-  it('keeps earlier scores when a served question takes a recording', async () => {
-    const stub = seed({
-      [COPY(1)]: attempt(1, { closed: true, servedQuestionIds: ['q1', 'q2'] }),
-    });
-    seedDriveQuiz(stub);
-    await expectUntouchedFromDrive(stub, [
-      ...KEYED_QUESTIONS,
-      { id: 'q2', type: 'SA', text: 'b', recording: { maxSeconds: 60 } },
-    ]);
-  });
-
-  it('keeps earlier scores for a modified copy of a quiz with calculated questions', async () => {
+  it('leaves out a question the quiz file gained after it was assigned', async () => {
     const stub = seed();
     seedDriveQuiz(stub);
-    stub.store.set(SESSION, {
-      ...stub.get(SESSION),
-      sessionMode: 'student',
-    });
-    stub.store.set('users/t1/quiz_assignments/qs1', {
-      ...stub.get('users/t1/quiz_assignments/qs1'),
-      overridesByStudentUid: { u1: { modifiedQuestions: true } },
-    });
-    await expectUntouchedFromDrive(stub, [
-      ...KEYED_QUESTIONS,
-      { id: 'q3', type: 'FIB', text: 'c', correctAnswer: '1', calc: {} },
+    await call(
+      stub,
+      teacher,
+      undefined,
+      driveFile([
+        ...KEYED_QUESTIONS,
+        { id: 'q9', type: 'FIB', text: 'z', correctAnswer: 'z', points: 8 },
+      ])
+    );
+    expect(stub.get(COPY(1))?.score).toBe(100);
+    expect(stub.get(SCORES)?.attempts).toMatchObject([
+      { n: 1, points: 2, max: 2 },
     ]);
   });
 
@@ -511,6 +487,7 @@ describe('a rubric edit on a quiz with no stored key', () => {
   ): Drive => ({
     db: stub.db as unknown as Drive['db'],
     getAccessToken: () => Promise.resolve('token'),
+    verifiedEmail: () => Promise.resolve('t1@orono.k12.mn.us'),
     downloadDriveFile,
   });
   const recompute = (
@@ -670,5 +647,690 @@ describe('rubric recompute input', () => {
         questionIds: ['nope'],
       })
     ).resolves.toEqual({ attempts: 1, failures: 0 });
+  });
+});
+
+describe('an assignment that runs from its own copy with no stored key', () => {
+  const ASSIGNMENT = 'users/t1/quiz_assignments/qs1';
+  const mc = (over: StubData = {}): StubData => ({
+    id: 'm1',
+    type: 'MC',
+    text: 'Pick',
+    correctAnswer: 'a',
+    incorrectAnswers: ['b'],
+    points: 1,
+    ...over,
+  });
+  const written: StubData = {
+    id: 'w1',
+    type: 'free-response',
+    text: 'Explain',
+    correctAnswer: '',
+    points: 3,
+  };
+  const m1 = { questionId: 'm1', answer: 'a', answeredAt: T };
+  const old = { n: 1, at: T + 1, points: 1, max: 4, state: 'scored' };
+  const setup = (
+    publicQuestions: StubData[],
+    copy: StubData,
+    assignment: StubData,
+    extra: Record<string, StubData> = {}
+  ) => {
+    const stub = seed({
+      [SESSION]: {
+        teacherUid: 't1',
+        assignmentId: 'qs1',
+        sessionMode: 'student',
+        publicQuestions,
+      },
+      [COPY(1)]: attempt(1, { closed: true, score: 25, ...copy }),
+      [SCORES]: { sessionId: 'qs1', studentUid: 'u1', attempts: [old] },
+      ...extra,
+    });
+    seedDriveQuiz(stub);
+    stub.store.set(ASSIGNMENT, { quizId: 'quiz1', ...assignment });
+    return stub;
+  };
+  const drive = (files: Record<string, unknown>) =>
+    vi.fn((_token: string, id: string) =>
+      id in files
+        ? Promise.resolve(Buffer.from(JSON.stringify(files[id])))
+        : Promise.reject(new Error(`unreadable ${id}`))
+    );
+  const recompute = (
+    stub: ReturnType<typeof seed>,
+    files: Record<string, unknown>,
+    questionIds = ['w1'],
+    verifiedEmail: Drive['verifiedEmail'] = () =>
+      Promise.resolve('t1@orono.k12.mn.us')
+  ) =>
+    handleRescoreQuizAttempts(
+      stub.db as unknown as Db,
+      teacher,
+      { sessionId: 'qs1', questionIds },
+      {
+        db: stub.db as unknown as Drive['db'],
+        getAccessToken: () => Promise.resolve('token'),
+        verifiedEmail,
+        downloadDriveFile: drive(files),
+      }
+    );
+  const expectKept = async (
+    stub: ReturnType<typeof seed>,
+    files: Record<string, unknown>
+  ) => {
+    const before = stub.get(COPY(1));
+    await expect(recompute(stub, files)).resolves.toEqual({
+      attempts: 0,
+      failures: 1,
+    });
+    expect(stub.get(COPY(1))).toEqual(before);
+    expect(stub.get(SCORES)?.attempts).toEqual([old]);
+  };
+  const expectScored = async (
+    stub: ReturnType<typeof seed>,
+    files: Record<string, unknown>,
+    want: StubData
+  ) => {
+    await expect(recompute(stub, files)).resolves.toEqual({
+      attempts: 1,
+      failures: 0,
+    });
+    expect(stub.get(SCORES)?.attempts).toMatchObject([{ n: 1, ...want }]);
+  };
+
+  describe('frozen copy', () => {
+    const publicQuestions = [
+      { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
+      { id: 'w1', type: 'free-response', text: 'Explain' },
+    ];
+    const copy = {
+      answers: [m1, { questionId: 'w1', answer: 'Because', answeredAt: T }],
+      grading: { w1: { pointsAwarded: 2 } },
+    };
+    const frozen = () =>
+      setup(publicQuestions, copy, { frozenDriveFileId: 'frozen1' });
+
+    it('scores from the copy', async () => {
+      const stub = frozen();
+      const questions = [mc(), written];
+      await expectScored(
+        stub,
+        { frozen1: { questions }, file1: { questions } },
+        { points: 3, max: 4, state: 'scored' }
+      );
+      expect(stub.get(COPY(1))?.score).toBe(75);
+    });
+
+    it('applies an answer fixed in the quiz since', async () => {
+      await expectScored(
+        frozen(),
+        {
+          frozen1: { questions: [mc(), written] },
+          file1: {
+            questions: [
+              mc({ correctAnswer: 'b', incorrectAnswers: ['a'] }),
+              written,
+            ],
+          },
+        },
+        { points: 2, max: 4 }
+      );
+    });
+
+    it('ignores a rewritten question and keeps one deleted from the quiz', async () => {
+      const rewritten = mc({
+        text: 'Pick another',
+        correctAnswer: 'b',
+        incorrectAnswers: ['a'],
+      });
+      await expectScored(
+        frozen(),
+        {
+          frozen1: { questions: [mc(), written] },
+          file1: { questions: [rewritten] },
+        },
+        { points: 3, max: 4 }
+      );
+    });
+
+    it('keeps the score when either file is unreadable', async () => {
+      const questions = [mc(), written];
+      await expectKept(frozen(), { file1: { questions } });
+      await expectKept(frozen(), { frozen1: { questions } });
+      await expectKept(frozen(), { frozen1: { questions }, file1: {} });
+      await expectKept(frozen(), {
+        frozen1: { questions: [written] },
+        file1: { questions },
+      });
+    });
+
+    it('raises an earlier attempt when an answer is accepted', async () => {
+      const stub = seed();
+      seedDriveQuiz(stub);
+      stub.store.set(ASSIGNMENT, {
+        ...stub.get(ASSIGNMENT),
+        frozenDriveFileId: 'frozen1',
+      });
+      await expect(
+        call(
+          stub,
+          teacher,
+          undefined,
+          drive({
+            frozen1: { questions: KEYED_QUESTIONS },
+            file1: { questions: KEYED_QUESTIONS },
+          })
+        )
+      ).resolves.toEqual({ attempts: 1, failures: 0 });
+      expect(stub.get(COPY(1))).toMatchObject({
+        score: 100,
+        answers: [{ isCorrect: true, earnedPoints: 2 }],
+      });
+    });
+  });
+
+  describe('bank draw', () => {
+    const slot = (over: StubData = {}) => ({
+      id: 's1',
+      bankId: 'bank1',
+      mode: 'random',
+      count: 1,
+      ...over,
+    });
+    const publicQuestions = [
+      { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
+      { id: 'm2', type: 'MC', text: 'Pool', choices: ['a', 'b'] },
+      { id: 'w1', type: 'free-response', text: 'Explain' },
+    ];
+    const pool = [mc(), mc({ id: 'm2', text: 'Pool', points: 9 }), written];
+    const copy = {
+      servedQuestionIds: ['m1', 'w1'],
+      answers: [m1, { questionId: 'w1', answer: 'Because', answeredAt: T }],
+      grading: { w1: { pointsAwarded: 2 } },
+    };
+    const fixedBank = {
+      questions: [mc({ correctAnswer: 'b', incorrectAnswers: ['a'] })],
+    };
+    const drawn = (extra: Record<string, StubData> = {}, over: StubData = {}) =>
+      setup(
+        publicQuestions,
+        { ...copy, ...over },
+        { resolvedDriveFileId: 'pool1' },
+        extra
+      );
+    const files = (bankSlot: StubData, bank?: unknown) => ({
+      pool1: { questions: pool },
+      file1: { questions: [written], bankSlots: [bankSlot] },
+      ...(bank ? { bankfile: bank } : {}),
+    });
+    const ownBank = {
+      'users/t1/question_banks/bank1': { driveFileId: 'bankfile' },
+    };
+
+    it('scores only what the student was served, with the bank fix', async () => {
+      await expectScored(drawn(ownBank), files(slot(), { questions: pool }), {
+        points: 3,
+        max: 4,
+      });
+      await expectScored(drawn(ownBank), files(slot(), fixedBank), {
+        points: 2,
+        max: 4,
+      });
+    });
+
+    it('keeps the score when the bank is unreadable', async () => {
+      await expectKept(drawn(ownBank), files(slot()));
+      await expectKept(drawn(), files(slot(), fixedBank));
+    });
+
+    it('keeps the score when the copy does not say what was served', async () => {
+      await expectKept(
+        drawn(ownBank, { servedQuestionIds: [] }),
+        files(slot(), { questions: pool })
+      );
+    });
+
+    it('reads a shared bank only from its verified owner', async () => {
+      const shared = (over: StubData = {}) => ({
+        'synced_question_banks/g1': {
+          ownerUid: 't2',
+          plcIds: ['p1'],
+          ...fixedBank,
+          ...over,
+        },
+      });
+      const plc = { 'plcs/p1': { memberUids: ['t1', 't2'] } };
+      const joined = { 'plcs/p1': { memberUids: ['t1'] } };
+      const staffDoc = 'organizations/orono/members/t1@orono.k12.mn.us';
+      const fixed = { points: 2, max: 4 };
+      const group = slot({ syncGroupId: 'g1' });
+      const pinned = slot({ syncGroupId: 'g1', syncOwnerUid: 't2' });
+      const district = slot({ syncGroupId: 'g1', districtItemId: 'd1' });
+      const staff = { [staffDoc]: { status: 'active', roleId: 'teacher' } };
+      const adminDoc = { 'admins/t1@orono.k12.mn.us': {} };
+      for (const access of [joined, staff, adminDoc])
+        await expectScored(
+          drawn({ ...shared(), ...access }),
+          files(pinned),
+          fixed
+        );
+      await expectKept(drawn(shared()), files(pinned));
+      for (const member of [
+        { status: 'inactive', roleId: 'teacher' },
+        { status: 'active', roleId: 'student' },
+      ])
+        await expectKept(
+          drawn({ ...shared(), [staffDoc]: member }),
+          files(pinned)
+        );
+      await expectKept(
+        drawn({
+          ...shared({ plcIds: ['p7', 'p8', 'p9', 'p1'] }),
+          ...joined,
+        }),
+        files(pinned)
+      );
+      await expectScored(drawn({ ...shared(), ...plc }), files(group), fixed);
+      await expectScored(
+        drawn({ ...shared({ districtItemId: 'd1' }), ...staff }),
+        files(district),
+        fixed
+      );
+      await expectKept(drawn({ ...shared(), ...staff }), files(group));
+      await expectKept(
+        drawn({ ...shared({ ownerUid: 't3' }), ...staff }),
+        files(pinned)
+      );
+      await expectKept(drawn(), files(pinned));
+    });
+
+    it('checks a shared bank by the verified email of the teacher', async () => {
+      const bank = {
+        'synced_question_banks/g1': {
+          ownerUid: 't2',
+          plcIds: ['p1'],
+          ...fixedBank,
+        },
+      };
+      const inPlc = { 'plcs/p1': { memberUids: ['t1'] } };
+      const outside = 't1@elsewhere.org';
+      const outsideMember = {
+        [`organizations/orono/members/${outside}`]: {
+          status: 'active',
+          roleId: 'teacher',
+        },
+      };
+      const at = async (
+        extra: Record<string, StubData>,
+        email: () => Promise<string | null>
+      ) => {
+        const stub = drawn({ ...bank, ...extra });
+        const result = await recompute(
+          stub,
+          files(slot({ syncGroupId: 'g1', syncOwnerUid: 't2' })),
+          ['w1'],
+          email
+        );
+        return { result, attempts: stub.get(SCORES)?.attempts };
+      };
+      const none = () => Promise.resolve(null);
+      const other = () => Promise.resolve(outside);
+      const kept = { result: { attempts: 0, failures: 1 }, attempts: [old] };
+      const read = {
+        result: { attempts: 1, failures: 0 },
+        attempts: [{ points: 2, max: 4 }],
+      };
+      expect(await at(inPlc, none)).toMatchObject(read);
+      expect(await at({}, none)).toEqual(kept);
+      expect(await at({ ...outsideMember, ...inPlc }, other)).toMatchObject(
+        read
+      );
+      expect(await at(outsideMember, other)).toEqual(kept);
+      expect(
+        await at(inPlc, () => Promise.reject(new Error('auth down')))
+      ).toEqual(kept);
+    });
+  });
+
+  describe('recorded question', () => {
+    const recorded = { ...written, recording: { mode: 'audio' } };
+    const questions = [mc(), recorded];
+    const take = (over: StubData = {}) => ({
+      questionId: 'w1',
+      answer: '',
+      answeredAt: T,
+      takeIndex: 0,
+      artifacts: [{ id: 'x1', kind: 'audio', slot: 'primary', ...over }],
+    });
+    const recording = (grading: StubData, answer: StubData = take()) =>
+      setup(
+        [
+          { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
+          { id: 'w1', type: 'free-response', text: 'Explain' },
+        ],
+        { answers: [m1, answer], grading },
+        {}
+      );
+    const files = { file1: { questions } };
+
+    it('scores a graded recording', () =>
+      expectScored(recording({ w1: { pointsAwarded: 2 } }), files, {
+        points: 3,
+        max: 4,
+        state: 'scored',
+      }));
+
+    it('waits for a grade once the grade is cleared', async () => {
+      const waiting = { points: null, max: 4, state: 'awaiting-grade' };
+      await expectScored(recording({}), files, waiting);
+      const stub = recording({});
+      const after = stub.get(COPY(1)) as StubData;
+      await applyAttemptGradeWrite(
+        stub.db as unknown as Db,
+        {
+          sessionId: 'qs1',
+          responseKey: 'u1',
+          n: 1,
+          before: { ...after, grading: { w1: { pointsAwarded: 0 } } },
+          after,
+        },
+        {
+          db: stub.db as unknown as Drive['db'],
+          getAccessToken: () => Promise.resolve('token'),
+          verifiedEmail: () => Promise.resolve('t1@orono.k12.mn.us'),
+          downloadDriveFile: drive(files),
+        }
+      );
+      expect(stub.get(SCORES)?.attempts).toMatchObject([waiting]);
+    });
+
+    it('waits for a grade when the device could not record', () =>
+      expectScored(
+        recording(
+          {},
+          { ...take(), artifacts: [], unresponded: 'capture-unavailable' }
+        ),
+        files,
+        { state: 'awaiting-grade' }
+      ));
+
+    it('keeps the score for grades only the app can total', async () => {
+      const graded = { w1: { pointsAwarded: 2 } };
+      for (const stub of [
+        recording({ w1: { pointsAwarded: 0, excused: true } }),
+        recording({ ...graded, 'w1::addendum': { pointsAwarded: 1 } }),
+        recording(graded, take({ slot: 'addendum' })),
+        recording({ w1: { pointsAwarded: 2, answeredAt: T + 5 } }),
+        recording({}, take({ uploadState: 'failed' })),
+        recording(
+          {},
+          {
+            ...take(),
+            artifacts: [
+              {
+                id: 'x1',
+                kind: 'whiteboard',
+                slot: 'primary',
+                uploadState: 'failed',
+              },
+              { id: 'x2', kind: 'audio', slot: 'primary' },
+            ],
+          }
+        ),
+        recording(graded, {
+          ...take(),
+          artifacts: [],
+          unresponded: 'device-gated',
+        }),
+      ])
+        await expectKept(stub, files);
+    });
+  });
+
+  describe('calculated question for a student with a modification level', () => {
+    const variables = [{ name: 'x', min: 2, max: 2, decimals: 0 }];
+    const calc = (over: StubData = {}): StubData => ({
+      id: 'c1',
+      type: 'FIB',
+      text: 'Twice {x} is ___',
+      modifiedText: 'Twice 5 is ___',
+      correctAnswer: '',
+      points: 4,
+      calc: { seed: 's', variables, formula: '2*x', modifiedAnswer: '10' },
+      ...over,
+    });
+    const level2 = { text: 'Double 6 is ___', answer: '12' };
+    const level = (
+      modificationLevel: number | undefined,
+      answer: string,
+      over: StubData = {}
+    ) =>
+      setup(
+        [
+          {
+            id: 'c1',
+            type: 'FIB',
+            text: 'Twice {x} is ___',
+            modifiedText: 'Twice 5 is ___',
+            modifiedLevel2: { text: 'Double 6 is ___' },
+            calcSeed: 's',
+            calcVariables: variables,
+          },
+        ],
+        {
+          ...(modificationLevel === undefined ? {} : { modificationLevel }),
+          answers: [{ questionId: 'c1', answer, answeredAt: T }],
+        },
+        over
+      );
+    const modified = {
+      overridesByStudentUid: { u1: { modifiedQuestions: true } },
+    };
+    const liveLevel = (
+      stub: ReturnType<typeof seed>,
+      modificationLevel: number
+    ) => stub.store.set(RESPONSE, { ...stub.get(RESPONSE), modificationLevel });
+    const expectNotRescored = async (
+      stub: ReturnType<typeof seed>,
+      q: StubData = calc({ modifiedLevel2: level2 })
+    ) => {
+      const before = stub.get(COPY(1));
+      await expect(
+        recompute(stub, { file1: { questions: [q] } }, ['c1'])
+      ).resolves.toEqual({ attempts: 0, failures: 1 });
+      expect(stub.get(SCORES)?.attempts).toEqual([old]);
+      expect(stub.get(COPY(1))).toEqual(before);
+    };
+    const run = (stub: ReturnType<typeof seed>, q: StubData, points: number) =>
+      expect(recompute(stub, { file1: { questions: [q] } }, ['c1']))
+        .resolves.toEqual({ attempts: 1, failures: 0 })
+        .then(() =>
+          expect(stub.get(SCORES)?.attempts).toMatchObject([{ points, max: 4 }])
+        );
+
+    it('uses the answer for the version the student had', async () => {
+      const q = calc({ modifiedLevel2: level2 });
+      await run(level(0, '4'), q, 4);
+      await run(level(1, '10'), q, 4);
+      await run(level(1, '4'), q, 0);
+      await run(level(2, '12'), q, 4);
+      await run(level(2, '10'), q, 0);
+    });
+
+    it('keeps the level saved with the attempt when the override changes', async () => {
+      await run(level(0, '4', modified), calc(), 4);
+      await run(level(1, '10'), calc(), 4);
+    });
+
+    const full = calc({ modifiedLevel2: level2 });
+    const SINCE = LEVELS_STAMPED_SINCE + 1;
+    const LATE = { submittedAt: SINCE };
+    const older = (
+      answer: string,
+      {
+        live,
+        over = {},
+        copy = {},
+      }: { live?: number; over?: StubData; copy?: StubData } = {}
+    ) => {
+      const stub = level(undefined, answer, over);
+      stub.store.set(COPY(1), { ...stub.get(COPY(1)), ...copy });
+      if (live !== undefined) liveLevel(stub, live);
+      return stub;
+    };
+    const withStoredKey = (stub: ReturnType<typeof seed>) => {
+      stub.store.set(`${ASSIGNMENT}/key/answers`, { questions: [full] });
+      return stub;
+    };
+
+    it('scores an older attempt of a student who never had a level', async () => {
+      await run(older('4'), full, 4);
+      await run(older('4', { live: 0 }), full, 4);
+      await run(older('4', { copy: LATE }), full, 4);
+      await run(older('4', { copy: { paperBatchId: 'b1' } }), full, 4);
+      await run(withStoredKey(older('4')), full, 4);
+    });
+
+    it('scores it on a quiz a substitute started', async () => {
+      for (const keyed of [false, true]) {
+        const stub = older('4');
+        const session = stub.get(SESSION) as StubData;
+        const shown = (session.publicQuestions as StubData[])[0];
+        const portal = { ...shown };
+        delete portal.modifiedText;
+        delete portal.modifiedLevel2;
+        stub.store.set(SESSION, { ...session, publicQuestions: [portal] });
+        await run(keyed ? withStoredKey(stub) : stub, full, 4);
+      }
+    });
+
+    it('applies a grade on another question of an older attempt', async () => {
+      for (const keyed of [false, true]) {
+        const stub = older('4', {
+          copy: {
+            answers: [
+              { questionId: 'c1', answer: '4', answeredAt: T },
+              { questionId: 'w1', answer: 'Because', answeredAt: T },
+            ],
+            grading: { w1: { pointsAwarded: 2 } },
+          },
+        });
+        const session = stub.get(SESSION) as StubData;
+        stub.store.set(SESSION, {
+          ...session,
+          publicQuestions: [
+            ...(session.publicQuestions as StubData[]),
+            { id: 'w1', type: 'free-response', text: 'Explain', points: 3 },
+          ],
+        });
+        const questions = [full, written];
+        if (keyed) stub.store.set(`${ASSIGNMENT}/key/answers`, { questions });
+        const after = stub.get(COPY(1)) as StubData;
+        await applyAttemptGradeWrite(
+          stub.db as unknown as Db,
+          {
+            sessionId: 'qs1',
+            responseKey: 'u1',
+            n: 1,
+            before: { ...after, grading: {} },
+            after,
+          },
+          {
+            db: stub.db as unknown as Drive['db'],
+            getAccessToken: () => Promise.resolve('token'),
+            verifiedEmail: () => Promise.resolve(null),
+            downloadDriveFile: drive({ file1: { questions } }),
+          }
+        );
+        expect(stub.get(SCORES)?.attempts).toMatchObject([
+          { n: 1, points: 6, max: 7, state: 'scored' },
+        ]);
+      }
+    });
+
+    it('scores at the level the student started with after the override changed', async () => {
+      for (const wrap of [
+        (stub: ReturnType<typeof seed>) => stub,
+        withStoredKey,
+      ]) {
+        await run(
+          wrap(older('4', { live: 0, over: modified, copy: LATE })),
+          full,
+          4
+        );
+        await run(wrap(older('10', { live: 1, copy: LATE })), full, 4);
+        await run(wrap(older('4', { live: 1, copy: LATE })), full, 0);
+      }
+    });
+
+    it('keeps an older score when the level cannot be known', async () => {
+      const paper = { ...LATE, paperBatchId: 'b1' };
+      for (const how of [
+        { live: 0, over: modified },
+        { live: 1, over: modified },
+        { live: 1 },
+        { over: modified },
+        { over: modified, copy: LATE },
+        { live: 1, copy: paper },
+        { live: 0, over: modified, copy: paper },
+      ]) {
+        await expectNotRescored(older('4', how));
+        const stub = withStoredKey(older('4', how));
+        await expectNotRescored(stub);
+        await expect(
+          call(stub, teacher, { sessionId: 'qs1', questionId: 'c1' })
+        ).resolves.toEqual({ attempts: 0, failures: 1 });
+        expect(stub.get(SCORES)?.attempts).toEqual([old]);
+      }
+      const reprinted = older('4', { live: 1, copy: LATE });
+      reprinted.store.set(RESPONSE, {
+        ...reprinted.get(RESPONSE),
+        paperBatchId: 'b1',
+      });
+      await expectNotRescored(reprinted);
+    });
+
+    it('scores an older attempt when every level gives the same score', async () => {
+      await run(
+        level(undefined, '7', modified),
+        calc({ modifiedLevel2: level2 }),
+        0
+      );
+      const plain = level(undefined, '4', modified);
+      const session = plain.get(SESSION) as StubData;
+      const shown = (session.publicQuestions as StubData[])[0];
+      plain.store.set(SESSION, {
+        ...session,
+        publicQuestions: [
+          { ...shown, modifiedText: undefined, modifiedLevel2: undefined },
+        ],
+      });
+      await run(plain, calc({ modifiedText: undefined }), 4);
+    });
+
+    it('drops a leftover modified answer the way the stored key does', async () => {
+      const text = 'Two of {x} is ___';
+      const stub = level(1, '4');
+      const session = stub.get(SESSION) as StubData;
+      const shown = (session.publicQuestions as StubData[])[0];
+      stub.store.set(SESSION, {
+        ...session,
+        publicQuestions: [{ ...shown, modifiedText: text }],
+      });
+      await run(stub, calc({ modifiedText: text }), 4);
+    });
+
+    it('keeps the score when the question changed since', async () => {
+      const spec = calc().calc as StubData;
+      for (const [at, q] of [
+        [1, calc({ modifiedText: 'Twice 7 is ___' })],
+        [2, calc()],
+        [0, calc({ calc: { ...spec, seed: 'other' } })],
+        [0, calc({ calc: undefined, correctAnswer: '4' })],
+      ] as const) {
+        await expectNotRescored(level(at, '10'), q);
+      }
+    });
   });
 });

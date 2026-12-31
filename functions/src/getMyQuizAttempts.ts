@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
+import { attemptLevel } from './quizAttemptLevel';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { GRADE_INDEX, loadSessionContext } from './gradebook/gradeIndex';
 import {
@@ -304,7 +305,7 @@ export async function handleGetMyQuizAttempts(
     : null;
   const byId = new Map((ctx?.quiz?.questions ?? []).map((q) => [q.id, q]));
   const fib = ctx?.quiz?.fibAnswersByStudent(callerUid) ?? {};
-  const level = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
+  const liveLevel = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
   const extraPicks = session.extraPickScoring === true;
   const list = listSnap.data();
   const showsKey =
@@ -328,6 +329,7 @@ export async function handleGetMyQuizAttempts(
       status: 'completed',
       completedAttempts: n,
     });
+    const level = (ctx && attemptLevel(ctx, copy, response)) ?? liveLevel;
     const calcAnswers: Record<string, string> = {};
     if (showsKey)
       for (const q of byId.values()) {
