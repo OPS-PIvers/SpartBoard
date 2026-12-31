@@ -95,6 +95,7 @@ function acceptedAnswerPatch(
       modificationLevel: quiz.modificationLevel?.(uid, attempt) ?? 0,
       paperAttested: parsed.paperAttested,
       manualGrades: parsed.manualGrades,
+      media: parsed.media,
     });
     const graded = total.questions.find((t) => t.question.id === questionId);
     const answer = graded?.answer;
@@ -173,7 +174,12 @@ async function recomputeServedCopies(
               db,
               loaded,
               indexOn,
-              { sessionId: sessionRef.id, responseKey: response.id, n },
+              {
+                sessionId: sessionRef.id,
+                responseKey: response.id,
+                n,
+                automatic: true,
+              },
               undefined,
               fallback
             );
@@ -302,7 +308,12 @@ export async function handleRescoreQuizAttempts(
                       db,
                       copyCtx,
                       indexOn,
-                      { sessionId, responseKey: response.id, n },
+                      {
+                        sessionId,
+                        responseKey: response.id,
+                        n,
+                        automatic: true,
+                      },
                       acceptedAnswerPatch(
                         copyCtx,
                         response.id,

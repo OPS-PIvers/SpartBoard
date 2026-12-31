@@ -10,6 +10,7 @@ import {
   withLevelCalcValues,
 } from './quizCalculated';
 import { gradeGroupAnswer, trustedPaperTranscript } from './plcAssessmentMath';
+import { applyMediaSlots } from './quizMediaSlots';
 import { parseCompletedResponse } from './recomputePlcAssessments';
 import { representativeAnswers } from './quizScoreOnSubmit';
 import {
@@ -362,24 +363,28 @@ export async function handleGetMyQuizAttempts(
         (!served || served.has(a.questionId));
       const g =
         q && judged
-          ? gradeGroupAnswer(
-              {
-                ...withLevelCalcValues(q, attemptKey, level),
-                ...(gates.has(q.id) ? { partGateClosed: true } : {}),
-                ...(extraPicks && q.type === 'MA'
-                  ? { extraPickScoring: true }
-                  : {}),
-              },
-              a.answer,
-              parsed.manualGrades?.[q.id],
-              q.type === 'FIB' ? fib[q.id] : undefined,
-              trustedPaperTranscript(q, parsed.paperAttested, a)
+          ? applyMediaSlots(
+              q,
+              parsed,
+              gradeGroupAnswer(
+                {
+                  ...withLevelCalcValues(q, attemptKey, level),
+                  ...(gates.has(q.id) ? { partGateClosed: true } : {}),
+                  ...(extraPicks && q.type === 'MA'
+                    ? { extraPickScoring: true }
+                    : {}),
+                },
+                a.answer,
+                parsed.manualGrades?.[q.id],
+                q.type === 'FIB' ? fib[q.id] : undefined,
+                trustedPaperTranscript(q, parsed.paperAttested, a)
+              )
             )
           : null;
       return {
         questionId: a.questionId,
         answer: a.answer,
-        ...(g?.state === 'scored'
+        ...(g?.state === 'scored' && !g.excused
           ? { isCorrect: g.isCorrect }
           : judged && typeof a.isCorrect === 'boolean'
             ? { isCorrect: a.isCorrect }
