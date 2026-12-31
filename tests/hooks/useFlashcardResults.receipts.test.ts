@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(
   (): {
     session: Record<string, unknown>;
-    ops: { op: string; ref: string; data?: unknown }[];
+    ops: { op: string; ref: string; data?: unknown; options?: unknown }[];
   } => ({ session: {}, ops: [] })
 );
 
@@ -25,7 +25,8 @@ vi.mock('firebase/firestore', () => {
     writeBatch: () => ({
       update: (ref: string, data: unknown) =>
         h.ops.push({ op: 'update', ref, data }),
-      set: (ref: string, data: unknown) => h.ops.push({ op: 'set', ref, data }),
+      set: (ref: string, data: unknown, options: unknown) =>
+        h.ops.push({ op: 'set', ref, data, options }),
       delete: (ref: string) => h.ops.push({ op: 'delete', ref }),
       commit: () => Promise.resolve(),
     }),
@@ -42,6 +43,8 @@ const SHOWN = {
   publishedAt: 1,
 };
 
+const REPLACE = { mergeFields: ['resultsOverride'] };
+
 beforeEach(() => {
   h.ops = [];
   h.session = { title: 'Numbers', cards: [], receipts: true };
@@ -54,9 +57,19 @@ describe('useFlashcardResults receipts', () => {
     await act(() => result.current.setResultsOverride(['s1'], null));
     expect(h.ops).toEqual([
       { op: 'update', ref: PROGRESS, data: { resultsOverride: SHOWN } },
-      { op: 'set', ref: RECEIPT, data: { resultsOverride: SHOWN } },
+      {
+        op: 'set',
+        ref: RECEIPT,
+        data: { resultsOverride: SHOWN },
+        options: REPLACE,
+      },
       { op: 'update', ref: PROGRESS, data: { resultsOverride: 'DELETE' } },
-      { op: 'set', ref: RECEIPT, data: { resultsOverride: 'DELETE' } },
+      {
+        op: 'set',
+        ref: RECEIPT,
+        data: { resultsOverride: 'DELETE' },
+        options: REPLACE,
+      },
     ]);
   });
 

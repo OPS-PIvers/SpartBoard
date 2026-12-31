@@ -1135,6 +1135,32 @@ describe('flashcard_sessions progress', () => {
       );
     });
 
+    it('replaces an old end time when a shown student is hidden, and clears cleanly', async () => {
+      await seed(SESSION_PATH, check());
+      await seed(progressPath, submitted());
+      await seed(receiptPath, { submittedAt: 5, total: 1 });
+      const teacherDb = asTeacher(TEACHER_UID);
+      const save = (resultsOverride: unknown) =>
+        setDoc(
+          doc(teacherDb, receiptPath),
+          { resultsOverride },
+          { mergeFields: ['resultsOverride'] }
+        );
+      const stored = async () =>
+        (await getDoc(doc(teacherDb, receiptPath))).data();
+      await assertSucceeds(save({ ...shown, expiresAt: future }));
+      await assertSucceeds(save(hidden));
+      expect(await stored()).toEqual({
+        submittedAt: 5,
+        total: 1,
+        resultsOverride: hidden,
+      });
+      await assertSucceeds(save(deleteField()));
+      expect(await stored()).toEqual({ submittedAt: 5, total: 1 });
+      await assertSucceeds(deleteDoc(doc(teacherDb, receiptPath)));
+      await assertSucceeds(save(deleteField()));
+    });
+
     it('never lets a student claim or drop the receipt marker', async () => {
       await seed(SESSION_PATH, check());
       const ref = doc(asStudent(STUDENT_UID, [CLASS_A]), progressPath);

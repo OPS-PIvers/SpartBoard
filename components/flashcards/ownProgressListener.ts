@@ -24,29 +24,40 @@ export function listenToOwnProgress({
 }: OwnProgressListenerArgs): OwnProgressListener {
   let first = true;
   let onReceipt = false;
+  let retriedMissingReceipt = false;
   let unsubscribe: () => void = () => undefined;
 
   const emit = (data: DocumentData | null) => {
     onValue(data as FlashcardProgress | null, first);
     first = false;
+    retriedMissingReceipt = false;
   };
   const refIn = (subcollection: string) =>
     doc(db, 'flashcard_sessions', sessionId, subcollection, studentUid);
 
   function listenToReceipt(denied: unknown) {
     onReceipt = true;
-    let opened = false;
+    let seen: string | null = null;
     unsubscribe = onSnapshot(
       refIn(FC_RECEIPTS_COLLECTION),
+      { includeMetadataChanges: true },
       (snapshot) => {
-        if (opened) {
-          listenToProgress();
-          return;
-        }
-        opened = true;
+        if (!snapshot.exists() && snapshot.metadata.fromCache) return;
         const data = snapshot.data();
-        if (typeof data?.submittedAt === 'number') emit(data);
-        else onError(denied);
+        const content = JSON.stringify(data ?? null);
+        if (content === seen) return;
+        const changed = seen !== null;
+        seen = content;
+        if (changed) {
+          listenToProgress();
+        } else if (typeof data?.submittedAt === 'number') {
+          emit(data);
+        } else if (retriedMissingReceipt) {
+          onError(denied);
+        } else {
+          retriedMissingReceipt = true;
+          listenToProgress();
+        }
       },
       onError
     );

@@ -229,7 +229,7 @@ export const useFlashcardResults = (
             batch.set(
               receiptRef(assignmentId, uid),
               { resultsOverride: override ?? deleteField() },
-              { merge: true }
+              { mergeFields: ['resultsOverride'] }
             );
         }
         await batch.commit();

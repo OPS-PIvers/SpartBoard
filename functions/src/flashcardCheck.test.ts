@@ -1208,9 +1208,17 @@ describe('handleSubmitFlashcardCheck staff audience', () => {
 
   it('grades district staff on a staff session and names their progress', async () => {
     const docs: Record<string, Doc> = {
-      [SESSION_PATH]: session({ audience: 'staff', classIds: [] }),
+      [SESSION_PATH]: session({
+        audience: 'staff',
+        classIds: [],
+        receipts: true,
+      }),
     };
     await handleSubmitFlashcardCheck(makeDb(docs), staff, input, NOW);
+    expect(docs[`${SESSION_PATH}/receipts/${UID}`]).toMatchObject({
+      submittedAt: NOW,
+      total: CARDS.length,
+    });
     expect(docs[PROGRESS_PATH]).toMatchObject({
       staffEmail: 'pat@orono.k12.mn.us',
       staffName: 'Pat T',
