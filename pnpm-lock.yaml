@@ -80,8 +80,8 @@ importers:
         specifier: 1.6.7
         version: 1.6.7
       html-to-image:
-        specifier: ^2.3.75
-        version: 2.3.75
+        specifier: ^2.3.91
+        version: 2.3.91
       i18next:
         specifier: ^27.2.17
         version: 27.2.17(typescript@6.0.3)
@@ -3478,8 +3478,8 @@ packages:
   html-parse-stringify@4.0.1:
     resolution: {integrity: sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==}
 
-  html-to-image@2.3.75:
-    resolution: {integrity: sha512-YzGaIzcdzIZxd/EIpyyuAoBaG667+m19sGZgwmJXKbp3RND22pbHvkIxZxUPtpVnvYH4inY2RUZL5oPRNUp9Bg==}
+  html-to-image@2.3.91:
+    resolution: {integrity: sha512-+mgDl7vCxtB4Uo9WdlEhQJSfY4GixGNsNq2+7l4XQIlLsKlUZsKgduz2zYMPnENQqyn4YFHh5D3DjspTecIUCQ==}
 
   http-errors@2.0.1:
     resolution: {integrity: sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ==}
@@ -9193,7 +9193,7 @@ snapshots:
 
   html-parse-stringify@4.0.1: {}
 
-  html-to-image@2.3.75: {}
+  html-to-image@2.3.91: {}
 
   http-errors@2.0.1:
     dependencies:
