@@ -13,7 +13,14 @@ import { isWellFormedEmail } from './mailRecipients';
 import { safeErr } from './safeLog';
 import { plCanEdit, plEditorRole } from './plRoles';
 import { learnerProgress, reportCaller, staffMembers } from './plReports';
-import { readAssignment, type PlProgress } from './plProgressLogic';
+import {
+  isHeld,
+  readAssignment,
+  readProgress,
+  type PlProgress,
+} from './plProgressLogic';
+import { settleHeldModule } from './plProgress';
+import { learnerFromAuth } from './plStaffFold';
 import {
   assignedMail,
   dayKey,
@@ -230,6 +237,100 @@ export async function sendAssignedEmails(
   return sent;
 }
 
+async function heldModules(db: Db): Promise<Map<string, string[]>> {
+  const snap = await db
+    .collectionGroup('items')
+    .where('completesAt', '>', 0)
+    .get();
+  const held = new Map<string, string[]>();
+  for (const d of snap.docs) {
+    const owner = d.ref.parent.parent;
+    if (!owner || owner.parent.id !== 'pl_progress') continue;
+    if (!isHeld(readProgress(d.data()))) continue;
+    held.set(owner.id, [...(held.get(owner.id) ?? []), d.id]);
+  }
+  return held;
+}
+
+async function settleLearner(
+  db: Db,
+  email: string,
+  uid: string,
+  moduleIds: readonly string[]
+): Promise<{ completed: number; reopened: number }> {
+  const counts = { completed: 0, reopened: 0 };
+  if (!(await granted(db, 'professional-learning', email, uid))) return counts;
+  const learner = await learnerFromAuth(db, uid);
+  if (learner?.email !== email) return counts;
+  for (const moduleId of moduleIds) {
+    try {
+      const settled = await settleHeldModule(db, { ...learner, uid }, moduleId);
+      if (settled?.state === 'completed') counts.completed++;
+      else if (settled && !isHeld(settled)) counts.reopened++;
+    } catch (err) {
+      logger.error('plReminders: held module failed', {
+        moduleId,
+        err: safeErr(err),
+      });
+    }
+  }
+  return counts;
+}
+
+const SETTLE_BUDGET_MS = 5 * 60_000;
+
+export async function settleHeldModules(
+  db: Db
+): Promise<{ completed: number; reopened: number }> {
+  const counts = { completed: 0, reopened: 0 };
+  const stopAt = Date.now() + SETTLE_BUDGET_MS;
+  try {
+    if (!(await featureCanPass(db, 'professional-learning'))) return counts;
+    const held = await heldModules(db);
+    if (!held.size) return counts;
+    const { staffEmails } = await staffMembers(db);
+    const uids = await authUidsByEmail(
+      [...held.keys()].filter((email) => staffEmails.has(email))
+    );
+    const people = [...uids];
+    for (let i = 0; i < people.length; i += CHECK_BATCH) {
+      if (Date.now() >= stopAt) {
+        logger.warn('plReminders: held modules ran out of time', {
+          peopleLeft: people.length - i,
+        });
+        break;
+      }
+      const settled = await Promise.all(
+        people
+          .slice(i, i + CHECK_BATCH)
+          .map(([email, uid]) =>
+            settleLearner(db, email, uid, held.get(email) ?? [])
+          )
+      );
+      for (const s of settled) {
+        counts.completed += s.completed;
+        counts.reopened += s.reopened;
+      }
+    }
+  } catch (err) {
+    logger.error('plReminders: held modules failed', { err: safeErr(err) });
+  }
+  return counts;
+}
+
+export async function runLearningSweep(
+  db: Db,
+  now: number,
+  digest: boolean,
+  audience: ReminderAudience = liveAudience(db)
+) {
+  const held = await settleHeldModules(db);
+  return {
+    ...held,
+    ...(await sendScheduledReminders(db, now, digest, audience)),
+  };
+}
+
 export async function sendScheduledReminders(
   db: Db,
   now: number,
@@ -300,7 +401,7 @@ export const plLearningReminders = onSchedule(
         timeZone: 'America/Chicago',
         weekday: 'short',
       }) === 'Mon';
-    const counts = await sendScheduledReminders(admin.firestore(), now, monday);
+    const counts = await runLearningSweep(admin.firestore(), now, monday);
     logger.info('plLearningReminders: run', counts);
   }
 );

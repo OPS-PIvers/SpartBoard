@@ -4,6 +4,7 @@ import {
   doc,
   onSnapshot,
   runTransaction,
+  type DocumentReference,
   type Transaction,
   setDoc,
   writeBatch,
@@ -11,8 +12,11 @@ import {
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import {
+  myDistrictIndexRef,
+  watchMyDistrictIndex,
+} from '@/utils/districtLibraryDistrict';
+import {
   DISTRICT_LIBRARY_COLLECTION,
-  DISTRICT_LIBRARY_INDEX_COLLECTION,
   DISTRICT_LIBRARY_INDEX_DOC,
 } from '@/utils/districtLibraryPublish';
 import {
@@ -41,12 +45,9 @@ import type {
   DistrictLibraryTargeting,
 } from '@/types/districtLibrary';
 
-const foldersRef = () =>
-  doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_FOLDERS_DOC);
-const audiencesRef = () =>
-  doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_AUDIENCES_DOC);
-const indexRef = () =>
-  doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_LIBRARY_INDEX_DOC);
+const myFoldersRef = () => myDistrictIndexRef(DISTRICT_FOLDERS_DOC);
+const myAudiencesRef = () => myDistrictIndexRef(DISTRICT_AUDIENCES_DOC);
+const myIndexRef = () => myDistrictIndexRef(DISTRICT_LIBRARY_INDEX_DOC);
 const itemRef = (id: string) => doc(db, DISTRICT_LIBRARY_COLLECTION, id);
 
 const NO_FOLDERS: FolderMap = {};
@@ -56,15 +57,17 @@ export function useDistrictFolders(enabled: boolean): FolderMap {
   const [folders, setFolders] = useState<FolderMap>(NO_FOLDERS);
   useEffect(() => {
     if (!enabled) return;
-    return onSnapshot(
-      foldersRef(),
-      (snap) =>
-        setFolders(
-          snap.exists()
-            ? ((snap.data() as DistrictLibraryFolders).folders ?? NO_FOLDERS)
-            : NO_FOLDERS
-        ),
-      (err) => logError('useDistrictFolders', err)
+    return watchMyDistrictIndex(DISTRICT_FOLDERS_DOC, (ref) =>
+      onSnapshot(
+        ref,
+        (snap) =>
+          setFolders(
+            snap.exists()
+              ? ((snap.data() as DistrictLibraryFolders).folders ?? NO_FOLDERS)
+              : NO_FOLDERS
+          ),
+        (err) => logError('useDistrictFolders', err)
+      )
     );
   }, [enabled]);
   return enabled ? folders : NO_FOLDERS;
@@ -77,16 +80,18 @@ export function useDistrictFolderAudiences(
     useState<DistrictLibraryFolderAudiences['folders']>(NO_AUDIENCES);
   useEffect(() => {
     if (!enabled) return;
-    return onSnapshot(
-      audiencesRef(),
-      (snap) =>
-        setAudiences(
-          snap.exists()
-            ? ((snap.data() as DistrictLibraryFolderAudiences).folders ??
-                NO_AUDIENCES)
-            : NO_AUDIENCES
-        ),
-      (err) => logError('useDistrictFolderAudiences', err)
+    return watchMyDistrictIndex(DISTRICT_AUDIENCES_DOC, (ref) =>
+      onSnapshot(
+        ref,
+        (snap) =>
+          setAudiences(
+            snap.exists()
+              ? ((snap.data() as DistrictLibraryFolderAudiences).folders ??
+                  NO_AUDIENCES)
+              : NO_AUDIENCES
+          ),
+        (err) => logError('useDistrictFolderAudiences', err)
+      )
     );
   }, [enabled]);
   return enabled ? audiences : NO_AUDIENCES;
@@ -99,7 +104,7 @@ export async function createDistrictFolder(
 ): Promise<string> {
   const id = crypto.randomUUID();
   await setDoc(
-    foldersRef(),
+    await myFoldersRef(),
     {
       folders: {
         [id]: {
@@ -119,10 +124,11 @@ export async function renameDistrictFolder(
   folderId: string,
   name: string
 ): Promise<void> {
+  const foldersRef = await myFoldersRef();
   await runTransaction(db, async (tx) => {
-    await requireFolder(tx, folderId);
+    await requireFolder(tx, foldersRef, folderId);
     tx.set(
-      foldersRef(),
+      foldersRef,
       { folders: { [folderId]: { name: name.trim() } }, updatedAt: Date.now() },
       { merge: true }
     );
@@ -131,9 +137,10 @@ export async function renameDistrictFolder(
 
 async function requireFolder(
   tx: Transaction,
+  foldersRef: DocumentReference,
   folderId: string
 ): Promise<FolderMap> {
-  const snap = await tx.get(foldersRef());
+  const snap = await tx.get(foldersRef);
   const folders = snap.exists()
     ? (snap.data() as DistrictLibraryFolders).folders
     : undefined;
@@ -152,15 +159,19 @@ export async function deleteDistrictFolder(
   ) {
     throw new Error('Move or delete what is inside this folder first.');
   }
+  const [foldersRef, audiencesRef] = await Promise.all([
+    myFoldersRef(),
+    myAudiencesRef(),
+  ]);
   const batch = writeBatch(db);
   const now = Date.now();
   batch.set(
-    foldersRef(),
+    foldersRef,
     { folders: { [folderId]: deleteField() }, updatedAt: now },
     { merge: true }
   );
   batch.set(
-    audiencesRef(),
+    audiencesRef,
     { folders: { [folderId]: deleteField() }, updatedAt: now },
     { merge: true }
   );
@@ -181,6 +192,7 @@ async function writeItem(
   },
   uid: string
 ): Promise<void> {
+  const indexRef = await myIndexRef();
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(itemRef(itemId));
     if (!snap.exists())
@@ -213,7 +225,7 @@ async function writeItem(
       Object.assign(merged, audience);
     }
     tx.update(itemRef(itemId), update);
-    tx.set(indexRef(), indexPatchFor(merged, now), { merge: true });
+    tx.set(indexRef, indexPatchFor(merged, now), { merge: true });
   });
 }
 
@@ -277,7 +289,7 @@ export async function saveDistrictFolderAudience(
 ): Promise<void> {
   const clean = normalizeTargeting(targeting, buildings);
   await setDoc(
-    audiencesRef(),
+    await myAudiencesRef(),
     { folders: { [folderId]: clean }, updatedAt: Date.now() },
     { merge: true }
   );
@@ -330,13 +342,14 @@ export async function moveDistrictFolder(
 ): Promise<void> {
   if (folderId === parentId)
     throw new Error('A folder cannot go inside itself.');
+  const foldersRef = await myFoldersRef();
   const latest = await runTransaction(db, async (tx) => {
-    const current = await requireFolder(tx, folderId);
-    if (parentId !== null) await requireFolder(tx, parentId);
+    const current = await requireFolder(tx, foldersRef, folderId);
+    if (parentId !== null) await requireFolder(tx, foldersRef, parentId);
     if (wouldNestInSelf(current, folderId, parentId))
       throw new Error('A folder cannot go inside itself.');
     tx.set(
-      foldersRef(),
+      foldersRef,
       {
         folders: {
           [folderId]: { parentId, order: nextFolderOrder(current, parentId) },

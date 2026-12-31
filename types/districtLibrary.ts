@@ -16,6 +16,7 @@ export interface DistrictLibraryQuestionNote {
 
 export interface DistrictLibraryItem extends DistrictLibraryTargeting {
   id: string;
+  orgId?: string;
   kind: DistrictLibraryKind;
   title: string;
   description?: string;
