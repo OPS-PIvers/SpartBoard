@@ -62,6 +62,21 @@ describe('ownTimesPass', () => {
     expect(pass({ closeAt: at(2) }, closed(-1))?.until).toBe(at(2));
   });
 
+  it('adds no time for a Closes before the run close or due lock of a class with none', () => {
+    const early = (closes: (number | null)[], h = 5) =>
+      pass({ closeAt: at(h) }, closed(-1), closes);
+    expect(early([at(6), null])).toBeNull();
+    expect(early([at(5), null])).toBeNull();
+    expect(early([null, at(6)])).toBeNull();
+    expect(early([at(4), at(6)])).toEqual({ from: at(-1), until: at(5) });
+    expect(early([null, at(4)])?.until).toBe(at(5));
+    expect(early([null, null])?.until).toBe(at(5));
+    expect(
+      pass({ closeAt: at(5) }, { ...closed(-1), closeAt: at(3) }, [at(6)])
+        ?.until
+    ).toBe(at(5));
+  });
+
   it('runs from the scheduled class close when the class is closed again later', () => {
     const row = { state: 'closed', openAt: at(-3), closeAt: at(-2) };
     expect(pass({ closeAt: at(5) }, { ...row, closedAt: at(-1) })?.from).toBe(

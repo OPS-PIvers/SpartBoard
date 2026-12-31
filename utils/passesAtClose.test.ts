@@ -90,6 +90,33 @@ describe('passesAtClose', () => {
     expect(holdWith({ openedAt: NOW - 5 }, 'assessment')).toBe(NOW + 9);
   });
 
+  it('holds only for a Closes later than the close the student had', () => {
+    const own = { closeAt: NOW + 9, classId: 'c' };
+    const holdWith = (run: object, row: Partial<PeriodAccess> = {}) =>
+      passesAtClose(
+        {
+          periodAccess: { c: { ...closed, ...row } },
+          studentOwnTimes: { u: { withClass: true } },
+          ...run,
+        },
+        { u: own },
+        NOW
+      )?.until;
+    const due = (dueAt: number) => ({ dueLocks: true, dueAt });
+    expect(holdWith({ closeAt: NOW + 20 })).toBeUndefined();
+    expect(holdWith(due(NOW + 20))).toBeUndefined();
+    expect(holdWith({ closeAt: NOW + 5, ...due(NOW + 20) })).toBe(NOW + 9);
+    expect(holdWith({ closeAt: NOW + 20 }, { closeAt: NOW + 5 })).toBe(NOW + 9);
+    expect(
+      holdWith({
+        closeAt: NOW + 9,
+        studentWindows: { classCloseAt: NOW + 5, closeAt: NOW + 9 },
+      })
+    ).toBe(NOW + 9);
+    expect(holdWith({ dueAt: NOW + 20 })).toBe(NOW + 9);
+    expect(holdWith({})).toBe(NOW + 9);
+  });
+
   it('leaves out a time the teacher took away and a class outside the run', () => {
     const openAt = NOW + 5;
     const marked = { ...session, ...mark(openAt) };

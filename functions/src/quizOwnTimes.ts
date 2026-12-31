@@ -156,10 +156,11 @@ function classEnd(row: Doc, accessMode: unknown): number | null {
 function pastClassClose(
   closeAt: number,
   row: Doc,
+  runCloses: readonly (number | null)[],
   accessMode: unknown
 ): StudentPass | null {
-  const scheduled = num(row.closeAt);
-  if (scheduled !== null && scheduled >= closeAt) return null;
+  const scheduled = [num(row.closeAt), ...runCloses].find((c) => c !== null);
+  if (scheduled != null && scheduled >= closeAt) return null;
   const from = classEnd(row, accessMode);
   return from === null ? null : overridePass({ openAt: from, closeAt });
 }
@@ -175,7 +176,7 @@ export function ownTimesPass(
   if (!own || !row) return null;
   if (own.closeAt !== null)
     return own.openAt === OPENS_WITH_CLASS
-      ? pastClassClose(own.closeAt, row, accessMode)
+      ? pastClassClose(own.closeAt, row, runCloses, accessMode)
       : overridePass({ openAt: own.openAt, closeAt: own.closeAt });
   const until = endWithoutClass(own.openAt, row, runCloses, now);
   return until === null ? null : { from: own.openAt, until };
