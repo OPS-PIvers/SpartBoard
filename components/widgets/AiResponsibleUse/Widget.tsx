@@ -687,6 +687,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                   }
                   className="flex items-center self-end rounded-lg font-bold text-slate-700 hover:bg-slate-100"
                   style={{
+                    minHeight: 44,
                     gap: 'min(4px, 1cqmin)',
                     fontSize:
                       'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
@@ -752,6 +753,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         }
         className="flex items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white font-bold text-slate-900 hover:bg-slate-50"
         style={{
+          minHeight: 44,
           gap: 'min(4px, 1cqmin)',
           fontSize: 'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
@@ -786,6 +788,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
             : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
         }`}
         style={{
+          minHeight: 44,
           gap: 'min(4px, 1cqmin)',
           fontSize: 'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
