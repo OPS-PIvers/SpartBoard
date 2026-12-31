@@ -78,7 +78,8 @@ export const useQuizResultsActions = ({
     meta: QuizMetadata,
     teacherUid: string,
     rubric: Rubric,
-    before: Rubric
+    before: Rubric,
+    load: UseQuizResult['loadQuizData'] = loadQuizData
   ): RubricPeersOptions => ({
     quizId: meta.id,
     libraryDriveFileId: meta.driveFileId,
@@ -86,12 +87,12 @@ export const useQuizResultsActions = ({
     teacherUid,
     rubric,
     before,
-    frozenCopies: { load: loadQuizData, save: saveDriveSnapshot },
+    frozenCopies: { load, save: saveDriveSnapshot },
     loadGradingQuiz: (a) =>
       loadAssignmentAnswerKeyQuiz(
         meta.driveFileId,
         assignmentFrozenFileId(a),
-        { loadQuizData, loadBankContentsForQuiz },
+        { loadQuizData: load, loadBankContentsForQuiz },
         keyFixOptionsFor(a)
       ),
   });
@@ -102,14 +103,20 @@ export const useQuizResultsActions = ({
   ): Promise<string[]> => {
     const meta = libraryMetaOf(loadedQuizData);
     if (!meta || !user) return [];
-    const stored = await loadQuizData(meta.driveFileId);
+    const loaded = new Map<string, Promise<QuizData>>();
+    const loadOnce = (fileId: string): Promise<QuizData> => {
+      const file = loaded.get(fileId) ?? loadQuizData(fileId);
+      loaded.set(fileId, file);
+      return file;
+    };
+    const stored = await loadOnce(meta.driveFileId);
     const before =
       applyRubricEdit(stored.questions, rubric).before ??
       applyRubricEdit(loadedQuizData.questions, rubric).before;
     if (!before) return [];
     return rubricPeerRecalculations(
       assignments,
-      peersOptions(meta, user.uid, rubric, before)
+      peersOptions(meta, user.uid, rubric, before, loadOnce)
     );
   };
 

@@ -596,8 +596,10 @@ type RubricPrint = Map<number, Map<string, Set<string>>>;
 const printedOutOf = (row: Record<string, unknown>, points: number): boolean =>
   typeof row.points === 'number'
     ? row.points === points
-    : row.tens === Math.floor(points / 10) &&
-      row.ones === Math.min(10, Math.floor(points) + 1);
+    : Number.isInteger(points) &&
+      points < 9 &&
+      row.tens === 0 &&
+      row.ones === points + 1;
 
 interface BatchMapIndex {
   mc: Set<string>;
@@ -1445,7 +1447,16 @@ async function importSeat(
       );
     const edited = typeof privateData?.editedAt === 'number';
     if (box.score !== undefined) {
-      const paperScore = { scanId, score: box.score };
+      const paperScore = {
+        scanId,
+        score: box.score,
+        ...(box.scoreMax !== undefined
+          ? {
+              max: box.scoreMax,
+              bubbled: { points: box.score, max: box.scoreMax },
+            }
+          : {}),
+      };
       const prev = isRecord(grade) ? grade : null;
       const prevPaper = isRecord(prev?.paperScore) ? prev.paperScore : null;
       const overridden =

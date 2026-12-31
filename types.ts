@@ -4609,11 +4609,18 @@ export interface ScoreSource {
   max: number;
 }
 
+export interface PaperScore {
+  scanId: string;
+  score: number;
+  max?: number;
+  bubbled?: ScoreSource;
+}
+
 export interface WrittenAnswerGrade {
   pointsAwarded: number;
   pointsMax?: number;
   scaledFrom?: ScoreSource;
-  paperScore?: { scanId: string; score: number; scaledFrom?: ScoreSource };
+  paperScore?: PaperScore;
   paperRubric?: PaperRubricScore;
   overallComment?: string;
   gradingSnapshot?: string;

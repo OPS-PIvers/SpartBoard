@@ -70,7 +70,7 @@ Status: accepted. 464 entries.
 
 - **rubric-refresh-order**: Grading must never run ahead of the copy that grades on reload.
 - **rubric-refresh-trigger**: The session write wakes the gradebook and PLC triggers, which never watch the content doc.
-- **rubric-peer-count**: Counting the quiz's other assignments skips one it cannot read, because the save cannot rescore that one either and a missing session must not block the edit.
+- **rubric-peer-count**: Counting the quiz's other assignments stops the save on a temporary failure (network, quota, expired Drive access), so a short count is never shown as complete. It leaves out an assignment it can never read, because the save cannot rescore that one either and it must not block every later edit.
 
 ## `hooks/quizSession/collections.ts`
 

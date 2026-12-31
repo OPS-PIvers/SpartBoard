@@ -209,6 +209,21 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       expect(setLoadedQuizData).not.toHaveBeenCalled();
     });
 
+    it('loads each quiz file once for a whole count', async () => {
+      const others = ['a2', 'a3', 'a4'].map((id) => active({ id }));
+      vi.mocked(rubricPeerRecalculations).mockImplementationOnce(
+        async (_assignments, opts) => {
+          for (const a of others) await opts.loadGradingQuiz(a);
+          return [];
+        }
+      );
+      await render({ assignments: others }).rubricPeerKeys(
+        quiz(rubric(4)),
+        rubric(8)
+      );
+      expect(loadQuizData).toHaveBeenCalledTimes(1);
+    });
+
     it('is empty for a quiz that left the library', async () => {
       expect(
         await render({ quizzes: [] }).rubricPeerKeys(quiz(), rubric(4))

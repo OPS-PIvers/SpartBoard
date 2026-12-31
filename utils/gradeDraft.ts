@@ -9,7 +9,11 @@ import {
   rubricScoresToScore,
   sumRubricScorePoints,
 } from '@/utils/rubricPoints';
-import { recordedMaximumOf, type RecordedMaximum } from '@/utils/scaleScore';
+import {
+  paperRecordedMaximum,
+  recordedMaximumOf,
+  type RecordedMaximum,
+} from '@/utils/scaleScore';
 import { sanitizeQuizResponse } from '@/utils/security';
 
 export type Adjudication = 'none' | 'excuse' | 'blank' | 'substitute';
@@ -136,10 +140,9 @@ function maximumFor(
         ctx.maxPoints
       );
   if (fromNewLevels) return current;
-  if (points === saved.pointsAwarded)
-    return recordedMaximumOf(saved, saved.scaledFrom);
-  if (points === saved.paperScore?.score)
-    return recordedMaximumOf(saved, saved.paperScore.scaledFrom);
+  if (points === saved.pointsAwarded) return recordedMaximumOf(saved);
+  if (saved.paperScore && points === saved.paperScore.score)
+    return paperRecordedMaximum(saved.paperScore);
   return current;
 }
 

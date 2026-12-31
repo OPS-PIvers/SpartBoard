@@ -80,7 +80,7 @@ const response = (key: string, answer: QuizResponseAnswer): QuizResponse => ({
 
 const graded = (
   points: number,
-  paperScore?: { scanId: string; score: number }
+  paperScore?: WrittenAnswerGrade['paperScore']
 ) => ({
   ...response(
     'ada',
@@ -162,9 +162,13 @@ describe('FreeResponseGrader paper scores', () => {
   });
 
   it('Clear override keeps the maximum the paper score was out of', async () => {
-    const r = graded(2, PAPER);
+    const r = graded(2, {
+      ...PAPER,
+      max: 9,
+      bubbled: { points: 3, max: 9 },
+    });
     const onSave = renderGrader(
-      { ...r, grading: { q1: { ...r.grading.q1, pointsMax: 9 } } },
+      { ...r, grading: { q1: { ...r.grading.q1, pointsMax: 7 } } },
       privateDoc
     );
     fireEvent.click(screen.getByRole('button', { name: 'Clear override' }));

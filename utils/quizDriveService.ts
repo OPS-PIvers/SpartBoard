@@ -334,7 +334,9 @@ export class QuizDriveService {
     );
     if (!res.ok) {
       if (res.status === 404) throw new Error('Quiz file not found in Drive');
-      throw new Error('Failed to download quiz from Drive');
+      throw Object.assign(new Error('Failed to download quiz from Drive'), {
+        status: res.status,
+      });
     }
     return normalizeQuizData((await res.json()) as QuizData);
   }

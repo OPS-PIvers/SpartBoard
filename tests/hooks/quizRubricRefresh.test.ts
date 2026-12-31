@@ -185,6 +185,13 @@ const rubric = (top: number, examples = false): Rubric => ({
   ],
 });
 
+const paperOutOf = (score: number, max: number) => ({
+  scanId: 'x',
+  score,
+  max,
+  bubbled: { points: score, max },
+});
+
 const served = (): QuizPublicQuestion[] =>
   [
     {
@@ -778,7 +785,7 @@ describe('refreshRubricForSession', () => {
         w1: {
           pointsAwarded: 2,
           pointsMax: 4,
-          paperScore: { scanId: 'x', score: 4 },
+          paperScore: paperOutOf(4, 4),
         },
       },
     });
@@ -898,7 +905,7 @@ describe('refreshRubricForSession', () => {
         w1: {
           pointsAwarded: 0,
           pointsMax: 4,
-          paperScore: { scanId: 'x', score: 4 },
+          paperScore: paperOutOf(4, 4),
         },
       },
     });
@@ -923,7 +930,7 @@ describe('refreshRubricForSession', () => {
         w1: {
           pointsAwarded: 2,
           pointsMax: 4,
-          paperScore: { scanId: 'x', score: 2 },
+          paperScore: paperOutOf(2, 4),
         },
         m1: { pointsAwarded: 1, override: true },
       },
@@ -1042,7 +1049,7 @@ describe('refreshRubricForSession', () => {
       pointsMax: 4,
       gradedBy: 't1',
       gradedAt: 1,
-      paperScore: { scanId: 'x', score: 3 },
+      paperScore: paperOutOf(3, 4),
     };
     const grading = () => response('a1').grading.w1;
 
@@ -1149,7 +1156,7 @@ describe('refreshRubricForSession', () => {
       const typed = {
         pointsAwarded: 17,
         pointsMax: 30,
-        paperScore: { scanId: 'x', score: 19 },
+        paperScore: paperOutOf(19, 30),
       };
       seedAt(30, typed);
       await move(30, 4);
@@ -1238,6 +1245,104 @@ describe('refreshRubricForSession', () => {
     });
     await editFrom(5, 5);
     expect(response('a1').grading.w1.pointsAwarded).toBe(3.5);
+  });
+
+  const failThenTypeSix = async (grade: WrittenAnswerGrade) => {
+    seedSession('a1');
+    setResponse({ grading: { w1: grade } });
+    failRefreshFor.add('quiz_sessions/a1/responses/s1');
+    await expect(editFrom(2, 6)).rejects.toThrow('offline');
+    failRefreshFor.clear();
+    return commentOn(grade, 8, { pointsInput: '6' });
+  };
+
+  it('scales a scanned score put back over a score typed after a failed save', async () => {
+    const typed = await failThenTypeSix({
+      pointsAwarded: 3,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: paperOutOf(3, 4),
+    });
+    expect(typed).toMatchObject({ pointsAwarded: 6, pointsMax: 8 });
+    const cleared = commentOn(typed, 8, { pointsInput: '3' });
+    expect(cleared).toMatchObject({ pointsAwarded: 3, pointsMax: 4 });
+    setResponse({ grading: { w1: cleared } });
+    await editFrom(6, 6);
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 6,
+      pointsMax: 8,
+      paperScore: { score: 6, max: 8 },
+    });
+    await editFrom(6, 6);
+    expect(response('a1').grading.w1.pointsAwarded).toBe(6);
+  });
+
+  it('scales only the scanned score under a score typed after a failed save', async () => {
+    const typed = await failThenTypeSix({
+      pointsAwarded: 3,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: paperOutOf(3, 4),
+    });
+    setResponse({ grading: { w1: typed } });
+    await editFrom(6, 6);
+    const after = response('a1').grading.w1 as WrittenAnswerGrade;
+    expect(after).toMatchObject({
+      pointsAwarded: 6,
+      paperScore: { score: 6, max: 8 },
+    });
+    expect(commentOn(after, 8)).toMatchObject({ pointsMax: 8 });
+  });
+
+  it('never scales a scanned score with no recorded maximum, whatever is typed over it', async () => {
+    seedSession('a1');
+    const scanned = {
+      pointsAwarded: 3,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: { scanId: 'x', score: 3 },
+    };
+    const typed = commentOn(scanned, 4, { pointsInput: '2' });
+    setResponse({ grading: { w1: typed } });
+    await editFrom(2, 6);
+    const after = response('a1').grading.w1 as WrittenAnswerGrade;
+    expect(after).toMatchObject({ pointsAwarded: 4, pointsMax: 8 });
+    expect(after.paperScore).toEqual({ scanId: 'x', score: 3 });
+    const cleared = commentOn(after, 8, { pointsInput: '3' });
+    expect(cleared.pointsAwarded).toBe(3);
+    expect(cleared).not.toHaveProperty('pointsMax');
+  });
+
+  it('scales a scanned score under a typed score that has no maximum', async () => {
+    seedSession('a1');
+    setResponse({
+      grading: { w1: { pointsAwarded: 2, paperScore: paperOutOf(3, 4) } },
+    });
+    await editFrom(2, 6);
+    expect(response('a1').grading.w1).toEqual({
+      pointsAwarded: 2,
+      paperScore: {
+        scanId: 'x',
+        score: 6,
+        max: 8,
+        bubbled: { points: 3, max: 4 },
+      },
+    });
+  });
+
+  it('ignores a paper maximum an older tab left behind', async () => {
+    seedSession('a1');
+    const stale = { ...paperOutOf(3, 4), score: 1.5 };
+    setResponse({
+      grading: { w1: { pointsAwarded: 2, pointsMax: 4, paperScore: stale } },
+    });
+    await editFrom(2, 6);
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 4,
+      paperScore: stale,
+    });
   });
 
   it('leaves a score typed after a failed save alone when it is retried', async () => {
@@ -1966,6 +2071,51 @@ describe('refreshRubricPeers', () => {
         closed: true,
       });
       expect(await students([assignment('p2')])).toEqual(['s1']);
+    });
+
+    it('reads four assignments at a time', async () => {
+      const ids = Array.from({ length: 9 }, (_, i) => `n${i}`);
+      ids.forEach((id) => seedSession(id));
+      let open = 0;
+      let most = 0;
+      await students(
+        ids.map((id) => assignment(id)),
+        {
+          loadGradingQuiz: async () => {
+            most = Math.max(most, ++open);
+            await new Promise((resolve) => setTimeout(resolve, 1));
+            open--;
+            return edited(5);
+          },
+        }
+      );
+      expect(most).toBe(4);
+    });
+
+    it.each([
+      ['Firestore is offline', { code: 'unavailable' }],
+      ['Drive is busy', { status: 503 }],
+      ['Drive limits requests', { status: 429 }],
+    ])('stops the save when %s', async (_name, detail) => {
+      seedSession('p2');
+      seedSession('p3');
+      await expect(
+        students([assignment('p2'), assignment('p3')], {
+          loadGradingQuiz: (a) =>
+            a.id === 'p2'
+              ? Promise.reject(Object.assign(new Error('x'), detail))
+              : Promise.resolve(edited(5)),
+        })
+      ).rejects.toThrow('The rubric could not be saved.');
+    });
+
+    it('stops the save when the network drops', async () => {
+      seedSession('p2');
+      await expect(
+        students([assignment('p2')], {
+          loadGradingQuiz: () => Promise.reject(new TypeError('fetch failed')),
+        })
+      ).rejects.toThrow('The rubric could not be saved.');
     });
 
     it('leaves out an assignment it cannot read and keeps the rest', async () => {

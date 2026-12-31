@@ -53,7 +53,10 @@ import {
   sameRubric,
   sameRubricContent,
 } from '@/utils/rubricPoints';
+import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
+import { isTemporaryReadError } from '@/utils/temporaryReadError';
 import {
+  scalePaperScore,
   scaleScore,
   withScaledFrom,
   type ScaledScore,
@@ -410,13 +413,11 @@ const gradedWithAnotherRubric = (
   return !grade.rubricScores.some((s) => ids.has(s.criterionId));
 };
 
-function rescoreQuizGrade(
+function rescoreAwardedPoints(
   before: Rubric[],
   after: Rubric,
   grade: WrittenAnswerGrade
 ): WrittenAnswerGrade | null {
-  if (grade.excused || gradedWithAnotherRubric([...before, after], grade))
-    return null;
   const newMax = rubricTotalPoints(after);
   const recordedMax =
     grade.pointsMax !== undefined &&
@@ -448,36 +449,31 @@ function rescoreQuizGrade(
     : rescored && rescored.pointsAwarded !== grade.pointsAwarded
       ? { points: rescored.pointsAwarded }
       : typed;
-  const { paperScore } = grade;
-  const nextPaper: ScaledScore | undefined = !paperScore
-    ? undefined
-    : paperScore.score === grade.pointsAwarded
-      ? next
-      : recordedMax === null
-        ? undefined
-        : scaleScore(
-            { points: paperScore.score, scaledFrom: paperScore.scaledFrom },
-            recordedMax,
-            newMax
-          );
   const staleMax = grade.pointsMax !== undefined && grade.pointsMax !== newMax;
   if (!rescored && !staleMax) return null;
   return withScaledFrom(
-    {
-      ...(rescored ?? grade),
-      pointsAwarded: next.points,
-      pointsMax: newMax,
-      ...(paperScore && nextPaper
-        ? {
-            paperScore: withScaledFrom(
-              { ...paperScore, score: nextPaper.points },
-              nextPaper.scaledFrom
-            ),
-          }
-        : {}),
-    },
+    { ...(rescored ?? grade), pointsAwarded: next.points, pointsMax: newMax },
     next.scaledFrom
   );
+}
+
+function rescoreQuizGrade(
+  before: Rubric[],
+  after: Rubric,
+  grade: WrittenAnswerGrade
+): WrittenAnswerGrade | null {
+  if (gradedWithAnotherRubric([...before, after], grade)) return null;
+  const rescored = grade.excused
+    ? null
+    : rescoreAwardedPoints(before, after, grade);
+  const paperScore =
+    grade.paperScore &&
+    scalePaperScore(
+      grade.paperScore,
+      before.map(rubricTotalPoints),
+      rubricTotalPoints(after)
+    );
+  return paperScore ? { ...(rescored ?? grade), paperScore } : rescored;
 }
 
 const changesScore = (
@@ -869,14 +865,23 @@ async function peerRecalculatedKeys(
   });
 }
 
+const PEER_COUNT_CONCURRENCY = 4;
+
 export async function rubricPeerRecalculations(
   assignments: readonly QuizAssignment[],
   opts: RubricPeersOptions
 ): Promise<string[]> {
-  const settled = await Promise.allSettled(
-    peersOf(assignments, opts).map((a) => peerRecalculatedKeys(a, opts))
+  const keys = await mapWithConcurrency(
+    peersOf(assignments, opts),
+    PEER_COUNT_CONCURRENCY,
+    (a) =>
+      peerRecalculatedKeys(a, opts).catch((err: unknown): string[] => {
+        if (isTemporaryReadError(err))
+          throw new Error('The rubric could not be saved.', { cause: err });
+        return [];
+      })
   );
-  return settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  return keys.flat();
 }
 
 export async function refreshRubricPeers(

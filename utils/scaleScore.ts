@@ -1,4 +1,4 @@
-import type { ScoreSource, WrittenAnswerGrade } from '@/types';
+import type { PaperScore, ScoreSource, WrittenAnswerGrade } from '@/types';
 import { roundToHundredths, samePoints } from '@/utils/rubricRescore';
 
 export interface ScaledScore {
@@ -40,10 +40,43 @@ export type RecordedMaximum = Pick<
   'pointsMax' | 'scaledFrom'
 >;
 
-export const recordedMaximumOf = (
-  grade: Pick<WrittenAnswerGrade, 'pointsMax'>,
-  scaledFrom: ScoreSource | undefined
-): RecordedMaximum => ({
+export const recordedMaximumOf = (grade: RecordedMaximum): RecordedMaximum => ({
   ...(grade.pointsMax !== undefined ? { pointsMax: grade.pointsMax } : {}),
-  ...(scaledFrom ? { scaledFrom } : {}),
+  ...(grade.scaledFrom ? { scaledFrom: grade.scaledFrom } : {}),
 });
+
+const trustedPaper = ({ score, max, bubbled }: PaperScore) =>
+  max !== undefined &&
+  max > 0 &&
+  bubbled &&
+  bubbled.max > 0 &&
+  samePoints(scaledTo(bubbled, max), score)
+    ? { max, bubbled }
+    : null;
+
+export function paperRecordedMaximum(paper: PaperScore): RecordedMaximum {
+  const trusted = trustedPaper(paper);
+  if (!trusted) return {};
+  return {
+    pointsMax: trusted.max,
+    ...(trusted.bubbled.max !== trusted.max
+      ? { scaledFrom: trusted.bubbled }
+      : {}),
+  };
+}
+
+export function scalePaperScore(
+  paper: PaperScore,
+  oldTotals: number[],
+  newMax: number
+): PaperScore | null {
+  const trusted = trustedPaper(paper);
+  if (
+    !trusted ||
+    newMax <= 0 ||
+    trusted.max === newMax ||
+    !oldTotals.includes(trusted.max)
+  )
+    return null;
+  return { ...paper, score: scaledTo(trusted.bubbled, newMax), max: newMax };
+}
