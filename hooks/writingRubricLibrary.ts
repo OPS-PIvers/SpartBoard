@@ -75,6 +75,7 @@ export const saveWritingRubricToLibrary = ({
             },
             updatedAt: now,
           });
+          return undefined;
         });
       },
     },
