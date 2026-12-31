@@ -8,18 +8,7 @@ import {
   type WritingGradingField,
 } from './writingAssignedFixture';
 
-export type SessionRules = Pick<
-  WritingAssignmentSession,
-  | 'grading'
-  | 'allowPaste'
-  | 'spellCheck'
-  | 'recordingNotice'
-  | 'studentCanViewRecord'
-  | 'timeLimitMinutes'
-  | 'tabWarningsEnabled'
-  | 'focusLevel'
-  | 'blockPrint'
->;
+type SessionRules = Pick<WritingAssignmentSession, 'grading'>;
 
 const sessionCache = new Map<string, Promise<SessionRules | null>>();
 

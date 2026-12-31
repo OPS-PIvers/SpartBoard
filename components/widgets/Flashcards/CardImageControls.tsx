@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
@@ -34,7 +34,6 @@ export const CardImageButton: React.FC<ButtonProps> = ({
   onPick,
   onRemove,
 }) => {
-  const input = useRef<HTMLInputElement>(null);
   const [previewing, setPreviewing] = useState(false);
   const anchor =
     side === 'term'
@@ -114,36 +113,20 @@ export const CardImageButton: React.FC<ButtonProps> = ({
     );
   }
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        disabled={image.uploading}
-        className={buttonClassName}
-        style={{ padding: 'min(5px, 1.2cqmin)' }}
-        aria-label={`Add image to ${label}`}
-        title={image.failed ? "Image didn't upload" : 'Add image'}
-        {...anchor}
-      >
-        {image.uploading ? (
-          <Spinner size="ml" style={ICON} />
-        ) : (
-          <ImagePlus style={ICON} aria-hidden />
-        )}
-      </button>
-      {/* no-tour-anchor: hidden file input; tours point at the Add image button */}
-      <input
-        ref={input}
-        type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        className="hidden"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(event) => {
-          image.pick(event.target.files?.[0]);
-          event.target.value = '';
-        }}
-      />
-    </>
+    <button
+      type="button"
+      disabled={image.uploading}
+      className={buttonClassName}
+      style={{ padding: 'min(5px, 1.2cqmin)' }}
+      aria-label={`Add image to ${label}`}
+      title={image.failed ? "Image didn't upload" : 'Add image'}
+      {...anchor}
+    >
+      {image.uploading ? (
+        <Spinner size="ml" style={ICON} />
+      ) : (
+        <ImagePlus style={ICON} aria-hidden />
+      )}
+    </button>
   );
 };

@@ -293,7 +293,6 @@ export const ActivityWallStudentApp: React.FC = () => {
         viewerUid: uid,
         canWrite: true,
         flags: engagementFlags,
-        identificationMode: mode,
         participantLabel,
         showNames: wall.showNames ?? false,
         engagement,

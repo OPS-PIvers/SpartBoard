@@ -254,6 +254,11 @@ const DEFAULT_SETTINGS_DRAWER_WIDTH = 400;
 const clampSettingsDrawerWidth = (n: number): number =>
   Math.min(MAX_SETTINGS_DRAWER_WIDTH, Math.max(MIN_SETTINGS_DRAWER_WIDTH, n));
 
+const oneOf = <const T extends string>(
+  value: unknown,
+  options: readonly [T, ...T[]]
+): T => options.find((option) => option === value) ?? options[0];
+
 const INACTIVITY_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000;
 const ACTIVITY_UPDATE_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -1735,78 +1740,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
               hasSelectedBuildings
           );
 
-          if (
-            'disableCloseConfirmation' in data &&
-            typeof data.disableCloseConfirmation === 'boolean'
-          ) {
-            setDisableCloseConfirmationState(data.disableCloseConfirmation);
-          } else {
-            setDisableCloseConfirmationState(false);
-          }
-          if (
-            'remoteControlEnabled' in data &&
-            typeof data.remoteControlEnabled === 'boolean'
-          ) {
-            setRemoteControlEnabledState(data.remoteControlEnabled);
-          } else {
-            setRemoteControlEnabledState(true);
-          }
-          if (
-            'dockPosition' in data &&
-            (data.dockPosition === 'bottom' ||
-              data.dockPosition === 'left' ||
-              data.dockPosition === 'right')
-          ) {
-            setDockPositionState(data.dockPosition);
-          } else {
-            setDockPositionState('bottom');
-          }
-          if (
-            'settingsDrawerWidth' in data &&
-            typeof data.settingsDrawerWidth === 'number' &&
+          setDisableCloseConfirmationState(
+            data.disableCloseConfirmation === true
+          );
+          setRemoteControlEnabledState(data.remoteControlEnabled !== false);
+          setDockPositionState(
+            oneOf(data.dockPosition, ['bottom', 'left', 'right'])
+          );
+          setSettingsDrawerWidthState(
             Number.isFinite(data.settingsDrawerWidth)
-          ) {
-            setSettingsDrawerWidthState(
-              clampSettingsDrawerWidth(data.settingsDrawerWidth)
-            );
-          } else {
-            setSettingsDrawerWidthState(DEFAULT_SETTINGS_DRAWER_WIDTH);
-          }
-          if (
-            'quizMonitorColorsEnabled' in data &&
-            typeof data.quizMonitorColorsEnabled === 'boolean'
-          ) {
-            setQuizMonitorColorsEnabledState(data.quizMonitorColorsEnabled);
-          } else {
-            setQuizMonitorColorsEnabledState(true);
-          }
-          if (
-            'quizMonitorScoreDisplay' in data &&
-            (data.quizMonitorScoreDisplay === 'percent' ||
-              data.quizMonitorScoreDisplay === 'count' ||
-              data.quizMonitorScoreDisplay === 'hidden')
-          ) {
-            setQuizMonitorScoreDisplayState(data.quizMonitorScoreDisplay);
-          } else {
-            setQuizMonitorScoreDisplayState('percent');
-          }
-          if (
-            'quizGraderMode' in data &&
-            (data.quizGraderMode === 'question' ||
-              data.quizGraderMode === 'student')
-          ) {
-            setQuizGraderModeState(data.quizGraderMode);
-          } else {
-            setQuizGraderModeState('question');
-          }
-          if (
-            'quizGraderAutoAdvance' in data &&
-            typeof data.quizGraderAutoAdvance === 'boolean'
-          ) {
-            setQuizGraderAutoAdvanceState(data.quizGraderAutoAdvance);
-          } else {
-            setQuizGraderAutoAdvanceState(true);
-          }
+              ? clampSettingsDrawerWidth(data.settingsDrawerWidth as number)
+              : DEFAULT_SETTINGS_DRAWER_WIDTH
+          );
+          setQuizMonitorColorsEnabledState(
+            data.quizMonitorColorsEnabled !== false
+          );
+          setQuizMonitorScoreDisplayState(
+            oneOf(data.quizMonitorScoreDisplay, ['percent', 'count', 'hidden'])
+          );
+          setQuizGraderModeState(
+            oneOf(data.quizGraderMode, ['question', 'student'])
+          );
+          setQuizGraderAutoAdvanceState(data.quizGraderAutoAdvance !== false);
           setRubricLevelOrderState(
             data.rubricLevelOrder === 'low-first' ? 'low-first' : 'high-first'
           );

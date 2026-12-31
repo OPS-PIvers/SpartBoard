@@ -1834,7 +1834,7 @@
       "count": 1
     }
   },
-  "components/widgets/QuizWidget/adapters/quizImportAdapter.ts": {
+  "components/widgets/QuizWidget/adapters/quizImportAdapter.tsx": {
     "complexity": {
       "count": 1
     }

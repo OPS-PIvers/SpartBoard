@@ -40,7 +40,7 @@ Status: accepted. 103 entries.
 
 - **quiz-sheets-drive-file-scope**: The non-sensitive drive.file token the wizard threads into every Sheets call (the Picker-selected sheet read + the template create). After the drive.file refactor NO path requests the sensitive `spreadsheets` scope.
 
-## `components/widgets/QuizWidget/adapters/quizImportAdapter.ts`
+## `components/widgets/QuizWidget/adapters/quizImportAdapter.tsx`
 
 - **quiz-doc-import-save-time**: Uploads a read document's pictures to the teacher's Drive and links them to the questions that use them (D13). Called at save, not at read, so a teacher who backs out of the wizard leaves nothing behind. Omitted when the consumer cannot reach Drive; the quiz is then created without them.
 - **quiz-import-drive-scope**: Acquires a usable `drive.file` access token for the adapter's Sheets-API operations: reading a Picker-selected sheet (the picked file is drive.file-readable) and creating the template sheet (a new app-owned file). `drive.file` is the login scope, so this is silent (no popup) for every signed-in user — and needs NO sensitive `spreadsheets` scope. Resolving to `null` means the user has no Google access; the adapter then throws a clear error the wizard surfaces. CSV import does NOT call this (no Drive/Sheets API involved).
