@@ -95,24 +95,10 @@ const LOCAL: Record<string, DevRoute> = import.meta.env.DEV
         needsAuthBypass: true,
         within: 'auth',
       },
-      '/teams-redesign-dev': {
-        Page: lazyNamed(
-          () => import('../plc/redesignMockup/TeamsRedesignDevHarness'),
-          'TeamsRedesignDevHarness'
-        ),
-        needsAuthBypass: true,
-      },
       '/teams-shell-dev': {
         Page: lazyNamed(
           () => import('../plc/teams/dev/TeamsShellDevHarness'),
           'TeamsShellDevHarness'
-        ),
-        needsAuthBypass: true,
-      },
-      '/teams-notes-dev': {
-        Page: lazyNamed(
-          () => import('../plc/teams/notes/TeamsNotesDevHarness'),
-          'TeamsNotesDevHarness'
         ),
         needsAuthBypass: true,
       },

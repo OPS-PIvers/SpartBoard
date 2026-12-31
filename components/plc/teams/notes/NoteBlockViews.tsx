@@ -7,54 +7,9 @@ import { META, Row, TextLink } from '@/components/plc/redesignMockup/ui';
 import { NoteItemAnalysisChart } from './NoteItemAnalysisChart';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { openFieldPicker } from '@/utils/datePicker';
-import { Select } from '@/components/common/Select';
 import type { DataBlockModel } from '@/components/plc/teams/notes/useTeamNotes';
 
 const BLOCK = 'rounded-xl border border-slate-200 p-4';
-
-export interface SelectGroup {
-  label: string;
-  options: { value: string; label: string }[];
-}
-
-export const QuietSelect: React.FC<{
-  label: string;
-  value: string;
-  groups: SelectGroup[];
-  noneLabel?: string;
-  onChange: (value: string) => void;
-  tourProps?: Record<string, string>;
-}> = ({ label, value, groups, noneLabel, onChange, tourProps }) => (
-  <Select
-    anchor={tourProps}
-    aria-label={label}
-    title={label}
-    value={value}
-    onChange={(value) => onChange(value)}
-    size="xs"
-    look="quiet"
-    className="max-w-[16rem]"
-  >
-    {noneLabel !== undefined && <option value="">{noneLabel}</option>}
-    {groups.map((g) =>
-      g.label ? (
-        <optgroup key={g.label} label={g.label}>
-          {g.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </optgroup>
-      ) : (
-        g.options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))
-      )
-    )}
-  </Select>
-);
 
 export interface DataBlockViewProps extends DataBlockModel {
   onOpenData?: () => void;
