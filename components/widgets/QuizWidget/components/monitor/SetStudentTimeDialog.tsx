@@ -17,6 +17,7 @@ import {
 interface SetStudentTimeDialogProps {
   studentName: string;
   current: StudentTime | null;
+  laterCloses?: { from: number | null; until: number } | null;
   canRemove?: boolean;
   dueAt?: number | null;
   now?: number;
@@ -32,9 +33,14 @@ interface SetStudentTimeDialogProps {
 
 const FIVE_MIN = 5 * 60 * 1000;
 
+type TimeFields = ReturnType<typeof toFields>;
+const sameFields = (a: TimeFields, b: TimeFields): boolean =>
+  a.day === b.day && a.time === b.time;
+
 export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   studentName,
   current,
+  laterCloses = null,
   canRemove = current !== null,
   dueAt,
   now: fixedNow,
@@ -70,14 +76,21 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
     savedPassword !== undefined &&
     passwordValue.trim() !== savedPassword.trim();
   const now = fixedNow ?? liveNow;
-  const [opens, setOpens] = useState(() =>
-    toFields(current?.from ?? Math.ceil(now / FIVE_MIN) * FIVE_MIN)
-  );
-  const [closes, setCloses] = useState(() =>
-    toFields(
-      current?.until ?? Math.ceil(now / FIVE_MIN) * FIVE_MIN + 60 * 60 * 1000
-    )
-  );
+  const [initial] = useState(() => {
+    const saved = current ?? laterCloses;
+    const usualStart = Math.ceil(now / FIVE_MIN) * FIVE_MIN;
+    return {
+      isSaved: saved !== null,
+      opens: toFields(saved?.from ?? usualStart),
+      closes: toFields(saved?.until ?? usualStart + 60 * 60 * 1000),
+    };
+  });
+  const [opens, setOpens] = useState(initial.opens);
+  const [closes, setCloses] = useState(initial.closes);
+  const keepsSavedTimes =
+    initial.isSaved &&
+    sameFields(opens, initial.opens) &&
+    sameFields(closes, initial.closes);
   const [busy, setBusy] = useState(false);
 
   const from = combineDateAndTime(opens.day, opens.time);
@@ -96,7 +109,7 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   const run = async (time: StudentTime | null) => {
     setBusy(true);
     try {
-      await onSave(time);
+      if (!time || !keepsSavedTimes) await onSave(time);
       if (password && passwordChanged) {
         try {
           await saveQuizPasswords({
@@ -135,7 +148,7 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
               onClick={() => void run(null)}
               disabled={busy}
               {...tourAttr('quiz-student-time.remove')}
-              className={`${button} text-brand-red-primary hover:bg-red-50`}
+              className={`${button} max-sm:basis-full text-brand-red-primary hover:bg-red-50`}
             >
               Remove schedule
             </button>

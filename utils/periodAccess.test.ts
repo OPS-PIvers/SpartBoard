@@ -7,6 +7,7 @@ import {
   pickPeriodKey,
   studentCanEnter,
   studentClassesClosed,
+  laterClosesOf,
   studentPeriodKeys,
   studentSetTime,
   summarizePeriods,
@@ -171,6 +172,30 @@ describe('a later Closes alone, running from the class close', () => {
       },
     };
     expect(timeSetInMonitor(closedAgain, 'u', 'A')).toBeNull();
+  });
+
+  it('gives the later Closes from the pass, else from the saved times', () => {
+    const opened = {
+      ...session,
+      periodAccess: { A: period({ openedAt: NOW - 3 }) },
+    };
+    expect(laterClosesOf(opened, 'u', 'A', NOW + 90)).toEqual({
+      from: NOW - 3,
+      until: NOW + 9,
+    });
+    const waiting = {
+      ...opened,
+      periodAccess: { A: period({ openAt: NOW - 4, openedAt: NOW - 3 }) },
+      studentAccess: {},
+      studentAccessFrom: {},
+    };
+    expect(laterClosesOf(waiting, 'u', 'A', NOW + 90)).toEqual({
+      from: NOW - 4,
+      until: NOW + 90,
+    });
+    expect(laterClosesOf(session, 'u', 'gone', null)?.from).toBeNull();
+    expect(laterClosesOf(waiting, 'u', 'A', undefined)).toBeNull();
+    expect(laterClosesOf(session, 'v', 'A', NOW + 90)).toBeNull();
   });
 
   it('compares with the class of the student when it is known', () => {

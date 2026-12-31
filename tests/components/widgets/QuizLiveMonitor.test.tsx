@@ -80,6 +80,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { MonitorShell as QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/monitor/MonitorShell';
+import { timeFields } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import { QuestionDetail } from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
 
 function fakeTimestamp(ms: number): import('firebase/firestore').Timestamp {
@@ -701,6 +702,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
 
   it('offers Remove schedule for a later Closes without marking the row', () => {
     const closeAt = Date.now() + 60_000;
+    const openedAt = Date.now() - 45 * 60_000;
     renderMonitor({
       session: {
         sessionMode: 'student',
@@ -709,6 +711,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
             state: 'open',
             openAt: null,
             closeAt,
+            openedAt,
             bellPeriodId: null,
             verified: true,
             label: 'Period 1',
@@ -739,6 +742,11 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(
       screen.getByRole('button', { name: 'Remove schedule' })
     ).toBeInTheDocument();
+    const shown = (label: string) =>
+      screen.getByLabelText<HTMLInputElement>(label).value;
+    const own = timeFields(closeAt + 60_000);
+    expect(shown('Closes time')).toBe(own.time);
+    expect(shown('Opens time')).toBe(timeFields(openedAt).time);
   });
 
   describe('Let student rejoin', () => {

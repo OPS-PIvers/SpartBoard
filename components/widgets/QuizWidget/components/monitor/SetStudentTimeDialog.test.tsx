@@ -75,6 +75,7 @@ describe('SetStudentTimeDialog', () => {
       <SetStudentTimeDialog
         studentName="Lopez, Ana"
         current={null}
+        laterCloses={{ from: null, until: NOW + 90 * 60_000 }}
         canRemove
         now={NOW}
         onClose={vi.fn()}
@@ -84,8 +85,46 @@ describe('SetStudentTimeDialog', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Opens time').value).toBe(
       '08:05'
     );
+    expect(screen.getByLabelText<HTMLInputElement>('Closes time').value).toBe(
+      '09:32'
+    );
     fireEvent.click(screen.getByText('Remove schedule'));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
+  });
+
+  it('starts from the later Closes and leaves it alone when nothing changes', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    const from = combineDateAndTime('2026-11-24', '07:30') as number;
+    const until = combineDateAndTime('2026-11-24', '11:15') as number;
+    render(
+      <SetStudentTimeDialog
+        studentName="Lopez, Ana"
+        current={null}
+        laterCloses={{ from: from + 20_000, until: until + 20_000 }}
+        canRemove
+        now={NOW}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Opens time').value).toBe(
+      '07:30'
+    );
+    const closes = screen.getByLabelText('Closes time');
+    expect((closes as HTMLInputElement).value).toBe('11:15');
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.change(closes, { target: { value: '11:45' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        from,
+        until: combineDateAndTime('2026-11-24', '11:45'),
+      })
+    );
   });
 
   it('formats a same-day and a two-day window', () => {

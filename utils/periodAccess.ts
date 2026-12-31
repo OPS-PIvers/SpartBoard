@@ -129,6 +129,19 @@ export function timeSetInMonitor(
   return startsAtClassClose ? null : time;
 }
 
+export function laterClosesOf(
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string,
+  classKey: string | null | undefined,
+  savedCloseAt: number | null | undefined
+): { from: number | null; until: number } | null {
+  if (!opensWithClass(session, uid)) return null;
+  const until = studentSetTime(session, uid)?.until ?? savedCloseAt;
+  if (until == null) return null;
+  const row = classKey ? session?.periodAccess?.[classKey] : undefined;
+  return { from: row?.openAt ?? row?.openedAt ?? null, until };
+}
+
 export function studentClassesClosed(
   session: PeriodAccessSessionFields | null | undefined,
   periodKeys: readonly string[],
