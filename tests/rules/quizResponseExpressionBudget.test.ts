@@ -59,7 +59,7 @@ beforeAll(async () => {
       rules: withExpressionMargin(
         readFileSync(RULES_PATH, 'utf8'),
         ['match /responses/{responseKey}'],
-        5
+        10
       ),
       host: h || '127.0.0.1',
       port: p ? Number(p) : 8080,
@@ -228,6 +228,54 @@ const writes: Record<
         : {}),
     },
   ],
+  'a retake that also clears a sync tag, a held part and an old period': (
+    c
+  ) => [
+    {
+      status: 'completed',
+      preSyncVersion: 3,
+      partHeld: true,
+      classPeriod: 'Period 1',
+      submittedAt: now - 5000,
+      servedQuestionIds: served,
+      revealedAnswers: Object.fromEntries(served.map((q) => [q, 'A'])),
+      resultsOverride: {
+        mode: 'shown',
+        visibility: 'score-responses-and-answers',
+        publishedAt: 1000,
+        revealedAnswers: { q1: 'A' },
+        revealedExplanations: { q1: 'Because' },
+        revealedRubrics: { q1: { rubric: { id: 'r1' } } },
+      },
+      revealedRubrics: { q1: { rubric: { id: 'r1' } } },
+      grading: { q1: { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+      supportRun: { extraMs: 300_000 },
+      ...(c.timed ? { timeUp: true } : {}),
+    },
+    {
+      status: 'joined',
+      answers: [],
+      score: null,
+      submittedAt: null,
+      preSyncVersion: 0,
+      partsDone: deleteField(),
+      partHeld: deleteField(),
+      classPeriod: 'Period 2',
+      lastWriteAt: serverTimestamp(),
+      revealedAnswers: deleteField(),
+      'resultsOverride.revealedAnswers': deleteField(),
+      'resultsOverride.revealedExplanations': deleteField(),
+      revealedRubrics: deleteField(),
+      'resultsOverride.revealedRubrics': deleteField(),
+      grading: deleteField(),
+      countedChoices: deleteField(),
+      supportRun: deleteField(),
+      ...(c.timed
+        ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
+        : {}),
+    },
+  ],
   'an older client retake that keeps grades and picks': (c) => [
     {
       status: 'completed',
@@ -304,6 +352,16 @@ const writes: Record<
       status: 'completed',
       submittedAt: Date.now(),
       completedAttempts: increment(1),
+      ...(c.timed ? { timeUp: true } : {}),
+    },
+  ],
+  'a turn-in of an unlocked attempt': (c) => [
+    { servedQuestionIds: served, unlocked: true },
+    {
+      status: 'completed',
+      submittedAt: Date.now(),
+      completedAttempts: increment(1),
+      unlocked: false,
       ...(c.timed ? { timeUp: true } : {}),
     },
   ],

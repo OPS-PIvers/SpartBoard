@@ -3781,41 +3781,45 @@ service cloud.firestore {
           // shorthands: off (raw forms on every clause a retake or an answer runs: this function sits near the 1,000-expression limit)
           // Read once: the cap check and statusMoveOk both use it.
           let lim = s.get('attemptLimit', null);
+          let e = resource.data;
+          let d = request.resource.data;
+          let from = e.get('status', '');
+          let to = d.get('status', '');
           // A retake: a turned-in attempt starts over.
-          let re = resource.data.get('status', '') == 'completed' && request.resource.data.get('status', '') == 'joined';
-          return u == resource.data.studentUid &&
+          let re = from == 'completed' && to == 'joined';
+          return u == e.studentUid &&
            passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
            // The teacher branch below is unaffected — grading continues after close.
            (runOpen(s) || runPassOpen(s, u) ||
             k.hasOnly(['resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt']) ||
-            resource.data.get('unlocked', false) == true) &&
+            e.get('unlocked', false) == true) &&
            // Pause is enforced here for every session, and per period where set.
            // The open check comes first so a retake or an answer in an open class skips frozenWriteOk (expression limit).
            ((s.status != 'paused' &&
              // A teacher or Support staff paused this one student.
-             resource.data.get('supportRun', {}).get('pausedAt', null) == null &&
+             e.get('supportRun', {}).get('pausedAt', null) == null &&
              // studentUid is pinUid() here and cheaper: a PIN token's pinUid() costs more expressions.
              // The pass comes first: a student with one skips the class check.
-             ((s.get('studentAccess', {}).get(resource.data.studentUid, 0) > request.time.toMillis() &&
-               s.get('studentAccessFrom', {}).get(resource.data.studentUid, 0) <= request.time.toMillis() + 120000) ||
-              (s.get(['studentOwnTimes', resource.data.studentUid, 'openAt'], 0) <= request.time.toMillis() + 120000 &&
-               periodOpen(s, resource.data.get('classId', null))))) ||
-            frozenWriteOk(s, resource.data.get('classId', null))) &&
-           request.resource.data.studentUid == resource.data.studentUid &&
+             ((s.get('studentAccess', {}).get(e.studentUid, 0) > request.time.toMillis() &&
+               s.get('studentAccessFrom', {}).get(e.studentUid, 0) <= request.time.toMillis() + 120000) ||
+              (s.get(['studentOwnTimes', e.studentUid, 'openAt'], 0) <= request.time.toMillis() + 120000 &&
+               periodOpen(s, e.get('classId', null))))) ||
+            frozenWriteOk(s, e.get('classId', null))) &&
+           d.studentUid == e.studentUid &&
            // `pin` and `joinedAt` are off the `k.hasOnly([...])` list below, which refuses adding, changing or removing them.
            // Score may stay unchanged OR transition to null (rejoin reset). Students can never
            // write a non-null score they didn't already have - blocks forgery while allowing
            // mid-quiz writes (null on both sides) and post-publish results-protection writes
            // (score unchanged from the graded value).
            (!k.hasAny(['score']) ||
-            request.resource.data.score == null) &&
+            d.score == null) &&
            // Students may only ever write `0` to `preSyncVersion`. The rejoin path resets it to
            // 0 so a previously-tagged response re-enters the untagged pool that
            // syncAssignmentToLatest queries. Arbitrary values would let a student forge a tag
            // to dodge future sync tagging, mirroring the create-time constraint above.
            (!k.hasAny(['preSyncVersion']) ||
-            request.resource.data.preSyncVersion == 0) &&
+            d.preSyncVersion == 0) &&
            // NOTE: a student may touch `grading` and `countedChoices` only to delete them on a
            // retake (clause below); the teacher branch above writes `grading.<questionId>`. See
            // docs/plans/shipped/written-response-quiz-questions.md section 9.
@@ -3829,50 +3833,47 @@ service cloud.firestore {
            // Turned-in answers are final unless the teacher unlocks the attempt or a retake clears them.
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
-            (s.get('sessionMode', '') != 'game' && clockOk(s) && request.resource.data.answers is list &&
+            (s.get('sessionMode', '') != 'game' && clockOk(s) && d.answers is list &&
              // An open attempt's answer write passes the shape and paced checks; a turned-in one only reopens or retakes.
-             (resource.data.get('status', '') != 'completed' ? pacedAnswerOk(s, request.resource.data.answers) :
-              (resource.data.get('unlocked', false) == true || request.resource.data.get('status', '') == 'joined')) &&
-             paperKept(resource.data, request.resource.data))) &&
+             (from != 'completed' ? pacedAnswerOk(s, d.answers) :
+              (e.get('unlocked', false) == true || to == 'joined')) &&
+             paperKept(e, d))) &&
            // submittedAt is near server time (grading trusts the server's turn-in stamp), or cleared for a retake or teacher unlock.
            (!k.hasAny(['submittedAt']) ||
-            (request.resource.data.get('submittedAt', null) == null ?
-             (request.resource.data.get('status', '') == 'joined' || resource.data.get('unlocked', false) == true) :
-             nearServerNow(request.resource.data.submittedAt))) &&
+            (d.get('submittedAt', null) == null ?
+             (to == 'joined' || e.get('unlocked', false) == true) :
+             nearServerNow(d.submittedAt))) &&
            // A PIN-keyed doc keeps the period its key names.
            (!k.hasAny(['classPeriod']) ||
-            (request.resource.data.get('classPeriod', '') is string &&
+            (d.get('classPeriod', '') is string &&
              (responseKey == request.auth.uid ||
-              responseKey.matches('pin-' + keySeg(request.resource.data.get('classPeriod', '')) + '-.*')))) &&
+              responseKey.matches('pin-' + keySeg(d.get('classPeriod', '')) + '-.*')))) &&
            k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked', 'grading', 'countedChoices', 'supportRun']) &&
-           // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
-           (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
            // Only a retake (completed -> joined) strips the key, grades, picks and added time, re-adds none, and the override keeps everything else.
            // statusMoveOk's retake branch runs keyGone for every retake, so this clause skips it (expression limit).
            (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'grading', 'countedChoices', 'supportRun']) ||
             (re &&
              // Grades, picks and added time a retake touches are deleted, never written.
-             !k.intersection(['grading', 'countedChoices', 'supportRun'].toSet()).hasAny(request.resource.data.keys()) &&
+             !k.intersection(['grading', 'countedChoices', 'supportRun'].toSet()).hasAny(d.keys()) &&
              // A missing or non-map override errors in diff(), which denies.
              (!k.hasAny(['resultsOverride']) ||
-              request.resource.data.resultsOverride.diff(resource.data.resultsOverride).affectedKeys().hasOnly(keyFields())))) &&
-           tabExitsOk() &&
+              d.resultsOverride.diff(e.resultsOverride).affectedKeys().hasOnly(keyFields())))) &&
            // Stop checkpoints: a part count, and a held flag that is true or cleared.
-           (!k.hasAny(['partsDone']) || request.resource.data.get('partsDone', 0) is int) &&
-           (!k.hasAny(['partHeld']) || incoming().get('partHeld', null) in [true, null]) &&
+           (!k.hasAny(['partsDone']) || d.get('partsDone', 0) is int) &&
+           (!k.hasAny(['partHeld']) || d.get('partHeld', null) in [true, null]) &&
            // Time-limit clock: server-stamped, and only restarted by a new attempt
            // (completed -> joined) or stamped where none exists yet.
            (!k.hasAny(['attemptStartedAt']) ||
-            (request.resource.data.attemptStartedAt == request.time &&
-             ((resource.data.get('attemptStartedAt', null) == null && timedRun(s)) ||
+            (d.attemptStartedAt == request.time &&
+             ((e.get('attemptStartedAt', null) == null && timedRun(s)) ||
               re))) &&
            // `timeUp` is set only on the submit itself, and cleared by a new attempt.
            (!k.hasAny(['timeUp']) ||
-            (request.resource.data.get('timeUp', null) == true &&
-             request.resource.data.get('status', '') == 'completed' &&
-             resource.data.get('status', '') != 'completed') ||
-            (request.resource.data.get('timeUp', null) == null &&
-             request.resource.data.get('status', '') == 'joined')) &&
+            (d.get('timeUp', null) == true &&
+             to == 'completed' &&
+             from != 'completed') ||
+            (d.get('timeUp', null) == null &&
+             to == 'joined')) &&
            // M17 served-subset snapshot: a student may only stamp
            // servedQuestionIds when it exactly equals the override subset the
            // setAssignmentTargetsV1 CF fanned out to their own pointer doc —
@@ -3885,67 +3886,73 @@ service cloud.firestore {
            // shrink the scoring denominator.
            // Bank-slot draws are written only by drawQuizBankQuestionsV1; a student clears one only for a retake.
            (!k.hasAny(['servedQuestionIds']) ||
-            (request.resource.data.get('servedQuestionIds', null) == null &&
+            (d.get('servedQuestionIds', null) == null &&
              (s.get('bankSlots', null) == null ||
               re)) ||
             (s.get('bankSlots', null) == null &&
              s.get('assignmentId', '') != '' &&
-             servedPointerOk(get(/databases/$(database)/documents/student_assignments/$(resource.data.studentUid)/items/$(s.assignmentId)).data))) &&
-           // Stimulus telemetry maps (per-attempt play + load-failure counters). Truthfulness
-           // is client-enforced diagnostics, not a security boundary - but size is: the teacher
-           // monitor reads every response doc in the session, so cap the key count to stop a
-           // student inflating their doc toward the 1 MB limit with junk keys.
-           (!k.hasAny(['stimulusPlays']) ||
-            (isMap('stimulusPlays') &&
-             incoming().stimulusPlays.keys().size() <= 200)) &&
-           (!k.hasAny(['stimulusErrors']) ||
-            (isMap('stimulusErrors') &&
-             incoming().stimulusErrors.keys().size() <= 100)) &&
-           // `handRaisedAt` must be server-stamped when raising, or null when
-           // the student lowers their own hand — never a client timestamp.
-           (!k.hasAny(['handRaisedAt']) ||
-            incoming().handRaisedAt == request.time ||
-            incoming().handRaisedAt == null) &&
-           // `recordingNoticeAckedAt` (Tennessen notice ack, #2737) is a
-           // client epoch-ms stamp, not server-stamped, so it can't be
-           // pinned to `request.time` like its siblings above — but it must
-           // still be a real positive timestamp, not an arbitrary
-           // string/map/sentinel a student could smuggle into a doc the
-           // teacher monitor reads for every response in the session.
-           (!k.hasAny(['recordingNoticeAckedAt']) ||
-            (isInt('recordingNoticeAckedAt') &&
-             incoming().recordingNoticeAckedAt > 0)) &&
+             servedPointerOk(get(/databases/$(database)/documents/student_assignments/$(e.studentUid)/items/$(s.assignmentId)).data))) &&
+           // Keys an answer, a retake and a submission never write. One check skips all their clauses (expression limit).
+           // A key that rides along with a retake or a submission stays outside this group: it would pay for every clause here.
+           (!k.hasAny(['tabExits', 'stimulusPlays', 'stimulusErrors', 'handRaisedAt', 'recordingNoticeAckedAt', 'profileBlocked', 'resultsLockedOut']) ||
+            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
+            ((!k.hasAny(['profileBlocked']) || d.get('profileBlocked', null) in [true, null]) &&
+             tabExitsOk() &&
+             // Stimulus telemetry maps (per-attempt play + load-failure counters). Truthfulness
+             // is client-enforced diagnostics, not a security boundary - but size is: the teacher
+             // monitor reads every response doc in the session, so cap the key count to stop a
+             // student inflating their doc toward the 1 MB limit with junk keys.
+             (!k.hasAny(['stimulusPlays']) ||
+              (d.stimulusPlays is map &&
+               d.stimulusPlays.keys().size() <= 200)) &&
+             (!k.hasAny(['stimulusErrors']) ||
+              (d.stimulusErrors is map &&
+               d.stimulusErrors.keys().size() <= 100)) &&
+             // `handRaisedAt` must be server-stamped when raising, or null when
+             // the student lowers their own hand — never a client timestamp.
+             (!k.hasAny(['handRaisedAt']) ||
+              d.handRaisedAt == request.time ||
+              d.handRaisedAt == null) &&
+             // `recordingNoticeAckedAt` (Tennessen notice ack, #2737) is a
+             // client epoch-ms stamp, not server-stamped, so it can't be
+             // pinned to `request.time` like its siblings above — but it must
+             // still be a real positive timestamp, not an arbitrary
+             // string/map/sentinel a student could smuggle into a doc the
+             // teacher monitor reads for every response in the session.
+             (!k.hasAny(['recordingNoticeAckedAt']) ||
+              (d.recordingNoticeAckedAt is int &&
+               d.recordingNoticeAckedAt > 0)) &&
+             // `resultsLockedOut` may only stay the same OR transition false→true.
+             // A student-side write of `true→false` (self-unlock) is rejected.
+             (!k.hasAny(['resultsLockedOut']) ||
+              (e.get('resultsLockedOut', false) == false ||
+               d.get('resultsLockedOut', false) == true)))) &&
            // `lastWriteAt` is the idle-auto-submit cutoff and must be server-stamped
            // (serverTimestamp(), which resolves to request.time at evaluation), NOT a client
            // Date.now(). Equality with request.time enforces that: a raw Timestamp or number is
            // rejected. Closes the clock-skew failure modes - past-clock devices can't be
            // force-finalized early, future-clock devices can't evade idle auto-submit.
            (!k.hasAny(['lastWriteAt']) ||
-            request.resource.data.lastWriteAt == request.time) &&
+            d.lastWriteAt == request.time) &&
            // Students may only ever CLEAR the unlock flag (write `false`)
            // — never set it to true. The teacher's unlock action sets
            // `unlocked: true`; `completeQuiz` clears it back to false
            // when the resumed attempt is finalized.
            (!k.hasAny(['unlocked']) ||
-            incoming().get('unlocked', false) == false) &&
+            d.get('unlocked', false) == false) &&
            notDecreased('tabSwitchWarnings') &&
            // Results-view screenshot-protection guards. useResultsTabWarnings increments
            // `resultsTabWarnings` on each visibility/blur round-trip and flips
            // `resultsLockedOut` (+ `resultsLockedOutAt`) at the threshold. Both monotonic from
            // the student side; only the teacher can decrement warnings or clear the lockout.
            notDecreased('resultsTabWarnings') &&
-           // `resultsLockedOut` may only stay the same OR transition false→true.
-           // A student-side write of `true→false` (self-unlock) is rejected.
-           (!k.hasAny(['resultsLockedOut']) ||
-            (existing().get('resultsLockedOut', false) == false ||
-             incoming().get('resultsLockedOut', false) == true)) &&
            // Attempt-cap: completedAttempts ≤ attemptLimit (null = unlimited),
            // else a hostile client could increment past the cap.
            (lim == null ||
-            request.resource.data.get('completedAttempts', 0) <= lim) &&
-           (!k.hasAny(['status']) || statusMoveOk(resource.data, request.resource.data, lim, s)) &&
+            d.get('completedAttempts', 0) <= lim) &&
+           (!k.hasAny(['status']) || statusMoveOk(e, d, lim, s)) &&
            // Only the turn-in (statusMoveOk: by one) moves the attempt count.
-           (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && request.resource.data.status == 'completed'));
+           (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && d.status == 'completed'));
         }
         // shorthands: on
 

@@ -50,6 +50,12 @@ service firebase.storage {
              (adminDoc.get('orgId', '') == 'orono' &&
               adminDoc.get('roleId', '') in ['super_admin', 'domain_admin']);
     }
+    // A list carries no file to read a district from, and one folder can hold several districts' files,
+    // so only an admin of every district lists as an admin (AB-527).
+    function isGlobalAdmin() {
+      return isAdmin() &&
+             globalAdminRecord(firestore.get(/databases/(default)/documents/admins/$(request.auth.token.email.lower())).data);
+    }
 
     // Super admin "View as" (docs/plans/shipped/ADMIN_VIEW_AS.md D7): a view-as token
     // writes only while unlocked and before exp, and never with admin powers.
@@ -121,16 +127,13 @@ service firebase.storage {
              member.data.get('roleId', '') != 'student';
     }
 
-    // Helper function to check if a user can read a specific admin background
-    function canReadAdminBackground(backgroundId) {
+    // A background open to everyone, or to the caller as a beta user.
+    function adminBackgroundShared(backgroundId) {
       let background = firestore.get(/databases/(default)/documents/admin_backgrounds/$(backgroundId));
-      return request.auth != null && (
-               isAdmin() ||
-               background.data.accessLevel == "public" ||
-               (
-                 background.data.accessLevel == "beta" && 
-                 request.auth.token.email.lower() in background.data.betaUsers
-               )
+      return background.data.accessLevel == "public" ||
+             (
+               background.data.accessLevel == "beta" &&
+               request.auth.token.email.lower() in background.data.betaUsers
              );
     }
 
@@ -138,6 +141,9 @@ service firebase.storage {
     // or studentRole one) uploads, within a per-folder size and type cap.
     function userFileOwner(userId) {
       return request.auth != null && ((request.auth.uid == userId && liveToken()) || isSiteAdmin());
+    }
+    function userFileLister(userId) {
+      return request.auth != null && ((request.auth.uid == userId && liveToken()) || isGlobalAdmin());
     }
     // Students share the staff domain, so the owner must also be district staff (162fP); no active web content.
     function userFileUpload(userId, maxBytes, typePattern) {
@@ -156,108 +162,128 @@ service firebase.storage {
     }
 
     match /users/{userId}/backgrounds/{allPaths=**} {
-      allow read: if userFileOwner(userId) && viewAsReadOk();
+      allow get: if userFileOwner(userId) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow create, update: if userFileUpload(userId, 200 * 1024 * 1024, '(image|video)/.*');
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     match /users/{userId}/screenshots/{allPaths=**} {
-      allow read: if userFileOwner(userId) && viewAsReadOk();
+      allow get: if userFileOwner(userId) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow create, update: if userFileUpload(userId, 50 * 1024 * 1024, 'image/.*');
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     match /users/{userId}/stickers/{allPaths=**} {
-      allow read: if userFileOwner(userId) && viewAsReadOk();
+      allow get: if userFileOwner(userId) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow create, update: if userFileUpload(userId, 25 * 1024 * 1024, 'image/.*');
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     match /users/{userId}/display_images/{allPaths=**} {
-      allow read: if userFileOwner(userId) && viewAsReadOk();
+      allow get: if userFileOwner(userId) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow create, update: if userFileUpload(userId, 25 * 1024 * 1024, 'image/.*');
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     match /users/{userId}/hotspot_images/{allPaths=**} {
       // Any admin may read: building admins edit building Guided Learning sets whose images live here.
-      allow read: if (userFileOwner(userId) || isAdmin()) && viewAsReadOk();
+      allow get: if (userFileOwner(userId) || isAdmin()) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow create, update: if userFileUpload(userId, 250 * 1024 * 1024, '.*');
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     // Unused upload folder: no new uploads; any old file stays readable and deletable.
     match /users/{userId}/instructional/{allPaths=**} {
-      allow read: if userFileOwner(userId) && viewAsReadOk();
+      allow get: if userFileOwner(userId) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     match /users/{userId}/notebooks/{allPaths=**} {
-      allow read: if userFileOwner(userId) && viewAsReadOk();
+      allow get: if userFileOwner(userId) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow create, update: if userFileUpload(userId, 250 * 1024 * 1024, '.*');
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     match /users/{userId}/pdfs/{allPaths=**} {
-      allow read: if userFileOwner(userId) && viewAsReadOk();
+      allow get: if userFileOwner(userId) && viewAsReadOk();
+      allow list: if userFileLister(userId) && viewAsReadOk();
       allow create, update: if userFileUpload(userId, 50 * 1024 * 1024, 'application/pdf');
       allow delete: if userFileOwner(userId) && viewAsWriteOk();
     }
 
     match /admin_backgrounds/{backgroundId}/{fileName} {
-      allow read: if canReadAdminBackground(backgroundId);
+      allow get: if request.auth != null && (isAdmin() || adminBackgroundShared(backgroundId));
+      allow list: if request.auth != null && (isGlobalAdmin() || adminBackgroundShared(backgroundId));
       allow write: if isAdmin();
     }
 
     match /admin_weather/{allPaths=**} {
       allow get: if request.auth != null; // Authenticated users can fetch images
-      allow list: if isAdmin();           // Only admins can enumerate all images
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     match /admin_stickers/{fileName} {
       allow get: if request.auth != null;
-      allow list: if isAdmin();
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     match /admin_work_symbols/{fileName} {
       allow get: if request.auth != null;
-      allow list: if isAdmin();
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     match /admin_catalyst_icons/{allPaths=**} {
       allow get: if request.auth != null;
-      allow list: if isAdmin();
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     match /catalyst/images/{allPaths=**} {
       allow get: if request.auth != null;
-      allow list: if isAdmin();
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     match /admin_music_thumbnails/{allPaths=**} {
       allow get: if request.auth != null;
-      allow list: if isAdmin();
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     match /admin_logos/{fileName} {
       allow get: if true;        // Logo remains public for fetching (e.g. login screen)
-      allow list: if isAdmin();   // Only admins can enumerate the logos directory
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     // District library pictures (QUIZ_MCA_PRACTICE.md M31): site admins upload, one folder per item version;
     // quizzes load them by download URL, so students in a session see them without a staff account.
     match /district_library/{itemId}/{allPaths=**} {
+      // The item doc's district (none = Orono). A folder holds only its item's district, so a list can be judged by the doc.
+      function dlItem() {
+        return firestore.get(/databases/(default)/documents/district_library/$(itemId));
+      }
+      function dlOrg(item) {
+        return item == null ? 'orono' : item.data.get('orgId', 'orono');
+      }
+      function dlItemInMyDistrict(item) {
+        return item != null && dlOrg(item) == request.auth.token.get('orgId', 'orono');
+      }
       // Each district's pictures load only in that district (Paul, Dec 12); quizzes keep loading them by download URL.
       allow get: if request.auth != null && (fileInMyDistrict() || isSiteAdmin());
-      allow list: if isSiteAdmin();
+      allow list: if isGlobalAdmin() || (isSiteAdmin() && dlItemInMyDistrict(dlItem()));
       allow create, update: if isSiteAdmin() &&
+        fileOrg(request.resource) == dlOrg(dlItem()) &&
         request.resource.size <= 10 * 1024 * 1024 &&
         request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
       allow delete: if isSiteAdmin();
@@ -265,20 +291,25 @@ service firebase.storage {
 
     // Global PDFs (AB-299): district staff and admins read through the SDK; only admins write. Boards load them by download URL.
     match /global_pdfs/{fileName} {
-      allow read: if isDistrictStaff() || isAdmin();
+      allow get: if isDistrictStaff() || isAdmin();
+      allow list: if isGlobalAdmin();
       allow write: if isAdmin();
     }
 
     // Legacy Activity Wall photos (pre-redesign client): read-only so unarchived old posts still render.
     match /activity_wall_photos/{sessionId}/{fileName} {
-      allow read: if request.auth != null && viewAsReadOk() &&
-        (
-          (sessionId.matches(request.auth.uid + '_.*') && notDeactivated()) ||
-          isSiteAdmin() ||
-          firestore.get(
+      function awpOwner() {
+        return sessionId.matches(request.auth.uid + '_.*') && notDeactivated();
+      }
+      function awpShared() {
+        return firestore.get(
             /databases/(default)/documents/activity_wall_sessions/$(sessionId)
-          ).data.get('publiclyShared', false) == true
-        );
+          ).data.get('publiclyShared', false) == true;
+      }
+      allow get: if request.auth != null && viewAsReadOk() &&
+        (awpOwner() || isSiteAdmin() || awpShared());
+      allow list: if request.auth != null && viewAsReadOk() &&
+        (awpOwner() || isGlobalAdmin() || awpShared());
     }
 
     // Activity Wall media (Padlet-lite) — transit buffer only. A server-side
@@ -339,16 +370,20 @@ service firebase.storage {
       // posts' media, so pending media never leaks; the uploader can also read
       // their own object (submissionId path segment matches the create rule's
       // ownership proof) before archival/publish.
-      allow read: if request.auth != null && viewAsReadOk() &&
-        (
-          (sessionId.matches(request.auth.uid + '_.*') && notDeactivated()) ||
-          isSiteAdmin() ||
-          (pinScopeOk(sessionId) &&
+      function awOwner() {
+        return sessionId.matches(request.auth.uid + '_.*') && notDeactivated();
+      }
+      function awUploaderOrShared() {
+        return (pinScopeOk(sessionId) &&
            (submissionId == request.auth.uid ||
             submissionId.matches('^' + request.auth.uid + '__.*'))) ||
           (awSession().get('publiclyShared', false) == true &&
-           (!awIsPadletSession() || awSubmissionApproved()))
-        );
+           (!awIsPadletSession() || awSubmissionApproved()));
+      }
+      allow get: if request.auth != null && viewAsReadOk() &&
+        (awOwner() || isSiteAdmin() || awUploaderOrShared());
+      allow list: if request.auth != null && viewAsReadOk() &&
+        (awOwner() || isGlobalAdmin() || awUploaderOrShared());
       // Create only (no update/overwrite). Ownership is proven by the path:
       // the submissionId segment must start with the caller's uid, which is
       // exactly what P1-5 writes (`{uid}__{n}` when capped, `{uid}__{random}`
@@ -409,16 +444,20 @@ service firebase.storage {
     // response key, so ownership is proven by the response doc's studentUid.
     match /quiz_response_media/{sessionId}/{responseKey}/{fileName} {
       // Teacher, admin, then student: each path stays within two Firestore reads (students have no email, so skip the admin read).
-      allow read: if request.auth != null && viewAsReadOk() &&
-        (
-          (firestore.get(
+      function qmTeacher() {
+        return firestore.get(
             /databases/(default)/documents/quiz_sessions/$(sessionId)
-          ).data.get('teacherUid', '') == request.auth.uid && notDeactivated()) ||
-          isSiteAdmin() ||
-          (pinScopeOk(sessionId) && firestore.get(
+          ).data.get('teacherUid', '') == request.auth.uid && notDeactivated();
+      }
+      function qmStudent() {
+        return pinScopeOk(sessionId) && firestore.get(
             /databases/(default)/documents/quiz_sessions/$(sessionId)/responses/$(responseKey)
-          ).data.get('studentUid', '') == request.auth.uid)
-        );
+          ).data.get('studentUid', '') == request.auth.uid;
+      }
+      allow get: if request.auth != null && viewAsReadOk() &&
+        (qmTeacher() || isSiteAdmin() || qmStudent());
+      allow list: if request.auth != null && viewAsReadOk() &&
+        (qmTeacher() || isGlobalAdmin() || qmStudent());
       // Create only (no update): the caller must own the response doc at this key.
       // Audio takes, plus a whiteboard take's PNG picture and JSON drawing log.
       // A joiner without the district claim (anonymous) stamps the session's district instead.
@@ -550,7 +589,8 @@ service firebase.storage {
       }
       // Mirrors the Firestore upload doc: the teacher and the group's own
       // members, nobody else — not a classmate in another group.
-      allow read: if viewAsReadOk() && (isSiteAdmin() || pjOwnsRun() || pjIsGroupMember());
+      allow get: if viewAsReadOk() && (isSiteAdmin() || pjOwnsRun() || pjIsGroupMember());
+      allow list: if viewAsReadOk() && (isGlobalAdmin() || pjOwnsRun() || pjIsGroupMember());
       // Work products are wider than Activity Wall's three fixed kinds, so the
       // gate is a family allowlist rather than an exact MIME list. Anything
       // outside it (executables, archives) is refused.

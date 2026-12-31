@@ -645,6 +645,22 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.perTeacher.map((t) => t.teacherUid)).toEqual(['teacherA']);
   });
 
+  it('counts a submitted blank written answer as a zero', () => {
+    const payload = computeAssessmentAggregate({
+      assessmentId: 'a1',
+      title: 'Blank',
+      kind: 'quiz',
+      groupQuestions: resolveGroupQuestions(syncedQuestions, publicQuestions),
+      sessions: [session('s1', 't1', [response([answer('q3', '')])])],
+    });
+    expect(payload.perQuestion[2]).toMatchObject({
+      answered: 1,
+      graded: 1,
+      pointsPossible: 5,
+      correctPercent: 0,
+    });
+  });
+
   it('counts a submitted blank as a zero unless it is excused or unscored', () => {
     const blankQ2 = (extra: Partial<CompletedResponse> = {}) =>
       response([answer('q1', 'St. Paul')], extra);

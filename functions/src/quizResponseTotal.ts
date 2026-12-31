@@ -9,6 +9,7 @@ import {
   type ManualGrade,
   type RawAnswer,
 } from './plcAssessmentMath';
+import { applyMediaSlots, type ResponseMedia } from './quizMediaSlots';
 import type { FibExtras } from './quizFibMatch';
 import {
   notChosenIds,
@@ -60,6 +61,7 @@ export interface ResponseTotalInput {
   sections?: readonly ChooseSection[];
   countedChoices?: Record<string, string[]>;
   manualGrades?: Record<string, ManualGrade>;
+  media?: ResponseMedia;
   fibAnswersFor?: (questionId: string) => FibExtras | undefined;
   paperAttested?: boolean;
   paperWrittenQuestionIds?: readonly string[];
@@ -86,6 +88,7 @@ export interface ResponseTotal {
   awaiting: boolean;
   noKey: boolean;
   notScored: boolean;
+  excused: boolean;
   unknownServed: string[];
   questions: QuestionTotal[];
 }
@@ -127,9 +130,11 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     awaiting: false,
     noKey: false,
     notScored: false,
+    excused: false,
     unknownServed: [],
     questions: [],
   };
+  let excused = false;
   const servedSet = new Set(served);
   for (const id of served)
     if (!byId.has(id) && !notChosen.has(id)) out.unknownServed.push(id);
@@ -138,7 +143,7 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     const answer = representative.get(id);
     const own = prepare(question);
     const prepared = gates.has(id) ? { ...own, partGateClosed: true } : own;
-    const grade = gradeGroupAnswer(
+    const base = gradeGroupAnswer(
       input.extraPickScoring && prepared.type === 'MA'
         ? { ...prepared, extraPickScoring: true }
         : prepared,
@@ -147,21 +152,28 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
       question.type === 'FIB' ? input.fibAnswersFor?.(id) : undefined,
       trustedPaperTranscript(question, input.paperAttested, answer)
     );
-    let state = grade.state;
     const writtenOnPaper = paperWritten.has(id);
-    if (
-      state === 'not-attempted' &&
+    const owedOnPaper =
+      base.state === 'not-attempted' &&
       ((input.paperAttested === true &&
         (question.type === 'free-response' || writtenOnPaper) &&
         paperAnswerOwed(answer?.paperTranscript)) ||
-        (writtenOnPaper && answer?.paperTranscript !== 'blank'))
-    )
-      state = 'awaiting-grade';
+        (writtenOnPaper && answer?.paperTranscript !== 'blank'));
+    const grade = applyMediaSlots(
+      question,
+      input,
+      owedOnPaper ? { ...base, state: 'awaiting-grade' } : base
+    );
+    let state = grade.state;
     if (state === 'awaiting-grade' && question.teacherScored && !submitted)
       state = 'not-attempted';
     const counted = !notChosen.has(id);
     out.questions.push({ question, answer, grade, state, counted });
     if (!counted) continue;
+    if (grade.excused) {
+      excused = true;
+      continue;
+    }
     out.max += question.points;
     if (state === 'awaiting-grade') {
       out.awaiting = true;
@@ -174,7 +186,9 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     out.earned += grade.pointsEarned;
     out.gradedMax += grade.pointsMax;
   }
+  out.excused = excused && out.max === 0 && out.unknownServed.length === 0;
   out.notScored =
+    !out.excused &&
     out.max === 0 &&
     out.unknownServed.length === 0 &&
     [...notScoredIds(input.sections)].some((id) => servedSet.has(id));
