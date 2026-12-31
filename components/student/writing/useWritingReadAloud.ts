@@ -9,6 +9,7 @@ import type { StimulusReadAloud } from '@/components/quiz/QuizStimulusView';
 import { sameReadAloudPart } from '@/components/quiz/readAloud/readAloudHighlight';
 import { useQuizReadAloud } from '@/components/quiz/readAloud/useQuizReadAloud';
 import {
+  chunkReadAloudText,
   readAloudPartKey,
   synthesizeQuizAudio,
   type SynthesizeQuizAudioResult,
@@ -82,6 +83,7 @@ export function useWritingReadAloud({
       status: controller.statusOf(part),
       highlighted: sameReadAloudPart(part, controller.highlightedPart),
       chunkIndex: controller.chunkIndex,
+      hidePane: s.type === 'text' && chunkReadAloudText(text).length === 1,
       onPlay: () => controller.play(part),
       onStop: controller.stop,
     };

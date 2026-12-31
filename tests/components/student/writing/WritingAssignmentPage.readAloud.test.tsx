@@ -2,11 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { StudentAssignmentPointer, StudentOverride } from '@/types';
 
-const state = vi.hoisted(() => ({
+interface PageState {
+  pinLogin: boolean;
+  paused: boolean;
+  pointer: StudentAssignmentPointer | null;
+  session: Record<string, unknown>;
+}
+
+const state = vi.hoisted((): PageState => ({
   pinLogin: false,
   paused: false,
-  pointer: null as StudentAssignmentPointer | null,
-  session: {} as Record<string, unknown>,
+  pointer: null,
+  session: {},
 }));
 
 vi.mock('firebase/firestore', () => ({
@@ -134,6 +141,20 @@ describe('WritingAssignmentPage: read aloud', () => {
       })
     );
     expect(screen.getAllByText('The creek rose.')).toHaveLength(1);
+  });
+
+  it('marks the part being read when a source is read in parts', async () => {
+    withOverride({ readAloud: true });
+    const text = `${'The creek rose again. '.repeat(300)}It fell.`;
+    state.session.stimuli = [
+      { id: 's1', type: 'text', url: '', label: '', text },
+    ];
+    render(<WritingAssignmentPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Read passage aloud' }));
+    const pane = await screen.findByTestId('stimulus-read-aloud-pane');
+    await waitFor(() => expect(pane.querySelector('p')).toHaveClass('ring-2'));
+    expect(pane.querySelectorAll('.ring-2')).toHaveLength(1);
+    expect(pane.querySelectorAll('p').length).toBeGreaterThan(1);
   });
 
   it('never starts by itself, even with Auto-read left on from a quiz', () => {
