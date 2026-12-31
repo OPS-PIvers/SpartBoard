@@ -89,7 +89,6 @@ const renderEditor = (
 ) => {
   render(
     <ProjectEditorModal
-      isOpen
       project={project(overrides)}
       rubrics={rubrics}
       folders={[]}

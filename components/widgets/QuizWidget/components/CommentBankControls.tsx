@@ -61,8 +61,7 @@ const bankEdits = (api: CommentBankApi) => ({
 export const CommentBankPicker: React.FC<{
   value: CommentBankTag[] | undefined;
   onToggle: (item: CommentBankItem) => void;
-  disabled?: boolean;
-}> = ({ value, onToggle, disabled = false }) => {
+}> = ({ value, onToggle }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
   const [open, setOpen] = useState(false);
@@ -92,7 +91,6 @@ export const CommentBankPicker: React.FC<{
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        disabled={disabled}
         onClick={() => setOpen((o) => !o)}
         className="flex w-full min-w-0 items-center gap-2 rounded-lg py-1.5 text-left text-sm font-semibold text-slate-700 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:text-slate-400"
       >
@@ -361,12 +359,11 @@ const StarterRow: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
 
 export const CommentBankInsert: React.FC<{
   onInsert: (text: string) => void;
-  disabled?: boolean;
   look?: 'corner' | 'link';
-}> = ({ onInsert, disabled = false, look = 'corner' }) => {
+}> = ({ onInsert, look = 'corner' }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
-  if (!api || api.loading || disabled) return null;
+  if (!api || api.loading) return null;
   const label = t('commentBank.insert', 'Insert from Comment bank');
   return (
     <Popover

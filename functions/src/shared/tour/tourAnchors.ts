@@ -10198,58 +10198,10 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'teams-my-items-check',
   },
-  'teams.note-block.clear-revisit': {
-    label: 'Clear revisit date button in a note decision block',
-    perField: true,
-    destructive: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.decision-status': {
-    label: 'Mark decided button in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.decision-text': {
-    label: 'Decision text box in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.open-data': {
-    label: 'Open in Data overview button in a note data block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.open-link': {
-    label: 'Linked item button in a note decision block',
-    perField: true,
-    rows: true,
-    rowList: 'teams-note-block-rows',
-  },
   'teams.note-block.remove-agenda': {
     label: 'Remove agenda item button in a note',
     perField: true,
     destructive: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.remove-data': {
-    label: 'Remove block button in a note data block',
-    perField: true,
-    destructive: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.remove-decision': {
-    label: 'Remove block button in a note decision block',
-    perField: true,
-    destructive: true,
-    rowList: 'teams-note-block-rows',
-  },
-  'teams.note-block.revisit-date': {
-    label: 'Revisit date button in a note decision block',
-    perField: true,
-    rows: true,
     rowList: 'teams-note-block-rows',
   },
   'teams.pairing.add': {
@@ -21048,26 +21000,8 @@ export const TOUR_ANCHORS = {
     label: 'Sort by this column button in the column popover',
     panel: true,
   },
-  'gradebook.column.edit': {
-    label: 'Edit assignment button in the column popover',
-    panel: true,
-  },
   'gradebook.column.hide': {
     label: 'Hide column button in the column popover',
-    panel: true,
-  },
-  'gradebook.column.delete': {
-    label: 'Delete assignment button in the column popover',
-    destructive: true,
-    panel: true,
-  },
-  'gradebook.column.delete-confirm': {
-    label: 'Confirm delete button in the column popover',
-    destructive: true,
-    panel: true,
-  },
-  'gradebook.column.confirm-cancel': {
-    label: 'Cancel button on the delete confirmation in the column popover',
     panel: true,
   },
   'gradebook.column.results': {
@@ -21076,11 +21010,6 @@ export const TOUR_ANCHORS = {
   },
   'gradebook.column.analyze': {
     label: 'Analyze button in the column popover',
-    panel: true,
-  },
-  'gradebook.column.publish': {
-    label: 'Publish or Unpublish scores button in the column popover',
-    persists: true,
     panel: true,
   },
   'gradebook.column.push-lms': {

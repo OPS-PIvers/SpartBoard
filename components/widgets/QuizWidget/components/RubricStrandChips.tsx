@@ -16,14 +16,12 @@ interface ChipsProps {
   rubric: Rubric | undefined;
   value: RubricStrandTag[] | undefined;
   onToggle: (criterionId: string) => void;
-  disabled?: boolean;
 }
 
 export const RubricStrandChips: React.FC<ChipsProps> = ({
   rubric,
   value,
   onToggle,
-  disabled = false,
 }) => {
   const { t } = useTranslation();
   const tagged = value ?? [];
@@ -37,7 +35,7 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
         aria-label={t('quizMediaResponse.grading.rubricTags.label')}
         className="flex flex-col"
         onKeyDown={(e) => {
-          if (disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
           const n = Number(e.key);
           if (!Number.isInteger(n) || n < 1) return;
           const c = rubric.criteria[n - 1];
@@ -53,7 +51,6 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
               key={c.id}
               type="button"
               aria-pressed={on}
-              disabled={disabled}
               aria-label={t(
                 on
                   ? 'quizMediaResponse.grading.rubricTags.remove'
@@ -88,7 +85,6 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
             key={tg.criterionId}
             type="button"
             aria-pressed
-            disabled={disabled}
             aria-label={t('quizMediaResponse.grading.rubricTags.remove', {
               name: tg.name,
             })}

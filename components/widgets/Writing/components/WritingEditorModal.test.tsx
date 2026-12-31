@@ -75,7 +75,6 @@ const renderEditor = (overrides: Partial<WritingAssignmentDefinition> = {}) => {
   const onSave = vi.fn().mockResolvedValue(undefined);
   render(
     <WritingEditorModal
-      isOpen
       assignment={assignment(overrides)}
       folders={[]}
       teacherUid="teacher-1"

@@ -1,33 +1,20 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, Link2, Scale, Trash2, X } from 'lucide-react';
-import { IconButton } from '@/components/common/IconButton';
+import { BarChart3, Link2, Scale, X } from 'lucide-react';
 import { ItemAnalysisLegend } from '@/components/plc/redesignMockup/charts/ItemAnalysisChart';
-import { META, Row, TextLink } from '@/components/plc/redesignMockup/ui';
+import { META, Row } from '@/components/plc/redesignMockup/ui';
 import { NoteItemAnalysisChart } from './NoteItemAnalysisChart';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { openFieldPicker } from '@/utils/datePicker';
 import type { DataBlockModel } from '@/components/plc/teams/notes/useTeamNotes';
 
 const BLOCK = 'rounded-xl border border-slate-200 p-4';
 
-export interface DataBlockViewProps extends DataBlockModel {
-  onOpenData?: () => void;
-  picker?: React.ReactNode;
-  onRemove?: () => void;
-  anchorKey?: string;
-}
-
-export const DataBlockView: React.FC<DataBlockViewProps> = ({
+export const DataBlockView: React.FC<DataBlockModel> = ({
   title,
   teamAveragePercent,
   scoredStudents,
   totalStudents,
   questions,
-  onOpenData,
-  picker,
-  onRemove,
-  anchorKey = '',
 }) => {
   const { t } = useTranslation();
   return (
@@ -37,10 +24,9 @@ export const DataBlockView: React.FC<DataBlockViewProps> = ({
           className="h-4 w-4 text-brand-blue-primary"
           aria-hidden="true"
         />
-        {picker ??
-          (title && (
-            <span className="text-sm font-bold text-slate-800">{title}</span>
-          ))}
+        {title && (
+          <span className="text-sm font-bold text-slate-800">{title}</span>
+        )}
         {teamAveragePercent !== null && (
           <span className={META}>
             {t('teams.notes.data.live', {
@@ -53,35 +39,6 @@ export const DataBlockView: React.FC<DataBlockViewProps> = ({
           </span>
         )}
         <span className="flex-1" />
-        {onOpenData && (
-          <TextLink
-            onClick={onOpenData}
-            {...tourFieldAttr(
-              'teams.note-block.open-data',
-              'teams-notes',
-              anchorKey
-            )}
-          >
-            {t('teams.notes.data.open', {
-              defaultValue: 'Open in Data overview',
-            })}
-          </TextLink>
-        )}
-        {onRemove && (
-          <IconButton
-            icon={<Trash2 className="h-3.5 w-3.5" />}
-            label={t('teams.notes.block.remove', {
-              defaultValue: 'Remove block',
-            })}
-            size="sm"
-            {...tourFieldAttr(
-              'teams.note-block.remove-data',
-              'teams-notes',
-              anchorKey
-            )}
-            onClick={onRemove}
-          />
-        )}
       </div>
       {questions.length > 0 ? (
         <>
@@ -106,17 +63,7 @@ export interface DecisionBlockViewProps {
   dateLabel: string;
   linkLabel?: string | null;
   linkDetail?: string | null;
-  onOpenLink?: () => void;
   revisitLabel?: string | null;
-  edit?: {
-    onText: (text: string) => void;
-    statusAction: { label: string; run: () => void };
-    linkPicker: React.ReactNode;
-    revisitAt: string;
-    onRevisit: (value: string) => void;
-    onRemove: () => void;
-  };
-  anchorKey?: string;
 }
 
 export const DecisionBlockView: React.FC<DecisionBlockViewProps> = ({
@@ -124,13 +71,9 @@ export const DecisionBlockView: React.FC<DecisionBlockViewProps> = ({
   dateLabel,
   linkLabel,
   linkDetail,
-  onOpenLink,
   revisitLabel,
-  edit,
-  anchorKey = '',
 }) => {
   const { t } = useTranslation();
-  const dateRef = useRef<HTMLInputElement>(null);
   return (
     <div className={`flex gap-3 ${BLOCK}`}>
       <Scale
@@ -144,133 +87,20 @@ export const DecisionBlockView: React.FC<DecisionBlockViewProps> = ({
           </span>
           <span className={META}>{dateLabel}</span>
           <span className="flex-1" />
-          {edit && (
-            <>
-              <TextLink
-                quiet
-                {...tourFieldAttr(
-                  'teams.note-block.decision-status',
-                  'teams-notes',
-                  anchorKey
-                )}
-                onClick={edit.statusAction.run}
-              >
-                {edit.statusAction.label}
-              </TextLink>
-              <IconButton
-                icon={<Trash2 className="h-3.5 w-3.5" />}
-                label={t('teams.notes.block.remove', {
-                  defaultValue: 'Remove block',
-                })}
-                size="sm"
-                {...tourFieldAttr(
-                  'teams.note-block.remove-decision',
-                  'teams-notes',
-                  anchorKey
-                )}
-                onClick={edit.onRemove}
-              />
-            </>
-          )}
         </p>
-        {edit ? (
-          <textarea
-            value={text}
-            onChange={(e) => edit.onText(e.target.value)}
-            {...tourFieldAttr(
-              'teams.note-block.decision-text',
-              'teams-notes',
-              anchorKey
-            )}
-            rows={1}
-            aria-label={t('teams.notes.decision.title', {
-              defaultValue: 'Decision',
-            })}
-            className="mt-1 block w-full resize-none border-0 bg-transparent p-0 text-sm leading-relaxed text-slate-700 field-sizing-content focus:outline-hidden focus:ring-0"
-          />
-        ) : (
-          <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-slate-700">
-            {text}
-          </p>
-        )}
+        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-slate-700">
+          {text}
+        </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          {edit ? (
-            <span className="inline-flex items-center gap-1 text-slate-500">
+          {linkLabel && (
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-600">
               <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {edit.linkPicker}
+              {linkLabel}
             </span>
-          ) : (
-            linkLabel &&
-            (onOpenLink ? (
-              <TextLink
-                icon={Link2}
-                {...tourFieldAttr(
-                  'teams.note-block.open-link',
-                  'teams-notes',
-                  anchorKey
-                )}
-                onClick={onOpenLink}
-              >
-                {linkLabel}
-              </TextLink>
-            ) : (
-              <span className="inline-flex items-center gap-1 font-semibold text-slate-600">
-                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {linkLabel}
-              </span>
-            ))
           )}
           {linkDetail && <span className="text-slate-500">{linkDetail}</span>}
-          {edit ? (
-            <span className="relative inline-flex items-center gap-1 text-slate-500">
-              <button
-                type="button"
-                {...tourFieldAttr(
-                  'teams.note-block.revisit-date',
-                  'teams-notes',
-                  anchorKey
-                )}
-                onClick={(e) =>
-                  openFieldPicker(dateRef.current, e.currentTarget)
-                }
-                className="rounded-sm hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
-              >
-                {revisitLabel ??
-                  t('teams.notes.decision.revisitPick', {
-                    defaultValue: 'Revisit date',
-                  })}
-              </button>
-              {revisitLabel && (
-                <button
-                  type="button"
-                  aria-label={t('teams.notes.decision.clearRevisit', {
-                    defaultValue: 'Clear revisit date',
-                  })}
-                  {...tourFieldAttr(
-                    'teams.note-block.clear-revisit',
-                    'teams-notes',
-                    anchorKey
-                  )}
-                  onClick={() => edit.onRevisit('')}
-                  className="rounded-sm p-0.5 text-slate-400 hover:text-slate-700"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              <input // no-tour-anchor: hidden date input behind its own button
-                ref={dateRef}
-                type="date"
-                tabIndex={-1}
-                aria-hidden
-                value={edit.revisitAt}
-                onChange={(e) => edit.onRevisit(e.target.value)}
-                className="pointer-events-none absolute bottom-0 left-0 h-px w-px opacity-0"
-              />
-            </span>
-          ) : (
-            revisitLabel && (
-              <span className="text-slate-500">{revisitLabel}</span>
-            )
+          {revisitLabel && (
+            <span className="text-slate-500">{revisitLabel}</span>
           )}
         </div>
       </div>

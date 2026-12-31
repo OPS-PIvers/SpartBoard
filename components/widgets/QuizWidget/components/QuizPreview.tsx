@@ -381,7 +381,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
               }}
             >
               {isMultiBlank(question) ? (
-                <NumberedBlanksText text={question.text} light />
+                <NumberedBlanksText text={question.text} />
               ) : (
                 <PromptText text={question.text} />
               )}

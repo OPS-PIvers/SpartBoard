@@ -649,7 +649,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     asPage?: { backLabel: string }
   ) => (
     <ProjectEditorModal
-      isOpen
       project={project}
       rubrics={rubrics}
       folders={folderState.folders}

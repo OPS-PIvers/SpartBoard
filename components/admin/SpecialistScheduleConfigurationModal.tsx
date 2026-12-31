@@ -53,7 +53,6 @@ import { Spinner } from '@/components/common/Spinner';
 import { toDateStr } from '@/components/widgets/SpecialistSchedule/toDateStr';
 
 interface SpecialistScheduleConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
@@ -73,7 +72,7 @@ const INTERMEDIATE_DEFAULT_OPTIONS = [
 
 export const SpecialistScheduleConfigurationModal: React.FC<
   SpecialistScheduleConfigurationModalProps
-> = ({ isOpen, onClose }) => {
+> = ({ onClose }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const [config, setConfig] = useState<SpecialistScheduleGlobalConfig>({
@@ -113,11 +112,11 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
+    {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches config from Firestore when the modal opens
       void fetchConfig();
     }
-  }, [isOpen, fetchConfig]);
+  }, [fetchConfig]);
 
   const handleSave = async (updatedConfig?: SpecialistScheduleGlobalConfig) => {
     if (isAuthBypass || loadFailed || loading) return;
@@ -348,8 +347,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     });
   };
 
-  if (!isOpen) return null;
-
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
@@ -414,7 +411,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       maxWidth="max-w-5xl"
       customHeader={header}
@@ -940,7 +937,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                                   aspect-square flex items-center justify-center text-xs rounded-lg font-bold transition-all
                                   ${isSelected ? 'bg-teal-700 text-white shadow-xs scale-105' : 'hover:bg-slate-100 text-slate-600'}
                                   ${isToday ? 'ring-2 ring-teal-200' : ''}
-                                `}
+`}
                               >
                                 {date.getDate()}
                               </button>

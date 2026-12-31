@@ -355,7 +355,6 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
           {editing && (
             <GoalEditorModal
               goal={editing === 'new' ? null : editing}
-              showProgress
               nextOrder={1}
               routines={ROUTINES}
               gradeLevels={['6-8']}

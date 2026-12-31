@@ -33,8 +33,7 @@ export const StudentRubricButton: React.FC<{
   rubric: Rubric;
   scores: WrittenAnswerRubricScore[];
   examples?: Record<string, string[]>;
-  light?: boolean;
-}> = ({ rubric, scores, examples, light = true }) => {
+}> = ({ rubric, scores, examples }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [order, setOrder] = useState<RubricLevelOrder>('high-first');
@@ -55,11 +54,7 @@ export const StudentRubricButton: React.FC<{
         type="button"
         onClick={() => setOpen(true)}
         {...tourAttr('student.quiz.rubric-view')}
-        className={`touch-target-expand inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 ${
-          light
-            ? 'text-brand-blue-primary hover:bg-slate-100 focus-visible:outline-brand-blue-primary'
-            : 'text-sky-300 hover:bg-white/10 focus-visible:outline-sky-300'
-        }`}
+        className="touch-target-expand inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 text-brand-blue-primary hover:bg-slate-100 focus-visible:outline-brand-blue-primary"
       >
         <Table2 className="h-3.5 w-3.5" aria-hidden />
         {t('quizStudent.rubric.view', 'View rubric')}

@@ -34,7 +34,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
 interface AssignToClassroomModalProps {
-  isOpen: boolean;
   onClose: () => void;
   kind: AssignRunnerKind;
   sessionId: string;
@@ -49,7 +48,6 @@ interface AssignToClassroomModalProps {
 type Phase = 'loading' | 'pick' | 'error' | 'assigning';
 
 export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
-  isOpen,
   onClose,
   kind,
   sessionId,
@@ -77,7 +75,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
   const userEmail = user?.email ?? undefined;
 
   useEffect(() => {
-    if (!isOpen) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -122,7 +119,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
     // intentionally excluded (the modal mounts fresh per open, so values are
     // current).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, userEmail, reloadNonce]);
+  }, [userEmail, reloadNonce]);
 
   const outward = useViewAsOutward();
 
@@ -286,7 +283,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       customHeader={customHeader}
       footer={footer}

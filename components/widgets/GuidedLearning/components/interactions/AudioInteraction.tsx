@@ -11,7 +11,6 @@ import {
 
 interface Props {
   step: GuidedLearningPublicStep;
-  autoPlay?: boolean;
   onEnded?: () => void;
   paused?: boolean;
   onError?: () => void;
@@ -19,7 +18,6 @@ interface Props {
 
 export const AudioInteraction: React.FC<Props> = ({
   step,
-  autoPlay,
   onEnded,
   paused = false,
   onError,
@@ -31,12 +29,12 @@ export const AudioInteraction: React.FC<Props> = ({
   const [duration, setDuration] = useState(0);
 
   useEffect(() => {
-    if (autoPlay && audioRef.current) {
+    if (audioRef.current) {
       void audioRef.current.play().catch(() => {
         /* autoplay blocked; user can press play */
       });
     }
-  }, [autoPlay]);
+  }, []);
 
   const heldPlayingRef = useRef(false);
   useEffect(() => {

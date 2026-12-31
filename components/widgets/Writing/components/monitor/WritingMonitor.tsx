@@ -333,7 +333,6 @@ export const WritingMonitor: React.FC<{
       />
       {peerOpen && session && (
         <PeerPairingModal
-          isOpen
           onClose={() => setPeerOpen(false)}
           students={peerStudents}
           initialGroups={peerGroups}

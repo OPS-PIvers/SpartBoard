@@ -34,7 +34,6 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
 interface WallEditorModalProps {
-  open: boolean;
   entry: ActivityWallLibraryEntry | null;
   widgetId: string;
   widgetType: string;
@@ -60,7 +59,6 @@ const layoutLabel = (layout: ActivityWallLayout): string =>
   LAYOUT_OPTIONS.find((option) => option.layout === layout)?.label ?? layout;
 
 export const WallEditorModal: React.FC<WallEditorModalProps> = ({
-  open,
   entry,
   widgetId,
   widgetType,
@@ -105,7 +103,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
     };
   };
 
-  const sessionKey = `${open ? 'open' : 'closed'}:${entry?.id ?? 'new'}`;
+  const sessionKey = `open:${entry?.id ?? 'new'}`;
   const [prevKey, setPrevKey] = useState(sessionKey);
   const [draft, setDraft] = useState<ActivityWallLibraryEntry>(makeDraft);
   const [step, setStep] = useState<1 | 2>(entry ? 2 : 1);
@@ -143,7 +141,6 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
 
   const [classes, setClasses] = useState<ClassLinkClass[]>([]);
   useEffect(() => {
-    if (!open) return undefined;
     let cancelled = false;
     void (async () => {
       try {
@@ -158,9 +155,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [open]);
-
-  if (!open) return null;
+  }, []);
 
   const patch = (updates: Partial<ActivityWallLibraryEntry>) =>
     setDraft((prev) => ({ ...prev, ...updates }));

@@ -56,7 +56,6 @@ const permission: FeaturePermission = {
 const openPack = async () => {
   render(
     <StarterPackConfigurationModal
-      isOpen
       onClose={vi.fn()}
       permission={permission}
       onSave={vi.fn()}

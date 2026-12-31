@@ -31,7 +31,6 @@ export interface StudentPaperCropProps {
   questionId: string;
   artifactId: string;
   questionNumber: number;
-  light?: boolean;
   loadCrop?: GetPaperWrittenCropCall;
 }
 
@@ -41,7 +40,6 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
   questionId,
   artifactId,
   questionNumber,
-  light = false,
   loadCrop = callStudentPaperCrop,
 }) => {
   const { t } = useTranslation();
@@ -81,10 +79,8 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
     };
   }, [loadCrop, reqKey, sessionId, responseKey, questionId]);
 
-  const frame = light
-    ? 'border-slate-200 bg-white'
-    : 'border-slate-700 bg-slate-900/40';
-  const muted = light ? 'text-slate-500' : 'text-slate-300';
+  const frame = 'border-slate-200 bg-white';
+  const muted = 'text-slate-500';
 
   return (
     <div
@@ -111,11 +107,7 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
             <button
               type="button"
               onClick={() => setReloadNonce((n) => n + 1)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold ${
-                light
-                  ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                  : 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'
-              }`}
+              className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
             >
               <RotateCw aria-hidden className="h-3.5 w-3.5" />
               {tp('reload')}

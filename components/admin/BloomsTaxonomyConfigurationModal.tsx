@@ -38,7 +38,6 @@ const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
 };
 
 interface BloomsTaxonomyConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission: FeaturePermission;
   onSave: (updates: Partial<FeaturePermission>) => void;
@@ -46,7 +45,7 @@ interface BloomsTaxonomyConfigurationModalProps {
 
 export const BloomsTaxonomyConfigurationModal: React.FC<
   BloomsTaxonomyConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const [config, setConfig] = useState<BloomsTaxonomyGlobalConfig>(() =>
@@ -191,8 +190,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     updateBuilding({ defaultEnabledCategories: next });
   };
 
-  if (!isOpen) return null;
-
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
@@ -253,7 +250,7 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       maxWidth="max-w-5xl"
       customHeader={header}

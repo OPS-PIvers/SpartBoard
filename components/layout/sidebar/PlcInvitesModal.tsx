@@ -10,12 +10,10 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
 
 interface PlcInvitesModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
 export const PlcInvitesModal: React.FC<PlcInvitesModalProps> = ({
-  isOpen,
   onClose,
 }) => {
   const { t } = useTranslation();
@@ -63,7 +61,7 @@ export const PlcInvitesModal: React.FC<PlcInvitesModalProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       maxWidth="max-w-md"
       title={t('sidebar.plcs.groupInvitesTitle', {

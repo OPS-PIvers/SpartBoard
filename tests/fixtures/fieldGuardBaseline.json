@@ -92,7 +92,6 @@
     "components/plc/teams/mentoring/PostTaskModal.tsx": 2,
     "components/plc/teams/mentoring/WorkspaceModals.tsx": 4,
     "components/plc/teams/mentoring/WorkspaceView.tsx": 1,
-    "components/plc/teams/notes/NoteBlockViews.tsx": 1,
     "components/plc/teams/updates/UpdateComposer.tsx": 2,
     "components/poll/PollVoteApp.tsx": 2,
     "components/quiz/FibMultiBlankInput.tsx": 1,

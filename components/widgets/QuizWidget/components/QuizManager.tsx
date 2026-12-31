@@ -2907,7 +2907,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
 
       {targetsModalOpen && (
         <PersonalLearningTargetsModal
-          isOpen
           onClose={() => setTargetsModalOpen(false)}
         />
       )}

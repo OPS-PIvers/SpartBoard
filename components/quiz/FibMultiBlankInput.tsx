@@ -14,24 +14,21 @@ const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
 );
 
-const BlankBadge: React.FC<{ n: number; light: boolean }> = ({ n, light }) => (
+const BlankBadge: React.FC<{ n: number }> = ({ n }) => (
   <span
-    className={`inline-flex items-center justify-center min-w-[1.5em] h-[1.5em] px-1 rounded-full text-[0.7em] font-black align-middle ${badgeCls(light)}`}
+    className={`inline-flex items-center justify-center min-w-[1.5em] h-[1.5em] px-1 rounded-full text-[0.7em] font-black align-middle ${badgeCls(true)}`}
   >
     {n}
   </span>
 );
 
-export const NumberedBlanksText: React.FC<{ text: string; light: boolean }> = ({
-  text,
-  light,
-}) => (
+export const NumberedBlanksText: React.FC<{ text: string }> = ({ text }) => (
   <MathText
     text={text}
     format
     renderBlank={(n, raw) => (
       <span className="whitespace-nowrap">
-        <BlankBadge n={n} light={light} />
+        <BlankBadge n={n} />
         {raw}
       </span>
     )}
@@ -42,8 +39,7 @@ export const FibDictateMic: React.FC<{
   dictation: EditorDictation;
   onPhrase: (text: string) => void;
   disabled: boolean;
-  light: boolean;
-}> = ({ dictation, onPhrase, disabled, light }) => {
+}> = ({ dictation, onPhrase, disabled }) => {
   const wrapRef = useRef<HTMLSpanElement | null>(null);
   const blankField = () =>
     wrapRef.current?.closest(`[${FIB_ROW_ATTR}]`)?.querySelector('input');
@@ -75,7 +71,7 @@ export const FibDictateMic: React.FC<{
       <DictateButton
         controller={controller}
         size="compact"
-        light={light}
+        light
         disabled={disabled}
       />
     </span>
@@ -88,7 +84,6 @@ export const FibMultiBlankInput: React.FC<{
   onChange: (next: string) => void;
   onEnter: () => void;
   disabled: boolean;
-  light: boolean;
   inputClassName: string;
   math?: boolean;
   dictation?: EditorDictation;
@@ -98,7 +93,6 @@ export const FibMultiBlankInput: React.FC<{
   onChange,
   onEnter,
   disabled,
-  light,
   inputClassName,
   math = false,
   dictation,
@@ -120,7 +114,7 @@ export const FibMultiBlankInput: React.FC<{
           {...{ [FIB_ROW_ATTR]: '' }}
         >
           <span className="text-xl leading-none">
-            <BlankBadge n={i + 1} light={light} />
+            <BlankBadge n={i + 1} />
           </span>
           {math ? (
             <React.Suspense
@@ -168,7 +162,6 @@ export const FibMultiBlankInput: React.FC<{
               dictation={dictation}
               onPhrase={(text) => update(i, text)}
               disabled={disabled}
-              light={light}
             />
           )}
         </label>

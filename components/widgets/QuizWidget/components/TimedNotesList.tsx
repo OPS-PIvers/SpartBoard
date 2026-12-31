@@ -19,7 +19,6 @@ export interface TimedNotesListProps {
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
   onSeek: (ms: number) => void;
-  disabled?: boolean;
   rubric?: Rubric;
 }
 
@@ -29,7 +28,6 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
   activeId,
   onActiveIdChange,
   onSeek,
-  disabled = false,
   rubric,
 }) => {
   const { t } = useTranslation();
@@ -87,7 +85,6 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
               size="xs"
               shape="tight"
               className="ml-auto"
-              disabled={disabled}
               onClick={() => {
                 onChange(annotations.filter((x) => x.id !== a.id));
                 if (activeId === a.id) onActiveIdChange(null);
@@ -104,7 +101,6 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
               <RubricStrandChips
                 rubric={rubric}
                 value={a.rubricCriteria}
-                disabled={disabled}
                 onToggle={(criterionId) =>
                   onChange(
                     annotations.map((x) =>
@@ -128,7 +124,6 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
             <div className="mt-1.5">
               <CommentBankPicker
                 value={a.bankComments}
-                disabled={disabled}
                 onToggle={(item) =>
                   patch(a.id, bankTogglePatch(a, item, bankApi.bank))
                 }
@@ -143,7 +138,6 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
             </span>
             <TextAreaField
               value={a.comment ?? ''}
-              disabled={disabled}
               rows={2}
               placeholder={t(
                 'quizMediaResponse.grading.player.commentPlaceholder'
@@ -165,7 +159,7 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
               resize="none"
             />
           </label>
-          {bankApi && !disabled && (
+          {bankApi && (
             <div className="mt-1.5">
               <SaveToBankButton
                 text={a.comment ?? ''}

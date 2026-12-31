@@ -7,18 +7,15 @@ export const CrossOutChoiceButton: React.FC<{
   n: number;
   crossedOut: boolean;
   onToggle: () => void;
-  light: boolean;
   disabled?: boolean;
   className?: string;
-}> = ({ n, crossedOut, onToggle, light, disabled, className = '' }) => {
+}> = ({ n, crossedOut, onToggle, disabled, className = '' }) => {
   const { t } = useTranslation();
   const label = t('quizCrossOut.crossOutChoice', {
     defaultValue: 'Cross out choice {{n}}',
     n,
   });
-  const tone = light
-    ? 'text-slate-500 hover:bg-slate-100'
-    : 'text-slate-400 hover:bg-slate-800';
+  const tone = 'text-slate-500 hover:bg-slate-100';
   return (
     <button
       {...tourAttr('student.quiz.cross-out')}

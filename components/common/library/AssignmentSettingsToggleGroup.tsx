@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
-import { Info, Lock } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { CollapsibleSection } from './CollapsibleSection';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import type { BaseSessionOptions } from '@/types';
@@ -124,11 +124,9 @@ export interface AssignmentSettingsToggleGroupProps {
   attemptLimit?: number | null;
   onAttemptLimitChange?: (next: number | null) => void;
   integritySectionLabel?: string;
-  modeLocked?: boolean;
   shuffleQuestionsAvailable?: boolean;
   shuffleQuestionsHint?: string;
   hideShuffleQuestions?: boolean;
-  showCopyPasteToggle?: boolean;
   hideCorrectOnBoard?: boolean;
   showLearningTargetsToggle?: boolean;
   feedbackLeadingSlot?: React.ReactNode;
@@ -150,7 +148,6 @@ export const AssignmentSettingsToggleGroup: React.FC<
   onOptionsChange,
   attemptLimit,
   onAttemptLimitChange,
-  modeLocked = false,
   shuffleQuestionsAvailable = true,
   shuffleQuestionsHint = 'Self-paced only.',
   hideShuffleQuestions = false,
@@ -158,7 +155,6 @@ export const AssignmentSettingsToggleGroup: React.FC<
   trailingSlot,
   afterAttemptLimitSlot,
   integritySectionLabel,
-  showCopyPasteToggle = false,
   showLearningTargetsToggle = false,
   feedbackLeadingSlot,
   afterTabWarningsSlot,
@@ -174,21 +170,6 @@ export const AssignmentSettingsToggleGroup: React.FC<
 
   return (
     <>
-      {modeLocked && (
-        <SectionLabel
-          as="div"
-          tone="faint"
-          block={false}
-          className="flex items-center gap-1.5 -mt-2"
-        >
-          <Lock className="w-3 h-3" />
-          Session mode locked
-          <span className="font-normal text-slate-500 normal-case tracking-normal">
-            — make this assignment inactive to change it.
-          </span>
-        </SectionLabel>
-      )}
-
       <SectionHeader label={integritySectionLabel ?? 'Quiz Integrity'} />
       {showAttempts && (
         <AttemptLimitRow
@@ -207,21 +188,15 @@ export const AssignmentSettingsToggleGroup: React.FC<
         }
       />
       {afterTabWarningsSlot}
-      {showCopyPasteToggle && (
-        <ToggleRow
-          label="Block Copy & Paste"
-          checked={options.blockCopyPaste ?? false}
-          onChange={(v) => update('blockCopyPaste', v)}
-          anchor={
-            anchors?.copyPaste ??
-            tourFieldAttr(
-              'assign-settings.toggle',
-              'assign',
-              'block-copy-paste'
-            )
-          }
-        />
-      )}
+      <ToggleRow
+        label="Block Copy & Paste"
+        checked={options.blockCopyPaste ?? false}
+        onChange={(v) => update('blockCopyPaste', v)}
+        anchor={
+          anchors?.copyPaste ??
+          tourFieldAttr('assign-settings.toggle', 'assign', 'block-copy-paste')
+        }
+      />
 
       <CollapsibleSection
         label="Question Randomization"
