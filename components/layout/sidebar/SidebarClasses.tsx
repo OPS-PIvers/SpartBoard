@@ -818,7 +818,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
               })}
             </p>
 
-            <div className="h-80 overflow-y-auto custom-scrollbar">
+            <div className="h-80">
               {courseLoadState === 'loading' && (
                 <div className="flex h-full flex-col gap-3 overflow-hidden text-slate-500">
                   <p className="text-sm font-semibold">
@@ -889,7 +889,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
               )}
 
               {courseLoadState === 'loaded' && courses.length > 0 && (
-                <div className="flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar px-1">
+                <div className="flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar -mx-1 px-1">
                   {courses.map((course, courseIndex) => {
                     const isSelected = selectedCourseId === course.id;
                     return (

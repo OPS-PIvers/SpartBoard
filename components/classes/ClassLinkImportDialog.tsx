@@ -372,7 +372,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
     >
       <p className="text-xs text-slate-500 mb-4">{subtitle}</p>
 
-      <div className="h-[60vh] overflow-y-auto">
+      <div className="h-[60vh]">
         {loading && (
           <div className="flex h-full flex-col gap-3 overflow-hidden text-slate-400">
             <SectionLabel as="p" tone="inherit" space="none">
