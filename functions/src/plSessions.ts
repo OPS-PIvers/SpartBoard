@@ -237,7 +237,9 @@ export function flashcardSessionDoc(args: {
     setId: text(set.id, ''),
     title: text(set.title, 'Flashcards'),
     kind: args.check ? 'check' : 'study',
-    ...(args.check ? { checkMode: 'flashcards' } : { missedCards: true }),
+    ...(args.check
+      ? { checkMode: 'flashcards', receipts: true }
+      : { missedCards: true }),
     termLanguage:
       typeof set.termLanguage === 'string' ? set.termLanguage : 'en',
     definitionLanguage:

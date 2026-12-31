@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
-  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -20,6 +19,7 @@ import type {
 import {
   FC_CONTENT_COLLECTION,
   FC_CONTENT_DOC,
+  FC_RECEIPTS_COLLECTION,
   mergeFlashcardSessionContent,
   type FlashcardSessionContent,
 } from '@/utils/flashcardSessionContent';
@@ -52,7 +52,16 @@ export interface UseFlashcardResultsResult {
   clearHand: (studentUid: string) => Promise<void>;
 }
 
-const BATCH_LIMIT = 450;
+const STUDENTS_PER_BATCH = 225;
+
+const receiptRef = (assignmentId: string, studentUid: string) =>
+  doc(
+    db,
+    FLASHCARD_SESSIONS_COLLECTION,
+    assignmentId,
+    FC_RECEIPTS_COLLECTION,
+    studentUid
+  );
 
 interface ResolveFlagInput {
   assignmentId: string;
@@ -84,6 +93,7 @@ export const useFlashcardResults = (
     setContent(undefined);
   }
 
+  const hasReceipts = rawSession?.receipts === true;
   const inContent = rawSession?.cardsInContent === true;
   useEffect(() => {
     if (!assignmentId || !inContent) return undefined;
@@ -168,7 +178,8 @@ export const useFlashcardResults = (
   const resetStudent = useCallback<UseFlashcardResultsResult['resetStudent']>(
     async (studentUid) => {
       if (!assignmentId) return;
-      await deleteDoc(
+      const batch = writeBatch(db);
+      batch.delete(
         doc(
           db,
           FLASHCARD_SESSIONS_COLLECTION,
@@ -177,8 +188,10 @@ export const useFlashcardResults = (
           studentUid
         )
       );
+      if (hasReceipts) batch.delete(receiptRef(assignmentId, studentUid));
+      await batch.commit();
     },
-    [assignmentId]
+    [assignmentId, hasReceipts]
   );
 
   const resolveFlag = useCallback<UseFlashcardResultsResult['resolveFlag']>(
@@ -199,9 +212,9 @@ export const useFlashcardResults = (
     async (studentUids, override) => {
       if (!assignmentId) return;
       const uids = [...new Set(studentUids)];
-      for (let i = 0; i < uids.length; i += BATCH_LIMIT) {
+      for (let i = 0; i < uids.length; i += STUDENTS_PER_BATCH) {
         const batch = writeBatch(db);
-        for (const uid of uids.slice(i, i + BATCH_LIMIT)) {
+        for (const uid of uids.slice(i, i + STUDENTS_PER_BATCH)) {
           batch.update(
             doc(
               db,
@@ -212,11 +225,17 @@ export const useFlashcardResults = (
             ),
             { resultsOverride: override ?? deleteField() }
           );
+          if (hasReceipts)
+            batch.set(
+              receiptRef(assignmentId, uid),
+              { resultsOverride: override ?? deleteField() },
+              { mergeFields: ['resultsOverride'] }
+            );
         }
         await batch.commit();
       }
     },
-    [assignmentId]
+    [assignmentId, hasReceipts]
   );
 
   const unlockResults = useCallback(

@@ -43,6 +43,7 @@ import { endSessionPatch } from '@/utils/sessionLifecycle';
 import {
   FC_CONTENT_COLLECTION,
   FC_CONTENT_DOC,
+  FC_RECEIPTS_COLLECTION,
   type FlashcardSessionContent,
 } from '@/utils/flashcardSessionContent';
 import type {
@@ -281,6 +282,7 @@ export const useFlashcardAssignments = (
           : {}),
         ...(cardSelection ? { cardSelection } : {}),
         ...(rules ? { rules } : {}),
+        ...(isCheck ? { receipts: true as const } : {}),
         ...(plcLink
           ? { plcId: plcLink.plcId, syncGroupId: plcLink.syncGroupId }
           : {}),
@@ -406,17 +408,28 @@ export const useFlashcardAssignments = (
           FLASHCARD_PROGRESS_SUBCOLLECTION
         )
       );
-      const BATCH_LIMIT = 500;
-      for (let i = 0; i < progressDocs.length; i += BATCH_LIMIT) {
-        const batch = writeBatch(db);
-        progressDocs
-          .slice(i, i + BATCH_LIMIT)
-          .forEach((d) => batch.delete(d.ref));
-        await batch.commit();
-      }
       const sessionSnap = await getDoc(
         doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId)
       );
+      const hasReceipts = sessionSnap.data()?.receipts === true;
+      const STUDENTS_PER_BATCH = 250;
+      for (let i = 0; i < progressDocs.length; i += STUDENTS_PER_BATCH) {
+        const batch = writeBatch(db);
+        progressDocs.slice(i, i + STUDENTS_PER_BATCH).forEach((d) => {
+          batch.delete(d.ref);
+          if (hasReceipts)
+            batch.delete(
+              doc(
+                db,
+                FLASHCARD_SESSIONS_COLLECTION,
+                assignmentId,
+                FC_RECEIPTS_COLLECTION,
+                d.id
+              )
+            );
+        });
+        await batch.commit();
+      }
       if (sessionSnap.data()?.cardsInContent === true) {
         await deleteDoc(
           doc(

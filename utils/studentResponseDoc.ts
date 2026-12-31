@@ -8,6 +8,8 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { FC_RECEIPTS_COLLECTION } from '@/utils/flashcardSessionContent';
+import { isPermissionDenied } from '@/utils/firestoreErrors';
 import { getCachedPseudonym } from '@/utils/assignmentPseudonym';
 import { readOwnMiniAppSubmission } from '@/utils/miniAppResults';
 import {
@@ -88,14 +90,25 @@ export async function readStudentResponseDoc(
       : pseudonymUid;
   if (assignment.kind === 'mini-app')
     return readOwnMiniAppSubmission(assignment.sessionId, docId);
-  const snap = await getDoc(
-    doc(
-      db,
-      KIND_CONFIG[assignment.kind].collectionName,
-      assignment.sessionId,
-      sub,
-      docId
-    )
-  );
-  return snap.exists() ? snap.data() : null;
+  const read = async (subcollection: string) => {
+    const snap = await getDoc(
+      doc(
+        db,
+        KIND_CONFIG[assignment.kind].collectionName,
+        assignment.sessionId,
+        subcollection,
+        docId
+      )
+    );
+    return snap.exists() ? snap.data() : null;
+  };
+  if (assignment.kind !== 'flashcards') return read(sub);
+  try {
+    return await read(sub);
+  } catch (err) {
+    if (!isPermissionDenied(err)) throw err;
+    const receipt = await read(FC_RECEIPTS_COLLECTION);
+    if (typeof receipt?.submittedAt !== 'number') throw err;
+    return receipt;
+  }
 }

@@ -115,6 +115,25 @@ describe('FlashcardCheckResults', () => {
     expect(screen.queryByText('1/2')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['an older Check', 'score-and-answers' as const, undefined],
+    ['a new Check', 'score-responses-and-answers' as const, RULES],
+  ])('never scores a receipt as 0% on %s', (_name, level, rules) => {
+    render(
+      <FlashcardCheckResults
+        session={{ ...session(level), rules }}
+        progress={
+          { submittedAt: 5, total: 2, answeredCount: 1 } as FlashcardProgress
+        }
+      />
+    );
+    expect(
+      screen.getByText('Your teacher will share your results later.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+    expect(screen.queryAllByText('1')).toHaveLength(rules ? 1 : 0);
+  });
+
   it('reviews every card, right and wrong, once responses are shown', () => {
     show('score-and-responses');
     expect(screen.getByText('50%')).toBeInTheDocument();

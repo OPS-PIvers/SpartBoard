@@ -351,6 +351,26 @@ describe('flashcards: student joins and locked audience', () => {
     );
   });
 
+  it('gives a staff learner the receipt, not the score, of a submitted module Check', async () => {
+    const receipt = `flashcard_sessions/s1/receipts/${STAFF_UID}`;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, progress('s1')), {
+        ...KINDS[4].join(STAFF_UID),
+        ...staffFields,
+        submittedAt: 5,
+        score: 1,
+        hasReceipt: true,
+      });
+      await setDoc(doc(db, receipt), { submittedAt: 5, total: 1 });
+    });
+    await assertFails(getDoc(doc(asStaff(), progress('s1'))));
+    await assertSucceeds(getDoc(doc(asStaff(), receipt)));
+    await assertFails(
+      getDoc(doc(asGoogle(OTHER_UID, 'teacher@orono.k12.mn.us'), receipt))
+    );
+  });
+
   it('keeps staff fields fixed on a progress update', async () => {
     await assertSucceeds(
       setDoc(doc(asStaff(), progress('s1')), {

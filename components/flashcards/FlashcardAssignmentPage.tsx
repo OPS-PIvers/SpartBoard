@@ -19,6 +19,10 @@ import {
   PauseCircle,
 } from 'lucide-react';
 import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  listenToOwnProgress,
+  type OwnProgressListener,
+} from './ownProgressListener';
 import { httpsCallable } from 'firebase/functions';
 import { useTranslation } from 'react-i18next';
 import { useHomeLink } from '@/hooks/useStaffLearningAccess';
@@ -717,35 +721,30 @@ export const FlashcardAssignmentPage: React.FC<{
   }, [assignmentId]);
 
   const sessionReady = sessionState.kind === 'ready';
+  const progressListenerRef = useRef<OwnProgressListener | null>(null);
   useEffect(() => {
     if (!assignmentId || !pseudonymUid || !sessionReady) return undefined;
-    let first = true;
-    return onSnapshot(
-      doc(
-        db,
-        'flashcard_sessions',
-        assignmentId,
-        PROGRESS_SUBCOLLECTION,
-        pseudonymUid
-      ),
-      (snapshot) => {
-        dispatchListen({
-          type: 'snapshot',
-          value: snapshot.exists()
-            ? (snapshot.data({
-                serverTimestamps: 'estimate',
-              }) as FlashcardProgress)
-            : null,
-          first,
-        });
-        first = false;
-      },
-      (error) => {
+    const listener = listenToOwnProgress({
+      sessionId: assignmentId,
+      studentUid: pseudonymUid,
+      onValue: (value, first) =>
+        dispatchListen({ type: 'snapshot', value, first }),
+      onError: (error) => {
         console.error('[FlashcardAssignmentPage] Progress read failed:', error);
         dispatchListen({ type: 'error' });
-      }
-    );
+      },
+    });
+    progressListenerRef.current = listener;
+    return () => {
+      progressListenerRef.current = null;
+      listener.stop();
+    };
   }, [assignmentId, pseudonymUid, sessionReady]);
+
+  const scoreVisibility = rawSession?.scoreVisibility;
+  useEffect(() => {
+    progressListenerRef.current?.recheckResults();
+  }, [scoreVisibility]);
 
   const title =
     sessionState.kind === 'ready' ? sessionState.value.title : undefined;

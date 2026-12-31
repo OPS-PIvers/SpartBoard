@@ -173,14 +173,14 @@ describe('guided learning, mini app and flashcards sessions', () => {
     expect(flashcardSessionDoc({ ...at, set, check: true })).toMatchObject({
       kind: 'check',
       checkMode: 'flashcards',
+      receipts: true,
       audience: 'staff',
       classIds: [],
       classId: '',
     });
-    expect(flashcardSessionDoc({ ...at, set, check: false })).toMatchObject({
-      kind: 'study',
-      missedCards: true,
-    });
+    const study = flashcardSessionDoc({ ...at, set, check: false });
+    expect(study).toMatchObject({ kind: 'study', missedCards: true });
+    expect(study).not.toHaveProperty('receipts');
   });
 });
 
