@@ -1,5 +1,5 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { BOARD_TEMPLATES } from './mcp/boardEngine.gen';
+import { BOARD_TEMPLATES } from './shared/boardLayout/boardTemplates';
 import { WIDGET_TYPE_LIST } from './mcp/widgetTypeList';
 
 export interface TemplateLayoutSlot {

@@ -16,7 +16,7 @@ import {
   type GradingPeriod,
   type GradingPeriodSetDoc,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { parseProficiencyScale } from '@/utils/gradebook/settingsConfig';
 
 interface Keyed<T> {

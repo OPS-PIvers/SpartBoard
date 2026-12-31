@@ -9,7 +9,7 @@ import type { PaperBatch } from '@/types';
 import type {
   SupportRunAction,
   SupportRunKind,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/bucketLabels';
 
 const REFUSED: Record<string, string> = {

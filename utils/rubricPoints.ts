@@ -11,7 +11,7 @@ import {
   rubricMaxPoints,
   rubricScale,
   rubricTotalPoints,
-} from '@/utils/rubricRescore';
+} from '@/functions/src/shared/rubricRescore';
 
 export {
   criterionMaxPoints,
@@ -27,7 +27,7 @@ export {
   scoredFromLevels,
   scoredFromLevelsAt,
   sumRubricScorePoints,
-} from '@/utils/rubricRescore';
+} from '@/functions/src/shared/rubricRescore';
 
 export function paperRubricOf(raw: unknown): Rubric | null {
   if (!raw || typeof raw !== 'object') return null;

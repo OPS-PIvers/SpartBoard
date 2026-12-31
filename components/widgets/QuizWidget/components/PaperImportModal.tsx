@@ -113,7 +113,7 @@ import {
   rowsToCheckCount,
   type RowCheck,
 } from '@/utils/paperRowsToCheck';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';

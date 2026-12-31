@@ -1,5 +1,5 @@
-import type { SavedComponent } from '@/types/sketch';
-import { parseSavedComponent } from '@/utils/sketch';
+import type { SavedComponent } from '@/functions/src/shared/sketch/types';
+import { parseSavedComponent } from '@/functions/src/shared/sketch/parse';
 import type { ComponentLibrary } from '@/components/playground/componentLibrary';
 
 export const COMPONENTS_META = 'spartboard/components';

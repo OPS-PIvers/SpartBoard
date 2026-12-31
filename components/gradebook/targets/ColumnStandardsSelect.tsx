@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
+import type { GradebookTargetTag } from '@/functions/src/shared/gradebookCore';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { useColumnTargetCatalog } from './useColumnTargetCatalog';
 

@@ -7,7 +7,7 @@ import {
   importRowFeature,
 } from '@/components/import/importTargets';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
-import type { ImportTarget } from '@/utils/import/contract';
+import type { ImportTarget } from '@/functions/src/shared/import/contract';
 
 describe('per-type Import flags', () => {
   it('gives every Import route a launched entry or its own admin-default flag under universal-import', () => {

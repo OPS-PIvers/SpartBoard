@@ -3,7 +3,7 @@ import {
   SNAP_ZONE_LAYOUTS,
   type SnapZone,
   type SnapZoneLayout,
-} from '@/config/snapZones';
+} from '@/functions/src/shared/boardLayout/snapZones';
 import {
   Columns,
   Grid2x2,

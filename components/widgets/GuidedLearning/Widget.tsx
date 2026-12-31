@@ -91,7 +91,7 @@ import {
 } from '@/components/import/importHandoff';
 import { createGuidedLearningImportAdapter } from './adapters/guidedLearningImportAdapter';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
-import { UNIVERSAL_IMPORT_FEATURE } from '@/utils/import/contract';
+import { UNIVERSAL_IMPORT_FEATURE } from '@/functions/src/shared/import/contract';
 import { readPageSource } from '@/utils/import/pageImages';
 import { ImportedPagesPreview } from '@/components/common/ImportedPagesPreview';
 import {

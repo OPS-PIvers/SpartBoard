@@ -31,7 +31,7 @@ import {
   rowsForSession,
 } from './gradeProjection';
 import { GRADE_INDEX } from './gradeIndex';
-import { isSessionRow, showsUnopened } from '../gradebookCore';
+import { isSessionRow, showsUnopened } from '../shared/gradebookCore';
 import { legacyRowId, rowId } from './gradeRowMath';
 import type { IndexRow, GradeKind } from './types';
 import {

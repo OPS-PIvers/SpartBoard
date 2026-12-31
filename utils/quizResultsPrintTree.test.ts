@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import { buildPrintStudentTree, NO_SECTION_NAME } from './quizResultsPrintTree';
 
 const course = (id: string, name: string, rosterIds: string[]) =>

@@ -2,7 +2,10 @@ import { useCallback, useState } from 'react';
 import type { PeriodAccessSessionFields } from '@/types';
 import { useServerNow } from '@/hooks/useServerNow';
 import { hasPeriodAccess } from '@/utils/periodAccess';
-import { studentAccess, type AccessReason } from '@/utils/studentAccess';
+import {
+  studentAccess,
+  type AccessReason,
+} from '@/functions/src/shared/studentAccess';
 
 interface PeriodGateOptions {
   session: PeriodAccessSessionFields | null | undefined;

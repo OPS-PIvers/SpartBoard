@@ -22,7 +22,7 @@ import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { WritingResultsView } from './WritingResultsView';
 import { WritingGrader } from './WritingGrader';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import type { Rubric } from '@/types';

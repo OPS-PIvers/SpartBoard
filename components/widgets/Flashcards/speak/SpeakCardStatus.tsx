@@ -16,7 +16,7 @@ import {
   hearItVoice,
   subscribeVoices,
 } from '@/utils/pronunciation/hearIt';
-import { flashcardAnswerVariants } from '@/utils/flashcardMatch';
+import { flashcardAnswerVariants } from '@/functions/src/shared/flashcardMatch';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { hearIpa } from '@/utils/pronunciation/hearIpa';
 import {

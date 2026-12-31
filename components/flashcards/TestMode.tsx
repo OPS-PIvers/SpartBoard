@@ -14,7 +14,7 @@ import type {
   FlashcardSide,
   FlashcardTestType,
 } from '@/types';
-import { matchFlashcardAnswer } from '@/utils/flashcardMatch';
+import { matchFlashcardAnswer } from '@/functions/src/shared/flashcardMatch';
 import { isImeComposing } from '@/utils/imeComposing';
 import { getFlashcardAnswerCharacters } from '@/config/flashcardCharBars';
 import { CharacterBar } from './PlayerPrimitives';

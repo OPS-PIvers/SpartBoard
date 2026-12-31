@@ -1,4 +1,4 @@
-import { compactLevel2 } from '@/utils/quizModificationLevels';
+import { compactLevel2 } from '@/functions/src/shared/quizModificationLevels';
 import {
   type QuizQuestion,
   type QuizQuestionType,

@@ -7,7 +7,7 @@ import {
   type FlagVisibility,
   type GradebookSettingsBody,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { flagChipClasses, nextFlagColor } from '@/utils/gradebook/flagColors';
 import {
   categoryTotal,

@@ -62,7 +62,7 @@ import { noDriveMessage } from '@/utils/viewAsDrive';
 import { useSandboxedGuidedLearning } from './useTourSandboxed';
 import { isTourSandboxActive } from '@/utils/tourSandbox';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 const GL_COLLECTION = 'guided_learning';
 const releasedTombstoneUsers = new Set<string>();

@@ -5,7 +5,7 @@ import { glGradeRef } from '@/utils/guidedLearningGradeDocs';
 import {
   glSubmittedAt,
   readGuidedLearningGrade,
-} from '@/utils/readGuidedLearningGrade';
+} from '@/functions/src/shared/readGuidedLearningGrade';
 import { resultsPublishedToStudent } from '@/utils/quizResultsVisibility';
 import { logError } from '@/utils/logError';
 

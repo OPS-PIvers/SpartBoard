@@ -5,7 +5,7 @@ import {
   calcValuesFor,
   formatCalcAnswer,
   parseStudentNumber,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import { gradeGroupAnswer } from './plcAssessmentMath';
 
 const calc = {

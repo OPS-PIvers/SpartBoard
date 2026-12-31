@@ -20,7 +20,7 @@ import {
   getWidgetMinSize,
 } from '@/config/widgetEnvelopes';
 import type { WidgetType } from '@/types';
-import type { SketchFixture } from '@/types/sketch';
+import type { SketchFixture } from '@/functions/src/shared/sketch/types';
 
 type SizePreset = 'default' | 'small' | 'large' | 'projector';
 

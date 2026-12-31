@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import type {
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
 import {
   frameChangeState,
   frameChangesText,
   pieceChanges,
   piecesFingerprint,
   unpackBase,
-} from './sketchChanges';
+} from '@/functions/src/shared/sketch/changes';
 
 const box = (id: string, over: Partial<SketchPiece> = {}): SketchPiece =>
   ({

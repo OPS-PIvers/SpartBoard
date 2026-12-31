@@ -49,7 +49,11 @@ import { useSavedRooms } from './useSavedRooms';
 import type { SeatingEditor } from './useSeatingEditor';
 import type { RoomFrontSide } from '@/types';
 import { seatCapacity, type FurnitureType, type RoomShape } from './roomModel';
-import { FURNITURE, ROOM_LAYOUT_IDS, type RoomLayoutId } from './roomLayouts';
+import {
+  FURNITURE,
+  ROOM_LAYOUT_IDS,
+  type RoomLayoutId,
+} from '@/functions/src/shared/seatingLayouts';
 
 const TrapezoidIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
   <svg

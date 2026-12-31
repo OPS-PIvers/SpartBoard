@@ -1,5 +1,5 @@
-import { joinCategorizeAnswer } from '@/utils/quizCategorize';
-import { modificationLevelOf } from '@/utils/quizModificationLevels';
+import { joinCategorizeAnswer } from '@/functions/src/shared/quizCategorize';
+import { modificationLevelOf } from '@/functions/src/shared/quizModificationLevels';
 import type {
   ClassRoster,
   QuizAnswerImage,
@@ -21,7 +21,7 @@ import {
 } from '@/utils/paperPrintedVersions';
 import type { PrintedGroupPick } from '@/components/common/library/assignStepper/modificationGroups';
 import type { PaperPrintGroup } from '@/components/widgets/QuizWidget/components/PaperPrintModal';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import type { CaseloadPaperCopy } from './caseload';
 
 const pictures = (

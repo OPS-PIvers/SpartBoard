@@ -14,7 +14,7 @@ import { isPeriodFrozen, withQuizSessionContent } from './quizSessionContent';
 import { needsPassword } from './quizPasswordGate';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
-import { isForeignPointer } from './pointerOwnership';
+import { isForeignPointer } from './shared/pointerOwnership';
 import { safeErr } from './safeLog';
 import { QUIZ_READ_ALOUD_FEATURE_ID } from './quizReadAloudFeature';
 import { stringsIn, nonEmptyStringsIn } from './utils/guards';

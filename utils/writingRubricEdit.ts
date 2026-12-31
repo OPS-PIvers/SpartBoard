@@ -1,5 +1,5 @@
 import type { Rubric, WritingFeedback, WritingGrade } from '@/types';
-import { rescoreGradeToTotal } from '@/utils/rubricRescore';
+import { rescoreGradeToTotal } from '@/functions/src/shared/rubricRescore';
 
 export const WRITING_LIBRARY_FAILED =
   'Rubric saved to this assignment. Your library did not update. Try again.';

@@ -7,7 +7,7 @@ import type {
 } from '@/types';
 import { PRONUNCIATION_GROUPS } from '@/config/pronunciationGroups';
 import { DEFAULT_UNCLEAR_CONFIDENCE } from '@/config/flashcardsSpeakAdmin';
-import { parseFlashcardAnswerVariants } from '@/utils/flashcardMatch';
+import { parseFlashcardAnswerVariants } from '@/functions/src/shared/flashcardMatch';
 import {
   judgeSpeech,
   type SpeakJudgeEntry,

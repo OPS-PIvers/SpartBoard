@@ -1,4 +1,8 @@
-import type { ImportBlock, ImportInboxItem, ImportTarget } from './contract';
+import type {
+  ImportBlock,
+  ImportInboxItem,
+  ImportTarget,
+} from '@/functions/src/shared/import/contract';
 
 export type ImportSource =
   | { kind: 'file'; fileName: string; mimeType: string; text?: string }

@@ -11,7 +11,7 @@ import {
   type UnlockOpts,
   type UnlockStudentAttempt,
 } from '@/utils/unlockWarning';
-import { calcAttemptKey } from '@/utils/quizCalculated';
+import { calcAttemptKey } from '@/functions/src/shared/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { districtOf } from '@/utils/sessionDistrict';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';

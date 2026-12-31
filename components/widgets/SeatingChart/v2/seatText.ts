@@ -1,5 +1,5 @@
 import type { FurnitureItem } from '@/types';
-import { FURNITURE } from './roomLayouts';
+import { FURNITURE } from '@/functions/src/shared/seatingLayouts';
 
 export interface SeatOccupant {
   id: string;

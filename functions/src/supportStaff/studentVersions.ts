@@ -35,7 +35,7 @@ import {
   type StudentVersionRow,
   type StudentVersionServed,
   type StudentVersionStimulus,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import {
   addLogEntry,
   assertSupportStaffFeature,
@@ -43,12 +43,12 @@ import {
 } from './grants';
 import { assignedInClass, sessionClassIdsIn } from './caseload';
 import { teacherIssuerOrgs } from '../issuerClassId';
-import { isForeignPointer } from '../pointerOwnership';
+import { isForeignPointer } from '../shared/pointerOwnership';
 import {
   modificationLevelOf,
   modifiedTextFor,
   type ServedModificationLevel,
-} from '../quizModificationLevels.gen';
+} from '../shared/quizModificationLevels';
 import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
 import { OPERATOR_ORG_ID } from '../authz';
 

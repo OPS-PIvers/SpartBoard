@@ -4,7 +4,7 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { StudentNameList } from '@/components/common/StudentNameList';
 import { useProjectGroupEvents } from '@/hooks/useProjectGroupEvents';
 import { sortUploads, uploadArchiveLabel } from '../../projectUploads';

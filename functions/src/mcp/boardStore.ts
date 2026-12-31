@@ -2,7 +2,10 @@ import type * as admin from '../firebaseAdmin';
 import { ToolError, type ToolContext } from './activity';
 import {
   SNAP_ZONE_LAYOUTS,
-  analyze,
+  type SnapZoneLayout,
+} from '../shared/boardLayout/snapZones';
+import { analyze } from '../shared/boardLayout/analyze';
+import {
   chromeBands,
   isOffCanvas,
   normalizeScreen,
@@ -11,8 +14,7 @@ import {
   type LayoutWidget,
   type Rect,
   type ScreenShape,
-  type SnapZoneLayout,
-} from './boardEngine.gen';
+} from '../shared/boardLayout/geometry';
 import { renderBoardWireframe, type WireframeImage } from './boardWireframe';
 import { renderRoomPicture, type RoomPiece } from './seatingRoomPicture';
 import { WIDGET_CATALOGUE } from './widgetCatalogue.gen';

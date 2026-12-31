@@ -6,7 +6,7 @@ import {
   ROOM_LAYOUT_IDS,
   buildRoomLayout,
   type RoomLayoutId,
-} from './seatingLayouts.gen';
+} from '../shared/seatingLayouts';
 import { isRecord } from '../utils/guards';
 
 type Doc = Record<string, unknown>;

@@ -32,7 +32,7 @@ import {
 } from '@/utils/studentPagePreviewLoad';
 import { StudentItemPreview } from './StudentItemPreview';
 import { logError } from '@/utils/logError';
-import { qualifyClassId } from '@/utils/districtClassId';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
 import { studentPageClassId } from '@/utils/studentPageClassId';
 import {
   useClassPageAgendas,

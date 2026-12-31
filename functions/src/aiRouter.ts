@@ -30,7 +30,7 @@ import {
 import { CLAUDE_OUTPUT_TOKENS_DEFAULTS } from './aiLimits';
 import { normalizeModelName } from './shared';
 import { safeErr } from './safeLog';
-import { packageAllows } from './districtPackages';
+import { packageAllows } from './shared/districtPackages';
 import {
   currentDistrictCaller,
   resolveCallerPackage,

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ClassRoster } from '@/types';
 import type { AssignAvailability } from '@/utils/assignAvailability';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import { AssignAvailabilitySection } from './AssignAvailabilitySection';
 import type { AssignPeriodAccessContext } from './AssignPeriodAccessSection';
 

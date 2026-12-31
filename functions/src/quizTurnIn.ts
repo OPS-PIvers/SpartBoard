@@ -1,7 +1,7 @@
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { toMillis } from './gradebook/gradeRowMath';
-import { isForeignPointer } from './pointerOwnership';
+import { isForeignPointer } from './shared/pointerOwnership';
 import { pendingArtifactsWithoutArchive } from './pendingTakes';
 
 type Firestore = admin.firestore.Firestore;

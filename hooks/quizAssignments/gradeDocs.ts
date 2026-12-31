@@ -23,7 +23,10 @@ import {
   visibilityShowsResponses,
 } from '@/utils/quizResultsVisibility';
 import { wellFormedAnswers } from '@/utils/quizResponseShape';
-import { quizGradeApplies, quizGradeStamp } from '@/utils/readQuizGrade';
+import {
+  quizGradeApplies,
+  quizGradeStamp,
+} from '@/functions/src/shared/readQuizGrade';
 import type { PublishGrade } from './publishGrading';
 
 export const QUIZ_GRADES_COLLECTION = 'grades';

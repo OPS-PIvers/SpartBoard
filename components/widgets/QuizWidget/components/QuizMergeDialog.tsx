@@ -23,7 +23,7 @@ import {
   compareNameText,
   lastFirst,
   UNNAMED_STUDENT,
-} from '@/utils/studentName';
+} from '@/functions/src/shared/studentName';
 import { formatMonthDayTime } from '@/utils/formatDates';
 import { formatMonthDay } from '@/utils/formatDates';
 

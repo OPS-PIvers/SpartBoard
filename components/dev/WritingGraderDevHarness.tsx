@@ -33,7 +33,7 @@ import {
 import { buildWritingRecordSample } from './writingRecordSample';
 import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
-import { rescoreGradeToTotal } from '@/utils/rubricRescore';
+import { rescoreGradeToTotal } from '@/functions/src/shared/rubricRescore';
 import { RubricTableModal } from '@/components/widgets/QuizWidget/components/RubricTableModal';
 
 const noop = () => undefined;

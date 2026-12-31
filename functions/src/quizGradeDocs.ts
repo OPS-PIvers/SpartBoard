@@ -1,5 +1,5 @@
 import type * as admin from './firebaseAdmin';
-import { quizGradeStamp, readQuizGrade } from './readQuizGrade';
+import { quizGradeStamp, readQuizGrade } from './shared/readQuizGrade';
 import { isRecord } from './utils/guards';
 
 type Doc = Record<string, unknown>;

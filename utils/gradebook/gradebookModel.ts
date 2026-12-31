@@ -16,7 +16,7 @@ import {
   type GradebookSort,
   type GradeIndexRow,
   type GradingPeriod,
-} from './gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { FLAG_COLOR_PALETTE } from '@/utils/gradebook/flagColors';
 
 export interface GradebookColumn {

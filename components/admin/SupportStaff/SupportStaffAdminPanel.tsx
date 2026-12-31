@@ -24,8 +24,8 @@ import {
   readTeacherNotice,
   type SupportStaffCaseloadRow,
   type SupportStaffTeacherNotice,
-} from '@/utils/supportStaff/contract';
-import { compareNameText } from '@/utils/studentName';
+} from '@/functions/src/shared/supportStaff';
+import { compareNameText } from '@/functions/src/shared/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';

@@ -1,6 +1,6 @@
 import type { ClassRoster, PaperBatch, QuizData, Student } from '@/types';
 import type { PaperQuizAnalysis, PaperSheetPlan } from './paperSheetPlan';
-import { lastFirstOrUnnamed } from '@/utils/studentName';
+import { lastFirstOrUnnamed } from '@/functions/src/shared/studentName';
 import {
   OWN_PAGE_TOP_MM,
   PROMPT_MAX_ROWS_WITH_STIMULUS,

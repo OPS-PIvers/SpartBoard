@@ -1,7 +1,7 @@
 import type { GlobalFeature, GlobalFeaturePermission } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { BUILDINGS_BY_ID } from '@/config/buildings';
-import { rolloutLimit } from '@/utils/rolloutBucket';
+import { rolloutLimit } from '@/functions/src/shared/rolloutBucket';
 import {
   ROLLOUT_SWITCHES,
   rolloutSwitchKey,

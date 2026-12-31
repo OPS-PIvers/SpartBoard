@@ -1,4 +1,8 @@
-import type { Sketch, SketchFrame, SketchPiece } from '@/types/sketch';
+import type {
+  Sketch,
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
 
 const SAME = 3;
 const PLAIN_KEYS = new Set(['padding', 'radius', 'overflow']);

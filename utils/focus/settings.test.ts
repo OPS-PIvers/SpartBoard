@@ -7,8 +7,11 @@ import {
   FOCUS_SESSIONS_COLLECTION,
   FOCUS_STUDENTS_SUBCOLLECTION,
   FOCUS_TTL_FIELD,
-} from './contract';
-import { parseFocusSettings, validFocusWindow } from './settings';
+} from '@/functions/src/shared/focus/contract';
+import {
+  parseFocusSettings,
+  validFocusWindow,
+} from '@/functions/src/shared/focus/settings';
 import {
   normalizeFocusLiveSiteSettings,
   normalizeFocusStudentDevicesSettings,

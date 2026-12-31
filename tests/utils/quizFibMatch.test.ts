@@ -3,7 +3,7 @@ import {
   fibLenientMatch,
   fibRelaxedEqual,
   relaxFibAnswer,
-} from '@/utils/quizFibMatch';
+} from '@/functions/src/shared/quizFibMatch';
 
 describe('quizFibMatch on hostile input', () => {
   it('still drops end punctuation and an article', () => {

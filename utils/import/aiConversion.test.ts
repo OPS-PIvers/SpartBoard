@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BOARD_TEMPLATES } from '@/config/boardTemplates';
+import { BOARD_TEMPLATES } from '@/functions/src/shared/boardLayout/boardTemplates';
 import type { ActivityWallLibraryEntry } from '@/types';
 import { createFlashcardImportAdapter } from '@/components/widgets/Flashcards/adapters/flashcardImportAdapter';
 import {

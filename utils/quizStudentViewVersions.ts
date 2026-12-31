@@ -1,4 +1,4 @@
-import { modificationLevelOf } from '@/utils/quizModificationLevels';
+import { modificationLevelOf } from '@/functions/src/shared/quizModificationLevels';
 import type { QuizQuestion, StudentOverride } from '@/types';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';
 

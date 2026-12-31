@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
-import type { Sketch } from '@/types/sketch';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
 import type { SketchEditor } from './useSketchEditor';
 import { addFrame, addWidgetFrame } from './sketchOps';
 import type { FrameArea } from './framePlacement';

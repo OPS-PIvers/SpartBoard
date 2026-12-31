@@ -4,7 +4,7 @@ import {
   setDeckSharing,
   type DeckSharingDrive,
 } from '@/utils/course/deckSharing';
-import type { Course, SaveCourseRequest } from '@/utils/course/contract';
+import type { Course, SaveCourseRequest } from '@/functions/src/shared/course';
 import type { UseCoursesResult } from '@/hooks/useCourses';
 
 export type FamilyLinkProblem =

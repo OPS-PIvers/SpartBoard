@@ -11,11 +11,11 @@ import { db, isAuthBypass } from '@/config/firebase';
 import {
   DEFAULT_SEND_BLOCK_PATTERNS,
   resolveBlockPatterns,
-} from '@/utils/import/sendBlockList';
+} from '@/functions/src/shared/import/sendBlockList';
 import {
   IMPORT_READER_FAILURES_COLLECTION,
   IMPORT_SEND_BLOCK_LIST_DOC,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { logError } from '@/utils/logError';
 const READER_FAILURES_SHOWN = 50;
 

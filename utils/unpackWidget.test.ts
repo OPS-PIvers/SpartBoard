@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseSketch } from '@/utils/sketch';
+import { parseSketch } from '@/functions/src/shared/sketch/parse';
 import { pieceMarker } from '@/utils/pieceMarker';
 import { dateFieldText, styleFromClasses, unpackWidget } from './unpackWidget';
 

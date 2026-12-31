@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import {
-  OPERATOR_ORG_ID,
   packageFromOrgDoc,
   type DistrictPackage,
-} from '@/config/districtPackages';
+} from '@/functions/src/shared/districtPackages';
 import type { UserTier } from '@/types';
 
 export const LOADING_PACKAGE: DistrictPackage = {

@@ -2,7 +2,7 @@ import {
   isPartialRubricGrade,
   type RubricLevels,
 } from '@/utils/quizPublicLevel2';
-import { calcAnswerAccepted } from '@/utils/quizCalculated';
+import { calcAnswerAccepted } from '@/functions/src/shared/quizCalculated';
 import {
   QuizResponse,
   QuizResponseAnswer,
@@ -12,7 +12,7 @@ import {
   NOT_CHOSEN,
 } from '@/types';
 import { scoreMultiAnswer } from '@/utils/quizMultiAnswer';
-import { scoreCategorize } from '@/utils/quizCategorize';
+import { scoreCategorize } from '@/functions/src/shared/quizCategorize';
 import { positionMatches } from '@/utils/quizPartGroups';
 import {
   FIB_BLANK_SEP,
@@ -23,7 +23,7 @@ import {
   fibExtrasParts,
   fibLenientAccepts,
   type FibExtras,
-} from '@/utils/quizFibMatch';
+} from '@/functions/src/shared/quizFibMatch';
 
 export const normalizeAnswer = (s: string) =>
   s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');

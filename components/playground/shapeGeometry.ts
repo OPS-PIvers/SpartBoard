@@ -1,4 +1,7 @@
-import type { ShapeDirection, ShapePiece } from '@/types/sketch';
+import type {
+  ShapeDirection,
+  ShapePiece,
+} from '@/functions/src/shared/sketch/types';
 
 export const DEFAULT_SHAPE_THICKNESS = 2;
 
