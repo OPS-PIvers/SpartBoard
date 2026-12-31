@@ -449,7 +449,7 @@ const WebTourRow: React.FC<{
   );
   const freshMark =
     freshBadge && article?.url ? (
-      // no-tour-anchor: opens the article in FreshService, outside SpartBoard
+      // no-tour-anchor: opens the article in FreshService, outside Spartboard
       <a
         href={article.url}
         target="_blank"

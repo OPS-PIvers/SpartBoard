@@ -354,7 +354,7 @@ describe('Learnosity types beyond the fixture', () => {
     );
   });
 
-  it("keeps the picture under a question type SpartBoard can't rebuild", () => {
+  it("keeps the picture under a question type Spartboard can't rebuild", () => {
     const read = readAssessment({
       ...single({
         type: 'hotspot',

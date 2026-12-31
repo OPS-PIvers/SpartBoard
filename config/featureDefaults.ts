@@ -457,7 +457,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Send quizzes from Schoology',
     icon: FileUp,
     description:
-      'Bring Schoology Tests/Quizzes, Assessments and question banks into SpartBoard, with the Chrome extension or a Schoology export.',
+      'Bring Schoology Tests/Quizzes, Assessments and question banks into Spartboard, with the Chrome extension or a Schoology export.',
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -836,7 +836,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Web tours',
     icon: Globe,
     description:
-      'Live tours on other websites, played by the SpartBoard Chrome extension.',
+      'Live tours on other websites, played by the Spartboard Chrome extension.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'integrations',
@@ -1345,7 +1345,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
   'lunch-count-server-send': {
     label: 'Lunch Count server send',
     icon: Utensils,
-    description: 'SpartBoard sends each lunch report to the sheet.',
+    description: 'Spartboard sends each lunch report to the sheet.',
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'lunchCount',
@@ -1488,7 +1488,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Managed profile check',
     icon: MousePointerClick,
     description:
-      'Adds a sign to quiz attempts that ran outside a school-managed Chrome profile. Needs the SpartBoard extension pushed to student accounts and Unusual input flags on.',
+      'Adds a sign to quiz attempts that ran outside a school-managed Chrome profile. Needs the Spartboard extension pushed to student accounts and Unusual input flags on.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1500,7 +1500,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Require school Chrome profile',
     icon: Target,
     description:
-      'Focus mode assignments open only in Chrome with a school account and the SpartBoard extension.',
+      'Focus mode assignments open only in Chrome with a school account and the Spartboard extension.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1591,7 +1591,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Import anything',
     icon: Download,
     description:
-      'Bring a file, link, web page or pasted text into SpartBoard, and send pages with the Chrome extension.',
+      'Bring a file, link, web page or pasted text into Spartboard, and send pages with the Chrome extension.',
     previewWidgets: ['guided-learning', 'smartNotebook'],
     stage: 'preview',
     afterLaunch: 'keep',
@@ -1604,7 +1604,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Import: send from the Chrome extension',
     icon: Send,
     description:
-      'Shows Send to SpartBoard in the Chrome extension and the notice for pages waiting on the board.',
+      'Shows Send to Spartboard in the Chrome extension and the notice for pages waiting on the board.',
     stage: 'preview',
     afterLaunch: 'retire',
     requires: 'universal-import',
@@ -1790,7 +1790,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Video import: AI questions',
     icon: Sparkles,
     description:
-      'Offers "Generate questions with AI" when a YouTube video is sent to SpartBoard.',
+      'Offers "Generate questions with AI" when a YouTube video is sent to Spartboard.',
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'video-activity',

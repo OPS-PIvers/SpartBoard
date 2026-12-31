@@ -84,7 +84,7 @@ export async function openViewAsTab(
 ): Promise<void> {
   const path = page === 'subs' ? '/subs' : '/';
   const win = window.open(`${path}?${VIEW_AS_PARAM}=1`, '_blank');
-  if (!win) throw new Error('Allow pop-ups for SpartBoard to use View as.');
+  if (!win) throw new Error('Allow pop-ups for Spartboard to use View as.');
   if (!listening) {
     window.addEventListener('message', onMessage);
     listening = true;

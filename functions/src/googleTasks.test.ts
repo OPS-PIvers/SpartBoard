@@ -315,7 +315,7 @@ describe('push trigger', () => {
     ).toMatchObject({ taskId: 'id1', pending: false });
   });
 
-  it('recreates the SpartBoard list when the user deleted it', async () => {
+  it('recreates the Spartboard list when the user deleted it', async () => {
     respond = (c) => {
       if (c.url.includes('/lists/L1/tasks')) throw notFound();
       return c.method === 'POST' ? { id: `id${++nextId}` } : {};

@@ -54,7 +54,7 @@ describe('SendBar', () => {
     render(<Bar />);
     fireEvent.click(
       await screen.findByRole('button', {
-        name: 'Send this page to SpartBoard',
+        name: 'Send this page to Spartboard',
       })
     );
     await waitFor(() =>

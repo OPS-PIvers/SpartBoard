@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 export const GOOGLE_TASKS_FEATURE_ID = 'google-tasks-sync';
 export const GOOGLE_TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
-export const GOOGLE_TASKS_LIST_TITLE = 'SpartBoard';
+export const GOOGLE_TASKS_LIST_TITLE = 'Spartboard';
 export const DISTRICT_TIME_ZONE = 'America/Chicago';
 
 export type TaskSource = 'note' | 'doc';

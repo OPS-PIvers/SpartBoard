@@ -446,7 +446,7 @@ export async function publishWebTour(
   check?.(draft);
   const previous = await getDoc(snapshotRef(setId));
   if (previous.exists() && previous.get('surface') !== 'web') {
-    throw new Error('A SpartBoard tour already uses this id');
+    throw new Error('A Spartboard tour already uses this id');
   }
   const content = buildTourContent(draft);
   const orgId = districtId(

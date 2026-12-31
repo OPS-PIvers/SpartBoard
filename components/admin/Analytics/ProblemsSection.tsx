@@ -1,7 +1,7 @@
 import React from 'react';
 import { EmptyNote, Section } from './AnalyticsParts';
 import { ANALYTICS_NUMBER, BODY_CELL, HEAD_CELL } from './analyticsTheme';
-import { errorTitle, pageName } from './errorNames';
+import { errorTitle, pageName } from '@/functions/src/shared/appErrorNames';
 import { formatDay } from './overviewMetrics';
 import type { AppSignalState } from './useAppSignals';
 

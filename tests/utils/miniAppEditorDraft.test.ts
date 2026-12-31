@@ -52,8 +52,8 @@ describe('checkMiniApp', () => {
 
   it('flags a missing submit call and button', () => {
     expect(checkMiniApp('<p>hi</p>', manifest, key)).toEqual([
-      'The app never sends results to SpartBoard.',
-      'The app has no Submit button for SpartBoard to show.',
+      'The app never sends results to Spartboard.',
+      'The app has no Submit button for Spartboard to show.',
     ]);
   });
 

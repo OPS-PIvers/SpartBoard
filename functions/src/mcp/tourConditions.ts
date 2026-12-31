@@ -25,7 +25,7 @@ export const tourConditionRef = z
   .string()
   .max(80)
   .refine(isTourConditionRef, {
-    message: `Not a tour condition. Use a fact (${TOUR_CONDITION_FACTS.map((f) => f.id).join(', ')}) or "feature:<id>" for a SpartBoard feature.`,
+    message: `Not a tour condition. Use a fact (${TOUR_CONDITION_FACTS.map((f) => f.id).join(', ')}) or "feature:<id>" for a Spartboard feature.`,
   });
 
 export const tourDoneFact = z
@@ -35,4 +35,4 @@ export const tourDoneFact = z
     message: `A step can wait only on ${TOUR_CONDITION_DONE_FACTS.join(', ')}.`,
   });
 
-export const TOUR_CONDITION_HELP = `Facts: ${factList}. Or "feature:<id>" for a SpartBoard feature the teacher can use, e.g. "feature:sparty".`;
+export const TOUR_CONDITION_HELP = `Facts: ${factList}. Or "feature:<id>" for a Spartboard feature the teacher can use, e.g. "feature:sparty".`;

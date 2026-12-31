@@ -12,7 +12,7 @@ const tokenCache = new BoundedLruMap<
 >(500);
 
 export const needsDriveMessage = (): string =>
-  `SpartBoard can't reach this teacher's Google Drive, where quizzes, question banks and video activities are saved. Ask them to open ${publicOrigin()} and choose "Keep Drive connected" when asked, or disconnect and reconnect SpartBoard in Claude's connector settings.`;
+  `Spartboard can't reach this teacher's Google Drive, where quizzes, question banks and video activities are saved. Ask them to open ${publicOrigin()} and choose "Keep Drive connected" when asked, or disconnect and reconnect Spartboard in Claude's connector settings.`;
 
 export async function driveTokenFor(
   uid: string,
@@ -192,7 +192,7 @@ export async function replaceDriveJson(
 ): Promise<void> {
   if (!(await patchMedia(token, fileId, JSON.stringify(content)))) {
     throw new ToolError(
-      "That set's file in Google Drive could not be saved. Open the set in SpartBoard and save it there."
+      "That set's file in Google Drive could not be saved. Open the set in Spartboard and save it there."
     );
   }
 }

@@ -67,7 +67,7 @@ describe('LicensureCard', () => {
     ).toBeTruthy();
   });
 
-  it('shows hours and topics still needed, with pending SpartBoard work', () => {
+  it('shows hours and topics still needed, with pending Spartboard work', () => {
     render(
       <LicensureCard
         profile={{

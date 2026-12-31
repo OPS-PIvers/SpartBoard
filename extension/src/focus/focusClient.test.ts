@@ -128,7 +128,7 @@ function setup(over: Partial<FocusClientDeps> = {}) {
 }
 
 describe('createFocusClient check', () => {
-  it('never calls SpartBoard for a profile outside the district', async () => {
+  it('never calls Spartboard for a profile outside the district', async () => {
     for (const email of ['kid@gmail.com', undefined]) {
       const t = setup({ email: () => Promise.resolve(email) });
       await t.client.check(true);

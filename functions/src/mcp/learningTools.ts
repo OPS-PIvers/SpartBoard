@@ -60,9 +60,9 @@ export const LEARNING_TOOLS = [
 
 const COLLECTION = 'pl_modules';
 const MAX_LIST = 200;
-const WHERE = 'SpartBoard > Professional Learning > Manage';
+const WHERE = 'Spartboard > Professional Learning > Manage';
 const CHECK =
-  'It is saved as a draft. The author checks it, publishes it and assigns it in SpartBoard.';
+  'It is saved as a draft. The author checks it, publishes it and assigns it in Spartboard.';
 const NO_FREE_RESPONSE =
   'No one grades staff answers, so a quiz or video activity made for a Part has no free_response questions unless the author asks for them.';
 
@@ -128,10 +128,10 @@ async function readEditable(
 function assertDraft(item: Loaded, word: 'module' | 'path') {
   if (item.data.staffLink === true)
     throw new ToolError(
-      'This module was made from Assign to staff. Edit it in SpartBoard.'
+      'This module was made from Assign to staff. Edit it in Spartboard.'
     );
   if (item.data.status === 'published')
-    throw new ToolError(`This ${word} is published. Edit it in SpartBoard.`);
+    throw new ToolError(`This ${word} is published. Edit it in Spartboard.`);
 }
 
 async function loadConfig(ctx: ToolContext): Promise<PlConfig> {
@@ -736,7 +736,7 @@ export function registerLearningTools(
     {
       title: 'Edit a Professional Learning module',
       description:
-        'Replaces a draft module with the content sent. Send every Part to keep, with its id. Published modules are edited in SpartBoard.',
+        'Replaces a draft module with the content sent. Send every Part to keep, with its id. Published modules are edited in Spartboard.',
       inputSchema: { module_id: z.string().min(1).max(200), ...moduleSchema },
       annotations: OVERWRITES,
     },
@@ -794,7 +794,7 @@ export function registerLearningTools(
     {
       title: 'Edit a Professional Learning path',
       description:
-        'Replaces a draft path with the steps sent. Published paths are edited in SpartBoard.',
+        'Replaces a draft path with the steps sent. Published paths are edited in Spartboard.',
       inputSchema: { path_id: z.string().min(1).max(200), ...pathSchema },
       annotations: OVERWRITES,
     },

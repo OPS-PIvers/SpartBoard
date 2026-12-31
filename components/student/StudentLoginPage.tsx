@@ -80,11 +80,11 @@ type ErrorKind =
 const ERROR_COPY: Record<ErrorKind, { title: string; body: string }> = {
   'config-missing': {
     title: 'Sign-in is not configured',
-    body: 'Ask your teacher to let their admin know SpartBoard is missing a Google client ID.',
+    body: 'Ask your teacher to let their admin know Spartboard is missing a Google client ID.',
   },
   'domain-not-registered': {
     title: "We don't recognize your school",
-    body: 'This SpartBoard is only available to schools that have signed up. Ask your teacher to reach out to their admin if you think this is wrong.',
+    body: 'This Spartboard is only available to schools that have signed up. Ask your teacher to reach out to their admin if you think this is wrong.',
   },
   unlicensed: {
     title: `${APP_NAME} isn’t available yet`,

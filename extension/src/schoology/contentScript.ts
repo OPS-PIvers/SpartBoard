@@ -70,7 +70,7 @@ function mount(): HTMLDivElement {
 const reviewButton = () =>
   el('button', {
     className: 'main',
-    textContent: 'Review in SpartBoard',
+    textContent: 'Review in Spartboard',
     onclick: () => void ask({ type: 'schoology/open' }),
   });
 
@@ -82,7 +82,7 @@ function singleButton(
   const note = el('div', { className: 'note', hidden: true });
   const button = el('button', {
     className: 'main',
-    textContent: 'Send to SpartBoard',
+    textContent: 'Send to Spartboard',
   });
   button.onclick = async () => {
     button.disabled = true;
@@ -102,7 +102,7 @@ function singleButton(
       note.className = 'note bad';
       note.textContent = outcome.text;
       note.hidden = false;
-      button.textContent = 'Send to SpartBoard';
+      button.textContent = 'Send to Spartboard';
     }
   };
   wrap.append(note, button);
@@ -211,11 +211,11 @@ function checklist(
 }
 
 const QUIZ_LABELS = {
-  open: 'Send quizzes to SpartBoard',
+  open: 'Send quizzes to Spartboard',
   header: 'Tests/Quizzes and Assessments',
 };
 const BANK_LABELS = {
-  open: 'Send question banks to SpartBoard',
+  open: 'Send question banks to Spartboard',
   header: 'Question banks',
 };
 

@@ -114,14 +114,14 @@ export async function canUseWidget(
     return {
       ok: false,
       reason: 'no-access',
-      message: `The "${type}" widget isn't in this district's SpartBoard package`,
+      message: `The "${type}" widget isn't in this district's Spartboard package`,
     };
   const settings = await import('../districtSettings');
   if (!(await settings.districtSettingAllows(ctx.db, caller, 'widget', type)))
     return {
       ok: false,
       reason: 'no-access',
-      message: `The "${type}" widget is off in this district's SpartBoard settings`,
+      message: `The "${type}" widget is off in this district's Spartboard settings`,
     };
   const tier = () =>
     (cache.tier ??= ctx.email

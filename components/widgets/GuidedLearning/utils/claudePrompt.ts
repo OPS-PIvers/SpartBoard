@@ -27,9 +27,9 @@ export function buildClaudePrompt(
   if (set.mode === 'tour') return buildTourPrompt(set, target, options);
   const source = set.isBuilding || set.helpCenter ? 'building' : 'mine';
   const title = set.title.trim() || 'Untitled activity';
-  const activity = `my SpartBoard Guided Learning activity "${title}" (set_id: ${set.id}, source: ${source})`;
+  const activity = `my Spartboard Guided Learning activity "${title}" (set_id: ${set.id}, source: ${source})`;
   const lines: string[] = [];
-  if (options.dev) lines.push('Use the SpartBoard-Dev connector.');
+  if (options.dev) lines.push('Use the Spartboard-Dev connector.');
 
   if (target.kind === 'activity') {
     lines.push(
@@ -74,9 +74,9 @@ function buildTourPrompt(
   options: { dev?: boolean }
 ): string {
   const title = set.title.trim() || 'Untitled tour';
-  const tour = `my SpartBoard live tour "${title}" (set_id: ${set.id})`;
+  const tour = `my Spartboard live tour "${title}" (set_id: ${set.id})`;
   const lines: string[] = [];
-  if (options.dev) lines.push('Use the SpartBoard-Dev connector.');
+  if (options.dev) lines.push('Use the Spartboard-Dev connector.');
   const index =
     target.kind === 'step'
       ? set.steps.findIndex((s) => s.id === target.stepId)
@@ -100,9 +100,9 @@ export function buildWebTourPrompt(
   options: { dev?: boolean } = {}
 ): string {
   const title = set.title.trim() || 'Untitled tour';
-  const tour = `my SpartBoard web tour "${title}" (set_id: ${set.id})`;
+  const tour = `my Spartboard web tour "${title}" (set_id: ${set.id})`;
   const lines: string[] = [];
-  if (options.dev) lines.push('Use the SpartBoard-Dev connector.');
+  if (options.dev) lines.push('Use the Spartboard-Dev connector.');
   const index = stepId ? set.steps.findIndex((s) => s.id === stepId) : -1;
   const step = set.steps[index];
   if (step) {

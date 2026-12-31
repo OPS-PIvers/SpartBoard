@@ -30,7 +30,7 @@ export function protectedResourceMetadata() {
     authorization_servers: [publicOrigin()],
     scopes_supported: [SCOPE],
     bearer_methods_supported: ['header'],
-    resource_name: 'SpartBoard',
+    resource_name: 'Spartboard',
   };
 }
 
@@ -95,7 +95,7 @@ export async function handleRegister(
       json: {
         error: 'invalid_redirect_uri',
         error_description:
-          'Only Claude and Gemini clients can connect to SpartBoard',
+          'Only Claude and Gemini clients can connect to Spartboard',
       },
     };
   }

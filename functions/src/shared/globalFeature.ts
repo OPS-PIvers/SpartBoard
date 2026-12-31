@@ -174,7 +174,7 @@ export type GlobalFeature =
   | 'input-signals'
   /** Shows a sign on quiz attempts that ran outside a school-managed Chrome profile; needs the extension pushed to students. */
   | 'managed-profile-check'
-  /** Focus mode assignments open only in a school-account Chrome profile with the SpartBoard extension. */
+  /** Focus mode assignments open only in a school-account Chrome profile with the Spartboard extension. */
   | 'require-school-profile'
   /** "Require fullscreen" on published results. */
   | 'results-fullscreen'
@@ -186,7 +186,7 @@ export type GlobalFeature =
   | 'pl-reminder-emails'
   /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
-  /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */
+  /** One Import from any file, URL, page Send or paste into Spartboard (docs/plans/IMPORT.md D29). */
   | 'universal-import'
   /** Per-type Import rollout, each ANDed with universal-import (docs/plans/IMPORT.md). */
   | 'import-extension-send'
