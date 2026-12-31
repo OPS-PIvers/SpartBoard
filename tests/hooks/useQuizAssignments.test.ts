@@ -1239,7 +1239,11 @@ describe('useQuizAssignments - setAssignmentRosters', () => {
       classIds: ['cl-A', 'schoology:ctx-9'],
       periodNames: ['Period 1', 'Bio 3'],
       classPeriodByClassId: { 'cl-A': 'Period 1', 'schoology:ctx-9': 'Bio 3' },
-      removedClasses: { classIds: ['cl-B'], periodNames: ['Period 2'] },
+      removedClasses: {
+        classIds: ['cl-B'],
+        periodNames: ['Period 2'],
+        labeledClassIds: ['cl-B'],
+      },
     });
   });
 

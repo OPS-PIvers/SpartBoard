@@ -255,6 +255,11 @@ import {
   startLedgerRead,
   type LookedUpSession,
 } from '@/hooks/quizSession/signedInJoin';
+import {
+  readClaimClassIds,
+  responseClassForJoin,
+} from '@/hooks/quizSession/responseClass';
+import { ownSessionClasses, sessionClassLabel } from '@/utils/responseClass';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
@@ -1657,47 +1662,22 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (periodKey) {
           resolvedClassId = periodKey;
           resolvedPeriodName = sessionData.periodAccess?.[periodKey]?.label;
-        } else if (!isAnonymous && !classPeriod) {
-          try {
-            const tokenResult = await currentUser.getIdTokenResult();
-            const claimClassIds = tokenResult.claims?.classIds;
-            if (Array.isArray(claimClassIds)) {
-              const studentClaimSet = new Set(
-                claimClassIds.filter(
-                  (c): c is string => typeof c === 'string' && c.length > 0
-                )
-              );
-              const sessionClassIds = Array.isArray(sessionData.classIds)
-                ? sessionData.classIds.filter(
-                    (c): c is string => typeof c === 'string' && c.length > 0
-                  )
-                : [];
-              const matches = sessionClassIds.filter((c) =>
-                studentClaimSet.has(c)
-              );
-              const rosterMatches = matches.filter(
-                (c) => !c.startsWith('schoology:')
-              );
-              const preferred =
-                rosterMatches.length === 1 ? rosterMatches : matches;
-              if (preferred.length === 1) {
-                resolvedClassId = preferred[0];
-                const periodFromSession =
-                  sessionData.classPeriodByClassId?.[resolvedClassId];
-                if (
-                  typeof periodFromSession === 'string' &&
-                  periodFromSession.length > 0
-                ) {
-                  resolvedPeriodName = periodFromSession;
-                }
-              }
-            }
-          } catch (claimErr) {
-            console.warn(
-              '[useQuizSession] Failed to read SSO classIds claim:',
-              claimErr
-            );
+        } else if (!isAnonymous) {
+          const claimClassIds = await readClaimClassIds(currentUser);
+          const ownClasses = ownSessionClasses(sessionData, claimClassIds);
+          if (!classPeriod && ownClasses.length === 1) {
+            resolvedPeriodName = sessionClassLabel(sessionData, ownClasses[0]);
           }
+          resolvedClassId = existingSnap?.exists()
+            ? ownClasses[0]
+            : await responseClassForJoin({
+                session: sessionData,
+                sessionId: sessionDoc.id,
+                uid: studentUid,
+                kind: 'quiz',
+                claimClassIds,
+                classPeriod,
+              });
         }
 
         if (!existingSnap?.exists()) {
