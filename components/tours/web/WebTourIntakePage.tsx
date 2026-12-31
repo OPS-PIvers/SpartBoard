@@ -53,8 +53,7 @@ const connectExtension = (): ChromePort | null => {
 type Phase = 'loading' | 'signin' | 'denied' | 'ready';
 
 export const WebTourIntakePage: React.FC = () => {
-  const { user, loading, globalPermissionsLoaded, isAdmin, adminDoc } =
-    useAuth();
+  const { user, loading, globalPermissionsLoaded, isAdmin } = useAuth();
   const access = useTourAuthor();
   const phase: Phase = loading
     ? 'loading'
@@ -69,6 +68,7 @@ export const WebTourIntakePage: React.FC = () => {
 };
 
 const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
+  const { adminDoc } = useAuth();
   const port = useRef<ChromePort | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const created = useRef(new Map<string, string>());

@@ -14,6 +14,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  type Query,
 } from 'firebase/firestore';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
@@ -62,7 +63,7 @@ const snapshot = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 const at = (db: Db, id: string, coll = DRAFTS) => doc(db, `${coll}/${id}`);
-const idsOf = async (q: Parameters<typeof getDocs>[0]) =>
+const idsOf = async (q: Query) =>
   (await getDocs(q)).docs.map((d) => d.id).sort();
 
 const synced = (orgId: string) => ({
