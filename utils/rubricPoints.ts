@@ -245,6 +245,11 @@ export class RubricLibraryError extends RubricSavedError {}
 export const RUBRIC_SCORES_FAILED =
   'Rubric saved, but some scores did not update.';
 
+export const rubricSavedMessage = (libraryKept: boolean): string =>
+  libraryKept
+    ? 'Rubric saved to this assignment. The newer edits in your library were kept.'
+    : 'Rubric saved.';
+
 const pendingLibraryBaselines = new Map<string, Rubric>();
 
 export const updateLibraryRubrics = async (
@@ -272,7 +277,7 @@ export const updateLibraryRubrics = async (
     const baseline = pending ?? before;
     if (baseline) pendingLibraryBaselines.set(edited.id, baseline);
     throw new RubricLibraryError(
-      'Saved to this quiz, but your library rubric did not update.'
+      'Rubric saved to this assignment. Your library copy did not update. Try again.'
     );
   }
   pendingLibraryBaselines.delete(edited.id);

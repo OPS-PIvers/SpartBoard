@@ -247,7 +247,7 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       await render().saveRubric(quiz(rubric(4)), rubric(4, { title: 'v2' }));
       expect(saveRubricDoc).not.toHaveBeenCalled();
       expect(addToast).toHaveBeenCalledWith(
-        'Rubric saved to this quiz. Your library copy has newer edits, so it was left as is.',
+        'Rubric saved to this assignment. The newer edits in your library were kept.',
         'success'
       );
     });

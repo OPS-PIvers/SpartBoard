@@ -30,8 +30,11 @@ import {
   RUBRIC_SCORES_FAILED,
   RubricSaveCancelled,
   rubricConversionChanged,
+  rubricSavedMessage,
 } from '@/utils/rubricPoints';
 import { logError } from '@/utils/logError';
+import { saveWritingRubricToLibrary } from '@/hooks/writingRubricLibrary';
+import { withRubricExamples } from '@/utils/rubricExamples';
 import { writingRescoreCount } from '@/utils/writingRubricEdit';
 import { confirmRubricRecalculate } from '@/components/widgets/QuizWidget/components/rubricRecalculateConfirm';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
@@ -168,16 +171,26 @@ export const WritingResults: React.FC<{
       throw new Error('The rubric could not be saved.', { cause: err });
     }
   };
-  const rubricBefore =
+  const rubricEdit =
     sessionGrading.mode === 'rubric' &&
     canAccessFeature('writing-rubric-edit') &&
     !!user?.uid &&
-    user.uid === session?.teacherUid &&
+    !!session &&
+    user.uid === session.teacherUid &&
     record !== undefined
-      ? sessionGrading.rubricSnapshot
+      ? {
+          uid: user.uid,
+          itemId: session.itemId,
+          rubricId: sessionGrading.rubricId,
+          before: withRubricExamples(
+            sessionGrading.rubricSnapshot,
+            record.rubricExamples
+          ),
+        }
       : null;
-  const saveRubric = rubricBefore
+  const saveRubric = rubricEdit
     ? async (rubric: Rubric) => {
+        const rubricBefore = rubricEdit.before;
         if (
           rubricConversionChanged(rubricBefore, rubric) &&
           !(await confirmRubricRecalculate(
@@ -191,8 +204,12 @@ export const WritingResults: React.FC<{
           sessionId,
           rubric
         );
+        const { kept } = await saveWritingRubricToLibrary({
+          ...rubricEdit,
+          edited: rubric,
+        });
         if (scoresFailed > 0) throw new Error(RUBRIC_SCORES_FAILED);
-        addToast('Rubric saved.', 'success');
+        addToast(rubricSavedMessage(kept), 'success');
       }
     : undefined;
 
