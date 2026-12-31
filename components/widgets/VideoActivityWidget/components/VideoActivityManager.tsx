@@ -815,7 +815,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   if (loading) {
     return (
       <LibraryListLoading>
-        <WidgetSkeleton text="Loading activities…" />
+        <WidgetSkeleton label="Loading activities…" />
       </LibraryListLoading>
     );
   }
@@ -1014,7 +1014,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     if (assignmentsLoading) {
       return (
         <div style={{ height: 'min(160px, 40cqmin)' }}>
-          <WidgetSkeleton text="Loading assignments…" />
+          <WidgetSkeleton label="Loading assignments…" />
         </div>
       );
     }

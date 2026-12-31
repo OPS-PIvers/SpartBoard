@@ -686,7 +686,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
         assignmentsContent
       ) : loading ? (
         <LibraryListLoading>
-          <WidgetSkeleton text="Loading flashcards…" />
+          <WidgetSkeleton label="Loading flashcards…" />
         </LibraryListLoading>
       ) : error ? (
         <div

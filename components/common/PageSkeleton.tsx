@@ -204,36 +204,23 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
 export interface WidgetSkeletonProps {
   tone?: PageSkeletonTone;
   label?: string;
-  text?: string;
 }
 
 export const WidgetSkeleton: React.FC<WidgetSkeletonProps> = ({
   tone = 'light',
-  text,
-  label = text ?? 'Loading',
+  label = 'Loading',
 }) => (
   <ToneContext.Provider value={tone}>
     <div
-      {...pieceMarker('WidgetSkeleton', { tone, text })}
+      {...pieceMarker('WidgetSkeleton', { tone })}
       role="status"
       aria-label={label}
-      className="flex h-full w-full flex-col overflow-hidden"
+      className="h-full w-full overflow-hidden"
       style={{ containerType: 'size' }}
     >
-      {text && (
-        <p
-          className="shrink-0 text-center font-medium text-slate-500"
-          style={{
-            paddingTop: 'min(12px, 3cqmin)',
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {text}
-        </p>
-      )}
       <div
         aria-hidden="true"
-        className="flex min-h-0 w-full flex-1 flex-col justify-center"
+        className="flex h-full w-full flex-col justify-center"
         style={{ gap: 'min(16px, 4cqmin)', padding: 'min(24px, 6cqmin)' }}
       >
         {['60%', '100%', '100%', '80%'].map((width, i) => (

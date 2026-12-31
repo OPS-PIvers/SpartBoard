@@ -6,7 +6,7 @@ import { isViewAsTab } from '@/utils/viewAsTab';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
 import { UnlicensedScreen } from '@/components/auth/UnlicensedScreen';
-import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { LoaderMark } from '@/components/common/PageLoader';
 
 const ALLOWED_DOMAIN = '@orono.k12.mn.us';
 
@@ -193,9 +193,12 @@ const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const CheckingSignIn: React.FC = () => (
-  <div className="flex w-full max-w-md flex-col gap-4 text-center text-slate-500">
+  <div
+    role="status"
+    className="flex flex-col items-center gap-3 text-slate-500"
+  >
+    <LoaderMark />
     <span className="text-sm">Checking sign-in…</span>
-    <PageSkeleton layout="dialog" rows={2} label="Checking sign-in…" />
   </div>
 );
 

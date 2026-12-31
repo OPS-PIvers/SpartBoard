@@ -13,9 +13,16 @@ const AdminSettings = React.lazy(() =>
 );
 
 const LoadingOverlay: React.FC<{ label: string }> = ({ label }) => (
-  <div className="fixed inset-0 z-modal flex bg-slate-50">
-    <div className="hidden shrink-0 bg-brand-blue-dark md:block md:w-[76px] lg:w-60" />
-    <PageSkeleton layout="cards" label={label} />
+  <div className="fixed inset-0 z-modal flex flex-col bg-slate-50 md:flex-row">
+    <div className="h-14 shrink-0 bg-brand-blue-dark md:h-auto md:w-[76px] lg:w-60" />
+    <PageSkeleton
+      layout="list"
+      toolbar={false}
+      padded={false}
+      searchBar
+      label={label}
+      className="p-4 md:p-6"
+    />
   </div>
 );
 

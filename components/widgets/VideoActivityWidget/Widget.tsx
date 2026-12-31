@@ -727,7 +727,7 @@ const TeacherVideoActivityWidget: React.FC<{
   }
 
   if (loadingActivity || restoringSessionId) {
-    return <WidgetSkeleton text="Loading activity…" />;
+    return <WidgetSkeleton label="Loading activity…" />;
   }
 
   const rawView = config.view as VideoActivityView | 'editor' | undefined;
