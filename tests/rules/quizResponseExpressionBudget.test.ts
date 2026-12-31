@@ -104,6 +104,8 @@ interface Case {
   limit: boolean;
 }
 
+const bankSlots = [{ id: 'slot-1', bankId: 'bank-1', count: 120 }];
+
 const session = (c: Case) => ({
   teacherUid: TEACHER,
   status: 'active',
@@ -147,7 +149,13 @@ const response = (c: Case, extra: Record<string, unknown> = {}) => ({
 
 const writes: Record<
   string,
-  (c: Case) => [Record<string, unknown>, Record<string, unknown>]
+  (
+    c: Case
+  ) => [
+    Record<string, unknown>,
+    Record<string, unknown>,
+    Record<string, unknown>?,
+  ]
 > = {
   'first answer with the served subset': () => [
     { status: 'joined', answers: [], completedAttempts: 1 },
@@ -367,6 +375,22 @@ const writes: Record<
   ],
 };
 
+for (const name of [
+  'a retake',
+  'a retake that strips the published key',
+  'a retake that also clears a sync tag, a held part and an old period',
+]) {
+  const build = writes[name];
+  writes[`${name} on a bank-slots session`] = (c) => {
+    const [before, patch] = build(c);
+    return [
+      before,
+      { ...patch, servedQuestionIds: deleteField() },
+      { bankSlots },
+    ];
+  };
+}
+
 const cases: Case[] = [];
 for (const pin of [false, true])
   for (const period of [false, true])
@@ -386,8 +410,8 @@ describe('quiz response student writes stay under the expression limit', () => {
           sessionId: SID,
           override: { questionIds: served },
         });
-        const [before, patch] = build(c);
-        await seed(QUIZ, session(c));
+        const [before, patch, sessionExtra] = build(c);
+        await seed(QUIZ, { ...session(c), ...sessionExtra });
         await seed(RESP, response(c, before));
         const db = c.pin ? pinStudent() : ssoStudent();
         try {
