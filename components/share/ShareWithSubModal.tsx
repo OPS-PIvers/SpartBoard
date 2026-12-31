@@ -253,19 +253,17 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
         ? formatLocalDateTime(new Date(existing.expiresAt))
         : toDateTimeInput(latestEnd(toDateInput(seedClock()), seedClock()))
     );
-    {
-      const now = seedClock();
-      setSeededAt(now);
-      const first = toDateInput(existing?.availableFrom ?? now);
-      const last = existing?.availableThrough
-        ? toDateInput(existing.availableThrough)
-        : existing?.expiresAt
-          ? toDateInput(Math.max(now, existing.expiresAt - SUB_SHARE_GRACE_MS))
-          : first;
-      setFirstDay(first);
-      setLastDay(last < first ? first : last);
-      setMultiDay(last > first);
-    }
+    const now = seedClock();
+    setSeededAt(now);
+    const first = toDateInput(existing?.availableFrom ?? now);
+    const last = existing?.availableThrough
+      ? toDateInput(existing.availableThrough)
+      : existing?.expiresAt
+        ? toDateInput(Math.max(now, existing.expiresAt - SUB_SHARE_GRACE_MS))
+        : first;
+    setFirstDay(first);
+    setLastDay(last < first ? first : last);
+    setMultiDay(last > first);
     setOpenedFrom(null);
     setEmailDraft('');
     setEmailError(null);

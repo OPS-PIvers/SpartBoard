@@ -26,7 +26,7 @@ export function collectLocalizedFibAnswers(
       if (fibTranslationIssue(q, entry)) continue;
       if (!translation.reviewedQuestionIds?.includes(q.id)) continue;
       if (!freshQuestionIdsByLocale?.[locale]?.has(q.id)) continue;
-      out[q.id] = { ...(out[q.id] ?? {}), [locale]: [answer] };
+      out[q.id] = { ...out[q.id], [locale]: [answer] };
     }
   }
   return out;
@@ -75,7 +75,7 @@ export function keepTeacherAccepted(
   for (const [qid, byLocale] of Object.entries(previous ?? {})) {
     const accepted = cleanList(byLocale?.[ANY_LOCALE]);
     if (accepted.length === 0 || !questionIds.has(qid)) continue;
-    out[qid] = { ...(out[qid] ?? {}), [ANY_LOCALE]: accepted };
+    out[qid] = { ...out[qid], [ANY_LOCALE]: accepted };
   }
   return out;
 }

@@ -52,6 +52,7 @@ Every new user-facing feature or behaviour change reaches `main` off for teacher
 
 - No `src/`: code lives in root folders and `@/` is the repo root. No react-router: `App.tsx` switches on the path and mounts only the providers each route needs.
 - **Comments are banned in `.ts`/`.tsx`** (`local/no-comments`). Name things clearly, put a lasting decision in `docs/adr/` and the root cause in the PR description. Tool-read markers (`eslint-`, `@ts-`, `no-tour-anchor:`, `allow-*:`) are exempt.
+- **Lint caps a function at 20 branches and 4 nested blocks** ([ADR 0047](docs/adr/0047-lint-limits-branches-with-a-shrinking-baseline.md)). Split it or use a lookup table; never raise a count in `eslint-suppressions.json`.
 - `useEffect` only synchronizes with an external system. Derive during render, reset with `key`, and never touch `ref.current` during render.
 - **Any on-screen string, from any folder:** run the `ui-copy` skill first and use the words in `.claude/rules/ui-copy.md`. Work is "submitted", never "turned in" in any form.
 - **Every new control gets a live tour anchor** (`tourAttr`); see `components/CLAUDE.md`, which also covers the shared buttons, menus, tabs and dialogs to reuse.

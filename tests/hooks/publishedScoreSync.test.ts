@@ -22,7 +22,7 @@ const store = new Map<string, object>();
 const writes: { path: string; patch: Record<string, unknown> }[] = [];
 
 const applyPatch = (path: string, patch: Record<string, unknown>) => {
-  const next: Record<string, unknown> = { ...(store.get(path) ?? {}) };
+  const next: Record<string, unknown> = { ...store.get(path) };
   for (const [k, v] of Object.entries(patch)) {
     if (v && typeof v === 'object' && 'isEqual' in v) delete next[k];
     else next[k] = v;

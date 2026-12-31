@@ -259,7 +259,7 @@ export const FeaturePermissionsManager: React.FC = () => {
     try {
       setSaving((prev) => new Set(prev).add(widgetType));
       const versionAtSave = editVersionsRef.current.get(widgetType) ?? 0;
-      const permission = { ...getPermission(widgetType), ...(updates ?? {}) };
+      const permission = { ...getPermission(widgetType), ...updates };
       if (updates) {
         setPermissions((prev) => new Map(prev).set(widgetType, permission));
         setUnsavedChanges((prev) => new Set(prev).add(widgetType));

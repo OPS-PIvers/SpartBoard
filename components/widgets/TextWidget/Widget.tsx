@@ -13,7 +13,6 @@ import { sanitizeHtml } from '@/utils/security';
 import { getFontClass } from '@/utils/styles';
 import { useDialog } from '@/context/useDialog';
 import { Z_INDEX } from '@/config/zIndex';
-import { useSettingsDrawerEnabled } from '@/hooks/useSettingsDrawerEnabled';
 
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { FormattingToolbar } from './FormattingToolbar';
@@ -51,7 +50,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const isSelected = useIsWidgetSelected(widget.id);
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const globalStyle = useGlobalStyle();
-  const drawerOwnsNoteStyle = useSettingsDrawerEnabled();
   const { showPrompt } = useDialog();
   const linksOn = useLinksEnabled();
   const openLink = useOpenLinkTarget();
@@ -296,7 +294,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           ensureTopLevelBlocks(editorRef.current);
           toggleList(editorRef.current, listTag, 'div');
           handleInput();
-          return;
         }
       }
     },
@@ -340,25 +337,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   configFontSize={resolvedFontSize}
                   suppressInputRef={suppressInputRef}
                   onContentChange={saveEditorContent}
-                  {...(drawerOwnsNoteStyle
-                    ? {}
-                    : {
-                        verticalAlign,
-                        onVerticalAlignChange: (
-                          value: TextConfig['verticalAlign']
-                        ) =>
-                          updateWidget(widget.id, {
-                            config: {
-                              ...config,
-                              verticalAlign: value,
-                            },
-                          }),
-                        bgColor,
-                        onBgColorChange: (color: string) =>
-                          updateWidget(widget.id, {
-                            config: { ...config, bgColor: color },
-                          }),
-                      })}
                 />
               </div>,
               document.body

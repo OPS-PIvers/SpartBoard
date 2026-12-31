@@ -394,12 +394,10 @@ export function useQuizAssignedRows(
         if (live && responses) {
           const completed = responses.filter((r) => r.status === 'completed');
           if (completed.length === 0) needsGrading = 0;
-          else {
-            if (qs)
-              needsGrading = completed.filter((r) =>
-                isResponseAwaitingGrade(r, qs, a.paperWrittenQuestionIds)
-              ).length;
-          }
+          else if (qs)
+            needsGrading = completed.filter((r) =>
+              isResponseAwaitingGrade(r, qs, a.paperWrittenQuestionIds)
+            ).length;
         }
         const bells: Record<string, EpochWindow | null> = {};
         const bellFor = (access: { rosterId?: string }) =>

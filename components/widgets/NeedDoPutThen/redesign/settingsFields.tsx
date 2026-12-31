@@ -41,7 +41,7 @@ const SectionRow: React.FC<{
     const next: NeedDoPutThenSectionStyle = { ...style, ...patch };
     for (const key of Object.keys(next) as (keyof NeedDoPutThenSectionStyle)[])
       if (next[key] === undefined) delete next[key];
-    ctx.updateConfig({ sections: { ...(config.sections ?? {}), [id]: next } });
+    ctx.updateConfig({ sections: { ...config.sections, [id]: next } });
   };
 
   return (

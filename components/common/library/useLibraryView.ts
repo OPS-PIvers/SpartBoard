@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   LibrarySortDir,
   LibraryViewMode,
@@ -21,25 +21,13 @@ export function useLibraryView<TItem>(
     searchFields,
     sortComparators,
     filterPredicates,
-    onViewModeChange,
   } = options;
 
   const [search, setSearch] = useState<string>(initialSearch);
   const [sort, setSort] = useState<{ key: string; dir: LibrarySortDir }>(
     initialSort
   );
-  const [viewMode, setViewModeState] =
-    useState<LibraryViewMode>(initialViewMode);
-  const viewModeRef = useRef(viewMode);
-  const handleViewModeChange = useCallback(
-    (next: LibraryViewMode) => {
-      if (viewModeRef.current === next) return;
-      viewModeRef.current = next;
-      setViewModeState(next);
-      onViewModeChange?.(next);
-    },
-    [onViewModeChange]
-  );
+  const [viewMode] = useState<LibraryViewMode>(initialViewMode);
   const [filterValues, setFilterValues] =
     useState<Record<string, string>>(initialFilterValues);
 
@@ -115,17 +103,8 @@ export function useLibraryView<TItem>(
       onSortChange: setSort,
       filterValues,
       onFilterChange: handleFilterChange,
-      viewMode,
-      onViewModeChange: handleViewModeChange,
     }),
-    [
-      search,
-      sort,
-      filterValues,
-      handleFilterChange,
-      viewMode,
-      handleViewModeChange,
-    ]
+    [search, sort, filterValues, handleFilterChange]
   );
 
   const state = useMemo(

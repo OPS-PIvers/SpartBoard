@@ -124,6 +124,8 @@ export function quizJoinFlowReducer(
       return { ...flow, passwordFor: event.sessionId };
     case 'passwordAccepted':
       return { ...flow, passwordFor: null };
+    default:
+      break;
   }
   const { step } = flow;
   if (step.kind !== 'entry') return flow;

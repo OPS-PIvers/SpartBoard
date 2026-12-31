@@ -20,7 +20,7 @@ vi.mock('firebase/firestore', () => {
     options?: { merge?: boolean }
   ) => {
     const next: Record<string, unknown> = options?.merge
-      ? { ...(store.docs.get(path) ?? {}) }
+      ? { ...store.docs.get(path) }
       : {};
     for (const [key, value] of Object.entries(data)) {
       if (value === DELETE) delete next[key];

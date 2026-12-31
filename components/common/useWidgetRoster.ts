@@ -77,7 +77,7 @@ export function classSwitchPatch(
   type: WidgetType,
   rosterId: string
 ): Record<string, unknown> {
-  return { ...(CLASS_SCOPED_CLEARS[type] ?? {}), rosterId };
+  return { ...CLASS_SCOPED_CLEARS[type], rosterId };
 }
 
 export function projectsOnOtherClass(

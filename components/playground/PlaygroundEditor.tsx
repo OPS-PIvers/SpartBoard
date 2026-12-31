@@ -1704,7 +1704,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             }
           })
         );
-        return;
       }
     }
   });
