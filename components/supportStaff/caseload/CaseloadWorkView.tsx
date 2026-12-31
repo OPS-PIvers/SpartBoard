@@ -1,4 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -315,6 +319,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
               muted={row.status === 'notStarted'}
               detail={<ProgressDetail row={row} />}
               wrapName
+              opensFromChild={canExpand && row.status === 'done'}
               rowAttrs={tourFieldAttr(
                 'caseload.result-row',
                 'caseload',
@@ -347,7 +352,9 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
                   index={i}
                 />
               )}
-              <RowBadges row={row} kind={result.kind} clock={clock} />
+              <div className={`contents ${ROW_OPEN_INNER_CONTROLS}`}>
+                <RowBadges row={row} kind={result.kind} clock={clock} />
+              </div>
               {canExpand && row.status === 'done' && (
                 <button
                   type="button"
@@ -359,7 +366,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
                   )}
                   aria-expanded={open}
                   aria-label={`${open ? 'Hide' : 'Show'} answers for ${caseloadStudentName(byId.get(row.sourcedId))}`}
-                  className="relative touch-target-expand rounded-md p-1 text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
+                  className={`rounded-md p-1 text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark ${ROW_OPEN_STRETCH}`}
                 >
                   {open ? (
                     <ChevronUp className="h-4 w-4" aria-hidden />

@@ -7,6 +7,10 @@ import { ListFilterBar } from '../ListFilterBar';
 import { Button } from '@/components/common/Button';
 import { usePageFrame } from '@/hooks/usePageFrame';
 import { copyText } from '@/utils/copyText';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 import { logError } from '@/utils/logError';
 import { printHtmlDocument } from '@/utils/printHtmlDocument';
 import { hoursText } from '@/config/professionalLearningDelivery';
@@ -86,13 +90,13 @@ const RecordRow: React.FC<{
 
   return (
     <li
-      className={`flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3 ${framed ? 'px-3' : 'px-4'}`}
+      className={`${onOpen ? 'relative cursor-pointer ' : ''}flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3 ${framed ? 'px-3' : 'px-4'}`}
     >
       {onOpen ? (
         <button
           type="button"
           onClick={onOpen}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left [-webkit-tap-highlight-color:transparent]"
+          className={`flex min-w-0 flex-1 items-center gap-3 text-left [-webkit-tap-highlight-color:transparent] ${ROW_OPEN_STRETCH}`}
           {...(isPath
             ? tourFieldAttr('learning.path-open', 'learning', record.moduleId)
             : tourFieldAttr(
@@ -106,7 +110,9 @@ const RecordRow: React.FC<{
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3">{summary}</div>
       )}
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div
+        className={`flex shrink-0 flex-wrap items-center gap-2 ${onOpen ? ROW_OPEN_INNER_CONTROLS : ''}`}
+      >
         <Button
           variant="outline"
           size="sm"

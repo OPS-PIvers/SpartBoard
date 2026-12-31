@@ -8,6 +8,10 @@ import {
   type ClassActionArgs,
 } from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -58,71 +62,78 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   const showsBackfill = classLinkEnabled && needsBackfill;
 
   return (
-    <li className="flex items-center gap-1 py-2 px-2 transition-colors hover:bg-slate-50">
+    <li className="relative flex cursor-pointer items-center gap-1 py-2 px-2 transition-colors hover:bg-slate-50">
       <div className="flex-1 min-w-0 py-1">
-        <div className="text-sm font-bold leading-snug text-slate-800 wrap-anywhere">
+        {/* no-tour-anchor: same action as the pencil, which keeps classes.edit-roster */}
+        <button
+          type="button"
+          onClick={onEdit}
+          className={`block w-full rounded-sm text-left text-sm font-bold leading-snug text-slate-800 wrap-anywhere focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${ROW_OPEN_STRETCH}`}
+        >
           {r.name}
-        </div>
-        {r.loadError ? (
-          <div
-            className="text-xxs font-semibold text-red-500 uppercase tracking-widest"
-            title={r.loadError}
-          >
-            {t('sidebar.classes.loadFailed', {
-              defaultValue: 'Failed to load',
-            })}
-          </div>
-        ) : (
-          <SectionLabel
-            as="div"
-            weight="semibold"
-            tone="faint"
-            block={false}
-            className="flex items-center gap-1.5"
-          >
-            {t('sidebar.classes.studentCount', {
-              count: r.students.length,
-              defaultValue: '{{count}} Student',
-              defaultValue_other: '{{count}} Students',
-            })}
-            {classLinkEnabled && r.googleClassroomCourseId && (
-              <span
-                className="flex text-emerald-600"
-                title={t('sidebar.classes.linkedGoogleClassroom', {
-                  defaultValue: 'Linked to Google Classroom',
-                })}
-              >
-                <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="sr-only">
-                  {t('sidebar.classes.linkedGoogleClassroom', {
+        </button>
+        <div className={ROW_OPEN_INNER_CONTROLS}>
+          {r.loadError ? (
+            <div
+              className="text-xxs font-semibold text-red-500 uppercase tracking-widest"
+              title={r.loadError}
+            >
+              {t('sidebar.classes.loadFailed', {
+                defaultValue: 'Failed to load',
+              })}
+            </div>
+          ) : (
+            <SectionLabel
+              as="div"
+              weight="semibold"
+              tone="faint"
+              block={false}
+              className="flex items-center gap-1.5"
+            >
+              {t('sidebar.classes.studentCount', {
+                count: r.students.length,
+                defaultValue: '{{count}} Student',
+                defaultValue_other: '{{count}} Students',
+              })}
+              {classLinkEnabled && r.googleClassroomCourseId && (
+                <span
+                  className="flex text-emerald-600"
+                  title={t('sidebar.classes.linkedGoogleClassroom', {
                     defaultValue: 'Linked to Google Classroom',
                   })}
+                >
+                  <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="sr-only">
+                    {t('sidebar.classes.linkedGoogleClassroom', {
+                      defaultValue: 'Linked to Google Classroom',
+                    })}
+                  </span>
                 </span>
-              </span>
-            )}
-          </SectionLabel>
-        )}
-        {supportStaffNote && onSupportStaff && (
-          <TextLinkButton
-            onClick={onSupportStaff}
-            anchor={tourFieldAttr(
-              'classes.support-staff-note',
-              'classes',
-              rowKey
-            )}
-            tone="brand"
-            underline
-            className="mt-0.5 text-left"
-          >
-            {supportStaffNote === 'waiting'
-              ? t('sidebar.classes.supportStaffWaiting', {
-                  defaultValue: 'Support staff waiting for you',
-                })
-              : t('sidebar.classes.supportStaffNew', {
-                  defaultValue: 'New support staff',
-                })}
-          </TextLinkButton>
-        )}
+              )}
+            </SectionLabel>
+          )}
+          {supportStaffNote && onSupportStaff && (
+            <TextLinkButton
+              onClick={onSupportStaff}
+              anchor={tourFieldAttr(
+                'classes.support-staff-note',
+                'classes',
+                rowKey
+              )}
+              tone="brand"
+              underline
+              className="mt-0.5 text-left"
+            >
+              {supportStaffNote === 'waiting'
+                ? t('sidebar.classes.supportStaffWaiting', {
+                    defaultValue: 'Support staff waiting for you',
+                  })
+                : t('sidebar.classes.supportStaffNew', {
+                    defaultValue: 'New support staff',
+                  })}
+            </TextLinkButton>
+          )}
+        </div>
       </div>
       <IconButton
         icon={<Pencil className="w-4 h-4" />}
@@ -130,11 +141,11 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
         variant="brand-hover"
         size="sm"
         shape="square"
-        className="shrink-0"
+        className="relative z-10 shrink-0"
         onClick={onEdit}
         {...tourFieldAttr('classes.edit-roster', 'classes', rowKey)}
       />
-      <div className="shrink-0">
+      <div className={`shrink-0 ${ROW_OPEN_INNER_CONTROLS}`}>
         <OverflowMenu
           items={items}
           ariaLabel={

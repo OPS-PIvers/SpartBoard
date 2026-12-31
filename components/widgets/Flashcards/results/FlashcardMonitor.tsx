@@ -1,6 +1,10 @@
 import { MonitorCloseContext } from '@/components/common/library/assigned/monitorCloseContext';
 import { isPausedAlone } from '@/hooks/useStudentPause';
 import React, { useContext, useMemo, useState } from 'react';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 import { BarChart3, ChevronDown, Mic, Settings, Square } from 'lucide-react';
 import type {
   FlashcardAssignment,
@@ -309,7 +313,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         key={row.studentUid}
         className="flex flex-col rounded-lg border border-brand-gray-lightest bg-white"
       >
-        <div className="flex items-center" style={rosterRowStyle}>
+        <div
+          className="relative flex cursor-pointer items-center"
+          style={rosterRowStyle}
+        >
           <button
             type="button"
             onClick={() => setOpenStudent(open ? null : row.studentUid)}
@@ -319,7 +326,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               'flashcards',
               `row-${rowIndex + 1}`
             )}
-            className="flex min-w-0 flex-1 flex-col text-left"
+            className={`flex min-w-0 flex-1 flex-col text-left ${ROW_OPEN_STRETCH}`}
             style={{ gap: 'min(3px, 0.8cqmin)' }}
           >
             <span className="flex w-full items-center justify-between">
@@ -345,7 +352,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
             </span>
           </button>
           <div
-            className="flex shrink-0 items-center"
+            className={`flex shrink-0 items-center ${ROW_OPEN_INNER_CONTROLS}`}
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
             <RosterScorePill

@@ -632,6 +632,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
             : undefined
         }
         secondaryActions={secondary}
+        onClick={project ? () => onOpenBoard(project.id) : undefined}
         sortable={false}
         viewMode="list"
         tourIndex={index}

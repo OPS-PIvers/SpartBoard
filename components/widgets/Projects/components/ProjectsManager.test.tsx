@@ -305,4 +305,16 @@ describe('ProjectsManager', () => {
       )
     );
   });
+
+  it('opens the board from a running project row or its title', () => {
+    mockRuns([run()]);
+    renderManager({ managerTab: 'active' });
+    const title = screen.getByRole('button', { name: 'Ecosystem poster' });
+    fireEvent.click(title);
+    fireEvent.click(screen.getByText(/1 step/));
+    expect(onOpenBoard).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Grade' }));
+    expect(onGrade).toHaveBeenCalledTimes(1);
+    expect(onOpenBoard).toHaveBeenCalledTimes(2);
+  });
 });

@@ -9,6 +9,10 @@ import {
   Timer,
 } from 'lucide-react';
 import { useServerNow } from '@/hooks/useServerNow';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
 import type { SupportRunMark } from '@/utils/supportStaff/contract';
 import { formatScorePoints } from '@/utils/quizResultsVisibility';
@@ -232,6 +236,7 @@ export const RosterRow: React.FC<{
   wrapName?: boolean;
   expand?: { open: boolean; onToggle: () => void; anchor?: TourAnchorAttrs };
   onOpen?: { onClick: () => void; title: string; anchor: TourAnchorAttrs };
+  opensFromChild?: boolean;
 }> = ({
   name,
   tint = 'bg-white',
@@ -244,7 +249,10 @@ export const RosterRow: React.FC<{
   wrapName = false,
   expand,
   onOpen,
+  opensFromChild = false,
 }) => {
+  const rowOpens = !!expand || opensFromChild;
+  const lineOpenClass = rowOpens ? 'relative cursor-pointer' : '';
   const nameText = (
     <p
       className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
@@ -276,7 +284,7 @@ export const RosterRow: React.FC<{
           onClick={expand.onToggle}
           aria-expanded={expand.open}
           {...expand.anchor}
-          className="flex items-center min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+          className={`flex items-center min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary ${ROW_OPEN_STRETCH}`}
           style={{ gap: 'min(4px, 1cqmin)' }}
         >
           <ChevronRight
@@ -303,18 +311,18 @@ export const RosterRow: React.FC<{
         </div>
       )}
       <div
-        className="flex items-center shrink-0"
+        className={`flex items-center shrink-0 ${expand ? ROW_OPEN_INNER_CONTROLS : ''}`}
         style={{ gap: 'min(6px, 1.5cqmin)' }}
       >
         {children}
       </div>
     </>
   );
-  if (below == null)
+  if (below == null && !rowOpens)
     return (
       <div
         {...rowAttrs}
-        className={`flex items-center justify-between rounded-lg border ${expand?.open ? 'border-brand-blue-light' : 'border-brand-gray-lightest'} ${tint}`}
+        className={`flex items-center justify-between rounded-lg border border-brand-gray-lightest ${tint}`}
         style={rosterRowStyle}
       >
         {line}
@@ -326,7 +334,7 @@ export const RosterRow: React.FC<{
     >
       <div
         {...rowAttrs}
-        className="flex items-center justify-between"
+        className={`flex items-center justify-between ${lineOpenClass}`}
         style={rosterRowStyle}
       >
         {line}

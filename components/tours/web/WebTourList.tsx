@@ -43,6 +43,10 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { stepStatusRows, type StepStatusRow } from './webTourStatus';
 import { copyText } from '@/utils/copyText';
 import { Spinner } from '@/components/common/Spinner';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 
 const rowBtnBase = `inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold disabled:opacity-50 ${focusRing}`;
 const rowBtn = `${rowBtnBase} text-brand-blue-primary hover:bg-brand-blue-lighter`;
@@ -291,7 +295,7 @@ const ShareMenu: React.FC<{
         aria-controls={open ? menuId : undefined}
         aria-label={`Share ${title}`}
         title="Share"
-        className={rowBtn}
+        className={`relative z-10 ${rowBtn}`}
         {...tourFieldAttr('web-tours.copy-link', 'web-tours', set.id)}
       >
         {busy ? (
@@ -461,7 +465,7 @@ const WebTourRow: React.FC<{
             ? 'The tour was published after the last send. Open the article in FreshService.'
             : 'Open the article in FreshService'
         }
-        className={`inline-flex rounded-full ${focusRing}`}
+        className={`relative z-10 inline-flex rounded-full ${focusRing}`}
       >
         {freshBadge}
       </a>
@@ -536,7 +540,7 @@ const WebTourRow: React.FC<{
       title={check.hint}
       data-changed={publish === 'changed' || undefined}
       data-check={check.state}
-      className={`inline-flex min-h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold touch-target-expand ${focusRing} ${check.tone}`}
+      className={`z-10 inline-flex min-h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold touch-target-expand ${focusRing} ${check.tone}`}
       {...check.anchor}
     >
       <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -573,6 +577,7 @@ const WebTourRow: React.FC<{
       {publicOn && ' · public link on'}
       {counts && (
         <span
+          className="relative z-10"
           data-testid="web-tour-counts"
           title="Views count each time someone starts the tour in the Chrome extension. Link-only views count opens of the public link page."
         >
@@ -582,7 +587,7 @@ const WebTourRow: React.FC<{
     </p>
   );
   const name = (
-    <div className="-ml-1 min-w-0">
+    <div className={`-ml-1 min-w-0 ${ROW_OPEN_INNER_CONTROLS}`}>
       <TitleField
         setId={set.id}
         title={title}
@@ -595,7 +600,7 @@ const WebTourRow: React.FC<{
     <li
       data-testid="web-tour-row"
       hidden={hidden}
-      className={`flex flex-col gap-2 border-b border-slate-200 px-4 py-2 last:border-b-0 lg:items-center ${ROW_GRID}`}
+      className={`relative flex cursor-pointer flex-col gap-2 border-b border-slate-200 px-4 py-2 last:border-b-0 lg:items-center ${ROW_GRID}`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <Globe
@@ -608,13 +613,13 @@ const WebTourRow: React.FC<{
         </div>
       </div>
       <div
-        className={`hidden max-w-56 truncate text-sm 2xl:block ${chromeMuted}`}
+        className={`relative z-10 hidden max-w-56 truncate text-sm 2xl:block ${chromeMuted}`}
         title={site ?? undefined}
       >
         {site}
       </div>
       <div
-        className={`hidden max-w-56 truncate text-sm 2xl:block ${chromeMuted}`}
+        className={`relative z-10 hidden max-w-56 truncate text-sm 2xl:block ${chromeMuted}`}
         title={set.authorName}
       >
         {set.authorName}
@@ -635,7 +640,7 @@ const WebTourRow: React.FC<{
           onClick={() => onEdit(set)}
           aria-label={`Edit ${title}`}
           title="Edit"
-          className={rowBtn}
+          className={`${rowBtn} ${ROW_OPEN_STRETCH}`}
           {...tourFieldAttr('web-tours.edit', 'web-tours', set.id)}
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -649,7 +654,7 @@ const WebTourRow: React.FC<{
           disabled={!live}
           aria-label={`Play ${title}`}
           title={live ? 'Play' : 'Publish the tour to play it'}
-          className={rowBtn}
+          className={`relative z-10 ${rowBtn}`}
           {...tourFieldAttr('web-tours.play', 'web-tours', set.id)}
         >
           <Play className="h-4 w-4" aria-hidden="true" />
@@ -670,7 +675,7 @@ const WebTourRow: React.FC<{
             onClick={() => void remove()}
             aria-label={`Delete ${title}`}
             title="Delete"
-            className={`${rowBtnBase} text-slate-500 hover:bg-red-50 hover:text-red-700`}
+            className={`relative z-10 ${rowBtnBase} text-slate-500 hover:bg-red-50 hover:text-red-700`}
             {...tourFieldAttr('web-tours.delete', 'web-tours', set.id)}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />

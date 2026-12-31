@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/config/firebase', () => ({ functions: {}, db: {} }));
@@ -117,5 +118,53 @@ describe('CaseloadWorkView with run controls', () => {
       undefined
     );
     expect(onRan).toHaveBeenCalledTimes(1);
+  });
+
+  it('stretches the answers toggle over a submitted row in the class list', async () => {
+    const source = {
+      loadWork: () =>
+        Promise.resolve({
+          kind: 'quiz',
+          sessionId: 'q1',
+          title: 'Unit quiz',
+          dueAt: null,
+          answersShown: false,
+          questions: null,
+          rows: [
+            {
+              sourcedId: 's1',
+              status: 'done',
+              percent: 80,
+              awaitingGrade: false,
+              submittedAt: null,
+              answered: null,
+              response: null,
+            },
+          ],
+        }),
+    } as unknown as CaseloadSource;
+    await act(async () => {
+      render(
+        <CaseloadWorkView
+          source={source}
+          input={{
+            teacherUid: 't1',
+            rosterId: 'r1',
+            kind: 'quiz',
+            sessionId: 'q1',
+          }}
+          students={[STUDENT]}
+          classlinkClassId="c1"
+        />
+      );
+      await Promise.resolve();
+    });
+    const toggle = screen.getByRole('button', { name: /^Show answers for/ });
+    expect(toggle.className).toContain('after:inset-0');
+    toggle.focus();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 });
