@@ -48,12 +48,12 @@ import { qualifyClassId } from '@/utils/districtClassId';
 import { lastFirst } from '@/utils/studentName';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { notStartedStudents } from '@/components/widgets/QuizWidget/components/monitor/notStartedRows';
-import { Spinner } from '@/components/common/Spinner';
 import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { RunMakeUp } from '@/components/common/library/assigned/RunMakeUp';
 import type { AssignmentLifecycle } from '@/hooks/useAssignmentClassActions';
 import { FLASHCARD_CLASS_COLLECTIONS } from '../utils/flashcardClassLifecycle';
 import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface FlashcardResultsViewProps {
   assignment: FlashcardAssignment;
@@ -402,12 +402,8 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
 
   if (loading)
     return (
-      <div className="flex h-full items-center justify-center bg-white text-brand-gray-light">
-        <Spinner
-          size="ml"
-          label="Loading results"
-          style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-        />
+      <div className="h-full bg-white">
+        <WidgetSkeleton label="Loading results" />
       </div>
     );
   if (!error && session && session.kind === 'check' && screen === 'results') {
