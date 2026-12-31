@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useWritingDocExport } from './useWritingDocExport';
+import { resetWritingDocExports } from '@/utils/writingDocExportStore';
 
 const m = vi.hoisted(() => ({
   ensureGoogleScope: vi.fn(),
@@ -42,6 +43,7 @@ const setup = (submitted = students) =>
 
 describe('useWritingDocExport', () => {
   beforeEach(() => {
+    resetWritingDocExports();
     m.ensureGoogleScope.mockReset().mockResolvedValue('token');
     m.create
       .mockReset()
@@ -101,5 +103,33 @@ describe('useWritingDocExport', () => {
     m.load.mockClear();
     await act(() => result.current.retry());
     expect(m.load).toHaveBeenCalledWith('s1', 'a', '2');
+  });
+
+  it('keeps the run when Results is closed and reopened', async () => {
+    let fail: (error: Error) => void = () => undefined;
+    m.create.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        })
+    );
+    const first = setup();
+    let running: Promise<void> = Promise.resolve();
+    act(() => {
+      running = first.result.current.run(students);
+    });
+    first.unmount();
+    const second = setup();
+    expect(second.result.current.exporting).toBe(true);
+    await act(() => second.result.current.run(students));
+    await vi.waitFor(() => expect(m.create).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      fail(new Error('500'));
+      await running;
+    });
+    expect(m.create).toHaveBeenCalledTimes(2);
+    expect(second.result.current.exporting).toBe(false);
+    expect(second.result.current.failed).toEqual([students[0]]);
+    expect(second.result.current.link?.kind).toBe('folder');
   });
 });
