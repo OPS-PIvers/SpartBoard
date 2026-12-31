@@ -625,7 +625,7 @@ describe('web_tour_pictures storage', () => {
       'allow delete: if fileInMyDistrict() ? isTourAuthor() : isAdmin();'
     );
     expect(body).toContain(
-      'allow create: if (uploadStampOk() ? isTourAuthor() : isGlobalAdmin()) &&'
+      'allow create: if (uploadStampOk() && fileInMyDistrict() ? isTourAuthor() : isGlobalAdmin()) &&'
     );
     expect(body).not.toContain('update');
     expect(body).toContain('request.resource.size <= 5 * 1024 * 1024');

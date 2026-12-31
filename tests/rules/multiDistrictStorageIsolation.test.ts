@@ -866,39 +866,55 @@ describe("web tour pictures stay in the tour's district (AB-904)", () => {
     await tryDelete(st(), pictureOf('lakeview'));
   });
 
-  it("only a super admin uploads under another district's stamp", async () => {
-    const put = (st: FirebaseStorage, name: string) =>
-      uploadBytes(
-        ref(st, `${folderOf('lakeview')}/${name}`),
-        new Uint8Array(16),
-        { contentType: 'image/png', ...stampOf('lakeview') }
-      );
-    await assertFails(put(as('orono', 'admin'), 'admin.png'));
-    await assertFails(put(author(), 'author.png'));
-    await assertSucceeds(put(lakeviewAdmin(), 'own.png'));
-    await assertSucceeds(put(asSuperAdmin(), 'super.png'));
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      for (const name of ['own.png', 'super.png'])
-        await deleteObject(
-          ref(ctx.storage(), `${folderOf('lakeview')}/${name}`)
-        );
-    });
-  });
+  const UPLOADERS: [string, District, boolean, () => FirebaseStorage][] = [
+    ['an Orono tour author', 'orono', false, author],
+    ['an Orono domain admin', 'orono', false, () => as('orono', 'admin')],
+    ['a lakeview domain admin', 'lakeview', false, lakeviewAdmin],
+    ['a super admin', 'orono', true, asSuperAdmin],
+  ];
+  const UPLOAD_CASES = UPLOADERS.flatMap(([who, home, everywhere, st]) =>
+    (['new', 'own', 'other'] as const).flatMap((target) =>
+      (['own', 'other'] as const).map((stamp) => ({
+        who,
+        home,
+        st,
+        target,
+        stamp,
+        allowed: everywhere || (stamp === 'own' && target !== 'other'),
+      }))
+    )
+  );
+  const CASE_TITLES = {
+    new: 'as a new file',
+    own: "over their district's picture",
+    other: "over another district's picture",
+  };
 
-  it("SECURITY: a district admin cannot restamp their own district's picture", async () => {
-    const over = (st: FirebaseStorage, d: District, stamp: District) =>
-      uploadBytes(ref(st, pictureOf(d)), new Uint8Array(16), {
-        contentType: 'image/png',
-        ...stampOf(stamp),
-      });
-    const oronoAdmin = as('orono', 'admin');
+  it.each(
+    UPLOAD_CASES.map(
+      (c) =>
+        [
+          `${c.who} ${c.allowed ? 'uploads' : 'cannot upload'} with ${c.stamp === 'own' ? 'their' : "another district's"} stamp ${CASE_TITLES[c.target]}`,
+          c,
+        ] as const
+    )
+  )('%s', async (_title, { home, st, target, stamp, allowed }) => {
+    const path =
+      target === 'new'
+        ? `${folderOf(home)}/new.png`
+        : pictureOf(target === 'own' ? home : other(home));
+    const put = uploadBytes(ref(st(), path), new Uint8Array(16), {
+      contentType: 'image/png',
+      ...stampOf(stamp === 'own' ? home : other(home)),
+    });
     try {
-      await assertFails(over(oronoAdmin, 'orono', 'lakeview'));
-      await assertFails(over(lakeviewAdmin(), 'lakeview', 'orono'));
-      await assertSucceeds(over(oronoAdmin, 'orono', 'orono'));
-      await assertSucceeds(over(lakeviewAdmin(), 'lakeview', 'lakeview'));
+      await (allowed ? assertSucceeds(put) : assertFails(put));
     } finally {
-      await Promise.all(DISTRICTS.map((d) => seedObject(pictureOf(d))));
+      if (target !== 'new') await seedObject(path);
+      else if (allowed)
+        await testEnv.withSecurityRulesDisabled((ctx) =>
+          deleteObject(ref(ctx.storage(), path))
+        );
     }
   });
 
