@@ -237,6 +237,14 @@ describe('on-screen copy guard', () => {
     expect(appNameProblem('<script>SpartBoard.submit({})</script>')).toBe(
       false
     );
+    expect(appNameProblem('SpartBoard')).toBe(true);
+    const driveFolderNames = [
+      'config/devProject.ts::SpartBoard',
+      'config/devProject.ts::SpartBoard Dev',
+      'utils/driveAppFolder.ts::SpartBoard',
+      'functions/src/devDriveWriteGuard.ts::SpartBoard',
+      'functions/src/devDriveWriteGuard.ts::SpartBoard Dev',
+    ];
     expect(
       wordingViolations(appNameTexts, appNameProblem, [
         ...SCAN_ROOTS,
@@ -247,7 +255,7 @@ describe('on-screen copy guard', () => {
         'functions/src',
         'extension/src',
         'mcpApps',
-      ])
+      ]).filter((found) => !driveFolderNames.includes(found))
     ).toEqual([]);
   }, 60_000);
 });
