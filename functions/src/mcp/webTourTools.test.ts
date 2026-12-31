@@ -58,6 +58,14 @@ vi.mock('./miniAppTools', async (importActual) => ({
   miniAppResultsOn: () => Promise.resolve(false),
 }));
 
+vi.mock('../districtScope', async (importActual) => ({
+  ...(await importActual<typeof import('../districtScope')>()),
+  resolveCallerOrgId: (_db: unknown, caller: { email?: string | null }) =>
+    Promise.resolve(
+      caller.email?.endsWith('@district2.org') ? 'district2' : 'orono'
+    ),
+}));
+
 type Data = Record<string, unknown>;
 
 function fakeDb(seed: Record<string, Data>) {
@@ -194,12 +202,12 @@ function seed(extra: Record<string, Data> = {}, isAdmin = true) {
   return env;
 }
 
-const ctxFor = (db: unknown): ToolContext =>
-  ({ db, uid: 'u1', email: EMAIL, grantId: 'g' }) as unknown as ToolContext;
+const ctxFor = (db: unknown, email = EMAIL): ToolContext =>
+  ({ db, uid: 'u1', email, grantId: 'g' }) as unknown as ToolContext;
 
-async function connect(db: unknown) {
+async function connect(db: unknown, email = EMAIL) {
   const server = new McpServer({ name: 't', version: '1' });
-  registerWebTourTools(server, ctxFor(db));
+  registerWebTourTools(server, ctxFor(db, email));
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'c', version: '1' });
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -237,6 +245,45 @@ describe('web tour connector tools', () => {
       ['t1', 'draft'],
     ]);
     expect(out.web_tours[1].step_count).toBe(2);
+  });
+
+  it('keeps each district to its own drafts, unstamped ones being Orono (AB-904)', async () => {
+    const other = 'admin@district2.org';
+    const { db } = seed({
+      [`admins/${other}`]: {},
+      'building_web_tours/t1o': { ...tour(), orgId: 'orono' },
+      'building_web_tours/d2': { ...tour(), orgId: 'district2' },
+    });
+    const orono = await connect(db);
+    const district2 = await connect(db, other);
+    const ids = async (call: typeof orono) =>
+      ((await call('list_web_tours', {})) as { web_tours: Data[] }).web_tours
+        .map((t) => t.set_id)
+        .sort();
+    expect(await ids(orono)).toEqual(['t1', 't1o']);
+    expect(await ids(district2)).toEqual(['d2']);
+
+    const hidden = matching(/^No web tour has that set_id/);
+    const before = env.docs.get('building_web_tours/t1');
+    for (const [name, args] of [
+      ['get_web_tour', {}],
+      ['get_web_tour_step_picture', { step_id: 'a' }],
+      ['update_web_tour_settings', { title: 'Taken' }],
+      ['update_web_tour_text', { title: 'Taken' }],
+      ['update_web_tour_steps', { steps: [{ id: 'a' }] }],
+    ] as const)
+      expect(await district2(name, { set_id: 't1', ...args })).toEqual({
+        error: hidden,
+      });
+    expect(env.docs.get('building_web_tours/t1')).toEqual(before);
+    expect(await orono('get_web_tour', { set_id: 'd2' })).toEqual({
+      error: hidden,
+    });
+
+    const made = await district2('create_web_tour', { title: 'Ours' });
+    expect(
+      env.docs.get(`building_web_tours/${String(made.set_id)}`)?.orgId
+    ).toBe('district2');
   });
 
   it('returns each step without the CSS selector or box', async () => {
@@ -1297,6 +1344,7 @@ describe('web tour connector tools', () => {
       steps: [],
       mode: 'tour',
       surface: 'web',
+      orgId: 'orono',
       createdAt: expect.any(Number) as unknown,
       updatedAt: expect.any(Number) as unknown,
       authorUid: 'u1',

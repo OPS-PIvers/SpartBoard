@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react"],
+  "plugins": ["typescript", "react", "unicorn"],
   "categories": {
     "correctness": "off"
   },
@@ -28,6 +28,17 @@
     ".pnpm-store"
   ],
   "rules": {
+    "eslint/no-else-return": "error",
+    "eslint/no-extra-boolean-cast": "error",
+    "eslint/no-lonely-if": "error",
+    "eslint/no-unneeded-ternary": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "unicorn/no-useless-fallback-in-spread": "error",
     "typescript/await-thenable": "error",
     "typescript/no-array-delete": "error",
     "typescript/no-base-to-string": "error",

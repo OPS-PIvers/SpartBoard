@@ -1,6 +1,7 @@
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
+import { OPERATOR_ORG_ID } from './authz';
 import { GL_TOURS_COLLECTION } from './glTours';
 import { FRESHSERVICE_ARTICLES } from './freshservice';
 import {
@@ -18,8 +19,12 @@ export interface WebTourCleanupDeps {
   deletePrefix: (prefix: string) => Promise<void>;
 }
 
+const districtOf = (orgId: unknown): string =>
+  typeof orgId === 'string' && orgId !== '' ? orgId : OPERATOR_ORG_ID;
+
 export async function cleanUpDeletedWebTour(
   setId: string,
+  draftOrgId: unknown,
   deps: WebTourCleanupDeps
 ): Promise<void> {
   const draft = await deps.db.collection(WEB_TOURS_COLLECTION).doc(setId).get();
@@ -29,6 +34,12 @@ export async function cleanUpDeletedWebTour(
     snapRef.get(),
     deps.db.collection(GL_LIVE_DRAFTS_COLLECTION).doc(setId).get(),
   ]);
+  if (
+    snap.exists &&
+    snap.get('surface') === 'web' &&
+    districtOf(snap.get('orgId')) !== districtOf(draftOrgId)
+  )
+    return;
   const liveTour =
     liveDraft.exists || (snap.exists && snap.get('surface') !== 'web');
   if (!liveTour) {
@@ -49,7 +60,7 @@ export const webTourCleanup = onDocumentDeleted(
   async (event) => {
     const { setId } = event.params;
     const bucket = admin.storage().bucket();
-    await cleanUpDeletedWebTour(setId, {
+    await cleanUpDeletedWebTour(setId, event.data?.get('orgId'), {
       db: admin.firestore(),
       deletePrefix: (prefix) => bucket.deleteFiles({ prefix, force: true }),
     });

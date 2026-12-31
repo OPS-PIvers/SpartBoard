@@ -1681,8 +1681,8 @@ export const useQuizAssignments = (
 
       const now = Date.now();
       const newQuiz: QuizData = {
-        ...(restored?.content ?? {}),
-        ...(canonicalFields ?? {}),
+        ...restored?.content,
+        ...canonicalFields,
         id: crypto.randomUUID(),
         title: initialTitle,
         questions: initialQuestions,

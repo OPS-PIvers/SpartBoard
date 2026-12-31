@@ -432,7 +432,7 @@ export const getAdminBuildingConfig = (
           const nextUpDefaultConfig = WIDGET_DEFAULTS.nextUp
             .config as unknown as NextUpConfig | undefined;
           out.styling = {
-            ...(nextUpDefaultConfig?.styling ?? {}),
+            ...nextUpDefaultConfig?.styling,
             ...(typeof raw['fontFamily'] === 'string'
               ? { fontFamily: raw['fontFamily'] }
               : {}),

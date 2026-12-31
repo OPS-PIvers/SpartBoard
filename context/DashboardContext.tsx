@@ -7883,15 +7883,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           } else {
             return prev;
           }
+        } else if (idx > 0) {
+          widgets[idx].z = idx - 1;
+          widgets[idx - 1].z = idx;
+          lastLocalUpdateAt.current = Date.now();
+          lastUpdateWasSettingsOnly.current = false;
         } else {
-          if (idx > 0) {
-            widgets[idx].z = idx - 1;
-            widgets[idx - 1].z = idx;
-            lastLocalUpdateAt.current = Date.now();
-            lastUpdateWasSettingsOnly.current = false;
-          } else {
-            return prev;
-          }
+          return prev;
         }
 
         return prev.map((d) =>
@@ -8057,7 +8055,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             ? {
                 ...d,
                 settings: {
-                  ...(d.settings ?? {}),
+                  ...d.settings,
                   ...updates,
                 },
               }

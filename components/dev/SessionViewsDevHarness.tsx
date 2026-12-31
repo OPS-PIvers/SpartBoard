@@ -197,7 +197,7 @@ const TranslatedFibResultsDev: React.FC = () => {
         setAnswers((map) => ({
           ...map,
           [questionId]: {
-            ...(map[questionId] ?? {}),
+            ...map[questionId],
             [ANY_LOCALE]: [...(map[questionId]?.[ANY_LOCALE] ?? []), answer],
           },
         }));

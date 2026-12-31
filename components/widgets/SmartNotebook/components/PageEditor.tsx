@@ -1198,7 +1198,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           e.preventDefault();
           e.stopImmediatePropagation();
           pasteTextString(text);
-          return;
         }
       }
     };

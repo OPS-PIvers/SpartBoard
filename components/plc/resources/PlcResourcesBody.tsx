@@ -133,7 +133,6 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
         sharedByName,
         sharedByEmail,
       });
-      return;
     }
   };
 

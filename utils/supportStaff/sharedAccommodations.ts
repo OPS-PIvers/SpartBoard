@@ -86,7 +86,7 @@ export function withSharedAccommodations(
   const classId = rosterSupportClassId(roster);
   const byStudent = classId ? sets?.[classId] : undefined;
   if (!byStudent) return roster;
-  const next = { ...(roster.defaultOverridesByStudentId ?? {}) };
+  const next = { ...roster.defaultOverridesByStudentId };
   let touched = false;
   for (const student of roster.students) {
     const key = studentSupportKey(student, roster);

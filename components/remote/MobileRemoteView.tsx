@@ -202,7 +202,7 @@ export const MobileRemoteView: React.FC = () => {
         pendingSettingsTimer.current = null;
         setGuardTick((n) => n + 1);
       }, 5000);
-      setLocalSettings((prev) => ({ ...(prev ?? {}), ...updates }));
+      setLocalSettings((prev) => ({ ...prev, ...updates }));
       ctxUpdateDashboardSettings(updates, { immediate: true });
     },
     [ctxUpdateDashboardSettings, remoteEnabled]

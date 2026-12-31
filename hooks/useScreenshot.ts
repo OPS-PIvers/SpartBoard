@@ -64,7 +64,6 @@ export const useScreenshot = (
       const error = err instanceof Error ? err : new Error(String(err));
       console.error('Screenshot failed:', error);
       onError?.(error);
-      return;
     } finally {
       setIsCapturing(false);
     }

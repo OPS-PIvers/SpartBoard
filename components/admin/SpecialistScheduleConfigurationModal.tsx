@@ -230,7 +230,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   };
 
   const updateDayName = (dayNumber: number, name: string) => {
-    const newNames = { ...(currentBuildingConfig.customDayNames ?? {}) };
+    const newNames = { ...currentBuildingConfig.customDayNames };
     newNames[dayNumber] = name;
     updateBuilding({ customDayNames: newNames });
   };

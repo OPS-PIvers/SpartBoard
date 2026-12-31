@@ -1452,9 +1452,15 @@ service cloud.firestore {
          get(/databases/$(database)/documents/building_guided_learning_tours/$(id)).data.get('surface', 'spartboard') == 'web');
     }
     match /building_web_tours/{setId} {
-      allow create: if isAdmin() || (listedTourAuthor() && myAuthorUid() && freeTourId(setId));
-      allow update: if isAdmin() || (listedTourAuthor() && incoming().get('authorUid', '') == existing().get('authorUid', ''));
-      allow delete: if isAdmin() || (listedTourAuthor() && existing().authorUid == authUid());
+      // A draft's district is its orgId (none = Orono), and no edit moves it (AB-904).
+      // Orono lists with no orgId filter, so drafts from before districts stay listed; another district's admin filters on its own.
+      // A missing draft has no district yet: a first save reads before it writes. Gets only, so a list can never pass on it.
+      allow read: if (isAdmin() && ((request.method == 'list' ? adminDistrictDoc({}) : noDoc()) || adminDistrictDoc(cur()) || globalAdmin())) ||
+        (listedTourAuthor() && myDistrictDoc(request.method == 'list' ? {} : cur()));
+      allow create: if docAdmin(incoming()) || (listedTourAuthor() && myDistrictDoc(incoming()) && myAuthorUid() && freeTourId(setId));
+      allow update, delete: if (docAdmin(cur()) || (listedTourAuthor() && myDistrictDoc(cur()) &&
+          existing().get('authorUid', '') == (request.method == 'delete' ? authUid() : incoming().get('authorUid', '')))) &&
+        (request.method == 'delete' || orgKept(cur()));
     }
 
     // A tour's public link record (WEB_TOUR_AUTHORS.md P1): an author reads it, turns a web tour's link on
@@ -1484,13 +1490,13 @@ service cloud.firestore {
       // Another district's admin lists only with an orgId filter on its own district (AB-526).
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin() && (adminDistrictDoc({}) || adminDistrictDoc(cur()) || globalAdmin()));
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
-      allow create: if isAdmin() && (adminDistrictDoc(incoming()) || globalAdmin() || webTourDraftOk()) || (listedTourAuthor() && webTourDraftOk());
-      function webTourDraftOk() { return incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)); }
+      allow create: if docAdmin(incoming()) || (listedTourAuthor() && webTourDraftOk());
+      function webTourDraftOk() { return incoming().surface == 'web' && myDistrictDoc(incoming()) && orgKept(get(/databases/$(database)/documents/building_web_tours/$(setId)).data); }
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
       // shorthands: off (resource.data written out for compile cost)
-      allow update: if isAdmin() && (adminDistrictDoc(resource.data) && adminDistrictDoc(incoming()) || globalAdmin() || webKeptOk()) || (listedTourAuthor() && webKeptOk());
-      function webKeptOk() { return existing().surface == 'web' && incoming().get('surface', '') == 'web'; }
+      allow update: if isAdmin() && (adminDistrictDoc(resource.data) && adminDistrictDoc(incoming()) || globalAdmin()) || (listedTourAuthor() && webKeptOk());
+      function webKeptOk() { return existing().surface == 'web' && incoming().get('surface', '') == 'web' && myDistrictDoc(resource.data) && orgKept(resource.data); }
       // shorthands: on
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
@@ -6576,7 +6582,7 @@ service cloud.firestore {
       allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || adminDistrictDoc(cur()) || globalAdmin())));
       // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
       allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin() && adminDistrictDoc({})) || docStaff(cur()) || docAdmin(cur())));
-      allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
+      allow read: if coll in ['freshservice_articles'] && (isTourAuthor());
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());
       allow read: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (signedIn() && (isOrgMember(existing().orgId) || isSuperAdmin()));
       allow read, write: if coll in ['feature_permissions', 'tour_anchor_batches', 'tour_authors'] && (isAdmin());

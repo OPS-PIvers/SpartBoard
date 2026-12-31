@@ -78,77 +78,30 @@ const LMS_EXPORT_UPLOAD = {
   },
 };
 
-const TEMPLATE_INSTRUCTIONS: React.ReactNode = React.createElement(
-  'div',
-  { className: 'space-y-2' },
-  React.createElement(
-    'p',
-    { className: 'font-bold text-slate-700' },
-    'Column layout (left to right):'
-  ),
-  React.createElement(
-    'div',
-    {
-      className:
-        'space-y-1 font-mono bg-white/60 p-2 rounded-lg border border-slate-200',
-    },
-    React.createElement(
-      'p',
-      null,
-      React.createElement(
-        'span',
-        { className: 'font-bold text-brand-red-primary' },
-        'A:'
-      ),
-      ' Time Limit (seconds)'
-    ),
-    React.createElement(
-      'p',
-      null,
-      React.createElement(
-        'span',
-        { className: 'font-bold text-brand-red-primary' },
-        'B:'
-      ),
-      ' Question Text'
-    ),
-    React.createElement(
-      'p',
-      null,
-      React.createElement(
-        'span',
-        { className: 'font-bold text-brand-red-primary' },
-        'C:'
-      ),
-      ' Type (MC, FIB, Matching, Ordering)'
-    ),
-    React.createElement(
-      'p',
-      null,
-      React.createElement(
-        'span',
-        { className: 'font-bold text-brand-red-primary' },
-        'D:'
-      ),
-      ' Correct Answer'
-    ),
-    React.createElement(
-      'p',
-      null,
-      React.createElement(
-        'span',
-        { className: 'font-bold text-brand-red-primary' },
-        'E–H:'
-      ),
-      ' Incorrect 1–4 (MC only)'
-    )
-  ),
-  React.createElement(
-    'p',
-    { className: 'text-slate-500 italic' },
-    React.createElement('strong', null, 'Tip:'),
-    ' Use “Create template” to get a ready-to-fill Google Sheet with example rows.'
-  )
+const TEMPLATE_COLUMNS = [
+  ['A:', 'Time Limit (seconds)'],
+  ['B:', 'Question Text'],
+  ['C:', 'Type (MC, FIB, Matching, Ordering)'],
+  ['D:', 'Correct Answer'],
+  ['E–H:', 'Incorrect 1–4 (MC only)'],
+];
+
+const TEMPLATE_INSTRUCTIONS = (
+  <div className="space-y-2">
+    <p className="font-bold text-slate-700">Column layout (left to right):</p>
+    <div className="space-y-1 font-mono bg-white/60 p-2 rounded-lg border border-slate-200">
+      {TEMPLATE_COLUMNS.map(([column, holds]) => (
+        <p key={column}>
+          <span className="font-bold text-brand-red-primary">{column}</span>{' '}
+          {holds}
+        </p>
+      ))}
+    </div>
+    <p className="text-slate-500 italic">
+      <strong>Tip:</strong> Use “Create template” to get a ready-to-fill Google
+      Sheet with example rows.
+    </p>
+  </div>
 );
 
 const QUESTION_TYPES: ReadonlyArray<QuizQuestion['type']> = [
@@ -186,84 +139,51 @@ const BADGE_COLORS: Record<string, string> = {
 };
 
 function renderQuizPreview(data: QuizData): React.ReactNode {
-  return React.createElement(
-    'div',
-    { className: 'space-y-3' },
-    React.createElement(
-      'div',
-      { className: 'flex items-center justify-between' },
-      React.createElement(
-        'p',
-        { className: 'font-bold text-slate-700' },
-        `${data.questions.length} question${data.questions.length === 1 ? '' : 's'} ready`
-      ),
-      data.title
-        ? React.createElement(
-            'p',
-            {
-              className:
-                'text-xs font-semibold uppercase tracking-widest text-slate-400 truncate max-w-[60%]',
-            },
-            data.title
-          )
-        : null
-    ),
-    React.createElement(
-      'div',
-      {
-        className: 'space-y-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar',
-      },
-      ...data.questions.map((q, i) =>
-        React.createElement(
-          'div',
-          {
-            key: q.id,
-            className:
-              'flex items-start gap-3 p-2.5 bg-white border border-slate-200 rounded-xl shadow-xs',
-          },
-          React.createElement(
-            'span',
-            {
-              className: 'font-bold text-slate-300 shrink-0 text-[11px] pt-0.5',
-            },
-            `${i + 1}.`
-          ),
-          React.createElement(
-            'div',
-            { className: 'flex-1 min-w-0' },
-            React.createElement(
-              'p',
-              {
-                className: 'font-bold text-slate-800 truncate text-xs',
-              },
-              q.text
-            ),
-            React.createElement(
-              'div',
-              { className: 'flex items-center gap-2 mt-1' },
-              React.createElement(
-                'span',
-                {
-                  className: `font-black rounded-md border tracking-wider text-[9px] px-1.5 uppercase ${
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="font-bold text-slate-700">
+          {`${data.questions.length} question${data.questions.length === 1 ? '' : 's'} ready`}
+        </p>
+        {data.title ? (
+          // allow-uppercase-label: quiz title, not a section label
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 truncate max-w-[60%]">
+            {data.title}
+          </p>
+        ) : null}
+      </div>
+      <div className="space-y-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
+        {data.questions.map((q, i) => (
+          <div
+            key={q.id}
+            className="flex items-start gap-3 p-2.5 bg-white border border-slate-200 rounded-xl shadow-xs"
+          >
+            <span className="font-bold text-slate-300 shrink-0 text-[11px] pt-0.5">
+              {`${i + 1}.`}
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-slate-800 truncate text-xs">
+                {q.text}
+              </p>
+              <div className="flex items-center gap-2 mt-1">
+                <span
+                  className={`font-black rounded-md border tracking-wider text-[9px] px-1.5 uppercase ${
                     BADGE_COLORS[q.type] ?? ''
-                  }`,
-                },
-                q.type
-              ),
-              q.timeLimit > 0
-                ? React.createElement(
-                    'span',
-                    {
-                      className: 'font-bold text-slate-500 text-[10px]',
-                    },
-                    `⏱ ${q.timeLimit}s`
-                  )
-                : null
-            )
-          )
-        )
-      )
-    )
+                  }`}
+                >
+                  {q.type}
+                </span>
+                {q.timeLimit > 0 ? (
+                  <span className="font-bold text-slate-500 text-[10px]">
+                    {`⏱ ${q.timeLimit}s`}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
