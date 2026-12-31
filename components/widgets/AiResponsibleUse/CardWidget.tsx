@@ -5,6 +5,7 @@ import { flattenAiQuestions } from '@/utils/aiResponsibleUse';
 import type { AiResponsibleUseCardConfig, WidgetData } from '@/types';
 import { WidgetLayout } from '../WidgetLayout';
 import { useAiBuildingContent } from './useAiBuildingContent';
+import { FittedPanel } from './FittedPanel';
 
 export const AiResponsibleUseCardWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -47,42 +48,12 @@ export const AiResponsibleUseCardWidget: React.FC<{ widget: WidgetData }> = ({
       padding="p-0"
       contentClassName="flex-1 min-h-0"
       content={
-        <div
-          className="h-full w-full"
-          style={{ padding: 'min(10px, 2.5cqmin)' }}
-        >
-          <div
-            className="flex h-full flex-col overflow-y-auto rounded-2xl text-slate-900 shadow-lg"
-            style={{ backgroundColor: card.color }}
-          >
-            <div
-              className="m-auto w-full break-words text-center"
-              style={{ padding: 'min(20px, 5cqmin)' }}
-            >
-              <div
-                className="font-black leading-tight"
-                style={{
-                  fontSize:
-                    kind === 'term'
-                      ? 'calc(min(48px, 14cqmin) * var(--widget-text-scale, 1))'
-                      : 'calc(min(20px, 6cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                {card.title}
-              </div>
-              <p
-                className="font-bold leading-snug"
-                style={{
-                  marginTop: 'min(12px, 3cqmin)',
-                  fontSize:
-                    'calc(min(32px, 8cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                {card.body}
-              </p>
-            </div>
-          </div>
-        </div>
+        <FittedPanel
+          title={card.title}
+          body={card.body}
+          fitKey={card.body}
+          color={kind === 'term' ? undefined : card.color}
+        />
       }
     />
   );

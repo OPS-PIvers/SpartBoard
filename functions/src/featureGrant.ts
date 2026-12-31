@@ -1,4 +1,5 @@
 import type * as admin from './firebaseAdmin';
+import { widgetPermissionType } from './shared/widgetPermissionType';
 import { isLiveAdmin } from './authz';
 import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
@@ -172,19 +173,19 @@ export async function isWidgetGranted(
   const caller = teacherCaller(email, teacherUid);
   const pkg = await resolveCallerPackage(db, caller);
   if (!packageAllowsWidget(pkg, widgetType)) return false;
-  if (!(await districtSettingAllows(db, caller, 'widget', widgetType)))
+  const gateType = widgetPermissionType(widgetType);
+  if (!(await districtSettingAllows(db, caller, 'widget', gateType)))
     return false;
   const [snap, isAdmin] = await Promise.all([
-    db.collection('feature_permissions').doc(widgetType).get(),
+    db.collection('feature_permissions').doc(gateType).get(),
     email ? isLiveAdmin(db, email) : false,
   ]);
   if (!snap.exists) {
     if (isAdmin) return true;
     const { WIDGET_CONFIG_RUNTIME } =
       await import('./mcp/widgetConfigRuntime.gen');
-    if (WIDGET_CONFIG_RUNTIME.accessLevels[widgetType] === 'admin')
-      return false;
-    const minTier = WIDGET_CONFIG_RUNTIME.minTiers[widgetType];
+    if (WIDGET_CONFIG_RUNTIME.accessLevels[gateType] === 'admin') return false;
+    const minTier = WIDGET_CONFIG_RUNTIME.minTiers[gateType];
     return permissionAudienceAllows(db, { minTier }, email, teacherUid);
   }
   const data = snap.data() ?? {};
