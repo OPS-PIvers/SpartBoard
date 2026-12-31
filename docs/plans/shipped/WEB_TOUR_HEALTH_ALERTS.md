@@ -2,7 +2,7 @@
 
 Goal: when a site changes and a published web tour's step stops being found, the people responsible hear about it without opening the Web tours page, and that page reads one small summary per tour instead of every teacher's run.
 
-Drafted from plan 033 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOUR_AUTHORS.md](../WEB_TOUR_AUTHORS.md) (one shared library, authors are not admins) and on C16 in [WEB_TOURS_CLAUDE.md](WEB_TOURS_CLAUDE.md) (when a step is flagged).
+Drafted from plan 033 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOUR_AUTHORS.md](WEB_TOUR_AUTHORS.md) (one shared library, authors are not admins) and on C16 in [WEB_TOURS_CLAUDE.md](WEB_TOURS_CLAUDE.md) (when a step is flagged).
 
 **Code references** were taken at `dev-paul` `83c92a6bb`. Symbol names are authoritative; line numbers are hints.
 
