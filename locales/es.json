@@ -2640,6 +2640,7 @@
     "languageTagLabel": "Código de idioma",
     "languageOther": "Otro…",
     "readQuestion": "Leer pregunta",
+    "readWritingPrompt": "Leer consigna",
     "readPrompt": "Leer la pregunta en voz alta",
     "readChoice": "Leer la opción {{n}} en voz alta",
     "readItem": "Leer el elemento en voz alta",

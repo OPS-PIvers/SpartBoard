@@ -96,6 +96,39 @@ describe('WritingAssignStepper', () => {
     expect(screen.queryByText(/Copy, paste/)).toBeNull();
   });
 
+  it('sends read aloud for the class and for one student', async () => {
+    const { onAssign } = renderStepper('quiz-read-aloud');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Period 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modif/ }));
+    fireEvent.change(screen.getByLabelText('Add a student'), {
+      target: { value: 'classlink:SID-r1-a' },
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Read aloud' }));
+    fireEvent.click(screen.getByRole('button', { name: /Back/ }));
+    fireEvent.click(screen.getAllByText('Writing rules')[0]);
+    fireEvent.click(
+      await screen.findByRole('switch', { name: /Read aloud for entire class/ })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(onAssign).toHaveBeenCalledOnce());
+    const { input } = onAssign.mock.calls[0][0];
+    expect(input.readAloudAll).toBe(true);
+    expect(Object.values(input.overridesBySourcedId ?? {})).toEqual([
+      expect.objectContaining({ readAloud: true }),
+    ]);
+  });
+
+  it('hides both read aloud settings without the feature', async () => {
+    const { onAssign } = renderStepper();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Period 1/ }));
+    fireEvent.click(screen.getAllByText('Writing rules')[0]);
+    await screen.findByText('Spell check');
+    expect(screen.queryByText('Read aloud for entire class')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(onAssign).toHaveBeenCalledOnce());
+    expect(onAssign.mock.calls[0][0].input).not.toHaveProperty('readAloudAll');
+  });
+
   it('offers Manual as the Quiz stepper does: each class starts paused', async () => {
     const { onAssign } = renderStepper();
     fireEvent.click(screen.getByRole('checkbox', { name: /Period 1/ }));

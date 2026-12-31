@@ -46,6 +46,7 @@ import { useQuizRuleGates } from '@/components/common/library/assignStepper/Quiz
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { applyWhen } from '@/utils/assignAvailability';
 import { AuthContext } from '@/context/AuthContextValue';
+import { QUIZ_READ_ALOUD_FEATURE } from '@/config/quizReadAloud';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import { buildPeriodGate } from '@/utils/periodPlan';
 import {
@@ -83,6 +84,8 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   const { t } = useTranslation();
   const auth = useContext(AuthContext);
   const gates = useQuizRuleGates();
+  const readAloudAvailable =
+    auth?.canAccessFeature?.(QUIZ_READ_ALOUD_FEATURE) === true;
   const [classes, setClasses] = useState<AssignClassesValue>({
     classIds: [],
     studentsByClass: {},
@@ -191,7 +194,13 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
     },
     writing: {
       value: formatWritingRulesValue(rules),
-      body: <WritingRulesStep value={rules} onChange={setRules} />,
+      body: (
+        <WritingRulesStep
+          value={rules}
+          onChange={setRules}
+          readAloudAvailable={readAloudAvailable}
+        />
+      ),
     },
     integrity: {
       value: formatWritingIntegrityValue(integrity),
@@ -237,6 +246,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
         periodGate,
         settings: {
           ...rules,
+          readAloudAll: readAloudAvailable && rules.readAloudAll,
           timeLimitMinutes: gates.timeLimitOn ? rules.timeLimitMinutes : null,
           ...integrity,
           ...(gates.pageProtectionsOn
@@ -273,6 +283,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
             quizMode={false}
             writingMode
             pageProtectionsAvailable
+            readAloudAvailable={readAloudAvailable}
             speechToTextAvailable={
               auth?.canAccessFeature?.(SPEECH_TO_TEXT_FEATURE) === true
             }

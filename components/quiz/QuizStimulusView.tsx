@@ -1274,7 +1274,7 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
         body
       )}
       {readerAvailable && readerOn && <LineReader hostRef={hostRef} />}
-      {readAloud && readAloud.status !== 'idle' && (
+      {readAloud && readAloud.status !== 'idle' && stimulus.type !== 'text' && (
         <StimulusReadAloudPane
           readAloud={readAloud}
           light={light}

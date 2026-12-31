@@ -2638,6 +2638,7 @@
     "languageTagLabel": "Code de langue",
     "languageOther": "Autre…",
     "readQuestion": "Lire la question",
+    "readWritingPrompt": "Lire la consigne",
     "readPrompt": "Lire la question à voix haute",
     "readChoice": "Lire le choix {{n}} à voix haute",
     "readItem": "Lire l'élément à voix haute",

@@ -10,10 +10,14 @@ import { Spinner } from '@/components/common/Spinner';
 
 export const ReadAloudControls: React.FC<{
   controller: QuizReadAloudController;
-}> = ({ controller }) => {
+  reads?: 'question' | 'prompt';
+}> = ({ controller, reads = 'question' }) => {
   const { t } = useTranslation();
+  const promptOnly = reads === 'prompt';
   const wholeStatus = controller.statusOf({ kind: 'whole' });
-  const active = controller.readingQuestion || wholeStatus !== 'idle';
+  const active = promptOnly
+    ? controller.loadingPart !== null || controller.playingPart !== null
+    : controller.readingQuestion || wholeStatus !== 'idle';
   const whole: typeof wholeStatus = !active
     ? 'idle'
     : controller.loadingPart
@@ -32,7 +36,13 @@ export const ReadAloudControls: React.FC<{
       <button
         {...tourAttr('student.quiz.read-aloud')}
         type="button"
-        onClick={active ? controller.stop : controller.readQuestion}
+        onClick={
+          active
+            ? controller.stop
+            : promptOnly
+              ? () => controller.play({ kind: 'question' })
+              : controller.readQuestion
+        }
         aria-pressed={whole === 'playing'}
         aria-busy={whole === 'loading'}
         className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60 ${
@@ -50,7 +60,9 @@ export const ReadAloudControls: React.FC<{
         )}
         {active
           ? t('quizReadAloud.stop', 'Stop')
-          : t('quizReadAloud.readQuestion', 'Read question')}
+          : promptOnly
+            ? t('quizReadAloud.readWritingPrompt', 'Read prompt')
+            : t('quizReadAloud.readQuestion', 'Read question')}
       </button>
       <Button
         {...tourAttr('student.quiz.read-aloud-speed')}
@@ -68,17 +80,19 @@ export const ReadAloudControls: React.FC<{
         {rateLabel}
       </Button>
       <ReadAloudVolume />
-      <ToggleRow
-        layout="inline"
-        size="md"
-        showLabels={false}
-        label={t('quizReadAloud.autoRead', 'Auto-read')}
-        labelClassName="text-sm font-medium text-slate-600"
-        className="ml-auto min-h-11"
-        checked={controller.auto}
-        onChange={controller.setAuto}
-        anchor={tourAttr('student.quiz.read-aloud-auto')}
-      />
+      {!promptOnly && (
+        <ToggleRow
+          layout="inline"
+          size="md"
+          showLabels={false}
+          label={t('quizReadAloud.autoRead', 'Auto-read')}
+          labelClassName="text-sm font-medium text-slate-600"
+          className="ml-auto min-h-11"
+          checked={controller.auto}
+          onChange={controller.setAuto}
+          anchor={tourAttr('student.quiz.read-aloud-auto')}
+        />
+      )}
       <p aria-live="polite" className="sr-only">
         {t('quizReadAloud.speed', {
           defaultValue: 'Speed {{rate}}',

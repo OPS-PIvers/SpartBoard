@@ -216,7 +216,7 @@ export async function loadStudentAccess(
   return { session, pointer, classId };
 }
 
-function assertPeriodOpen(
+export function assertPeriodOpen(
   session: Data,
   uid: string,
   classId: unknown,

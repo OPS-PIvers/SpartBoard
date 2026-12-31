@@ -2638,6 +2638,7 @@
     "languageTagLabel": "Sprachcode",
     "languageOther": "Andere…",
     "readQuestion": "Frage vorlesen",
+    "readWritingPrompt": "Aufgabe vorlesen",
     "readPrompt": "Frage vorlesen",
     "readChoice": "Antwort {{n}} vorlesen",
     "readItem": "Element vorlesen",

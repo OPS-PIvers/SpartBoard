@@ -24,6 +24,7 @@ export interface AssignWritingInput
       | 'recordingNotice'
       | 'studentCanViewRecord'
       | 'spellCheck'
+      | 'readAloudAll'
       | 'timeLimitMinutes'
     >,
     Pick<PeriodAccessSessionFields, 'accessMode' | 'periodAccess' | 'dueLocks'>,
@@ -113,6 +114,7 @@ export function buildWritingAssignSubmission(args: {
       recordingNotice: s.recordingNotice,
       studentCanViewRecord: s.studentCanViewRecord,
       spellCheck: s.spellCheck,
+      ...(s.readAloudAll ? { readAloudAll: true } : {}),
       ...(s.timeLimitMinutes ? { timeLimitMinutes: s.timeLimitMinutes } : {}),
       tabWarningsEnabled: s.tabWarningsEnabled,
       ...(s.focusLevel === 'lock' ? { focusLevel: 'lock' as const } : {}),

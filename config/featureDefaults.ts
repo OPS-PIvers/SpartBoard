@@ -379,6 +379,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz read-aloud (text-to-speech)',
     icon: Volume2,
     description: 'Reads quiz questions aloud to signed-in students.',
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
