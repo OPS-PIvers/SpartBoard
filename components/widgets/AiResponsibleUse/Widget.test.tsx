@@ -211,4 +211,13 @@ describe('AiResponsibleUseWidget', () => {
     );
     expect(lastConfig().rotateQuestions).toBe(false);
   });
+
+  it('moves the large question into a newly picked phase', () => {
+    renderWidget({ view: 'questions', featuredQuestionId: 'intent-2' });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Phase' }), {
+      target: { value: 'reflection' },
+    });
+    expect(lastConfig().questionPhaseFilter).toBe('reflection');
+    expect(lastConfig().featuredQuestionId).toBe('reflection-1');
+  });
 });

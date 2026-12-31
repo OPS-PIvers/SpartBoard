@@ -145,10 +145,9 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
 
   const yoursMarker = (
     <span
-      className="shrink-0 rounded-full bg-slate-200 font-bold text-slate-700"
+      className="shrink-0 font-semibold text-slate-500"
       style={{
-        fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
-        padding: '0 min(6px, 1.5cqmin)',
+        fontSize: 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       Yours
@@ -711,6 +710,15 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
     </div>
   );
 
+  const changePhase = (phaseId: string | null) => {
+    const inPhase = flattenAiQuestions(content.questionPhases, phaseId);
+    const moves = featured && !inPhase.some((q) => q.id === featured.id);
+    update({
+      questionPhaseFilter: phaseId,
+      ...(moves ? { featuredQuestionId: nextAiQuestionId(inPhase, null) } : {}),
+    });
+  };
+
   const questionControls = (
     <div
       className="flex flex-wrap items-center"
@@ -722,7 +730,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         size="scaled"
         className="w-auto"
         value={phaseFilter ?? ''}
-        onChange={(value) => update({ questionPhaseFilter: value || null })}
+        onChange={(value) => changePhase(value || null)}
         options={[
           { value: '', label: 'All phases' },
           ...content.questionPhases.map((p) => ({
@@ -923,7 +931,13 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                         {q.text}
                       </p>
                       {customIds.has(q.id) ? yoursMarker : null}
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div
+                        className="flex shrink-0 flex-wrap justify-end"
+                        style={{
+                          width:
+                            'clamp(44px, calc((100cqw - 300px) * 999), 88px)',
+                        }}
+                      >
                         <button
                           type="button"
                           {...tourFieldAttr(
@@ -947,7 +961,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                           aria-label="Pin to board"
                           title="Pin to board"
                           className="flex items-center justify-center rounded-full hover:bg-slate-200"
-                          style={{ minWidth: 32, minHeight: 32 }}
+                          style={{ width: 44, height: 44 }}
                         >
                           <Pin
                             aria-hidden
@@ -969,7 +983,7 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                           aria-label="Show this question large"
                           title="Show this question large"
                           className="flex items-center justify-center rounded-full hover:bg-slate-200"
-                          style={{ minWidth: 32, minHeight: 32 }}
+                          style={{ width: 44, height: 44 }}
                         >
                           <Star
                             aria-hidden
