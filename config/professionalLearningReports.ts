@@ -177,13 +177,18 @@ export function moduleReportSheet(
   }
   const fewAnswers = `Shown once ${report.minGroup} people answer`;
   const feedback: SheetCell[][] = [
-    ['Part', 'Statement', `Average (1 to ${MAX_RATING})`],
+    ['Part', 'Statement', `Average (1 to ${MAX_RATING})`, 'Finished'],
   ];
   for (const [i, p] of report.parts.entries()) {
     if (p.statements && p.hidden)
-      feedback.push([partName(p, i), '', fewAnswers]);
+      feedback.push([partName(p, i), '', fewAnswers, '']);
     for (const s of p.statements ?? []) {
-      feedback.push([partName(p, i), s.text, s.average ?? fewAnswers]);
+      feedback.push([
+        partName(p, i),
+        s.text,
+        s.average ?? fewAnswers,
+        p.finished,
+      ]);
     }
   }
   return [

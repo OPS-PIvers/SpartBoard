@@ -43,9 +43,9 @@ describe('module report', () => {
     const tabs = moduleReportSheet('Circles', report);
     expect(tabs.map((t) => t.title)).toEqual(['Summary', 'Feedback']);
     expect(tabs[1].rows).toEqual([
-      ['Part', 'Statement', 'Average (1 to 5)'],
-      ['Feedback form', 'Useful', 4.3],
-      ['Feedback form', 'Good pace', 'Shown once 5 people answer'],
+      ['Part', 'Statement', 'Average (1 to 5)', 'Finished'],
+      ['Feedback form', 'Useful', 4.3, 6],
+      ['Feedback form', 'Good pace', 'Shown once 5 people answer', 6],
     ]);
     const few = parseModuleReport({
       minGroup: 5,
@@ -55,6 +55,7 @@ describe('module report', () => {
       'Feedback form',
       '',
       'Shown once 5 people answer',
+      '',
     ]);
   });
 
