@@ -12,7 +12,7 @@ import {
 import { EXTEND_MS, type PeriodAccessActions } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { periodKeyForRoster } from '@/utils/periodPlan';
-import { compareLastFirst } from '@/utils/studentName';
+import { compareLastFirst } from '@/functions/src/shared/studentName';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';

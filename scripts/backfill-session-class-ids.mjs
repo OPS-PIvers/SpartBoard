@@ -46,7 +46,7 @@ import { fileURLToPath } from 'url';
 
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 const ORONO = 'orono';
-/** Mirrors utils/districtClassId.ts: ids from these sources never take a district prefix. */
+/** Mirrors functions/src/shared/districtClassId.ts: ids from these sources never take a district prefix. */
 const SOURCE_PREFIXES = ['schoology:', 'classroom:', 'local:', 'roster:'];
 export const COLLECTIONS = [
   'quiz_sessions',

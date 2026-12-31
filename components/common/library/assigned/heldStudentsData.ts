@@ -8,7 +8,10 @@ import { useAuth } from '@/context/useAuth';
 import type { ClassRoster, StudentTargetRef } from '@/types';
 import { formatStudentTime } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import { UNKNOWN_STUDENT_LABEL } from '@/components/widgets/QuizWidget/utils/resolveDisplayName';
-import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import {
+  compareLastFirst,
+  lastFirst,
+} from '@/functions/src/shared/studentName';
 import {
   resolveStudentTargetRef,
   studentTargetRefKey,

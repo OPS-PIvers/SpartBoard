@@ -26,7 +26,7 @@ import { isDistrictStaffEmail } from '../districtStaff';
 import { readSyncSettings } from '../classlinkRosterSync';
 import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 import { addLogEntry, assertSupportStaffFeature } from './grants';
-import { compareLastFirst, lastFirst } from '../studentName.gen';
+import { compareLastFirst, lastFirst } from '../shared/studentName';
 import {
   deleteCaseloadGrants,
   expandCaseload,
@@ -53,7 +53,7 @@ import {
   type SupportStaffRequestRow,
   type SupportStaffCaseloadRow,
   type SupportStaffCaseloadClass,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import { authTeacherName } from './authTeacherName';
 
 const SECRETS = [

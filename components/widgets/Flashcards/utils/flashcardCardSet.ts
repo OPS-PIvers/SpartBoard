@@ -2,7 +2,7 @@ import type { FlashcardCard } from '@/types';
 import type {
   ImportCardSet,
   ImportCardsLeftOut,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { flashcardsFromRows } from './flashcardImport';
 import { flashcardLanguageFor } from './flashcardLanguages';
 

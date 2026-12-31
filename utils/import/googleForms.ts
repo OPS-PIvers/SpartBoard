@@ -22,7 +22,7 @@ import {
   type ImportFormLeftOut,
   type ImportFormOption,
   type ImportFormQuestion,
-} from './contract';
+} from '@/functions/src/shared/import/contract';
 
 export const GOOGLE_FORMS_READONLY_SCOPE =
   'https://www.googleapis.com/auth/forms.body.readonly';

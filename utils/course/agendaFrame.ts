@@ -1,5 +1,8 @@
 import type { CSSProperties } from 'react';
-import { cleanAgendaAspect, type CourseAgenda } from './contract';
+import {
+  cleanAgendaAspect,
+  type CourseAgenda,
+} from '@/functions/src/shared/course';
 
 export const DEFAULT_AGENDA_ASPECT = 16 / 9;
 const PREVIEW_CHROME_PX = 38;

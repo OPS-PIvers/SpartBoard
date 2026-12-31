@@ -33,13 +33,13 @@ import {
   type WritingEvent,
   type WritingResponseStatus,
   type WritingTurnedInBy,
-} from './writingResponseState';
-import { isForeignPointer } from './pointerOwnership';
+} from './shared/writingResponseState';
+import { isForeignPointer } from './shared/pointerOwnership';
 import {
   rescoreGradeToTotal,
   type RescoreRubric,
   type RescoreScore,
-} from './rubricRescore.gen';
+} from './shared/rubricRescore';
 import { nonEmptyStringsIn, isFiniteNumber } from './utils/guards';
 import { isDocumentId } from './utils/ids';
 import { sessionIdOf } from './writingSessionId';

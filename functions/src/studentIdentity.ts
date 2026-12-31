@@ -15,7 +15,7 @@ import {
 import { chunk } from './utils/chunk';
 import { fetchOneRosterPages } from './oneRosterPages';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
-import { rawClassId } from './districtClassId';
+import { rawClassId } from './shared/districtClassId';
 import {
   expandTokenClassIds,
   issuesQualifiedIds,

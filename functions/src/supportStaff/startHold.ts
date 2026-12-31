@@ -9,7 +9,7 @@ import {
   schoolYearOf,
   supportAccommodationsId,
   type SupportStartHoldDoc,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import {
   authorizeSave,
   liveGrantsForStudent,
@@ -17,7 +17,7 @@ import {
   type SupportCaller,
 } from './accommodations';
 import type { ClassLive } from './classLive';
-import { rawClassId } from '../districtClassId';
+import { rawClassId } from '../shared/districtClassId';
 import { teacherIssuerOrgs } from '../issuerClassId';
 import { refuse } from './refuse';
 

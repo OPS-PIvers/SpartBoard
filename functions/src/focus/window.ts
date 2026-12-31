@@ -2,10 +2,12 @@ import {
   DEFAULT_FOCUS_WINDOW,
   FOCUS_EXTEND_MINUTES,
   FOCUS_MAX_MINUTES,
+  type FocusWindow,
+} from '../shared/focus/contract';
+import {
   focusMinutesOf as minutesOf,
   validFocusWindow,
-  type FocusWindow,
-} from './shared.gen';
+} from '../shared/focus/settings';
 
 export function parseFocusWindow(raw: unknown): FocusWindow {
   return validFocusWindow(raw) ?? DEFAULT_FOCUS_WINDOW;

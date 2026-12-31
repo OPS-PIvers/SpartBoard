@@ -19,7 +19,7 @@ import { logError } from '@/utils/logError';
 import {
   firestoreBytes,
   SPEAK_DOC_BUDGET_BYTES,
-} from '@/utils/pronunciation/fitSpeakToDoc';
+} from '@/functions/src/shared/fitSpeakToDoc';
 
 export interface LookupInput {
   voices?: false;

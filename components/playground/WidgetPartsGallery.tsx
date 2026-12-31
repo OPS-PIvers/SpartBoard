@@ -2,7 +2,7 @@ import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { tokenHex } from '@/config/playgroundTokens';
 import { Button } from '@/components/common/Button';
-import type { SketchFrame } from '@/types/sketch';
+import type { SketchFrame } from '@/functions/src/shared/sketch/types';
 import { logError } from '@/utils/logError';
 import { pieceStyleProps } from '@/utils/pieceStyle';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';

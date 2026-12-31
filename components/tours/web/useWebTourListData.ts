@@ -19,7 +19,7 @@ import {
   webFieldStatsOf,
   type TourHealthCounts,
   type WebTourFieldStats,
-} from './webTourHealthRule';
+} from '@/functions/src/shared/tour/webTourHealthRule';
 import { stepStatusRows, tourStatus, type TourStatus } from './webTourStatus';
 import { webToursDevSeed } from './webToursDevSeed';
 import {

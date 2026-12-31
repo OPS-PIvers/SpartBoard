@@ -1,7 +1,7 @@
 # Hidden from ripgrep and agent searches only (git, lint and builds ignore this file). Open these by path when needed.
 # Generated
-functions/src/mcp/tourAnchorList.ts
-config/tourAnchorSurfaces.generated.ts
+functions/src/shared/tour/tourAnchorKeys.generated.ts
+functions/src/shared/tour/tourAnchorSurfaces.generated.ts
 # Mockups and old logs
 docs/plans/shipped/mockups/
 docs/routines/unifier-archive-2026.md

@@ -11,7 +11,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyText } from '@/utils/copyText';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
-import { resolveWorkKind } from '@/utils/gradebook/gradebookCore';
+import { resolveWorkKind } from '@/functions/src/shared/gradebookCore';
 import {
   makeEmptyPickerValue,
   type AssignClassPickerValue,

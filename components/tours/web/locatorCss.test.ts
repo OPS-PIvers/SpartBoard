@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAllowedLocatorCss } from './locatorCss';
+import { isAllowedLocatorCss } from '@/functions/src/shared/tour/webTourLocatorCss';
 import { shortCssPath } from '@/extension/src/recorder/captureTarget';
 
 describe('isAllowedLocatorCss', () => {

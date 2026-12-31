@@ -10,7 +10,7 @@ import { DialogProvider } from '@/context/DialogContext';
 import type { ClassRoster, Student } from '@/types';
 import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
 import { useOpenEntrance } from '@/components/classes/useOpenEntrance';
-import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
+import type { SupportStaffListEntry } from '@/functions/src/shared/supportStaff';
 
 const students = (offset: number, n: number): Student[] =>
   Array.from({ length: n }, (_, i) => {

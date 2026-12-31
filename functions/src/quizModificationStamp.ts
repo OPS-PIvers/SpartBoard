@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import { modificationLevelOf } from './quizModificationLevels.gen';
+import { modificationLevelOf } from './shared/quizModificationLevels';
 import { isRecord } from './utils/guards';
 
 type Doc = Record<string, unknown>;

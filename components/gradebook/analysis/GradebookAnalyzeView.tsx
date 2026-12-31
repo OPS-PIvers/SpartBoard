@@ -4,7 +4,7 @@ import React from 'react';
 import { Private } from '@/components/gradebook/Private';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { BarList, ScoreHistogram } from '@/components/analysis/charts';
-import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
+import type { ProficiencyScale } from '@/functions/src/shared/gradebookCore';
 import {
   formatPct,
   mean,

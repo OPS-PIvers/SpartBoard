@@ -99,7 +99,7 @@ import {
   IMPORT_DROP_FEATURE,
   UNIVERSAL_IMPORT_FEATURE,
   type ImportTarget,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import {
   boardDropOffers,
   importSourceKind,

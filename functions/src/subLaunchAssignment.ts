@@ -1,6 +1,6 @@
 import { parsePartGroups, sectionAward } from './quizSectionsChosen';
-import { parseCalcSpec } from './quizCalculated';
-import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
+import { parseCalcSpec } from './shared/quizCalculated';
+import { categoriesOf, parseCategorizeAnswer } from './shared/quizCategorize';
 import { editorOrderPermutation, keepsOptionOrder } from './quizChoiceOrder';
 import {
   entriesFor,
@@ -37,7 +37,7 @@ import {
   type GlKeyStep,
 } from './guidedLearningPublicStep';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { qualifyClassId } from './districtClassId';
+import { qualifyClassId } from './shared/districtClassId';
 import { isOperatorEmail } from './issuerClassId';
 import { refusedClassTargets } from './verifiedClassList';
 import { parseBankSlots, type BankSlot } from './quizBankDraw';

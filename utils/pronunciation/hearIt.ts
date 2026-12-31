@@ -1,4 +1,4 @@
-import { sayCompoundTerms } from '@/utils/flashcardMatch';
+import { sayCompoundTerms } from '@/functions/src/shared/flashcardMatch';
 
 export function speechAvailable(): boolean {
   return (

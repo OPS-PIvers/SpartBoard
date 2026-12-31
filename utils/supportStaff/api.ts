@@ -5,7 +5,7 @@ import {
   testStudentKey,
   type SupportStaffListEntry,
   type SupportStaffLogRow,
-} from './contract';
+} from '@/functions/src/shared/supportStaff';
 
 const call = <Req, Res>(name: string) =>
   httpsCallable<Req, Res>(functions, name, { timeout: 120_000 });

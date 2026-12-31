@@ -1,5 +1,5 @@
-import type { SketchPiece } from '@/types/sketch';
-import { childPieces } from '@/utils/sketch';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
+import { childPieces } from '@/functions/src/shared/sketch/parse';
 import type { Rect } from './sketchOps';
 
 export const rectFromPoints = (

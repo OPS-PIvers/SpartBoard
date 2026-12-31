@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FinalScore } from '@/utils/gradebook/gradebookCore';
+import type { FinalScore } from '@/functions/src/shared/gradebookCore';
 import {
   buildGradebookPushPlan,
   readLmsLink,

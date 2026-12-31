@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_TEMPLATES } from './mcp/boardEngine.gen';
+import { BOARD_TEMPLATES } from './shared/boardLayout/boardTemplates';
 import {
   normalizeTemplateLayout,
   readAllowedWidgets,

@@ -1,4 +1,4 @@
-import { handedBack } from '@/utils/studentAccess';
+import { handedBack } from '@/functions/src/shared/studentAccess';
 import { describe, expect, it } from 'vitest';
 import {
   buildTeacherSubmitUpdate,

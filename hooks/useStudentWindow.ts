@@ -6,7 +6,7 @@ import {
   type NullableWindowFields,
   type WindowFields,
 } from '@/utils/assignmentWindow';
-import { hasStudentWindows } from '@/utils/studentWindow';
+import { hasStudentWindows } from '@/functions/src/shared/studentWindow';
 
 export interface StudentWindowGate {
   enforced: boolean;

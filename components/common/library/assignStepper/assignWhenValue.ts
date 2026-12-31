@@ -11,7 +11,7 @@ import {
   type BellWindowFn,
 } from '@/utils/assignAvailability';
 import type { PeriodRoster } from '@/utils/periodPlan';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import type { AssignActivity } from './assignSteps';
 
 export type AssignWhenVariant = 'when' | 'available' | 'live';

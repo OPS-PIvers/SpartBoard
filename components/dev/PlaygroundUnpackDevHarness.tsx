@@ -16,7 +16,7 @@ import type {
   SketchFrame,
   SketchPiece,
   TextPiece,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 
 const TYPES: { value: WidgetType; label: string }[] = [
   { value: 'poll', label: 'Poll' },

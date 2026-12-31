@@ -13,7 +13,7 @@ import {
   BACKGROUND_COLORS,
   BACKGROUND_GRADIENTS,
   BACKGROUND_PATTERNS,
-} from '@/config/backgrounds';
+} from '@/functions/src/shared/backgrounds';
 import { resolveCategory } from '@/utils/backgroundCategories';
 
 export interface BackgroundPresetItem {

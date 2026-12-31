@@ -6,7 +6,7 @@ import {
   ownOpenAhead,
   pendingPasses,
 } from '@/utils/periodAccess';
-import { classCloseAt } from '@/utils/studentWindow';
+import { classCloseAt } from '@/functions/src/shared/studentWindow';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import type { SketchInstruction } from '@/types/sketch';
+import type { SketchInstruction } from '@/functions/src/shared/sketch/types';
 import {
   type ArrowIns,
   type NoteIns,

@@ -5,7 +5,7 @@ import {
   categoriesOf,
   joinCategorizeAnswer,
   parseCategorizeAnswer,
-} from '../quizCategorize';
+} from '../shared/quizCategorize';
 import { hashQuestionForTranslation } from '../quizTranslationHash';
 import { ToolError } from './activity';
 import { standardCodes, type TargetTag } from './standards';

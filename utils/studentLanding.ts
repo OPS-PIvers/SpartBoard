@@ -18,8 +18,11 @@ import {
   opensWithClass,
   studentSetTime,
 } from '@/utils/periodAccess';
-import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
-import { ownTimesTakenAway } from '@/utils/studentWindow';
+import {
+  studentAccess,
+  type StudentAccess,
+} from '@/functions/src/shared/studentAccess';
+import { ownTimesTakenAway } from '@/functions/src/shared/studentWindow';
 import { hasResponseDoc, readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
@@ -31,7 +34,7 @@ import {
   standingRow,
   studentTitleOf,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export type LandingRowState =
   | 'live'

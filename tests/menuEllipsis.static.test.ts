@@ -5,7 +5,14 @@ import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SCAN_ROOTS = ['components', 'hooks', 'utils', 'config', 'App.tsx'];
+const SCAN_ROOTS = [
+  'components',
+  'hooks',
+  'utils',
+  'config',
+  'functions/src/shared',
+  'App.tsx',
+];
 const SKIP_DIRS = ['components/dev', 'components/legal'];
 const ACTION_PROPS = new Set(['onClick', 'onSelect', 'action', 'run']);
 const KNOWN = new Set<string>();

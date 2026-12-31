@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ImportInboxItem } from './contract';
+import type { ImportInboxItem } from '@/functions/src/shared/import/contract';
 import {
   guessTargets,
   looksLikeQuestions,

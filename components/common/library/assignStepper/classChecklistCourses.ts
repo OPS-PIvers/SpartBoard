@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 
 export const ClassChecklistCoursesContext = createContext<
   readonly Course[] | null
