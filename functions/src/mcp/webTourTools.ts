@@ -17,6 +17,7 @@ import {
   MAX_SLIDE_BYTES,
   setDistrict,
 } from './glTools';
+import { OPERATOR_ORG_ID } from '../authz';
 import { LOG_TTL_MS } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { isWebTour, isWebTourSnapshot } from './webTours';
@@ -272,12 +273,14 @@ export function publicWebStep(step: WebStep, index: number, fix?: StepFix) {
 export async function loadWebTour(ctx: ToolContext, setId: string) {
   if (!setId || setId.includes('/'))
     throw new ToolError(`No web tour has that set_id. ${FIND}`);
-  const snap = await ctx.db.collection(WEB_TOURS).doc(setId).get();
+  const [snap, district] = await Promise.all([
+    ctx.db.collection(WEB_TOURS).doc(setId).get(),
+    buildingDistrict(ctx),
+  ]);
+  if (snap.exists && setDistrict(snap.get('orgId')) !== district)
+    throw new ToolError(`No web tour has that set_id. ${FIND}`);
   if (!snap.exists) {
-    const [other, district] = await Promise.all([
-      ctx.db.doc(`building_guided_learning/${setId}`).get(),
-      buildingDistrict(ctx),
-    ]);
+    const other = await ctx.db.doc(`building_guided_learning/${setId}`).get();
     const mine = other.exists && setDistrict(other.get('orgId')) === district;
     throw new ToolError(
       mine ? NOT_WEB : `No web tour has that set_id. ${FIND}`
@@ -1124,20 +1127,26 @@ export function registerWebTourTools(
       run('list_web_tours', ctx, async () => {
         await assertWebTourAccess(ctx);
         const words = (search ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-        const snap = await ctx.db
-          .collection(WEB_TOURS)
-          .select(
-            'title',
-            'updatedAt',
-            'helpCenter',
-            'steps',
-            'surface',
-            'webPicturesChecked'
-          )
-          .get();
+        const [snap, district] = await Promise.all([
+          ctx.db
+            .collection(WEB_TOURS)
+            .select(
+              'title',
+              'updatedAt',
+              'helpCenter',
+              'steps',
+              'surface',
+              'webPicturesChecked',
+              'orgId'
+            )
+            .get(),
+          buildingDistrict(ctx),
+        ]);
         const rows = snap.docs
           .map((d) => ({ id: d.id, data: d.data() }))
-          .filter((r) => isWebTour(r.data))
+          .filter(
+            (r) => isWebTour(r.data) && setDistrict(r.data.orgId) === district
+          )
           .filter((r) =>
             words.every((w) => str(r.data.title).toLowerCase().includes(w))
           )
@@ -1276,6 +1285,7 @@ export function registerWebTourTools(
           ? applyWebStepList([], steps)
           : { steps: [], added: [], warnings: [] };
         warnings.push(...listed.warnings);
+        const orgId = (await buildingDistrict(ctx)) ?? OPERATOR_ORG_ID;
         await reserveWrite(ctx);
         const id = randomUUID();
         const now = Date.now();
@@ -1287,6 +1297,7 @@ export function registerWebTourTools(
           steps: listed.steps,
           mode: 'tour',
           surface: 'web',
+          orgId,
           createdAt: now,
           updatedAt: now,
           authorUid: ctx.uid,
