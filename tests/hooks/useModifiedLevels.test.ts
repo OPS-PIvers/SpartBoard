@@ -6,16 +6,20 @@ type Listener = {
   next: (snap: { exists: () => boolean; data: () => unknown }) => void;
   error: (err: { code: string }) => void;
 };
-const { listeners, stopped, pointer } = vi.hoisted(() => ({
-  listeners: new Map<string, unknown[]>(),
-  stopped: [] as string[],
-  pointer: { current: undefined } as { current: unknown },
-}));
+const { listeners, stopped, pointer } = vi.hoisted(() => {
+  const pointer: { current: unknown } = { current: undefined };
+  return {
+    listeners: new Map<string, unknown[]>(),
+    stopped: [] as string[],
+    pointer,
+  };
+});
 
 vi.mock('@/config/firebase', () => ({
   db: {},
   auth: { currentUser: { uid: 'me' } },
 }));
+vi.mock('@/utils/serverTime', () => ({ getServerNow: () => Date.now() }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: (
@@ -39,6 +43,7 @@ vi.mock('firebase/firestore', () => ({
 
 import { useStudentModifiedSession } from '@/hooks/useModifiedLevels';
 
+const PERIODS = ['p1'];
 const LEVEL1 = 'modified/level1';
 const LEVEL2 = 'modified/level2';
 const latest = (ref: string) => listeners.get(ref)?.at(-1) as Listener;
@@ -57,14 +62,24 @@ const session = (extra: Partial<QuizSession> = {}) =>
     ...extra,
   }) as QuizSession;
 
+interface RenderProps {
+  r: Partial<QuizResponse> | null;
+  s?: QuizSession;
+}
+
 const render = (
   s: QuizSession | null = session(),
   response: Partial<QuizResponse> | null = null,
   isStudentRole = true
 ) =>
-  renderHook(
-    (p: { r: Partial<QuizResponse> | null }) =>
-      useStudentModifiedSession(s, p.r as QuizResponse | null, isStudentRole),
+  renderHook<ReturnType<typeof useStudentModifiedSession>, RenderProps>(
+    (p) =>
+      useStudentModifiedSession(
+        p.s ?? s,
+        p.r as QuizResponse | null,
+        isStudentRole,
+        PERIODS
+      ),
     { initialProps: { r: response } }
   );
 
@@ -185,6 +200,51 @@ describe('useStudentModifiedSession', () => {
       });
     }
     expect(listeners.get(LEVEL1)).toHaveLength(4);
+    expect(result.current.pending).toBe(false);
+  });
+
+  const inClass = (state: 'open' | 'paused') =>
+    session({
+      questionsInContent: true,
+      periodAccess: { p1: { state } },
+    } as unknown as Partial<QuizSession>);
+  const refuseUntilItGivesUp = () => {
+    for (let i = 0; i < 4; i += 1) {
+      act(() => latest(LEVEL1).error({ code: 'permission-denied' }));
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    }
+  };
+
+  it('keeps loaded wording through a refusal and listens again when the class reopens', () => {
+    vi.useFakeTimers();
+    pointer.current = { override: { modifiedQuestions: true } };
+    const { result, rerender } = render(inClass('open'));
+    const wording = () =>
+      result.current.session?.publicQuestions[0].modifiedText;
+    send(LEVEL1, [{ id: 'q1', modifiedText: 'Easier' }]);
+    rerender({ r: null, s: inClass('paused') });
+    refuseUntilItGivesUp();
+    expect(wording()).toBe('Easier');
+    expect(result.current.pending).toBe(false);
+    const before = listeners.get(LEVEL1)?.length ?? 0;
+    rerender({ r: null, s: inClass('open') });
+    expect(listeners.get(LEVEL1)).toHaveLength(before + 1);
+    expect(wording()).toBe('Easier');
+    send(LEVEL1, [{ id: 'q1', modifiedText: 'Easier, fixed' }]);
+    expect(wording()).toBe('Easier, fixed');
+  });
+
+  it('holds the quiz again when the class reopens after a first load that was refused', () => {
+    vi.useFakeTimers();
+    pointer.current = { override: { modifiedQuestions: true } };
+    const { result, rerender } = render(inClass('paused'));
+    refuseUntilItGivesUp();
+    expect(result.current.pending).toBe(false);
+    rerender({ r: null, s: inClass('open') });
+    expect(result.current.pending).toBe(true);
+    send(LEVEL1, [{ id: 'q1', modifiedText: 'Easier' }]);
     expect(result.current.pending).toBe(false);
   });
 });

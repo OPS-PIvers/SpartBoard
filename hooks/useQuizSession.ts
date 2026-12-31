@@ -1,3 +1,4 @@
+import { useContentGate } from '@/hooks/quizSession/useContentGate';
 import { useModifiedLevelDocs } from '@/hooks/useModifiedLevels';
 import {
   mergeModifiedLevels,
@@ -10,7 +11,6 @@ import {
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import { quizPinLogin } from '@/hooks/quizSession/pinLogin';
-import { contentReviewKey } from '@/utils/quizResultsVisibility';
 import {
   warningTakeBack,
   type UnlockOpts,
@@ -125,7 +125,6 @@ import {
 } from '@/utils/quizSessionContent';
 import {
   hasPeriodAccess,
-  nextScheduledOpen,
   pickPeriodKey,
   studentPeriodKeys,
 } from '@/utils/periodAccess';
@@ -1114,39 +1113,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   }, [sessionIdState, responseKeyState]);
 
   const [content, setContent] = useState<QuizSessionContent | null>(null);
-  const [contentRetry, setContentRetry] = useState(0);
   const inContent = session?.questionsInContent === true;
-  const gateSignature = inContent
-    ? JSON.stringify([
-        periodKeys.map((k) => session?.periodAccess?.[k] ?? null),
-        auth.currentUser
-          ? (session?.studentAccess?.[auth.currentUser.uid] ?? null)
-          : null,
-        auth.currentUser
-          ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
-          : null,
-        auth.currentUser
-          ? (session?.studentOwnTimes?.[auth.currentUser.uid] ?? null)
-          : null,
-        contentReviewKey(session, myResponse),
-      ])
-    : '';
-  useEffect(() => {
-    if (!inContent || !session) return;
-    const now = getServerNow();
-    const nextOpen = nextScheduledOpen(
-      session,
-      periodKeys,
-      now,
-      auth.currentUser?.uid
-    );
-    if (nextOpen == null) return;
-    const id = setTimeout(
-      () => setContentRetry((n) => n + 1),
-      Math.max(0, nextOpen - now) + 1000
-    );
-    return () => clearTimeout(id);
-  }, [inContent, session, periodKeys]);
+  const { key: contentGate, recheck: recheckContent } = useContentGate(
+    session,
+    periodKeys,
+    myResponse
+  );
   useEffect(() => {
     if (!inContent || !sessionIdState || !responseKeyState) return;
     return onSnapshot(
@@ -1166,14 +1138,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         }
       }
     );
-    // gateSignature and contentRetry re-run a denied read.
-  }, [
-    inContent,
-    sessionIdState,
-    responseKeyState,
-    gateSignature,
-    contentRetry,
-  ]);
+  }, [inContent, sessionIdState, responseKeyState, contentGate]);
   const [readAloudPaths, setReadAloudPaths] =
     useState<Partial<QuizReadAloudManifest> | null>(null);
   const hasReadAloud = inContent && !!session?.readAloud;
@@ -1197,13 +1162,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         }
       }
     );
-  }, [
-    hasReadAloud,
-    sessionIdState,
-    responseKeyState,
-    gateSignature,
-    contentRetry,
-  ]);
+  }, [hasReadAloud, sessionIdState, responseKeyState, contentGate]);
   const [boardNames, setBoardNames] = useState<{
     sessionId: string;
     names: LeaderboardNames;
@@ -1891,7 +1850,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
         setSessionIdState(sessionDoc.id);
         setResponseKeyState(responseKey);
-        if (periodKey) setContentRetry((n) => n + 1);
+        if (periodKey) recheckContent();
         setSession(normalizeQuizSession(sessionData));
         return sessionDoc.id;
       } catch (err) {
@@ -1919,7 +1878,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setLoading(false);
       }
     },
-    [waitWhileAbsent]
+    [waitWhileAbsent, recheckContent]
   );
   useLayoutEffect(() => {
     joinAgainRef.current = joinQuizSession;

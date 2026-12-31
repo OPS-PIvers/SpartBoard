@@ -676,7 +676,8 @@ const QuizJoinFlow: React.FC<{
   const modified = useStudentModifiedSession(
     loadedSession,
     ownResponse,
-    isStudentRole
+    isStudentRole,
+    periodKeys
   );
   const session = useMemo(
     () =>

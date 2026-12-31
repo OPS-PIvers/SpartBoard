@@ -46,5 +46,8 @@ export const removeModifiedLevels = async (
   sessionId: string,
   session: unknown
 ): Promise<void> => {
-  if (session) await deleteModifiedLevels(sessionRefOf(sessionId));
+  if (!session) return;
+  await deleteModifiedLevels(sessionRefOf(sessionId)).catch((err: unknown) =>
+    console.error('[deleteAssignment] modified wording cleanup failed:', err)
+  );
 };
