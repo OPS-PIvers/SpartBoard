@@ -33,10 +33,20 @@ export function isClassClosed(
   );
 }
 
-const openPauseStart = (row: PauseRow | undefined): number | undefined =>
-  row && row.state !== 'open' && hasOpenPause(row.pauseSpans, row.pausedAt)
+const pauseStart = (row: PauseRow | undefined, now: number): number =>
+  row?.pausedAt != null &&
+  row.state !== 'open' &&
+  hasOpenPause(row.pauseSpans, row.pausedAt)
     ? row.pausedAt
-    : undefined;
+    : now;
+
+export const pausedRow = (
+  row: PauseRow | undefined,
+  now: number
+): Pick<PeriodAccess, 'state' | 'pausedAt'> => ({
+  state: 'paused',
+  pausedAt: pauseStart(row, now),
+});
 
 export const closedRow = (
   row: PauseRow | undefined,
@@ -44,7 +54,7 @@ export const closedRow = (
 ): Pick<PeriodAccess, 'state' | 'closedAt' | 'pausedAt'> => ({
   state: 'closed',
   closedAt: now,
-  pausedAt: openPauseStart(row) ?? now,
+  pausedAt: pauseStart(row, now),
 });
 
 export function hasPeriodAccess(

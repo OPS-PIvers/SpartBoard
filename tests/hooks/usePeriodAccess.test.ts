@@ -11,6 +11,7 @@ import { act, renderHook } from '@testing-library/react';
 import {
   FieldPath,
   getDocs,
+  runTransaction,
   updateDoc,
   where,
   writeBatch,
@@ -48,6 +49,7 @@ vi.mock('firebase/firestore', () => ({
   },
   getDocs: vi.fn(),
   query: vi.fn((ref: unknown) => ref),
+  runTransaction: vi.fn(),
   serverTimestamp: vi.fn(() => '__ts__'),
   Timestamp: { fromMillis: vi.fn((ms: number) => ms) },
   updateDoc: vi.fn(),
@@ -182,8 +184,14 @@ describe('bell helpers', () => {
 describe('usePeriodAccess', () => {
   const update = vi.fn();
   const commit = vi.fn();
+  const server: { periodAccess?: Record<string, PeriodAccess> } = {};
 
   beforeEach(() => {
+    delete server.periodAccess;
+    (runTransaction as Mock).mockImplementation(
+      (_db: unknown, fn: (tx: unknown) => Promise<unknown>) =>
+        fn({ get: () => Promise.resolve({ data: () => server }), update })
+    );
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(at(8, 30));
@@ -550,6 +558,159 @@ describe('usePeriodAccess', () => {
     };
     expect(fieldWrites('quiz_sessions/s1')).toEqual([row]);
     expect(fieldWrites('users/teacher-1/quiz_assignments/s1')).toEqual([row]);
+  });
+
+  it.each([
+    [
+      'pausing one class again',
+      (r: { current: PeriodAccessActions }) => r.current.pausePeriod('cl-1'),
+    ],
+    [
+      'pausing all classes again',
+      (r: { current: PeriodAccessActions }) => r.current.pauseAll(),
+    ],
+  ])('%s keeps when its pause began', async (_name, pauseAgain) => {
+    for (const row of [
+      paused(),
+      period({ pausedAt: at(8, 10), closedAt: at(8, 20) }),
+    ]) {
+      const { result } = renderHook(() =>
+        usePeriodAccess(
+          { ...session, periodAccess: { 'cl-1': row } },
+          collections,
+          rosters
+        )
+      );
+      await act(() => pauseAgain(result));
+    }
+    const kept = {
+      'periodAccess.cl-1.state': 'paused',
+      'periodAccess.cl-1.pausedAt': at(8, 10),
+    };
+    expect(fieldWrites('quiz_sessions/s1')).toEqual([kept, kept]);
+    expect(fieldWrites('users/teacher-1/quiz_assignments/s1')).toEqual([
+      kept,
+      kept,
+    ]);
+  });
+
+  it('pausing a class that was opened again starts a new pause', async () => {
+    for (const over of [
+      { pauseSpans: [{ from: at(8, 10), to: at(8, 15) }] },
+      {},
+    ]) {
+      const { result } = renderHook(() =>
+        usePeriodAccess(
+          {
+            ...session,
+            periodAccess: { 'cl-1': paused({ state: 'open', ...over }) },
+          },
+          collections,
+          rosters
+        )
+      );
+      await act(() => result.current.pausePeriod('cl-1'));
+    }
+    const fresh = {
+      'periodAccess.cl-1.state': 'paused',
+      'periodAccess.cl-1.pausedAt': at(8, 30),
+    };
+    expect(fieldWrites('quiz_sessions/s1')).toEqual([fresh, fresh]);
+  });
+
+  const resumed = () =>
+    paused({
+      state: 'open',
+      pauseSpans: [{ from: at(8, 10), to: at(8, 20) }],
+    });
+  const stalePaused = () =>
+    renderHook(() =>
+      usePeriodAccess(
+        { ...session, periodAccess: { 'cl-1': paused() } },
+        collections,
+        rosters
+      )
+    ).result;
+
+  it.each([
+    ['Close', (r: PeriodAccessActions) => r.closePeriod('cl-1')],
+    ['Close for several', (r: PeriodAccessActions) => r.closePeriods(['cl-1'])],
+    ['Close for all', (r: PeriodAccessActions) => r.closeAllPeriods()],
+    ['Pause', (r: PeriodAccessActions) => r.pausePeriod('cl-1')],
+    ['Pause all', (r: PeriodAccessActions) => r.pauseAll()],
+  ])(
+    '%s from an old tab starts a new pause for a class opened again elsewhere',
+    async (_name, press) => {
+      server.periodAccess = { 'cl-1': resumed() };
+      const result = stalePaused();
+      await act(() => press(result.current));
+      for (const ref of [
+        'quiz_sessions/s1',
+        'users/teacher-1/quiz_assignments/s1',
+      ])
+        expect(fieldWrites(ref)).toEqual([
+          expect.objectContaining({
+            'periodAccess.cl-1.pausedAt': at(8, 30),
+          }),
+        ]);
+    }
+  );
+
+  it('Close for all goes by the saved classes, not an old tab', async () => {
+    server.periodAccess = {
+      'cl-1': resumed(),
+      'roster:r5': period({ closedAt: at(8, 25), pausedAt: at(8, 25) }),
+    };
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        {
+          ...session,
+          periodAccess: {
+            'cl-1': period({ closedAt: at(8, 0) }),
+            'roster:r5': period({ state: 'open' }),
+          },
+        },
+        collections,
+        rosters
+      )
+    );
+    await act(() => result.current.closeAllPeriods());
+    expect(fieldWrites('quiz_sessions/s1')).toEqual([
+      {
+        'periodAccess.cl-1.state': 'closed',
+        'periodAccess.cl-1.closedAt': at(8, 30),
+        'periodAccess.cl-1.pausedAt': at(8, 30),
+      },
+    ]);
+  });
+
+  it('queues a close or pause while offline, as before', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const result = stalePaused();
+    await act(() => result.current.closeAllPeriods());
+    await act(() => result.current.pausePeriod('cl-1'));
+    onLine.mockRestore();
+    expect(runTransaction).not.toHaveBeenCalled();
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(fieldWrites('quiz_sessions/s1')).toHaveLength(2);
+  });
+
+  it('queues the close when the server cannot be reached, and passes on other errors', async () => {
+    const result = stalePaused();
+    (runTransaction as Mock).mockRejectedValueOnce({ code: 'unavailable' });
+    await act(() => result.current.closeAllPeriods());
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(fieldWrites('quiz_sessions/s1')).toEqual([
+      {
+        'periodAccess.cl-1.state': 'closed',
+        'periodAccess.cl-1.closedAt': at(8, 30),
+        'periodAccess.cl-1.pausedAt': at(8, 10),
+      },
+    ]);
+    const denied = { code: 'permission-denied' };
+    (runTransaction as Mock).mockRejectedValueOnce(denied);
+    await expect(result.current.closeAllPeriods()).rejects.toBe(denied);
+    expect(commit).toHaveBeenCalledTimes(1);
   });
 
   it('credits a timed student from the pause when a class is paused, closed and reopened', async () => {
