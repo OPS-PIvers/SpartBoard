@@ -1,7 +1,0 @@
-- **AB-895 Typed and scanned scores when a rubric total changes** (M, client and functions). From the review of release 2026.12.30b (#8401). A Quiz rubric edit scales a score only when the grade records `pointsMax`. A maximum is never guessed, because every guess gave some students a wrong score. What is left:
-  - The paper import deletes `pointsMax` when it writes a score box (`functions/src/importPaperResponses.ts`), so scanned scores never scale and the "Recalculate scores?" count misses them. Record the points the question had at import, and test an edit, an undo and a failed save that is retried.
-  - The count covers only the open assignment. Typed scores on the quiz's other assignments scale without being counted (`refreshRubricPeers`).
-  - After "Rubric saved, but some scores did not update", commenting on a student who wasn't updated stamps the new maximum on the old points, so a retry skips them (`utils/gradeDraft.ts`).
-  - Undoing an edit can drift by hundredths (17/30 to 2.27/4 to 17.02/30).
-  - Must hold: a score with no recorded maximum stays as typed, and nothing scales twice.
-  - Done when each point has a test in `tests/hooks/quizRubricRefresh.test.ts`.

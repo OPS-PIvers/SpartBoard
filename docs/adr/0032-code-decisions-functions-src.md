@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 833 entries.
+Status: accepted. 834 entries.
 
 ## `functions/src/activityWallArchive.test.ts`
 
@@ -556,6 +556,7 @@ Status: accepted. 833 entries.
 
 ## `functions/src/importPaperResponses.ts`
 
+- **paper-score-maximum**: A score box records `pointsMax` only when the printed row was out of the points the question has now. A sheet printed at another total records none, so nothing scales it from a guess. An old row without `points` counts only for whole totals under 9, because from 9 up different totals print the same bubbles.
 - **assignment-pointer-ownership**: Another teacher's or another kind's pointer at this id is never taken over.
 - **assignment-pointer-ownership**: Same key-ownership decision as setAssignmentTargetsV1, so a colleague's earlier id is never taken.
 - **paper-results-pointers**: Plan Q34: a paper administration is created without `classIds`, so it never reaches a class channel. Once scores are published, give every paper response that resolved to a real pseudonym its own `/student_assignments/{uid}/items/{assignmentId}` pointer, the same doc `setAssignmentTargetsV1` writes, so the result shows in My Assignments.

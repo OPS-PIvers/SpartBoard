@@ -1557,6 +1557,12 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
 
   describe('score bubbles', () => {
     const ROW = { originMm: { x: 10, y: 100 }, tens: 0, ones: 5 };
+    const outOfFour = (scanId: string, score: number) => ({
+      scanId,
+      score,
+      max: 4,
+      bubbled: { points: score, max: 4 },
+    });
     const scoredDocs = (): Record<string, Doc> => {
       const docs = v2Docs();
       docs[`quiz_sessions/${ASSIGNMENT}`] = {
@@ -1591,9 +1597,10 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(docs[RESP].grading).toEqual({
         q2: {
           pointsAwarded: 3.5,
+          pointsMax: 4,
           gradedBy: UID,
           gradedAt: NOW,
-          paperScore: { scanId: SCAN, score: 3.5 },
+          paperScore: outOfFour(SCAN, 3.5),
         },
       });
       const q2 = (docs[RESP].answers as Doc[]).find(
@@ -1733,9 +1740,10 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(result.keptScores).toBeUndefined();
       expect(gradeOf(docs)).toEqual({
         pointsAwarded: 1,
+        pointsMax: 4,
         gradedBy: UID,
         gradedAt: NOW + 1,
-        paperScore: { scanId: 'scan-2', score: 1 },
+        paperScore: outOfFour('scan-2', 1),
       });
       expect(result.keptWritten).toEqual([]);
       const q2 = (docs[RESP].answers as Doc[]).find(
@@ -1744,18 +1752,81 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(q2?.paperScanId).toBe('scan-2');
     });
 
-    it('drops the old maximum when a rescan replaces a recalculated paper grade', async () => {
+    it('replaces a recalculated paper grade that first had no maximum', async () => {
       const { docs } = await callV2(scoredDocs(), [scored(3)]);
-      gradeOf(docs).pointsMax = 8;
+      Object.assign(gradeOf(docs), {
+        pointsAwarded: 6,
+        pointsMax: 8,
+        scaledFrom: { points: 3, max: 4 },
+        paperScore: {
+          scanId: SCAN,
+          score: 6,
+          max: 8,
+          bubbled: { points: 3, max: 4 },
+        },
+      });
+      const result = await rescan(docs, 1);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 1,
+        paperScore: outOfFour('scan-2', 1),
+      });
+    });
+
+    it('records the current maximum when a rescan replaces a recalculated paper grade', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      Object.assign(gradeOf(docs), {
+        pointsMax: 8,
+        scaledFrom: { points: 1.5, max: 4 },
+      });
       const result = await rescan(docs, 1);
       expect(result.keptScores).toBeUndefined();
       expect(gradeOf(docs)).toEqual({
         pointsAwarded: 1,
+        pointsMax: 4,
         gradedBy: UID,
         gradedAt: NOW + 1,
-        paperScore: { scanId: 'scan-2', score: 1 },
+        paperScore: outOfFour('scan-2', 1),
       });
     });
+
+    it.each([
+      ['prints another total', { points: 8 }],
+      ['has bubbles for another total', { ones: 9 }],
+    ])(
+      'records no maximum when the printed score row %s',
+      async (_name, printed) => {
+        const docs = scoredDocs();
+        const batch = docs[`users/${UID}/paper_batches/${BATCH}`];
+        const maps = batch.pageMaps as Array<{ items: Doc[] }>;
+        maps[0].items[1] = {
+          ...maps[0].items[1],
+          score: { ...ROW, ...printed },
+        };
+        const { docs: after } = await callV2(docs, [scored(3)]);
+        expect(gradeOf(after)).toMatchObject({ pointsAwarded: 3 });
+        expect(gradeOf(after)).not.toHaveProperty('pointsMax');
+        expect(gradeOf(after).paperScore).toEqual({ scanId: SCAN, score: 3 });
+      }
+    );
+
+    it.each([9, 12, 15])(
+      'records no maximum for %i points when the row does not say its total',
+      async (points) => {
+        const docs = scoredDocs();
+        const session = docs[`quiz_sessions/${ASSIGNMENT}`];
+        (session.publicQuestions as Doc[])[1].points = points;
+        const batch = docs[`users/${UID}/paper_batches/${BATCH}`];
+        const maps = batch.pageMaps as Array<{ items: Doc[] }>;
+        maps[0].items[1] = {
+          ...maps[0].items[1],
+          score: { ...ROW, tens: Math.floor(points / 10), ones: 10 },
+        };
+        const { docs: after } = await callV2(docs, [scored(3)]);
+        expect(gradeOf(after)).toMatchObject({ pointsAwarded: 3 });
+        expect(gradeOf(after)).not.toHaveProperty('pointsMax');
+      }
+    );
 
     it("keeps a teacher's override and saves the newer paper score beside it", async () => {
       const { docs } = await callV2(scoredDocs(), [scored(3)]);
@@ -1776,7 +1847,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         gradedBy: UID,
         gradedAt: 2,
         overallComment: 'Good',
-        paperScore: { scanId: 'scan-2', score: 1 },
+        paperScore: outOfFour('scan-2', 1),
       });
     });
 
@@ -1806,7 +1877,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         pointsAwarded: 2,
         gradedBy: UID,
         gradedAt: 2,
-        paperScore: { scanId: 'scan-2', score: 3 },
+        paperScore: outOfFour('scan-2', 3),
       });
     });
 

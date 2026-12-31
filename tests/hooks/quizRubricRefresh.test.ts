@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   QuizAssignment,
   QuizData,
   QuizPublicQuestion,
   QuizResponse,
   Rubric,
+  WrittenAnswerGrade,
 } from '@/types';
 import {
   computeAssessmentAggregate,
@@ -139,12 +140,20 @@ import {
   refreshAssignmentRubric,
   refreshRubricForSession,
   refreshRubricPeers,
+  rubricPeerRecalculations,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
+import {
+  buildGradeFromDraft,
+  type GradeDraft,
+  type GradeDraftContext,
+} from '@/utils/gradeDraft';
 import {
   keyFixOptionsFor,
   loadAssignmentAnswerKeyQuiz,
 } from '@/utils/quizAssignBankDraw';
+import { resetDriveRequestStateForTests } from '@/utils/driveRequest';
+import { QuizDriveService } from '@/utils/quizDriveService';
 import { mergeScoreOnSubmitKey } from '@/utils/quizScoreOnSubmit';
 import {
   applyRubricEdit,
@@ -176,6 +185,13 @@ const rubric = (top: number, examples = false): Rubric => ({
       levels: [{ id: 'l3', label: 'Full', points: 2 }],
     },
   ],
+});
+
+const paperOutOf = (score: number, max: number) => ({
+  scanId: 'x',
+  score,
+  max,
+  bubbled: { points: score, max },
 });
 
 const served = (): QuizPublicQuestion[] =>
@@ -771,7 +787,7 @@ describe('refreshRubricForSession', () => {
         w1: {
           pointsAwarded: 2,
           pointsMax: 4,
-          paperScore: { scanId: 'x', score: 4 },
+          paperScore: paperOutOf(4, 4),
         },
       },
     });
@@ -891,7 +907,7 @@ describe('refreshRubricForSession', () => {
         w1: {
           pointsAwarded: 0,
           pointsMax: 4,
-          paperScore: { scanId: 'x', score: 4 },
+          paperScore: paperOutOf(4, 4),
         },
       },
     });
@@ -916,7 +932,7 @@ describe('refreshRubricForSession', () => {
         w1: {
           pointsAwarded: 2,
           pointsMax: 4,
-          paperScore: { scanId: 'x', score: 2 },
+          paperScore: paperOutOf(2, 4),
         },
         m1: { pointsAwarded: 1, override: true },
       },
@@ -1027,6 +1043,439 @@ describe('refreshRubricForSession', () => {
     expect(response('a1').grading.w1.pointsAwarded).toBe(6);
     await editFrom(6, 2);
     expect(response('a1').grading.w1.pointsAwarded).toBe(3);
+  });
+
+  describe('a scanned score', () => {
+    const scanned = {
+      pointsAwarded: 3,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: paperOutOf(3, 4),
+    };
+    const grading = () => response('a1').grading.w1;
+
+    it('scales with an edit, and is counted', async () => {
+      seedSession('a1');
+      setResponse({ grading: { w1: scanned } });
+      expect(
+        await countRubricRecalculations({
+          sessionId: 'a1',
+          responses: [
+            {
+              key: 's1',
+              response: response('a1') as unknown as QuizResponse,
+            },
+          ],
+          rubric: rubric(6),
+          before: rubric(2),
+          quiz: edited(6),
+        })
+      ).toBe(1);
+      await editFrom(2, 6);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 6,
+        pointsMax: 8,
+        paperScore: { scanId: 'x', score: 6 },
+      });
+    });
+
+    it('is exactly as imported once the edit is undone', async () => {
+      seedSession('a1');
+      setResponse({ grading: { w1: scanned } });
+      await editFrom(2, 5);
+      expect(grading().pointsAwarded).toBe(5.25);
+      await editFrom(5, 2);
+      expect(grading()).toEqual(scanned);
+    });
+
+    it('scales once when a failed save is retried', async () => {
+      seedSession('a1');
+      setResponse({ grading: { w1: scanned } });
+      failRefreshFor.add('quiz_sessions/a1/responses/s1');
+      await expect(editFrom(2, 5)).rejects.toThrow('offline');
+      expect(grading()).toEqual(scanned);
+      failRefreshFor.clear();
+      await editFrom(5, 5);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 5.25,
+        paperScore: { score: 5.25 },
+      });
+      await editFrom(5, 5);
+      expect(grading().pointsAwarded).toBe(5.25);
+    });
+  });
+
+  describe('a score scaled between totals that do not divide evenly', () => {
+    const total = (totalPoints: number): Rubric => ({
+      ...rubric(2),
+      totalPoints,
+    });
+    const quizAt = (points: number): QuizData => {
+      const q = quizWith();
+      return {
+        ...q,
+        questions: applyRubricEdit(q.questions, total(points)).questions,
+      };
+    };
+    const move = (from: number, to: number) =>
+      refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: total(to),
+        before: total(from),
+        quiz: quizAt(to),
+      });
+    const seedAt = (points: number, grade: Record<string, unknown>) => {
+      seedSession('a1', {
+        publicQuestions: served().map((q) =>
+          q.id === 'w1' ? { ...q, points, rubricSnapshot: total(points) } : q
+        ),
+      });
+      setResponse({ grading: { w1: grade } });
+    };
+    const grading = () => response('a1').grading.w1;
+
+    it('comes back exactly when the edit is undone', async () => {
+      const typed = { pointsAwarded: 17, pointsMax: 30 };
+      seedAt(30, typed);
+      await move(30, 4);
+      expect(grading()).toMatchObject({ pointsAwarded: 2.27, pointsMax: 4 });
+      await move(4, 30);
+      expect(grading()).toEqual(typed);
+    });
+
+    it('comes back exactly through several edits', async () => {
+      const typed = { pointsAwarded: 17, pointsMax: 30 };
+      seedAt(30, typed);
+      await move(30, 4);
+      await move(4, 7);
+      expect(grading().pointsAwarded).toBe(3.97);
+      await move(7, 30);
+      expect(grading()).toEqual(typed);
+    });
+
+    it('brings back both the typed score and the paper score under it', async () => {
+      const typed = {
+        pointsAwarded: 17,
+        pointsMax: 30,
+        paperScore: paperOutOf(19, 30),
+      };
+      seedAt(30, typed);
+      await move(30, 4);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 2.27,
+        paperScore: { score: 2.53 },
+      });
+      await move(4, 30);
+      expect(grading()).toEqual(typed);
+    });
+
+    it('scales what is saved when it no longer matches the remembered score', async () => {
+      seedAt(4, {
+        pointsAwarded: 3,
+        pointsMax: 4,
+        scaledFrom: { points: 17, max: 30 },
+      });
+      await move(4, 30);
+      expect(grading()).toMatchObject({ pointsAwarded: 22.5, pointsMax: 30 });
+    });
+
+    it('still comes back exactly after a comment in between', async () => {
+      seedAt(30, { pointsAwarded: 17, pointsMax: 30 });
+      await move(30, 4);
+      setResponse({
+        grading: { w1: commentOn(grading() as WrittenAnswerGrade, 4) },
+      });
+      await move(4, 30);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 17,
+        pointsMax: 30,
+        overallComment: 'Nice',
+      });
+    });
+  });
+
+  const commentOn = (
+    savedGrade: WrittenAnswerGrade,
+    maxPoints: number,
+    over: Partial<GradeDraft> = {}
+  ): WrittenAnswerGrade => {
+    const ctx: GradeDraftContext = {
+      kind: 'text',
+      captureUnavailable: false,
+      maxPoints,
+      rubricCriteriaCount: 0,
+      teacherUid: 't1',
+      answerText: 'Because',
+      savedGrade,
+      ...(savedGrade.paperScore ? { paperScore: savedGrade.paperScore } : {}),
+    };
+    const built = buildGradeFromDraft(
+      {
+        pointsInput: String(savedGrade.pointsAwarded),
+        comment: 'Nice',
+        annotations: [],
+        rubricScores: savedGrade.rubricScores ?? [],
+        pinnedTakeIndex: null,
+        adjudication: 'none',
+        ...over,
+      },
+      ctx
+    );
+    if (!built.ok) throw new Error(built.error);
+    return JSON.parse(JSON.stringify(built.grade)) as WrittenAnswerGrade;
+  };
+
+  it('scales a student commented on after a failed save, when it is retried', async () => {
+    seedSession('a1');
+    const typed = {
+      pointsAwarded: 2,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+    };
+    setResponse({ grading: { w1: typed } });
+    failRefreshFor.add('quiz_sessions/a1/responses/s1');
+    await expect(editFrom(2, 5)).rejects.toThrow('offline');
+    failRefreshFor.clear();
+    setResponse({ grading: { w1: commentOn(typed, 7) } });
+    await editFrom(5, 5);
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 3.5,
+      pointsMax: 7,
+      overallComment: 'Nice',
+    });
+    await editFrom(5, 5);
+    expect(response('a1').grading.w1.pointsAwarded).toBe(3.5);
+  });
+
+  const failThenTypeSix = async (grade: WrittenAnswerGrade) => {
+    seedSession('a1');
+    setResponse({ grading: { w1: grade } });
+    failRefreshFor.add('quiz_sessions/a1/responses/s1');
+    await expect(editFrom(2, 6)).rejects.toThrow('offline');
+    failRefreshFor.clear();
+    return commentOn(grade, 8, { pointsInput: '6' });
+  };
+
+  it('scales a scanned score put back over a score typed after a failed save', async () => {
+    const typed = await failThenTypeSix({
+      pointsAwarded: 3,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: paperOutOf(3, 4),
+    });
+    expect(typed).toMatchObject({ pointsAwarded: 6, pointsMax: 8 });
+    const cleared = commentOn(typed, 8, {
+      pointsInput: '3',
+      paperRestored: true,
+    });
+    expect(cleared).toMatchObject({ pointsAwarded: 3, pointsMax: 4 });
+    setResponse({ grading: { w1: cleared } });
+    await editFrom(6, 6);
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 6,
+      pointsMax: 8,
+      paperScore: { score: 6, max: 8 },
+    });
+    await editFrom(6, 6);
+    expect(response('a1').grading.w1.pointsAwarded).toBe(6);
+  });
+
+  it('scales only the scanned score under a score typed after a failed save', async () => {
+    const typed = await failThenTypeSix({
+      pointsAwarded: 3,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: paperOutOf(3, 4),
+    });
+    setResponse({ grading: { w1: typed } });
+    await editFrom(6, 6);
+    const after = response('a1').grading.w1 as WrittenAnswerGrade;
+    expect(after).toMatchObject({
+      pointsAwarded: 6,
+      paperScore: { score: 6, max: 8 },
+    });
+    expect(commentOn(after, 8)).toMatchObject({ pointsMax: 8 });
+  });
+
+  it('never scales a scanned score with no recorded maximum, whatever is typed over it', async () => {
+    seedSession('a1');
+    const scanned = {
+      pointsAwarded: 3,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: { scanId: 'x', score: 3 },
+    };
+    const typed = commentOn(scanned, 4, { pointsInput: '2' });
+    setResponse({ grading: { w1: typed } });
+    await editFrom(2, 6);
+    const after = response('a1').grading.w1 as WrittenAnswerGrade;
+    expect(after).toMatchObject({ pointsAwarded: 4, pointsMax: 8 });
+    expect(after.paperScore).toEqual({ scanId: 'x', score: 3 });
+    const cleared = commentOn(after, 8, {
+      pointsInput: '3',
+      paperRestored: true,
+    });
+    expect(cleared.pointsAwarded).toBe(3);
+    expect(cleared).not.toHaveProperty('pointsMax');
+  });
+
+  describe('a paper score saved with no maximum', () => {
+    const old = {
+      pointsAwarded: 3,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+      paperScore: { scanId: 'x', score: 3 },
+    };
+    const grading = () => response('a1').grading.w1 as WrittenAnswerGrade;
+    const seedGrade = (grade: Record<string, unknown>) => {
+      seedSession('a1');
+      setResponse({ grading: { w1: grade } });
+    };
+
+    it('moves with the equal score above it, once', async () => {
+      seedGrade(old);
+      await editFrom(2, 6);
+      const moved = {
+        pointsAwarded: 6,
+        pointsMax: 8,
+        paperScore: {
+          scanId: 'x',
+          score: 6,
+          max: 8,
+          bubbled: { points: 3, max: 4 },
+        },
+      };
+      expect(grading()).toMatchObject(moved);
+      await editFrom(6, 6);
+      expect(grading()).toMatchObject(moved);
+      await editFrom(6, 9);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 8.25,
+        paperScore: { score: 8.25, max: 11 },
+      });
+    });
+
+    it('returns to the same score when the edit is undone', async () => {
+      seedGrade(old);
+      await editFrom(2, 5);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 5.25,
+        paperScore: { score: 5.25 },
+      });
+      await editFrom(5, 2);
+      expect(grading()).toEqual({ ...old, paperScore: paperOutOf(3, 4) });
+    });
+
+    it('keeps the first bubbled score when the grade was already scaled', async () => {
+      seedGrade({
+        ...old,
+        pointsAwarded: 2.27,
+        scaledFrom: { points: 17, max: 30 },
+        paperScore: { scanId: 'x', score: 2.27 },
+      });
+      await editFrom(2, 6);
+      expect(grading()).toMatchObject({
+        pointsAwarded: 4.53,
+        paperScore: { score: 4.53, bubbled: { points: 17, max: 30 } },
+      });
+    });
+
+    it('comes back at the new total after a later override is cleared', async () => {
+      seedGrade(old);
+      await editFrom(2, 6);
+      const typed = commentOn(grading(), 8, { pointsInput: '2' });
+      expect(typed).toMatchObject({ pointsAwarded: 2, pointsMax: 8 });
+      expect(
+        commentOn(typed, 8, { pointsInput: '6', paperRestored: true })
+      ).toMatchObject({
+        pointsAwarded: 6,
+        pointsMax: 8,
+        scaledFrom: { points: 3, max: 4 },
+      });
+    });
+
+    it.each([
+      ['the score above it differs', { ...old, pointsAwarded: 2 }],
+      [
+        'the equal score records no maximum',
+        {
+          pointsAwarded: 3,
+          gradedBy: 't1',
+          gradedAt: 1,
+          paperScore: old.paperScore,
+        },
+      ],
+    ])('stays as it is when %s', async (_name, grade) => {
+      seedGrade(grade);
+      await editFrom(2, 6);
+      expect(grading().paperScore).toEqual(old.paperScore);
+    });
+  });
+
+  it('scales a scanned score under a typed score that has no maximum', async () => {
+    seedSession('a1');
+    setResponse({
+      grading: { w1: { pointsAwarded: 2, paperScore: paperOutOf(3, 4) } },
+    });
+    await editFrom(2, 6);
+    expect(response('a1').grading.w1).toEqual({
+      pointsAwarded: 2,
+      paperScore: {
+        scanId: 'x',
+        score: 6,
+        max: 8,
+        bubbled: { points: 3, max: 4 },
+      },
+    });
+  });
+
+  it('ignores a paper maximum an older tab left behind', async () => {
+    seedSession('a1');
+    const stale = { ...paperOutOf(3, 4), score: 1.5 };
+    setResponse({
+      grading: { w1: { pointsAwarded: 2, pointsMax: 4, paperScore: stale } },
+    });
+    await editFrom(2, 6);
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 4,
+      paperScore: stale,
+    });
+  });
+
+  it('leaves a score typed after a failed save alone when it is retried', async () => {
+    seedSession('a1');
+    const typed = {
+      pointsAwarded: 2,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+    };
+    setResponse({ grading: { w1: typed } });
+    failRefreshFor.add('quiz_sessions/a1/responses/s1');
+    await expect(editFrom(2, 5)).rejects.toThrow('offline');
+    failRefreshFor.clear();
+    setResponse({
+      grading: { w1: commentOn(typed, 7, { pointsInput: '6' }) },
+    });
+    await editFrom(5, 5);
+    expect(response('a1').grading.w1).toMatchObject({
+      pointsAwarded: 6,
+      pointsMax: 7,
+    });
+  });
+
+  it('leaves a score with no recorded maximum as typed after a comment', async () => {
+    seedSession('a1');
+    const typed = { pointsAwarded: 3, gradedBy: 't1', gradedAt: 1 };
+    setResponse({ grading: { w1: commentOn(typed, 4) } });
+    await editFrom(2, 5);
+    expect(response('a1').grading.w1.pointsAwarded).toBe(3);
+    expect(response('a1').grading.w1).not.toHaveProperty('pointsMax');
   });
 
   it('leaves a student graded with their own swapped rubric alone', async () => {
@@ -1651,6 +2100,175 @@ describe('refreshRubricPeers', () => {
     expect(points('p2')).toBe(7);
     expect(response('p2').grading.w1.pointsAwarded).toBe(7);
     expect(response('p2').scorePoints.possible).toBe(8);
+  });
+
+  describe('rubricPeerRecalculations', () => {
+    const students = (
+      assignments: QuizAssignment[],
+      extra: Partial<Parameters<typeof rubricPeerRecalculations>[1]> = {}
+    ) =>
+      rubricPeerRecalculations(assignments, {
+        quizId: 'quiz1',
+        libraryDriveFileId: 'library',
+        teacherUid: 't1',
+        rubric: rubric(5),
+        before: rubric(2),
+        frozenCopies,
+        loadGradingQuiz: (a) =>
+          Promise.resolve(
+            drive.get(a.resolvedDriveFileId ?? 'library') as QuizData
+          ),
+        ...extra,
+      });
+    const grade = (
+      id: string,
+      key: string,
+      w1: Record<string, unknown>,
+      extra: Record<string, unknown> = {}
+    ) =>
+      store.set(`quiz_sessions/${id}/responses/${key}`, {
+        ...store.get(`quiz_sessions/${id}/responses/s1`),
+        grading: { w1 },
+        ...extra,
+      });
+
+    it('lists each student on another assignment whose score would change', async () => {
+      for (const id of ['active', 'p2', 'p3', 'other']) seedSession(id);
+      grade('p2', 's2', { pointsAwarded: 2, pointsMax: 4 });
+      grade('p2', 's3', { pointsAwarded: 3 });
+      grade('p3', 's4', {
+        pointsAwarded: 3,
+        pointsMax: 4,
+        paperScore: { scanId: 'x', score: 3 },
+      });
+      const all = [
+        assignment('active'),
+        assignment('p2'),
+        assignment('p3'),
+        assignment('other', { quizId: 'quiz2' }),
+        assignment('gone'),
+      ];
+      const before = JSON.stringify([...store.entries()]);
+      const keys = await students(all, { activeAssignmentId: 'active' });
+      expect([...new Set(keys)].sort()).toEqual(['s1', 's2', 's4']);
+      expect(JSON.stringify([...store.entries()])).toBe(before);
+      expect(frozenCopies.save).not.toHaveBeenCalled();
+      await run(all, { activeAssignmentId: 'active' });
+      expect(await students(all, { activeAssignmentId: 'active' })).toEqual([]);
+    });
+
+    it('skips a bank draw that never dealt the question', async () => {
+      seedSession('drawn');
+      drive.set('d1', drawnCopy(['m1']));
+      expect(
+        await students([assignment('drawn', { resolvedDriveFileId: 'd1' })])
+      ).toEqual([]);
+    });
+
+    it('lists a student whose earlier attempt would change', async () => {
+      seedSession('p2');
+      grade('p2', 's1', { pointsAwarded: 3 }, { completedAttempts: 2 });
+      store.set('quiz_sessions/p2/responses/s1/attempts/1', {
+        grading: { w1: { pointsAwarded: 2, pointsMax: 4 } },
+        closed: true,
+      });
+      expect(await students([assignment('p2')])).toEqual(['s1']);
+    });
+
+    it('reads four assignments at a time', async () => {
+      const ids = Array.from({ length: 9 }, (_, i) => `n${i}`);
+      ids.forEach((id) => seedSession(id));
+      let open = 0;
+      let most = 0;
+      await students(
+        ids.map((id) => assignment(id)),
+        {
+          loadGradingQuiz: async () => {
+            most = Math.max(most, ++open);
+            await new Promise((resolve) => setTimeout(resolve, 1));
+            open--;
+            return edited(5);
+          },
+        }
+      );
+      expect(most).toBe(4);
+    });
+
+    it('stops the save when Firestore is offline', async () => {
+      seedSession('p2');
+      seedSession('p3');
+      await expect(
+        students([assignment('p2'), assignment('p3')], {
+          loadGradingQuiz: (a) =>
+            a.id === 'p2'
+              ? Promise.reject(
+                  Object.assign(new Error('x'), { code: 'unavailable' })
+                )
+              : Promise.resolve(edited(5)),
+        })
+      ).rejects.toThrow('The rubric could not be saved.');
+    });
+
+    describe('when Drive fails', () => {
+      const answer =
+        (status: number, reason = '') =>
+        () =>
+          Promise.resolve(
+            new Response(JSON.stringify({ error: { errors: [{ reason }] } }), {
+              status,
+            })
+          );
+      const countWith = (fetchQuiz: () => Promise<Response>) => {
+        vi.stubGlobal('fetch', vi.fn(fetchQuiz));
+        const drive = new QuizDriveService('t');
+        seedSession('p2');
+        seedSession('p3');
+        return students([assignment('p2'), assignment('p3')], {
+          loadGradingQuiz: (a) =>
+            a.id === 'p2' ? drive.loadQuiz('file') : Promise.resolve(edited(5)),
+        });
+      };
+      beforeEach(() => resetDriveRequestStateForTests());
+      afterEach(() => vi.unstubAllGlobals());
+
+      it.each([
+        ['access has expired', answer(401)],
+        ['requests are limited', answer(429)],
+        ['the user is over a rate limit', answer(403, 'userRateLimitExceeded')],
+        ['Drive is down', answer(503)],
+        [
+          'the request times out',
+          () => Promise.reject(new DOMException('Aborted', 'AbortError')),
+        ],
+        [
+          'the network drops',
+          () => Promise.reject(new TypeError('Failed to fetch')),
+        ],
+      ])('stops the save when %s', async (_name, fetchQuiz) => {
+        await expect(countWith(fetchQuiz)).rejects.toThrow(
+          'The rubric could not be saved.'
+        );
+      });
+
+      it.each([
+        ['is gone', answer(404)],
+        ['is no longer shared', answer(403, 'insufficientFilePermissions')],
+      ])('leaves out an assignment whose file %s', async (_name, fetchQuiz) => {
+        expect(await countWith(fetchQuiz)).toEqual(['s1']);
+      });
+    });
+
+    it('leaves out an assignment it cannot read and keeps the rest', async () => {
+      seedSession('p2');
+      seedSession('p3');
+      const keys = await students([assignment('p2'), assignment('p3')], {
+        loadGradingQuiz: (a) =>
+          a.id === 'p2'
+            ? Promise.reject(new Error('404'))
+            : Promise.resolve(edited(5)),
+      });
+      expect(keys).toEqual(['s1']);
+    });
   });
 
   it('reports a failed peer without stopping the others', async () => {

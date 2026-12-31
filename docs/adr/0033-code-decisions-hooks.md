@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 463 entries.
+Status: accepted. 464 entries.
 
 ## `hooks/gradebook/gradebookUndoStore.ts`
 
@@ -70,6 +70,7 @@ Status: accepted. 463 entries.
 
 - **rubric-refresh-order**: Grading must never run ahead of the copy that grades on reload.
 - **rubric-refresh-trigger**: The session write wakes the gradebook and PLC triggers, which never watch the content doc.
+- **rubric-peer-count**: Counting the quiz's other assignments stops the save on a temporary failure (network, quota, expired Drive access), so a short count is never shown as complete. It leaves out an assignment it can never read, because the save cannot rescore that one either and it must not block every later edit.
 
 ## `hooks/quizSession/collections.ts`
 
