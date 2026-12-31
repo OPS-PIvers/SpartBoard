@@ -181,57 +181,25 @@ export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
   }, [plcId, user]);
 
   const items = useMemo<PlcTrashItem[]>(() => {
-    const merged: PlcTrashItem[] = [];
-    for (const n of notes) {
-      merged.push({
-        id: n.id,
-        type: 'note',
-        title: n.title,
-        deletedAt: n.deletedAt ?? 0,
-      });
-    }
-    for (const d of docs) {
-      merged.push({
-        id: d.id,
-        type: 'doc',
-        title: d.title,
-        deletedAt: d.deletedAt ?? 0,
-      });
-    }
-    for (const c of comments) {
-      merged.push({
-        id: c.id,
-        type: 'comment',
-        title: commentLabel(c.body),
-        deletedAt: c.deletedAt ?? 0,
-      });
-    }
-    for (const q of quizzes) {
-      merged.push({
-        id: q.id,
-        type: 'quiz',
-        title: q.title,
-        deletedAt: q.deletedAt ?? 0,
-      });
-    }
-    for (const va of videoActivities) {
-      merged.push({
-        id: va.id,
-        type: 'videoActivity',
-        title: va.title,
-        deletedAt: va.deletedAt ?? 0,
-      });
-    }
-    for (const r of rubrics) {
-      merged.push({
-        id: r.id,
-        type: 'rubric',
-        title: r.title,
-        deletedAt: r.deletedAt ?? 0,
-      });
-    }
-    merged.sort((a, b) => b.deletedAt - a.deletedAt);
-    return merged;
+    const rows = <T extends { id: string; deletedAt?: number | null }>(
+      type: PlcTrashItemType,
+      list: T[],
+      title: (entry: T) => string
+    ): PlcTrashItem[] =>
+      list.map((entry) => ({
+        id: entry.id,
+        type,
+        title: title(entry),
+        deletedAt: entry.deletedAt ?? 0,
+      }));
+    return [
+      ...rows('note', notes, (n) => n.title),
+      ...rows('doc', docs, (d) => d.title),
+      ...rows('comment', comments, (c) => commentLabel(c.body)),
+      ...rows('quiz', quizzes, (q) => q.title),
+      ...rows('videoActivity', videoActivities, (v) => v.title),
+      ...rows('rubric', rubrics, (r) => r.title),
+    ].sort((a, b) => b.deletedAt - a.deletedAt);
   }, [notes, docs, comments, quizzes, videoActivities, rubrics]);
 
   const restore = useCallback(

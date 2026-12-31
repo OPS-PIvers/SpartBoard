@@ -92,7 +92,7 @@ export const applyGroupMembershipChange = (
   if (Object.keys(shared).length === 0) return overrides;
   let result = overrides;
   for (const id of added) {
-    const own: Record<string, unknown> = { ...(result[id] ?? {}) };
+    const own: Record<string, unknown> = { ...result[id] };
     for (const [key, value] of Object.entries(shared)) {
       if (key === 'supports') {
         const mine = (own.supports as unknown[] | undefined) ?? [];
@@ -105,7 +105,7 @@ export const applyGroupMembershipChange = (
     result = setRosterDefaultOverride(result, id, own);
   }
   for (const { id, keptByOtherGroups } of removed) {
-    const own: Record<string, unknown> = { ...(result[id] ?? {}) };
+    const own: Record<string, unknown> = { ...result[id] };
     const kept: Record<string, unknown> = { ...keptByOtherGroups };
     for (const [key, value] of Object.entries(shared)) {
       if (key === 'supports') {

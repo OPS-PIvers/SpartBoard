@@ -265,7 +265,6 @@ export const WritingManager: React.FC<
     initialViewMode: config.libraryViewMode ?? 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
-    onViewModeChange: (libraryViewMode) => update({ libraryViewMode }),
   });
 
   const reorder = useSortableReorder<Item>({

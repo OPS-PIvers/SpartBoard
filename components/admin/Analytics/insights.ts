@@ -1,5 +1,8 @@
 import type { AnalyticsData, KpiUser } from './analyticsData';
-import type { AppErrorRow, HelpSearchRow } from './appSignalSummary';
+import type {
+  AppErrorRow,
+  HelpSearchRow,
+} from '@/functions/src/shared/appSignalSummary';
 import { lastActiveOf } from './overviewMetrics';
 import { percentChange, type WidgetUsage } from './widgetUsage';
 

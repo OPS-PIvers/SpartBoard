@@ -175,16 +175,18 @@ export const WebToursPage: React.FC = () => {
     new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_STEP_PARAM)
   );
 
+  const adminDoc = auth?.adminDoc ?? null;
   useEffect(() => {
     if (webToursDevSeed()) return;
     return watchWebTourDrafts(
+      adminDoc,
       (sets) => {
         setListFailed(false);
         setTours(sets);
       },
       () => setListFailed(true)
     );
-  }, []);
+  }, [adminDoc]);
 
   useEffect(
     () => () => {

@@ -92,6 +92,7 @@ import {
   registerSketchTools,
   restoreSketchRevision,
 } from './sketchTools';
+import { APP_ERROR_TOOLS, registerAppErrorTools } from './appErrorTools';
 import { registerMeetingTools } from './meetingTools';
 import { registerStandardsTools } from './standardsTools';
 import { editResultOf, registerBoardTools } from './boardTools';
@@ -867,6 +868,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerSeatingRoomTools(server, ctx);
   registerPictureTools(server, ctx);
   registerSketchTools(server, ctx);
+  registerAppErrorTools(server, ctx);
 }
 
 const RESULTS_ONLY_TOOLS = ['get_mini_app_results_summary'] as const;
@@ -881,7 +883,14 @@ export async function hiddenToolsFor(
     learningOn(ctx).catch(() => false),
   ]);
   return new Set([
-    ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS, ...SKETCH_TOOLS]),
+    ...(admin
+      ? []
+      : [
+          ...ADMIN_ONLY_TOOLS,
+          ...WEB_TOUR_TOOLS,
+          ...SKETCH_TOOLS,
+          ...APP_ERROR_TOOLS,
+        ]),
     ...(resultsOn ? [] : RESULTS_ONLY_TOOLS),
     ...(writing ? [] : WRITING_TOOLS),
     ...(learning ? [] : LEARNING_TOOLS),

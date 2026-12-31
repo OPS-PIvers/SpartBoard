@@ -647,22 +647,20 @@ export const DashboardView: React.FC = () => {
               } else if (SWIPE_MINIMIZE_ENABLED) {
                 minimizeAllWidgets();
               }
-            } else {
-              if (widgetEl) {
-                const id = widgetEl.dataset.widgetId;
-                if (id) {
-                  const w = activeDashboard?.widgets.find((w) => w.id === id);
-                  if (w) {
-                    if (!w.maximized) {
-                      updateWidget(id, { maximized: true });
-                    } else {
-                      updateDashboardSettings({ spotlightWidgetId: id });
-                    }
+            } else if (widgetEl) {
+              const id = widgetEl.dataset.widgetId;
+              if (id) {
+                const w = activeDashboard?.widgets.find((w) => w.id === id);
+                if (w) {
+                  if (!w.maximized) {
+                    updateWidget(id, { maximized: true });
+                  } else {
+                    updateDashboardSettings({ spotlightWidgetId: id });
                   }
                 }
-              } else {
-                restoreAllWidgets();
               }
+            } else {
+              restoreAllWidgets();
             }
           }
         } else if (peakFingers === 1) {

@@ -461,7 +461,7 @@ export function getDefaultPlcFeatures(
 export function getPlcFeatures(plc: Plc): PlcFeatureSettings {
   return {
     ...getDefaultPlcFeatures(getPlcGroupType(plc)),
-    ...(plc.features ?? {}),
+    ...plc.features,
   };
 }
 

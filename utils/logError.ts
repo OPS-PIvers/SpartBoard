@@ -23,7 +23,7 @@ export function logError(
   console.error(
     `[${scope}] ${message}`,
     {
-      ...(context ?? {}),
+      ...context,
       ...(stack ? { stack } : {}),
     },
     error

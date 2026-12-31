@@ -1,4 +1,5 @@
 import type { GuidedLearningSet, WebTourPicture } from '@/types';
+import type { AdminDocProvenance } from '@/utils/superAdmin';
 import {
   listWebTourDrafts,
   loadWebTourDraft,
@@ -91,8 +92,10 @@ export async function appendRecordedSteps(
   return current;
 }
 
-export async function intakeDrafts(): Promise<IntakeDraft[]> {
-  const drafts = await listWebTourDrafts();
+export async function intakeDrafts(
+  adminDoc: AdminDocProvenance | null
+): Promise<IntakeDraft[]> {
+  const drafts = await listWebTourDrafts(adminDoc);
   return drafts
     .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
     .slice(0, 200)

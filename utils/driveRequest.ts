@@ -41,7 +41,7 @@ function withAuth(
     next.set('Authorization', auth);
     return next;
   }
-  return { ...(headers ?? {}), Authorization: auth };
+  return { ...headers, Authorization: auth };
 }
 
 async function fetchWithTimeout(

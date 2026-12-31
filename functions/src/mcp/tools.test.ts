@@ -1522,6 +1522,7 @@ describe('hiddenToolsFor', () => {
       'get_web_tour',
       'get_web_tour_step_picture',
       'get_writing_assignment',
+      'list_app_errors',
       'list_learning_modules',
       'list_sketch_components',
       'list_sketches',

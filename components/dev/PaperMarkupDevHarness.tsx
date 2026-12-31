@@ -382,7 +382,7 @@ const SeededProfile: React.FC<{ children: React.ReactNode }> = ({
     (type: WidgetType, preset: Partial<WidgetConfig>) =>
       setPresets((prev) => ({
         ...prev,
-        [type]: { ...(prev[type] ?? {}), ...preset },
+        [type]: { ...prev[type], ...preset },
       })),
     []
   );

@@ -150,9 +150,6 @@ export interface LibraryToolbarProps {
   filterValues?: Record<string, string>;
   onFilterChange?: (id: string, value: string) => void;
 
-  viewMode?: LibraryViewMode;
-  onViewModeChange?: (next: LibraryViewMode) => void;
-
   rightSlot?: React.ReactNode;
   widgetType?: string;
 }
@@ -203,7 +200,6 @@ export interface UseLibraryViewOptions<TItem> {
     (a: TItem, b: TItem, dir: LibrarySortDir) => number
   >;
   filterPredicates?: Record<string, (item: TItem, value: string) => boolean>;
-  onViewModeChange?: (viewMode: LibraryViewMode) => void;
 }
 
 export interface UseLibraryViewResult<TItem> {

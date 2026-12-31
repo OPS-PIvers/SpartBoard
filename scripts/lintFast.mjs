@@ -40,6 +40,7 @@ export function lintCommands(files, cores = availableParallelism()) {
         '--report-unused-disable-directives-severity=warn',
         '--format=json',
         '--no-warn-ignored',
+        '--pass-on-unpruned-suppressions',
         ...spread,
         ...targets,
       ],
