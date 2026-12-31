@@ -14,7 +14,7 @@ export const SessionNote: React.FC<SessionNoteProps> = ({
     data-testid="session-note"
     className="inline-flex shrink-0 items-center font-sans font-semibold tabular-nums text-brand-gray-primary"
     style={{
-      gap: 'min(2px, 0.5cqmin)',
+      gap: 'min(4px, 1cqmin)',
       fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
     }}
   >
