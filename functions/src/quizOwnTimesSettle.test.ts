@@ -951,6 +951,29 @@ describe('a later Closes alone when the class closes by hand', () => {
     expect(attemptStatus()).toBe('completed');
   });
 
+  it.each(['the sweep', 'the idle sweep'])(
+    'stays open in %s when the class change event never ran',
+    async (which) => {
+      start(openRow);
+      await save(own, at(7, 30));
+      startAttempt(at(7, 40));
+      const work = {
+        ...docs.get(RESPONSE),
+        lastWriteAt: new Stamp(at(7, 40)),
+      };
+      docs.set(RESPONSE, work);
+      docs.set(mate, { ...work, studentUid: 'v' });
+      setField(SESSION, ['periodAccess', 'c'], { ...closedRow });
+      if (which === 'the sweep') {
+        queueTurnIn(at(8, 3));
+        await sweep(at(8, 3));
+      } else await runFinalizeIdleQuizAttempts(db, at(9, 45));
+      expect(docs.get(mate)?.status).toBe('completed');
+      expect(attemptStatus()).toBe('in-progress');
+      expect(passOf()).toEqual({ from: at(8), until: at(11) });
+    }
+  );
+
   it('comes back when a shorter Let in runs out', async () => {
     start(openRow);
     await save(own, at(7, 30));

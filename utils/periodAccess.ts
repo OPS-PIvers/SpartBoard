@@ -85,7 +85,7 @@ export function ownOpenAhead(
 export const opensWithClass = (
   session: PeriodAccessSessionFields | null | undefined,
   uid: string | null | undefined
-): boolean => !!uid && session?.studentOwnTimes?.[uid]?.openAt === 0;
+): boolean => !!uid && session?.studentOwnTimes?.[uid]?.withClass === true;
 
 export function studentSetTime(
   session: PeriodAccessSessionFields | null | undefined,

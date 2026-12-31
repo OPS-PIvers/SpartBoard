@@ -21,6 +21,11 @@ import {
   isUnopenedScanRow,
 } from '@/utils/quizTeacherSubmit';
 import { responseInClass } from '@/utils/assignedStatus';
+import {
+  passesAtClose,
+  type OwnTimesByStudentUid,
+} from '@/utils/passesAtClose';
+import { logError } from '@/utils/logError';
 import { opensWithClass } from '@/utils/periodAccess';
 import { staysOpenAtClose } from '@/utils/staysOpenAtClose';
 
@@ -28,12 +33,13 @@ export const END_TURN_IN_DELAY_MS = 125_000;
 
 const SESSIONS = 'quiz_sessions';
 const RESPONSES = 'responses';
+const QUIZ_ASSIGNMENTS = 'quiz_assignments';
 
 export async function finalizeOpenQuizResponses(
   sessionId: string,
   now: number = Date.now()
 ): Promise<void> {
-  await finalizeOpen(sessionId, now, isEnded, () => true);
+  await finalizeOpen(sessionId, now, isEnded);
 }
 
 export async function finalizeClassQuizResponses(
@@ -46,23 +52,59 @@ export async function finalizeClassQuizResponses(
     const row = s?.periodAccess?.[classKey];
     return row?.state === 'closed' && row.closedAt === closedAt;
   };
-  await finalizeOpen(sessionId, now, gate, (r, s) => {
+  await finalizeOpen(sessionId, now, gate, (r, s, ownTimes) => {
     const label = s.periodAccess?.[classKey]?.label ?? '';
     return (
       responseInClass(r, classKey, label) &&
-      !waitsForOwnTimes(s, r.studentUid) &&
+      !waitsForOwnTimes(s, r.studentUid, ownTimes, now) &&
       !staysOpenAtClose(s, r, now, { blank: false, closeAt: closedAt })
     );
   });
 }
 
-function waitsForOwnTimes(s: QuizSession, uid: string): boolean {
+function waitsForOwnTimes(
+  s: QuizSession,
+  uid: string,
+  ownTimes: OwnTimesByStudentUid | undefined,
+  now: number
+): boolean {
+  if (opensWithClass(s, uid))
+    return (
+      !ownTimes?.[uid] ||
+      passesAtClose(s, ownTimes, now)?.students[uid] !== undefined
+    );
   return (
     s.studentOwnTimes?.[uid] !== undefined &&
-    !opensWithClass(s, uid) &&
     s.studentAccessFrom?.[uid] === undefined
   );
 }
+
+const ownTimesRef = (sessionId: string, s: QuizSession): DocumentReference =>
+  doc(db, 'users', s.teacherUid, QUIZ_ASSIGNMENTS, sessionId);
+
+const ownTimesIn = (data: unknown): OwnTimesByStudentUid | undefined =>
+  (data as { ownTimesByStudentUid?: OwnTimesByStudentUid } | undefined)
+    ?.ownTimesByStudentUid;
+
+async function readOwnTimes(
+  sessionId: string,
+  s: QuizSession
+): Promise<OwnTimesByStudentUid | undefined> {
+  if (!Object.keys(s.studentOwnTimes ?? {}).some((u) => opensWithClass(s, u)))
+    return undefined;
+  try {
+    return ownTimesIn((await getDoc(ownTimesRef(sessionId, s))).data());
+  } catch (err) {
+    logError('quizFinalizeOpenResponses.readOwnTimes', err);
+    return undefined;
+  }
+}
+
+type ResponsePick = (
+  r: QuizResponse,
+  s: QuizSession,
+  ownTimes: OwnTimesByStudentUid | undefined
+) => boolean;
 
 type SessionGate = (s: QuizSession | undefined) => boolean;
 
@@ -72,7 +114,7 @@ async function finalizeOpen(
   sessionId: string,
   now: number,
   gate: SessionGate,
-  pick: (r: QuizResponse, s: QuizSession) => boolean
+  pick?: ResponsePick
 ): Promise<void> {
   const sessionRef = doc(db, SESSIONS, sessionId);
   const sessionSnap = await getDoc(sessionRef);
@@ -102,12 +144,13 @@ async function finalizeOpen(
       where('status', 'in', ['joined', 'in-progress'])
     )
   );
+  const ownTimes = pick ? await readOwnTimes(sessionId, session) : undefined;
   const docs = open.docs.filter((d) => {
     const r = d.data() as QuizResponse;
-    return pick(r, session) && !isUnopenedScanRow(r);
+    return (!pick || pick(r, session, ownTimes)) && !isUnopenedScanRow(r);
   });
   await turnInResponses(docs, { questionIds, completenessModel }, now, {
-    whileFrozen: { ref: sessionRef, gate },
+    whileFrozen: { sessionId, gate, pick },
   });
 }
 
@@ -115,16 +158,23 @@ export async function turnInResponses(
   docs: readonly QueryDocumentSnapshot[],
   session: { questionIds: readonly string[]; completenessModel?: number },
   now: number,
-  opts: { whileFrozen?: { ref: DocumentReference; gate: SessionGate } } = {}
+  opts: {
+    whileFrozen?: { sessionId: string; gate: SessionGate; pick?: ResponsePick };
+  } = {}
 ): Promise<void> {
   const { whileFrozen } = opts;
   const results = await Promise.allSettled(
     docs.map((d) =>
       runTransaction(db, async (tx) => {
         if (whileFrozen) {
-          const parent = await tx.get(whileFrozen.ref);
-          if (!whileFrozen.gate(parent.data() as QuizSession | undefined))
-            return;
+          const parent = await tx.get(doc(db, SESSIONS, whileFrozen.sessionId));
+          const s = parent.data() as QuizSession | undefined;
+          if (!s || !whileFrozen.gate(s)) return;
+          const r = d.data() as QuizResponse;
+          if (whileFrozen.pick && opensWithClass(s, r.studentUid)) {
+            const own = await tx.get(ownTimesRef(whileFrozen.sessionId, s));
+            if (!whileFrozen.pick(r, s, ownTimesIn(own.data()))) return;
+          }
         }
         const fresh = await tx.get(d.ref);
         if (!fresh.exists()) return;

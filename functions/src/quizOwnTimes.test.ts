@@ -3,6 +3,7 @@ import { isPeriodFrozen } from './quizSessionContent';
 import {
   HANDOVER_LEAD_MS,
   classChangeOwnTimes,
+  ownTimesMark,
   ownTimesPass,
   savedOwnTimes,
 } from './quizOwnTimes';
@@ -166,7 +167,7 @@ const apply = (
     const openAt = out.opens.get(uid);
     session.studentOwnTimes = put(
       session.studentOwnTimes,
-      openAt == null ? null : { openAt }
+      openAt == null ? null : ownTimesMark(openAt)
     );
   }
   if (out.hold) session.passHold = out.hold;
@@ -433,7 +434,10 @@ describe('own times through a run', () => {
     it('keeps the student working past the class close, and no classmate', () => {
       const s = save(start(running), own);
       expect(passOf(s)).toEqual(kept);
-      expect(s.session.studentOwnTimes).toEqual({ u: { openAt: 0 } });
+      expect(s.session.studentOwnTimes).toEqual({ u: { withClass: true } });
+      expect(s.stored).toEqual({
+        u: { closeAt: at(5), classId: 'c', from: at(3), until: at(5) },
+      });
       const who = (studentUid: string, now: number) =>
         isPeriodFrozen(s.session, { classId: 'c', studentUid }, now);
       expect(who('u', at(2.9))).toBe(false);

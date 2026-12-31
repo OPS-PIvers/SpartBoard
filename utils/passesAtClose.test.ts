@@ -55,8 +55,11 @@ describe('passesAtClose', () => {
   });
 
   it('holds a run for a student whose own Closes is still ahead', () => {
-    const marked = { ...session, ...mark(0) };
-    const own = { openAt: 0, closeAt: NOW + 9, classId: 'c' };
+    const marked = {
+      ...session,
+      studentOwnTimes: { u: { withClass: true as const } },
+    };
+    const own = { closeAt: NOW + 9, classId: 'c' };
     const hold = passesAtClose(marked, { u: own }, NOW);
     expect(hold).toEqual({
       until: NOW + 9,

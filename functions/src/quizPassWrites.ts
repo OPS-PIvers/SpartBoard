@@ -1,5 +1,5 @@
 import * as admin from './firebaseAdmin';
-import type { OwnTimesChanges } from './quizOwnTimes';
+import { ownTimesMark, type OwnTimesChanges } from './quizOwnTimes';
 
 const RESPONSE_IN_LIMIT = 30;
 
@@ -48,7 +48,7 @@ export async function writePassChanges(
   const sessionFields: admin.firestore.FieldPath[] = [];
   const assignmentFields: admin.firestore.FieldPath[] = [];
   for (const [uid, openAt] of opens) {
-    studentOwnTimes[uid] = openAt === null ? del : { openAt };
+    studentOwnTimes[uid] = openAt === null ? del : ownTimesMark(openAt);
     sessionFields.push(new FieldPath('studentOwnTimes', uid));
   }
   for (const [uid, openAt] of taken) {

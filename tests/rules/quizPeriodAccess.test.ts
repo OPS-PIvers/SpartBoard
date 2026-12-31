@@ -744,7 +744,7 @@ describe('answer writes on a per-period session', () => {
       completedAttempts: increment(1),
     });
     const own = {
-      studentOwnTimes: { [STUDENT_UID]: { openAt: 0 } },
+      studentOwnTimes: { [STUDENT_UID]: { withClass: true } },
       studentAccess: { [STUDENT_UID]: FUTURE },
       studentAccessFrom: { [STUDENT_UID]: PAST },
     };
@@ -768,7 +768,7 @@ describe('answer writes on a per-period session', () => {
 
   it('keeps a student with a later Closes out until their class opens', async () => {
     const own = {
-      studentOwnTimes: { [STUDENT_UID]: { openAt: 0 } },
+      studentOwnTimes: { [STUDENT_UID]: { withClass: true } },
       studentAccess: { [STUDENT_UID]: FUTURE + 1 },
       studentAccessFrom: { [STUDENT_UID]: FUTURE },
     };

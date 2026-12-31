@@ -142,7 +142,7 @@ describe('studentCanEnter', () => {
 describe('a later Closes alone, running from the class close', () => {
   const session: PeriodAccessSessionFields = {
     periodAccess: { A: period({ closeAt: NOW + 5 }) },
-    studentOwnTimes: { u: { openAt: 0 } },
+    studentOwnTimes: { u: { withClass: true } },
     studentAccess: { u: NOW + 9, v: NOW + 9 },
     studentAccessFrom: { u: NOW + 5, v: NOW + 5 },
   };

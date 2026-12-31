@@ -144,8 +144,7 @@ function classGate(
 function ownOpenAt(input: StudentAccessInput): number | null {
   const { session, uid, own } = input;
   const ownTimes = uid ? recOf(recOf(session.studentOwnTimes)[uid]) : {};
-  const marked = numOf(ownTimes.openAt);
-  return numOf(own?.openAt) ?? (marked === 0 ? null : marked);
+  return numOf(own?.openAt) ?? numOf(ownTimes.openAt);
 }
 
 function nextEdge(input: StudentAccessInput): number | null {

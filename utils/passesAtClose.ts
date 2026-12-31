@@ -11,7 +11,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type OwnTimesByStudentUid = Record<
   string,
   {
-    openAt: number;
+    openAt?: number;
     closeAt?: number;
     classId: string;
     from?: number;
@@ -44,6 +44,8 @@ export function passesAtClose(
         !students[uid]
       )
         students[uid] = { from: null, until: closeAt };
+    } else if (own.openAt === undefined) {
+      continue;
     } else if (ownOpenAhead(session, uid, now) !== null) {
       if (!students[uid] && !removed)
         students[uid] = {

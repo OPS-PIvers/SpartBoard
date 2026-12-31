@@ -1195,7 +1195,7 @@ describe('a quiz follows the session pass and own Opens', () => {
 
   it('waits for the whole quiz to open when only the Closes is their own', () => {
     const gate = {
-      studentOwnTimes: { u: { openAt: 0 } },
+      studentOwnTimes: { u: { withClass: true as const } },
       studentAccess: { u: OPENS + 2 * HOUR },
       studentAccessFrom: { u: OPENS + HOUR },
     };

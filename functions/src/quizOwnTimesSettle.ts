@@ -2,7 +2,11 @@ import { logger } from 'firebase-functions';
 import * as admin from './firebaseAdmin';
 import { settleHeldQuiz } from './endHeldRuns';
 import { allClassesClosed, type PassHold } from './heldPasses';
-import { ownTimesChanges, type PassMoves } from './quizOwnTimes';
+import {
+  hasOwnTimesMark,
+  ownTimesChanges,
+  type PassMoves,
+} from './quizOwnTimes';
 import { writePassChanges } from './quizPassWrites';
 import { safeErr } from './safeLog';
 
@@ -72,8 +76,12 @@ export async function settleBeforeTurnIn(
   const check = (
     await db.collection(OWN_TIME_CHECKS).doc(sessionId).get()
   ).data();
-  if (!check) return;
-  if (typeof check.dueAt === 'number' && check.dueAt > now) return;
+  const checkIsDue =
+    !!check && !(typeof check.dueAt === 'number' && check.dueAt > now);
+  if (!checkIsDue) {
+    const session = await db.collection('quiz_sessions').doc(sessionId).get();
+    if (!hasOwnTimesMark(session.data())) return;
+  }
   await settleOwnTimes(db, sessionId, () => now);
 }
 
