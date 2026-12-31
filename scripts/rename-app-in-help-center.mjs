@@ -99,6 +99,25 @@ export function planDoc(collection, data) {
   return { update, changes };
 }
 
+/**
+ * Every other place the old name sits, for a person to check. Web tour locators are left out: they match without case.
+ * @returns {{ at: string, text: string }[]}
+ */
+export function leftAsIs(data, at = '') {
+  if (typeof data === 'string')
+    return rename(data) === data ? [] : [{ at, text: data.slice(0, 160) }];
+  if (!data || typeof data !== 'object') return [];
+  return Object.entries(data).flatMap(([key, value]) => {
+    const readable = [...SET_FIELDS, ...STEP_FIELDS].includes(key);
+    if (
+      key === 'locator' ||
+      (readable && /^(set)?$|(^|\.)steps\.\d+$/.test(at))
+    )
+      return [];
+    return leftAsIs(value, at ? `${at}.${key}` : key);
+  });
+}
+
 async function writeDoc(doc, update, totals, log) {
   try {
     await doc.ref.update(update, { lastUpdateTime: doc.updateTime });
@@ -128,6 +147,8 @@ export async function runRename(db, { apply = false, log = console.log } = {}) {
     for (const doc of snap.docs) {
       totals.docs++;
       const { update, changes } = planDoc(name, doc.data());
+      for (const left of leftAsIs(doc.data()))
+        log(`${name}/${doc.id}\n  CHECK BY HAND ${left.at}: ${left.text}`);
       if (changes.length === 0) continue;
       totals.toChange++;
       log(`${name}/${doc.id}`);

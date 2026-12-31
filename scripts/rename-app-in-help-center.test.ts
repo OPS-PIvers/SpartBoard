@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { describe, expect, it } from 'vitest';
 import {
+  leftAsIs,
   planDoc,
   runRename,
   spokenText,
@@ -51,6 +52,19 @@ describe('rename-app-in-help-center', () => {
       }).update
     ).toEqual({ 'set.title': 'Spartboard' });
     expect(planDoc('building_guided_learning_tours', {}).update).toEqual({});
+  });
+
+  it('lists the old name anywhere it does not change, such as a question', () => {
+    const question = { text: 'What is SpartBoard?', choices: ['SpartBoard'] };
+    expect(
+      leftAsIs({ title: 'SpartBoard', steps: [{ ...step, question }] }).map(
+        (left) => left.at
+      )
+    ).toEqual([
+      'steps.0.tour.fallback.name',
+      'steps.0.question.text',
+      'steps.0.question.choices.0',
+    ]);
   });
 
   it('writes nothing without apply, and guards each write with the read time', async () => {
