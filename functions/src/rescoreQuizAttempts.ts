@@ -11,6 +11,7 @@ import {
   type SessionContext,
 } from './gradebook/gradeIndex';
 import type { RowScore } from './gradebook/types';
+import { withAttemptLevel } from './quizAttemptLevel';
 import {
   ids,
   keptAsStored,
@@ -289,7 +290,9 @@ export async function handleRescoreQuizAttempts(
                     !answered(copy, questionId)
                   )
                     continue;
-                  const copyCtx = hasAnswerKey ? forCopy(copy) : null;
+                  const copyCtx = hasAnswerKey
+                    ? forCopy(withAttemptLevel(ctx, copy, live))
+                    : null;
                   if (!copyCtx) {
                     failures++;
                     continue;

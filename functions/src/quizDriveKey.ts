@@ -26,6 +26,7 @@ import {
   withCurrentKeys,
   type BankKeySource,
 } from './quizKeyFixes';
+import { savedLevel } from './quizAttemptLevel';
 import {
   modifiedTextFor,
   type ServedModificationLevel,
@@ -258,15 +259,10 @@ function withServedCalcAnswers(raw: unknown): unknown {
   return { ...q, calc: kept };
 }
 
-export const hasSavedLevel = (copy: Doc): boolean =>
-  copy.modificationLevel === 0 ||
-  copy.modificationLevel === 1 ||
-  copy.modificationLevel === 2;
-
 function sameCalcAsServed(
   key: Doc,
   shown: Doc | undefined,
-  levels: readonly ServedModificationLevel[]
+  level: ServedModificationLevel | null
 ): boolean {
   if (!shown) return true;
   const calc = parsedCalc(key);
@@ -282,7 +278,11 @@ function sameCalcAsServed(
     return false;
   const textAt = (q: Doc, level: ServedModificationLevel): string =>
     modifiedTextFor(q, level)?.trim() ?? '';
-  return levels.every((level) => textAt(key, level) === textAt(shown, level));
+  if (level !== null) return textAt(key, level) === textAt(shown, level);
+  return ([1, 2] as const).every((l) => {
+    const seen = textAt(shown, l);
+    return seen === '' || textAt(key, l) === seen;
+  });
 }
 
 type RecordedState = 'ready' | 'awaiting' | 'unsafe';
@@ -367,14 +367,11 @@ function copyScorer(
     if (subset.length === 0 && bankDraw) return null;
     const served = subset.length > 0 ? subset : publicIds;
     if (served.length === 0) return null;
-    const levels: readonly ServedModificationLevel[] =
-      ctx.session.sessionMode === 'student' && !hasSavedLevel(copy)
-        ? [0, 1, 2]
-        : [keyed.modificationLevel?.(uid, copy) ?? 0];
+    const level = ctx.session.sessionMode === 'student' ? savedLevel(copy) : 0;
     const awaiting = new Set<string>();
     for (const id of served) {
       const key = keys.get(id);
-      if (!key || !sameCalcAsServed(key, shown.get(id), levels)) return null;
+      if (!key || !sameCalcAsServed(key, shown.get(id), level)) return null;
       if (!key.recording) continue;
       const state = recordedState(copy, id);
       if (state === 'unsafe') return null;

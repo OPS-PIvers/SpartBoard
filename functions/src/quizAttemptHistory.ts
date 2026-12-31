@@ -22,9 +22,9 @@ import {
   lacksAnswerKeys,
   type AnswerKeyReader,
   withDriveKey,
-  hasSavedLevel,
   type KeyedContext,
 } from './quizDriveKey';
+import { savedLevel, withAttemptLevel } from './quizAttemptLevel';
 import type { ServedModificationLevel } from './quizModificationLevels.gen';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
@@ -498,7 +498,11 @@ function levelUnknown(
   attempt: Doc,
   responseKey: string
 ): boolean {
-  if (!quiz || session.sessionMode !== 'student' || hasSavedLevel(attempt))
+  if (
+    !quiz ||
+    session.sessionMode !== 'student' ||
+    savedLevel(attempt) !== null
+  )
     return false;
   const scores = LEVELS.map((level) =>
     stableStringify(
@@ -535,13 +539,15 @@ export async function rescoreAttemptCopy(
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
   return db.runTransaction(async (tx) => {
     const none = { row: false, patched: false };
-    const [copySnap, list, sessionSnap] = await Promise.all([
+    const [copySnap, liveSnap, list, sessionSnap] = await Promise.all([
       tx.get(copyRef),
+      tx.get(responseRef(db, sessionId, responseKey)),
       tx.get(listRef),
       patchCopy ? null : tx.get(sessionRef),
     ]);
-    const fresh: Doc | undefined = copySnap.data();
-    if (!fresh) return none;
+    const stored: Doc | undefined = copySnap.data();
+    if (!stored) return none;
+    const fresh = withAttemptLevel(ctx, stored, liveSnap.data() ?? {});
     if (
       sessionSnap &&
       sessionSnap.data()?.rubricRefreshedAt !== ctx.session.rubricRefreshedAt
@@ -708,8 +714,11 @@ const KEPT_ON_RESTORE = new Set<string>([
   'artifactArchive',
   'tabSwitchWarnings',
   'tabExits',
-  'modificationLevel',
 ]);
+
+const keptOnRestore = (field: string, copy: Doc): boolean =>
+  KEPT_ON_RESTORE.has(field) ||
+  (field === 'modificationLevel' && savedLevel(copy) === null);
 
 export const DISCARDED_ATTEMPTS_FIELD = 'discardedAttempts';
 
@@ -721,7 +730,7 @@ export function restorePatch(copy: Doc, n: number): Doc {
     completedAttempts: n,
   };
   for (const f of COPIED_FIELDS) {
-    if (KEPT_ON_RESTORE.has(f)) continue;
+    if (keptOnRestore(f, copy)) continue;
     patch[f] = copy[f] !== undefined ? copy[f] : del;
   }
   patch.score = null;
@@ -737,7 +746,7 @@ export function restoredResponse(live: Doc, copy: Doc, n: number): Doc {
     completedAttempts: n,
   };
   for (const f of COPIED_FIELDS) {
-    if (KEPT_ON_RESTORE.has(f)) continue;
+    if (keptOnRestore(f, copy)) continue;
     if (copy[f] !== undefined) out[f] = copy[f];
     else delete out[f];
   }

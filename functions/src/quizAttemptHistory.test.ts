@@ -172,6 +172,16 @@ describe('the modification level of an attempt', () => {
       });
   });
 
+  it('comes back with a restored attempt that has one', () => {
+    for (const modificationLevel of [0, 2]) {
+      const copy = { answers: [], modificationLevel };
+      expect(restorePatch(copy, 1)).toMatchObject({ modificationLevel });
+      expect(restoredResponse({ modificationLevel: 1 }, copy, 1)).toMatchObject(
+        { modificationLevel }
+      );
+    }
+  });
+
   it('stays on the response when an attempt without one is restored', () => {
     expect(restorePatch({ answers: [] }, 1)).not.toHaveProperty(
       'modificationLevel'
