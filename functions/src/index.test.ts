@@ -2218,6 +2218,21 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
     ).toBeDefined();
   });
 
+  it('still returns the totals once the time for optional reads is up', async () => {
+    mockFirestoreState.users = [
+      {
+        id: 'uid-1',
+        data: { email: 'a@orono.k12.mn.us', lastLogin: Date.now() },
+      },
+    ];
+    const history = { record: true, saveDay: false, estimate: false };
+    const inTime = await computeAnalyticsForOrg('orono', {}, history);
+    expect(inTime.widgets.trend).toBeDefined();
+    const late = await computeAnalyticsForOrg('orono', {}, history, Date.now());
+    expect(late.users.total).toBe(inTime.users.total);
+    expect(late.widgets.trend).toBeUndefined();
+  });
+
   it('records the measured day and attaches the history series', async () => {
     mockFirestoreState.organizations = [{ id: 'orono', status: 'active' }];
     mockFirestoreState.users = [

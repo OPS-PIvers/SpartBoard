@@ -8,11 +8,14 @@ vi.mock('./aiCallerGate', async (importOriginal) => ({
 }));
 
 import {
+  MAX_HELP_SEARCHES_PER_DAY,
   cleanHelpQuery,
+  helpSearchKey,
   maskIds,
   mergeSignals,
   personKey,
   parseAppSignals,
+  recordHelpSearches,
   signalAudience,
   signalDocId,
   underDailyCap,
@@ -126,5 +129,131 @@ describe('counting', () => {
     expect(personKey('uid-1', 'a')).toMatch(/^[0-9a-f]{16}$/);
     expect(personKey('uid-1', 'a')).toBe(personKey('uid-1', 'a'));
     expect(personKey('uid-1', 'a')).not.toBe(personKey('uid-1', 'b'));
+  });
+});
+
+type Data = Record<string, unknown>;
+
+const fakeDb = () => {
+  const store = new Map<string, Data>();
+  const apply = (path: string, data: Data, merge: boolean) => {
+    const prev = merge ? (store.get(path) ?? {}) : {};
+    const next: Data = { ...prev };
+    for (const [key, value] of Object.entries(data)) {
+      const by = (value as { operand?: number }).operand;
+      if (typeof by === 'number') next[key] = ((prev[key] as number) ?? 0) + by;
+      else if (key === 'people')
+        next[key] = { ...(prev[key] as Data), ...(value as Data) };
+      else next[key] = value;
+    }
+    store.set(path, next);
+  };
+  const read = (ref: { path: string }) => ({
+    data: () => store.get(ref.path),
+  });
+  const tx = {
+    get: (ref: { path: string }) => Promise.resolve(read(ref)),
+    getAll: (...refs: { path: string }[]) => Promise.resolve(refs.map(read)),
+    set: (ref: { path: string }, data: Data, options?: { merge: boolean }) =>
+      apply(ref.path, data, options?.merge === true),
+  };
+  const db = {
+    collection: (name: string) => ({
+      doc: (id: string) => ({ path: `${name}/${id}` }),
+    }),
+    runTransaction: (work: (t: typeof tx) => Promise<void>) => work(tx),
+  } as unknown as admin.firestore.Firestore;
+  const under = (name: string) =>
+    [...store]
+      .filter(([path]) => path.startsWith(`${name}/`))
+      .map(([, data]) => data);
+  return { db, under };
+};
+
+describe('recordHelpSearches', () => {
+  const now = Date.parse('2026-12-30T18:00:00Z');
+  const search = (
+    db: admin.firestore.Firestore,
+    person: string,
+    queries: string[],
+    day = '2026-12-30',
+    at = now
+  ) =>
+    recordHelpSearches(db, {
+      queries,
+      day,
+      person,
+      secret: 'secret',
+      now: at,
+    });
+
+  it('keeps no text while only one person has made a search', async () => {
+    const { db, under } = fakeDb();
+    await search(db, 'p1', ['jane doe']);
+    await search(db, 'p1', ['jane doe']);
+    expect(under('app_signal_days')).toEqual([]);
+    expect(JSON.stringify(under('help_search_pending'))).not.toContain('jane');
+    expect(under('help_search_pending')).toHaveLength(1);
+  });
+
+  it('keeps the search once a second person makes it', async () => {
+    const { db, under } = fakeDb();
+    await search(db, 'p1', ['bell times']);
+    await search(db, 'p2', ['bell times']);
+    expect(under('app_signal_days')).toMatchObject([
+      {
+        query: 'bell times',
+        day: '2026-12-30',
+        count: 2,
+        people: { p1: true, p2: true },
+      },
+    ]);
+    await search(db, 'p1', ['bell times']);
+    expect(under('app_signal_days')).toMatchObject([{ count: 3 }]);
+  });
+
+  it('dates the first person by the day they searched', async () => {
+    const { db, under } = fakeDb();
+    await search(db, 'p1', ['bell times'], '2026-12-01', now - 29 * 86_400_000);
+    await search(db, 'p2', ['bell times']);
+    expect(under('app_signal_days')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ day: '2026-12-01', people: { p1: true } }),
+        expect.objectContaining({ day: '2026-12-30', people: { p2: true } }),
+      ])
+    );
+  });
+
+  it('forgets a first search after 120 days', async () => {
+    const { db, under } = fakeDb();
+    await search(
+      db,
+      'p1',
+      ['bell times'],
+      '2026-08-01',
+      now - 121 * 86_400_000
+    );
+    await search(db, 'p2', ['bell times']);
+    expect(under('app_signal_days')).toEqual([]);
+  });
+
+  it('limits how many searches one person can try in a day', async () => {
+    const { db, under } = fakeDb();
+    const guesses = Array.from(
+      { length: MAX_HELP_SEARCHES_PER_DAY },
+      (_, i) => `guess ${i}`
+    );
+    await search(db, 'p1', ['bell times']);
+    await search(db, 'admin', guesses);
+    await search(db, 'admin', ['bell times']);
+    expect(under('app_signal_days')).toEqual([]);
+    await search(db, 'admin', ['bell times'], '2026-12-31');
+    expect(under('app_signal_days')).not.toEqual([]);
+  });
+
+  it('needs the server secret to test a guess against the pending key', () => {
+    expect(helpSearchKey('jane doe', 'a')).not.toBe(
+      helpSearchKey('jane doe', 'b')
+    );
   });
 });

@@ -354,7 +354,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
-      - name: Wait for Firestore composite indexes to be READY
+      - name: Wait for Firestore indexes to be READY
         if: needs.plan.outputs.indexes == 'true'
         run: ./.github/scripts/wait-for-firestore-indexes.sh spartboard
         env:

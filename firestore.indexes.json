@@ -2236,6 +2236,18 @@
       "collectionGroup": "app_signal_days",
       "fieldPath": "people",
       "indexes": []
+    },
+    {
+      "collectionGroup": "help_search_pending",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "help_search_callers",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

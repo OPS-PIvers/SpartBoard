@@ -20,6 +20,7 @@ import {
   loadExclusiveOrgDomains,
 } from './orgDomainOwnership';
 import { chunk as chunksOf } from './utils/chunk';
+import { readWithin } from './utils/withDeadline';
 import {
   type WidgetUsage,
   WidgetUsageTracker,
@@ -169,6 +170,9 @@ export interface HistoryOptions {
   estimate: boolean;
 }
 
+const OPTIONAL_READ_MS = 120_000;
+const OPTIONAL_READS_MS = 180_000;
+
 const ESTIMATE_LIBRARY_COLLECTIONS = [
   'quizzes',
   'quiz_assignments',
@@ -192,10 +196,12 @@ export async function computeAnalyticsForOrg(
     record: false,
     saveDay: false,
     estimate: false,
-  }
+  },
+  optionalReadsUntil?: number
 ): Promise<AdminAnalyticsPayload> {
   const db = admin.firestore();
   const now = Date.now();
+  const readsUntil = optionalReadsUntil ?? now + OPTIONAL_READS_MS;
 
   let partial = false;
 
@@ -446,7 +452,10 @@ export async function computeAnalyticsForOrg(
     work: () => Promise<T>
   ): Promise<T | undefined> => {
     try {
-      return await work();
+      return await readWithin(work, {
+        untilMs: readsUntil,
+        maxMs: OPTIONAL_READ_MS,
+      });
     } catch (err) {
       console.error(`[getAdminAnalytics] ${label} failed`, {
         ...logContext,
