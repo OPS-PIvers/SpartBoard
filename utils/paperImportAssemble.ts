@@ -191,6 +191,19 @@ export function printedScoreTotal(
   return total && rows.every((row) => row.points === total) ? total : undefined;
 }
 
+export function recheckScore<
+  T extends Pick<SheetWritten, 'score' | 'scoreDoubt' | 'scoreReviewed'>,
+>(written: T, total: number | undefined): T {
+  if (
+    written.score === undefined ||
+    total === undefined ||
+    written.score <= total
+  )
+    return written;
+  const { score: _over, scoreReviewed: _reviewed, ...rest } = written;
+  return { ...rest, scoreDoubt: 'over-max' } as T;
+}
+
 export function assemblePaperScan(
   batch: PaperBatch,
   pages: readonly ScannedPage[],

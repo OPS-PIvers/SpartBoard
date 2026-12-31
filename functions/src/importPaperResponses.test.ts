@@ -1888,7 +1888,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         const before = structuredClone(gradeOf(docs));
         const result = await rescan(docs, raw);
         expect(result.keptScores).toEqual([
-          { seat: 1, questionId: 'q2', score: raw },
+          { seat: 1, questionId: 'q2', score: raw, reason: 'scaled' },
         ]);
         expect(gradeOf(docs)).toEqual(before);
       }
@@ -1905,6 +1905,43 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         pointsAwarded: 9,
         paperScore: { score: 5, max: 10, bubbled: { points: 2, max: 4 } },
       });
+    });
+
+    it("keeps the scaled paper score beside a teacher's override when the row does not say its total", async () => {
+      const docs = await afterTotalChange({});
+      Object.assign(gradeOf(docs), { pointsAwarded: 9 });
+      const before = structuredClone(gradeOf(docs));
+      const result = await rescan(docs, 2);
+      expect(result.keptScores).toEqual([
+        { seat: 1, questionId: 'q2', score: 2 },
+      ]);
+      expect(gradeOf(docs)).toEqual(before);
+    });
+
+    it('keeps a scaled grade whose paper score was never scaled', async () => {
+      const docs = await afterTotalChange({});
+      Object.assign(gradeOf(docs), {
+        paperScore: { scanId: SCAN, score: 3 },
+      });
+      const before = structuredClone(gradeOf(docs));
+      const result = await rescan(docs, 2);
+      expect(result.keptScores).toEqual([
+        { seat: 1, questionId: 'q2', score: 2, reason: 'scaled' },
+      ]);
+      expect(gradeOf(docs)).toEqual(before);
+    });
+
+    it('scales a rescan after the question points changed without rescaling saved grades', async () => {
+      const { docs } = await callV2(printRow(scoredDocs(), { points: 4 }), [
+        scored(3),
+      ]);
+      setPoints(docs, 10);
+      expect(gradeOf(docs)).toMatchObject({ pointsAwarded: 3, pointsMax: 4 });
+      const result = await rescan(docs, 3);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toMatchObject(
+        scaledGrade('scan-2', { points: 3, max: 4 }, 7.5, 10)
+      );
     });
 
     it('does not scale from a row that versions with other questions share', async () => {

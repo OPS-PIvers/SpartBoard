@@ -1115,7 +1115,7 @@ interface SeatOutcome {
   seat: number;
   collision: ImportPaperCollision | null;
   kept: string[];
-  keptScores: { questionId: string; score: number }[];
+  keptScores: { questionId: string; score: number; reason?: 'scaled' }[];
   keptRubrics: { questionId: string }[];
   skippedRubrics: { questionId: string; criterionId: string }[];
   jobs: number;
@@ -1496,8 +1496,17 @@ async function importSeat(
       const overridden =
         prev !== null &&
         (prevPaper === null || prev.pointsAwarded !== prevPaper.score);
-      if (!overridden && !bubbled && typeof prevPaper?.max === 'number') {
-        outcome.keptScores.push({ questionId: box.questionId, score });
+      const scaledFrom = isRecord(prev?.scaledFrom) ? prev.scaledFrom : null;
+      const setByHand =
+        overridden &&
+        !(prevPaper && scaledFrom && scaledFrom.points === prevPaper.score);
+      const keptScore = {
+        questionId: box.questionId,
+        score,
+        ...(setByHand ? {} : { reason: 'scaled' as const }),
+      };
+      if (!bubbled && (typeof prevPaper?.max === 'number' || scaledFrom)) {
+        outcome.keptScores.push(keptScore);
       } else if (!overridden) {
         const base = { ...(prev ?? {}) };
         delete base.pointsMax;
@@ -1515,8 +1524,7 @@ async function importSeat(
         };
       } else {
         paperGrades[box.questionId] = { ...prev, paperScore };
-        if (prev.pointsAwarded !== score)
-          outcome.keptScores.push({ questionId: box.questionId, score });
+        if (prev.pointsAwarded !== score) outcome.keptScores.push(keptScore);
       }
     }
     if (graded || edited) {
