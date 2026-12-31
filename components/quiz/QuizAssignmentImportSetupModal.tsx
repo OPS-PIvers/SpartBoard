@@ -2,9 +2,10 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClipboardList, X } from 'lucide-react';
+import { ClipboardList } from 'lucide-react';
 import type { ClassRoster, QuizAssignment } from '@/types';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
 import {
@@ -80,35 +81,25 @@ export const QuizAssignmentImportSetupModal: React.FC<
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
+        <ModalHeader
+          leading={
             <div className="shrink-0 w-9 h-9 rounded-lg bg-brand-blue-lighter text-brand-blue-primary flex items-center justify-center">
               <ClipboardList className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">
-                {t('quizAssignmentImportSetupModal.title', {
-                  defaultValue: 'Set up imported assignment',
-                })}
-              </h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[18rem]">
-                {assignment.quizTitle}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            {...tourTypeAttr('quiz-import.setup-close', 'quiz')}
-            onClick={guardedClose}
-            disabled={saving}
-            className="text-white/80 hover:text-white p-1 -m-1 disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label={t('quizAssignmentImportSetupModal.close', {
-              defaultValue: 'Close',
-            })}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+          }
+          title={t('quizAssignmentImportSetupModal.title', {
+            defaultValue: 'Set up imported assignment',
+          })}
+          subtitle={
+            <p className="truncate max-w-[18rem]">{assignment.quizTitle}</p>
+          }
+          onClose={guardedClose}
+          closeDisabled={saving}
+          closeLabel={t('quizAssignmentImportSetupModal.close', {
+            defaultValue: 'Close',
+          })}
+          closeAttrs={tourTypeAttr('quiz-import.setup-close', 'quiz')}
+        />
       }
       footer={
         <div className="flex items-center justify-between gap-3">
