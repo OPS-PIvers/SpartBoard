@@ -189,7 +189,7 @@ describe('a held quiz time and the times from Modifications', () => {
   it.each([
     ['a scheduled time', { u: 100 }, HOUR, { _delete: true }],
     ['a Let in before the own Opens', {}, HOUR, 'kept'],
-    ['a Let in after the own Opens', {}, -HOUR, { _delete: true }],
+    ['a Let in after the own Opens', {}, -HOUR, 'kept'],
   ])('removing %s', async (_name, studentAccessFrom, opensIn, expected) => {
     stored({
       studentAccess: { u: Date.now() + HOUR },

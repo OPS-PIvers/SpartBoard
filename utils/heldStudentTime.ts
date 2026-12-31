@@ -7,7 +7,6 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { isLetInPass } from '@/utils/periodAccess';
-import { getServerNow } from '@/utils/serverTime';
 import type { HeldPass, PassHold } from '@/types';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
 import type { AssignmentClassCollections } from '@/hooks/useAssignmentClassActions';
@@ -104,10 +103,7 @@ export function nextHold(
 
 const keepsOwnTimes = async (docs: PassDocs, uid: string): Promise<boolean> => {
   const pass = (await readPasses(docs, [uid]))[uid];
-  return (
-    isLetInPass(pass?.until, pass?.from) &&
-    (pass?.ownOpenAt ?? 0) > getServerNow()
-  );
+  return isLetInPass(pass?.until, pass?.from);
 };
 
 export async function setHeldStudentTime(

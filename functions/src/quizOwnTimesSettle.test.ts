@@ -613,6 +613,86 @@ describe('the signal that own times were taken away', () => {
   });
 });
 
+describe('clearing a Let in', () => {
+  const letInThenClear = async (
+    own: { openAt: number; closeAt?: number },
+    oldTab = false
+  ) => {
+    start(openRow);
+    await save(own, at(7, 30));
+    await letIn(at(10), at(10, 40));
+    return change(
+      () => {
+        setPass(null);
+        if (oldTab) dropMark();
+      },
+      at(10, 10)
+    );
+  };
+  const enters = (
+    own: { openAt: number; closeAt?: number },
+    now = at(10, 11)
+  ) =>
+    studentAccess({
+      session: session(),
+      uid: 'u',
+      classKeys: ['c'],
+      own,
+      now,
+    }).reason;
+  const taken = () => (session().ownTimesTaken as Doc | undefined)?.u;
+
+  describe.each([
+    ['this version', false],
+    ['the previous version', true],
+  ])('in a tab on %s', (_, oldTab) => {
+    it('leaves own times that are over in force', async () => {
+      const own = { openAt: at(8), closeAt: at(9) };
+      await letInThenClear(own, oldTab);
+      expect(markOf()).toEqual({ openAt: at(8) });
+      expect(taken()).toBeUndefined();
+      expect(enters(own)).toBe('own-closed');
+    });
+
+    it('leaves own times still ahead in force', async () => {
+      const own = { openAt: at(13), closeAt: at(14) };
+      await letInThenClear(own, oldTab);
+      expect(taken()).toBeUndefined();
+      expect(enters(own)).toBe('own-not-open');
+      expect(passOf()).toEqual({ from: at(13), until: at(14) });
+    });
+
+    it.each([
+      ['with Closes', { openAt: at(9, 30), closeAt: at(11) }],
+      ['with no Closes', { openAt: at(9, 30) }],
+    ])('takes away own times that are running, %s', async (_n, own) => {
+      await letInThenClear(own, oldTab);
+      expect(markOf()).toBeUndefined();
+      expect(taken()).toBe(at(9, 30));
+      expect(passOf()).toEqual({ from: undefined, until: undefined });
+      expect(enters(own, at(12))).toBe('open');
+    });
+  });
+
+  it('takes away running own times with no record of the Let in', async () => {
+    start(openRow);
+    await save({ openAt: at(9, 30), closeAt: at(11) }, at(7, 30));
+    await change(() => setPass(at(10, 40)), at(10));
+    await change(() => setPass(null), at(10, 10));
+    expect(taken()).toBe(at(9, 30));
+    expect(passOf().until).toBeUndefined();
+  });
+
+  it('decides once when the event comes twice', async () => {
+    const again = await letInThenClear({ openAt: at(13) }, true);
+    await change(dropMark, at(10, 20));
+    expect(taken()).toBe(at(13));
+    await again();
+    expect(markOf()).toBeUndefined();
+    expect(taken()).toBe(at(13));
+  });
+});
+
 describe('own times replaced by a monitor time', () => {
   const own = { openAt: at(9), closeAt: at(12) };
 

@@ -39,7 +39,12 @@ export interface PassSlot {
 
 export type PassMoves = ReadonlyMap<
   string,
-  { before: PassSlot; after: PassSlot; ownOpenAt: number | null }
+  {
+    before: PassSlot;
+    after: PassSlot;
+    ownOpenBefore: number | null;
+    ownOpenAt: number | null;
+  }
 >;
 
 const num = (raw: unknown): number | null =>
@@ -76,6 +81,7 @@ export function passMoves(before: Doc | undefined, after: Doc): PassMoves {
             {
               before: slotOf(was, uid),
               after: slotOf(after, uid),
+              ownOpenBefore: num(rec(rec(was.studentOwnTimes)[uid]).openAt),
               ownOpenAt: num(rec(rec(after.studentOwnTimes)[uid]).openAt),
             },
           ] as const
@@ -249,6 +255,23 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     if (!same(known, wanted)) records.set(uid, next);
   };
 
+  const runsNow = (own: OwnTimes, classId: string): boolean => {
+    if (own.openAt > now) return false;
+    if (own.closeAt !== null) return own.closeAt > now;
+    const row = classId in rows ? rec(rows[classId]) : null;
+    const want = ownTimesPass(own, row, runCloses, now);
+    return want === null || want.until > now;
+  };
+
+  const newlyCleared = (
+    uid: string,
+    was: PassSlot,
+    markKept: boolean
+  ): boolean => {
+    const letIn = rec(rec(session.studentLetIn)[uid]);
+    return num(letIn.until) === was.until ? num(letIn.done) === null : markKept;
+  };
+
   const clear = (uid: string, stored: Doc | null): void => {
     if (uid in rec(session.studentOwnTimes)) opens.set(uid, null);
     setTaken(uid, null);
@@ -284,7 +307,18 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     };
   };
 
-  return { rows, slot, settle, clear, letInOver, opens, setTaken, result };
+  return {
+    rows,
+    slot,
+    settle,
+    clear,
+    letInOver,
+    runsNow,
+    newlyCleared,
+    opens,
+    setTaken,
+    result,
+  };
 }
 
 const teacherRemovedIt = (stored: Doc, slot: { empty: boolean }): boolean =>
@@ -351,12 +385,33 @@ export function classChangeOwnTimes({
     const record = rec(raw);
     const own = ownTimesOf(record);
     if (!own || typeof record.classId !== 'string') continue;
-    if (!(uid in opensNow)) {
+    const slot = plan.slot(uid, record);
+    const move = moves.get(uid);
+    const letInCleared =
+      !!move &&
+      slot.empty &&
+      move.before.from === null &&
+      move.before.until !== null &&
+      move.after.until === null &&
+      move.ownOpenBefore === own.openAt &&
+      plan.newlyCleared(
+        uid,
+        move.before,
+        num(rec(opensNow[uid]).openAt) === own.openAt
+      );
+    if (letInCleared && plan.runsNow(own, record.classId)) {
+      plan.letInOver(uid, move.before);
+      if (uid in opensNow) plan.opens.set(uid, null);
       plan.setTaken(uid, own.openAt);
       continue;
     }
-    const slot = plan.slot(uid, record);
-    const move = moves.get(uid);
+    if (!(uid in opensNow)) {
+      if (!letInCleared) {
+        plan.setTaken(uid, own.openAt);
+        continue;
+      }
+      plan.opens.set(uid, own.openAt);
+    }
     const teacherSetTime =
       !!move &&
       move.ownOpenAt === num(rec(opensNow[uid]).openAt) &&

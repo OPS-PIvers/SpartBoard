@@ -29,7 +29,7 @@ import {
   resolveBellWindow,
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
-import { dueLockAt, isLetInPass, ownOpenAhead } from '@/utils/periodAccess';
+import { dueLockAt, isLetInPass } from '@/utils/periodAccess';
 import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
@@ -448,16 +448,10 @@ export function usePeriodAccess(
         });
         return;
       }
-      const keepOwnTimes =
-        isLetInPass(
-          session?.studentAccess?.[uid],
-          session?.studentAccessFrom?.[uid]
-        ) &&
-        ownOpenAhead(
-          { studentOwnTimes: session?.studentOwnTimes },
-          uid,
-          getServerNow()
-        ) !== null;
+      const keepOwnTimes = isLetInPass(
+        session?.studentAccess?.[uid],
+        session?.studentAccessFrom?.[uid]
+      );
       if (
         !time &&
         sessionId &&
