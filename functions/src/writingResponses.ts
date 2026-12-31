@@ -629,9 +629,7 @@ export async function staffRunWriting(
   sid: string,
   studentUid: string,
   action:
-    | { type: 'end' }
-    | { type: 'reopen' }
-    | { type: 'add-time'; ms: number },
+    { type: 'end' } | { type: 'reopen' } | { type: 'add-time'; ms: number },
   mark: Data,
   now: number,
   record: (tx: Transaction) => Promise<() => void>
