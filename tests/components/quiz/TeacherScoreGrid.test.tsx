@@ -98,6 +98,29 @@ describe('TeacherScoreGrid', () => {
     expect(screen.getByText('Enter 0 to 6')).toBeTruthy();
   });
 
+  it('forgets what an old score was scaled from', async () => {
+    const { onSaveGrade } = renderGrid([
+      response('a', {
+        grading: {
+          q1: {
+            pointsAwarded: 4,
+            pointsMax: 6,
+            scaledFrom: { points: 2, max: 3 },
+            gradedBy: 't1',
+            gradedAt: 1,
+          },
+        },
+      }),
+    ]);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: '5' } });
+    fireEvent.blur(input);
+    await flush();
+    const saved = onSaveGrade.mock.calls[0][2] as object;
+    expect(saved).toMatchObject({ pointsAwarded: 5, pointsMax: 6 });
+    expect(saved).not.toHaveProperty('scaledFrom');
+  });
+
   it('clears a saved score when the box is emptied', async () => {
     const { onSaveGrade, onClearGrade } = renderGrid([
       response('a', {

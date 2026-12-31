@@ -4,11 +4,13 @@ import { useQuizResultsActions } from '@/hooks/useQuizResultsActions';
 import {
   attachRubricToSession,
   refreshRubricPeers,
+  rubricPeerRecalculations,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
 import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
 import { RubricSavedError } from '@/utils/rubricPoints';
 import type {
+  QuestionBankMetadata,
   QuizAssignment,
   QuizConfig,
   QuizData,
@@ -19,8 +21,10 @@ import type {
 vi.mock('@/hooks/quizRubricRefresh', () => ({
   attachRubricToSession: vi.fn(() => Promise.resolve()),
   refreshRubricPeers: vi.fn(() => Promise.resolve(true)),
+  rubricPeerRecalculations: vi.fn(() => Promise.resolve(['s1'])),
   writeRubricToFrozenCopy: vi.fn(() => Promise.resolve()),
 }));
+vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/hooks/useRubrics', () => ({
   getRubricDoc: vi.fn(() => Promise.resolve(null)),
   saveRubricDoc: vi.fn(() => Promise.resolve()),
@@ -69,6 +73,7 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
   const loadQuizData = vi.fn<Args['loadQuizData']>();
   const saveQuiz = vi.fn();
   const saveDriveSnapshot = vi.fn<Args['saveDriveSnapshot']>();
+  const editBankQuestions = vi.fn<Args['editBankQuestions']>();
   const updateAssignmentSettings = vi.fn();
   const setLoadedQuizData = vi.fn();
   const render = (over: Partial<Args> = {}) =>
@@ -88,6 +93,8 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
         saveQuiz,
         saveDriveSnapshot,
         loadBankContentsForQuiz: vi.fn(),
+        banks: [],
+        editBankQuestions,
         updateAssignmentSettings,
         setLoadedQuizData,
         ...over,
@@ -163,6 +170,78 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       expect(saveQuiz).not.toHaveBeenCalled();
     });
 
+    describe('for a bank-drawn question', () => {
+      const bank = { id: '', driveFileId: 'drive-b' } as QuestionBankMetadata;
+      let bankCount = 0;
+      const drawnRender = () =>
+        render({
+          assignments: [active({ resolvedDriveFileId: 'drawn-1' })],
+          banks: [bank],
+        });
+      const edited = rubric(4, { title: 'v2' });
+
+      beforeEach(() => {
+        bank.id = `b${++bankCount}`;
+        loadQuizData.mockImplementation(() =>
+          Promise.resolve({
+            ...quiz(),
+            questions: [],
+            bankSlots: [
+              {
+                id: 's1',
+                bankId: bank.id,
+                bankTitle: 'Bank',
+                mode: 'random' as const,
+              },
+            ],
+          })
+        );
+        editBankQuestions.mockReset().mockResolvedValue(undefined);
+      });
+
+      it('saves the edited rubric to the bank question', async () => {
+        await drawnRender().saveRubric(quiz(rubric(4)), edited);
+        await vi.waitFor(() =>
+          expect(editBankQuestions).toHaveBeenCalledTimes(1)
+        );
+        const [bankId, edit] = editBankQuestions.mock.calls[0];
+        expect(bankId).toBe(bank.id);
+        expect(edit(quiz(rubric(4)).questions)?.[0]).toMatchObject({
+          rubricSnapshot: edited,
+          points: 4,
+        });
+      });
+
+      it('finishes the rubric save while the bank save is still running', async () => {
+        editBankQuestions.mockReturnValue(new Promise(() => undefined));
+        await drawnRender().saveRubric(quiz(rubric(4)), edited);
+        expect(refreshRubricPeers).toHaveBeenCalledTimes(1);
+        expect(addToast).toHaveBeenCalledWith('Rubric saved.', 'success');
+      });
+
+      it('says so when the bank save fails, and keeps the rubric save', async () => {
+        editBankQuestions.mockRejectedValue(new Error('offline'));
+        await drawnRender().saveRubric(quiz(rubric(4)), edited);
+        await vi.waitFor(() =>
+          expect(addToast).toHaveBeenCalledWith(
+            'Could not save to bank.',
+            'error'
+          )
+        );
+        expect(addToast).toHaveBeenCalledWith('Rubric saved.', 'success');
+      });
+
+      it('leaves the bank alone when the assignment copy would not save', async () => {
+        vi.mocked(writeRubricToFrozenCopy).mockRejectedValueOnce(
+          new Error('offline')
+        );
+        await expect(
+          drawnRender().saveRubric(quiz(rubric(4)), edited)
+        ).rejects.toThrow('offline');
+        expect(editBankQuestions).not.toHaveBeenCalled();
+      });
+    });
+
     it('leaves a library rubric alone when it has newer edits', async () => {
       vi.mocked(getRubricDoc).mockResolvedValue(rubric(4, { title: 'newer' }));
       await render().saveRubric(quiz(rubric(4)), rubric(4, { title: 'v2' }));
@@ -185,6 +264,56 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       await expect(
         render({ quizzes: [] }).saveRubric(quiz(), rubric(4))
       ).rejects.toThrow('This quiz is not in your library.');
+    });
+  });
+
+  describe('rubricPeerKeys', () => {
+    it('counts against the rubric the save would replace, and writes nothing', async () => {
+      const edited = rubric(8);
+      const keys = await render().rubricPeerKeys(quiz(rubric(4)), edited);
+      expect(keys).toEqual(['s1']);
+      expect(rubricPeerRecalculations).toHaveBeenCalledWith(
+        [active()],
+        expect.objectContaining({
+          quizId: 'q1',
+          activeAssignmentId: 'a1',
+          teacherUid: 't1',
+          rubric: edited,
+          before: rubric(4),
+        })
+      );
+      expect(saveQuiz).not.toHaveBeenCalled();
+      expect(setLoadedQuizData).not.toHaveBeenCalled();
+    });
+
+    it('loads each quiz file once for a whole count', async () => {
+      const others = ['a2', 'a3', 'a4'].map((id) => active({ id }));
+      vi.mocked(rubricPeerRecalculations).mockImplementationOnce(
+        async (_assignments, opts) => {
+          for (const a of others) await opts.loadGradingQuiz(a);
+          return [];
+        }
+      );
+      await render({ assignments: others }).rubricPeerKeys(
+        quiz(rubric(4)),
+        rubric(8)
+      );
+      expect(loadQuizData).toHaveBeenCalledTimes(1);
+    });
+
+    it('says the rubric was not saved when the quiz file will not load', async () => {
+      loadQuizData.mockRejectedValueOnce(
+        new Error('Failed to download quiz from Drive')
+      );
+      await expect(
+        render().rubricPeerKeys(quiz(rubric(4)), rubric(8))
+      ).rejects.toThrow('The rubric could not be saved.');
+    });
+
+    it('is empty for a quiz that left the library', async () => {
+      expect(
+        await render({ quizzes: [] }).rubricPeerKeys(quiz(), rubric(4))
+      ).toEqual([]);
     });
   });
 

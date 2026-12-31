@@ -30,6 +30,9 @@ interface FlashcardCheckResultsProps {
 const answered = (entry: FlashcardAnswerLogEntry): boolean =>
   entry.type === 'speak' || entry.response.trim().length > 0;
 
+const isReceipt = (progress: FlashcardProgress): boolean =>
+  progress.answeredCount !== undefined;
+
 export const FlashcardCheckResults: React.FC<FlashcardCheckResultsProps> = (
   props
 ) =>
@@ -78,11 +81,18 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
   schoolProfile = false,
 }) => {
   const { t } = useTranslation();
-  const { visibility, protection, publishedAt } =
-    resolveFlashcardResultsVisibility(session, progress);
+  const {
+    visibility: releasedVisibility,
+    protection,
+    publishedAt,
+  } = resolveFlashcardResultsVisibility(session, progress);
+  const visibility = isReceipt(progress) ? 'none' : releasedVisibility;
   const showFirst = session.lockedSettings?.showFirst ?? 'term';
   const cardsById = new Map(session.cards.map((card) => [card.id, card]));
   const log = progress.answerLog ?? [];
+  const answeredCount =
+    progress.answeredCount ??
+    (log.length > 0 ? log.filter(answered).length : undefined);
   const total = progress.total ?? session.cards.length;
   const minutes = Math.max(1, Math.round((progress.studyMs ?? 0) / 60000));
 
@@ -104,16 +114,17 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
               })}
             </p>
           )}
-          {session.checkMode !== 'flashcards' && log.length > 0 && (
-            <div className="mx-auto mt-5 max-w-xs rounded-2xl bg-slate-50 p-4">
-              <p className="text-4xl font-black text-slate-900">
-                {log.filter(answered).length}
-              </p>
-              <p className="mt-1 text-sm text-slate-600">
-                {t('flashcards.assignment.answeredOf', { total })}
-              </p>
-            </div>
-          )}
+          {session.checkMode !== 'flashcards' &&
+            answeredCount !== undefined && (
+              <div className="mx-auto mt-5 max-w-xs rounded-2xl bg-slate-50 p-4">
+                <p className="text-4xl font-black text-slate-900">
+                  {answeredCount}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {t('flashcards.assignment.answeredOf', { total })}
+                </p>
+              </div>
+            )}
           <p className="mt-5 text-sm font-bold text-slate-700">
             {t('flashcards.assignment.resultsHidden')}
           </p>
@@ -296,7 +307,9 @@ const LegacyResults: React.FC<FlashcardCheckResultsProps> = ({
   progress,
 }) => {
   const { t } = useTranslation();
-  const { visibility } = resolveFlashcardResultsVisibility(session, progress);
+  const visibility = isReceipt(progress)
+    ? 'none'
+    : resolveFlashcardResultsVisibility(session, progress).visibility;
   const showAnswers = visibility === 'score-responses-and-answers';
   const showFirst = session.lockedSettings?.showFirst ?? 'term';
   const cardsById = new Map(session.cards.map((card) => [card.id, card]));

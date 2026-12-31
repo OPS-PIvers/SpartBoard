@@ -292,6 +292,48 @@ describe('handleGetMyQuizAttempts', () => {
     expect(ended[0].calcAnswers).toEqual({ q1: '8.00' });
   });
 
+  it('shows each attempt the calculated answer for its own level', async () => {
+    const answers = [{ questionId: 'q1', answer: '8' }];
+    const { attempts } = await call(
+      seed({
+        'quiz_sessions/qs1': session({
+          scoreVisibility: 'score-responses-and-answers',
+          sessionMode: 'student',
+          status: 'ended',
+        }),
+        [RESPONSE]: {
+          studentUid: 'u1',
+          status: 'completed',
+          completedAttempts: 3,
+          modificationLevel: 1,
+        },
+        'users/t1/quiz_assignments/qs1/key/answers': {
+          questions: [
+            {
+              id: 'q1',
+              type: 'FIB',
+              text: 'Twice {a}',
+              correctAnswer: '',
+              points: 1,
+              calc: {
+                seed: 's',
+                variables: [{ name: 'a', min: 4, max: 4, decimals: 0 }],
+                formula: '2*a',
+                modifiedAnswer: '10',
+              },
+            },
+          ],
+        },
+        [`${RESPONSE}/attempts/1`]: copy(1, answers, { modificationLevel: 0 }),
+        [`${RESPONSE}/attempts/2`]: copy(2, answers),
+      })
+    );
+    expect(attempts.map((a) => a.calcAnswers)).toEqual([
+      { q1: '8.00' },
+      { q1: '10.00' },
+    ]);
+  });
+
   it('follows a student override that hides results', async () => {
     const { attempts } = await call(
       seed({

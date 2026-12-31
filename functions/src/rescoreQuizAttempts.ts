@@ -11,13 +11,14 @@ import {
   type SessionContext,
 } from './gradebook/gradeIndex';
 import type { RowScore } from './gradebook/types';
-import type { DriveQuizReader } from './paperRescore';
+import { withAttemptLevel } from './quizAttemptLevel';
 import {
   ids,
   keptAsStored,
   lacksAnswerKeys,
   productionDriveReader,
   withDriveKey,
+  type AnswerKeyReader,
 } from './quizDriveKey';
 import { QUIZ_MEDIA_GOOGLE_SECRETS } from './quizMediaArchive';
 import { markLinkedSessionDirty } from './markPlcAssessmentDirty';
@@ -138,7 +139,7 @@ const MAX_QUESTION_IDS = 500;
 
 async function recomputeServedCopies(
   db: Firestore,
-  drive: DriveQuizReader,
+  drive: AnswerKeyReader,
   sessionRef: admin.firestore.DocumentReference,
   questionIds: string[],
   failed: (responseKey: string, err: unknown) => void
@@ -168,7 +169,7 @@ async function recomputeServedCopies(
             const n = Number(copy.n) || Number(copyDoc.id) || 0;
             if (n < 1 || copy.studentUid !== studentUid || !served(copy))
               continue;
-            const { unkeyed, stale } = await rescoreAttemptCopy(
+            const { unkeyed, stale, levelUnknown } = await rescoreAttemptCopy(
               db,
               loaded,
               indexOn,
@@ -176,10 +177,16 @@ async function recomputeServedCopies(
               undefined,
               fallback
             );
-            if (unkeyed || stale)
+            if (unkeyed || stale || levelUnknown)
               failed(
                 response.id,
-                new Error(unkeyed ? 'no answer key' : 'rubric changed')
+                new Error(
+                  unkeyed
+                    ? 'no answer key'
+                    : levelUnknown
+                      ? 'no saved modification level'
+                      : 'rubric changed'
+                )
               );
             else attempts++;
           }
@@ -196,7 +203,7 @@ export async function handleRescoreQuizAttempts(
   db: Firestore,
   caller: RescoreAttemptsCaller | null,
   raw: unknown,
-  drive: DriveQuizReader
+  drive: AnswerKeyReader
 ): Promise<{ attempts: number; failures: number }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.anonymous || caller.studentRole)
@@ -255,7 +262,7 @@ export async function handleRescoreQuizAttempts(
           ? await withDriveKey(drive, loaded)
           : loaded && keptAsStored(loaded);
       if (keyed) {
-        const { ctx, unsafeFromDrive } = keyed;
+        const { ctx, forCopy } = keyed;
         const hasAnswerKey = keysQuestion(ctx);
         const indexOn = await isGradeIndexEnabled(db);
         const responses = (
@@ -270,12 +277,6 @@ export async function handleRescoreQuizAttempts(
           await Promise.all(
             responses.slice(i, i + BATCH).map(async (response) => {
               const live = response.data() ?? {};
-              const patch = acceptedAnswerPatch(
-                ctx,
-                response.id,
-                live.joinedAt,
-                questionId
-              );
               try {
                 const copies = await response.ref
                   .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
@@ -289,19 +290,32 @@ export async function handleRescoreQuizAttempts(
                     !answered(copy, questionId)
                   )
                     continue;
-                  if (!hasAnswerKey || unsafeFromDrive(copy)) {
+                  const copyCtx = hasAnswerKey
+                    ? forCopy(withAttemptLevel(ctx, copy, live))
+                    : null;
+                  if (!copyCtx) {
                     failures++;
                     continue;
                   }
                   try {
-                    await rescoreAttemptCopy(
+                    const { levelUnknown } = await rescoreAttemptCopy(
                       db,
-                      ctx,
+                      copyCtx,
                       indexOn,
                       { sessionId, responseKey: response.id, n },
-                      patch
+                      acceptedAnswerPatch(
+                        copyCtx,
+                        response.id,
+                        live.joinedAt,
+                        questionId
+                      )
                     );
-                    attempts++;
+                    if (levelUnknown)
+                      failed(
+                        response.id,
+                        new Error('no saved modification level')
+                      );
+                    else attempts++;
                   } catch (err) {
                     failed(response.id, err);
                   }

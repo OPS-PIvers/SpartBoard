@@ -11,6 +11,7 @@ const ACTIVE_ORG_STATUSES = new Set(['active', 'trial']);
 export const SNAPSHOT_SCHEMA_VERSION = 1;
 
 const RUN_HOURS = [5, 12, 15] as const;
+const OPTIONAL_READS_STOP_MS = 360_000;
 
 export interface AnalyticsSnapshotDoc {
   schemaVersion: number;
@@ -117,7 +118,8 @@ export const recomputeAdminAnalytics = onSchedule(
         payload = await computeAnalyticsForOrg(
           orgId,
           { scheduled: true },
-          { record: true, saveDay, estimate: true }
+          { record: true, saveDay, estimate: true },
+          startedAt + OPTIONAL_READS_STOP_MS
         );
       } catch (err) {
         failed += 1;

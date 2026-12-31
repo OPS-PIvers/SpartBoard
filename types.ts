@@ -4604,10 +4604,23 @@ export interface PaperPendingWritten {
   rubrics?: PaperPendingRubric[];
 }
 
+export interface ScoreSource {
+  points: number;
+  max: number;
+}
+
+export interface PaperScore {
+  scanId: string;
+  score: number;
+  max?: number;
+  bubbled?: ScoreSource;
+}
+
 export interface WrittenAnswerGrade {
   pointsAwarded: number;
   pointsMax?: number;
-  paperScore?: { scanId: string; score: number };
+  scaledFrom?: ScoreSource;
+  paperScore?: PaperScore;
   paperRubric?: PaperRubricScore;
   overallComment?: string;
   gradingSnapshot?: string;
@@ -6668,6 +6681,7 @@ export interface FlashcardSession
   setId: string;
   title: string;
   rescorePending?: string | boolean;
+  receipts?: true;
   lockedSettings?: FlashcardModeSettings;
   speak?: FlashcardSpeakStudentSettings & { locked: boolean };
   speakOff?: true;
@@ -6739,6 +6753,7 @@ export interface FlashcardProgress
   score?: number;
   total?: number;
   answerLog?: FlashcardAnswerLogEntry[];
+  answeredCount?: number;
   flags?: FlashcardFlag[];
   resultsOverride?: QuizResultsOverride;
   resultsTabWarnings?: number;

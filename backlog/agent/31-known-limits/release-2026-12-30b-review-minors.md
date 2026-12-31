@@ -1,0 +1,4 @@
+- Release 2026.12.30b review (#8402), left as they are:
+  - Tabs opened before the release show an Analytics group message at once, on the old dark background. Reloading fixes it.
+  - A teacher tab opened before the release that clears a student's time leaves them waiting for their own Opens. Reloading the tab first, or Let in, fixes it (`hooks/usePeriodAccess.ts`).
+  - A text announcement with light colors in its own HTML is hard to read on the new white background.

@@ -2,7 +2,7 @@
 
 These are the non-obvious decisions, invariants and platform quirks that used to sit as code comments in this area. They moved here so the code carries no comments. Each entry names the file it applies to; the topic tag is a search handle.
 
-Status: accepted. 543 entries.
+Status: accepted. 546 entries.
 
 ## `utils/activityCompleteness.ts`
 
@@ -340,6 +340,12 @@ Status: accepted. 543 entries.
 ## `utils/gradeDraft.ts`
 
 - **grade-draft-annotations**: A note tagged to a rubric strand says something even with no text; dropping it here would silently discard the teacher's tag.
+- **grade-draft-maximum**: A save that leaves the score as it was keeps the maximum that score recorded, or records none if it had none. Stamping the current maximum would stop a retried rubric save from scaling it.
+
+## `utils/scaleScore.ts`
+
+- **scaled-score-source**: `scaledFrom` holds the score and maximum before the first scaling, so an undone rubric edit returns the exact score instead of rounding twice. It is used only while it still gives the saved score, because an older tab can change the score and leave it behind.
+- **paper-score-own-maximum**: A paper score scales only from its own `max`, never the typed score's `pointsMax`, which can be from another total. The import writes `bubbled` beside it, and `max` counts only while the two still give the saved paper score. A paper score without them stays as it is, except when it equals a grade that is scaling from its own recorded maximum: the two are the same score, so it moves with the grade and records both fields.
 
 ## `utils/gradebook/gradebookCore.ts`
 

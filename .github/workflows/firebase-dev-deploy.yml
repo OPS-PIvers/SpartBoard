@@ -632,7 +632,7 @@ jobs:
           retention-days: 90
 
       # `firebase deploy` returns once index creation is queued, not when the build is ready.
-      - name: Wait for Firestore composite indexes to be READY
+      - name: Wait for Firestore indexes to be READY
         if: needs.plan.outputs.indexes == 'true'
         run: ./.github/scripts/wait-for-firestore-indexes.sh "$DEV_PROJECT_ID"
 

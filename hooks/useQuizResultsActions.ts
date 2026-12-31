@@ -10,15 +10,24 @@ import type {
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 import type { UseBankSourcesResult } from '@/hooks/useBankSources';
+import type { UseQuestionBanksResult } from '@/hooks/useQuestionBanks';
 import type { UseQuizResult } from '@/hooks/useQuiz';
 import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
 import {
   attachRubricToSession,
   refreshRubricPeers,
+  rubricPeerRecalculations,
+  type RubricPeersOptions,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
+import { saveRubricToBanks } from '@/hooks/bankRubricSave';
 import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
+import {
+  drawnQuestionsWithRubric,
+  writableSlotBankIds,
+} from '@/utils/bankRubricEdit';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
+import { logError } from '@/utils/logError';
 import {
   assignmentFrozenFileId,
   keyFixOptionsFor,
@@ -45,6 +54,8 @@ interface UseQuizResultsActionsArgs {
   saveQuiz: UseQuizResult['saveQuiz'];
   saveDriveSnapshot: UseQuizResult['saveDriveSnapshot'];
   loadBankContentsForQuiz: UseBankSourcesResult['loadBankContentsForQuiz'];
+  banks: UseQuestionBanksResult['banks'];
+  editBankQuestions: UseQuestionBanksResult['editBankQuestions'];
   updateAssignmentSettings: UseQuizAssignmentsResult['updateAssignmentSettings'];
   setLoadedQuizData: Dispatch<SetStateAction<QuizData | null>>;
 }
@@ -61,6 +72,8 @@ export const useQuizResultsActions = ({
   saveQuiz,
   saveDriveSnapshot,
   loadBankContentsForQuiz,
+  banks,
+  editBankQuestions,
   updateAssignmentSettings,
   setLoadedQuizData,
 }: UseQuizResultsActionsArgs) => {
@@ -68,10 +81,60 @@ export const useQuizResultsActions = ({
     ? assignments.find((a) => a.id === config.activeAssignmentId)
     : undefined;
 
+  const libraryMetaOf = (loadedQuizData: QuizData) =>
+    quizzes.find((m) => m.id === config.selectedQuizId) ??
+    quizzes.find((m) => m.id === loadedQuizData.id);
+
+  const peersOptions = (
+    meta: QuizMetadata,
+    teacherUid: string,
+    rubric: Rubric,
+    before: Rubric,
+    load: UseQuizResult['loadQuizData'] = loadQuizData
+  ): RubricPeersOptions => ({
+    quizId: meta.id,
+    libraryDriveFileId: meta.driveFileId,
+    activeAssignmentId: config.activeAssignmentId,
+    teacherUid,
+    rubric,
+    before,
+    frozenCopies: { load, save: saveDriveSnapshot },
+    loadGradingQuiz: (a) =>
+      loadAssignmentAnswerKeyQuiz(
+        meta.driveFileId,
+        assignmentFrozenFileId(a),
+        { loadQuizData: load, loadBankContentsForQuiz },
+        keyFixOptionsFor(a)
+      ),
+  });
+
+  const rubricPeerKeys = async (
+    loadedQuizData: QuizData,
+    rubric: Rubric
+  ): Promise<string[]> => {
+    const meta = libraryMetaOf(loadedQuizData);
+    if (!meta || !user) return [];
+    const loaded = new Map<string, Promise<QuizData>>();
+    const loadOnce = (fileId: string): Promise<QuizData> => {
+      const file = loaded.get(fileId) ?? loadQuizData(fileId);
+      loaded.set(fileId, file);
+      return file;
+    };
+    const stored = await loadOnce(meta.driveFileId).catch((err: unknown) => {
+      throw new Error('The rubric could not be saved.', { cause: err });
+    });
+    const before =
+      applyRubricEdit(stored.questions, rubric).before ??
+      applyRubricEdit(loadedQuizData.questions, rubric).before;
+    if (!before) return [];
+    return rubricPeerRecalculations(
+      assignments,
+      peersOptions(meta, user.uid, rubric, before, loadOnce)
+    );
+  };
+
   const saveRubric = async (loadedQuizData: QuizData, rubric: Rubric) => {
-    const meta =
-      quizzes.find((m) => m.id === config.selectedQuizId) ??
-      quizzes.find((m) => m.id === loadedQuizData.id);
+    const meta = libraryMetaOf(loadedQuizData);
     if (!meta || !user) throw new Error('This quiz is not in your library.');
     const stored = await loadQuizData(meta.driveFileId);
     const inQuiz = applyRubricEdit(stored.questions, rubric);
@@ -99,6 +162,22 @@ export const useQuizResultsActions = ({
         meta.driveFileId
       );
     }
+    void saveRubricToBanks({
+      uid: user.uid,
+      source: {
+        quizId: meta.id,
+        assignmentId: config.activeAssignmentId ?? undefined,
+      },
+      bankIds: writableSlotBankIds(stored, banks, user.uid),
+      drawn: drawnQuestionsWithRubric(loadedQuizData, stored, rubric),
+      rubric,
+      editBankQuestions,
+    }).catch((err: unknown) => {
+      logError('useQuizResultsActions.saveRubricToBanks', err, {
+        quizId: meta.id,
+      });
+      addToast('Could not save to bank.', 'error');
+    });
     const libraryIds = new Set([...inQuiz.libraryIds, ...shownNow.libraryIds]);
     setLoadedQuizData((prev) =>
       prev
@@ -109,22 +188,10 @@ export const useQuizResultsActions = ({
         : prev
     );
     const peersOk = before
-      ? await refreshRubricPeers(assignments, {
-          quizId: meta.id,
-          libraryDriveFileId: meta.driveFileId,
-          activeAssignmentId: config.activeAssignmentId,
-          teacherUid: user.uid,
-          rubric,
-          before,
-          frozenCopies,
-          loadGradingQuiz: (a) =>
-            loadAssignmentAnswerKeyQuiz(
-              meta.driveFileId,
-              assignmentFrozenFileId(a),
-              { loadQuizData, loadBankContentsForQuiz },
-              keyFixOptionsFor(a)
-            ),
-        })
+      ? await refreshRubricPeers(
+          assignments,
+          peersOptions(meta, user.uid, rubric, before)
+        )
       : true;
     const { kept: libraryKept } = await updateLibraryRubrics(
       [...libraryIds],
@@ -150,9 +217,7 @@ export const useQuizResultsActions = ({
     questionId: string,
     picked: Rubric
   ) => {
-    const meta =
-      quizzes.find((m) => m.id === config.selectedQuizId) ??
-      quizzes.find((m) => m.id === loadedQuizData.id);
+    const meta = libraryMetaOf(loadedQuizData);
     if (!meta) throw new Error('This quiz is not in your library.');
     const question = loadedQuizData.questions.find((q) => q.id === questionId);
     if (!question) throw new Error("Couldn't attach this rubric. Try again.");
@@ -227,5 +292,5 @@ export const useQuizResultsActions = ({
     }
   };
 
-  return { saveRubric, attachRubric, onPlcSheetUrlReplaced };
+  return { saveRubric, rubricPeerKeys, attachRubric, onPlcSheetUrlReplaced };
 };

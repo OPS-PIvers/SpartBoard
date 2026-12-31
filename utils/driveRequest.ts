@@ -12,6 +12,8 @@ const TIMEOUT_MESSAGE =
 
 let retryBaseMs = 500;
 
+export class DriveTimeoutError extends Error {}
+
 export type DriveTokenRefresher = () => Promise<string | null>;
 
 export interface DriveRequestOptions {
@@ -61,7 +63,7 @@ async function fetchWithTimeout(
       error.name === 'AbortError' &&
       !outer?.aborted
     ) {
-      throw new Error(timeoutMessage, { cause: error });
+      throw new DriveTimeoutError(timeoutMessage, { cause: error });
     }
     throw error;
   } finally {

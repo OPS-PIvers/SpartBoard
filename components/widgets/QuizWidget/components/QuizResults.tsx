@@ -401,6 +401,7 @@ interface QuizResultsProps {
   onSubmitStudent?: (responseKey: string) => Promise<void>;
   onPlcSheetUrlReplaced?: (newUrl: string) => Promise<void> | void;
   onSaveRubric?: (rubric: import('@/types').Rubric) => Promise<void>;
+  rubricPeerKeys?: (rubric: import('@/types').Rubric) => Promise<string[]>;
   onAttachRubric?: (
     questionId: string,
     rubric: import('@/types').Rubric
@@ -488,6 +489,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   onSubmitStudent,
   onPlcSheetUrlReplaced,
   onSaveRubric,
+  rubricPeerKeys,
   onAttachRubric,
   initialExportUrl,
   initialPeriod = 'all',
@@ -989,6 +991,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             rubric,
             before,
             quiz: { ...quiz, questions: edited },
+            peerKeys: rubricPeerKeys && (() => rubricPeerKeys(rubric)),
           });
           if (!(await confirmRubricRecalculate(showConfirm, count, 'quiz')))
             throw new RubricSaveCancelled();

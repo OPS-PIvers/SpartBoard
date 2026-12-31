@@ -25,6 +25,7 @@ export {
   rubricScoreToScore,
   rubricTotalPoints,
   scoredFromLevels,
+  scoredFromLevelsAt,
   sumRubricScorePoints,
 } from '@/utils/rubricRescore';
 

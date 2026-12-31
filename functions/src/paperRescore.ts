@@ -53,7 +53,7 @@ const hasGradeNeedingClient = (grading: unknown): boolean =>
     ([key, grade]) => key.includes('::') || rec(grade).excused === true
   );
 
-export async function driveQuestions(
+async function driveQuestions(
   deps: DriveQuizReader,
   teacherUid: string,
   assignment: Rec
