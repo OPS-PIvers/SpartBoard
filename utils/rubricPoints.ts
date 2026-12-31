@@ -245,12 +245,7 @@ export class RubricLibraryError extends RubricSavedError {}
 export const RUBRIC_SCORES_FAILED =
   'Rubric saved, but some scores did not update.';
 
-export const rubricSavedMessage = (libraryKept: boolean): string =>
-  libraryKept
-    ? 'Rubric saved to this assignment. The newer edits in your library were kept.'
-    : 'Rubric saved.';
-
-const pendingLibraryBaselines = new Map<string, Rubric>();
+const unsavedLibraryBaselines = new Map<string, Rubric[]>();
 
 export const updateLibraryRubrics = async (
   ids: string[],
@@ -258,29 +253,45 @@ export const updateLibraryRubrics = async (
   before: Rubric | undefined,
   io: {
     get: (id: string) => Promise<Rubric | null | undefined>;
-    save: (rubric: Rubric) => Promise<void>;
-  }
+    save: (
+      rubric: Rubric,
+      isReplaced: (current: Rubric) => boolean
+    ) => Promise<'kept' | void>;
+  },
+  { source, failed }: { source: string; failed: string }
 ): Promise<{ kept: boolean }> => {
-  const pending = pendingLibraryBaselines.get(edited.id);
-  const baselines = [pending, before].filter((r): r is Rubric => !!r);
   const results = await Promise.allSettled(
     ids.map(async (id) => {
-      const current = await io.get(id);
-      if (!current) return 'skipped';
-      if (sameRubricContent(current, edited)) return 'saved';
-      if (!baselines.some((b) => sameRubricContent(current, b))) return 'kept';
-      await io.save({ ...edited, id, createdAt: current.createdAt });
-      return 'saved';
+      const key = JSON.stringify([source, edited.id, id]);
+      const baselines = [
+        ...(unsavedLibraryBaselines.get(key) ?? []),
+        ...(before ? [before] : []),
+      ];
+      const isReplaced = (current: Rubric) =>
+        baselines.some((b) => sameRubricContent(current, b));
+      const update = async () => {
+        const current = await io.get(id);
+        if (!current) return 'skipped';
+        if (sameRubricContent(current, edited)) return 'saved';
+        if (!isReplaced(current)) return 'kept';
+        const saved = await io.save(
+          { ...edited, id, createdAt: current.createdAt },
+          isReplaced
+        );
+        return saved ?? 'saved';
+      };
+      try {
+        const result = await update();
+        unsavedLibraryBaselines.delete(key);
+        return result;
+      } catch (err) {
+        unsavedLibraryBaselines.set(key, baselines);
+        throw err;
+      }
     })
   );
-  if (results.some((r) => r.status === 'rejected')) {
-    const baseline = pending ?? before;
-    if (baseline) pendingLibraryBaselines.set(edited.id, baseline);
-    throw new RubricLibraryError(
-      'Rubric saved to this assignment. Your library copy did not update. Try again.'
-    );
-  }
-  pendingLibraryBaselines.delete(edited.id);
+  if (results.some((r) => r.status === 'rejected'))
+    throw new RubricLibraryError(failed);
   return {
     kept: results.some((r) => r.status === 'fulfilled' && r.value === 'kept'),
   };

@@ -39,7 +39,6 @@ import {
   fitRubricToPoints,
   RUBRIC_SCORES_FAILED,
   RubricSavedError,
-  rubricSavedMessage,
   updateLibraryRubrics,
 } from '@/utils/rubricPoints';
 
@@ -201,10 +200,19 @@ export const useQuizResultsActions = ({
       {
         get: (id) => getRubricDoc(user.uid, id),
         save: (next) => saveRubricDoc(user.uid, next),
+      },
+      {
+        source: `quiz/${meta.id}`,
+        failed: 'Saved to this quiz, but your library rubric did not update.',
       }
     );
     if (!peersOk) throw new RubricSavedError(RUBRIC_SCORES_FAILED);
-    addToast(rubricSavedMessage(libraryKept), 'success');
+    addToast(
+      libraryKept
+        ? 'Rubric saved to this quiz. Your library copy has newer edits, so it was left as is.'
+        : 'Rubric saved.',
+      'success'
+    );
   };
 
   const attachRubric = async (

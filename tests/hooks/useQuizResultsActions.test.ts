@@ -247,8 +247,17 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       await render().saveRubric(quiz(rubric(4)), rubric(4, { title: 'v2' }));
       expect(saveRubricDoc).not.toHaveBeenCalled();
       expect(addToast).toHaveBeenCalledWith(
-        'Rubric saved to this assignment. The newer edits in your library were kept.',
+        'Rubric saved to this quiz. Your library copy has newer edits, so it was left as is.',
         'success'
+      );
+    });
+
+    it('says so when the library rubric did not save', async () => {
+      vi.mocked(getRubricDoc).mockRejectedValueOnce(new Error('offline'));
+      await expect(
+        render().saveRubric(quiz(rubric(4)), rubric(4, { title: 'v2' }))
+      ).rejects.toThrow(
+        'Saved to this quiz, but your library rubric did not update.'
       );
     });
 

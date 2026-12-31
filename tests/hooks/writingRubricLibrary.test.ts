@@ -9,6 +9,7 @@ const store = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
+  beforeTransaction: vi.fn(),
 }));
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
@@ -21,7 +22,22 @@ vi.mock('firebase/firestore', async (original) => ({
       data: () => store.docs.get(ref.path),
     }),
   setDoc: store.setDoc,
-  updateDoc: store.updateDoc,
+  runTransaction: async (
+    _db: unknown,
+    run: (tx: {
+      get: (ref: { path: string }) => Promise<unknown>;
+      update: (...args: unknown[]) => void;
+    }) => Promise<unknown>
+  ) => {
+    store.beforeTransaction();
+    const writes: unknown[][] = [];
+    const out = await run({
+      get: (ref) => Promise.resolve({ data: () => store.docs.get(ref.path) }),
+      update: (...args) => void writes.push(args),
+    });
+    for (const w of writes) await store.updateDoc(...w);
+    return out;
+  },
 }));
 
 const rubric = (over: Partial<Rubric> = {}, examples = ['A strong lead']) =>
@@ -57,6 +73,7 @@ const graded = (rubricSnapshot: Rubric): WritingGrading => ({
 const save = (edited: Rubric) =>
   saveWritingRubricToLibrary({
     uid: 't1',
+    sessionId: 's1',
     itemId: 'w1',
     rubricId: 'lib-1',
     before: rubric(),
@@ -65,6 +82,7 @@ const save = (edited: Rubric) =>
 
 beforeEach(() => {
   store.setDoc.mockReset().mockResolvedValue(undefined);
+  store.beforeTransaction.mockReset();
   store.updateDoc.mockReset().mockResolvedValue(undefined);
 });
 
@@ -110,6 +128,24 @@ describe('saveWritingRubricToLibrary', () => {
   });
 
   it.each([
+    ['gained', [...rubric().criteria, { ...rubric().criteria[0], id: 'c2' }]],
+    ['lost', []],
+  ])('keeps an item whose rubric %s a category', async (_, criteria) => {
+    seed(graded(rubric({ criteria })), null);
+    expect(await save(rubric({ title: 'v2' }))).toEqual({ kept: true });
+    expect(store.updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps an item edited while the save was running', async () => {
+    seed(graded(rubric()), null);
+    store.beforeTransaction.mockImplementation(() =>
+      seed(graded(rubric({ title: 'newer' })), null)
+    );
+    expect(await save(rubric({ title: 'v2' }))).toEqual({ kept: true });
+    expect(store.updateDoc).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ['is gone', null],
     ['is graded with points now', { mode: 'points', points: 5 } as const],
     ['has another rubric now', graded(rubric({ id: 'r2' }))],
@@ -125,11 +161,13 @@ describe('saveWritingRubricToLibrary', () => {
     seed(graded(rubric()), null);
     store.updateDoc.mockRejectedValueOnce(new Error('offline'));
     await expect(save(edited)).rejects.toThrow(
-      'Rubric saved to this assignment. Your library copy did not update. Try again.'
+      'Rubric saved to this assignment. Your library did not update. Try again.'
     );
     expect(
       await saveWritingRubricToLibrary({
         uid: 't1',
+        sessionId: 's1',
+        sessionId: 's1',
         itemId: 'w1',
         rubricId: 'lib-1',
         before: edited,

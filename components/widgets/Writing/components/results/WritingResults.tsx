@@ -28,14 +28,18 @@ import { useDialog } from '@/context/useDialog';
 import type { Rubric } from '@/types';
 import {
   RUBRIC_SCORES_FAILED,
+  RubricLibraryError,
   RubricSaveCancelled,
   rubricConversionChanged,
-  rubricSavedMessage,
 } from '@/utils/rubricPoints';
 import { logError } from '@/utils/logError';
 import { saveWritingRubricToLibrary } from '@/hooks/writingRubricLibrary';
 import { withRubricExamples } from '@/utils/rubricExamples';
-import { writingRescoreCount } from '@/utils/writingRubricEdit';
+import {
+  WRITING_SCORES_AND_LIBRARY_FAILED,
+  writingRescoreCount,
+  writingRubricSavedMessage,
+} from '@/utils/writingRubricEdit';
 import { confirmRubricRecalculate } from '@/components/widgets/QuizWidget/components/rubricRecalculateConfirm';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 
@@ -180,6 +184,7 @@ export const WritingResults: React.FC<{
     record !== undefined
       ? {
           uid: user.uid,
+          sessionId,
           itemId: session.itemId,
           rubricId: sessionGrading.rubricId,
           before: withRubricExamples(
@@ -207,9 +212,13 @@ export const WritingResults: React.FC<{
         const { kept } = await saveWritingRubricToLibrary({
           ...rubricEdit,
           edited: rubric,
+        }).catch((err: unknown) => {
+          throw scoresFailed > 0 && err instanceof RubricLibraryError
+            ? new Error(WRITING_SCORES_AND_LIBRARY_FAILED)
+            : err;
         });
         if (scoresFailed > 0) throw new Error(RUBRIC_SCORES_FAILED);
-        addToast(rubricSavedMessage(kept), 'success');
+        addToast(writingRubricSavedMessage(kept), 'success');
       }
     : undefined;
 
