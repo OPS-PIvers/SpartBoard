@@ -228,6 +228,7 @@ const OpenedTour: React.FC<{
     enabled: true,
     protocol,
     live: play.kind === 'playing',
+    waiting: play.kind === 'idle',
     epoch,
     onEvent: (event) => {
       setPlay((prev) => reducePlay(prev, event));
@@ -247,7 +248,9 @@ const OpenedTour: React.FC<{
     const previous = play;
     setPlay({ kind: 'idle' });
     setEpoch((n) => n + 1);
-    if (!(await onStartOver())) {
+    if (await onStartOver()) {
+      setPlay((now) => (now.kind === 'exited' ? { kind: 'idle' } : now));
+    } else {
       setPlay((now) => (now.kind === 'idle' ? previous : now));
     }
   };

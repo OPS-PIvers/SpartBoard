@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { watchWebTour, type WebTourPortEvent } from './extensionClient';
 
 const MAX_RECONNECTS = 5;
+const MAX_WAITING_RECONNECTS = 60;
 const RECONNECT_DELAY_MS = 2000;
 
 interface WebTourWatch {
@@ -9,6 +10,7 @@ interface WebTourWatch {
   enabled: boolean;
   protocol: number;
   live: boolean;
+  waiting?: boolean;
   epoch: number;
   onEvent: (event: WebTourPortEvent) => boolean;
 }
@@ -18,6 +20,7 @@ export function useWebTourWatch({
   enabled,
   protocol,
   live,
+  waiting = false,
   epoch,
   onEvent,
 }: WebTourWatch): void {
@@ -28,7 +31,8 @@ export function useWebTourWatch({
     if (onEvent(event)) failures.current = 0;
   });
   const handleGone = useEffectEvent(() => {
-    if (!live && failures.current >= MAX_RECONNECTS) return;
+    const limit = waiting ? MAX_WAITING_RECONNECTS : MAX_RECONNECTS;
+    if (!live && failures.current >= limit) return;
     failures.current++;
     reconnectTimer.current = window.setTimeout(
       () => setReconnects((n) => n + 1),

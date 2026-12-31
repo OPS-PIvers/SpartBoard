@@ -26,6 +26,8 @@ interface Hoisted {
   start: Mock<(...args: unknown[]) => Promise<unknown>>;
   open: Mock<(...args: unknown[]) => Promise<unknown>>;
   onEvent: ((e: WebTourPortEvent) => void) | null;
+  onGone: (() => void) | null;
+  watches: number;
   log: Record<'update' | 'match' | 'miss' | 'suggest' | 'end' | 'flush', Mock>;
   startLog: Mock;
 }
@@ -44,6 +46,8 @@ const h = vi.hoisted((): Hoisted => ({
   start: vi.fn(),
   open: vi.fn(),
   onEvent: null,
+  onGone: null,
+  watches: 0,
   log: {
     update: vi.fn(),
     match: vi.fn(),
@@ -94,8 +98,14 @@ vi.mock('./extensionClient', async (orig) => ({
   pingExtension: () => Promise.resolve(h.ping),
   startWebTour: (...args: unknown[]) => h.start(...args),
   openWebTour: (...args: unknown[]) => h.open(...args),
-  watchWebTour: (_id: string, onEvent: (e: WebTourPortEvent) => void) => {
+  watchWebTour: (
+    _id: string,
+    onEvent: (e: WebTourPortEvent) => void,
+    onGone: () => void
+  ) => {
     h.onEvent = onEvent;
+    h.onGone = onGone;
+    h.watches++;
     return () => undefined;
   },
 }));
@@ -145,6 +155,8 @@ beforeEach(() => {
   h.startLog.mockReset();
   Object.values(h.log).forEach((fn) => fn.mockReset());
   h.onEvent = null;
+  h.onGone = null;
+  h.watches = 0;
   window.sessionStorage.clear();
 });
 
@@ -267,6 +279,49 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     expect(screen.getByRole('heading').textContent).toBe(
       'Your tour is open in the other tab'
     );
+  });
+
+  it("drops the old run's exit once Start over opens the new one", async () => {
+    h.ping = staff8;
+    let release: (r: unknown) => void = () => undefined;
+    h.open
+      .mockResolvedValueOnce({ ok: true, tabId: 7 })
+      .mockReturnValueOnce(new Promise((r) => (release = r)));
+    render(<WebTourHubPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start over' }));
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/exit', setId: 's1', stepIndex: 8 });
+    });
+    await act(async () => {
+      release({ ok: true, tabId: 8 });
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('heading').textContent).toBe(
+      'Your tour is open in the other tab'
+    );
+    expect(screen.queryByText('Step 9')).toBeNull();
+  });
+
+  it('keeps listening past five drops before the first step, but not forever', async () => {
+    h.ping = staff8;
+    h.open.mockResolvedValue({ ok: true, tabId: 7 });
+    render(<WebTourHubPage />);
+    await screen.findByText('Your tour is open in the other tab');
+    await waitFor(() => expect(h.watches).toBe(1));
+    vi.useFakeTimers();
+    try {
+      const drop = () =>
+        act(() => {
+          h.onGone?.();
+          vi.advanceTimersByTime(2000);
+        });
+      for (let i = 0; i < 6; i++) drop();
+      expect(h.watches).toBe(7);
+      for (let i = 0; i < 200; i++) drop();
+      expect(h.watches).toBe(61);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the old flow for a 0.1.12 extension', async () => {
