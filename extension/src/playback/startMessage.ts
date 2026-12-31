@@ -19,6 +19,7 @@ export interface ParsedStart {
   fastTo?: number;
   stopAt?: number;
   resume?: boolean;
+  adminRun?: true;
 }
 
 export function toPlayback(
@@ -97,6 +98,8 @@ export function toPlayback(
           ...(msg.tour.stopAt !== undefined ? { stopAt: msg.tour.stopAt } : {}),
           ...(msg.tour.resume ? { resume: true } : {}),
         }
-      : {}),
+      : msg.tour.adminRun
+        ? { adminRun: true }
+        : {}),
   };
 }

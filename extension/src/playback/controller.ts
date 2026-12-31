@@ -127,6 +127,7 @@ interface TabRecord {
   visited?: string[];
   tookBack?: string[];
   siteTabs?: Record<string, number>;
+  adminRun?: true;
 }
 
 export const FALLBACK_MS = WEB_WAITING_AFTER_MS;
@@ -663,8 +664,10 @@ export function createPlaybackController(host: PlaybackHost) {
     const setId = rec.state.tour.id;
     const shoot = host.shootFix;
     const reads = host.readsFixPictures?.(setId) ?? true;
-    if (!rec.check || !shoot || !fix.box || !reads) {
-      host.post(setId, post);
+    if (!rec.check) host.post(setId, post);
+    if (!rec.check && !rec.adminRun) return;
+    if (!shoot || !fix.box || !reads) {
+      if (rec.check) host.post(setId, post);
       return;
     }
     const key = shotKey(rec);
@@ -678,7 +681,8 @@ export function createPlaybackController(host: PlaybackHost) {
       .then(() => Promise.race([shoot(tabId, box), deadline()]))
       .catch(() => null)
       .then((picture) => {
-        host.post(setId, picture ? { ...post, picture } : post);
+        if (picture) host.post(setId, { ...post, picture });
+        else if (rec.check) host.post(setId, post);
       });
     shots.set(key, run);
     void run.then(() => {
@@ -1192,7 +1196,9 @@ export function createPlaybackController(host: PlaybackHost) {
               ...(parsed.fastTo !== undefined ? { fastTo: parsed.fastTo } : {}),
               ...(parsed.stopAt !== undefined ? { stopAt: parsed.stopAt } : {}),
             }
-          : {}),
+          : parsed.adminRun
+            ? { adminRun: true }
+            : {}),
       };
       let room = SESSION_BUDGET - JSON.stringify(rec).length;
       const pictures: Record<string, WebTourPictureBytes> = {};

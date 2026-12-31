@@ -71,6 +71,23 @@ describe('web-tour/start', () => {
     expect(p.pictures.a.data).toBe('AAAA');
   });
 
+  it("marks an admin's own run only when the page says so (AB-699)", () => {
+    const start = valid();
+    const own = { ...start, tour: { ...start.tour, adminRun: true } };
+    const parsed = parse(own);
+    expect(parsed.kind).toBe('ok');
+    if (parsed.kind !== 'ok') return;
+    expect(toPlayback(parsed.message as WebTourStartMessage).adminRun).toBe(
+      true
+    );
+    expect(toPlayback(start as WebTourStartMessage)).not.toHaveProperty(
+      'adminRun'
+    );
+    expect(
+      parse({ ...start, tour: { ...start.tour, adminRun: 'yes' } }).kind
+    ).toBe('invalid');
+  });
+
   it('takes the same tour as web-tour/check and marks it a check run', () => {
     const parsed = parse({ ...valid(), type: 'web-tour/check', runId: 'r-1' });
     expect(parsed.kind).toBe('ok');

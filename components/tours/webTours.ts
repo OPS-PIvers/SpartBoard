@@ -34,6 +34,11 @@ import { logError } from '@/utils/logError';
 import { buildTourContent, GL_TOURS_COLLECTION } from './tourSnapshot';
 import { webTourListing } from './webTourListing';
 import { newWebTour } from './web/recordedSteps';
+import {
+  isWebTourPicturePath,
+  WEB_TOUR_PICTURES_PREFIX,
+} from './web/picturePaths';
+import { loadTourRuns, type TourRun } from './tourRuns';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
@@ -45,7 +50,7 @@ import {
 import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 export const WEB_TOURS_COLLECTION = 'building_web_tours';
-export const WEB_TOUR_PICTURES_PREFIX = 'web_tour_pictures';
+export { isWebTourPicturePath, WEB_TOUR_PICTURES_PREFIX };
 export const WEB_TOUR_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 
 const PICTURE_TYPES = {
@@ -63,17 +68,6 @@ const stored = (set: GuidedLearningSet): Record<string, unknown> =>
     string,
     unknown
   >;
-
-export function isWebTourPicturePath(setId: string, path: string): boolean {
-  const prefix = `${WEB_TOUR_PICTURES_PREFIX}/${setId}/`;
-  return (
-    setId.length > 0 &&
-    !setId.includes('/') &&
-    path.startsWith(prefix) &&
-    path.length > prefix.length &&
-    !path.slice(prefix.length).includes('/')
-  );
-}
 
 type PictureShape =
   { path?: unknown; original?: { path?: unknown } | null } | null | undefined;
@@ -484,6 +478,15 @@ export async function publishWebTour(
   );
 }
 
+const runPicturePaths = (
+  runs: readonly TourRun[],
+  publishedAt: unknown
+): string[] =>
+  runs
+    .filter((run) => run.v === publishedAt)
+    .flatMap((run) => Object.values(run.pictures ?? {}))
+    .flatMap((p) => (p.original ? [p.path, p.original.path] : [p.path]));
+
 export const ORPHAN_GRACE_MS = 10 * 60 * 1000;
 
 export async function sweepWebTourPictures(
@@ -503,6 +506,11 @@ export async function sweepWebTourPictures(
     webTourPicturePaths(
       setId,
       snap.get('set') as { steps?: unknown } | null
+    ).forEach((p) => used.add(p));
+  if (snap.exists())
+    runPicturePaths(
+      await loadTourRuns(setId),
+      snap.get('publishedAt') as unknown
     ).forEach((p) => used.add(p));
   for (const p of opts.keep ?? []) used.add(p);
   const replaced = new Set(opts.replaced ?? []);

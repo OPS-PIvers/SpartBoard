@@ -1552,6 +1552,40 @@ describe('playback controller, suggested fixes (C14)', () => {
     ).not.toHaveProperty('picture');
   });
 
+  it("sends an admin's own run its clues at once, then the picture (AB-699)", async () => {
+    const h = fakeHost();
+    let reads = true;
+    let shots = 0;
+    h.host.readsFixPictures = () => reads;
+    h.host.shootFix = () => {
+      shots++;
+      return Promise.resolve(shotPicture);
+    };
+    const c = createPlaybackController(h.host);
+    const play = async () => {
+      h.posts.length = 0;
+      await c.start({ ...parsed(), adminRun: true });
+      await c.committed(7, 0, 'https://a.example/home');
+      await c.frameReport(7, 0, {
+        type: 'wt:found',
+        token: h.lastSeek().msg.token as string,
+        weak: true,
+        url: '',
+        fix,
+      });
+      await flush();
+      return h.posts.filter((p) => p.type === 'web-tour/suggest');
+    };
+    const [clues, shot, ...rest] = await play();
+    expect(clues).not.toHaveProperty('picture');
+    expect(shot).toEqual({ ...clues, picture: shotPicture });
+    expect(shot).not.toHaveProperty('runId');
+    expect(rest).toEqual([]);
+    reads = false;
+    expect(await play()).toEqual([clues]);
+    expect(shots).toBe(1);
+  });
+
   it('posts the clues alone when the picture runs past its deadline, so the check still ends', async () => {
     const h = fakeHost();
     h.host.shootFix = () => new Promise(() => undefined);

@@ -1,5 +1,6 @@
-import type { WebTourLocator } from '@/types';
+import type { WebTourLocator, WebTourPicture } from '@/types';
 import { fixKey } from './web/fixClues';
+import { parseRunPictures } from './web/picturePaths';
 import {
   parseWebTourLocator,
   type WebTourProgressMessage,
@@ -15,6 +16,7 @@ export interface TourRun {
   surface?: 'web';
   weak?: string[];
   fixes?: Record<string, WebTourLocator>;
+  pictures?: Record<string, WebTourPicture>;
   admin?: true;
 }
 
@@ -31,7 +33,7 @@ export const TOUR_RUN_WRITE_INTERVAL_MS = 30_000;
 
 const isInt = (v: unknown): v is number => Number.isInteger(v);
 
-export function parseTourRun(data: unknown): TourRun | null {
+export function parseTourRun(data: unknown, setId = ''): TourRun | null {
   if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
   if (!isInt(d.v) || !isInt(d.furthest) || !Array.isArray(d.misses)) {
@@ -49,8 +51,22 @@ export function parseTourRun(data: unknown): TourRun | null {
       ? { weak: d.weak.filter((w): w is string => typeof w === 'string') }
       : {}),
     ...parseFixes(d.fixes),
-    ...(d.admin === true ? { admin: true as const } : {}),
+    ...(d.admin === true
+      ? { ...parsePictures(setId, d.pictures), admin: true as const }
+      : {}),
   };
+}
+
+function parsePictures(setId: string, raw: unknown): Pick<TourRun, 'pictures'> {
+  const pictures = parseRunPictures(setId, raw);
+  return Object.keys(pictures).length ? { pictures } : {};
+}
+
+function withoutPicture(run: TourRun, stepId: string): TourRun {
+  if (!run.pictures?.[stepId]) return run;
+  const { pictures, ...rest } = run;
+  const { [stepId]: _gone, ...kept } = pictures;
+  return Object.keys(kept).length ? { ...rest, pictures: kept } : rest;
 }
 
 function parseFixes(raw: unknown): Pick<TourRun, 'fixes'> {
@@ -68,9 +84,17 @@ export interface TourRunLog {
   miss: (stepId: string) => void;
   match: (stepId: string, match: WebTourMatch) => void;
   suggest: (stepId: string, locator: WebTourLocator) => void;
+  picture: (stepId: string, key: string, picture: WebTourPicture) => void;
   end: (patch: Pick<TourRun, 'done'> & Pick<Partial<TourRun>, 'exit'>) => void;
   flush: () => void;
 }
+
+const adminFields = (
+  from: TourRun | null
+): Pick<TourRun, 'pictures' | 'admin'> => ({
+  ...(from?.pictures ? { pictures: from.pictures } : {}),
+  admin: true,
+});
 
 export function startTourRunLog(
   setId: string,
@@ -96,7 +120,7 @@ export function startTourRunLog(
           surface: 'web' as const,
           weak: from?.weak ?? [],
           ...(from?.fixes ? { fixes: from.fixes } : {}),
-          ...(start.admin ? { admin: true as const } : {}),
+          ...(start.admin ? adminFields(from) : {}),
         }
       : {}),
   };
@@ -158,7 +182,7 @@ export function startTourRunLog(
       run = { ...run, misses, ...(run.surface === 'web' ? { weak } : {}) };
       if (match === 'role' && run.fixes?.[stepId]) {
         const { [stepId]: _gone, ...fixes } = run.fixes;
-        run = { ...run, fixes };
+        run = withoutPicture({ ...run, fixes }, stepId);
       }
       dirty = true;
       schedule();
@@ -174,9 +198,20 @@ export function startTourRunLog(
         return;
       const had = fixes[stepId];
       if (had && fixKey(had) === fixKey(locator)) return;
-      run = { ...run, fixes: { ...fixes, [stepId]: locator } };
+      run = withoutPicture(
+        { ...run, fixes: { ...fixes, [stepId]: locator } },
+        stepId
+      );
       dirty = true;
       schedule();
+    },
+    picture: (stepId, key, picture) => {
+      const fix = run.fixes?.[stepId];
+      if (!run.admin || !fix || fixKey(fix) !== key) return;
+      run = { ...run, pictures: { ...run.pictures, [stepId]: picture } };
+      dirty = true;
+      if (ended) flush();
+      else schedule();
     },
     end: (patch) => {
       if (ended) return;

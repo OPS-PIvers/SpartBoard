@@ -685,6 +685,14 @@ describe('parseRun', () => {
     expect(parseRun(run, true).admin).toBe(true);
   });
 
+  it('never keeps a picture sent with a run (AB-699)', () => {
+    const pictures = { a: { path: 'web_tour_pictures/s1/a.jpg', w: 1, h: 1 } };
+    for (const admin of [false, true])
+      expect(parseRun({ ...run, pictures }, admin)).not.toHaveProperty(
+        'pictures'
+      );
+  });
+
   it('refuses what the runs rule refuses', () => {
     const bad = [
       { ...run, v: 1.5 },

@@ -71,6 +71,25 @@ const fix = { role: 'button', name: 'Save', css: 'form > button.save' };
 
 describe('runSuggestions', () => {
   const published = set().steps;
+  const picture = { path: 'web_tour_pictures/t1/new.jpg', w: 4, h: 2 };
+
+  it("carries the newest picture of an admin's own run, never a teacher's (AB-699)", () => {
+    const fixes = { a: fix };
+    const teacher = run({ fixes, pictures: { a: picture } });
+    expect(
+      runSuggestions([teacher, teacher], 5, published).get('a')
+    ).not.toHaveProperty('picture');
+    const newer = { ...picture, path: 'web_tour_pictures/t1/newer.jpg' };
+    const admins = [
+      run({ fixes, admin: true, startedAt: 9, pictures: { a: newer } }),
+      run({ fixes, admin: true, startedAt: 2, pictures: { a: picture } }),
+      run({ fixes, startedAt: 10, pictures: { a: picture } }),
+    ];
+    expect(runSuggestions(admins, 5, published).get('a')).toMatchObject({
+      source: 'admin',
+      picture: newer,
+    });
+  });
 
   it('needs two teacher runs to agree before a fix shows (C16)', () => {
     expect(
