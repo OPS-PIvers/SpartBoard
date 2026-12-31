@@ -1119,7 +1119,7 @@ describe('PaperPrintModal with handwritten answers', () => {
             blankType: 'dropdown',
             blankChoices: [{ choices: ['melts', 'freezes'] }],
           }),
-          blank('bank', { blankType: 'drag', wordBank: ['sinks', 'floats'] }),
+          blank('bank', { blankType: 'drag', wordBank: ['sinks', 'melts'] }),
         ],
       }),
     });
@@ -1139,6 +1139,49 @@ describe('PaperPrintModal with handwritten answers', () => {
     expect(print.mock.calls[0][0].blankAnswers).toEqual(
       withText ? {} : { drop: ['melts'], bank: ['melts'] }
     );
+  });
+
+  it('leaves choice blanks off a response sheet only, and says so, without handwritten answers', async () => {
+    features.clear();
+    const { onSaveBatch, print } = setup({
+      quiz: quiz({
+        questions: [
+          mc('q1'),
+          {
+            ...mc('drop'),
+            type: 'FIB',
+            text: 'Ice ____ when heated.',
+            correctAnswer: 'melts',
+            incorrectAnswers: [],
+            blankType: 'dropdown',
+            blankChoices: [{ choices: ['melts', 'freezes'] }],
+          },
+          {
+            ...mc('bank'),
+            type: 'FIB',
+            text: 'Wood ____ on water.',
+            correctAnswer: 'floats',
+            incorrectAnswers: [],
+            blankType: 'drag',
+            wordBank: ['sinks', 'floats'],
+          },
+        ],
+      }),
+    });
+    expect(screen.queryByText(/will not be on the/)).toBeNull();
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Include question text' })
+    );
+    expect(
+      screen.getByText(/2 questions will not be on the sheet/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Ice .* when heated/)).toBeInTheDocument();
+    expect(screen.getByText(/Wood .* on water/)).toBeInTheDocument();
+    await printIt(print);
+    const batch = onSaveBatch.mock.calls[0][0];
+    expect(batch.questionCount).toBe(1);
+    expect(batch.blankChoices).toBeUndefined();
+    expect(Object.keys(batch.choiceOrder ?? {})).toEqual(['q1']);
   });
 
   it('sizes written boxes here, starting from the saved size or the word limit', () => {
