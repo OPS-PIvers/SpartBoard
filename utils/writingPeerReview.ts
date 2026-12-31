@@ -1,4 +1,4 @@
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 
 export type PeerGroup = string[];
 

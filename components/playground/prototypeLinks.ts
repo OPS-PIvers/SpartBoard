@@ -1,4 +1,7 @@
-import type { PieceLinkOpen, Sketch } from '@/types/sketch';
+import type {
+  PieceLinkOpen,
+  Sketch,
+} from '@/functions/src/shared/sketch/types';
 import { absoluteRect, type Rect } from './sketchOps';
 
 export interface PackedOverlay {

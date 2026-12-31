@@ -5,11 +5,11 @@ import type {
 } from 'firebase-functions/v2/https';
 import type * as admin from './firebaseAdmin';
 import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
+import { OPERATOR_ORG_ID } from './shared/organization';
 import {
-  OPERATOR_ORG_ID,
   packageFromOrgDoc,
   type DistrictPackage,
-} from './districtPackages';
+} from './shared/districtPackages';
 import { INTERNAL_TIER_DOMAINS } from './userTierServer';
 
 type Firestore = admin.firestore.Firestore;

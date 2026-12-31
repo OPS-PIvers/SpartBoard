@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
-import type { Sketch, SketchFrame } from '@/types/sketch';
+import type { Sketch, SketchFrame } from '@/functions/src/shared/sketch/types';
 import {
   copyElementImage,
   type CopyImageOptions,
@@ -18,7 +18,7 @@ import {
   frameChangeState,
   frameChangesText,
   type PieceChange,
-} from '@/utils/sketchChanges';
+} from '@/functions/src/shared/sketch/changes';
 import {
   placeChanges,
   renderChangeImage,

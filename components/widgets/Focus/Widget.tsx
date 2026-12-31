@@ -14,7 +14,7 @@ import {
   useAssignmentPseudonymsMulti,
 } from '@/hooks/useAssignmentPseudonyms';
 import { tourAttr } from '@/config/tourAnchors';
-import type { FocusSite } from '@/utils/focus/contract';
+import type { FocusSite } from '@/functions/src/shared/focus/contract';
 import {
   focusClassRosters,
   liveFocusSession,

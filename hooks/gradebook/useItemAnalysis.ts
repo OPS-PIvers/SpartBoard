@@ -25,8 +25,8 @@ import {
 } from '@/utils/quizSessionContent';
 import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
-import { readQuizGrade } from '@/utils/readQuizGrade';
-import { readVideoActivityGrade } from '@/utils/readVideoActivityGrade';
+import { readQuizGrade } from '@/functions/src/shared/readQuizGrade';
+import { readVideoActivityGrade } from '@/functions/src/shared/readVideoActivityGrade';
 import type {
   QuestionTargetTag,
   QuizAssignment,
@@ -38,7 +38,7 @@ import type {
   VideoActivitySession,
 } from '@/types';
 import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
-import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
+import type { GradebookKind } from '@/functions/src/shared/gradebookCore';
 import {
   assignmentFrozenFileId,
   keyFixOptionsFor,

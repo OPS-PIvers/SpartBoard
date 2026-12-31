@@ -1,4 +1,4 @@
-import type { Sketch, SketchPiece } from '@/types/sketch';
+import type { Sketch, SketchPiece } from '@/functions/src/shared/sketch/types';
 import { reparentPiece, topmostIds, type Rect } from './sketchOps';
 
 export function selectedAround(

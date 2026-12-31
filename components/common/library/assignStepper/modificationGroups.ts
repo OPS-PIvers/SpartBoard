@@ -8,7 +8,7 @@ import { toOverrideEditorQuestions } from '../toOverrideEditorQuestions';
 import {
   modificationLevelFields,
   modificationLevelOf,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';
 import type { ClassStudentRow } from '@/utils/studentTargetRef';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';

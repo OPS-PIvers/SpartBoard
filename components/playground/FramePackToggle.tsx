@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { Sketch, SketchFrame } from '@/types/sketch';
+import type { Sketch, SketchFrame } from '@/functions/src/shared/sketch/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { logError } from '@/utils/logError';

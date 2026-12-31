@@ -18,7 +18,7 @@ import {
   storedScale,
   type GradebookSettingsBody,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   applyToastText,
   cloneSettingsBody,

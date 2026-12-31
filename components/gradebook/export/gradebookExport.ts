@@ -3,7 +3,7 @@ import {
   type FinalScore,
   type GradebookFlagDef,
   type OverallResult,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   columnHeaderTitles,
   studentName,

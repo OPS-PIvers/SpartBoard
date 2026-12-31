@@ -2,7 +2,9 @@ export type ActorRole = 'super_admin' | 'domain_admin' | 'building_admin';
 
 export type RoleId = string;
 
-export type Plan = 'basic' | 'expanded' | 'full';
+import type { Plan } from '@/functions/src/shared/districtPackages';
+
+export type { Plan };
 
 export type CapabilityAccess = 'full' | 'building' | 'none';
 

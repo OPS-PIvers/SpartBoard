@@ -10,7 +10,7 @@ import {
   categoriesOf,
   joinCategorizeAnswer,
   parseCategorizeAnswer,
-} from '@/utils/quizCategorize';
+} from '@/functions/src/shared/quizCategorize';
 import { answerImagesFromRows } from '@/utils/quizAnswerImages';
 import { AnswerImageControl } from './AnswerImageControl';
 import { CellDescription } from './AnswerCellDescription';

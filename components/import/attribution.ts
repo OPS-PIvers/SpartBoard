@@ -1,4 +1,4 @@
-import type { ImportAttribution } from '@/utils/import/contract';
+import type { ImportAttribution } from '@/functions/src/shared/import/contract';
 import type { PendingSource } from './importHandoff';
 
 export function attributionFor(

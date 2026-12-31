@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import {
   DECK_CHECK_MIN_GAP_MS,
   agendaChoices,

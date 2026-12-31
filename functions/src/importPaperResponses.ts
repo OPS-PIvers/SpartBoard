@@ -3,11 +3,11 @@ import {
   modifiedPartsFor,
   type LevelledQuestion,
   type ServedModificationLevel,
-} from './quizModificationLevels.gen';
+} from './shared/quizModificationLevels';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import { rubricScoreToScoreOf } from './rubricScore';
-import { scalePoints } from './rubricRescore.gen';
+import { scalePoints } from './shared/rubricRescore';
 import * as admin from './firebaseAdmin';
 import {
   PAPER_SETTINGS_PATH,

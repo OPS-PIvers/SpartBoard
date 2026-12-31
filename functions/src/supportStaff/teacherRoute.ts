@@ -28,7 +28,7 @@ import {
   type SupportStaffListEntry,
   type SupportStaffLogEntry,
   type SupportStaffLogRow,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import { invalid } from '../utils/invalid';
 
 export interface SupportStaffCaller {

@@ -1,7 +1,7 @@
 import {
   joinCategorizeAnswer,
   parseCategorizeAnswer,
-} from '@/utils/quizCategorize';
+} from '@/functions/src/shared/quizCategorize';
 import { matchQuestionOpening } from '@/utils/questionNumbering';
 import { MAX_SECTION_AWARD } from '@/utils/quizSectionScoring';
 import { isHeading, type KeySource } from '../answerKey';

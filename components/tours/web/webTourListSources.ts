@@ -9,7 +9,7 @@ import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { parseTourCounts, type TourCounts } from './useTourCounts';
 import { webToursDevSeed } from './webToursDevSeed';
-import type { TourHealthCounts } from './webTourHealthRule';
+import type { TourHealthCounts } from '@/functions/src/shared/tour/webTourHealthRule';
 
 export interface TourStatsSnapshot {
   counts: TourCounts | null;

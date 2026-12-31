@@ -155,7 +155,9 @@ describe('district_library/** storage', () => {
       'match /district_library/{itemId}/{allPaths=**}'
     );
     const block = rules.slice(from, rules.indexOf('\n    }', from));
-    expect(block).toContain('allow list: if isSiteAdmin();');
+    expect(block).toContain(
+      'allow list: if isGlobalAdmin() || (isSiteAdmin() && dlItemInMyDistrict(dlItem()));'
+    );
     expect(block).toContain('allow delete: if isSiteAdmin();');
     expect(block).toMatch(/allow create, update: if isSiteAdmin\(\) &&/);
     expect(block).toContain('request.resource.size <= 10 * 1024 * 1024');

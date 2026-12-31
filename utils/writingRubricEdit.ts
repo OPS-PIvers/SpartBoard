@@ -1,5 +1,5 @@
 import type { Rubric, WritingFeedback, WritingGrade } from '@/types';
-import { rescoreGradeToTotal } from '@/utils/rubricRescore';
+import { rescoreGradeToTotal } from '@/functions/src/shared/rubricRescore';
 
 export interface RescorableDraft {
   feedback?: Pick<WritingFeedback, 'pointsAwarded' | 'rubricScores'>;

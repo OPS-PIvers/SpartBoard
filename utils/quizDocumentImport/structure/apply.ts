@@ -1,5 +1,5 @@
 import { flattenPassage } from '@/utils/quizPassage';
-import { joinCategorizeAnswer } from '@/utils/quizCategorize';
+import { joinCategorizeAnswer } from '@/functions/src/shared/quizCategorize';
 import { canGateLaterParts, canNeedPartA } from '@/utils/quizPartGroups';
 import type { QuizPassage } from '@/types';
 import type {

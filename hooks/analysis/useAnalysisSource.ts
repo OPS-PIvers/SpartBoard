@@ -13,7 +13,7 @@ import {
   type GradeIndexRow,
   type GradingPeriod,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export interface AnalysisSource {
   status: 'loading' | 'ready' | 'error';

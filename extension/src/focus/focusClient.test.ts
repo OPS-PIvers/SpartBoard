@@ -4,7 +4,7 @@ import type {
   FocusPushSubscription,
   FocusReportRequest,
   FocusStatusRequest,
-} from '@/utils/focus/contract';
+} from '@/functions/src/shared/focus/contract';
 import type { ApiResult } from '../spartboardApi';
 import {
   createFocusClient,

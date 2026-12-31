@@ -3,7 +3,7 @@ import {
   type GradebookFlagDef,
   type GradebookHistoryEntry,
   type GradebookKind,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 const LATE_UNITS = [
   { ms: 86_400_000, name: 'day' },

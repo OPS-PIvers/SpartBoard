@@ -43,7 +43,7 @@ import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
 import type { QuizResponse, Toast, WritingGrade } from '@/types';
 import { useServerNow } from '@/hooks/useServerNow';
 import { logError } from '@/utils/logError';
-import { writingEventAllowed } from '@/utils/writingResponseState';
+import { writingEventAllowed } from '@/functions/src/shared/writingResponseState';
 import {
   isGradable,
   WRITING_ROW_LABELS,

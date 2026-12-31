@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptySketch } from '@/utils/sketch';
-import type { Sketch, SketchFrame, SketchPiece } from '@/types/sketch';
+import { createEmptySketch } from '@/functions/src/shared/sketch/parse';
+import type {
+  Sketch,
+  SketchFrame,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
 import {
   addFrame,
   addWidgetFrame,
@@ -38,7 +42,7 @@ import {
   updatePiece,
   resizeFrame,
 } from './sketchOps';
-import { borderPx } from '@/utils/sketchChanges';
+import { borderPx } from '@/functions/src/shared/sketch/changes';
 import { measureMarks } from './measure';
 import { shellZones } from './shells';
 

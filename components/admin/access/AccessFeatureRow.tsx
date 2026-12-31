@@ -11,7 +11,10 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { Toggle } from '@/components/common/Toggle';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { BetaUsersPanel } from '@/components/admin/BetaUsersPanel';
-import { ROLLOUT_STEPS, rolloutLimit } from '@/utils/rolloutBucket';
+import {
+  ROLLOUT_STEPS,
+  rolloutLimit,
+} from '@/functions/src/shared/rolloutBucket';
 import { MinTierSelect } from '@/components/admin/MinTierSelect';
 import { PermissionBuildingMultiSelect } from '@/components/admin/PermissionBuildingMultiSelect';
 import {

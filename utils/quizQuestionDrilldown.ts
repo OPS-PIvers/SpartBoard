@@ -1,4 +1,4 @@
-import { parseCategorizeAnswer } from '@/utils/quizCategorize';
+import { parseCategorizeAnswer } from '@/functions/src/shared/quizCategorize';
 import { displayFibAnswer } from '@/utils/quizFibBlanks';
 import {
   isFreeResponseType,

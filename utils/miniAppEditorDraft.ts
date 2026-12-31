@@ -4,7 +4,7 @@ import type {
   MiniAppManifest,
   MiniAppQuestionType,
 } from '@/types';
-import { checkMiniAppSource } from '@/utils/miniAppGrading';
+import { checkMiniAppSource } from '@/functions/src/shared/miniAppGrading';
 
 export interface MiniAppQuestionDraft {
   id: string;

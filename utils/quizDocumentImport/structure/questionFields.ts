@@ -1,4 +1,7 @@
-import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
+import {
+  categoriesOf,
+  parseCategorizeAnswer,
+} from '@/functions/src/shared/quizCategorize';
 import type { QuizQuestion } from '@/types';
 import type { ExtractedQuestion } from '../types';
 

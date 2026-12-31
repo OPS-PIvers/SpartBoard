@@ -2,7 +2,7 @@ import type { QuizModifiedLevel2, Rubric, StudentOverride } from '@/types';
 import {
   modifiedPartsFor,
   servedLevelOf,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 
 export interface ResolvedQuestionRubric {
   rubric: Rubric | undefined;

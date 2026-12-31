@@ -1,6 +1,6 @@
 import type { QuizPublicQuestion } from '@/types';
 import { formatRevealedAnswer } from '@/utils/quizFibAlternates';
-import { parseCategorizeAnswer } from '@/utils/quizCategorize';
+import { parseCategorizeAnswer } from '@/functions/src/shared/quizCategorize';
 
 export function formatCategorizeAnswer(
   raw: string,

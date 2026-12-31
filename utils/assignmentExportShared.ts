@@ -24,7 +24,7 @@ import { awardFor, isNotScoredFor } from '@/utils/quizSectionScoring';
 import { richTextToPlainText } from '@/utils/richTextPlainText';
 import { resolvePinName } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { logError } from '@/utils/logError';
-import { compareNameText, lastFirst } from '@/utils/studentName';
+import { compareNameText, lastFirst } from '@/functions/src/shared/studentName';
 import { hasStaffRows, staffDisplayName } from '@/utils/staffAudience';
 import { formatTabAwayTotal } from '@/utils/tabExits';
 import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';

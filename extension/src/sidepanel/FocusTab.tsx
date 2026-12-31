@@ -16,8 +16,8 @@ import {
   type FocusPanelSession,
   type FocusSite,
   type FocusStartReply,
-} from '@/utils/focus/contract';
-import { parseFocusSite } from '@/utils/focus/allowlist';
+} from '@/functions/src/shared/focus/contract';
+import { parseFocusSite } from '@/functions/src/shared/focus/allowlist';
 import type { ApiFailure } from '../spartboardApi';
 import {
   minutesLeft,

@@ -1,5 +1,5 @@
 import type { PaperScore, ScoreSource, WrittenAnswerGrade } from '@/types';
-import { samePoints, scalePoints } from '@/utils/rubricRescore';
+import { scalePoints, samePoints } from '@/functions/src/shared/rubricRescore';
 
 export interface ScaledScore {
   points: number;

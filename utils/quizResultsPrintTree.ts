@@ -1,5 +1,5 @@
 import type { ClassRoster } from '@/types';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import { courseGroups } from '@/utils/course/courseGroups';
 
 export interface PrintTreeSection {

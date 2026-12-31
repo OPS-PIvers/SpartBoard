@@ -3,7 +3,7 @@ import { functions } from '@/config/firebase';
 import type {
   ImportInboxItem,
   ImportSendRequest,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 
 export type ImportPageFetchResult =
   | { status: 'ok'; page: ImportSendRequest }

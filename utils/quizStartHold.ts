@@ -1,7 +1,7 @@
 import { doc, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
-import { SUPPORT_START_HOLDS_COLLECTION } from '@/utils/supportStaff/contract';
+import { SUPPORT_START_HOLDS_COLLECTION } from '@/functions/src/shared/supportStaff';
 
 export async function isWaitingForStart(sessionId: string): Promise<boolean> {
   try {

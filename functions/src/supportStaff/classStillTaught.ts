@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { SupportStaffGrant } from './shared.gen';
+import type { SupportStaffGrant } from '../shared/supportStaff';
 import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
 import { OPERATOR_ORG_ID } from '../authz';
 

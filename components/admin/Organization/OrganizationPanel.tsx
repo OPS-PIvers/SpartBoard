@@ -28,7 +28,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { Toast } from '@/types';
 import { isSuperAdminActor } from '@/utils/superAdmin';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { openViewAsTab, type ViewAsPage } from '@/utils/viewAsOpener';
 import { useAllPresetSubEmails } from '@/hooks/usePresetSubEmails';
 import { useOrganizations } from '@/hooks/useOrganizations';

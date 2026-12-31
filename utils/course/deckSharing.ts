@@ -1,5 +1,5 @@
 import type { DrivePermission } from '@/utils/googleDriveService';
-import type { CourseDeckSharing } from './contract';
+import type { CourseDeckSharing } from '@/functions/src/shared/course';
 
 export interface DeckSharingDrive {
   listFilePermissions(fileId: string): Promise<DrivePermission[]>;

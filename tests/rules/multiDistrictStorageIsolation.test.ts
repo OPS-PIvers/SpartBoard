@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   initializeTestEnvironment,
   assertFails,
@@ -12,6 +12,7 @@ import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import {
   deleteObject,
   getBytes,
+  listAll,
   ref,
   uploadBytes,
   type FirebaseStorage,
@@ -651,4 +652,130 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
     await assertSucceeds(getBytes(ref(st, hotspot('lakeview'))));
     await assertFails(getBytes(ref(st, hotspot('orono'))));
   });
+});
+
+describe('admin folder lists stay inside the admin’s district (AB-527)', () => {
+  const libraryItem = (d: District) => `mdis-list-${d}-item`;
+  const libraryFolder = (d: District) => `district_library/${libraryItem(d)}`;
+  const SHARED_FOLDERS = [
+    'admin_weather/range-1',
+    'admin_stickers',
+    'admin_work_symbols',
+    'admin_catalyst_icons',
+    'catalyst/images/routine-1',
+    'admin_music_thumbnails/uid-1',
+    'admin_logos',
+    'admin_backgrounds/mdis-bg',
+    'global_pdfs',
+  ];
+  const teacherFolders = (d: District) => [
+    ...[
+      'backgrounds',
+      'screenshots',
+      'stickers',
+      'display_images',
+      'hotspot_images',
+      'instructional',
+      'notebooks',
+      'pdfs',
+    ].map((folder) => `users/${teacherOf(d)}/${folder}`),
+    `activity_wall_photos/${wallSession(d)}`,
+    `activity_wall_media/${wallSession(d)}/${studentOf(d)}`,
+    `quiz_response_media/${quizSession(d)}/${studentOf(d)}`,
+    `project_uploads/${projectRun(d)}/group-1/upload-1`,
+  ];
+  const list = (st: FirebaseStorage, folder: string) =>
+    listAll(ref(st, folder));
+
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(db, `district_library/${libraryItem('orono')}`), {
+        id: libraryItem('orono'),
+      });
+      await setDoc(doc(db, `district_library/${libraryItem('lakeview')}`), {
+        id: libraryItem('lakeview'),
+        orgId: 'lakeview',
+      });
+      await setDoc(doc(db, 'admin_backgrounds/mdis-bg'), {
+        accessLevel: 'admin',
+      });
+    });
+    await Promise.all([
+      ...DISTRICTS.map((d) => seedObject(`${libraryFolder(d)}/v1/q1.png`)),
+      ...SHARED_FOLDERS.map((f) => seedObject(`${f}/lakeview.png`)),
+    ]);
+  });
+
+  it("Orono's domain admin lists an Orono library item's pictures", async () => {
+    const { prefixes } = await list(
+      as('orono', 'admin'),
+      libraryFolder('orono')
+    );
+    expect(prefixes.map((p) => p.name)).toEqual(['v1']);
+    const { items } = await list(
+      as('orono', 'admin'),
+      `${libraryFolder('orono')}/v1`
+    );
+    expect(items.map((i) => i.name)).toEqual(['q1.png']);
+  });
+
+  it("Orono's domain admin cannot list a lakeview library item's pictures", async () => {
+    const st = as('orono', 'admin');
+    await assertFails(list(st, libraryFolder('lakeview')));
+    await assertFails(list(st, `${libraryFolder('lakeview')}/v1`));
+    await assertFails(list(st, 'district_library'));
+    await assertFails(list(st, 'district_library/mdis-no-such-item'));
+  });
+
+  it('a library folder holds only its item’s district', async () => {
+    const put = (st: FirebaseStorage, folder: string, orgId?: District) =>
+      uploadBytes(ref(st, `${folder}/v2/q1.png`), new Uint8Array(16), {
+        contentType: 'image/png',
+        ...stampOf(orgId),
+      });
+    const orono = libraryFolder('orono');
+    const lakeview = libraryFolder('lakeview');
+    await assertSucceeds(put(as('orono', 'admin'), orono));
+    await assertSucceeds(put(asSuperAdmin(), orono));
+    await assertSucceeds(put(asSuperAdmin(), lakeview, 'lakeview'));
+    await assertFails(put(asSuperAdmin(), orono, 'lakeview'));
+    await assertFails(put(asSuperAdmin(), lakeview));
+    await assertFails(
+      put(asSuperAdmin(), 'district_library/mdis-no-such-item', 'lakeview')
+    );
+  });
+
+  it.each(SHARED_FOLDERS)('only a super admin lists %s', async (folder) => {
+    await assertSucceeds(list(asSuperAdmin(), folder));
+    for (const d of DISTRICTS)
+      for (const role of ROLES) await assertFails(list(as(d, role), folder));
+  });
+
+  it.each(DISTRICTS.flatMap(teacherFolders))(
+    'district admins cannot list %s, a super admin can',
+    async (folder) => {
+      await assertSucceeds(list(asSuperAdmin(), folder));
+      for (const d of DISTRICTS)
+        for (const role of ['admin', 'building'] as const)
+          await assertFails(list(as(d, role), folder));
+    }
+  );
+
+  it.each(DISTRICTS)(
+    'a %s teacher still lists their own folders',
+    async (d) => {
+      for (const folder of teacherFolders(d))
+        await assertSucceeds(list(as(d, 'teacher'), folder));
+    }
+  );
+
+  it.each(['admin', 'building'] as const)(
+    "Orono's %s still lists a web tour's pictures, the one list the app makes",
+    async (role) => {
+      await assertSucceeds(
+        list(as('orono', role), 'web_tour_pictures/mdis-orono-tour')
+      );
+    }
+  );
 });

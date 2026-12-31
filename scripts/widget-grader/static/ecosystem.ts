@@ -12,7 +12,7 @@ export interface TourAnchorIndex {
 }
 
 export function parseTourAnchorIds(text: string): TourAnchorIndex {
-  const sf = parseSource('config/tourAnchors.ts', text);
+  const sf = parseSource('functions/src/shared/tour/tourAnchors.ts', text);
   const ids = new Set<string>();
   walk(sf, (n) => {
     if (

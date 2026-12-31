@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { ArrowUpDown, EyeOff, Pencil, Trash2 } from 'lucide-react';
-import { isCompletionOnly } from '@/utils/gradebook/gradebookCore';
+import { isCompletionOnly } from '@/functions/src/shared/gradebookCore';
 import {
   isFillable,
   useGradebookMarkWrites,

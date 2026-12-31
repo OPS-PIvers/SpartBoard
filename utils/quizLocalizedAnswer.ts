@@ -1,7 +1,7 @@
 import {
   joinCategorizeAnswer,
   parseCategorizeAnswer,
-} from '@/utils/quizCategorize';
+} from '@/functions/src/shared/quizCategorize';
 import type { LocalizedQuestionStrings, QuizPublicQuestion } from '@/types';
 
 type Direction = 'toDisplay' | 'toCanonical';

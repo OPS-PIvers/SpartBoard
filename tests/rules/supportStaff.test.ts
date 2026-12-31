@@ -12,7 +12,7 @@ import {
   getDocs,
   setDoc,
 } from 'firebase/firestore';
-import { SUPPORT_STAFF_COLLECTIONS } from '@/utils/supportStaff/contract';
+import { SUPPORT_STAFF_COLLECTIONS } from '@/functions/src/shared/supportStaff';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 let testEnv: RulesTestEnvironment;

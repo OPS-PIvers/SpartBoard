@@ -21,17 +21,18 @@ const resolveSource = (spec: string, from: string): string | null => {
 };
 
 const REGISTRY = join(root, 'config/tourAnchors.ts');
-const REGISTRY_FREE = ['config/tourAttrs.ts', 'config/tourRefs.ts'].map(
-  (file) => {
-    const path = join(root, file);
-    const names = [
-      ...readFileSync(path, 'utf8').matchAll(
-        /^export (?:const|type|interface) (\w+)/gm
-      ),
-    ].map((m) => m[1]);
-    return { path, names: new Set(names) };
-  }
-);
+const REGISTRY_FREE = [
+  'config/tourAttrs.ts',
+  'functions/src/shared/tour/tourRefs.ts',
+].map((file) => {
+  const path = join(root, file);
+  const names = [
+    ...readFileSync(path, 'utf8').matchAll(
+      /^export (?:const|type|interface) (\w+)/gm
+    ),
+  ].map((m) => m[1]);
+  return { path, names: new Set(names) };
+});
 
 const reExportedFrom = (names: string[]): string[] | null => {
   const owners = names.map(
@@ -122,6 +123,7 @@ describe('code every student and staff page downloads first', () => {
 
   it('leaves out the live tour registry (use config/tourAttrs)', () => {
     expect(chainTo('config/tourAnchors.ts')).toBeNull();
+    expect(chainTo('functions/src/shared/tour/tourAnchors.ts')).toBeNull();
   });
 });
 
@@ -137,6 +139,7 @@ describe('code every teacher board downloads first', () => {
     expect(chains.size).toBeGreaterThan(50);
     expect(chainTo('config/tourAttrs.ts')).not.toBeNull();
     expect(chainTo('config/tourAnchors.ts')).toBeNull();
+    expect(chainTo('functions/src/shared/tour/tourAnchors.ts')).toBeNull();
     expect(chainTo('components/tours/LiveTourRunner.tsx')).toBeNull();
   });
 });

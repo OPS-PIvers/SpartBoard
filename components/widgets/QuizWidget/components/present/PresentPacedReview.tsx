@@ -14,7 +14,7 @@ import { resolveStimuli } from '@/utils/quizStimuli';
 import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { gradeAnswer } from '@/hooks/useQuizSession';
 import { buildDistribution } from '@/utils/answerDistribution';
-import { isCalcQuestion } from '@/utils/quizCalculated';
+import { isCalcQuestion } from '@/functions/src/shared/quizCalculated';
 import { questionForResponse } from '@/utils/quizCalcResponse';
 import { PresentStandings } from './PresentStandings';
 import { PresentPodium } from './PresentPodium';

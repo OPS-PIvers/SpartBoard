@@ -1,5 +1,5 @@
 import type { ClassRoster } from '@/types';
-import type { Course } from './contract';
+import type { Course } from '@/functions/src/shared/course';
 
 export interface CourseGroup<R extends Pick<ClassRoster, 'id'>> {
   course: Course | null;

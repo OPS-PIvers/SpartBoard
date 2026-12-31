@@ -7,7 +7,7 @@ import {
 import type {
   StudentVersionContent,
   StudentVersionRow,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import { ModificationsView } from './ModificationsView';
 import { StudentVersionEditor } from '../StudentVersionEditor';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';

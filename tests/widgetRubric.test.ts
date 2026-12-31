@@ -30,7 +30,7 @@ const exclusions = readJson<Record<string, string>>(
 
 const widgetTypeBlock =
   /export type WidgetType =([\s\S]*?);/.exec(
-    readFileSync(join(repoRoot, 'types.ts'), 'utf8')
+    readFileSync(join(repoRoot, 'functions/src/shared/widgetType.ts'), 'utf8')
   )?.[1] ?? '';
 const widgetTypes = [...widgetTypeBlock.matchAll(/'([^']+)'/g)].map(
   (m) => m[1]

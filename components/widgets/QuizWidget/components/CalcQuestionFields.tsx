@@ -11,7 +11,7 @@ import {
   drawCalcValues,
   fillCalcPrompt,
   formatCalcAnswer,
-} from '@/utils/quizCalculated';
+} from '@/functions/src/shared/quizCalculated';
 import {
   calcFormulaProblem,
   calcLevel2Problem,

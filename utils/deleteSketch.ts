@@ -1,7 +1,7 @@
 import { deleteDoc, doc } from 'firebase/firestore';
 import { deleteObject, ref } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
-import { SKETCHES_COLLECTION } from '@/types/sketch';
+import { SKETCHES_COLLECTION } from '@/functions/src/shared/sketch/types';
 import { sketchPicturePath } from '@/utils/sketchPicture';
 
 const isNotFound = (err: unknown): boolean =>

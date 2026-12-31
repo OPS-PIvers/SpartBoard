@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
+import type { ProficiencyScale } from '@/functions/src/shared/gradebookCore';
 import { SECTION } from '@/components/gradebook/settings/GradebookSettingsEditor';
 import { ScaleLevelsEditor } from '@/components/gradebook/settings/ScaleLevelsEditor';
 import type { UndoEntry } from '@/components/gradebook/settings/useUndoToast';

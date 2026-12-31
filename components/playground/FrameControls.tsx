@@ -18,7 +18,7 @@ import type {
   Sketch,
   SketchFixture,
   SketchFrame,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import type { WidgetType } from '@/types';
 import { TOOLS } from '@/config/tools';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
