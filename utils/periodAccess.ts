@@ -4,6 +4,14 @@ import type {
   PeriodAccessSessionFields,
 } from '@/types';
 
+import { classCloseAt } from '@/functions/src/shared/studentWindow';
+
+export type ClosingSession = PeriodAccessSessionFields & {
+  closeAt?: number | null;
+  studentWindows?: unknown;
+  dueAt?: number | null;
+};
+
 export type EffectivePeriodState =
   'open' | 'paused' | 'closed' | 'scheduled' | 'ended';
 
@@ -129,16 +137,27 @@ export function timeSetInMonitor(
   return startsAtClassClose ? null : time;
 }
 
+export function outlastsClassClose(
+  session: ClosingSession,
+  row: PeriodAccess | undefined,
+  closeAt: number
+): boolean {
+  const scheduled = row?.closeAt ?? classCloseAt(session) ?? dueLockAt(session);
+  return scheduled === null || scheduled < closeAt;
+}
+
 export function laterClosesOf(
-  session: PeriodAccessSessionFields | null | undefined,
+  session: ClosingSession | null | undefined,
   uid: string,
   classKey: string | null | undefined,
-  savedCloseAt: number | null | undefined
+  savedCloseAt: number | null | undefined,
+  nowMs: number
 ): { from: number | null; until: number } | null {
-  if (!opensWithClass(session, uid)) return null;
+  if (!session || !opensWithClass(session, uid)) return null;
   const until = studentSetTime(session, uid)?.until ?? savedCloseAt;
-  if (until == null) return null;
-  const row = classKey ? session?.periodAccess?.[classKey] : undefined;
+  if (until == null || until <= nowMs) return null;
+  const row = classKey ? session.periodAccess?.[classKey] : undefined;
+  if (!outlastsClassClose(session, row, until)) return null;
   return { from: row?.openAt ?? row?.openedAt ?? null, until };
 }
 

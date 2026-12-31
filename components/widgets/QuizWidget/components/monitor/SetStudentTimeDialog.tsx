@@ -80,7 +80,7 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
     const saved = current ?? laterCloses;
     const usualStart = Math.ceil(now / FIVE_MIN) * FIVE_MIN;
     return {
-      isSaved: saved !== null,
+      isSaved: saved !== null && saved.from !== null,
       opens: toFields(saved?.from ?? usualStart),
       closes: toFields(saved?.until ?? usualStart + 60 * 60 * 1000),
     };

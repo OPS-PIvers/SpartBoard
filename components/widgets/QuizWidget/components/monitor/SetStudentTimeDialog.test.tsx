@@ -127,6 +127,28 @@ describe('SetStudentTimeDialog', () => {
     );
   });
 
+  it('saves the shown start when the class never opened', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const until = combineDateAndTime('2026-11-24', '11:15') as number;
+    render(
+      <SetStudentTimeDialog
+        studentName="Lopez, Ana"
+        current={null}
+        laterCloses={{ from: null, until }}
+        now={NOW}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        from: combineDateAndTime('2026-11-24', '08:05'),
+        until,
+      })
+    );
+  });
+
   it('formats a same-day and a two-day window', () => {
     const from = combineDateAndTime('2026-11-26', '09:00') as number;
     expect(formatStudentTime({ from, until: from + 3_600_000 })).toMatch(

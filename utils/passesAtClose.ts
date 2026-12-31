@@ -1,12 +1,12 @@
-import type { PassHold, PeriodAccessSessionFields } from '@/types';
+import type { PassHold } from '@/types';
 import {
   classNeverOpened,
-  dueLockAt,
+  type ClosingSession,
   opensWithClass,
+  outlastsClassClose,
   ownOpenAhead,
   pendingPasses,
 } from '@/utils/periodAccess';
-import { classCloseAt } from '@/functions/src/shared/studentWindow';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,12 +20,6 @@ export type OwnTimesByStudentUid = Record<
     until?: number;
   }
 >;
-
-type ClosingSession = PeriodAccessSessionFields & {
-  closeAt?: number | null;
-  studentWindows?: unknown;
-  dueAt?: number | null;
-};
 
 export function passesAtClose(
   session: ClosingSession | undefined,
@@ -43,12 +37,9 @@ export function passesAtClose(
     const removed = own.until !== undefined && slot === undefined;
     if (opensWithClass(session, uid)) {
       const closeAt = own.closeAt ?? 0;
-      const scheduled =
-        row.closeAt ?? classCloseAt(session) ?? dueLockAt(session);
-      const outlastsClass = scheduled === null || scheduled < closeAt;
       if (
         closeAt > now &&
-        outlastsClass &&
+        outlastsClassClose(session, row, closeAt) &&
         !classNeverOpened(session, row, now) &&
         !removed &&
         !students[uid]

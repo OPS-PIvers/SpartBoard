@@ -179,7 +179,7 @@ describe('a later Closes alone, running from the class close', () => {
       ...session,
       periodAccess: { A: period({ openedAt: NOW - 3 }) },
     };
-    expect(laterClosesOf(opened, 'u', 'A', NOW + 90)).toEqual({
+    expect(laterClosesOf(opened, 'u', 'A', NOW + 90, NOW)).toEqual({
       from: NOW - 3,
       until: NOW + 9,
     });
@@ -189,13 +189,36 @@ describe('a later Closes alone, running from the class close', () => {
       studentAccess: {},
       studentAccessFrom: {},
     };
-    expect(laterClosesOf(waiting, 'u', 'A', NOW + 90)).toEqual({
+    expect(laterClosesOf(waiting, 'u', 'A', NOW + 90, NOW)).toEqual({
       from: NOW - 4,
       until: NOW + 90,
     });
-    expect(laterClosesOf(session, 'u', 'gone', null)?.from).toBeNull();
-    expect(laterClosesOf(waiting, 'u', 'A', undefined)).toBeNull();
-    expect(laterClosesOf(session, 'v', 'A', NOW + 90)).toBeNull();
+    expect(laterClosesOf(session, 'u', 'gone', null, NOW)?.from).toBeNull();
+    expect(laterClosesOf(waiting, 'u', 'A', undefined, NOW)).toBeNull();
+    expect(laterClosesOf(session, 'v', 'A', NOW + 90, NOW)).toBeNull();
+  });
+
+  it('gives no later Closes that does not outlast the class, or is over', () => {
+    const until = (run: object, closeAt: number, row = {}) =>
+      laterClosesOf(
+        {
+          periodAccess: { A: period(row) },
+          studentOwnTimes: { u: { withClass: true } },
+          ...run,
+        },
+        'u',
+        'A',
+        closeAt,
+        NOW
+      )?.until;
+    expect(until({}, NOW + 4, { closeAt: NOW + 5 })).toBeUndefined();
+    expect(until({}, NOW + 5, { closeAt: NOW + 5 })).toBeUndefined();
+    expect(until({}, NOW + 6, { closeAt: NOW + 5 })).toBe(NOW + 6);
+    expect(until({ closeAt: NOW + 5 }, NOW + 4)).toBeUndefined();
+    expect(until({ dueLocks: true, dueAt: NOW + 5 }, NOW + 4)).toBeUndefined();
+    expect(until({}, NOW - 1, { closeAt: NOW - 5 })).toBeUndefined();
+    expect(until({}, NOW - 1)).toBeUndefined();
+    expect(until({}, NOW + 1)).toBe(NOW + 1);
   });
 
   it('compares with the class of the student when it is known', () => {

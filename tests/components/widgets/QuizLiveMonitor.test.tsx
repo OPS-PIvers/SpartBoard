@@ -703,12 +703,18 @@ describe('QuizLiveMonitor (rebuilt)', () => {
   });
 
   it.each([
-    ['offers', {}, 1, 1],
-    ['hides, while a Let in runs,', { 'u-1': 1 }, 1, 0],
-    ['hides, without a saved Closes,', {}, 0, 0],
+    ['offers', {}, 60, 1],
+    ['hides, while a Let in runs,', { 'u-1': 1 }, 60, 0],
+    ['hides, without a saved Closes,', {}, null, 0],
+    ['hides, when the Closes is over,', {}, -5, 0],
   ])(
     '%s Remove schedule for a later Closes with no pass yet',
-    (_label, letIn: Record<string, number>, saved, offered) => {
+    (
+      _label,
+      letIn: Record<string, number>,
+      saved: number | null,
+      offered: number
+    ) => {
       const until = Date.now() + 60 * 60_000;
       renderMonitor({
         session: {
@@ -739,7 +745,10 @@ describe('QuizLiveMonitor (rebuilt)', () => {
           }),
         ],
         config: { monitorBoardView: false },
-        overridesByStudentUid: saved ? { 'u-1': { closeAt: until } } : null,
+        overridesByStudentUid:
+          saved === null
+            ? null
+            : { 'u-1': { closeAt: Date.now() + saved * 60_000 } },
       });
       openBucket(/Not started/);
       fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
