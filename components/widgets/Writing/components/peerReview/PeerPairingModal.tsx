@@ -24,7 +24,6 @@ const TYPE = 'writing';
 const S = PEER_PAIRING_STRINGS;
 
 export interface PeerPairingModalProps {
-  isOpen: boolean;
   onClose: () => void;
   students: PeerStudent[];
   initialGroups?: PeerGroup[];
@@ -38,7 +37,6 @@ const buttonBase =
   'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
-  isOpen,
   onClose,
   students,
   initialGroups = [],
@@ -118,7 +116,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title={S.title}
       accent={LIBRARY_HEADER_ACCENTS.writing}

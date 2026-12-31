@@ -1183,7 +1183,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
 
       {!inShare && editorEntry !== undefined && (
         <WallEditorModal
-          open
           entry={editorEntry}
           newFolderId={newWallFolderId}
           widgetId={widget.id}
@@ -1199,7 +1198,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
 
       {canEditLinked && sharedEditBase && (
         <WallEditorModal
-          open
           entry={sharedEditBase}
           widgetId={widget.id}
           widgetType={widget.type}

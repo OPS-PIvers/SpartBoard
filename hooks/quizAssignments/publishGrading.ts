@@ -5,14 +5,14 @@ import {
   formatCalcAnswer,
   isCalcQuestion,
   withCalcValues,
-} from '@/utils/quizCalculated';
+} from '@/functions/src/shared/quizCalculated';
 import { deleteField } from 'firebase/firestore';
 import {
   modifiedPartsFor,
   servedLevelOf,
   withModificationLevel,
   type ServedModificationLevel,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { NOT_CHOSEN } from '@/types';
 import { isPartGateClosed } from '@/utils/quizCalcResponse';
 import { gradableAnswers } from '@/utils/quizTeacherScored';

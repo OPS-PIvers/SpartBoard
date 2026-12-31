@@ -9,7 +9,7 @@ import {
   PlayCircle,
   type LucideIcon,
 } from 'lucide-react';
-import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
+import type { GradebookKind } from '@/functions/src/shared/gradebookCore';
 
 export const GRADEBOOK_KIND_META: Record<
   GradebookKind,

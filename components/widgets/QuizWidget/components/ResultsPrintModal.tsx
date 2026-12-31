@@ -19,7 +19,7 @@ import type {
 import { Modal } from '@/components/common/Modal';
 import { useCourses } from '@/hooks/useCourses';
 import { useResultsPrintChoice } from '@/hooks/useResultsPrintChoice';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
 import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 import { getResponseDocKey } from '@/hooks/useQuizSession';

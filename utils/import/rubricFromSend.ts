@@ -1,6 +1,6 @@
 import type { Rubric, RubricCriterion, RubricLevel } from '@/types';
 import { RUBRIC_MAX_LEVELS, RUBRIC_MIN_LEVELS } from '@/utils/rubricPoints';
-import type { ImportRubric } from './contract';
+import type { ImportRubric } from '@/functions/src/shared/import/contract';
 
 export type RubricDraft = Omit<Rubric, 'id' | 'createdAt' | 'updatedAt'>;
 

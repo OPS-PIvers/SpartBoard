@@ -14,7 +14,7 @@ import {
   BACKGROUND_GRADIENTS,
   BACKGROUND_PATTERNS,
   DEFAULT_BOARD_BACKGROUND,
-} from './boardBackgrounds.gen';
+} from '../shared/backgrounds';
 import {
   buildWidgetConfig,
   canUseWidget,
@@ -23,18 +23,20 @@ import {
   widgetConfigSources,
   type WidgetAccessContext,
 } from './boardConfig';
+import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
 import {
-  BOARD_TEMPLATES,
   SNAP_ZONE_LAYOUTS,
-  applyTemplate,
+  type SnapZone,
+} from '../shared/boardLayout/snapZones';
+import { applyTemplate } from '../shared/boardLayout/apply';
+import {
   isFixed,
   isOffCanvas,
   placeInZone,
-  tidy,
   type PlacedRect,
   type ScreenShape,
-  type SnapZone,
-} from './boardEngine.gen';
+} from '../shared/boardLayout/geometry';
+import { tidy } from '../shared/boardLayout/tidy';
 import {
   LIBRARY_ITEM_KEYS,
   assertBoardId,

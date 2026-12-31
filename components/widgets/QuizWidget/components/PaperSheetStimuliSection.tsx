@@ -84,7 +84,6 @@ export interface PaperSheetStimuliSectionProps {
   unshared?: PaperSheetStimulus[];
   onUploadFile: (file: File) => Promise<PaperSheetStimulus | null>;
   busy: boolean;
-  disabled?: boolean;
 }
 
 function templateFields(
@@ -264,7 +263,6 @@ export const PaperSheetStimuliSection: React.FC<
   unshared = [],
   onUploadFile,
   busy,
-  disabled = false,
 }) => {
   const [showQuizPicker, setShowQuizPicker] = useState(false);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
@@ -319,7 +317,7 @@ export const PaperSheetStimuliSection: React.FC<
           upload={uploadForPicker}
           onChange={addFromPicker}
           allowPdf
-          disabled={busy || disabled}
+          disabled={busy}
           tourScope={{ type: 'quiz', field: 'sheet-stimuli' }}
           tourOverrides={{
             upload: tourTypeAttr('quiz-print.sheet-stimuli-upload', 'quiz'),
@@ -330,7 +328,7 @@ export const PaperSheetStimuliSection: React.FC<
           {quizImageStimuli.length > 0 && (
             <button
               type="button"
-              disabled={busy || disabled}
+              disabled={busy}
               onClick={() => setShowQuizPicker((v) => !v)}
               aria-expanded={showQuizPicker}
               {...tourTypeAttr('quiz-print.sheet-stimuli-from-quiz', 'quiz')}
@@ -341,7 +339,7 @@ export const PaperSheetStimuliSection: React.FC<
           )}
           <button
             type="button"
-            disabled={busy || disabled}
+            disabled={busy}
             onClick={() => setShowTemplatePicker((v) => !v)}
             aria-expanded={showTemplatePicker}
             {...tourTypeAttr('quiz-print.sheet-stimuli-template', 'quiz')}

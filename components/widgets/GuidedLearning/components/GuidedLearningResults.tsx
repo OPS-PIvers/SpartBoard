@@ -369,7 +369,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   const handlePause = useStudentPause({
     sessionCollection: 'guided_learning_sessions',
     session: pauseSession
-      ? { ...pauseSession, ...(periodSession ?? {}), id: sessionId }
+      ? { ...pauseSession, ...periodSession, id: sessionId }
       : null,
     letIn: perPeriod ? periodActions.letIn : undefined,
     logTag: 'GuidedLearningResults',

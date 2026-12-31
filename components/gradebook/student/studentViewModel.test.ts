@@ -5,7 +5,7 @@ import {
   resolveFinalScore,
   type GradebookMark,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   categoryGrades,
   comparisonRows,

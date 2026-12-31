@@ -27,7 +27,7 @@ import {
   type WritingCaller,
   sessionRef,
 } from './writingResponses';
-import { stripTagsOnce } from './writingResponseState';
+import { stripTagsOnce } from './shared/writingResponseState';
 import { isDocumentId } from './utils/ids';
 import { sessionIdOf } from './writingSessionId';
 import { isFiniteNumber } from './utils/guards';

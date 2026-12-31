@@ -4,7 +4,7 @@ import { functions } from '@/config/firebase';
 import type {
   StudentVersionContent,
   StudentVersionRow,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 
 export interface StudentVersionsScope {
   teacherUid: string;

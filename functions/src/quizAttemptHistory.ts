@@ -26,7 +26,7 @@ import {
 } from './quizDriveKey';
 import { asRecord } from './utils/guards';
 import { savedLevel, withAttemptLevel } from './quizAttemptLevel';
-import type { ServedModificationLevel } from './quizModificationLevels.gen';
+import type { ServedModificationLevel } from './shared/quizModificationLevels';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 

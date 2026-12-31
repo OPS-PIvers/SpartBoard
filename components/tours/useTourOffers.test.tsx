@@ -74,9 +74,6 @@ vi.mock('firebase/firestore', () => ({
   },
 }));
 
-const countTourPrompt = vi.hoisted(() => vi.fn());
-vi.mock('@/utils/tourPromptCounts', () => ({ countTourPrompt }));
-
 vi.mock('@/hooks/useGuidedLearning', () => ({
   loadBuildingSet: h.loadBuildingSet,
 }));

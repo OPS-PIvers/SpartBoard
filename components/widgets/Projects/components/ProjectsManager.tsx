@@ -303,7 +303,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     initialViewMode: config.libraryViewMode ?? 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
-    onViewModeChange: (libraryViewMode) => update({ libraryViewMode }),
   });
 
   const reorder = useSortableReorder<ProjectDefinition>({
@@ -649,7 +648,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     asPage?: { backLabel: string }
   ) => (
     <ProjectEditorModal
-      isOpen
       project={project}
       rubrics={rubrics}
       folders={folderState.folders}

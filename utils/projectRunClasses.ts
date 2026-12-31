@@ -1,5 +1,5 @@
 import type { ProjectGroup, ProjectRun } from '@/types';
-import { rawClassId } from '@/utils/districtClassId';
+import { rawClassId } from '@/functions/src/shared/districtClassId';
 import { byRawClassId } from '@/utils/districtClassMatch';
 import { districtOf } from '@/utils/sessionDistrict';
 

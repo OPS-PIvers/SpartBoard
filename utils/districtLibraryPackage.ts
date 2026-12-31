@@ -3,7 +3,7 @@ import {
   MIN_CATEGORIES,
   categoriesOf,
   parseCategorizeAnswer,
-} from './quizCategorize';
+} from '@/functions/src/shared/quizCategorize';
 export const DISTRICT_PACKAGE_FORMAT = 'spartboard-package';
 export const DISTRICT_PACKAGE_VERSION = 1;
 export const DISTRICT_PACKAGE_MANIFEST_PATH = 'package.json';

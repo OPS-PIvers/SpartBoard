@@ -9,7 +9,7 @@ import {
 } from '@/utils/periodPlan';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { StudentOverride } from '@/types';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 
 export type AvailabilityTime = string;
 
@@ -446,7 +446,7 @@ function withStudentWindows(
   const out = { ...overridesByKey };
   for (const [key, window] of Object.entries(windows)) {
     const standing = students?.find((s) => s.key === key)?.defaultOverride;
-    out[key] = { ...(out[key] ?? standing ?? {}), ...window };
+    out[key] = { ...(out[key] ?? standing), ...window };
   }
   return out;
 }

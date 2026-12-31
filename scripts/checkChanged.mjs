@@ -12,6 +12,7 @@ import { extensionImports } from '../.github/scripts/needs-job.mjs';
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const PRETTIER = /\.(ts|tsx|js|jsx|mjs|cjs|json|css|md|ya?ml)$/;
+const SHARED_CODE = 'functions/src/shared/';
 const SHARED_TYPES = /^(types\.ts|context\/[^/]+Value\.ts)$/;
 const guardTests = () => [
   ...readdirSync('tests')
@@ -36,25 +37,13 @@ const PIN_TESTS = [
 ];
 
 export const GENERATORS = [
-  ['tests/courseSharedCopy.test.ts', 'UPDATE_COURSE_SHARED_COPY'],
-  ['tests/focusSharedCopy.test.ts', 'UPDATE_FOCUS_SHARED_COPY'],
-  ['tests/importSharedCopy.test.ts', 'UPDATE_IMPORT_SHARED_COPY'],
   ['tests/liveTourGuideSync.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
-  ['tests/mcpBoardBackgroundsCopy.test.ts', 'UPDATE_BOARD_BACKGROUNDS_COPY'],
-  ['tests/mcpBoardEngineCopy.test.ts', 'UPDATE_BOARD_ENGINE_COPY'],
-  ['tests/mcpSeatingLayoutsCopy.test.ts', 'UPDATE_SEATING_LAYOUTS_COPY'],
-  ['tests/mcpSketchChangesCopy.test.ts', 'UPDATE_SKETCH_CHANGES_COPY'],
   ['tests/mcpTourAnchorList.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
   ['tests/mcpTourConditionList.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
   ['tests/mcpWidgetCatalogue.test.ts', 'UPDATE_WIDGET_CATALOGUE'],
   ['tests/mcpWidgetConfigSchemas.test.ts', 'UPDATE_WIDGET_CONFIG_SCHEMAS'],
   ['tests/mcpWidgetFrameList.test.ts', 'UPDATE_WIDGET_FRAME_LIST'],
-  ['tests/serverMirrorParity.test.ts', 'UPDATE_STUDENT_NAME_COPY'],
-  ['tests/serverMirrorParity.test.ts', 'UPDATE_MODIFICATION_LEVELS_COPY'],
-  ['tests/serverMirrorParity.test.ts', 'UPDATE_RUBRIC_RESCORE_COPY'],
-  ['tests/supportStaffSharedCopy.test.ts', 'UPDATE_SUPPORT_STAFF_SHARED_COPY'],
   ['tests/tourAnchorRoutes.test.ts', 'UPDATE_TOUR_ANCHOR_LIST'],
-  ['tests/webTourHealthSharedCopy.test.ts', 'UPDATE_WEB_TOUR_HEALTH_COPY'],
 ];
 const GENERATOR_SOURCES =
   /^(locales\/|docs\/live-tours\/AUTHORING\.md$|pnpm-lock\.yaml$)|tsconfig\.json$/;
@@ -212,7 +201,8 @@ export function planChecks(
         ...ext.map((f) => f.slice('extension/'.length))
       ),
     });
-  const related = [...app, ...ext];
+  const shared = fns.filter((f) => f.startsWith(SHARED_CODE));
+  const related = [...app, ...ext, ...shared];
   if (tests?.length)
     steps.push({
       name: 'unit tests (nearest)',
@@ -265,7 +255,7 @@ export function planChecks(
     });
   if (any(/^firestore\.rules$/))
     steps.push({ name: 'rules size', cmd: pnpm('run', 'check:rules-size') });
-  if (any(/^config\/(tourAnchors\.ts|tourSurfaces\/)/))
+  if (any(/^functions\/src\/shared\/tour\//))
     steps.push({
       name: 'tour anchors',
       cmd: pnpm('run', 'check:tour-anchors'),
@@ -279,6 +269,8 @@ export function planChecks(
     any(SHARED_TYPES) ||
     any(WIDGET_SCHEMA) ||
     goneApp ||
+    shared.length ||
+    goneIn(SHARED_CODE) ||
     (cloud && app.length)
   )
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });

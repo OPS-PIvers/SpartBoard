@@ -1,5 +1,5 @@
 import type { MiniAppItem } from '@/types';
-import { miniAppSubmitCheck } from '@/utils/miniAppGrading';
+import { miniAppSubmitCheck } from '@/functions/src/shared/miniAppGrading';
 
 type Checked = Pick<MiniAppItem, 'html' | 'htmlFile' | 'submitCheck'>;
 

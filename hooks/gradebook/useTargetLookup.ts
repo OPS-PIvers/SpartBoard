@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useStandardsCatalog } from '@/hooks/useStandardsCatalog';
 import { useLearningTargetSources } from '@/hooks/useLearningTargets';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
+import type { GradebookTargetTag } from '@/functions/src/shared/gradebookCore';
 
 export function useTargetLookup(): (
   id: string

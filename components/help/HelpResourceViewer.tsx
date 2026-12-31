@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -30,11 +30,12 @@ import { LiveTourStepsView } from '@/components/tours/steps/LiveTourStepsView';
 import { TourStepList } from '@/components/tours/TourStepList';
 import { useCanRunLiveTour } from '@/components/tours/useCanRunLiveTour';
 import { Spinner } from '@/components/common/Spinner';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningPlayer = lazy(() =>
-  import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer').then(
-    (m) => ({ default: m.GuidedLearningPlayer })
-  )
+const GuidedLearningPlayer = lazyNamed(
+  () =>
+    import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
 
 interface HelpResourceViewerProps {

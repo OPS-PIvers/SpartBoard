@@ -7,7 +7,7 @@ import {
   formToPollQuestions,
 } from './googleForms';
 import { extractedToQuizData } from '@/utils/quizDocumentImport/toQuizData';
-import type { ImportForm } from './contract';
+import type { ImportForm } from '@/functions/src/shared/import/contract';
 
 const PIC = (n: number) => `https://lh3.googleusercontent.com/forms-pic-${n}`;
 

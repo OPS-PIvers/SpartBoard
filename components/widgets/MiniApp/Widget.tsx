@@ -221,7 +221,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     },
     rememberRosters: (appId, rosterIds) => {
       const next: Record<string, string[]> = {
-        ...(config.lastRosterIdsByAppId ?? {}),
+        ...config.lastRosterIdsByAppId,
       };
       if (rosterIds.length > 0) next[appId] = rosterIds;
       else delete next[appId];

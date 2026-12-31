@@ -11,15 +11,15 @@ Copy the closest existing widget rather than a template: `Checklist` (list and s
 
 The compiler catches a missing entry only in the maps marked "exhaustive". Then `pnpm check:changed --fix` rewrites the generated lists.
 
-1. `types.ts`: the `WidgetType` member (kebab-case), the config interface, the `WidgetConfig` union and a `ConfigForWidget` branch.
+1. `functions/src/shared/widgetType.ts`: the `WidgetType` member (kebab-case). `types.ts`: the config interface, the `WidgetConfig` union and a `ConfigForWidget` branch.
 2. `components/widgets/YourWidget/Widget.tsx` and `index.ts`. The export name must match the `lazyNamed` argument exactly, or the widget shows a loading spinner forever.
 3. `components/widgets/WidgetRegistry.ts`: `WIDGET_COMPONENTS`, `WIDGET_SCALING_CONFIG` (exhaustive; always `skipScaling: true`) and `WIDGET_SETTINGS_SCHEMAS` (exhaustive; `noSettingsSchema` when there are none).
 4. Settings: `pnpm run new-widget-settings your-widget`, after step 3's `WIDGET_COMPONENTS` entry. It scaffolds `settings.schema.ts`, its test, a config fixture and a locale namespace. The drawer renders only schemas, so never write a `Settings.tsx`. Groups `content` and `behavior` show on the Settings tab, `display` on Style; `styleKeys` adds the shared appearance fields. Field types are in `components/settings/schema/types.ts`; anything else is a `custom` field in `settingsFields.tsx`.
 5. `config/tools.ts`, `config/widgetDefaults.ts` (exhaustive; use `satisfies YourWidgetConfig`, and match `w`/`h` to the scaling config) and `config/widgetGradeLevels.ts` (exhaustive).
 6. Admin config: see the `admin-widget-config` skill. At least a panel in `BUILDING_CONFIG_PANELS`, and a `case` in `getAdminBuildingConfig` (`utils/adminBuildingConfig.ts`); without the `case`, saved building defaults are ignored.
-7. Tour anchors: tag the primary actions with `tourAttr('<type>.<action>', widget.id)` as a string literal and register each in `config/tourAnchors.ts` with `perWidget: true`. Add the widget's face to `config/tourSurfaces/widgets.ts` and its admin panel to `config/tourSurfaces/admin.ts`. Set `persists: true` on a click that assigns, shares, publishes, goes live or changes account settings, and `destructive: true` on one that deletes or clears.
+7. Tour anchors: tag the primary actions with `tourAttr('<type>.<action>', widget.id)` as a string literal and register each in `functions/src/shared/tour/tourAnchors.ts` with `perWidget: true`. Add the widget's face to `functions/src/shared/tour/tourSurfaces/widgets.ts` and its admin panel to `functions/src/shared/tour/tourSurfaces/admin.ts`. Set `persists: true` on a click that assigns, shares, publishes, goes live or changes account settings, and `destructive: true` on one that deletes or clears.
 8. `data-pii` on elements that show student faces, photos, drawings or free-form student content, so tour recordings blur them. Roster names in text are matched automatically.
-9. Release gate: `'<type>': 'admin'` in `WIDGET_DEFAULT_ACCESS_LEVEL` (`config/featureDefaults.ts`). **Without it a widget with no permission record is public to every teacher.** Also add the type to `WIDGET_PACKAGES` in both `config/districtPackages.ts` and `functions/src/districtPackages.ts`.
+9. Release gate: `'<type>': 'admin'` in `WIDGET_DEFAULT_ACCESS_LEVEL` (`config/featureDefaults.ts`). **Without it a widget with no permission record is public to every teacher.** Also add the type to `WIDGET_PACKAGES` in `functions/src/shared/districtPackages.ts`.
 
 ## Transparency
 

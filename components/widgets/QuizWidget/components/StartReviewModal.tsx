@@ -271,7 +271,6 @@ export const StartReviewModal: React.FC<StartReviewModalProps> = ({
           </div>
           <AssignmentSettingsToggleGroup
             integritySectionLabel={t('reviewStart.integrity', 'Integrity')}
-            showCopyPasteToggle
             hideShuffleQuestions={!isGame}
             options={opts}
             onOptionsChange={(next) => setOpts(next)}

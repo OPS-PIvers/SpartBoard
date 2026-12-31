@@ -26,7 +26,7 @@ import { AssignmentExcludedNotice } from '@/components/student/AssignmentExclude
 import { logError } from '@/utils/logError';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { usePeriodGate } from '@/hooks/usePeriodGate';
-import { isForeignPointer } from '@/utils/pointerOwnership';
+import { isForeignPointer } from '@/functions/src/shared/pointerOwnership';
 import {
   MiniAppSession,
   MiniAppSubmission,

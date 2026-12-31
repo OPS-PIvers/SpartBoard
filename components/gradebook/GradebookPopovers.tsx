@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useContext, useState } from 'react';
+import React, { Suspense, useContext, useState } from 'react';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
@@ -14,6 +14,7 @@ import { GradebookHeaderPopover } from './popovers/GradebookHeaderPopover';
 import { GradebookPushScoresButton } from './popovers/GradebookPushScoresButton';
 import type { GradebookCellData, GradebookColumnRef } from './popovers/types';
 import { ColumnStandardsSelect } from './targets/ColumnStandardsSelect';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 const findAnchor = (attr: string, value: string): HTMLElement | null =>
   document.querySelector<HTMLElement>(`[${attr}="${CSS.escape(value)}"]`);
@@ -28,10 +29,9 @@ const columnRef = (c: GradebookColumn): GradebookColumnRef => ({
   completionOnly: c.completionOnly,
 });
 
-const GradebookResultsModal = lazy(() =>
-  import('./GradebookResultsModal').then((m) => ({
-    default: m.GradebookResultsModal,
-  }))
+const GradebookResultsModal = lazyNamed(
+  () => import('./GradebookResultsModal'),
+  'GradebookResultsModal'
 );
 
 interface OpenResults {

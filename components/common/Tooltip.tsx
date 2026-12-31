@@ -8,7 +8,6 @@ export interface TooltipProps {
   width?: 'auto' | 'wide';
   look?: 'plain' | 'caps';
   id?: string;
-  className?: string;
 }
 
 const LOOK = {
@@ -30,13 +29,12 @@ export const Tooltip: React.FC<TooltipProps> = ({
   width = 'auto',
   look = 'plain',
   id,
-  className = '',
 }) => {
   const wide = width === 'wide';
   return (
     <span
       {...pieceMarker('Tooltip', { side, width, look })}
-      className={`group/tip relative inline-flex ${className}`}
+      className="group/tip relative inline-flex"
     >
       {children}
       <span

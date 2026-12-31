@@ -5,7 +5,7 @@ import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
 import type {
   AttemptPolicy,
   GradebookMark,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({

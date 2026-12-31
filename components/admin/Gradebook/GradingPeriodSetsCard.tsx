@@ -6,7 +6,7 @@ import { SECTION } from '@/components/gradebook/settings/GradebookSettingsEditor
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import type { UndoEntry } from '@/components/gradebook/settings/useUndoToast';
 import { canonicalizeBuildingIds } from '@/config/buildings';
-import type { GradingPeriod } from '@/utils/gradebook/gradebookCore';
+import type { GradingPeriod } from '@/functions/src/shared/gradebookCore';
 import {
   DATE_RE,
   PERIOD_PRESETS,

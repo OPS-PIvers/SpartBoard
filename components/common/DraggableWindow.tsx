@@ -1311,18 +1311,16 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         }
         setSnapPreviewZone(null);
         snapPreviewZoneRef.current = null;
-      } else {
-        if (
-          !POSITION_AWARE_WIDGETS.has(widget.type) &&
-          dragState.current &&
-          (dragState.current.x !== widget.x || dragState.current.y !== widget.y)
-        ) {
-          const finalPos = { x: dragState.current.x, y: dragState.current.y };
-          if (groupDragActiveRef.current) {
-            updateWidget(widget.id, finalPos, { joinHistory: true });
-          } else {
-            updateWidget(widget.id, finalPos);
-          }
+      } else if (
+        !POSITION_AWARE_WIDGETS.has(widget.type) &&
+        dragState.current &&
+        (dragState.current.x !== widget.x || dragState.current.y !== widget.y)
+      ) {
+        const finalPos = { x: dragState.current.x, y: dragState.current.y };
+        if (groupDragActiveRef.current) {
+          updateWidget(widget.id, finalPos, { joinHistory: true });
+        } else {
+          updateWidget(widget.id, finalPos);
         }
       }
 
@@ -1831,9 +1829,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         updatePositionRef.current = null;
         window.removeEventListener('resize', updatePosition);
       };
-    } else {
-      setMenuStyle({ position: 'fixed', visibility: 'hidden' });
     }
+    setMenuStyle({ position: 'fixed', visibility: 'hidden' });
+
     return undefined;
   }, [
     showTools,
@@ -1900,9 +1898,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         updateSnapMenuPositionRef.current = null;
         window.removeEventListener('resize', updatePosition);
       };
-    } else {
-      setSnapMenuStyle({ position: 'fixed', visibility: 'hidden' });
     }
+    setSnapMenuStyle({ position: 'fixed', visibility: 'hidden' });
+
     return undefined;
   }, [showSnapMenu]);
 

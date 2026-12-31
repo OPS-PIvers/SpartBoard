@@ -1130,14 +1130,12 @@ export const SlotStimulusSection: React.FC<{
   slotId: string;
   calculatorAvailable?: boolean;
   wordBankAvailable?: boolean;
-  metaList?: boolean;
   paperPlacement?: boolean;
 }> = ({
   state,
   slotId,
   calculatorAvailable = false,
   wordBankAvailable = false,
-  metaList = false,
   paperPlacement = false,
 }) => {
   const slot = state.bankSlots.find((s) => s.id === slotId);
@@ -1147,7 +1145,6 @@ export const SlotStimulusSection: React.FC<{
       attachedIds={slot?.stimulusIds}
       calculatorAvailable={calculatorAvailable}
       wordBankAvailable={wordBankAvailable}
-      metaList={metaList}
       paperPlacement={paperPlacement}
       ownerNoun="bank"
       ownerLabel={slot?.bankTitle ?? 'bank'}

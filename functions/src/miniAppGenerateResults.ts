@@ -4,7 +4,7 @@ import {
   readManifest,
   type AnswerKeyEntry,
   type ManifestQuestion,
-} from './miniAppGrading';
+} from './shared/miniAppGrading';
 import { isRecord } from './utils/guards';
 
 /** What the widget's AI generator returns for an app built with results on. */

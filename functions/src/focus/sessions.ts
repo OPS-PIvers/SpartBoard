@@ -26,8 +26,6 @@ import {
   FOCUS_SETTINGS_DOC,
   FOCUS_STUDENTS_SUBCOLLECTION,
   FOCUS_TTL_FIELD,
-  isFocusSite,
-  normalizeFocusSites,
   type FocusAddSiteReply,
   type FocusEndReply,
   type FocusExtendReply,
@@ -40,7 +38,8 @@ import {
   type FocusStudentDoc,
   type FocusStudentSummary,
   type FocusWindow,
-} from './shared.gen';
+} from '../shared/focus/contract';
+import { isFocusSite, normalizeFocusSites } from '../shared/focus/allowlist';
 import {
   focusExtendEndsAt,
   focusStartEndsAt,

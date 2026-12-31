@@ -5,7 +5,7 @@ import {
   COURSE_MAX_NAME_LENGTH,
   isCourseDocId,
   type FamilyPage,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 
 export const FAMILY_PATH_PREFIX = '/family/';
 

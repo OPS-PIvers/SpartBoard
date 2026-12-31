@@ -1,12 +1,12 @@
 import type { QuizQuestion } from '@/types';
-import { withModificationLevel } from '@/utils/quizModificationLevels';
+import { withModificationLevel } from '@/functions/src/shared/quizModificationLevels';
 import {
   calcModifiedNeedsAnswer,
   calcModifiedValue,
   evaluateFormula,
   formulaVariables,
   type CalcSpec,
-} from '@/utils/quizCalculated';
+} from '@/functions/src/shared/quizCalculated';
 
 export function calcFormulaProblem(calc: CalcSpec): string | null {
   if (!calc.formula.trim()) return 'add a formula';

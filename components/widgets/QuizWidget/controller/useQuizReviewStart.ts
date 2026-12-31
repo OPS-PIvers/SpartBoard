@@ -55,7 +55,7 @@ export const useQuizReviewStart = ({
           resolvedDriveFileId ? { resolvedDriveFileId } : undefined
         );
         if (!data) return;
-        const nextMap = { ...(config.lastRosterIdsByQuizId ?? {}) };
+        const nextMap = { ...config.lastRosterIdsByQuizId };
         if (rosterIds.length > 0) nextMap[meta.id] = rosterIds;
         else delete nextMap[meta.id];
         updateWidget(

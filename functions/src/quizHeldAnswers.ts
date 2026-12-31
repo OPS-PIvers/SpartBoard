@@ -9,8 +9,8 @@ import {
   formatCalcAnswer,
   parseCalcSpec,
   withCalcValues,
-} from './quizCalculated';
-import { servedLevelOf } from './quizModificationLevels.gen';
+} from './shared/quizCalculated';
+import { servedLevelOf } from './shared/quizModificationLevels';
 import { notScoredIds, parseChooseSections } from './quizSectionsChosen';
 import { PERIOD_WINDOW_GRACE_MS } from './quizSessionContent';
 import { safeErr } from './safeLog';

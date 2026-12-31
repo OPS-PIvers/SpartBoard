@@ -93,10 +93,10 @@ export const applyStep = (
     if (!w) continue;
     const def = actionDefFor(w.type, a.action);
     if (!def) continue;
-    const config = { ...(w.config as Config), ...(patches[w.id] ?? {}) };
+    const config = { ...(w.config as Config), ...patches[w.id] };
     const result = def.apply(config, now, a.params, block);
     if (!result) return { patches: {}, blocked: true, ends: false };
-    patches[w.id] = { ...(patches[w.id] ?? {}), ...result.patch };
+    patches[w.id] = { ...patches[w.id], ...result.patch };
     if (result.ends) {
       ends = true;
       break;

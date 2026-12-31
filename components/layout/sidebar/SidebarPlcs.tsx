@@ -407,16 +407,13 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
       {isModalOpen && (
         <PlcEditModal
           key={editingPlcId ?? 'new'}
-          isOpen
           plc={editingPlc}
           onClose={closeEditModal}
           onCreate={handleCreate}
         />
       )}
 
-      {showInvites && (
-        <PlcInvitesModal isOpen onClose={() => setShowInvites(false)} />
-      )}
+      {showInvites && <PlcInvitesModal onClose={() => setShowInvites(false)} />}
     </>
   );
 };

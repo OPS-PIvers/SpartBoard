@@ -1,6 +1,6 @@
 import type { PeriodPlan } from '@/utils/periodPlan';
 import type { AssignAvailability } from '@/utils/assignAvailability';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import type {
   ClassRoster,
   Student,
@@ -13,7 +13,7 @@ import {
   withoutWindowShift,
 } from '@/utils/rosterDefaultOverrides';
 import { stableStringify } from '@/utils/stableStringify';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 
 export interface AssignTargetingValue {
   targetMode: 'class' | 'students';
@@ -94,7 +94,7 @@ export function classStudentRows(
         if (defaultOverride) {
           existing.defaultOverride = {
             ...defaultOverride,
-            ...(existing.defaultOverride ?? {}),
+            ...existing.defaultOverride,
           };
         }
         continue;

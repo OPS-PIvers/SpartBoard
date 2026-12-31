@@ -450,9 +450,8 @@ const FormSection: React.FC<{
   title: string;
   icon: React.ReactNode;
   children: React.ReactNode;
-  defaultOpen?: boolean;
-}> = ({ title, icon, children, defaultOpen = true }) => {
-  const [open, setOpen] = useState(defaultOpen);
+}> = ({ title, icon, children }) => {
+  const [open, setOpen] = useState(true);
   return (
     <div className="border border-slate-200 rounded-xl overflow-hidden">
       <button

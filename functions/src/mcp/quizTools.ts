@@ -55,7 +55,7 @@ import {
   quizView,
   runWithPreview,
 } from './apps';
-import { MAX_CATEGORIES } from '../quizCategorize';
+import { MAX_CATEGORIES } from '../shared/quizCategorize';
 import {
   readRubric,
   rubricDoc,

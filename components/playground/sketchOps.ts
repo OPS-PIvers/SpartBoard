@@ -17,16 +17,20 @@ import type {
   FrameContent,
   SketchFixture,
   WidgetUnpack,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import type { WidgetType } from '@/types';
-import { childPieces, MAX_NOTE_POINTERS, newSketchId } from '@/utils/sketch';
+import {
+  childPieces,
+  MAX_NOTE_POINTERS,
+  newSketchId,
+} from '@/functions/src/shared/sketch/parse';
 import { arrowBounds } from './calloutGeometry';
 import {
   frameRects,
   piecesFingerprint,
   unpackBase,
   borderPx,
-} from '@/utils/sketchChanges';
+} from '@/functions/src/shared/sketch/changes';
 import {
   LARGE_SIZE,
   MAXIMIZED_SIZE,

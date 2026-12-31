@@ -29,10 +29,7 @@ import {
   stimulusReadAloudText,
   type CarryQuizSupportsDeps,
 } from './subLaunchSupports';
-import {
-  schoolYearOf,
-  supportAccommodationsId,
-} from './supportStaff/shared.gen';
+import { schoolYearOf, supportAccommodationsId } from './shared/supportStaff';
 import { handleSetAssignmentTargets } from './studentAssignmentTargets';
 import { uidForRef } from './studentTargetDirectory';
 import { makeStubFirestore } from './testing/stubFirestore';

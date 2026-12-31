@@ -21,7 +21,7 @@ import {
   SKETCH_SCHEMA_VERSION,
   type SavedComponent,
   type Sketch,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 
 const PERSON = {
   uid: 'mock-user-id',

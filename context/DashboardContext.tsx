@@ -103,7 +103,7 @@ import { useFirestore, type SharedBoardSnapshot } from '@/hooks/useFirestore';
 import { BoardSaveError } from '@/utils/boardSaveError';
 import { TOOLS } from '@/config/tools';
 import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
-import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
+import { DEFAULT_BOARD_BACKGROUND } from '@/functions/src/shared/backgrounds';
 import { markFirstRun } from '@/utils/gettingStartedProgress';
 import { FIRST_BOARD_NAME, firstBoardId } from '@/utils/starterBoard';
 import {
@@ -263,7 +263,7 @@ import {
 import { getAdminBuildingConfig as getAdminBuildingConfigPure } from '@/utils/adminBuildingConfig';
 import { seedMaterialsConfig } from '@/utils/materialsPreferences';
 import { isBetaUser } from '@/utils/betaAccess';
-import { packageAllowsWidget } from '@/config/districtPackages';
+import { packageAllowsWidget } from '@/functions/src/shared/districtPackages';
 import { districtAllowsWidget } from '@/config/districtSettings';
 import { resolveWidgetAccess } from '@/utils/widgetAccess';
 import { AnnotationState } from './DashboardContextValue';
@@ -7883,15 +7883,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           } else {
             return prev;
           }
+        } else if (idx > 0) {
+          widgets[idx].z = idx - 1;
+          widgets[idx - 1].z = idx;
+          lastLocalUpdateAt.current = Date.now();
+          lastUpdateWasSettingsOnly.current = false;
         } else {
-          if (idx > 0) {
-            widgets[idx].z = idx - 1;
-            widgets[idx - 1].z = idx;
-            lastLocalUpdateAt.current = Date.now();
-            lastUpdateWasSettingsOnly.current = false;
-          } else {
-            return prev;
-          }
+          return prev;
         }
 
         return prev.map((d) =>
@@ -8057,7 +8055,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             ? {
                 ...d,
                 settings: {
-                  ...(d.settings ?? {}),
+                  ...d.settings,
                   ...updates,
                 },
               }

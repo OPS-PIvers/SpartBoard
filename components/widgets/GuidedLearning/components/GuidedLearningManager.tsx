@@ -1485,7 +1485,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       visibleTabs={visibleTabs}
       assignedLayout={assignedOn}
       counts={{
-        library: loading ? null : allEntries.length,
+        library: loading || buildingLoading ? null : allEntries.length,
         active: assignedOn
           ? undefined
           : assignmentsLoading

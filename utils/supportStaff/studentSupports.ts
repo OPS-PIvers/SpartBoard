@@ -1,5 +1,8 @@
 import type { ClassRoster } from '@/types';
-import { compareNameText, lastFirstOrUnnamed } from '@/utils/studentName';
+import {
+  compareNameText,
+  lastFirstOrUnnamed,
+} from '@/functions/src/shared/studentName';
 import { supportStaffStudentKey } from './api';
 import type { SupportNotesSource } from './notes';
 import type {
@@ -10,7 +13,7 @@ import type {
   SupportStaffLogRow,
   SupportStaffRequestRow,
   SupportStaffRoute,
-} from './contract';
+} from '@/functions/src/shared/supportStaff';
 import {
   rosterSupportClassId,
   type SaveSharedInput,

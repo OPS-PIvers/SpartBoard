@@ -180,26 +180,21 @@ export const Btn: React.FC<
 export const Card: React.FC<{
   children: React.ReactNode;
   className?: string;
-  ruled?: boolean;
   ruledColor?: 'blue' | 'red';
-}> = ({ children, className = '', ruled, ruledColor = 'blue' }) => (
+}> = ({ children, className = '', ruledColor = 'blue' }) => (
   <div
     className={`relative bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(29,42,93,.06),0_1px_3px_rgba(29,42,93,.08)] ${
-      ruled
-        ? ruledColor === 'red'
-          ? 'ring-1 ring-rose-200'
-          : 'ring-1 ring-brand-blue-primary/20'
-        : ''
+      ruledColor === 'red'
+        ? 'ring-1 ring-rose-200'
+        : 'ring-1 ring-brand-blue-primary/20'
     } ${className}`}
   >
-    {ruled && (
-      <div
-        className={`absolute inset-x-0 top-0 h-1 rounded-t-xl ${
-          ruledColor === 'red' ? 'bg-brand-red' : 'bg-brand-blue-primary'
-        }`}
-        aria-hidden
-      />
-    )}
+    <div
+      className={`absolute inset-x-0 top-0 h-1 rounded-t-xl ${
+        ruledColor === 'red' ? 'bg-brand-red' : 'bg-brand-blue-primary'
+      }`}
+      aria-hidden
+    />
     {children}
   </div>
 );

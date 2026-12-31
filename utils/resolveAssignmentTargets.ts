@@ -1,5 +1,8 @@
 import type { ClassRoster, Student, StudentTargetRef } from '@/types';
-import { qualifyClassId, rawClassId } from '@/utils/districtClassId';
+import {
+  qualifyClassId,
+  rawClassId,
+} from '@/functions/src/shared/districtClassId';
 import { rawClassIdSet } from '@/utils/districtClassMatch';
 
 export interface AssignmentTargetInput {

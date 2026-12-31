@@ -2,7 +2,6 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Button } from '@/components/common/Button';
 import React, {
   Suspense,
-  lazy,
   useEffect,
   useEffectEvent,
   useState,
@@ -41,6 +40,7 @@ import {
   subscribeVoices,
 } from '@/utils/pronunciation/hearIt';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 export interface SpeakWordToCheck {
   key: string;
@@ -74,10 +74,9 @@ const callList: LoadSpeakWordsToCheck = async () =>
     )({})
   ).data;
 
-const FlashcardPlayer = lazy(() =>
-  import('@/components/flashcards/FlashcardPlayer').then((m) => ({
-    default: m.FlashcardPlayer,
-  }))
+const FlashcardPlayer = lazyNamed(
+  () => import('@/components/flashcards/FlashcardPlayer'),
+  'FlashcardPlayer'
 );
 
 const voicesSnapshot = () =>

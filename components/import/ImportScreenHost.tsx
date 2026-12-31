@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
@@ -17,7 +17,7 @@ import {
   IMPORT_INBOX_PARAM,
   IMPORT_SEND_FEATURE,
   type ImportTarget,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { ImportScreen } from './ImportScreen';
 import { ImportInboxNotice } from '@/components/layout/ImportInboxNotice';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
@@ -56,16 +56,16 @@ import {
   formToPollQuestions,
 } from '@/utils/import/googleForms';
 import { withPollQuestions } from '@/utils/pollQuestions';
-import type { ImportInboxItem } from '@/utils/import/contract';
+import type { ImportInboxItem } from '@/functions/src/shared/import/contract';
 import type { PollConfig } from '@/types';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 const sentIdOf = (source: PendingSource): string | undefined =>
   source.readFromLink ? undefined : source.inboxItem?.id;
 
-const CourseImportHost = lazy(() =>
-  import('./course/CourseImportHost').then((m) => ({
-    default: m.CourseImportHost,
-  }))
+const CourseImportHost = lazyNamed(
+  () => import('./course/CourseImportHost'),
+  'CourseImportHost'
 );
 
 const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst)$/i;

@@ -4,8 +4,8 @@ import {
   type SavedComponent,
   type Sketch,
   type SketchPiece,
-} from '@/types/sketch';
-import { childPieces, newSketchId } from '@/utils/sketch';
+} from '@/functions/src/shared/sketch/types';
+import { childPieces, newSketchId } from '@/functions/src/shared/sketch/parse';
 import {
   absoluteRect,
   growToFit,

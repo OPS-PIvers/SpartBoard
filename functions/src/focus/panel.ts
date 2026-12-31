@@ -24,7 +24,7 @@ import {
   type FocusPanelListReply,
   type FocusPanelSession,
   type FocusSessionDoc,
-} from './shared.gen';
+} from '../shared/focus/contract';
 
 type Firestore = admin.firestore.Firestore;
 

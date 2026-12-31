@@ -44,7 +44,6 @@ export const WritingEditorScene: React.FC = () => {
     <>
       <WritingLibraryScene />
       <WritingEditorModal
-        isOpen
         assignment={assignment}
         folders={WRITING_SAMPLE_FOLDERS}
         teacherUid={HARNESS_UID}

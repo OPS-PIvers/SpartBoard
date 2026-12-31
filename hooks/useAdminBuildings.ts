@@ -5,7 +5,7 @@ import {
   Building,
   buildingRecordToBuilding,
 } from '@/config/buildings';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 export function useAdminBuildings(): Building[] {
   const auth = useContext(AuthContext);

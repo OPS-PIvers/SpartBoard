@@ -33,35 +33,29 @@ import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface AssignToClassroomModalProps {
-  isOpen: boolean;
   onClose: () => void;
   kind: AssignRunnerKind;
   sessionId: string;
   quizCode?: string;
   title: string;
-  maxPoints?: number;
   initialDueAt?: number | null;
   initialDueAtHasTime?: boolean;
   classlinkClassIds?: string[];
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
-  onAssigned?: (result: AssignToClassroomResult) => void;
 }
 
 type Phase = 'loading' | 'pick' | 'error' | 'assigning';
 
 export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
-  isOpen,
   onClose,
   kind,
   sessionId,
   quizCode,
   title,
-  maxPoints,
   initialDueAt,
   initialDueAtHasTime,
   classlinkClassIds,
   addToast,
-  onAssigned,
 }) => {
   const { user } = useAuth();
   const [phase, setPhase] = useState<Phase>('loading');
@@ -80,7 +74,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
   const userEmail = user?.email ?? undefined;
 
   useEffect(() => {
-    if (!isOpen) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -125,7 +118,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
     // intentionally excluded (the modal mounts fresh per open, so values are
     // current).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, userEmail, reloadNonce]);
+  }, [userEmail, reloadNonce]);
 
   const outward = useViewAsOutward();
 
@@ -166,7 +159,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
             quizCode: kind === 'quiz' ? quizCode : undefined,
             sessionId,
             title,
-            maxPoints,
             dueAt,
             dueHasTime,
           });
@@ -222,7 +214,6 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
           'success'
         );
       }
-      onAssigned?.(firstResult);
       onClose();
     } catch (err) {
       setErrorMsg(
@@ -239,12 +230,10 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
     quizCode,
     sessionId,
     title,
-    maxPoints,
     dueDate,
     dueTime,
     courses,
     addToast,
-    onAssigned,
     onClose,
     outward.active,
   ]);
@@ -291,7 +280,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       customHeader={customHeader}
       footer={footer}

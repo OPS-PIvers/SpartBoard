@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
+import type { ProficiencyScale } from '@/functions/src/shared/gradebookCore';
 import { bandRanges } from './bands';
 import { levelColors } from './levels';
 

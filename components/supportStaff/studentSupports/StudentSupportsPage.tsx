@@ -44,14 +44,14 @@ import {
   listSupportStaffRequests,
   respondSupportStaffRequests,
 } from '@/utils/supportStaff/adminApi';
-import type { SupportStaffRequestRow } from '@/utils/supportStaff/contract';
+import type { SupportStaffRequestRow } from '@/functions/src/shared/supportStaff';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import {
   mergeSupportAccommodations,
   staffLastFirst,
   type SupportNotesLatest,
   type SupportStaffListEntry,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import { getSupportNotesLatest } from '@/utils/supportStaff/notes';
 import {
   setAccommodations,

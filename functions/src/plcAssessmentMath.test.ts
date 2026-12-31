@@ -17,7 +17,7 @@ import {
   type RawAnswer,
   type SessionInput,
 } from './plcAssessmentMath';
-import { calcValuesFor, withCalcValues } from './quizCalculated';
+import { calcValuesFor, withCalcValues } from './shared/quizCalculated';
 
 const publicQuestions = [
   {

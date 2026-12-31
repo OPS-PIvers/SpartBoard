@@ -18,8 +18,8 @@ import {
   type StudentVersionContent,
   type StudentVersionRow,
   type StudentVersionStimulus,
-} from '@/utils/supportStaff/contract';
-import type { ServedModificationLevel } from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/supportStaff';
+import type { ServedModificationLevel } from '@/functions/src/shared/quizModificationLevels';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayTime } from '@/utils/formatDates';

@@ -5,7 +5,7 @@ import type { ClassRoster } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useCourses } from '@/hooks/useCourses';
 import { useTourRunning } from '@/components/tours/tourState';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import { courseGroups } from '@/utils/course/courseGroups';
 import {
   studentCountLabel,

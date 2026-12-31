@@ -1,5 +1,8 @@
 import { fetchAssignmentStudentNames } from '@/hooks/useAssignmentPseudonyms';
-import { compareNameText, lastFirstOrUnnamed } from '@/utils/studentName';
+import {
+  compareNameText,
+  lastFirstOrUnnamed,
+} from '@/functions/src/shared/studentName';
 
 export interface PaperNoPinRecord {
   studentUid: string;

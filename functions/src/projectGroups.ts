@@ -24,7 +24,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isTeacherShapedToken, type AiCallerToken } from './aiCallerGate';
 import { loadClassStudentIds, loadTeacherClassIds } from './studentIdentity';
-import { qualifyClassId, rawClassId } from './districtClassId';
+import { qualifyClassId, rawClassId } from './shared/districtClassId';
 
 const MAX_GROUPS = 32;
 const MAX_MEMBERS_PER_GROUP = 40;

@@ -170,7 +170,10 @@ import {
   sectionOfQuestion,
   sessionSectionsFor,
 } from '@/utils/quizSections';
-import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import {
+  compareLastFirst,
+  lastFirst,
+} from '@/functions/src/shared/studentName';
 import { printedSelectCount } from '@/utils/quizSelectCount';
 import { partLetters } from '@/utils/quizPartGroups';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
@@ -939,7 +942,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         label,
         source: 'image',
         driveFileId: driveFile.id,
-        ...(size ?? {}),
+        ...size,
       };
     },
     [driveService, onError]

@@ -16,7 +16,7 @@ import {
   staffLastFirst,
   type SupportNoteRow,
   type SupportNotesResult,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import {
   needsDrive,
   threadActivity,

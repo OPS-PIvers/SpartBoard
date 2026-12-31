@@ -5,7 +5,10 @@ import type { LucideIcon } from 'lucide-react';
 import type { WidgetType } from '@/types';
 import type { UploadedDocument } from '@/utils/quizDocumentImport/uploadIntake';
 import type { ConversionInput } from '@/utils/import/aiConversion';
-import type { ImportCardSet, ImportForm } from '@/utils/import/contract';
+import type {
+  ImportCardSet,
+  ImportForm,
+} from '@/functions/src/shared/import/contract';
 import type { LibraryFolderViewModel } from './LibraryFolderViewContext';
 import type { PendingSource } from '@/components/import/importHandoff';
 
@@ -147,9 +150,6 @@ export interface LibraryToolbarProps {
   filterValues?: Record<string, string>;
   onFilterChange?: (id: string, value: string) => void;
 
-  viewMode?: LibraryViewMode;
-  onViewModeChange?: (next: LibraryViewMode) => void;
-
   rightSlot?: React.ReactNode;
   widgetType?: string;
 }
@@ -200,7 +200,6 @@ export interface UseLibraryViewOptions<TItem> {
     (a: TItem, b: TItem, dir: LibrarySortDir) => number
   >;
   filterPredicates?: Record<string, (item: TItem, value: string) => boolean>;
-  onViewModeChange?: (viewMode: LibraryViewMode) => void;
 }
 
 export interface UseLibraryViewResult<TItem> {

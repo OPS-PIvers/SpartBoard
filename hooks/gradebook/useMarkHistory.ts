@@ -5,7 +5,7 @@ import { useAuth } from '@/context/useAuth';
 import {
   GRADEBOOK_COLLECTIONS,
   type GradebookHistoryEntry,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export interface MarkHistoryItem extends GradebookHistoryEntry {
   id: string;

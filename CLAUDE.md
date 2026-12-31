@@ -52,6 +52,7 @@ Every new user-facing feature or behaviour change reaches `main` off for teacher
 
 - No `src/`: code lives in root folders and `@/` is the repo root. No react-router: `App.tsx` switches on the path and mounts only the providers each route needs.
 - **Comments are banned in `.ts`/`.tsx`** (`local/no-comments`). Name things clearly, put a lasting decision in `docs/adr/` and the root cause in the PR description. Tool-read markers (`eslint-`, `@ts-`, `no-tour-anchor:`, `allow-*:`) are exempt.
+- **Lint caps a function at 20 branches and 4 nested blocks** ([ADR 0047](docs/adr/0047-lint-limits-branches-with-a-shrinking-baseline.md)). Split it or use a lookup table; never raise a count in `eslint-suppressions.json`.
 - `useEffect` only synchronizes with an external system. Derive during render, reset with `key`, and never touch `ref.current` during render.
 - **Any on-screen string, from any folder:** run the `ui-copy` skill first and use the words in `.claude/rules/ui-copy.md`. Work is "submitted", never "turned in" in any form.
 - **Every new control gets a live tour anchor** (`tourAttr`); see `components/CLAUDE.md`, which also covers the shared buttons, menus, tabs and dialogs to reuse.
@@ -62,6 +63,7 @@ Every new user-facing feature or behaviour change reaches `main` off for teacher
 - The canvas hot path (BoardCanvas, WidgetRenderer, DraggableWindow) uses `DashboardActionsContext` or `context/dashboardCanvasStore.ts`, not `useDashboard()`, which re-renders on every provider commit. `useToolVisibility()` throws outside `DashboardProvider`, which student and substitute pages don't mount.
 - `isAdmin` is `null` while loading. A widget with no `feature_permissions` record is public unless `WIDGET_DEFAULT_ACCESS_LEVEL` says otherwise; `enabled: false` turns it off for admins too. Non-admins read the `_public` mirrors, so keep secrets out of permission `config`.
 - Students sign in with Google and are matched by ClassLink. The PIN and anonymous paths still exist in the code, but don't let them drive a design.
+- **Code the app and functions both need lives once, in `functions/src/shared/`** ([ADR 0046](docs/adr/0046-shared-code-lives-in-functions-src-shared.md)). The app imports it as `@/functions/src/shared/...`. It holds only relative imports. Never add a copy or a parity test.
 - Functions deploy in codebases (`functions/codebases.json`; `docs/plans/FUNCTION_CODEBASES.md`). `extension/` is its own package, and an extension change raises its version in the same PR.
 
 ## Plans and backlogs

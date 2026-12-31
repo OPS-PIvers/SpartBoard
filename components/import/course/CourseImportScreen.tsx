@@ -17,7 +17,7 @@ import { ImportWizard } from '@/components/common/library/importer';
 import type { ImportParseResult } from '@/components/common/library/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { AI_CONVERSION_LIMIT_NOTE } from '@/utils/import/aiConversion';
-import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/utils/import/contract';
+import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/functions/src/shared/import/contract';
 import {
   courseSourceKey,
   isAiTarget,

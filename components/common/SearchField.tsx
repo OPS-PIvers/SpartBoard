@@ -16,15 +16,11 @@ export interface SearchFieldProps {
   size?: SearchFieldSize;
   className?: string;
   style?: React.CSSProperties;
-  inputClassName?: string;
   autoFocus?: boolean;
   id?: string;
   testId?: string;
   disabled?: boolean;
   inputRef?: React.Ref<HTMLInputElement>;
-  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
-  onFocus?: (e: React.FocusEvent<HTMLInputElement>) => void;
-  onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
 }
 
 const BASE =
@@ -64,15 +60,11 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   size = 'md',
   className = '',
   style,
-  inputClassName = '',
   autoFocus,
   id,
   testId,
   disabled,
   inputRef,
-  onKeyDown,
-  onFocus,
-  onBlur,
 }) => {
   const scaled = size === 'scaled';
   const sz = scaled ? null : SIZES[size];
@@ -96,21 +88,18 @@ export const SearchField: React.FC<SearchFieldProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          onKeyDown?.(e);
           if (e.defaultPrevented || e.key !== 'Escape' || value === '') return;
           e.preventDefault();
           e.stopPropagation();
           onChange('');
         }}
-        onFocus={onFocus}
-        onBlur={onBlur}
         placeholder={placeholder}
         aria-label={ariaLabel ?? (id ? undefined : placeholder)}
         autoFocus={autoFocus}
         disabled={disabled}
         data-testid={testId}
         {...anchor}
-        className={`${BASE} ${sz ? sz.input : 'rounded-xl shadow-xs'} ${inputClassName}`}
+        className={`${BASE} ${sz ? sz.input : 'rounded-xl shadow-xs'}`}
         style={
           scaled
             ? {

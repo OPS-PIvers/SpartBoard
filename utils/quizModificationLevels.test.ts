@@ -11,7 +11,7 @@ import {
   servedLevelOf,
   withModificationLevel,
   type LevelledQuestion,
-} from './quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 
 type Q = LevelledQuestion<string, { total: number }> & {
   id: string;

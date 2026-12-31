@@ -15,7 +15,7 @@ import {
   compareLastFirst,
   compareNameText,
   lastFirstOrUnnamed,
-} from '@/utils/studentName';
+} from '@/functions/src/shared/studentName';
 import {
   addSupportStaff,
   listSupportStaff,
@@ -33,7 +33,7 @@ import type {
   SupportStaffListEntry,
   SupportStaffLogRow,
   SupportStaffRequestRow,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
