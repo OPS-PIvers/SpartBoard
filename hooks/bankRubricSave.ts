@@ -2,6 +2,7 @@ import type { QuizQuestion, Rubric } from '@/types';
 import {
   applyRubricEditToBank,
   type DrawnRubricQuestion,
+  type SlotBank,
 } from '@/utils/bankRubricEdit';
 import { sameRubricContent } from '@/utils/rubricPoints';
 
@@ -22,7 +23,7 @@ const addRubrics = (known: Rubric[], more: Rubric[]): Rubric[] =>
 
 async function saveToBank(
   bankKey: string,
-  bankId: string,
+  bank: SlotBank,
   drawn: readonly DrawnRubricQuestion[],
   rubric: Rubric,
   editBankQuestions: EditBankQuestions
@@ -35,8 +36,13 @@ async function saveToBank(
   }));
   let kept = new Set<string>();
   try {
-    await editBankQuestions(bankId, (questions) => {
-      const edit = applyRubricEditToBank(questions, known, rubric);
+    await editBankQuestions(bank.id, (questions) => {
+      const edit = applyRubricEditToBank(
+        questions,
+        known,
+        rubric,
+        bank.slotPoints
+      );
       kept = new Set(edit.keptIds);
       return edit.changed || unfinishedBanks.has(bankKey)
         ? edit.questions
@@ -57,18 +63,18 @@ async function saveToBank(
 
 export async function saveRubricToBanks(opts: {
   uid: string;
-  bankIds: readonly string[];
+  banks: readonly SlotBank[];
   drawn: readonly DrawnRubricQuestion[];
   rubric: Rubric;
   editBankQuestions: EditBankQuestions;
 }): Promise<void> {
-  const { uid, bankIds, drawn, rubric, editBankQuestions } = opts;
+  const { uid, banks, drawn, rubric, editBankQuestions } = opts;
   if (drawn.length === 0) return;
   const results = await Promise.allSettled(
-    bankIds.map((bankId) => {
-      const bankKey = `${uid}|${bankId}`;
+    banks.map((bank) => {
+      const bankKey = `${uid}|${bank.id}`;
       const save = (bankQueues.get(bankKey) ?? Promise.resolve()).then(() =>
-        saveToBank(bankKey, bankId, drawn, rubric, editBankQuestions)
+        saveToBank(bankKey, bank, drawn, rubric, editBankQuestions)
       );
       const settled = save.catch(() => undefined);
       bankQueues.set(bankKey, settled);

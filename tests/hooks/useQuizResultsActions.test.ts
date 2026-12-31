@@ -192,6 +192,7 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
                 bankId: bank.id,
                 bankTitle: 'Bank',
                 mode: 'random' as const,
+                points: 8,
               },
             ],
           })

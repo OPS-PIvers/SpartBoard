@@ -1,10 +1,16 @@
 import type { QuizBankSlot, QuizData, QuizQuestion, Rubric } from '@/types';
 import {
   applyRubricEdit,
+  rubricTotalPoints,
   sameRubric,
   sameRubricContent,
 } from '@/utils/rubricPoints';
 import { randomBankSlots } from '@/utils/questionBanks';
+
+export interface SlotBank {
+  id: string;
+  slotPoints: number[];
+}
 
 export interface DrawnRubricQuestion {
   id: string;
@@ -33,11 +39,11 @@ export function drawnQuestionsWithRubric(
   });
 }
 
-export function writableSlotBankIds(
+export function writableSlotBanks(
   library: Pick<QuizData, 'bankSlots'>,
   ownBanks: readonly { id: string; sync?: { groupId: string } }[],
   uid: string
-): string[] {
+): SlotBank[] {
   const bankIdOf = (slot: QuizBankSlot): string | undefined => {
     if (slot.districtItemId) return undefined;
     if (slot.syncOwnerUid && slot.syncOwnerUid !== uid) return undefined;
@@ -47,22 +53,25 @@ export function writableSlotBankIds(
         (!!slot.syncGroupId && b.sync?.groupId === slot.syncGroupId)
     )?.id;
   };
-  return [
-    ...new Set(
-      randomBankSlots(library)
-        .map(bankIdOf)
-        .filter((id): id is string => !!id)
-    ),
-  ];
+  const pointsByBank = new Map<string, number[]>();
+  for (const slot of randomBankSlots(library)) {
+    const id = bankIdOf(slot);
+    if (id)
+      pointsByBank.set(id, [...(pointsByBank.get(id) ?? []), slot.points ?? 1]);
+  }
+  return [...pointsByBank].map(([id, slotPoints]) => ({ id, slotPoints }));
 }
 
 export function applyRubricEditToBank(
   bankQuestions: readonly QuizQuestion[],
   drawn: readonly DrawnRubricQuestion[],
-  rubric: Rubric
+  rubric: Rubric,
+  slotPoints: readonly number[]
 ): { questions: QuizQuestion[]; changed: boolean; keptIds: string[] } {
   const drawnById = new Map(drawn.map((d) => [d.id, d]));
   const keptIds: string[] = [];
+  const total = rubricTotalPoints(rubric);
+  const slotsMatchTotal = slotPoints.every((points) => points === total);
   let changed = false;
   const questions = bankQuestions.map((q) => {
     const source = drawnById.get(q.id);
@@ -73,6 +82,8 @@ export function applyRubricEditToBank(
     const edit = applyRubricEdit([q], rubric);
     if (
       edit.requiredTotal !== undefined ||
+      (!slotsMatchTotal &&
+        current.some((r) => rubricTotalPoints(r) !== total)) ||
       !current.every((r) => known.some((k) => sameRubricContent(r, k)))
     ) {
       keptIds.push(q.id);

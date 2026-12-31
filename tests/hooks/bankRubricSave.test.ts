@@ -47,7 +47,7 @@ function fakeBank(points = 4) {
   const save = (from: number, to: number) =>
     saveRubricToBanks({
       uid: 't1',
-      bankIds: [id],
+      banks: [{ id, slotPoints: [to] }],
       drawn: [{ id: 'q1', type: 'free-response', replaced: [rubric(from)] }],
       rubric: rubric(to),
       editBankQuestions,
@@ -107,7 +107,7 @@ describe('saveRubricToBanks', () => {
     await expect(
       saveRubricToBanks({
         uid: 't1',
-        bankIds: ['bad', goodId],
+        banks: ['bad', goodId].map((id) => ({ id, slotPoints: [6] })),
         drawn: [{ id: 'q1', type: 'free-response', replaced: [rubric(4)] }],
         rubric: rubric(6),
         editBankQuestions: (id, edit) =>

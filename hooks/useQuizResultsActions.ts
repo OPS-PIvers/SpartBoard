@@ -24,7 +24,7 @@ import { saveRubricToBanks } from '@/hooks/bankRubricSave';
 import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
 import {
   drawnQuestionsWithRubric,
-  writableSlotBankIds,
+  writableSlotBanks,
 } from '@/utils/bankRubricEdit';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 import { logError } from '@/utils/logError';
@@ -164,7 +164,7 @@ export const useQuizResultsActions = ({
     }
     void saveRubricToBanks({
       uid: user.uid,
-      bankIds: writableSlotBankIds(stored, banks, user.uid),
+      banks: writableSlotBanks(stored, banks, user.uid),
       drawn: drawnQuestionsWithRubric(loadedQuizData, stored, rubric),
       rubric,
       editBankQuestions,
