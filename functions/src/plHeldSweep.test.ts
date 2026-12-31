@@ -7,6 +7,7 @@ interface FakeUser {
   email: string;
   emailVerified: boolean;
   disabled?: boolean;
+  customClaims?: Record<string, unknown>;
   providerData: { providerId: string; displayName: string }[];
 }
 
@@ -228,6 +229,14 @@ describe('held modules in the daily run', () => {
       'whose sign-in is disabled',
       () => (world.users = world.users.map((u) => ({ ...u, disabled: true }))),
     ],
+    [
+      'whose account is deactivated',
+      () =>
+        (world.users = world.users.map((u) => ({
+          ...u,
+          customClaims: { deactivated: true },
+        }))),
+    ],
     ['with no account', () => (world.users = [])],
     ['without Professional Learning', () => world.denied.add(PAT)],
     [
@@ -252,6 +261,84 @@ describe('held modules in the daily run', () => {
     });
     expect(s.get(PROGRESS)).toEqual(before);
     expect(s.records()).toEqual([]);
+  });
+
+  const addLearners = (s: ReturnType<typeof seeded>, emails: string[]) => {
+    for (const email of emails) {
+      s.store.set(`organizations/orono/members/${email}`, {
+        roleId: 'teacher',
+        status: 'active',
+      });
+      s.store.set(`pl_progress/${email}/items/m1`, { ...s.get(PROGRESS) });
+      world.users.push({ ...world.users[0], uid: `u-${email}`, email });
+    }
+    s.store.set('pl_assignments/a1', {
+      ...s.get('pl_assignments/a1'),
+      emails: [PAT, ...emails],
+    });
+  };
+
+  it('completes the next learner when one completion throws, and reminds neither', async () => {
+    const s = seeded(60);
+    addLearners(s, ['lee@x.org']);
+    s.hooks.beforeWrite = (_op, path) => {
+      if (path === PROGRESS) throw new Error('write failed');
+    };
+    expect(await sweep(s)).toEqual({
+      completed: 1,
+      reopened: 0,
+      dueSoon: 0,
+      digests: 0,
+    });
+    expect(s.get(PROGRESS)).toMatchObject({
+      state: 'in-progress',
+      completesAt: s.dueAt,
+    });
+    expect(s.get('pl_progress/lee@x.org/items/m1')?.state).toBe('completed');
+    expect(s.records()).toEqual([
+      expect.objectContaining({ email: 'lee@x.org' }),
+    ]);
+    expect(s.mail()).toEqual([]);
+  });
+
+  it('stops starting batches after five minutes and leaves the rest held', async () => {
+    const s = seeded(60);
+    addLearners(
+      s,
+      Array.from({ length: 24 }, (_, i) => `t${i}@x.org`)
+    );
+    const start = Date.now();
+    let clock = start;
+    const spy = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    s.hooks.beforeWrite = (_op, path) => {
+      if (path.startsWith('pl_records/')) clock = start + 5 * MIN;
+    };
+    try {
+      expect(await settleHeldModules(s.fs)).toEqual({
+        completed: 20,
+        reopened: 0,
+      });
+      expect(s.records()).toHaveLength(20);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('follows a minimum time the author changed during the hold', async () => {
+    const s = seeded(40);
+    const setMinimum = (minMinutes: number) =>
+      s.store.set('pl_modules/m1', { ...s.get('pl_modules/m1'), minMinutes });
+    setMinimum(60);
+    expect(await sweep(s)).toMatchObject({
+      completed: 0,
+      reopened: 0,
+      dueSoon: 0,
+    });
+    expect(s.get(PROGRESS)?.completesAt).toBe(s.dueAt + 30 * MIN);
+    setMinimum(20);
+    expect(await sweep(s)).toMatchObject({ completed: 1, dueSoon: 0 });
+    expect(s.get(PROGRESS)?.completedAt).toBe(s.dueAt - 10 * MIN);
+    expect(s.records()).toHaveLength(1);
   });
 
   it('still sends reminders when the held lookup fails', async () => {

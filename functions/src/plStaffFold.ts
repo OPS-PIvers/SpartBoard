@@ -5,6 +5,7 @@ import {
 import { logger } from 'firebase-functions';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
+import { hasDeactivatedClaim } from './authz';
 import { isDistrictStaffEmail } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
 import {
@@ -49,7 +50,8 @@ export const learnerFromAuth: LearnerLookup = async (db, uid) => {
       user.disabled ||
       !user.emailVerified ||
       !user.email ||
-      user.customClaims?.studentRole === true
+      user.customClaims?.studentRole === true ||
+      hasDeactivatedClaim(user.customClaims)
     )
       return null;
     return {

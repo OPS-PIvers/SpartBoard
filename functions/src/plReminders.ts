@@ -277,10 +277,13 @@ async function settleLearner(
   return counts;
 }
 
+const SETTLE_BUDGET_MS = 5 * 60_000;
+
 export async function settleHeldModules(
   db: Db
 ): Promise<{ completed: number; reopened: number }> {
   const counts = { completed: 0, reopened: 0 };
+  const stopAt = Date.now() + SETTLE_BUDGET_MS;
   try {
     if (!(await featureCanPass(db, 'professional-learning'))) return counts;
     const held = await heldModules(db);
@@ -291,6 +294,12 @@ export async function settleHeldModules(
     );
     const people = [...uids];
     for (let i = 0; i < people.length; i += CHECK_BATCH) {
+      if (Date.now() >= stopAt) {
+        logger.warn('plReminders: held modules ran out of time', {
+          peopleLeft: people.length - i,
+        });
+        break;
+      }
       const settled = await Promise.all(
         people
           .slice(i, i + CHECK_BATCH)
