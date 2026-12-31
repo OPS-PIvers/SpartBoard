@@ -98,7 +98,12 @@ function withSessionOpens(
   if (a.kind !== 'quiz' || !gate || !uid) return a;
   if (a.openAt === undefined || a.openAt <= nowMs) return a;
   if (isLetIn(gate, uid, nowMs)) return { ...a, openAt: undefined };
-  if (gate.studentTimes === true) return a;
+  if (
+    a.runOpenAt !== undefined &&
+    !gate.studentOwnTimes?.[uid] &&
+    !ownTimesTakenAway(gate, uid, a.openAt)
+  )
+    return a;
   const ownOpen = ownOpenAhead(gate, uid, nowMs);
   const passFrom = studentSetTime(gate, uid)?.from ?? 0;
   const ahead = [ownOpen ?? 0, passFrom].filter((t) => t > nowMs);

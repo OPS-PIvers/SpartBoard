@@ -1,7 +1,7 @@
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
-import { hasOwnTimes, passMoves } from './quizOwnTimes';
+import { canHaveOwnTimes, hasOwnTimesMark, passMoves } from './quizOwnTimes';
 import { settleOwnTimes } from './quizOwnTimesSettle';
 
 type Doc = Record<string, unknown>;
@@ -25,7 +25,8 @@ export async function handleQuizClassChange(
   after: Doc | undefined,
   now: () => number = Date.now
 ): Promise<void> {
-  if (!hasOwnTimes(after)) return;
+  if (!canHaveOwnTimes(after)) return;
+  if (!hasOwnTimesMark(before) && !hasOwnTimesMark(after)) return;
   if (
     WATCHED.every(
       (f) =>

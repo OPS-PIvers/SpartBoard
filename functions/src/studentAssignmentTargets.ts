@@ -701,6 +701,7 @@ export async function writeQuizStudentPasses(
               now,
             }),
             opens: new Map(),
+            taken: new Map(),
             records: new Map(),
             letInsDone: new Map(),
             checkAt: null,

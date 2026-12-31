@@ -8,9 +8,17 @@ export async function writePassChanges(
   sessionRef: admin.firestore.DocumentReference,
   assignmentRef: admin.firestore.DocumentReference,
   reopened: unknown,
-  { passes, hold, opens, records, letInsDone }: Omit<OwnTimesChanges, 'checkAt'>
+  {
+    passes,
+    hold,
+    opens,
+    taken,
+    records,
+    letInsDone,
+  }: Omit<OwnTimesChanges, 'checkAt'>
 ): Promise<void> {
-  const changed = passes.size + opens.size + records.size + letInsDone.size;
+  const changed =
+    passes.size + opens.size + taken.size + records.size + letInsDone.size;
   if (changed === 0 && hold === undefined) return;
   const endedReopens = [...passes]
     .filter(
@@ -34,6 +42,7 @@ export async function writePassChanges(
   const studentAccess: Record<string, unknown> = {};
   const studentAccessFrom: Record<string, unknown> = {};
   const studentOwnTimes: Record<string, unknown> = {};
+  const ownTimesTaken: Record<string, unknown> = {};
   const studentLetIn: Record<string, unknown> = {};
   const ownTimesByStudentUid: Record<string, unknown> = {};
   const sessionFields: admin.firestore.FieldPath[] = [];
@@ -41,6 +50,10 @@ export async function writePassChanges(
   for (const [uid, openAt] of opens) {
     studentOwnTimes[uid] = openAt === null ? del : { openAt };
     sessionFields.push(new FieldPath('studentOwnTimes', uid));
+  }
+  for (const [uid, openAt] of taken) {
+    ownTimesTaken[uid] = openAt ?? del;
+    sessionFields.push(new FieldPath('ownTimesTaken', uid));
   }
   for (const [uid, pass] of passes) {
     studentAccess[uid] = pass ? pass.until : del;
@@ -76,6 +89,7 @@ export async function writePassChanges(
       {
         ...(passes.size > 0 ? { studentAccess, studentAccessFrom } : {}),
         ...(opens.size > 0 ? { studentOwnTimes } : {}),
+        ...(taken.size > 0 ? { ownTimesTaken } : {}),
         ...(letInsDone.size > 0 ? { studentLetIn } : {}),
         ...shared,
       },

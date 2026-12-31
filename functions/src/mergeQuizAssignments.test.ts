@@ -425,6 +425,7 @@ describe('applyMerge', () => {
     const data = seed();
     const put = (id: string, own: Record<string, StubData>) => {
       data[`quiz_sessions/${id}`].studentOwnTimes = own;
+      data[`quiz_sessions/${id}`].ownTimesTaken = own;
       data[`users/t1/quiz_assignments/${id}`].ownTimesByStudentUid = own;
     };
     put('a1', { u2: { openAt: T }, u3: { openAt: T } });
@@ -437,6 +438,7 @@ describe('applyMerge', () => {
     });
     const kept = { u2: { openAt: T }, u3: { openAt: T + 1 } };
     expect(stub.get('quiz_sessions/a1')?.studentOwnTimes).toEqual(kept);
+    expect(stub.get('quiz_sessions/a1')?.ownTimesTaken).toEqual(kept);
     expect(
       stub.get('users/t1/quiz_assignments/a1')?.ownTimesByStudentUid
     ).toEqual(kept);

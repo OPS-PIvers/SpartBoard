@@ -1156,6 +1156,7 @@ describe('a quiz follows the session pass and own Opens', () => {
       ...over,
     });
   const mark = { studentOwnTimes: { u: { openAt: OPENS } } };
+  const taken = { ownTimesTaken: { u: OPENS } };
   const shown = (row: AssignmentSummary) => {
     const [r] = partitionLanding([row], {}, NOW, 'u').work;
     return [
@@ -1173,8 +1174,9 @@ describe('a quiz follows the session pass and own Opens', () => {
   });
 
   it('follows the class once the teacher clears the time', () => {
-    expect(shown(quiz('open', {}))).toEqual(['open', 'open', undefined]);
-    expect(shown(quiz('closed', {}))).toEqual(['open', 'locked', undefined]);
+    expect(shown(quiz('open', taken))).toEqual(['open', 'open', undefined]);
+    expect(shown(quiz('closed', taken))).toEqual(['open', 'locked', undefined]);
+    expect(shown(quiz('open', { ...taken, ...mark }))[2]).toBe(OPENS);
     expect(shown(quiz('open', mark))).toEqual(['upcoming', 'locked', OPENS]);
   });
 
@@ -1190,7 +1192,7 @@ describe('a quiz follows the session pass and own Opens', () => {
   it('keeps the opening time of the whole quiz', () => {
     const run = quiz('open', {}, { runOpenAt: undefined });
     expect(shown(run)).toEqual(['upcoming', 'locked', OPENS]);
-    expect(shown(quiz('open', {}, { runOpenAt: NOW + HOUR }))[2]).toBe(
+    expect(shown(quiz('open', taken, { runOpenAt: NOW + HOUR }))[2]).toBe(
       NOW + HOUR
     );
   });
@@ -1214,11 +1216,14 @@ describe('a quiz follows the session pass and own Opens', () => {
         r.assignment.closeAt,
       ]);
     };
-    expect(past({})).toEqual([['missing-open', undefined]]);
-    expect(past({}, { runCloseAt: NOW + HOUR })).toEqual([
+    const gone = { ownTimesTaken: { u: own.openAt } };
+    expect(past(gone)).toEqual([['missing-open', undefined]]);
+    expect(past(gone, { runCloseAt: NOW + HOUR })).toEqual([
       ['missing-open', NOW + HOUR],
     ]);
     const kept = [['missing', own.closeAt]];
+    expect(past({})).toEqual(kept);
+    expect(past({ ownTimesTaken: { u: own.openAt - HOUR } })).toEqual(kept);
     expect(past({ studentOwnTimes: { u: { openAt: own.openAt } } })).toEqual(
       kept
     );
@@ -1231,8 +1236,11 @@ describe('a quiz follows the session pass and own Opens', () => {
     expect(past({}, { override: { closeAt: own.closeAt } })).toEqual(kept);
   });
 
-  it('keeps the own times of a quiz that runs on student times', () => {
-    const gate = { studentTimes: true };
+  it.each([
+    ['runs on student times', { studentTimes: true }],
+    ['was assigned before the marks', {}],
+    ['has no class for the student', { periodKeys: [] }],
+  ])('keeps the own times of a quiz that %s', (_, gate) => {
     expect(shown(quiz('open', gate))).toEqual(['upcoming', 'locked', OPENS]);
     expect(shown(quiz('closed', gate))[2]).toBe(OPENS);
     const letIn = quiz('closed', { ...gate, studentAccess: { u: NOW + HOUR } });

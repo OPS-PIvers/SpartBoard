@@ -230,11 +230,9 @@ export function ownTimesTakenAway(
 ): boolean {
   return (
     !!uid &&
-    hasPeriodAccess(session) &&
-    session.studentTimes !== true &&
     ownOpenAt !== undefined &&
-    session.studentOwnTimes?.[uid] === undefined &&
-    session.studentAccessFrom?.[uid] !== ownOpenAt
+    session?.ownTimesTaken?.[uid] === ownOpenAt &&
+    session.studentOwnTimes?.[uid] === undefined
   );
 }
 

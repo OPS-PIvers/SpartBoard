@@ -297,6 +297,7 @@ describe('QuizStudentApp — per-student window shift', () => {
     const own = { openAt: Date.now() - 60_000, closeAt: Date.now() - 5_000 };
     hookState.session = buildSession({
       classIds: ['class-1'],
+      ownTimesTaken: { 'sso-uid-1': own.openAt },
       periodAccess: {
         'class-1': {
           state: 'open',
@@ -316,11 +317,14 @@ describe('QuizStudentApp — per-student window shift', () => {
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
   });
 
-  it('keeps the own Closes on a quiz that runs on student times', async () => {
+  it.each([
+    ['that runs on student times', { studentTimes: true }],
+    ['assigned before the marks', {}],
+  ])('keeps the own Closes on a quiz %s', async (_, over) => {
     const own = { openAt: Date.now() - 60_000, closeAt: Date.now() - 5_000 };
     hookState.session = buildSession({
       classIds: ['class-1'],
-      studentTimes: true,
+      ...over,
       periodAccess: {
         'class-1': {
           state: 'open',

@@ -26,6 +26,7 @@ export interface OwnTimesChanges {
   passes: QuizPassChanges['passes'];
   hold: PassHold | null | undefined;
   opens: Map<string, number | null>;
+  taken: Map<string, number | null>;
   records: Map<string, OwnTimesRecord | null>;
   letInsDone: Map<string, number>;
   checkAt: number | null;
@@ -138,10 +139,16 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
   ];
   const passes = new Map<string, StudentPass | null>();
   const opens = new Map<string, number | null>();
+  const taken = new Map<string, number | null>();
+  const takenNow = rec(session.ownTimesTaken);
   const records = new Map<string, OwnTimesRecord | null>();
   const overInHold = new Map<string, null>();
   const letInsDone = new Map<string, number>();
   let checkAt: number | null = null;
+
+  const setTaken = (uid: string, openAt: number | null): void => {
+    if (num(takenNow[uid]) !== openAt) taken.set(uid, openAt);
+  };
 
   const letInOver = (uid: string, was: PassSlot): void => {
     if (was.until === null || was.from !== null) return;
@@ -229,6 +236,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
 
   const clear = (uid: string, stored: Doc | null): void => {
     if (uid in rec(session.studentOwnTimes)) opens.set(uid, null);
+    setTaken(uid, null);
     if (!stored) return;
     records.set(uid, null);
     if (slot(uid, stored).ours) passes.set(uid, null);
@@ -253,6 +261,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     return {
       passes,
       opens,
+      taken,
       records,
       letInsDone,
       checkAt,
@@ -260,7 +269,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     };
   };
 
-  return { rows, slot, settle, clear, letInOver, opens, result };
+  return { rows, slot, settle, clear, letInOver, opens, setTaken, result };
 }
 
 const teacherRemovedIt = (stored: Doc, slot: { empty: boolean }): boolean =>
@@ -302,6 +311,7 @@ export function savedOwnTimes({
       continue;
     if (num(rec(opensNow[uid]).openAt) !== own.openAt)
       plan.opens.set(uid, own.openAt);
+    plan.setTaken(uid, null);
     plan.settle(uid, own, classId, before ?? {});
   }
   return plan.result();
@@ -325,8 +335,11 @@ export function classChangeOwnTimes({
   for (const [uid, raw] of Object.entries(stored)) {
     const record = rec(raw);
     const own = ownTimesOf(record);
-    if (!own || !(uid in opensNow) || typeof record.classId !== 'string')
+    if (!own || typeof record.classId !== 'string') continue;
+    if (!(uid in opensNow)) {
+      plan.setTaken(uid, own.openAt);
       continue;
+    }
     const slot = plan.slot(uid, record);
     const move = moves.get(uid);
     const teacherSetTime =
@@ -337,8 +350,10 @@ export function classChangeOwnTimes({
       slot.until === move.after.until;
     if (teacherSetTime) {
       plan.opens.set(uid, null);
+      plan.setTaken(uid, own.openAt);
       continue;
     }
+    plan.setTaken(uid, null);
     const givenBack =
       !!move &&
       slot.empty &&
@@ -354,9 +369,11 @@ export function classChangeOwnTimes({
 
 const hasEntries = (raw: unknown): boolean => Object.keys(rec(raw)).length > 0;
 
-export const hasOwnTimes = (session: Doc | undefined): session is Doc =>
+export const hasOwnTimesMark = (session: Doc | undefined): boolean =>
+  hasEntries(session?.studentOwnTimes);
+
+export const canHaveOwnTimes = (session: Doc | undefined): session is Doc =>
   !!session &&
-  hasEntries(session.studentOwnTimes) &&
   hasEntries(session.periodAccess) &&
   session.studentTimes !== true &&
   session.status !== 'ended';
@@ -367,7 +384,10 @@ export function ownTimesChanges(
   now: number,
   moves?: PassMoves
 ): OwnTimesChanges | null {
-  if (!hasOwnTimes(session) || !hasEntries(assignment?.ownTimesByStudentUid))
+  if (
+    !canHaveOwnTimes(session) ||
+    !hasEntries(assignment?.ownTimesByStudentUid)
+  )
     return null;
   return classChangeOwnTimes({
     session,

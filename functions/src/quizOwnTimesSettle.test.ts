@@ -500,6 +500,84 @@ describe('the teacher has the last word in the monitor', () => {
   });
 });
 
+describe('the signal that own times were taken away', () => {
+  const own = { openAt: at(13), closeAt: at(14) };
+  const taken = () => (session().ownTimesTaken as Doc | undefined)?.u;
+
+  it('is written when the teacher removes the last own time', async () => {
+    await save(own, at(8, 30));
+    expect(taken()).toBeUndefined();
+    const again = await change(() => {
+      setPass(null);
+      dropMark();
+    }, at(9));
+    expect(taken()).toBe(at(13));
+    const before = writes;
+    await again();
+    expect(writes).toBe(before);
+  });
+
+  it('is written when a monitor time replaces it, and goes with the undo', async () => {
+    await save(own, at(8, 30));
+    await change(() => setPass(at(11), at(10)), at(9));
+    expect(taken()).toBe(at(13));
+    await change(
+      () => {
+        setPass(null);
+        setField(SESSION, ['studentOwnTimes', 'u'], { openAt: at(13) });
+      },
+      at(9, 1)
+    );
+    expect(taken()).toBeUndefined();
+  });
+
+  it('goes when the teacher saves new times or removes the change', async () => {
+    const remove = () =>
+      change(() => {
+        setPass(null);
+        dropMark();
+      }, at(9));
+    await save(own, at(8, 30));
+    await remove();
+    await save({ ...own, closeAt: at(15) }, at(9, 5));
+    expect(taken()).toBeUndefined();
+    await remove();
+    expect(taken()).toBe(at(13));
+    await save({}, at(9, 10));
+    expect(taken()).toBeUndefined();
+  });
+
+  it('is not written for an older assignment with no marks', async () => {
+    setField(SESSION, ['studentAccess', 'u'], at(14));
+    setField(SESSION, ['studentAccessFrom', 'u'], at(13));
+    await change(() => setPass(null), at(9));
+    await change(
+      () => setField(SESSION, ['periodAccess', 'c'], openRow),
+      at(9, 5)
+    );
+    expect(session()).not.toHaveProperty('ownTimesTaken');
+  });
+
+  it('is not written for a student whose class is not in the run', async () => {
+    setField(SESSION, ['periodAccess'], { other: closedRow });
+    await save(own, at(8, 30));
+    expect(session()).not.toHaveProperty('ownTimesTaken');
+    start(closedRow);
+    await save(own, at(8, 30));
+    setField(SESSION, ['periodAccess'], { other: closedRow });
+    await save(own, at(8, 40));
+    expect(markOf()).toBeUndefined();
+    expect(taken()).toBeUndefined();
+  });
+
+  it('is not written on a quiz that runs on student times', async () => {
+    setField(SESSION, ['studentTimes'], true);
+    await save(own, at(8, 30));
+    await change(() => setPass(null), at(9));
+    expect(session()).not.toHaveProperty('ownTimesTaken');
+  });
+});
+
 describe('own times replaced by a monitor time', () => {
   const own = { openAt: at(9), closeAt: at(12) };
 

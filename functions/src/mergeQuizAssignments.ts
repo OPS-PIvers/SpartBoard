@@ -782,10 +782,12 @@ export function mergedTargeting(
     ...(allStudents ? {} : { studentTargetClassIds: narrowed }),
   };
   const studentOwnTimes = byUid('studentOwnTimes', (a) => a.session);
+  const ownTimesTaken = byUid('ownTimesTaken', (a) => a.session);
   const ownTimesByStudentUid = byUid('ownTimesByStudentUid');
   const session: Doc = {
     ...shared,
     ...(Object.keys(studentOwnTimes).length > 0 ? { studentOwnTimes } : {}),
+    ...(Object.keys(ownTimesTaken).length > 0 ? { ownTimesTaken } : {}),
     ...(Object.keys(dueAtByClassId).length > 0 ? { dueAtByClassId } : {}),
     ...(all.some((a) => a.session.individualTargeting === true)
       ? { individualTargeting: true }
