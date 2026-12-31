@@ -12,6 +12,7 @@ import {
   effectivePeriodState,
   closeWithPass,
   isLetIn,
+  ownTimesTakenAway,
   ownOpenAhead,
   studentCanEnter,
   studentClassesClosed,
@@ -109,16 +110,30 @@ function withSessionOpens(
   return openAt === a.openAt ? a : { ...a, openAt };
 }
 
+function withoutTakenCloses(
+  a: AssignmentSummary,
+  uid: string | null
+): AssignmentSummary {
+  return a.kind === 'quiz' &&
+    a.runCloseAt !== undefined &&
+    ownTimesTakenAway(a.periodGate, uid, a.override?.openAt)
+    ? { ...a, closeAt: a.runCloseAt ?? undefined }
+    : a;
+}
+
 export function withPassWindow(
   listed: AssignmentSummary,
   uid: string | null,
   nowMs: number
 ): AssignmentSummary {
   const dueAt = passDueAt(listed, uid, nowMs);
-  const a = withSessionOpens(
-    dueAt === listed.dueAt ? listed : { ...listed, dueAt },
-    uid,
-    nowMs
+  const a = withoutTakenCloses(
+    withSessionOpens(
+      dueAt === listed.dueAt ? listed : { ...listed, dueAt },
+      uid,
+      nowMs
+    ),
+    uid
   );
   if (!a.periodGate || !isLetIn(a.periodGate, uid, nowMs)) return a;
   if (a.closeIsDueLock)

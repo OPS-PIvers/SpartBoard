@@ -54,13 +54,6 @@ describe('passesAtClose', () => {
     ).toBe(until);
   });
 
-  it('leaves out a time that a monitor time replaced', () => {
-    const openAt = NOW + 5;
-    const own = { openAt, classId: 'c', replaced: true as const };
-    const marked = { ...session, ...mark(openAt) };
-    expect(passesAtClose(marked, { u: own }, NOW)).toBeNull();
-  });
-
   it('leaves out a time the teacher took away and a class outside the run', () => {
     const openAt = NOW + 5;
     const marked = { ...session, ...mark(openAt) };

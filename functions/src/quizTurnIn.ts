@@ -98,6 +98,38 @@ function openPauseMs(session: Doc, startedAt: number, at: number): number {
 
 type Span = { from: number; to: number };
 
+export function studentPassWindows(session: Doc, uid: unknown): Span[] {
+  if (typeof uid !== 'string') return [];
+  const letIn = (session.studentLetIn as Record<string, Doc> | undefined)?.[
+    uid
+  ];
+  const pass = studentPassWindow(session, uid);
+  const at = Number(letIn?.at);
+  const done = Number(letIn?.done);
+  return mergeSpans([
+    ...(pass ? [pass] : []),
+    ...(done > at ? [{ from: at, to: done }] : []),
+  ]);
+}
+
+function mergeSpans(spans: readonly Span[]): Span[] {
+  const merged: Span[] = [];
+  for (const s of [...spans].sort((a, b) => a.from - b.from)) {
+    const last = merged[merged.length - 1];
+    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
+    else merged.push({ ...s });
+  }
+  return merged;
+}
+
+const outside = (spans: readonly Span[], w: Span): Span[] =>
+  spans
+    .flatMap((s) => [
+      { from: s.from, to: Math.min(s.to, w.from) },
+      { from: Math.max(s.from, w.to), to: s.to },
+    ])
+    .filter((x) => x.to > x.from);
+
 export function studentPassWindow(session: Doc, uid: unknown): Span | null {
   if (typeof uid !== 'string') return null;
   const until = (session.studentAccess as Doc | undefined)?.[uid];
@@ -138,29 +170,17 @@ export function withClassPauses(
     const lastTo = list.length ? list[list.length - 1].to : 0;
     return typeof at === 'number' && at > lastTo ? at : null;
   };
-  const w = pass ? studentPassWindow(session, pass.uid) : null;
+  const windows = pass ? studentPassWindows(session, pass.uid) : [];
   let rowOpen =
     row.state !== 'open' ? openStart(row.pauseSpans, row.pausedAt) : null;
-  const rowSpans = spanList(row.pauseSpans).flatMap((s) =>
-    w
-      ? [
-          { from: s.from, to: Math.min(s.to, w.from) },
-          { from: Math.max(s.from, w.to), to: s.to },
-        ].filter((x) => x.to > x.from)
-      : [s]
-  );
-  if (w && pass && w.from <= pass.now && rowOpen !== null && w.to > rowOpen) {
+  const rowSpans = windows.reduce(outside, spanList(row.pauseSpans));
+  for (const w of windows) {
+    if (!pass || rowOpen === null || w.from > pass.now) break;
+    if (w.to <= rowOpen) continue;
     if (w.from > rowOpen) rowSpans.push({ from: rowOpen, to: w.from });
     rowOpen = w.to <= pass.now ? w.to : null;
   }
-  const merged: Span[] = [];
-  for (const s of [...spanList(session.pauseSpans), ...rowSpans].sort(
-    (a, b) => a.from - b.from
-  )) {
-    const last = merged[merged.length - 1];
-    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
-    else merged.push({ ...s });
-  }
+  const merged = mergeSpans([...spanList(session.pauseSpans), ...rowSpans]);
   const opens = [
     openStart(session.pauseSpans, session.pausedAt),
     rowOpen,

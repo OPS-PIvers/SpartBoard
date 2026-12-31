@@ -486,7 +486,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { staysPastClose } from '@/utils/quizTeacherSubmit';
-import { closeWithPass } from '@/utils/periodAccess';
+import { closeWithPass, ownTimesTakenAway } from '@/utils/periodAccess';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
 
@@ -906,7 +906,12 @@ const QuizJoinFlow: React.FC<{
         ? localizedQuizTitle(session, myOverride?.language)
         : t('quizStudent.join.title')
   );
-  const myEffectiveWindow = resolveEffectiveWindow(session, myPointer);
+  const myEffectiveWindow = resolveEffectiveWindow(
+    session,
+    ownTimesTakenAway(session, myStudentUid, pointerOverride?.openAt)
+      ? null
+      : myPointer
+  );
   const bankSlots =
     session?.bankSlots && session.bankSlots.length > 0
       ? session.bankSlots

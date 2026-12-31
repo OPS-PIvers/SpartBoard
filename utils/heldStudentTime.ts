@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { isLetInPass } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
 import type { HeldPass, PassHold } from '@/types';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
 import type { AssignmentClassCollections } from '@/hooks/useAssignmentClassActions';
@@ -46,10 +47,14 @@ export function runPassDocs(
   };
 }
 
-type PassTime = { from: number | null; until: number };
+export type PriorPass = {
+  from: number | null;
+  until: number | null;
+  ownOpenAt?: number;
+} | null;
 
 const serverPatch = (
-  times: Readonly<Record<string, PassTime | null>>
+  times: Readonly<Record<string, PriorPass>>
 ): PeriodAccessPatch => {
   const entries = Object.entries(times);
   return {
@@ -97,9 +102,12 @@ export function nextHold(
   return { until: untils.length > 0 ? Math.max(...untils) : nowMs, students };
 }
 
-const hasLetIn = async (docs: PassDocs, uid: string): Promise<boolean> => {
+const keepsOwnTimes = async (docs: PassDocs, uid: string): Promise<boolean> => {
   const pass = (await readPasses(docs, [uid]))[uid];
-  return isLetInPass(pass?.until, pass?.from);
+  return (
+    isLetInPass(pass?.until, pass?.from) &&
+    (pass?.ownOpenAt ?? 0) > getServerNow()
+  );
 };
 
 export async function setHeldStudentTime(
@@ -117,7 +125,7 @@ export async function setHeldStudentTime(
   const dropsOwnTimes =
     !time &&
     docs.sessionCollection === 'quiz_sessions' &&
-    !(await hasLetIn(docs, uid));
+    !(await keepsOwnTimes(docs, uid));
   const batch = writeBatch(db);
   batch.update(
     session,
@@ -146,34 +154,38 @@ export async function scheduleStudents(
 export async function readPasses(
   docs: PassDocs,
   uids: readonly string[]
-): Promise<Record<string, HeldPass | null>> {
+): Promise<Record<string, PriorPass>> {
   const snap = await getDoc(doc(db, docs.sessionCollection, docs.sessionId));
   const access = (snap.get('studentAccess') ?? {}) as Record<string, unknown>;
   const from = (snap.get('studentAccessFrom') ?? {}) as Record<string, unknown>;
+  const own = (
+    docs.sessionCollection === 'quiz_sessions'
+      ? (snap.get('studentOwnTimes') ?? {})
+      : {}
+  ) as Record<string, { openAt?: unknown } | undefined>;
   return Object.fromEntries(
-    uids.map((u) => {
+    uids.map((u): [string, PriorPass] => {
       const until = access[u];
       const f = from[u];
-      return [
-        u,
-        typeof until === 'number'
-          ? { from: typeof f === 'number' ? f : null, until }
-          : null,
-      ];
+      const ownOpenAt = own[u]?.openAt;
+      const mark = typeof ownOpenAt === 'number' ? { ownOpenAt } : null;
+      if (typeof until === 'number')
+        return [u, { from: typeof f === 'number' ? f : null, until, ...mark }];
+      return [u, mark && { from: null, until: null, ...mark }];
     })
   );
 }
 
 export async function restorePasses(
   docs: PassDocs,
-  prior: Readonly<Record<string, HeldPass | null>>
+  prior: Readonly<Record<string, PriorPass>>
 ): Promise<void> {
   await writePasses(docs, prior);
 }
 
 async function writePasses(
   docs: PassDocs,
-  times: Readonly<Record<string, PassTime | null>>,
+  times: Readonly<Record<string, PriorPass>>,
   hold?: { current: PassHold | null | undefined }
 ): Promise<void> {
   const entries = Object.entries(times);
@@ -184,12 +196,22 @@ async function writePasses(
   }
   const now = Date.now();
   let next = hold?.current ?? null;
-  if (hold) for (const [uid, t] of entries) next = nextHold(next, uid, t, now);
+  if (hold)
+    for (const [uid, t] of entries)
+      next = nextHold(
+        next,
+        uid,
+        t?.until != null ? { from: t.from, until: t.until } : null,
+        now
+      );
   const pairs: unknown[] = entries.flatMap(([uid, t]) => [
     new FieldPath('studentAccess', uid),
-    t ? t.until : deleteField(),
+    t?.until ?? deleteField(),
     new FieldPath('studentAccessFrom', uid),
-    t && t.from != null ? t.from : deleteField(),
+    t?.from ?? deleteField(),
+    ...(t?.ownOpenAt === undefined
+      ? []
+      : [new FieldPath('studentOwnTimes', uid), { openAt: t.ownOpenAt }]),
   ]);
   if (hold && next) pairs.push(new FieldPath('passHold'), next);
   const [field, value, ...rest] = pairs as [FieldPath, unknown, ...unknown[]];

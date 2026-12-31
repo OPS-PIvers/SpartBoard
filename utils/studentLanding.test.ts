@@ -1195,6 +1195,42 @@ describe('a quiz follows the session pass and own Opens', () => {
     );
   });
 
+  it('uses the close of the whole quiz once the own times are gone', () => {
+    const own = { openAt: NOW - 3 * HOUR, closeAt: NOW - HOUR };
+    const past = (
+      gate: Parameters<typeof quiz>[1],
+      over: Partial<AssignmentSummary> = {}
+    ) => {
+      const row = quiz('open', gate, {
+        ...own,
+        override: own,
+        runCloseAt: null,
+        dueAt: NOW - 2 * HOUR,
+        ...over,
+      });
+      const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'u');
+      return [...p.work, ...p.expired].map((r) => [
+        r.state,
+        r.assignment.closeAt,
+      ]);
+    };
+    expect(past({})).toEqual([['missing-open', undefined]]);
+    expect(past({}, { runCloseAt: NOW + HOUR })).toEqual([
+      ['missing-open', NOW + HOUR],
+    ]);
+    const kept = [['missing', own.closeAt]];
+    expect(past({ studentOwnTimes: { u: { openAt: own.openAt } } })).toEqual(
+      kept
+    );
+    expect(
+      past({
+        studentAccess: { u: own.closeAt },
+        studentAccessFrom: { u: own.openAt },
+      })
+    ).toEqual(kept);
+    expect(past({}, { override: { closeAt: own.closeAt } })).toEqual(kept);
+  });
+
   it('leaves the other kinds as they were', () => {
     const video = quiz('open', {}, { kind: 'video-activity' });
     expect(shown(video)).toEqual(['upcoming', 'locked', OPENS]);

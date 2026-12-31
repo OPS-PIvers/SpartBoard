@@ -223,6 +223,20 @@ export function rowsKeepingRunWindow(
   return rows;
 }
 
+export function ownTimesTakenAway(
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string | null | undefined,
+  ownOpenAt: number | undefined
+): boolean {
+  return (
+    !!uid &&
+    hasPeriodAccess(session) &&
+    ownOpenAt !== undefined &&
+    session.studentOwnTimes?.[uid] === undefined &&
+    session.studentAccessFrom?.[uid] !== ownOpenAt
+  );
+}
+
 export function closeWithPass(
   session:
     (PeriodAccessSessionFields & { studentTimes?: boolean }) | null | undefined,

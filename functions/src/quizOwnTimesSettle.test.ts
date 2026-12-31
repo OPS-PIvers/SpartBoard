@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
@@ -14,26 +14,37 @@ vi.mock('./firebaseAdmin', () => ({
   },
 }));
 vi.mock('./functionsInit', () => ({}));
+vi.mock('firebase-functions/v2/scheduler', () => ({
+  onSchedule: (_o: unknown, h: unknown) => h,
+}));
 vi.mock('firebase-functions', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
 import { runEndHeldRuns } from './endHeldRuns';
-import { HANDOVER_LEAD_MS, savedOwnTimes } from './quizOwnTimes';
+import { HANDOVER_LEAD_MS } from './quizOwnTimes';
 import { handleQuizClassChange } from './quizOwnTimesSession';
 import {
-  CHECK_RETRY_MS,
+  CHECK_GIVE_UP_MS,
   OWN_TIME_CHECKS,
   runOwnTimeChecks,
 } from './quizOwnTimesSettle';
+import { quizAttemptDeadline } from './quizTurnIn';
 import { studentAccess } from './studentAccess';
+import {
+  writeQuizStudentPasses,
+  type StudentOverride,
+} from './studentAssignmentTargets';
+import { markerId, runTurnIns, TURN_INS } from './turnInQueue';
 
 type Doc = Record<string, unknown>;
 interface Ref {
   path: string;
   id: string;
   collection: (name: string) => unknown;
+  get: () => Promise<Snap>;
   update: (data: Doc) => Promise<void>;
+  delete: () => Promise<void>;
 }
 interface Snap {
   id: string;
@@ -69,8 +80,13 @@ const refTo = (path: string): Ref => ({
   path,
   id: path.split('/').pop() ?? '',
   collection: (name: string) => coll(`${path}/${name}`),
+  get: () => Promise.resolve(snapOf(path)),
   update: (data: Doc) => {
-    docs.set(path, { ...docs.get(path), ...data });
+    for (const [k, v] of Object.entries(data)) setField(path, [k], v);
+    return Promise.resolve();
+  },
+  delete: () => {
+    docs.delete(path);
     return Promise.resolve();
   },
 });
@@ -84,36 +100,57 @@ const snapOf = (path: string): Snap => ({
     f.split('.').reduce<unknown>((o, k) => (o as Doc)?.[k], docs.get(path)),
 });
 
+type Filter = (d: Doc) => boolean;
+const fieldOf = (d: Doc, path: string) =>
+  path.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], d);
 const coll = (base: string) => {
   interface Query {
-    where: (f: string, op: string, v: number) => Query;
-    orderBy: () => Query;
-    limit: () => Query;
+    where: (f: string, op: string, v: unknown) => Query;
+    orderBy: (f: string) => Query;
+    limit: (n: number) => Query;
     get: () => Promise<{ docs: Snap[]; size: number }>;
   }
-  const query = (field: string, max: number): Query => ({
-    where: (f, _op, v) => query(f, v),
-    orderBy: () => query(field, max),
-    limit: () => query(field, max),
-    get: (): Promise<{ docs: Snap[]; size: number }> => {
+  const query = (filters: Filter[], order = '', max = Infinity): Query => ({
+    where: (f, op, v) =>
+      query(
+        [
+          ...filters,
+          (d) =>
+            op === 'in'
+              ? (v as unknown[]).includes(fieldOf(d, f))
+              : ((fieldOf(d, f) as number) ?? Infinity) <= (v as number),
+        ],
+        order,
+        max
+      ),
+    orderBy: (f) => query(filters, f, max),
+    limit: (n) => query(filters, order, n),
+    get: () => {
       const found = [...docs.keys()]
-        .filter((p) => p.startsWith(`${base}/`))
-        .map(snapOf)
-        .filter((s) => ((s.get(field) as number) ?? Infinity) <= max);
+        .filter(
+          (p) =>
+            p.startsWith(`${base}/`) && !p.slice(base.length + 1).includes('/')
+        )
+        .filter((p) => filters.every((f) => f(docs.get(p) ?? {})))
+        .sort(
+          (x, y) => Number(docs.get(x)?.[order]) - Number(docs.get(y)?.[order])
+        )
+        .slice(0, max)
+        .map(snapOf);
       return Promise.resolve({ docs: found, size: found.length });
     },
   });
-  return { ...query('', 0), doc: (id: string) => refTo(`${base}/${id}`) };
+  return { ...query([]), doc: (id: string) => refTo(`${base}/${id}`) };
 };
 
 const db = {
   collection: coll,
   runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-    if (failing) throw new Error('contention');
     const pending: Array<() => void> = [];
     const out = await fn({
       get: (r: Ref) => {
         if (pending.length > 0) throw new Error('read after write');
+        if (failing && r.path === ROW) throw new Error('contention');
         return Promise.resolve(snapOf(r.path));
       },
       set: (
@@ -153,10 +190,12 @@ const db = {
 } as never;
 
 const session = () => docs.get(SESSION) as Doc;
-const passOf = () => ({
-  from: (session().studentAccessFrom as Doc | undefined)?.u,
-  until: (session().studentAccess as Doc | undefined)?.u,
+const passOf = (uid = 'u') => ({
+  from: (session().studentAccessFrom as Doc | undefined)?.[uid],
+  until: (session().studentAccess as Doc | undefined)?.[uid],
 });
+const markOf = (uid = 'u') =>
+  (session().studentOwnTimes as Doc | undefined)?.[uid];
 const canWork = (now: number) =>
   studentAccess({ session: session(), uid: 'u', classKeys: ['c'], now })
     .canWork;
@@ -171,35 +210,76 @@ async function change(edit: () => void, now: number) {
   return deliver;
 }
 
-const setPass = (until: number | null, from: number | null = null) => {
-  setField(SESSION, ['studentAccess', 'u'], until ?? 'DELETE');
-  setField(SESSION, ['studentAccessFrom', 'u'], from ?? 'DELETE');
+const setPass = (
+  until: number | null,
+  from: number | null = null,
+  uid = 'u'
+) => {
+  setField(SESSION, ['studentAccess', uid], until ?? 'DELETE');
+  setField(SESSION, ['studentAccessFrom', uid], from ?? 'DELETE');
 };
+const letIn = (now: number, until: number, uid = 'u') =>
+  change(() => {
+    setPass(until, null, uid);
+    setField(SESSION, ['studentLetIn', uid], { at: now, until });
+  }, now);
 const dropMark = () => setField(SESSION, ['studentOwnTimes', 'u'], 'DELETE');
 
-async function save(override: Doc, now: number) {
-  const out = savedOwnTimes({
-    session: session(),
-    stored: (docs.get(ROW)?.ownTimesByStudentUid ?? {}) as Doc,
-    next: new Map([['u', override]]),
-    classIdByUid: new Map([['u', 'c']]),
-    runCloseAt: null,
-    now,
-  });
-  await change(() => {
-    const pass = out.passes.get('u');
-    if (out.passes.has('u')) setPass(pass?.until ?? null, pass?.from ?? null);
-    if (out.opens.has('u'))
-      setField(SESSION, ['studentOwnTimes', 'u'], {
-        openAt: out.opens.get('u'),
-      });
-    if (out.records.has('u'))
-      setField(ROW, ['ownTimesByStudentUid', 'u'], out.records.get('u'));
-    if (out.hold) setField(SESSION, ['passHold'], out.hold);
-  }, now);
+const writeSave = (override: StudentOverride, now: number, uid = 'u') => {
+  vi.setSystemTime(now);
+  return writeQuizStudentPasses(
+    db,
+    refTo(SESSION) as never,
+    refTo(ROW) as never,
+    new Map(),
+    new Map([[uid, override]]),
+    new Map([[uid, 'c']]),
+    null
+  );
+};
+
+async function save(override: StudentOverride, now: number, uid = 'u') {
+  const before = structuredClone(session());
+  await writeSave(override, now, uid);
+  await handleQuizClassChange(
+    db,
+    'a1',
+    before,
+    structuredClone(session()),
+    () => now
+  );
 }
 
-const closedRow = { state: 'closed', closedAt: at(8) };
+const RESPONSE = `${SESSION}/responses/u`;
+const startAttempt = (startedAt: number) => {
+  docs.set(RESPONSE, {
+    studentUid: 'u',
+    classId: 'c',
+    status: 'in-progress',
+    attemptStartedAt: startedAt,
+    lastWriteAt: startedAt,
+    answers: [{ questionId: 'q1', answer: 'a' }],
+  });
+};
+const queueTurnIn = (dueAt: number) =>
+  docs.set(`${TURN_INS}/${markerId('a1', 'c', 'quiz')}`, {
+    kind: 'quiz',
+    scope: 'class',
+    sessionId: 'a1',
+    classKey: 'c',
+    closedAt: closedRow.closedAt,
+    serverClosedAt: closedRow.closedAt,
+    queuedAt: dueAt,
+    attempts: 0,
+    dueAt,
+  });
+const sweep = async (now: number) => {
+  await runOwnTimeChecks(db, now);
+  await runTurnIns(db, now);
+};
+const attemptStatus = () => docs.get(RESPONSE)?.status;
+
+const closedRow = { state: 'closed', closedAt: at(8), pausedAt: at(8) };
 const openRow = { state: 'open', openAt: null, closeAt: null };
 const start = (row: Doc) => {
   docs = new Map([
@@ -219,7 +299,11 @@ const start = (row: Doc) => {
 beforeEach(() => {
   writes = 0;
   failing = false;
+  vi.useFakeTimers({ toFake: ['Date'] });
   start(closedRow);
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('own times after a Let in', () => {
@@ -322,6 +406,7 @@ describe('own times after a Let in', () => {
       },
       now - 30 * MIN
     );
+    vi.setSystemTime(now);
     await runEndHeldRuns(db, now, 60_000, ['quiz']);
     expect(session().status).toBe('active');
     expect(passOf()).toEqual({ from: later.openAt, until: later.closeAt });
@@ -331,7 +416,7 @@ describe('own times after a Let in', () => {
     });
   });
 
-  it('tries a failed check again later', async () => {
+  it('tries a failed check again on the next sweep', async () => {
     await save(own, at(8, 30));
     await change(() => setPass(at(9, 50)), at(9));
     failing = true;
@@ -339,7 +424,9 @@ describe('own times after a Let in', () => {
       checked: 0,
       failed: 1,
     });
-    expect(docs.get(CHECK)?.dueAt).toBe(at(9, 50) + CHECK_RETRY_MS);
+    failing = false;
+    await runOwnTimeChecks(db, at(9, 55));
+    expect(passOf()).toEqual({ from: at(13), until: at(14) });
   });
 
   it('drops the check for a quiz that ended', async () => {
@@ -354,7 +441,7 @@ describe('own times after a Let in', () => {
 
 describe('the teacher has the last word in the monitor', () => {
   const own = { openAt: at(13), closeAt: at(14) };
-  const extraTime = { ...own, extraTime: 1.5 };
+  const extraTime = { ...own, timeMultiplier: 1.5 as const };
 
   it('does not write a removed time again when only extra time changes', async () => {
     await save(own, at(8, 30));
@@ -398,11 +485,178 @@ describe('the teacher has the last word in the monitor', () => {
     start(openRow);
     await save({ openAt: at(13) }, at(8, 30));
     await change(() => setPass(at(11), at(10)), at(9));
-    await change(() => setPass(null), at(9, 1));
+    await change(
+      () => {
+        setPass(null);
+        setField(SESSION, ['studentOwnTimes', 'u'], { openAt: at(13) });
+      },
+      at(9, 1)
+    );
     await change(
       () => setField(SESSION, ['periodAccess', 'c'], closedRow),
       at(9, 5)
     );
     expect(passOf().from).toBe(at(13));
+  });
+});
+
+describe('own times replaced by a monitor time', () => {
+  const own = { openAt: at(9), closeAt: at(12) };
+
+  it('drops the own Opens from the session and keeps it on the record', async () => {
+    await save({ openAt: at(13), closeAt: at(14) }, at(8, 30));
+    await change(() => setPass(at(11), at(10)), at(9));
+    expect(markOf()).toBeUndefined();
+    expect(docs.get(ROW)?.ownTimesByStudentUid).toMatchObject({
+      u: { openAt: at(13), closeAt: at(14) },
+    });
+  });
+
+  it('applies new Closes once the monitor time ends', async () => {
+    await save(own, at(8, 30));
+    await change(() => setPass(at(11), at(10)), at(8, 45));
+    await save({ ...own, closeAt: at(14) }, at(10, 30));
+    expect(passOf()).toEqual({ from: at(10), until: at(11) });
+    await runOwnTimeChecks(db, at(11));
+    expect(passOf()).toEqual({ from: at(9), until: at(14) });
+  });
+
+  it('schedules the check in the save itself, keeping an earlier one', async () => {
+    await save(own, at(8, 30));
+    await change(() => setPass(at(11), at(10)), at(8, 45));
+    await writeSave({ ...own, closeAt: at(14) }, at(10, 30));
+    expect(docs.get(CHECK)?.dueAt).toBe(at(11) - HANDOVER_LEAD_MS);
+    docs.set(CHECK, { dueAt: at(10, 35) });
+    await writeSave({ ...own, closeAt: at(15) }, at(10, 31));
+    expect(docs.get(CHECK)?.dueAt).toBe(at(10, 35));
+  });
+
+  it('returns after the undo of a make-up time over a running Let in', async () => {
+    const later = { openAt: at(13), closeAt: at(14) };
+    await save(later, at(8, 30));
+    await letIn(at(9), at(9, 50));
+    await change(() => setPass(at(11), at(10)), at(9, 10));
+    expect(markOf()).toBeUndefined();
+    await change(
+      () => {
+        setPass(at(9, 50));
+        setField(SESSION, ['studentOwnTimes', 'u'], { openAt: at(13) });
+      },
+      at(9, 11)
+    );
+    expect(docs.get(CHECK)?.dueAt).toBe(at(9, 50));
+    await runOwnTimeChecks(db, at(9, 50));
+    expect(passOf()).toEqual({ from: at(13), until: at(14) });
+  });
+});
+
+describe('own times and turn-ins in one sweep', () => {
+  const own = { openAt: at(9, 47), closeAt: at(11) };
+  const working = async (openAt = own.openAt) => {
+    await save({ ...own, openAt }, at(8, 30));
+    await letIn(at(9), at(9, 50));
+    startAttempt(at(9, 20));
+    queueTurnIn(at(9, 50));
+  };
+
+  it('keeps the attempt open through the handover and submits it at the end', async () => {
+    await working();
+    await sweep(at(9, 50));
+    expect(attemptStatus()).toBe('in-progress');
+    expect(passOf()).toEqual({ from: at(9, 47), until: at(11) });
+    await sweep(at(11));
+    expect(attemptStatus()).toBe('completed');
+  });
+
+  it('does not submit while the check fails, then settles on the next sweep', async () => {
+    await working();
+    failing = true;
+    await sweep(at(9, 50));
+    expect(attemptStatus()).toBe('in-progress');
+    failing = false;
+    await sweep(at(9, 55));
+    expect(passOf()).toEqual({ from: at(9, 47), until: at(11) });
+    expect(attemptStatus()).toBe('in-progress');
+  });
+
+  it('settles first when more checks are due than one sweep reads', async () => {
+    await working();
+    for (let i = 0; i < 100; i++)
+      docs.set(`${OWN_TIME_CHECKS}/other-${i}`, { dueAt: at(9) });
+    await sweep(at(9, 50));
+    expect(passOf()).toEqual({ from: at(9, 47), until: at(11) });
+    expect(attemptStatus()).toBe('in-progress');
+  });
+
+  it('settles first when the Let in runs out between the two steps', async () => {
+    await working(at(9, 50));
+    await runOwnTimeChecks(db, at(9, 50) - 1);
+    await runTurnIns(db, at(9, 50));
+    expect(passOf()).toEqual({ from: at(9, 50), until: at(11) });
+    expect(attemptStatus()).toBe('in-progress');
+  });
+
+  it('gives up on a check that always fails without submitting the work', async () => {
+    await working();
+    failing = true;
+    await sweep(at(9, 50));
+    expect(await runOwnTimeChecks(db, at(9, 55))).toMatchObject({ failed: 1 });
+    const late = at(9, 50) + CHECK_GIVE_UP_MS + MIN;
+    await runOwnTimeChecks(db, late);
+    expect(await runOwnTimeChecks(db, late + HOUR)).toMatchObject({
+      checked: 0,
+      failed: 0,
+    });
+    await runTurnIns(db, late + HOUR);
+    expect(attemptStatus()).toBe('in-progress');
+  });
+
+  it('settles two students who share one check', async () => {
+    await save(own, at(8, 30));
+    await save({ openAt: at(13), closeAt: at(14) }, at(8, 31), 'v');
+    await letIn(at(9), at(9, 50));
+    await letIn(at(9, 5), at(10, 30), 'v');
+    await sweep(at(9, 50));
+    expect(passOf()).toEqual({ from: at(9, 47), until: at(11) });
+    expect(passOf('v').until).toBe(at(10, 30));
+    expect(docs.get(CHECK)?.dueAt).toBe(at(10, 30));
+    await sweep(at(10, 30));
+    expect(passOf('v')).toEqual({ from: at(13), until: at(14) });
+    expect(docs.has(CHECK)).toBe(false);
+  });
+});
+
+describe('the time limit across a handover', () => {
+  const deadline = (now: number) =>
+    quizAttemptDeadline(
+      { ...session(), sessionMode: 'student', timeLimitMinutes: 30 },
+      docs.get(RESPONSE) as Doc,
+      1,
+      now
+    );
+
+  it('counts the time worked on a Let in that overlaps the own time', async () => {
+    await save({ openAt: at(9, 30), closeAt: at(11) }, at(8, 30));
+    await letIn(at(9), at(9, 50));
+    startAttempt(at(9, 20));
+    await runOwnTimeChecks(db, at(9, 45));
+    expect(passOf().from).toBe(at(9, 30));
+    expect(deadline(at(9, 46))).toBe(at(9, 50));
+  });
+
+  it('pauses only for the gap before a later own time', async () => {
+    await save({ openAt: at(13), closeAt: at(14) }, at(8, 30));
+    await letIn(at(9), at(9, 50));
+    startAttempt(at(9, 30));
+    await runOwnTimeChecks(db, at(9, 50));
+    expect(deadline(at(13, 5))).toBe(at(13, 10));
+  });
+
+  it('counts a Let in only up to the moment it was cleared', async () => {
+    await save({ openAt: at(13), closeAt: at(14) }, at(8, 30));
+    await letIn(at(9), at(9, 50));
+    startAttempt(at(9, 5));
+    await change(() => setPass(null), at(9, 15));
+    expect(deadline(at(13, 5))).toBe(at(13, 20));
   });
 });

@@ -630,6 +630,27 @@ describe('usePeriodAccess', () => {
     }
   );
 
+  it('clearing a Let in removes an own time that is already running', async () => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        {
+          ...session,
+          studentAccess: { u1: at(9, 0) },
+          studentOwnTimes: { u1: { openAt: at(8, 20) } },
+        },
+        collections,
+        rosters
+      )
+    );
+    await act(async () => {
+      await result.current.setStudentTime('u1', null);
+    });
+    expect(letInWrites()).toMatchObject({
+      'studentAccess.u1': '__delete__',
+      'studentOwnTimes.u1': '__delete__',
+    });
+  });
+
   it('clears the times from Modifications with the pass', async () => {
     const { result } = renderHook(() =>
       usePeriodAccess(

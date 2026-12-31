@@ -10,7 +10,12 @@ type Firestore = admin.firestore.Firestore;
 
 export const OWN_TIME_CHECKS = 'quiz_own_time_checks';
 export const MAX_CHECKS_PER_RUN = 100;
-export const CHECK_RETRY_MS = 15 * 60_000;
+export const CHECK_GIVE_UP_MS = 7 * 24 * 60 * 60_000;
+
+type Doc = Record<string, unknown>;
+
+export const dueSooner = (at: number, check: Doc | undefined): boolean =>
+  typeof check?.dueAt !== 'number' || at < check.dueAt;
 
 export async function settleOwnTimes(
   db: Firestore,
@@ -59,9 +64,42 @@ export async function settleOwnTimes(
   if (holdIsOver) await settleHeldQuiz(db, sessionRef);
 }
 
+export async function settleBeforeTurnIn(
+  db: Firestore,
+  sessionId: string,
+  now: number
+): Promise<void> {
+  const check = (
+    await db.collection(OWN_TIME_CHECKS).doc(sessionId).get()
+  ).data();
+  if (!check) return;
+  if (typeof check.dueAt === 'number' && check.dueAt > now) return;
+  await settleOwnTimes(db, sessionId, () => now);
+}
+
+async function checkFailed(
+  check: admin.firestore.QueryDocumentSnapshot,
+  now: number
+): Promise<void> {
+  const since: unknown = check.get('failingSince');
+  const failingSince = typeof since === 'number' ? since : now;
+  const gaveUp = now - failingSince > CHECK_GIVE_UP_MS;
+  if (gaveUp)
+    logger.error('[quizOwnTimes] gave up on a check', { sessionId: check.id });
+  await check.ref
+    .update(
+      {
+        failingSince,
+        dueAt: gaveUp ? admin.firestore.FieldValue.delete() : now,
+      },
+      { lastUpdateTime: check.updateTime }
+    )
+    .catch(() => undefined);
+}
+
 export async function runOwnTimeChecks(
   db: Firestore,
-  now: number = Date.now()
+  now: number
 ): Promise<{ checked: number; failed: number }> {
   const due = await db
     .collection(OWN_TIME_CHECKS)
@@ -80,12 +118,7 @@ export async function runOwnTimeChecks(
         sessionId: check.id,
         err: safeErr(err),
       });
-      await check.ref
-        .update(
-          { dueAt: now + CHECK_RETRY_MS },
-          { lastUpdateTime: check.updateTime }
-        )
-        .catch(() => undefined);
+      await checkFailed(check, now);
     }
   }
   return result;

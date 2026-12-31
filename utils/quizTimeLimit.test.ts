@@ -251,6 +251,36 @@ describe('classPauses', () => {
       60 * MIN
     );
   });
+  it('counts a finished Let in as time worked once an own time follows it', () => {
+    const deadline = (
+      startedAt: number,
+      from: number,
+      until: number,
+      now: number,
+      done = 110 * MIN
+    ) =>
+      resolveAttemptDeadline(
+        startedAt,
+        30,
+        undefined,
+        classPauses(
+          {
+            status: 'active',
+            periodAccess: closedAt(10 * MIN),
+            studentAccess: { u1: until },
+            studentAccessFrom: { u1: from },
+            studentLetIn: { u1: { at: 60 * MIN, until: 110 * MIN, done } },
+          },
+          'a',
+          { uid: 'u1', now }
+        ).pauseSpans
+      );
+    expect(deadline(80 * MIN, 90 * MIN, 180 * MIN, 100 * MIN)).toBe(110 * MIN);
+    expect(deadline(90 * MIN, 300 * MIN, 360 * MIN, 305 * MIN)).toBe(310 * MIN);
+    expect(deadline(65 * MIN, 300 * MIN, 360 * MIN, 305 * MIN, 75 * MIN)).toBe(
+      320 * MIN
+    );
+  });
   it('keeps holding for a Let in with no record or a record for another pass', () => {
     for (const studentLetIn of [
       undefined,

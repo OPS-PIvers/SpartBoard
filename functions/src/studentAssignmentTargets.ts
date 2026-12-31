@@ -6,6 +6,7 @@ import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import { storedClassId, withoutDistrictPrefixes } from './issuerClassId';
 import type { StudentWindowsMarker } from './studentWindow';
 import { savedOwnTimes, type OwnTimesChanges } from './quizOwnTimes';
+import { OWN_TIME_CHECKS, dueSooner } from './quizOwnTimesSettle';
 import { writePassChanges } from './quizPassWrites';
 import { quizPassChanges, type PassHold } from './quizStudentPasses';
 import {
@@ -658,7 +659,7 @@ export async function assertPointerKeyUnclaimed(
   return () => claimRef.set({ teacherUid: callerUid, claimedAt: Date.now() });
 }
 
-async function writeQuizStudentPasses(
+export async function writeQuizStudentPasses(
   db: admin.firestore.Firestore,
   sessionRef: admin.firestore.DocumentReference,
   assignmentRef: admin.firestore.DocumentReference,
@@ -684,6 +685,8 @@ async function writeQuizStudentPasses(
     const stored: unknown = (await tx.get(assignmentRef)).get(
       'ownTimesByStudentUid'
     );
+    const checkRef = db.collection(OWN_TIME_CHECKS).doc(sessionRef.id);
+    const check = (await tx.get(checkRef)).data();
     const changes: OwnTimesChanges =
       session.get('studentTimes') === true
         ? {
@@ -699,6 +702,8 @@ async function writeQuizStudentPasses(
             }),
             opens: new Map(),
             records: new Map(),
+            letInsDone: new Map(),
+            checkAt: null,
           }
         : savedOwnTimes({
             session: session.data() ?? {},
@@ -718,6 +723,8 @@ async function writeQuizStudentPasses(
       session.get('reopenedFor'),
       changes
     );
+    if (changes.checkAt !== null && dueSooner(changes.checkAt, check))
+      tx.set(checkRef, { dueAt: changes.checkAt });
   });
 }
 

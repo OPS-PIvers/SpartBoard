@@ -8,7 +8,7 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withQuizSessionContent } from './quizSessionContent';
 import { withServerTurnIn } from './quizTurnIn';
 import { toMillis } from './gradebook/gradeRowMath';
-import { runOwnTimeChecks } from './quizOwnTimesSettle';
+import { runOwnTimeChecks, settleBeforeTurnIn } from './quizOwnTimesSettle';
 import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
@@ -690,6 +690,7 @@ export async function runTurnIns(
       classKey: ref.classKey,
     };
     try {
+      if (ref.kind === 'quiz') await settleBeforeTurnIn(db, ref.sessionId, now);
       const r = await turnInMarker(db, ref, now, serverClosedAt);
       if (r.outcome === 'stale') result.stale++;
       result.turnedIn += r.turnedIn;
@@ -792,9 +793,10 @@ export const sweepVideoClassTurnIns = onSchedule(
   },
   async () => {
     const db = admin.firestore();
-    await runOwnTimeChecks(db).catch((err: unknown) =>
+    const now = Date.now();
+    await runOwnTimeChecks(db, now).catch((err: unknown) =>
       logger.error('[quizOwnTimes] checks failed', { err: safeErr(err) })
     );
-    await runTurnIns(db);
+    await runTurnIns(db, now);
   }
 );

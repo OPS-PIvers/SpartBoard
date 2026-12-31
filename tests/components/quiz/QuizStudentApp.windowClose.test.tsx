@@ -70,6 +70,7 @@ vi.mock('@/utils/serverTime', () => ({
 vi.mock('@/hooks/useQuizSession', () => ({
   useQuizSessionStudent: () => ({
     session: hookState.session,
+    periodKeys: Object.keys(hookState.session?.periodAccess ?? {}),
     myResponse: hookState.myResponse,
     loading: false,
     error: null,
@@ -290,6 +291,29 @@ describe('QuizStudentApp — per-student window shift', () => {
     expect(
       screen.queryByText(/assignment closed\. Your answers were submitted/i)
     ).not.toBeInTheDocument();
+  });
+
+  it('ignores the own Closes after the teacher removed the own times', async () => {
+    const own = { openAt: Date.now() - 60_000, closeAt: Date.now() - 5_000 };
+    hookState.session = buildSession({
+      classIds: ['class-1'],
+      periodAccess: {
+        'class-1': {
+          state: 'open',
+          openAt: null,
+          closeAt: null,
+          bellPeriodId: null,
+          verified: true,
+          label: 'P1',
+        },
+      },
+    });
+    hookState.pointer = { ...buildPointer(own.closeAt), ...own, override: own };
+
+    render(<QuizStudentApp />);
+
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    expect(mockCompleteQuiz).not.toHaveBeenCalled();
   });
 
   it('auto-submits at a shortened per-student close before the session close', async () => {

@@ -29,7 +29,7 @@ import {
   resolveBellWindow,
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
-import { dueLockAt, isLetInPass } from '@/utils/periodAccess';
+import { dueLockAt, isLetInPass, ownOpenAhead } from '@/utils/periodAccess';
 import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
@@ -448,17 +448,23 @@ export function usePeriodAccess(
         });
         return;
       }
-      const wasLetIn = isLetInPass(
-        session?.studentAccess?.[uid],
-        session?.studentAccessFrom?.[uid]
-      );
+      const keepOwnTimes =
+        isLetInPass(
+          session?.studentAccess?.[uid],
+          session?.studentAccessFrom?.[uid]
+        ) &&
+        ownOpenAhead(
+          { studentOwnTimes: session?.studentOwnTimes },
+          uid,
+          getServerNow()
+        ) !== null;
       if (
         !time &&
         sessionId &&
         sessionCollection === 'quiz_sessions' &&
         (session?.reopenedFor ?? []).includes(uid)
       )
-        await endReopenFor(refs, sessionId, uid, wasLetIn);
+        await endReopenFor(refs, sessionId, uid, keepOwnTimes);
       else
         await updateDoc(
           refs.session,
@@ -466,7 +472,7 @@ export function usePeriodAccess(
           time ? time.until : deleteField(),
           new FieldPath('studentAccessFrom', uid),
           time ? time.from : deleteField(),
-          ...(!time && !wasLetIn && session?.studentOwnTimes?.[uid]
+          ...(!time && !keepOwnTimes && session?.studentOwnTimes?.[uid]
             ? [new FieldPath('studentOwnTimes', uid), deleteField()]
             : [])
         );
