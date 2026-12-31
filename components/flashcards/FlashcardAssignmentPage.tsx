@@ -621,12 +621,15 @@ const resolveClassId = (
   progress: FlashcardProgress | null,
   classIds: string[],
   isStaff: boolean
-): string =>
-  isStaff
-    ? (session.classId ?? '')
-    : (pickResponseClass(session, classIds, {
-        preferred: [pointer?.classId, progress?.classId],
-      }) ?? '');
+): string => {
+  if (isStaff) return session.classId ?? '';
+  const preferred = [pointer?.classId, progress?.classId];
+  return (
+    pickResponseClass(session, classIds, { preferred }) ??
+    preferred.find((id) => !!id && classIds.includes(id)) ??
+    ''
+  );
+};
 
 const useCardSubset = (
   cards: FlashcardSession['cards'] | undefined,

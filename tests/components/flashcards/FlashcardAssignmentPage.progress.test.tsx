@@ -300,6 +300,20 @@ describe('the class a progress write carries', () => {
       null,
       'A',
     ],
+    [
+      'a claimed pointer class the session does not list',
+      ['Q'],
+      { classId: 'Q' },
+      null,
+      'Q',
+    ],
+    [
+      'a claimed saved class the session does not list',
+      ['Q'],
+      { classId: 'Z' },
+      { classId: 'Q' },
+      'Q',
+    ],
     ['no class when none is shared', ['Z'], { classId: 'Q' }, null, ''],
   ])('is %s', async (_label, classIds, pointer, progress, expected) => {
     h.classIds = classIds;
