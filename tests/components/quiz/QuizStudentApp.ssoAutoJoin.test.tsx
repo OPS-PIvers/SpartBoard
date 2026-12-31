@@ -139,7 +139,7 @@ describe('QuizStudentApp — SSO studentRole auto-join', () => {
 
     expect(vi.mocked(signInAnonymously)).not.toHaveBeenCalled();
     expect(screen.queryByText(/Join Quiz/i)).not.toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Join Quiz · SpartBoard'));
+    await waitFor(() => expect(document.title).toBe('Join Quiz · Spartboard'));
   });
 
   it('treats authStateReady rejection as a hard auth failure — does NOT silently demote to anonymous', async () => {

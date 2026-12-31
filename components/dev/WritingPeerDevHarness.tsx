@@ -170,7 +170,6 @@ export const StudentView: React.FC<{ start: WritingPeerTab }> = ({ start }) => {
 
 export const PeerPairingPreview: React.FC = () => (
   <PeerPairingModal
-    isOpen
     onClose={() => undefined}
     students={STUDENTS}
     initialGroups={SOME_GROUPS}

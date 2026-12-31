@@ -385,7 +385,7 @@ export const WritingStudentShell: React.FC<{
         {typeof piece?.deadlineAt === 'number' && (
           <div className="pointer-events-none sticky top-3 z-20 mb-0! flex h-0 items-start justify-end">
             <span className="-mt-[3px] inline-flex shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <QuizTimeLimitClock deadline={piece.deadlineAt} light />
+              <QuizTimeLimitClock deadline={piece.deadlineAt} />
             </span>
           </div>
         )}
@@ -596,7 +596,6 @@ export const WritingStudentShell: React.FC<{
               >
                 <StimulusTabsPanel
                   stimuli={stimuli}
-                  light
                   renderStimulus={(s) => (
                     <StimulusRenderer
                       stimulus={s}

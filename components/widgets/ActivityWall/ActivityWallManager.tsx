@@ -190,7 +190,6 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
     initialViewMode: config.libraryViewMode ?? 'list',
     searchFields: SEARCH_FIELDS,
     sortComparators: SORT_COMPARATORS,
-    onViewModeChange: (libraryViewMode) => onConfigChange({ libraryViewMode }),
   });
 
   const reorder = useSortableReorder<ActivityWallLibraryEntry>({

@@ -1,6 +1,6 @@
 {
   "name": "spart-board",
-  "description": "SpartBoard Application",
+  "description": "Spartboard Application",
   "private": true,
   "version": "0.0.1",
   "packageManager": "pnpm@10.30.2",
@@ -26,7 +26,7 @@
     "lint:extension": "pnpm -C extension run lint",
     "build:extension": "pnpm -C extension run package",
     "comments:baseline": "node scripts/commentBaseline.mjs",
-    "lint:fix": "eslint -c eslint.config.js . --fix && pnpm -C functions run lint:fix && pnpm -C extension run lint:fix",
+    "lint:fix": "eslint -c eslint.config.js . --fix --prune-suppressions && pnpm -C functions run lint:fix && pnpm -C extension run lint:fix",
     "type-check": "node node_modules/typescript-7/bin/tsc --noEmit",
     "type-check:ts6": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
@@ -200,7 +200,7 @@
       "prettier --write"
     ],
     "*.{ts,tsx}": [
-      "eslint -c eslint.fast.config.js --fix --no-warn-ignored --max-warnings 0",
+      "eslint -c eslint.fast.config.js --fix --no-warn-ignored --pass-on-unpruned-suppressions --max-warnings 0",
       "oxlint --deny-warnings --no-error-on-unmatched-pattern",
       "prettier --write"
     ],

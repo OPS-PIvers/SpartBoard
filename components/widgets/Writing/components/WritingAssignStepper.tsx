@@ -61,7 +61,6 @@ import {
 import type { ClassRoster, WritingAssignmentDefinition } from '@/types';
 
 export interface WritingAssignStepperProps {
-  isOpen: boolean;
   item: WritingAssignmentDefinition;
   rosters: ClassRoster[];
   onClose: () => void;
@@ -73,7 +72,6 @@ export interface WritingAssignStepperProps {
 const CTX = { kind: 'work' as const };
 
 export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
-  isOpen,
   item,
   rosters,
   onClose,
@@ -261,7 +259,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   const title = item.title || 'Untitled writing assignment';
   return (
     <AssignStepper
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       liveAlert={openCheck.liveAlert}
       title={title}

@@ -812,7 +812,7 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.lastSeek().msg.press).toBeUndefined();
   });
 
-  it('brings the asking SpartBoard tab back when the check ends', async () => {
+  it('brings the asking Spartboard tab back when the check ends', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);
     await c.start(autoStart());

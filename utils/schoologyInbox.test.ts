@@ -157,7 +157,7 @@ describe('planInboxRows', () => {
 });
 
 describe('settings', () => {
-  it('names and applies what SpartBoard has', () => {
+  it('names and applies what Spartboard has', () => {
     const settings = {
       shuffleQuestions: true,
       timeLimitMinutes: 30,

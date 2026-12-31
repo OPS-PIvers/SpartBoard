@@ -152,11 +152,11 @@ const withoutWritten = ({ written: _written, ...rest }: WebTourBinding) => rest;
 
 const LINK_COPY: Record<RecorderLink, string> = {
   off: '',
-  connecting: 'Connecting to the SpartBoard extension...',
+  connecting: 'Connecting to the Spartboard extension...',
   connected:
-    'Recorder ready. On the website, open the SpartBoard extension, press Record and click through.',
+    'Recorder ready. On the website, open the Spartboard extension, press Record and click through.',
   unavailable:
-    "The SpartBoard extension isn't installed, or Chrome isn't signed in with your Orono staff account.",
+    "The Spartboard extension isn't installed, or Chrome isn't signed in with your Orono staff account.",
 };
 
 const newWebStep = (after: WebStep | undefined): WebStep => ({
@@ -846,7 +846,7 @@ const WebTourEditorBody: React.FC<{
     recorder.repick(step.id);
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
     setStatus(
-      `On the site, open the SpartBoard extension and press Pick on this page to ${verb} step ${index + 1}.`
+      `On the site, open the Spartboard extension and press Pick on this page to ${verb} step ${index + 1}.`
     );
   };
 
@@ -1039,7 +1039,7 @@ const WebTourEditorBody: React.FC<{
           ...computed,
           blocker: {
             kind: 'other' as const,
-            label: 'Checking needs the SpartBoard extension',
+            label: 'Checking needs the Spartboard extension',
           },
         }
       : computed.state === 'check' && weakLeft && !checking
@@ -1225,7 +1225,7 @@ const WebTourEditorBody: React.FC<{
       !canCheck || checking || busy || noTarget || steps.length === 0,
     checkHint: canCheck
       ? 'Check tour on the website'
-      : 'Checking needs the SpartBoard extension',
+      : 'Checking needs the Spartboard extension',
     renderCard: (stepId) => {
       const step = steps.find((s) => s.id === stepId);
       if (!step) return null;

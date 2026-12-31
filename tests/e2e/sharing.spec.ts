@@ -30,7 +30,7 @@ test.describe('Board Sharing', () => {
 
   test('can share and import a board', async ({ page }) => {
     await page.getByTitle('Open Menu').click();
-    await expect(page.getByText('SpartBoard', { exact: true })).toBeVisible();
+    await expect(page.getByText('Spartboard', { exact: true })).toBeVisible();
     await page
       .locator('nav button')
       .filter({ hasText: /Boards/i })

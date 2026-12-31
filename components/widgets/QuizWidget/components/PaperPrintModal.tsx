@@ -942,7 +942,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         label,
         source: 'image',
         driveFileId: driveFile.id,
-        ...(size ?? {}),
+        ...size,
       };
     },
     [driveService, onError]

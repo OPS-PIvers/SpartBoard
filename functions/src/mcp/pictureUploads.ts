@@ -254,7 +254,7 @@ export async function savePictureUpload(
   )
     return {
       status: 403,
-      body: { error: 'This SpartBoard connection can no longer add pictures.' },
+      body: { error: 'This Spartboard connection can no longer add pictures.' },
     };
   const bytes = input.body;
   if (!bytes || bytes.length === 0)
@@ -425,7 +425,7 @@ export function registerPictureTools(server: McpServer, ctx: ToolContext) {
     {
       title: 'Add pictures from the chat',
       description:
-        'Use this when the teacher shares pictures in the chat and wants them in SpartBoard. It returns an upload ticket, good for 30 minutes. If you can run code and reach upload_url, send each attached file there yourself. Otherwise give the teacher page_url to drop the pictures in. Each saved picture gets a ref like picture:abc. Use refs in Guided Learning slides, the add_picture field of quiz and bank questions, or the term_picture and definition_picture fields of flashcards.',
+        'Use this when the teacher shares pictures in the chat and wants them in Spartboard. It returns an upload ticket, good for 30 minutes. If you can run code and reach upload_url, send each attached file there yourself. Otherwise give the teacher page_url to drop the pictures in. Each saved picture gets a ref like picture:abc. Use refs in Guided Learning slides, the add_picture field of quiz and bank questions, or the term_picture and definition_picture fields of flashcards.',
       inputSchema: {},
       annotations: CREATES,
     },

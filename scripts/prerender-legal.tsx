@@ -15,28 +15,28 @@ const PAGES: Array<{
 }> = [
   {
     route: 'about',
-    title: 'SpartBoard — the classroom dashboard for teachers',
+    title: 'Spartboard — the classroom dashboard for teachers',
     description:
-      'SpartBoard is a classroom dashboard for teachers: daily tools, live activities, and quizzes students join in seconds. Built by educators at Orono Public Schools.',
+      'Spartboard is a classroom dashboard for teachers: daily tools, live activities, and quizzes students join in seconds. Built by educators at Orono Public Schools.',
     component: AboutPage,
   },
   {
     route: 'privacy',
-    title: 'Privacy Policy — SpartBoard',
+    title: 'Privacy Policy — Spartboard',
     description:
-      'How SpartBoard collects, uses, and protects information, including Google user data and student education records.',
+      'How Spartboard collects, uses, and protects information, including Google user data and student education records.',
     component: PrivacyPolicyPage,
   },
   {
     route: 'terms',
-    title: 'Terms of Service — SpartBoard',
-    description: 'The terms that govern use of SpartBoard.',
+    title: 'Terms of Service — Spartboard',
+    description: 'The terms that govern use of Spartboard.',
     component: TermsOfServicePage,
   },
   {
     route: 'support',
-    title: 'Support — SpartBoard',
-    description: 'How to get help with SpartBoard.',
+    title: 'Support — Spartboard',
+    description: 'How to get help with Spartboard.',
     component: SupportPage,
   },
 ];

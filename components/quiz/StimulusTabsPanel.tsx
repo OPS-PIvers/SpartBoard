@@ -7,9 +7,8 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 
 export const StimulusTabsPanel: React.FC<{
   stimuli: QuizStimulus[];
-  light: boolean;
   renderStimulus: (s: QuizStimulus) => React.ReactNode;
-}> = ({ stimuli, light, renderStimulus }) => {
+}> = ({ stimuli, renderStimulus }) => {
   const { t } = useTranslation();
   const [chosen, setChosen] = React.useState<string | null>(null);
   const active = activeStimulusTab(stimuli, chosen);
@@ -41,7 +40,7 @@ export const StimulusTabsPanel: React.FC<{
       <SegmentedControl
         scrollable
         size="touch"
-        tone={light ? 'light' : 'dark'}
+        tone="light"
         className="self-start"
         ariaLabel={t('quizStimulusTabs.sources', 'Sources')}
         value={active ?? stimuli[0].id}

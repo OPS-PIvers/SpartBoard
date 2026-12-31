@@ -21,7 +21,7 @@ export const ArchiveOrgConfirm: React.FC<Props> = ({
       <>
         This marks <strong>{org?.name}</strong> inactive. When the sign-in
         allowlist is on, its staff can&apos;t sign in on their next visit.
-        SpartBoard admins can still sign in. Boards are not changed.
+        Spartboard admins can still sign in. Boards are not changed.
       </>
     }
     requireTyping={[org?.shortCode, org?.name].find(Boolean)}

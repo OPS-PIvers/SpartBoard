@@ -35,7 +35,7 @@ export async function openStudentPreviewTab(
   req: StartViewAsStudentRequest
 ): Promise<void> {
   const win = window.open(studentPreviewUrl(req), '_blank');
-  if (!win) throw new Error('Allow pop-ups for SpartBoard to use View as.');
+  if (!win) throw new Error('Allow pop-ups for Spartboard to use View as.');
 
   let ready = false;
   let preview: StudentPreviewHandoff | null = null;

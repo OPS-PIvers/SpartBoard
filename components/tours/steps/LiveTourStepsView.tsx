@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import type { GuidedLearningSet } from '@/types';
-import { StepsView, type StepsMode } from './StepsView';
+import { StepsView } from './StepsView';
 import { StepsWalkthrough } from './StepsWalkthrough';
 import { stepsFromLiveTour } from './liveSteps';
 import type { StepPictures } from './stepsModel';
@@ -8,8 +8,7 @@ import { useStepsLabels } from './useStepsLabels';
 
 export const LiveTourStepsView: React.FC<{
   set: GuidedLearningSet;
-  initialMode?: StepsMode;
-}> = ({ set, initialMode }) => {
+}> = ({ set }) => {
   const labels = useStepsLabels();
   const { steps, urls } = useMemo(() => stepsFromLiveTour(set), [set]);
   const pictures = useMemo<StepPictures>(
@@ -28,7 +27,6 @@ export const LiveTourStepsView: React.FC<{
       pictures={pictures}
       labels={labels}
       walkthrough={StepsWalkthrough}
-      initialMode={initialMode}
       print={{ title: set.title }}
     />
   );

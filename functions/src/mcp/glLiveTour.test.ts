@@ -293,7 +293,7 @@ describe('get_live_tour and update_live_tour', () => {
           },
         ]
       )
-    ).toThrow('is not a SpartBoard tour anchor');
+    ).toThrow('is not a Spartboard tour anchor');
   });
 
   it('takes show and done conditions, refusing unknown ones', () => {

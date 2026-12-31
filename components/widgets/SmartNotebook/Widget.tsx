@@ -391,7 +391,7 @@ export const SmartNotebookWidget: React.FC<{
       if (err instanceof NotebookTooLargeError) {
         const openConverter = await showConfirm(
           `This notebook is ${err.sizeMb}MB — too large to import directly. ` +
-            `Open the SpartBoard Converter to shrink it (it runs right in your ` +
+            `Open the Spartboard Converter to shrink it (it runs right in your ` +
             `browser, nothing is uploaded), then import the smaller .spartnb file.`,
           {
             title: 'This file is too large',

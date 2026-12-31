@@ -72,10 +72,10 @@ export async function autoTranslateLocale(
   const merged: QuizTranslation = {
     locale,
     title: result?.title ?? previous?.title ?? quiz.title,
-    questions: { ...(previous?.questions ?? {}), ...(result?.questions ?? {}) },
+    questions: { ...previous?.questions, ...result?.questions },
     sourceHashes: {
-      ...(previous?.sourceHashes ?? {}),
-      ...(result?.sourceHashes ?? {}),
+      ...previous?.sourceHashes,
+      ...result?.sourceHashes,
     },
     reviewedQuestionIds: [],
     model: result?.model ?? previous?.model ?? '',
@@ -148,7 +148,7 @@ export async function autoTranslateForAssign(
       sharedLocaleRun(quiz, signature, locale, index?.[locale], deps)
     )
   );
-  const next = { ...(index ?? {}) };
+  const next = { ...index };
   results.forEach((result, i) => {
     if (result.status === 'fulfilled') next[missing[i]] = result.value;
     else onError?.(missing[i], result.reason);

@@ -57,7 +57,7 @@ export function countedChoicesPatch(
     response.countedChoices?.attempt === attempt
       ? response.countedChoices
       : undefined;
-  const kept = { ...(current?.bySection ?? {}) };
+  const kept = { ...current?.bySection };
   delete kept[sectionId];
   let ids: string[] = [];
   if (picked !== null) {

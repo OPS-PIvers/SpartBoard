@@ -290,7 +290,7 @@ export function parseGuidedLearningJson(text: string): GlTransferResult {
     candidate.schemaVersion > GL_SET_SCHEMA_VERSION
   ) {
     throw new Error(
-      'This activity was made by a newer version of SpartBoard. Reload the page and try again.'
+      'This activity was made by a newer version of Spartboard. Reload the page and try again.'
     );
   }
   const normalized = normalizeGuidedLearningSet(candidate as GuidedLearningSet);

@@ -68,7 +68,6 @@ export const WallEditorScene: React.FC = () => {
     <>
       <WallOnBoard wallId={entry.id} />
       <WallEditorModal
-        open
         entry={entry}
         widgetId="playground-wall-editor"
         widgetType="activity-wall"
@@ -199,7 +198,6 @@ export const WallGalleryScene: React.FC = () => {
       submissionsReady
       engagement={sampleEngagement(posts)}
       flags={FLAGS}
-      identificationMode={entry.identificationMode}
       driveSigninHint={false}
       onMediaError={noop}
     />
@@ -220,7 +218,6 @@ export const WallStudentScene: React.FC<{
     viewerUid: VIEWER.uid,
     canWrite: true,
     flags: FLAGS,
-    identificationMode: entry.identificationMode,
     participantLabel: 'Ava L.',
     showNames: entry.showNames ?? false,
     engagement: sampleEngagement(posts),

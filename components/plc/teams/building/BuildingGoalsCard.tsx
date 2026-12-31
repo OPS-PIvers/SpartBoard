@@ -94,7 +94,6 @@ export const BuildingGoalsCard: React.FC<{ plc: Plc; isLead: boolean }> = ({
         <GoalEditorModal
           goal={editing === 'new' ? null : editing}
           allowPlain
-          showProgress
           nextOrder={goals.length}
           routines={routines}
           gradeLevels={gradeLevels}

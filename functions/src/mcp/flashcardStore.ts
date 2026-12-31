@@ -164,7 +164,7 @@ export async function guardPublicShare(
     );
   if (snap.get('teacherUid') !== uid)
     throw new ToolError(
-      'This set points at a shared page that is not yours. Re-share the set in SpartBoard, then try again.'
+      'This set points at a shared page that is not yours. Re-share the set in Spartboard, then try again.'
     );
   return snap.updateTime as Timestamp;
 }

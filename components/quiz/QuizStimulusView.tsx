@@ -1288,10 +1288,9 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
 
 export const CollapsibleStimuli: React.FC<{
   stimuli: QuizStimulus[];
-  light?: boolean;
   label?: string;
   cqScaled?: boolean;
-}> = ({ stimuli, light = true, label, cqScaled }) => {
+}> = ({ stimuli, label, cqScaled }) => {
   const [open, setOpen] = useState(false);
   if (stimuli.length === 0) return null;
   return (
@@ -1300,13 +1299,7 @@ export const CollapsibleStimuli: React.FC<{
         {...tourAttr('student.quiz.sources-toggle')}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex items-center font-bold rounded-lg transition-colors ${
-          cqScaled ? '' : 'gap-1.5 text-xs px-2 py-1'
-        } ${
-          light
-            ? 'text-slate-600 hover:bg-slate-100'
-            : 'text-slate-300 hover:bg-slate-700/50'
-        }`}
+        className={`inline-flex items-center font-bold rounded-lg transition-colors ${cqScaled ? '' : 'gap-1.5 text-xs px-2 py-1'} text-slate-600 hover:bg-slate-100`}
         style={
           cqScaled
             ? {
@@ -1354,7 +1347,7 @@ export const CollapsibleStimuli: React.FC<{
             <StimulusRenderer
               key={s.id}
               stimulus={s}
-              light={light}
+              light
               enforcePlayLimit={false}
               cqScaled={cqScaled}
             />

@@ -334,7 +334,6 @@ export const TeamsShellDevHarness: React.FC = () => {
           ) : (
             <PlcDataOverviewMock
               isLead={lead}
-              tagged
               onLayout={() => setScreen('layout')}
               onTargets={() => undefined}
               onNote={() => undefined}

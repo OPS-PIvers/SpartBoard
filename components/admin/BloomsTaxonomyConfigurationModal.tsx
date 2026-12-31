@@ -30,7 +30,6 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
   const config = raw as BloomsTaxonomyGlobalConfig | undefined;
@@ -38,7 +37,6 @@ const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
 };
 
 interface BloomsTaxonomyConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission: FeaturePermission;
   onSave: (updates: Partial<FeaturePermission>) => void;
@@ -46,13 +44,12 @@ interface BloomsTaxonomyConfigurationModalProps {
 
 export const BloomsTaxonomyConfigurationModal: React.FC<
   BloomsTaxonomyConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const [config, setConfig] = useState<BloomsTaxonomyGlobalConfig>(() =>
     normalizeConfig(permission.config)
   );
-  const [saving, setSaving] = useState(false);
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
   const [selectedLevel, setSelectedLevel] = useState<BloomsLevel>('remember');
@@ -64,22 +61,11 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
   }
 
   const handleSave = () => {
-    setSaving(true);
-    try {
-      onSave({
-        config: config as unknown as Record<string, unknown>,
-      });
-      addToast(
-        "Not saved yet. Select Save on the Bloom's Taxonomy row.",
-        'info'
-      );
-      onClose();
-    } catch (err) {
-      console.error("Failed to save Bloom's Taxonomy config:", err);
-      addToast('Failed to save configuration.', 'error');
-    } finally {
-      setSaving(false);
-    }
+    onSave({
+      config: config as unknown as Record<string, unknown>,
+    });
+    addToast("Not saved yet. Select Save on the Bloom's Taxonomy row.", 'info');
+    onClose();
   };
 
   const canonicalId = canonicalBuildingId(selectedBuildingId);
@@ -128,9 +114,9 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     items: string[]
   ) => {
     const overrides = {
-      ...(currentBuildingConfig.contentOverrides ?? {}),
+      ...currentBuildingConfig.contentOverrides,
       [level]: {
-        ...(currentBuildingConfig.contentOverrides?.[level] ?? {}),
+        ...currentBuildingConfig.contentOverrides?.[level],
         [category]: items,
       },
     };
@@ -191,8 +177,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     updateBuilding({ defaultEnabledCategories: next });
   };
 
-  if (!isOpen) return null;
-
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
@@ -234,18 +218,9 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
         <button
           {...tourTypeAttr('admin.widget-config.save', 'blooms-taxonomy')}
           onClick={handleSave}
-          disabled={saving}
           className="px-8 py-2.5 bg-indigo-600 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
         >
-          {saving ? (
-            <>
-              <Spinner size="sm" /> Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" /> Save Configuration
-            </>
-          )}
+          <Save className="w-4 h-4" /> Save Configuration
         </button>
       </div>
     </div>
@@ -253,7 +228,7 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       maxWidth="max-w-5xl"
       customHeader={header}

@@ -95,7 +95,7 @@ export function useSpotifyWebPlayback(
         if (destroyed || !window.Spotify) return;
         setSdkFailed(false);
         const player = new window.Spotify.Player({
-          name: `SpartBoard (${instanceId})`,
+          name: `Spartboard (${instanceId})`,
           getOAuthToken: (cb) => {
             void getAccessTokenRef.current().then((t) => {
               if (t) cb(t);

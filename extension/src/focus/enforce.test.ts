@@ -90,7 +90,7 @@ describe('parked pages', () => {
     expect(parkedOriginal(BASE, BASE)).toBe(null);
   });
 
-  it('parks tabs on blocked sites and leaves allowed, SpartBoard and browser pages', () => {
+  it('parks tabs on blocked sites and leaves allowed, Spartboard and browser pages', () => {
     const tabs = [
       tab(1, 'https://www.desmos.com/calculator'),
       tab(2, 'https://games.example/'),
@@ -190,7 +190,7 @@ describe('returnPlan', () => {
 });
 
 describe('lockAllowedHosts', () => {
-  it('lets through the sites, sign-in and this listing’s SpartBoard hosts', () => {
+  it('lets through the sites, sign-in and this listing’s Spartboard hosts', () => {
     expect(
       lockAllowedHosts(state(), [...ORIGINS, 'http://localhost:3000'])
     ).toEqual([

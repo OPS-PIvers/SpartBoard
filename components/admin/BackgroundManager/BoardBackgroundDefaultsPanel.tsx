@@ -110,7 +110,7 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
           setDistrict,
           tourAttr('admin.backgrounds.default-district'),
           'District default background',
-          'Snowy (SpartBoard default)'
+          'Snowy (Spartboard default)'
         )}
       </label>
       {buildings.map((b) => (

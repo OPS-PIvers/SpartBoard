@@ -240,7 +240,6 @@ export interface NumberFieldProps
   min?: number;
   max?: number;
   step?: number;
-  inputRef?: React.Ref<HTMLInputElement>;
 }
 
 export const NumberField: React.FC<NumberFieldProps> = ({
@@ -259,7 +258,6 @@ export const NumberField: React.FC<NumberFieldProps> = ({
   variant,
   anchor,
   className = '',
-  inputRef,
   id: idProp,
   'aria-label': ariaLabelProp,
   ...rest
@@ -277,7 +275,6 @@ export const NumberField: React.FC<NumberFieldProps> = ({
     <input // no-tour-anchor: each caller passes its own anchor
       {...rest}
       {...anchor}
-      ref={inputRef}
       id={chrome.id}
       type="number"
       value={draft}

@@ -52,7 +52,6 @@ const AudioSection: React.FC = () => {
         </p>
         <QuestionPrompt
           text={q.text}
-          light
           className="text-slate-900"
           audio={q.promptAudio}
           audioViewsUsed={views}
@@ -110,7 +109,7 @@ const PromptFormattingDevHarnessInner: React.FC = () => {
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">
             Question 1 of 5
           </p>
-          <QuestionPrompt text={q.text} light className="text-slate-900" />
+          <QuestionPrompt text={q.text} className="text-slate-900" />
         </section>
         <section
           className="space-y-3 rounded-xl border bg-white p-5"

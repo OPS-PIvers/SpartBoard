@@ -79,7 +79,7 @@ export const DriveOfflineGrantCard: React.FC = () => {
             Stay connected to Drive
           </p>
           <p className="text-xxs text-slate-500 leading-tight">
-            Approve once and SpartBoard stops asking you to reconnect.
+            Approve once and Spartboard stops asking you to reconnect.
           </p>
         </div>
 

@@ -32,7 +32,6 @@ const ITEM: WritingAssignmentDefinition = {
 const Preview: React.FC = () => (
   <div className="mx-auto max-w-[560px]">
     <WritingAssignStepper
-      isOpen
       item={ITEM}
       rosters={ROSTERS}
       onClose={() => undefined}

@@ -71,7 +71,6 @@ const GRADING_OPTIONS: {
 const DEFAULT_POINTS = 10;
 
 interface WritingEditorModalProps {
-  isOpen: boolean;
   assignment: WritingAssignmentDefinition | null;
   folders: LibraryFolder[];
   teacherUid: string;
@@ -82,7 +81,6 @@ interface WritingEditorModalProps {
 }
 
 export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
-  isOpen,
   assignment,
   folders,
   teacherUid,
@@ -304,7 +302,7 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
 
   return (
     <EditorWorkspace
-      isOpen={isOpen}
+      isOpen
       asPage={asPage}
       title={draft.title}
       onTitleChange={(title) => patch({ title })}

@@ -73,9 +73,9 @@ const Harness: React.FC = () => {
     const stamp = { byEmail: 'casey.manager@orono.k12.mn.us', at: Date.now() };
     const apply = (cur: StaffSharedSets['wide']) => {
       const next = {
-        override: { ...(cur?.override ?? {}) } as Record<string, unknown>,
+        override: { ...cur?.override } as Record<string, unknown>,
         cleared: [...(cur?.cleared ?? [])],
-        changes: { ...(cur?.changes ?? {}) },
+        changes: { ...cur?.changes },
         carriedIn: cur?.carriedIn ?? false,
       };
       for (const [k, v] of Object.entries(input.set)) {

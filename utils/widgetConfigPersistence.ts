@@ -22,24 +22,6 @@ export const APPEARANCE_CONFIG_KEYS = new Set<string>(
 
 export const PRESET_CONFIG_KEYS = new Set<string>(['savedLibrary']);
 
-export const SAVED_CONFIG_KEY_MIGRATIONS: Partial<
-  Record<WidgetType, ReadonlyArray<readonly [string, string]>>
-> = {};
-
-function applySavedConfigRenames(
-  type: WidgetType,
-  stored: Record<string, unknown>
-): Record<string, unknown> {
-  const renames = SAVED_CONFIG_KEY_MIGRATIONS[type];
-  if (!renames?.length) return stored;
-  const next = { ...stored };
-  for (const [oldKey, newKey] of renames) {
-    if (oldKey in next && next[newKey] === undefined)
-      next[newKey] = next[oldKey];
-  }
-  return next;
-}
-
 export function pickAppearanceKeys(
   config: Partial<WidgetConfig>
 ): Partial<WidgetConfig> {
@@ -88,10 +70,7 @@ export function migrateSavedWidgetConfigs(
       continue;
     }
     const widgetType = type as WidgetType;
-    const stored = applySavedConfigRenames(
-      widgetType,
-      config as Record<string, unknown>
-    );
+    const stored = config as Record<string, unknown>;
     const appearance = pickAppearanceKeys(stored);
     if (Object.keys(appearance).length > 0) cleaned[widgetType] = appearance;
 

@@ -56,7 +56,6 @@ const stepsEqual = (a: ProjectStep[], b: ProjectStep[]): boolean =>
   });
 
 interface ProjectEditorModalProps {
-  isOpen: boolean;
   project: ProjectDefinition | null;
   rubrics: Rubric[];
   folders: LibraryFolder[];
@@ -67,7 +66,6 @@ interface ProjectEditorModalProps {
 }
 
 export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
-  isOpen,
   project,
   rubrics,
   folders,
@@ -563,7 +561,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   return (
     <EditorWorkspace
       headerAccent={LIBRARY_HEADER_ACCENTS.projects}
-      isOpen={isOpen}
+      isOpen
       asPage={asPage}
       title={draft.title}
       onTitleChange={(next) => patch({ title: next })}

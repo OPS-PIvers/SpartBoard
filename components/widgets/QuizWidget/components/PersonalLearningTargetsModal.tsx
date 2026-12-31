@@ -7,20 +7,19 @@ import { useStandardsCatalog } from '@/hooks/useStandardsCatalog';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 
 interface PersonalLearningTargetsModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
 export const PersonalLearningTargetsModal: React.FC<
   PersonalLearningTargetsModalProps
-> = ({ isOpen, onClose }) => {
+> = ({ onClose }) => {
   const { t } = useTranslation();
   const { list, save } = usePersonalLearningTargets();
   const { benchmarks } = useStandardsCatalog();
   return (
     <Modal
       accent={LIBRARY_HEADER_ACCENTS.quiz}
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title={t('learningTargets.personal.title', {
         defaultValue: 'My learning targets',

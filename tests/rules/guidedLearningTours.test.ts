@@ -112,7 +112,7 @@ describe('building_guided_learning_tours reads', () => {
     await assertFails(getDocs(collection(asStudentRole(), TOURS)));
   });
 
-  it('lets a student read only a SpartBoard tour published for students', async () => {
+  it('lets a student read only a Spartboard tour published for students', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
       await setDoc(doc(db, `${TOURS}/stu`), {
