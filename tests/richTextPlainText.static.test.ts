@@ -12,8 +12,7 @@ const ALLOWED: Record<string, string> = {
   'utils/richTextPlainText.ts': 'the shared helper',
   'utils/writtenAnnotations.ts':
     'htmlToPlainText: annotation offsets must match the DOM walk that renders highlights',
-  'utils/writingResponseState.ts':
-    'word count, mirrored in functions; never shown',
+  'functions/src/shared/writingResponseState.ts': 'word count; never shown',
   'hooks/quizSession/grading.ts': 'blank-answer check; never shown',
   'utils/quizSections.ts': 'blank-answer check; never shown',
   'utils/quizReadAloudApi.ts': 'read-aloud speech text, mirrored in functions',
@@ -25,7 +24,13 @@ const ALLOWED: Record<string, string> = {
 const PATTERN =
   /\/&nbsp;\/|(?:const|function)\s+(?:stripHtml|htmlToText|stripTags|toPlainText|htmlToPlain\w*|decodeHtmlEntities|decodeEntities)\b/;
 
-const DIRS = ['components', 'utils', 'hooks', 'context'];
+const DIRS = [
+  'components',
+  'utils',
+  'hooks',
+  'context',
+  'functions/src/shared',
+];
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

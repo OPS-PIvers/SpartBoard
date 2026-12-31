@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { DeckState } from '@/utils/course/deckSharing';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import type { UseCoursesResult } from '@/hooks/useCourses';
 import { logError } from '@/utils/logError';
 import { isAuthBypass } from '@/config/firebase';

@@ -42,7 +42,7 @@
     }
   },
   "largestFiles": {
-    "config/tourAnchors.ts": 24325,
+    "functions/src/shared/tour/tourAnchors.ts": 24325,
     "types.ts": 9056,
     "context/DashboardContext.tsx": 8733,
     "components/quiz/QuizStudentApp.tsx": 7635,
@@ -68,7 +68,7 @@
     "config/standards/mn-ela-2020.json",
     "config/standards/mn-math-2022.json",
     "config/standards/mn-ss-2021.json",
-    "config/tourAnchors.ts",
+    "functions/src/shared/tour/tourAnchors.ts",
     "context/DashboardContext.tsx",
     "docs/adr/0032-code-decisions-functions-src.md",
     "docs/assets/Bloom's Question Starters.pdf",

@@ -1,7 +1,7 @@
 import { QuizPasswordRequiredError } from '@/utils/quizPasswords';
 import { QuizPasswordScreen } from './QuizPasswordScreen';
 import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
-import { servedLevelOf } from '@/utils/quizModificationLevels';
+import { servedLevelOf } from '@/functions/src/shared/quizModificationLevels';
 import { districtOf } from '@/utils/sessionDistrict';
 import { Button } from '@/components/common/Button';
 import { MathText } from '@/components/common/MathText';
@@ -462,7 +462,7 @@ import {
   effectivePageProtections,
   resultsRequireSchoolProfile,
 } from '@/utils/pageProtections';
-import { isForeignPointer } from '@/utils/pointerOwnership';
+import { isForeignPointer } from '@/functions/src/shared/pointerOwnership';
 import {
   PageProtectionGuards,
   ResultsPageGuards,
@@ -471,7 +471,7 @@ import {
   fillCalcPublicQuestion,
   withAttemptCalcAnswers,
 } from '@/utils/quizCalcResponse';
-import { calcAttemptKey } from '@/utils/quizCalculated';
+import { calcAttemptKey } from '@/functions/src/shared/quizCalculated';
 import {
   getScoreSuffix,
   isGamificationActive,
@@ -487,7 +487,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { staysPastClose } from '@/utils/quizTeacherSubmit';
 import { closeWithPass } from '@/utils/periodAccess';
-import { ownWindowInForce } from '@/utils/studentWindow';
+import { ownWindowInForce } from '@/functions/src/shared/studentWindow';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
 

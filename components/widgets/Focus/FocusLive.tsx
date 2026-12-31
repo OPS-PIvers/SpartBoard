@@ -4,7 +4,7 @@ import {
   FOCUS_EXTEND_MINUTES,
   FOCUS_MAX_SITES,
   type FocusSite,
-} from '@/utils/focus/contract';
+} from '@/functions/src/shared/focus/contract';
 import { tourAttr } from '@/config/tourAnchors';
 import {
   compareFocusRows,

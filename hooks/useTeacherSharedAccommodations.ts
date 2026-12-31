@@ -1,7 +1,7 @@
 import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { isAuthBypass } from '@/config/firebase';
-import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
+import { SUPPORT_STAFF_FEATURE_ID } from '@/functions/src/shared/supportStaff';
 import {
   carryInRosterDefaults,
   fetchTeacherSharedSets,

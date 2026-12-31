@@ -31,7 +31,10 @@ import {
   type RunCaller,
   type RunDeps,
 } from './run';
-import { SUPPORT_STAFF_FEATURE_ID, type SupportRunAction } from './shared.gen';
+import {
+  SUPPORT_STAFF_FEATURE_ID,
+  type SupportRunAction,
+} from '../shared/supportStaff';
 
 const SECRETS = [
   CLASSLINK_CLIENT_ID,

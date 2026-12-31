@@ -1,7 +1,7 @@
 import {
   flashcardAnswerVariants,
   spacedSlashSwapVariants,
-} from './flashcardMatch';
+} from '@/functions/src/shared/flashcardMatch';
 
 const ROW_SEPARATOR = /\s+\/\s+/u;
 const ROWS_JOINER = ' / ';

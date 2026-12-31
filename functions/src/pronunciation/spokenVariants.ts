@@ -3,7 +3,7 @@ import {
   parseFlashcardAnswerVariants,
   sayCompoundTerms,
   spacedSlashSwapVariants,
-} from '../flashcardMatch';
+} from '../shared/flashcardMatch';
 
 export const MAX_SPOKEN_WORDS = 4;
 export const MAX_SPOKEN_VARIANTS = 4;

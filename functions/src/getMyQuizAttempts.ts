@@ -8,7 +8,7 @@ import {
   calcAttemptKey,
   formatCalcAnswer,
   withLevelCalcValues,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import { gradeGroupAnswer, trustedPaperTranscript } from './plcAssessmentMath';
 import { applyMediaSlots } from './quizMediaSlots';
 import { parseCompletedResponse } from './recomputePlcAssessments';
@@ -37,11 +37,14 @@ import {
   parseMark,
 } from './gradebook/gradeProjection';
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
-import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
+import {
+  resolveFinalScore,
+  type GradebookColumnConfig,
+} from './shared/gradebookCore';
 import type { IndexRow } from './gradebook/types';
 import { quizGradeRef } from './quizGradeDocs';
 import { holdsAnswers } from './quizHeldAnswers';
-import { readQuizGrade } from './readQuizGrade';
+import { readQuizGrade } from './shared/readQuizGrade';
 import { asRecord, finiteOrNull, nonEmptyStringsIn } from './utils/guards';
 import { isShortId } from './utils/ids';
 

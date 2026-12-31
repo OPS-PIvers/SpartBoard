@@ -2,7 +2,7 @@ import {
   servedLevelOf,
   withModificationLevel,
   type ServedModificationLevel,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { NOT_CHOSEN, type QuizQuestion, type QuizResponse } from '@/types';
 import { gradeAnswer } from '@/hooks/quizSession/grading';
 import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
@@ -18,7 +18,7 @@ import {
   withCalcValues,
   type CalcSpec,
   type CalcVariable,
-} from '@/utils/quizCalculated';
+} from '@/functions/src/shared/quizCalculated';
 
 export interface ModifiedSource {
   overridesByStudentUid?: Record<

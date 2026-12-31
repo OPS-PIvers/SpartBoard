@@ -5,7 +5,7 @@ import type { Dashboard } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr } from '@/config/tourAnchors';
-import { isFixed, isOffCanvas, tidy } from '@/utils/boardLayout';
+import { isFixed, isOffCanvas, tidy } from '@/functions/src/shared/boardLayout';
 import {
   Clipboard,
   Image as ImageIcon,

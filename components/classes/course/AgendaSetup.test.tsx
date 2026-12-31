@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import type { DrivePermission } from '@/utils/googleDriveService';
 
 const showConfirm = vi.fn();

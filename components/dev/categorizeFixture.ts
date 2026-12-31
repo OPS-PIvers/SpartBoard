@@ -1,4 +1,4 @@
-import { joinCategorizeAnswer } from '@/utils/quizCategorize';
+import { joinCategorizeAnswer } from '@/functions/src/shared/quizCategorize';
 import type { QuizQuestion } from '@/types';
 
 const LITERAL = 'Literal';

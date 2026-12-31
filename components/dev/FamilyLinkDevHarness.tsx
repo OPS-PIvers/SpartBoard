@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Course, FamilyPage } from '@/utils/course/contract';
+import type { Course, FamilyPage } from '@/functions/src/shared/course';
 import type { DeckSharingDrive } from '@/utils/course/deckSharing';
 import { FamilyLinkControl } from '@/components/classes/course/FamilyLinkSetup';
 import {

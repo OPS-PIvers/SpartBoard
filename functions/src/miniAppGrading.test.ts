@@ -10,7 +10,7 @@ import {
   type AnswerKeyEntry,
   type ManifestQuestion,
   type MiniAppQuestionType,
-} from './miniAppGrading';
+} from './shared/miniAppGrading';
 
 describe('parseMiniAppResult', () => {
   it('accepts the standard shape', () => {

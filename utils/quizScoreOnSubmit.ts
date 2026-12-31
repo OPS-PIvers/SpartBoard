@@ -1,9 +1,9 @@
-import { calcModifiedNeedsAnswer } from '@/utils/quizCalculated';
+import { calcModifiedNeedsAnswer } from '@/functions/src/shared/quizCalculated';
 import { isFreeResponseType, type CalcSpec, type QuizQuestion } from '@/types';
 import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { questionHasRecordingSlot } from '@/utils/mediaGrading';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
-import { modifiedPartsFor } from '@/utils/quizModificationLevels';
+import { modifiedPartsFor } from '@/functions/src/shared/quizModificationLevels';
 
 export const SCORE_ON_SUBMIT_KEY_DOC = 'answers';
 

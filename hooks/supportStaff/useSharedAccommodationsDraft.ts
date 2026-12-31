@@ -3,7 +3,7 @@ import type { StudentOverride } from '@/types';
 import {
   mergeSupportAccommodationChanges,
   mergeSupportAccommodations,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import {
   diffStanding,
   fetchStaffSharedSets,

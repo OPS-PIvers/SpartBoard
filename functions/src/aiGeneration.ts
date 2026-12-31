@@ -55,7 +55,7 @@ import {
   templateLayoutSystemPrompt,
 } from './boardTemplateLayout';
 import { safeErr } from './safeLog';
-import { rolloutLimit } from './rolloutBucket';
+import { rolloutLimit } from './shared/rolloutBucket';
 
 interface AIData {
   type:

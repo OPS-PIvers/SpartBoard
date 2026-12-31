@@ -20,7 +20,10 @@ import {
   run,
   titleAndFolderFilter,
 } from './toolKit';
-import { checkMiniAppSource, miniAppSubmitCheck } from '../miniAppGrading';
+import {
+  checkMiniAppSource,
+  miniAppSubmitCheck,
+} from '../shared/miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import {
   MINI_APP_PREVIEW_SCRIPT,

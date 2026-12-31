@@ -4,7 +4,7 @@ import type { ClassRoster, Student } from '@/types';
 import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { AnalysisRouteHost } from './AnalysisRouteHost';
 
@@ -60,7 +60,7 @@ vi.mock('@/context/useDashboard', () => ({
 }));
 const saveProficiency = vi.fn((..._args: unknown[]) => Promise.resolve());
 vi.mock('@/hooks/useGradebookSettings', async () => {
-  const core = await import('@/utils/gradebook/gradebookCore');
+  const core = await import('@/functions/src/shared/gradebookCore');
   return {
     useGradebookSettings: () => ({
       loading: false,

@@ -3,7 +3,7 @@ import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 import { recolorProps } from './recolor';
 import { readWindowColorMessage } from './workingWidget/frameParams';
 import { setFrameFill } from './sketchOps';
-import { parseSketch } from '@/utils/sketch';
+import { parseSketch } from '@/functions/src/shared/sketch/parse';
 
 describe('Playground colours', () => {
   it('reads the colour of token and arbitrary classes', () => {

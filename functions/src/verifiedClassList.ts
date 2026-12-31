@@ -1,5 +1,5 @@
 import * as admin from './firebaseAdmin';
-import { qualifyClassId, rawClassId } from './districtClassId';
+import { qualifyClassId, rawClassId } from './shared/districtClassId';
 import { issuerOrgForUid, mayCarryDistrictPrefix } from './issuerClassId';
 
 export const VERIFIED_CLASSES_COLLECTION = 'verified_classes';

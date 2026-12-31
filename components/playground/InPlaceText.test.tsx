@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { TextPiece } from '@/types/sketch';
+import type { TextPiece } from '@/functions/src/shared/sketch/types';
 import { PieceView } from './PieceView';
 import { TextEditContext, type TextEdit } from './textEditing';
 

@@ -1,5 +1,8 @@
 import type { GlobalFeature } from '@/types';
-import { FEATURE_PACKAGES, WIDGET_PACKAGES } from './districtPackages';
+import {
+  FEATURE_PACKAGES,
+  WIDGET_PACKAGES,
+} from '@/functions/src/shared/districtPackages';
 
 export const DISTRICT_SETTINGS_COLLECTION = 'district_settings';
 export const DISTRICT_SETTINGS_DOC = 'access';

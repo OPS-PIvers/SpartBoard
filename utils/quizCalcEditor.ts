@@ -1,5 +1,5 @@
 import type { CalcSpec, CalcVariable, QuizQuestion } from '@/types';
-import { CALC_MAX_VARIABLES } from '@/utils/quizCalculated';
+import { CALC_MAX_VARIABLES } from '@/functions/src/shared/quizCalculated';
 
 const NAMES = 'abcdfghkmnpqrstuvwxyz'.split('');
 

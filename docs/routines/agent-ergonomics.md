@@ -11,7 +11,7 @@ A scheduled task runs it Saturdays at 7:23 AM America/Chicago, one new project t
 3. **Sizes.** Measure and record in the metrics file:
    - bytes of `CLAUDE.md`, `components/CLAUDE.md`, `components/widgets/CLAUDE.md`, every `.claude/rules/*.md` and `.claude/skills/*/SKILL.md`;
    - open item counts of the agent backlog and Paul's to-do (`pnpm backlog stats`; one file per item under `backlog/`);
-   - line counts of the 20 largest hand-written `.ts`/`.tsx` files (skip `*.generated.ts` and `functions/src/mcp/tourAnchorList.ts`);
+   - line counts of the 20 largest hand-written `.ts`/`.tsx` files (skip `*.generated.ts` and `functions/src/shared/tour/tourAnchorKeys.generated.ts`);
    - any tracked file over 200 KB that is not in `.ignore`.
    A file that grew more than 10% in a week, or a new 200 KB+ generated or log file, is this week's second candidate.
 4. **Lessons into guards.** Read new or changed `/channel_private/` memory documents from the past week and the review comments on merged PRs (Claude review and agent reviews). Pick one rule that came up at least twice and that no test enforces yet (copy words, no gradients, no native `<select>`, extension version bump, and so on). Add it as a `tests/*.static.test.ts` guard or a `copyGuard` entry. Prefer one shared word list over a second copy of it.

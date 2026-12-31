@@ -1,5 +1,5 @@
 import type { QuizResponse } from '@/types';
-import { readQuizGrade } from '@/utils/readQuizGrade';
+import { readQuizGrade } from '@/functions/src/shared/readQuizGrade';
 
 export type QuizGradesByKey = ReadonlyMap<string, Record<string, unknown>>;
 

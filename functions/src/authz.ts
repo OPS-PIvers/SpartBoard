@@ -1,3 +1,4 @@
+import { OPERATOR_ORG_ID } from './shared/organization';
 import type * as admin from './firebaseAdmin';
 
 export function isSuperAdminRoleId(roleId: unknown, orgId?: unknown): boolean {
@@ -67,7 +68,7 @@ export function isRevokedMemberStatus(status: unknown): boolean {
   return status !== undefined && status !== 'active' && status !== 'invited';
 }
 
-export const OPERATOR_ORG_ID = 'orono';
+export { OPERATOR_ORG_ID };
 
 export const STRICT_SUPER_ADMIN_ROLE_IDS: readonly string[] = ['super_admin'];
 

@@ -1,5 +1,8 @@
 import type { PaperScore, ScoreSource, WrittenAnswerGrade } from '@/types';
-import { roundToHundredths, samePoints } from '@/utils/rubricRescore';
+import {
+  roundToHundredths,
+  samePoints,
+} from '@/functions/src/shared/rubricRescore';
 
 export interface ScaledScore {
   points: number;

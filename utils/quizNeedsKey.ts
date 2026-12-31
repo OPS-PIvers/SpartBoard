@@ -1,7 +1,7 @@
 import { isFreeResponseType, type QuizData, type QuizQuestion } from '@/types';
 import { multiAnswerCorrectOptions } from './quizMultiAnswer';
 import { notScoredQuestionIds } from './quizSectionScoring';
-import { parseCategorizeAnswer } from './quizCategorize';
+import { parseCategorizeAnswer } from '@/functions/src/shared/quizCategorize';
 import { isMultiBlank, splitBlanks } from './quizFibBlanks';
 
 export function questionNeedsKey(q: QuizQuestion): boolean {

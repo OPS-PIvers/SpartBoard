@@ -29,7 +29,7 @@ import {
   type SupportStaffGrant,
   type SupportStaffLogEntry,
   type SupportStaffTeacherNotice,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import type { ClassLinkCreds } from '../classlinkCredentials';
 
 export interface CaseloadStudent {

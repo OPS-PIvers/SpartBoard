@@ -1,5 +1,5 @@
-import type { Sketch } from '@/types/sketch';
-import { parseSketch } from '@/utils/sketch';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
+import { parseSketch } from '@/functions/src/shared/sketch/parse';
 import {
   fitWidgetFrames,
   piecesFingerprint,

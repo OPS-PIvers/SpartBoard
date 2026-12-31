@@ -71,7 +71,7 @@ import {
   DistrictWidgetsPanel,
 } from './District/DistrictSwitchesPanel';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { EditorTabs } from '@/components/common/EditorTabs';
 
 interface AdminSettingsProps {

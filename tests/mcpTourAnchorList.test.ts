@@ -1,27 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  TOUR_ANCHORS,
-  ROW_WILDCARD,
-  isRowWildcardRef,
-  parseTourAnchorRef,
-  tourAnchorRef,
-  type TourAnchorDef,
-  type TourAnchorId,
-} from '@/config/tourAnchors';
+import { TOUR_ANCHORS, type TourAnchorDef } from '@/config/tourAnchors';
 import {
   TOUR_ANCHOR_LIST,
   TOUR_PATH_STAND_INS,
 } from '@/functions/src/mcp/tourAnchorList';
-import { TOUR_SURFACES } from '@/config/tourSurfaces';
-import { TOUR_ANCHOR_SURFACES } from '@/config/tourAnchorSurfaces.generated';
+import { TOUR_ANCHOR_KEYS } from '@/functions/src/shared/tour/tourAnchorKeys.generated';
+import { TOUR_ANCHOR_SURFACES } from '@/functions/src/shared/tour/tourAnchorSurfaces.generated';
 import {
   innerReveal,
   revealChain,
-  surfacePath,
   surfaceReaches,
-} from '@/config/tourAnchorRoutes';
+} from '@/functions/src/shared/tour/tourAnchorRoutes';
+import { TOUR_SURFACES } from '@/functions/src/shared/tour/tourSurfaces';
 import { anchorKeys } from './helpers/tourAnchorSources';
 import { writeGenerated } from './helpers/writeGenerated';
 import { WIDGET_TYPE_LIST } from '@/functions/src/mcp/widgetTypeList';
@@ -34,157 +26,72 @@ import type {
   WidgetSettingsSchema,
 } from '@/components/settings/schema/types';
 
-const FILE = resolve(process.cwd(), 'functions/src/mcp/tourAnchorList.ts');
-
-function expected() {
-  return Object.entries(TOUR_ANCHORS as Record<string, TourAnchorDef>).map(
-    ([id, def]) => ({
-      id,
-      label: def.label,
-      scope: def.perField
-        ? 'field'
-        : def.perWidgetType
-          ? 'widget type'
-          : def.perWidget
-            ? 'widget'
-            : 'board',
-      ...(def.panel ? { panel: true } : {}),
-      ...(def.sideMenu ? { side_menu: true } : {}),
-      ...(def.destructive ? { destructive: true } : {}),
-      ...(def.persists ? { persists: true } : {}),
-      ...(def.sandboxed ? { sandboxed: true } : {}),
-      ...(def.requires ? { requires: def.requires } : {}),
-      ...keysOf(id, def),
-      ...(def.keyPattern
-        ? {
-            key_pattern: def.keyPattern,
-            ...(def.keyHint ? { key_hint: def.keyHint } : {}),
-          }
-        : {}),
-      ...(def.rows ? { row_wildcard: true } : {}),
-      ...(def.rowList ? { row_list: def.rowList } : {}),
-      ...(def.cycles ? { cycles: def.cycles } : {}),
-      ...(def.opensEmpty ? { opens_empty: def.opensEmpty } : {}),
-      ...closesOf(def),
-      ...routesOf(id),
-    })
-  );
-}
+const KEYS_FILE = resolve(
+  process.cwd(),
+  'functions/src/shared/tour/tourAnchorKeys.generated.ts'
+);
 
 const SCANNED_KEYS = anchorKeys();
-const SCHEMA_KEYS = new Map<string, string[]>();
-for (const fields of Object.values(SETTINGS_FIELD_LIST))
-  for (const { anchor } of fields) {
-    const [id, key] = [anchor.split(':')[0], anchor.split(':')[1]];
-    SCHEMA_KEYS.set(id, [...(SCHEMA_KEYS.get(id) ?? []), key]);
+const SCHEMA_IDS = new Set(
+  Object.values(SETTINGS_FIELD_LIST)
+    .flat()
+    .map(({ anchor }) => anchor.split(':')[0])
+);
+
+function expectedKeys() {
+  const out: Record<string, string[]> = {};
+  for (const [id, def] of Object.entries(
+    TOUR_ANCHORS as Record<string, TourAnchorDef>
+  )) {
+    if (!(def.perWidgetType ?? def.perField) || SCHEMA_IDS.has(id)) continue;
+    const scanned = SCANNED_KEYS.get(id);
+    if (scanned?.complete && scanned.keys.length) out[id] = scanned.keys;
   }
-
-function keysOf(id: string, def: TourAnchorDef) {
-  if (!def.perWidgetType && !def.perField) return {};
-  const schema = SCHEMA_KEYS.get(id);
-  if (schema) return { keys: [...new Set(schema)].sort() };
-  const scanned = SCANNED_KEYS.get(id);
-  return scanned?.complete && scanned.keys.length ? { keys: scanned.keys } : {};
+  return out;
 }
 
-function closesOf(def: TourAnchorDef) {
-  if (!def.closes) return {};
-  const reach = def.closes === 'own' ? null : surfacePath(def.closes);
-  return { closes: def.closes, ...(reach ? { closes_path: reach.path } : {}) };
-}
-
-const STAND_IN_TYPES: Readonly<Record<string, string>> = {
-  'dock.item': 'clock',
-};
-
-const STAND_IN_KEYS: Readonly<Record<string, string>> = {
-  'admin.announcements.delete': 'row-1',
-  'gradebook.grid.cell': 'row-1-item-1',
-  'help-center.guides.item': 'row-1',
-  'library-shell.assigned-bulk-action': 'merge',
-  'library-shell.card-side-menu': 'row-1-item-preview',
-  'library-shell.secondary-action': 'row-1',
-  'mini-app.session-end': 'row-1',
-  'mini-app.session-rename': 'row-1',
-  'mini-app.session-submissions': 'row-1',
-  'quiz-editor.question-select': '1',
-  'roster-groups.edit': 'group-1',
-  'student-supports.accommodations-cell': 'row-0',
-  'student-supports.accommodations-edit': 'row-0',
-  'student-supports.log-cell': 'row-0',
-  'student-supports.notes-cell': 'row-0',
-  'student-supports.staff-cell': 'row-0',
-  'writing-monitor.live-view': 'row-1',
-};
-
-const PATH_STAND_INS: Record<string, Record<string, string>> = {};
-const WRITTEN_REFS: Record<string, Set<string>> = {};
-
-function copyableRef(ref: string): string {
-  const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
-  const def = (TOUR_ANCHORS as Record<string, TourAnchorDef>)[id];
-  const needsKey = !!def.perField && fieldKey === undefined;
-  const needsType = !!(def.perField ?? def.perWidgetType) && !widgetType;
-  if (!needsKey && !needsType) return ref;
-  const type = widgetType ?? STAND_IN_TYPES[id] ?? 'quiz';
-  if (!needsKey) return tourAnchorRef(id as TourAnchorId, type, fieldKey);
-  const wildcard = `${id}:${type}#${ROW_WILDCARD}`;
-  if (isRowWildcardRef(wildcard)) return wildcard;
-  const key = STAND_IN_KEYS[id];
-  if (!key) throw new Error(`Add a STAND_IN_KEYS entry for ${id}`);
-  return `${id}:${type}#${key}`;
-}
-
-function copyable(surface: string, ref: string) {
-  const copy = copyableRef(ref);
-  (WRITTEN_REFS[surface] ??= new Set()).add(ref);
-  if (copy !== ref) (PATH_STAND_INS[surface] ??= {})[copy] = ref;
-  return copy;
-}
-
-function routesOf(id: string) {
-  const routes = (TOUR_ANCHOR_SURFACES[id] ?? []).flatMap((surface) => {
-    const def = TOUR_SURFACES[surface];
-    const reaches = surfaceReaches(surface);
-    const { reveal: inner, also } = innerReveal(def, id);
-    const write = (ref: string) => copyable(surface, ref);
-    const openedBy = inner ? also : (def.alsoOpensWith ?? []);
-    return (reaches.length ? reaches : [null]).map((reach) => ({
-      surface,
-      kind: def.kind,
-      ...(def.widgetType ? { widget_type: def.widgetType } : {}),
-      ...(def.url ? { url: def.url } : {}),
-      ...(reach?.path
-        ? { path: [...reach.path, ...revealChain(def, id)].map(write) }
-        : {}),
-      ...(inner ? { reveal: write(inner) } : {}),
-      ...(openedBy.length ? { opened_by: openedBy.map(write) } : {}),
-      ...(reach?.needs.length ? { needs: reach.needs } : {}),
-    }));
-  });
-  return routes.length ? { routes } : {};
+function realRefs(surface: string) {
+  const def = TOUR_SURFACES[surface];
+  const ids = Object.keys(TOUR_ANCHOR_SURFACES).filter((id) =>
+    TOUR_ANCHOR_SURFACES[id].includes(surface)
+  );
+  return [
+    ...surfaceReaches(surface).flatMap(({ path }) => path ?? []),
+    ...(def.alsoOpensWith ?? []),
+    ...ids.flatMap((id) => {
+      const { reveal, also } = innerReveal(def, id);
+      return [...revealChain(def, id), ...(reveal ? [reveal] : []), ...also];
+    }),
+  ];
 }
 
 describe('connector tour anchor list', () => {
-  it('matches config/tourAnchors.ts (UPDATE_TOUR_ANCHOR_LIST=1 rewrites it)', async () => {
-    const list = expected();
+  it('has the widget keys the app renders (UPDATE_TOUR_ANCHOR_LIST=1 rewrites them)', async () => {
+    const keys = expectedKeys();
     if (process.env.UPDATE_TOUR_ANCHOR_LIST) {
       await writeGenerated(
-        FILE,
-        `// Generated from config/tourAnchors.ts by tests/mcpTourAnchorList.test.ts; rerun it with UPDATE_TOUR_ANCHOR_LIST=1.\nexport interface TourAnchorEntry {\n  id: string;\n  label: string;\n  scope: 'board' | 'widget' | 'widget type' | 'field';\n  panel?: true;\n  side_menu?: true;\n  destructive?: true;\n  persists?: true;\n  sandboxed?: true;\n  requires?: string;\n  keys?: readonly string[];\n  key_pattern?: string;\n  key_hint?: string;\n  row_wildcard?: true;\n  row_list?: string;\n  cycles?: string;\n  opens_empty?: string;\n  closes?: string;\n  closes_path?: readonly string[];\n  routes?: ReadonlyArray<{\n    surface: string;\n    kind: string;\n    widget_type?: string;\n    url?: string;\n    path?: readonly string[];\n    reveal?: string;\n    opened_by?: readonly string[];\n    needs?: readonly string[];\n  }>;\n}\n\nexport const TOUR_ANCHOR_LIST = JSON.parse(String.raw\`${JSON.stringify(list, null, 2)}\`) as readonly TourAnchorEntry[];\n\nexport const TOUR_PATH_STAND_INS: Readonly<\n  Record<string, Readonly<Record<string, string>>>\n> = ${JSON.stringify(PATH_STAND_INS, null, 2)};\n`
+        KEYS_FILE,
+        `// Generated by tests/mcpTourAnchorList.test.ts from each anchor's use; rerun it with UPDATE_TOUR_ANCHOR_LIST=1.\nexport const TOUR_ANCHOR_KEYS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(keys, null, 2)};\n`
       );
       return;
     }
-    expect(TOUR_ANCHOR_LIST).toEqual(list);
-    expect(TOUR_PATH_STAND_INS).toEqual(PATH_STAND_INS);
+    expect(TOUR_ANCHOR_KEYS).toEqual(keys);
+  });
+
+  it('lists every registered anchor with its label', () => {
+    expect(TOUR_ANCHOR_LIST.map(({ id, label }) => [id, label])).toEqual(
+      Object.entries(TOUR_ANCHORS).map(([id, { label }]) => [id, label])
+    );
   });
 
   it('never writes a stand-in that a surface also uses as a real step', () => {
-    expected();
-    const clashes = Object.entries(PATH_STAND_INS).flatMap(([surface, refs]) =>
-      Object.keys(refs)
-        .filter((copy) => WRITTEN_REFS[surface].has(copy))
-        .map((copy) => `${surface} ${copy}`)
+    const clashes = Object.entries(TOUR_PATH_STAND_INS).flatMap(
+      ([surface, standIns]) => {
+        const real = new Set(realRefs(surface));
+        return Object.keys(standIns)
+          .filter((copy) => real.has(copy))
+          .map((copy) => `${surface} ${copy}`);
+      }
     );
     expect(clashes).toEqual([]);
   });

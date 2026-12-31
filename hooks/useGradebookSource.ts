@@ -24,7 +24,7 @@ import {
   type GradeIndexRow,
   type GradingPeriod,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { GRADEBOOK_MARK_BATCH } from '@/utils/gradebook/gradebookModel';
 
 export type GradebookHistoryDraft = Omit<
@@ -61,7 +61,7 @@ export interface GradebookSource {
   saveClassState: (patch: GradebookClassStatePatch) => Promise<void>;
 }
 
-export { newColumnConfig } from '@/utils/gradebook/gradebookCore';
+export { newColumnConfig } from '@/functions/src/shared/gradebookCore';
 
 export function useGradebookSource(
   uid: string | null,

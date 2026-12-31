@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster } from '@/types';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 import { QuizAssignStepper } from '@/components/widgets/QuizWidget/components/QuizAssignStepper';
 import { getQuizAssignPrefill } from '@/utils/quizBehavior';
 import type { AssignmentAudience } from '@/utils/staffAudience';

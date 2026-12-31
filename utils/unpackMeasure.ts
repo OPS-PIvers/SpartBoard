@@ -1,4 +1,4 @@
-import type { PieceStyle } from '@/types/sketch';
+import type { PieceStyle } from '@/functions/src/shared/sketch/types';
 
 type Key = keyof PieceStyle;
 

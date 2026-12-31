@@ -3,7 +3,7 @@ import type {
   FocusSessionDoc,
   FocusSite,
   FocusStudentDoc,
-} from '@/utils/focus/contract';
+} from '@/functions/src/shared/focus/contract';
 import { HARNESS_UID, defineFixtures } from './types';
 import { STRESS, makeRoster, range } from './stress';
 

@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import type { SketchFrame, SketchPiece, SketchPoint } from '@/types/sketch';
+import type {
+  SketchFrame,
+  SketchPiece,
+  SketchPoint,
+} from '@/functions/src/shared/sketch/types';
 import { tokenHex } from '@/config/playgroundTokens';
 import type { PackedNav } from './prototypeLinks';
 import { PackedFrame } from './PackedFrame';

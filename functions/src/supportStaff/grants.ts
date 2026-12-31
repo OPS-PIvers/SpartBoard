@@ -8,7 +8,7 @@ import {
   schoolYearOf,
   type SupportStaffGrant,
   type SupportStaffLogEntry,
-} from './shared.gen';
+} from '../shared/supportStaff';
 
 const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
 

@@ -1,6 +1,9 @@
 import type { PeriodAccessSessionFields } from '@/types';
 import { isLetIn, ownOpenAhead, studentSetTime } from '@/utils/periodAccess';
-import { handedBack, UNLOCK_CLOCK_SLACK_MS } from '@/utils/studentAccess';
+import {
+  handedBack,
+  UNLOCK_CLOCK_SLACK_MS,
+} from '@/functions/src/shared/studentAccess';
 
 export interface StaysOpenResponse {
   studentUid?: string | null;

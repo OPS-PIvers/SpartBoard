@@ -27,7 +27,7 @@ import {
   CASELOAD_STUDENT_KEY,
   SESSION_FIELDS,
 } from './caseload';
-import { schoolYearOf, supportStaffGrantId } from './shared.gen';
+import { schoolYearOf, supportStaffGrantId } from '../shared/supportStaff';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const YEAR = schoolYearOf(NOW);

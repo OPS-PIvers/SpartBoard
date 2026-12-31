@@ -5,7 +5,7 @@ import {
   focusWindowEndsAt,
   parseFocusWindow,
 } from './window';
-import { DEFAULT_FOCUS_WINDOW } from './shared.gen';
+import { DEFAULT_FOCUS_WINDOW } from '../shared/focus/contract';
 
 const W = DEFAULT_FOCUS_WINDOW;
 const cdt = (hhmm: string) => Date.parse(`2026-10-28T${hhmm}:00-05:00`);

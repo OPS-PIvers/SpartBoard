@@ -17,7 +17,7 @@ import {
   IMPORT_INBOX_PARAM,
   IMPORT_SEND_FEATURE,
   type ImportTarget,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { ImportScreen } from './ImportScreen';
 import { ImportInboxNotice } from '@/components/layout/ImportInboxNotice';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
@@ -56,7 +56,7 @@ import {
   formToPollQuestions,
 } from '@/utils/import/googleForms';
 import { withPollQuestions } from '@/utils/pollQuestions';
-import type { ImportInboxItem } from '@/utils/import/contract';
+import type { ImportInboxItem } from '@/functions/src/shared/import/contract';
 import type { PollConfig } from '@/types';
 
 const sentIdOf = (source: PendingSource): string | undefined =>

@@ -1,5 +1,5 @@
-import { FOCUS_SETTINGS_DOC } from '@/utils/focus/contract';
-import { parseFocusSettings } from '@/utils/focus/settings';
+import { FOCUS_SETTINGS_DOC } from '@/functions/src/shared/focus/contract';
+import { parseFocusSettings } from '@/functions/src/shared/focus/settings';
 
 export const FOCUS_SESSIONS_SETTINGS_DOC = FOCUS_SETTINGS_DOC;
 

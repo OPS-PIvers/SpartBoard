@@ -9,7 +9,7 @@ import {
 } from '@/utils/periodPlan';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { StudentOverride } from '@/types';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 
 export type AvailabilityTime = string;
 

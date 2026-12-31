@@ -1,4 +1,4 @@
-import { stripTagsOnce } from '../writingResponseState';
+import { stripTagsOnce } from '../shared/writingResponseState';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import type { CaseloadKind } from './caseload';
 import { asRecord, finiteOrNull } from '../utils/guards';

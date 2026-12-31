@@ -12,7 +12,7 @@ import {
   calcAttemptKey,
   calcValuesFor as rawValuesFor,
   formatCalcAnswer,
-} from '@/utils/quizCalculated';
+} from '@/functions/src/shared/quizCalculated';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
 
 const calc: CalcSpec = {

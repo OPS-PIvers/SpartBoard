@@ -4,7 +4,7 @@ import { auth, db, isAuthBypass } from '@/config/firebase';
 import { isAdminPreviewFeature } from '@/config/featureDefaults';
 import { PROFESSIONAL_LEARNING_PATH } from '@/config/professionalLearning';
 import type { GlobalFeaturePermission } from '@/types';
-import { inRollout } from '@/utils/rolloutBucket';
+import { inRollout } from '@/functions/src/shared/rolloutBucket';
 
 const FEATURE = 'professional-learning' as const;
 

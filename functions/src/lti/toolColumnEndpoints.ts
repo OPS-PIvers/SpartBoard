@@ -54,7 +54,7 @@ import {
   type ToolColumnRecord,
 } from './toolColumns';
 import { isActiveInstructor } from './linkSectionByUrl';
-import { rawClassId } from '../districtClassId';
+import { rawClassId } from '../shared/districtClassId';
 import { teacherIssuerOrgs } from '../issuerClassId';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';

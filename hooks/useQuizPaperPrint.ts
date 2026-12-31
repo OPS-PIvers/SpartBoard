@@ -51,7 +51,10 @@ import {
   loadPaperQuizWithFallback,
   paperFrozenFileId,
 } from '@/utils/quizAssignBankDraw';
-import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import {
+  compareLastFirst,
+  lastFirst,
+} from '@/functions/src/shared/studentName';
 import {
   resolveStudentTargetRef,
   studentTargetRefKey,

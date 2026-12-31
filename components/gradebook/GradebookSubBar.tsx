@@ -12,7 +12,7 @@ import { buildGradebookPath } from '@/utils/gradebookPath';
 import {
   GRADEBOOK_KINDS,
   type GradebookSort,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { flagChipClasses } from '@/utils/gradebook/gradebookModel';
 import { useGradebook } from './GradebookContext';
 import { GRADEBOOK_KIND_META } from './kindMeta';

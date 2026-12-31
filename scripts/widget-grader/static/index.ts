@@ -40,7 +40,10 @@ export const buildContext = (
 ): ScanContext => ({
   repoRoot,
   anchors: parseTourAnchorIds(
-    readFileSync(join(repoRoot, 'config/tourAnchors.ts'), 'utf8')
+    readFileSync(
+      join(repoRoot, 'functions/src/shared/tour/tourAnchors.ts'),
+      'utf8'
+    )
   ),
   helpIndex,
 });

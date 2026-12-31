@@ -1,7 +1,7 @@
 import type { ClassroomAttachmentLink } from '@/types';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
-import { qualifyClassId } from '@/utils/districtClassId';
-import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
+import type { GradebookKind } from '@/functions/src/shared/gradebookCore';
 
 export type GradebookPushKind = Extract<
   GradebookKind,
@@ -83,4 +83,4 @@ export {
   schoologyMaxPoints,
   type GradebookPushCell,
   type GradebookPushPlan,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';

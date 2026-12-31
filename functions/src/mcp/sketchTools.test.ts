@@ -13,7 +13,7 @@ import {
   restoreSketchRevision,
   sketchPicturePath,
 } from './sketchTools';
-import { parseSketch } from './sketchTypes';
+import { parseSketch } from '../shared/sketch/parse';
 
 const h = vi.hoisted(() => ({
   files: new Map<string, { bytes: Buffer; contentType: string }>(),

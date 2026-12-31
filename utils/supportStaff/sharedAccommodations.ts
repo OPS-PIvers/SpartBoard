@@ -9,7 +9,7 @@ import {
   type SupportAccommodationChange,
   type SupportAccommodationKey,
   type SupportAccommodationsDoc,
-} from './contract';
+} from '@/functions/src/shared/supportStaff';
 
 export type SharedSet = Pick<
   SupportAccommodationsDoc,

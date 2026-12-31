@@ -11,7 +11,7 @@ import {
   parseFocusPanelList,
   type FocusPanelReply,
 } from '../focus/panelMessages';
-import type { FocusPanelListReply } from '@/utils/focus/contract';
+import type { FocusPanelListReply } from '@/functions/src/shared/focus/contract';
 
 type PanelTab = 'tours' | 'focus' | 'record';
 

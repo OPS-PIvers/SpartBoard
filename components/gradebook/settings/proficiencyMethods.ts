@@ -1,4 +1,4 @@
-import type { ProficiencyMethod } from '@/utils/gradebook/gradebookCore';
+import type { ProficiencyMethod } from '@/functions/src/shared/gradebookCore';
 
 export const PROFICIENCY_METHODS: {
   value: ProficiencyMethod;

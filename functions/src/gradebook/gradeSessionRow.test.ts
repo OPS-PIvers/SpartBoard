@@ -40,7 +40,7 @@ import {
   resolveFinalScore,
   unopenedRow,
   type FinalScore,
-} from '../gradebookCore';
+} from '../shared/gradebookCore';
 import type { GradeKind, IndexRow } from './types';
 
 type Db = Parameters<typeof applyDocWrite>[0];

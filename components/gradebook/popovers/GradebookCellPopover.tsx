@@ -5,7 +5,7 @@ import {
   gradebookDocId,
   isCompletionOnly,
   isPublishedFor,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   emptyCellsBelow,
   useGradebookMarkWrites,

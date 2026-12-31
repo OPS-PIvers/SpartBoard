@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import type { ShapePiece } from '@/types/sketch';
-import { parseSketch } from '@/utils/sketch';
+import type { ShapePiece } from '@/functions/src/shared/sketch/types';
+import { parseSketch } from '@/functions/src/shared/sketch/parse';
 import { ShapeView } from './ShapeView';
 import { shapeEnds } from './shapeGeometry';
 import { buildPiece } from './sketchOps';
