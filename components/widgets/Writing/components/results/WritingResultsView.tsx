@@ -270,6 +270,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             loading: exportDocs.exporting,
             disabled: exportDocs.locked,
             title: exportDocs.lockedTitle,
+            disabledReason: exportDocs.lockedTitle,
             onClick: () => void exportDocs.run(writingDocStudents([r])),
           },
         ]
