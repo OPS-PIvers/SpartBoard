@@ -20,6 +20,7 @@ import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const D2 = 'district2';
 const DRAFTS = 'building_web_tours';
+const LIVE_DRAFTS = 'building_guided_learning';
 const TOURS = 'building_guided_learning_tours';
 const ORONO_ADMIN = 'da@orono.k12.mn.us';
 const ORONO_AUTHOR = 'author@orono.k12.mn.us';
@@ -88,6 +89,8 @@ beforeEach(async () => {
       [`${DRAFTS}/old`, draft({ authorUid: 'author-uid' })],
       [`${DRAFTS}/orono`, draft({ orgId: 'orono', authorUid: 'author-uid' })],
       [`${DRAFTS}/d2`, draft({ orgId: D2, authorUid: 'author-uid' })],
+      [`${LIVE_DRAFTS}/liveOrono`, { title: 'Live', orgId: 'orono' }],
+      [`${LIVE_DRAFTS}/liveOld`, { title: 'Live' }],
       [`${TOURS}/old`, snapshot()],
       [`${TOURS}/d2`, snapshot({ orgId: D2 })],
     ];
@@ -142,6 +145,17 @@ describe("another district's admin and Orono's web tour drafts (AB-904)", () => 
     await assertFails(deleteDoc(at(db, 'old')));
     await assertFails(getDoc(at(db, 'd2')));
   });
+
+  it.each(['orono', 'liveOrono', 'liveOld'])(
+    'SECURITY: cannot publish at the id of the unpublished Orono draft %s',
+    async (id) => {
+      const db = d2Admin();
+      for (const surface of ['web', 'spartboard'])
+        await assertFails(
+          setDoc(at(db, id, TOURS), snapshot({ orgId: D2, surface }))
+        );
+    }
+  );
 
   it('works on its own drafts', async () => {
     const db = d2Admin();

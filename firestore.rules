@@ -1138,10 +1138,13 @@ service cloud.firestore {
     }
 
     // Admin-only collections. Docs that define super admins or that a super-admin/server gate trusts take isSuperAdmin() to write.
+    // Tour links have their own rule, pinned to the tour's district (AB-922). The first segment is known on a subcollection list.
+    match /admin_settings/{settingId}/{rest=**} {
+      allow read: if isAdmin() && settingId != 'tour_public_links';
+    }
     match /admin_settings/{document=**} {
-      allow read: if isAdmin();
       allow write: if notServerCgPath(document) &&
-                      ((isAdmin() && !string(document).matches('(?s)(.*/)?(user_roles|view_as|lti_config|sub_launch_as_teacher|classlink_sync|verified_classes_fill|focus_sessions|claude_managed_auth|claude_connector_cimd|support_staff)(/.*)?')) ||
+                      ((isAdmin() && !string(document).matches('(?s)(.*/)?(user_roles|view_as|lti_config|sub_launch_as_teacher|classlink_sync|verified_classes_fill|focus_sessions|claude_managed_auth|claude_connector_cimd|support_staff|tour_public_links)(/.*)?')) ||
                        isSuperAdmin());
     }
 
@@ -1456,10 +1459,7 @@ service cloud.firestore {
     }
     match /building_web_tours/{setId} {
       // A draft's district is its orgId (none = Orono), and no edit moves it (AB-904).
-      // Orono lists with no orgId filter, so drafts from before districts stay listed; another district's admin filters on its own.
-      // A missing draft has no district yet: a first save reads before it writes. Gets only, so a list can never pass on it.
-      allow read: if (isAdmin() && ((request.method == 'list' ? adminDistrictDoc({}) : noDoc()) || adminDistrictDoc(cur()) || globalAdmin())) ||
-        (listedTourAuthor() && myDistrictDoc(request.method == 'list' ? {} : cur()));
+      // Reads are in the shared match /{coll}/{collDocId} under its parent path.
       allow create: if docAdmin(incoming()) || (listedTourAuthor() && myDistrictDoc(incoming()) && myAuthorUid() && freeTourId(setId));
       allow update, delete: if (docAdmin(cur()) || (listedTourAuthor() && myDistrictDoc(cur()) &&
           existing().get('authorUid', '') == (request.method == 'delete' ? authUid() : incoming().get('authorUid', '')))) &&
@@ -1469,13 +1469,24 @@ service cloud.firestore {
     // A tour's public link record (WEB_TOUR_AUTHORS.md P1): an author reads it, turns a web tour's link on
     // under their own email (never over a SpartBoard tour's record, and a new one only at a web tour draft's id),
     // and may otherwise only switch a link off.
-    // Admins write through /admin_settings. On a create the last test reads a missing doc and fails closed.
+    // Its district is its orgId (none = Orono): a new link takes its tour's, and an edit here keeps it (AB-922).
+    // Only a super admin can move one, through the broad /admin_settings rule. Lists work as for web tour drafts.
+    // On a create the reads of a missing tour or draft fail closed.
     match /admin_settings/tour_public_links/tours/{setId} {
-      allow read: if isTourAuthor();
-      allow create, update: if isTourAuthor() &&
-        ((incoming().get('confirmedBy', '') == tok().email.lower() && incoming().get('kind', '') == 'web' &&
-          (noDoc() ? exists(/databases/$(database)/documents/building_web_tours/$(setId)) && freeTourId(setId) : existing().get('kind', '') == 'web')) ||
-         (changedOnly(['off']) && linkOffOk(incoming().off)));
+      // One rule for reads and writes so the admin and author helpers expand once.
+      allow read, write: if
+        (isAdmin() &&
+         (adminDistrictDoc(request.method == 'create' ? incoming() : cur()) ||
+          (request.method == 'list' ? adminDistrictDoc({}) : request.method == 'get' && noDoc()) || globalAdmin()) &&
+         (request.method in ['get', 'list', 'delete'] || orgKept(request.method == 'create' ?
+           dbGet('building_guided_learning_tours', setId).data : cur()))) ||
+        (listedTourAuthor() &&
+         myDistrictDoc(request.method == 'create' ? incoming() : request.method == 'list' ? {} : cur()) &&
+         (request.method in ['get', 'list'] || (request.method != 'delete' &&
+          ((incoming().get('confirmedBy', '') == tok().email.lower() && incoming().get('kind', '') == 'web' &&
+            (noDoc() ? orgKept(dbGet('building_web_tours', setId).data) && freeTourId(setId) :
+              existing().get('kind', '') == 'web' && orgKept(existing()))) ||
+           (changedOnly(['off']) && linkOffOk(incoming().off))))));
       // An off marker the server reads as off: an allowed reason and a numeric time.
       function linkOffOk(o) {
         return o is map && o.keys().hasOnly(['reason', 'at']) && o.reason in ['pictures', 'unpublished', 'confirmer', 'admin'] && o.at is number;
@@ -1493,7 +1504,11 @@ service cloud.firestore {
       // Another district's admin lists only with an orgId filter on its own district (AB-526).
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin() && (adminDistrictDoc({}) || adminDistrictDoc(cur()) || globalAdmin()));
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
-      allow create: if docAdmin(incoming()) || (listedTourAuthor() && webTourDraftOk());
+      // An admin never publishes at the id of another district's draft, web or SpartBoard (AB-922).
+      allow create: if (docAdmin(incoming()) && draftKept(dbGet('building_web_tours', setId)) &&
+          draftKept(dbGet('building_guided_learning', setId))) ||
+        (listedTourAuthor() && webTourDraftOk());
+      function draftKept(d) { return d == null || orgKept(d.data); }
       function webTourDraftOk() { return incoming().surface == 'web' && myDistrictDoc(incoming()) && orgKept(get(/databases/$(database)/documents/building_web_tours/$(setId)).data); }
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
@@ -1501,10 +1516,15 @@ service cloud.firestore {
       allow update: if isAdmin() && (adminDistrictDoc(resource.data) && adminDistrictDoc(incoming()) || globalAdmin()) || (listedTourAuthor() && webKeptOk());
       function webKeptOk() { return existing().surface == 'web' && incoming().get('surface', '') == 'web' && myDistrictDoc(resource.data) && orgKept(resource.data); }
       // shorthands: on
-      // An author reads the runs and counts of web tours only.
-      function authorOfWebTour() {
-        return isTourAuthor() &&
-          get(/databases/$(database)/documents/building_guided_learning_tours/$(setId)).data.surface == 'web';
+      // Runs and counts: admins read their own district's tours (a missing tour is Orono's), an author web tours only.
+      function tourDoc() {
+        let d = dbGet('building_guided_learning_tours', setId);
+        return d == null ? {} : d.data;
+      }
+      match /{sub}/{subDocId} {
+        allow read: if sub in ['runs', 'stats'] &&
+          ((isAdmin() && (adminDistrictDoc(tourDoc()) || globalAdmin())) ||
+           (listedTourAuthor() && tourDoc().get('surface', '') == 'web' && myDistrictDoc(tourDoc())));
       }
       // Each teacher's latest run of the tour (P7-6): write-only, admins read. Web tour runs add surface and weak (T10),
       // suggested fixes by step (C14), and `admin` on an admin's own run, whose fixes show after one run.
@@ -1518,13 +1538,9 @@ service cloud.firestore {
             d.get('fixes', {}) is map && d.get('fixes', {}).size() <= 50 &&
             (!('admin' in d) || (d.admin == true && isTourAuthor()));
         }
-        allow read: if isAdmin() || authorOfWebTour();
         allow create, update: if staffSignedIn() && uid == authUid() && validRun(incoming());
       }
-      // Play, finish and public link view counts, written only by the tourCounts functions.
-      match /stats/{doc} {
-        allow read: if isAdmin() || authorOfWebTour();
-      }
+      // stats: play, finish and public link view counts, written only by the tourCounts functions.
     }
 
     // Live-tour unmapped-anchor queue and its per-recording batch docs (Live Tours v2): admins only.
@@ -6598,7 +6614,11 @@ service cloud.firestore {
       allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || adminDistrictDoc(cur()) || globalAdmin())));
       // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
       allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin() && adminDistrictDoc({})) || docStaff(cur()) || docAdmin(cur())));
-      allow read: if coll in ['freshservice_articles'] && (isTourAuthor());
+      // Web tour drafts and article records: Orono lists with no orgId filter, so docs from before districts stay listed; another
+      // district's admin filters on its own. A missing doc has no district yet: a first save reads before it writes. Gets only, so a list can never pass on it.
+      allow read: if coll in ['building_web_tours', 'freshservice_articles'] &&
+        ((isAdmin() && ((request.method == 'list' ? adminDistrictDoc({}) : noDoc()) || adminDistrictDoc(cur()) || globalAdmin())) ||
+         (listedTourAuthor() && myDistrictDoc(request.method == 'list' ? {} : cur())));
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());
       allow read: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (signedIn() && (isOrgMember(existing().orgId) || isSuperAdmin()));
       allow read, write: if coll in ['feature_permissions', 'tour_anchor_batches', 'tour_authors'] && (isAdmin());

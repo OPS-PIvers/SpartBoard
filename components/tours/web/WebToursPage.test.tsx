@@ -120,7 +120,10 @@ vi.mock('./webTourListSources', () => ({
   },
 }));
 vi.mock('@/components/tours/publicLink/publicLinkStore', () => ({
-  watchAllPublicLinks: (onChange: (records: object) => void) => {
+  watchAllPublicLinks: (
+    _adminDoc: unknown,
+    onChange: (records: object) => void
+  ) => {
     onChange({});
     return () => undefined;
   },
