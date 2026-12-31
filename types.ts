@@ -2704,6 +2704,12 @@ export interface MiniAppConfig {
   lastSubmissionsEnabledByAppId?: Record<string, boolean>;
 }
 
+export interface RemovedClasses {
+  classIds: string[];
+  periodNames: string[];
+  labeledClassIds?: string[];
+}
+
 export interface MiniAppSession
   extends
     PeriodAccessSessionFields,
@@ -2723,7 +2729,7 @@ export interface MiniAppSession
   endedAt?: number;
   classIds?: string[];
   rosterIds?: string[];
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
   submissionsEnabled?: boolean;
   mode?: AssignmentMode;
   dueAtByClassId?: Record<string, number>;
@@ -3936,7 +3942,7 @@ export interface QuizSession
   classIds?: string[];
   rosterIds?: string[];
   classPeriodByClassId?: Record<string, string>;
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
 
   attemptLimit?: number | null;
 
@@ -5168,7 +5174,7 @@ export interface VideoActivitySession
   classIds?: string[];
   periodNames?: string[];
   rosterIds?: string[];
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
   classPeriodByClassId?: Record<string, string>;
   mode?: AssignmentMode;
   revealedAnswers?: Record<string, string>;
@@ -6202,7 +6208,7 @@ export interface GuidedLearningSession
   classIds?: string[];
   periodNames?: string[];
   rosterIds?: string[];
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
   assignmentMode?: AssignmentMode;
   playerV2?: boolean;
   scoreVisibility?: GuidedLearningScoreVisibility;
