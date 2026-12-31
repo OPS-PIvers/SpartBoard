@@ -2,6 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as admin from './firebaseAdmin';
 
 const staff = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+const store = vi.hoisted((): { db: unknown } => ({ db: null }));
+vi.mock('./firebaseAdmin', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./firebaseAdmin')>();
+  const { FieldValue, Timestamp } = real.firestore;
+  return {
+    ...real,
+    firestore: Object.assign(() => store.db, { FieldValue, Timestamp }),
+  };
+});
 vi.mock('./aiCallerGate', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./aiCallerGate')>()),
   isAiTeacherCaller: staff,
@@ -15,6 +24,7 @@ import {
   mergeSignals,
   personKey,
   parseAppSignals,
+  recordAppSignalsV1,
   recordHelpSearches,
   signalAudience,
   signalDocId,
@@ -161,6 +171,7 @@ const fakeDb = () => {
     collection: (name: string) => ({
       doc: (id: string) => ({ path: `${name}/${id}` }),
     }),
+    batch: () => ({ set: tx.set, commit: () => Promise.resolve() }),
     runTransaction: (work: (t: typeof tx) => Promise<void>) => work(tx),
   } as unknown as admin.firestore.Firestore;
   const under = (name: string) =>
@@ -224,17 +235,29 @@ describe('recordHelpSearches', () => {
     );
   });
 
-  it('forgets a first search after 120 days', async () => {
+  it('forgets a first search after 30 days', async () => {
     const { db, under } = fakeDb();
-    await search(
-      db,
-      'p1',
-      ['bell times'],
-      '2026-08-01',
-      now - 121 * 86_400_000
-    );
+    await search(db, 'p1', ['bell times'], '2026-11-29', now - 31 * 86_400_000);
     await search(db, 'p2', ['bell times']);
     expect(under('app_signal_days')).toEqual([]);
+  });
+
+  it('keeps a kept search 120 days from when each person made it', async () => {
+    const { db, under } = fakeDb();
+    const first = now - 29 * 86_400_000;
+    await search(db, 'p1', ['bell times'], '2026-12-01', first);
+    const millis = (docs: Data[]) =>
+      docs.map((d) => (d.expireAt as admin.firestore.Timestamp).toMillis());
+    expect(millis(under('help_search_pending'))).toEqual([
+      first + 30 * 86_400_000,
+    ]);
+    await search(db, 'p2', ['bell times']);
+    expect(millis(under('app_signal_days')).sort()).toEqual(
+      [first + 120 * 86_400_000, now + 120 * 86_400_000].sort()
+    );
+    expect(millis(under('help_search_pending'))).toEqual([
+      now + 30 * 86_400_000,
+    ]);
   });
 
   it('limits how many searches one person can try in a day', async () => {
@@ -255,5 +278,30 @@ describe('recordHelpSearches', () => {
     expect(helpSearchKey('jane doe', 'a')).not.toBe(
       helpSearchKey('jane doe', 'b')
     );
+  });
+});
+
+describe('recordAppSignalsV1', () => {
+  it('leaves one person help search out of app_signal_days', async () => {
+    vi.stubEnv('STUDENT_PSEUDONYM_HMAC_SECRET', 'secret');
+    staff.mockResolvedValue(true);
+    const { db, under } = fakeDb();
+    store.db = db;
+    const result = await recordAppSignalsV1.run({
+      auth: {
+        uid: 'u1',
+        token: {
+          email: 'a@example.org',
+          email_verified: true,
+          firebase: { sign_in_provider: 'google.com' },
+        },
+      },
+      data: { rows: [error, { kind: 'help-search', query: 'jane doe' }] },
+    } as unknown as Parameters<typeof recordAppSignalsV1.run>[0]);
+    expect(result).toEqual({ recorded: 2 });
+    expect(under('app_signal_days')).toMatchObject([{ kind: 'error' }]);
+    expect(under('app_signal_days')).toHaveLength(1);
+    expect(under('help_search_pending')).toHaveLength(1);
+    vi.unstubAllEnvs();
   });
 });

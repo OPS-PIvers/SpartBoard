@@ -867,18 +867,11 @@ export async function computeAnalyticsForOrg(
       )
     : undefined;
 
-  let claude: ClaudeUsage | undefined;
-  try {
+  const claude: ClaudeUsage | undefined = await optional('claude usage', () => {
     const emailByUid = new Map<string, string>();
     for (const [uid, m] of memberByUid) emailByUid.set(uid, m.email);
-    claude = await readClaudeUsage(db, memberUids, emailByUid, now);
-  } catch (err) {
-    console.error('[getAdminAnalytics] claude usage failed', {
-      ...logContext,
-      orgId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
+    return readClaudeUsage(db, memberUids, emailByUid, now);
+  });
 
   return {
     users: {

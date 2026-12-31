@@ -19,6 +19,7 @@ export const HELP_SEARCH_CALLER_COLLECTION = 'help_search_callers';
 export const MAX_HELP_SEARCHES_PER_DAY = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KEEP_MS = 120 * DAY_MS;
+const PENDING_KEEP_MS = 30 * DAY_MS;
 const CALLER_KEEP_MS = 2 * DAY_MS;
 const MAX_ROWS = 10;
 const MAX_COUNT = 50;
@@ -151,6 +152,7 @@ export async function recordHelpSearches(
   const { day, person, secret, now } = input;
   const timestamp = (ms: number) => admin.firestore.Timestamp.fromMillis(ms);
   const expireAt = timestamp(now + KEEP_MS);
+  const pendingExpireAt = timestamp(now + PENDING_KEEP_MS);
   const callerRef = db
     .collection(HELP_SEARCH_CALLER_COLLECTION)
     .doc(`${day}__${person}`);
@@ -176,7 +178,7 @@ export async function recordHelpSearches(
       const pending =
         stored && stored.expireAt.toMillis() > now ? stored : undefined;
       if (!pending) {
-        tx.set(refs[i], { person, day, expireAt });
+        tx.set(refs[i], { person, day, expireAt: pendingExpireAt });
         return;
       }
       if (!pending.shared && pending.person === person) return;
@@ -187,7 +189,9 @@ export async function recordHelpSearches(
         else
           rows.set(pending.day, {
             people: [pending.person],
-            expireAt: pending.expireAt,
+            expireAt: timestamp(
+              pending.expireAt.toMillis() - PENDING_KEEP_MS + KEEP_MS
+            ),
           });
       }
       for (const [rowDay, row] of rows) {
@@ -208,7 +212,7 @@ export async function recordHelpSearches(
           { merge: true }
         );
       }
-      tx.set(refs[i], { shared: true, expireAt });
+      tx.set(refs[i], { shared: true, expireAt: pendingExpireAt });
     });
   });
 }
