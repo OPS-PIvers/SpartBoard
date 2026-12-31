@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeAppSignals } from '@/components/admin/Analytics/appSignalSummary';
+import { summarizeAppSignals } from '@/functions/src/shared/appSignalSummary';
 import {
   assignmentRows,
   formatHours,
@@ -137,7 +137,13 @@ describe('summarizeAppSignals', () => {
       '2026-12-01'
     );
     expect(errors).toMatchObject([
-      { times: 5, people: 2, lastDay: '2026-12-21' },
+      {
+        times: 5,
+        people: 2,
+        firstDay: '2026-12-20',
+        lastDay: '2026-12-21',
+        timesByDay: { '2026-12-20': 2, '2026-12-21': 3 },
+      },
     ]);
     expect(searches).toMatchObject([{ query: 'late work', people: 1 }]);
   });
