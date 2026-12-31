@@ -291,6 +291,7 @@ export const ActivityWallGalleryView: React.FC = () => {
       share={state.share}
       viewer={viewer}
       session={effectiveSession}
+      sessionLoaded={session !== null}
       submissions={visibleSubmissions}
       submissionsReady={submissionsReady}
       engagement={engagement}
@@ -305,6 +306,7 @@ export interface GalleryReadyProps {
   share: SharedActivityWall;
   viewer: User;
   session: ActivityWallSession;
+  sessionLoaded: boolean;
   submissions: ActivityWallSubmission[];
   submissionsReady: boolean;
   engagement: WallEngagement;
@@ -317,6 +319,7 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
   share,
   viewer,
   session,
+  sessionLoaded,
   submissions,
   submissionsReady,
   engagement,
@@ -348,7 +351,7 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
     }
   }, []);
   const showNames = session.showNames ?? false;
-  const canWrite = !viewer.isAnonymous;
+  const canWrite = sessionLoaded && !viewer.isAnonymous;
   const studentFirstName = useStudentTokenFirstName(viewer);
   const accountFirstName = viewer.displayName?.trim().split(' ')[0] ?? '';
   const tokenFirstName =

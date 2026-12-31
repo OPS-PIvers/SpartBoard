@@ -181,8 +181,6 @@ export const WallGalleryScene: React.FC = () => {
     originalAuthor: HARNESS_UID,
     title: entry.title,
     prompt: entry.prompt,
-    mode: entry.mode,
-    identificationMode: entry.identificationMode,
     allowComments: true,
     allowCommentResponses: true,
     allowLikes: true,
@@ -194,6 +192,7 @@ export const WallGalleryScene: React.FC = () => {
       share={share}
       viewer={VIEWER}
       session={session}
+      sessionLoaded
       submissions={shown}
       submissionsReady
       engagement={sampleEngagement(posts)}

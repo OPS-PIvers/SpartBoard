@@ -102,7 +102,22 @@ describe('walls saved with old or new layout fields', () => {
       2
     );
 
-    expect(wall).toMatchObject({ mode: 'text', identificationMode: 'name' });
+    expect(wall).toMatchObject({ layout: 'wordcloud', showNames: true });
+    expect(wall).not.toHaveProperty('mode');
+    expect(wall).not.toHaveProperty('identificationMode');
+  });
+
+  it.each([
+    ['pin', false],
+    ['name-pin', true],
+  ])('turns an old %s wall into names shown: %s on an edit', (mode, shown) => {
+    const wall = finalizeWall({ ...oldOnly(), identificationMode: mode }, 2);
+    expect(wall).toMatchObject({
+      layout: 'wall',
+      showNames: shown,
+      allowedTypes: { photo: true },
+    });
+    expect(wall).not.toHaveProperty('identificationMode');
   });
 });
 
