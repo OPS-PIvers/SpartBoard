@@ -164,6 +164,30 @@ export const PageSkeletonRail: React.FC = () => (
   </div>
 );
 
+const SearchBar: React.FC<{ wideOnly: boolean }> = ({ wideOnly }) => (
+  <Bone
+    className={`mb-4 h-[38px] w-full rounded-lg ${wideOnly ? 'hidden md:block' : ''}`}
+  />
+);
+
+const Body: React.FC<{
+  layout: PageSkeletonLayout;
+  tone: PageSkeletonTone;
+  plain: boolean;
+  rows: number;
+}> = ({ layout, tone, plain, rows }) => {
+  switch (layout) {
+    case 'table':
+      return <TableRows line={LINE_TONE[tone]} />;
+    case 'list':
+      return <ListRows plain={plain} rows={rows} line={LINE_TONE[tone]} />;
+    case 'cards':
+      return <Cards dark={tone === 'dark'} />;
+    case 'dialog':
+      return <DialogFields rows={rows} />;
+  }
+};
+
 export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   layout = 'table',
   tone = 'light',
@@ -189,17 +213,8 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
         aria-hidden="true"
       >
         {toolbar && <Toolbar />}
-        {searchBar && (
-          <Bone
-            className={`mb-4 h-[38px] w-full rounded-lg ${searchBar === 'wide' ? 'hidden md:block' : ''}`}
-          />
-        )}
-        {layout === 'table' && <TableRows line={LINE_TONE[tone]} />}
-        {layout === 'list' && (
-          <ListRows plain={plain} rows={rows} line={LINE_TONE[tone]} />
-        )}
-        {layout === 'cards' && <Cards dark={tone === 'dark'} />}
-        {layout === 'dialog' && <DialogFields rows={rows} />}
+        {searchBar && <SearchBar wideOnly={searchBar === 'wide'} />}
+        <Body layout={layout} tone={tone} plain={plain} rows={rows} />
       </div>
     </div>
   </ToneContext.Provider>
