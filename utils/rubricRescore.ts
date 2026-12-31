@@ -25,7 +25,7 @@ export interface RescoreGrade {
   rubricScores?: RescoreScore[];
 }
 
-const roundToHundredths = (n: number): number =>
+export const roundToHundredths = (n: number): number =>
   Math.round((n + Number.EPSILON) * 100) / 100;
 
 export const rubricMaxPoints = (rubric: RescoreRubric): number =>
@@ -99,7 +99,8 @@ export const rubricScoresToScore = (
 export const criterionMaxPoints = (criterion: RescoreCriterion): number =>
   criterion.levels.reduce((max, l) => Math.max(max, l.points), 0);
 
-const samePoints = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
+export const samePoints = (a: number, b: number): boolean =>
+  Math.abs(a - b) < 0.005;
 
 export const scoredFromLevels = (
   befores: RescoreRubric[],
@@ -182,20 +183,28 @@ export const rescoreRubricGrades = <G extends RescoreGrade>(
   return out;
 };
 
+export const scoredFromLevelsAt = (
+  befores: RescoreRubric[],
+  grade: RescoreGrade,
+  total: number | null
+): boolean =>
+  !!grade.rubricScores?.length &&
+  befores.some(
+    (b) =>
+      (total === null || samePoints(rubricTotalPoints(b), total)) &&
+      samePoints(
+        grade.pointsAwarded,
+        rubricScoreToScore(b, sumRubricScorePoints(grade.rubricScores))
+      )
+  );
+
 export const rescoreGradeToTotal = <G extends RescoreGrade>(
   before: RescoreRubric[],
   after: RescoreRubric,
   grade: G,
   oldMax: number | null
 ): G | null => {
-  const levelScore = sumRubricScorePoints(grade.rubricScores);
-  const fromLevels =
-    !!grade.rubricScores?.length &&
-    before.some(
-      (b) =>
-        (oldMax === null || samePoints(rubricTotalPoints(b), oldMax)) &&
-        samePoints(grade.pointsAwarded, rubricScoreToScore(b, levelScore))
-    );
+  const fromLevels = scoredFromLevelsAt(before, grade, oldMax);
   const rescored = rescoreRubricGrades(
     before,
     after,

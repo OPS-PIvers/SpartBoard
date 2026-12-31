@@ -54,6 +54,7 @@ export const QuizResultsScreen: React.FC<{
         key={`${config.activeAssignmentId ?? 'none'}-${resultsEnterToken}`}
         quiz={quiz}
         onSaveRubric={(rubric) => resultsActions.saveRubric(quiz, rubric)}
+        rubricPeerKeys={(rubric) => resultsActions.rubricPeerKeys(quiz, rubric)}
         onAttachRubric={
           liveSession && user?.uid === liveSession.teacherUid
             ? (questionId, picked) =>

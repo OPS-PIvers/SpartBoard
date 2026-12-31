@@ -74,6 +74,7 @@ type CropMime = (typeof CROP_MIMES)[number];
 const IMPORT_GRADE_KEYS = new Set([
   'pointsAwarded',
   'pointsMax',
+  'scaledFrom',
   'gradedBy',
   'gradedAt',
   'paperScore',
@@ -202,6 +203,7 @@ export type ParsedWrittenBox = Omit<PaperWrittenPayloadBox, 'storagePath'> & {
   mimeType: CropMime;
   noTranscript?: true;
   blanks?: number;
+  scoreMax?: number;
 };
 
 export interface ImportPaperResponsesInput {
@@ -579,7 +581,9 @@ function seatMapIndex(
       [...index.written].map(([id, pages]) => [swap(id), pages] as const)
     ),
     image: new Set([...index.image].map(swap)),
-    scored: new Set([...index.scored].map(swap)),
+    scored: new Map(
+      [...index.scored].map(([id, rows]) => [swap(id), rows] as const)
+    ),
     blanks: new Map([...index.blanks].map(([id, n]) => [swap(id), n] as const)),
     rubric: new Map(
       [...index.rubric].map(([id, pages]) => [swap(id), pages] as const)
@@ -589,11 +593,17 @@ function seatMapIndex(
 
 type RubricPrint = Map<number, Map<string, Set<string>>>;
 
+const printedOutOf = (row: Record<string, unknown>, points: number): boolean =>
+  typeof row.points === 'number'
+    ? row.points === points
+    : row.tens === Math.floor(points / 10) &&
+      row.ones === Math.min(10, Math.floor(points) + 1);
+
 interface BatchMapIndex {
   mc: Set<string>;
   written: Map<string, number[]>;
   image: Set<string>;
-  scored: Set<string>;
+  scored: Map<string, Record<string, unknown>[]>;
   blanks: Map<string, number>;
   rubric: Map<string, RubricPrint>;
 }
@@ -603,7 +613,7 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
     mc: new Set(),
     written: new Map(),
     image: new Set(),
-    scored: new Set(),
+    scored: new Map(),
     blanks: new Map(),
     rubric: new Map(),
   };
@@ -619,7 +629,11 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
           map.page,
         ]);
         if (item.style === 'image') index.image.add(item.questionId);
-        if (isRecord(item.score)) index.scored.add(item.questionId);
+        if (isRecord(item.score))
+          index.scored.set(item.questionId, [
+            ...(index.scored.get(item.questionId) ?? []),
+            item.score,
+          ]);
         const blanks = cleanBlanks(item.blanks);
         if (blanks) index.blanks.set(item.questionId, blanks);
       } else if (
@@ -763,7 +777,14 @@ export async function handleImportPaperResponses(
       if (box.score !== undefined) {
         if (!seatIndex?.scored.has(box.questionId))
           invalid('A score is not a score row on this batch.');
-        if (box.score > (pointsById.get(box.questionId) ?? 1)) delete box.score;
+        const points = pointsById.get(box.questionId) ?? 1;
+        if (box.score > points) delete box.score;
+        else if (
+          seatIndex.scored
+            .get(box.questionId)
+            ?.every((row) => printedOutOf(row, points))
+        )
+          box.scoreMax = points;
       }
       const blanks = seatIndex?.blanks.get(box.questionId);
       if (blanks) box.blanks = blanks;
@@ -1325,6 +1346,7 @@ function applyRubricPages(
     const base = { ...(prev ?? {}) };
     delete base.paperScore;
     delete base.pointsMax;
+    delete base.scaledFrom;
     paperGrades[questionId] = {
       ...base,
       rubricScores,
@@ -1432,9 +1454,11 @@ async function importSeat(
       if (!overridden) {
         const base = { ...(prev ?? {}) };
         delete base.pointsMax;
+        delete base.scaledFrom;
         paperGrades[box.questionId] = {
           ...base,
           pointsAwarded: box.score,
+          ...(box.scoreMax !== undefined ? { pointsMax: box.scoreMax } : {}),
           gradedBy: ctx.uid,
           gradedAt: ctx.now,
           paperScore,

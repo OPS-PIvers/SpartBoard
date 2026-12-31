@@ -127,6 +127,100 @@ describe('buildGradeFromDraft', () => {
     });
   });
 
+  describe('beside a saved score', () => {
+    const saved = {
+      pointsAwarded: 2,
+      pointsMax: 4,
+      gradedBy: 't1',
+      gradedAt: 1,
+    };
+    const level = (levelId: string, points: number) => ({
+      criterionId: 'c1',
+      levelId,
+      points,
+    });
+    const rubric = {
+      id: 'r1',
+      title: '',
+      createdAt: 0,
+      updatedAt: 0,
+      criteria: [
+        {
+          id: 'c1',
+          name: '',
+          levels: [
+            { id: 'a', label: '', points: 2 },
+            { id: 'b', label: '', points: 10 },
+          ],
+        },
+      ],
+    };
+    const grade = (
+      over: Partial<GradeDraft>,
+      ctxOver: Partial<GradeDraftContext> = {}
+    ) => {
+      const r = buildGradeFromDraft(
+        draft({ pointsInput: '2', comment: 'Nice', ...over }),
+        ctx({ savedGrade: saved, ...ctxOver })
+      );
+      if (!r.ok) throw new Error(r.error);
+      return r.grade;
+    };
+
+    it('keeps its maximum when only the comment changes', () => {
+      expect(grade({})).toMatchObject({ pointsAwarded: 2, pointsMax: 4 });
+    });
+
+    it('never adds a maximum the saved score did not record', () => {
+      const { pointsMax: _none, ...unrecorded } = saved;
+      expect(grade({}, { savedGrade: unrecorded })).not.toHaveProperty(
+        'pointsMax'
+      );
+    });
+
+    it('records the current maximum for a new score', () => {
+      const scaled = { ...saved, scaledFrom: { points: 15, max: 30 } };
+      const next = grade({ pointsInput: '5' }, { savedGrade: scaled });
+      expect(next.pointsMax).toBe(10);
+      expect(next).not.toHaveProperty('scaledFrom');
+    });
+
+    it('keeps the maximum of a paper score that is put back', () => {
+      const paperScore = { scanId: 'x', score: 3 };
+      const next = grade(
+        { pointsInput: '3' },
+        { savedGrade: { ...saved, paperScore }, paperScore }
+      );
+      expect(next).toMatchObject({ pointsAwarded: 3, pointsMax: 4 });
+    });
+
+    it('records the current maximum when new levels give the same score', () => {
+      expect(
+        grade(
+          { rubricScores: [level('a', 2)] },
+          {
+            rubric,
+            rubricCriteriaCount: 1,
+            savedGrade: { ...saved, rubricScores: [level('b', 2)] },
+          }
+        ).pointsMax
+      ).toBe(10);
+    });
+
+    it('keeps a typed maximum when new levels do not give the score', () => {
+      expect(
+        grade(
+          { rubricScores: [level('b', 10)] },
+          {
+            rubric,
+            rubricCriteriaCount: 1,
+            savedGrade: { ...saved, rubricScores: [level('a', 2)] },
+          }
+        ).pointsMax
+      ).toBe(4);
+    });
+  });
+
   it('records what a score is out of', () => {
     const built = (over: Partial<GradeDraftContext>) =>
       buildGradeFromDraft(

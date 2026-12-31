@@ -40,6 +40,7 @@ function typedGrade(
 ): WrittenAnswerGrade {
   const kept: Partial<WrittenAnswerGrade> = { ...previous };
   delete kept.excused;
+  delete kept.scaledFrom;
   if (
     previous &&
     (previous.pointsAwarded !== points ||

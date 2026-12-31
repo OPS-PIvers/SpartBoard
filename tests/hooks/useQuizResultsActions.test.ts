@@ -4,6 +4,7 @@ import { useQuizResultsActions } from '@/hooks/useQuizResultsActions';
 import {
   attachRubricToSession,
   refreshRubricPeers,
+  rubricPeerRecalculations,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
 import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
@@ -19,6 +20,7 @@ import type {
 vi.mock('@/hooks/quizRubricRefresh', () => ({
   attachRubricToSession: vi.fn(() => Promise.resolve()),
   refreshRubricPeers: vi.fn(() => Promise.resolve(true)),
+  rubricPeerRecalculations: vi.fn(() => Promise.resolve(['s1'])),
   writeRubricToFrozenCopy: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('@/hooks/useRubrics', () => ({
@@ -185,6 +187,32 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       await expect(
         render({ quizzes: [] }).saveRubric(quiz(), rubric(4))
       ).rejects.toThrow('This quiz is not in your library.');
+    });
+  });
+
+  describe('rubricPeerKeys', () => {
+    it('counts against the rubric the save would replace, and writes nothing', async () => {
+      const edited = rubric(8);
+      const keys = await render().rubricPeerKeys(quiz(rubric(4)), edited);
+      expect(keys).toEqual(['s1']);
+      expect(rubricPeerRecalculations).toHaveBeenCalledWith(
+        [active()],
+        expect.objectContaining({
+          quizId: 'q1',
+          activeAssignmentId: 'a1',
+          teacherUid: 't1',
+          rubric: edited,
+          before: rubric(4),
+        })
+      );
+      expect(saveQuiz).not.toHaveBeenCalled();
+      expect(setLoadedQuizData).not.toHaveBeenCalled();
+    });
+
+    it('is empty for a quiz that left the library', async () => {
+      expect(
+        await render({ quizzes: [] }).rubricPeerKeys(quiz(), rubric(4))
+      ).toEqual([]);
     });
   });
 

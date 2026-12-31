@@ -1591,6 +1591,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(docs[RESP].grading).toEqual({
         q2: {
           pointsAwarded: 3.5,
+          pointsMax: 4,
           gradedBy: UID,
           gradedAt: NOW,
           paperScore: { scanId: SCAN, score: 3.5 },
@@ -1733,6 +1734,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(result.keptScores).toBeUndefined();
       expect(gradeOf(docs)).toEqual({
         pointsAwarded: 1,
+        pointsMax: 4,
         gradedBy: UID,
         gradedAt: NOW + 1,
         paperScore: { scanId: 'scan-2', score: 1 },
@@ -1744,18 +1746,41 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(q2?.paperScanId).toBe('scan-2');
     });
 
-    it('drops the old maximum when a rescan replaces a recalculated paper grade', async () => {
+    it('records the current maximum when a rescan replaces a recalculated paper grade', async () => {
       const { docs } = await callV2(scoredDocs(), [scored(3)]);
-      gradeOf(docs).pointsMax = 8;
+      Object.assign(gradeOf(docs), {
+        pointsMax: 8,
+        scaledFrom: { points: 1.5, max: 4 },
+      });
       const result = await rescan(docs, 1);
       expect(result.keptScores).toBeUndefined();
       expect(gradeOf(docs)).toEqual({
         pointsAwarded: 1,
+        pointsMax: 4,
         gradedBy: UID,
         gradedAt: NOW + 1,
         paperScore: { scanId: 'scan-2', score: 1 },
       });
     });
+
+    it.each([
+      ['prints another total', { points: 8 }],
+      ['has bubbles for another total', { ones: 9 }],
+    ])(
+      'records no maximum when the printed score row %s',
+      async (_name, printed) => {
+        const docs = scoredDocs();
+        const batch = docs[`users/${UID}/paper_batches/${BATCH}`];
+        const maps = batch.pageMaps as Array<{ items: Doc[] }>;
+        maps[0].items[1] = {
+          ...maps[0].items[1],
+          score: { ...ROW, ...printed },
+        };
+        const { docs: after } = await callV2(docs, [scored(3)]);
+        expect(gradeOf(after)).toMatchObject({ pointsAwarded: 3 });
+        expect(gradeOf(after)).not.toHaveProperty('pointsMax');
+      }
+    );
 
     it("keeps a teacher's override and saves the newer paper score beside it", async () => {
       const { docs } = await callV2(scoredDocs(), [scored(3)]);

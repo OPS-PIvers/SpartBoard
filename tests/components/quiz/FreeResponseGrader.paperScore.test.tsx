@@ -161,6 +161,20 @@ describe('FreeResponseGrader paper scores', () => {
     expect(grade.paperScore).toEqual(PAPER);
   });
 
+  it('Clear override keeps the maximum the paper score was out of', async () => {
+    const r = graded(2, PAPER);
+    const onSave = renderGrader(
+      { ...r, grading: { q1: { ...r.grading.q1, pointsMax: 9 } } },
+      privateDoc
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear override' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 3000 });
+    expect(onSave.mock.calls[0][2]).toMatchObject({
+      pointsAwarded: 3,
+      pointsMax: 9,
+    });
+  });
+
   it('Clear override puts the paper score back', async () => {
     const onSave = renderGrader(graded(2, PAPER), privateDoc);
     expect(screen.queryByText(/Paper score/)).toBeNull();

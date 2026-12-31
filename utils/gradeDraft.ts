@@ -9,6 +9,7 @@ import {
   rubricScoresToScore,
   sumRubricScorePoints,
 } from '@/utils/rubricPoints';
+import { recordedMaximumOf, type RecordedMaximum } from '@/utils/scaleScore';
 import { sanitizeQuizResponse } from '@/utils/security';
 
 export type Adjudication = 'none' | 'excuse' | 'blank' | 'substitute';
@@ -34,7 +35,8 @@ export interface GradeDraftContext {
   gradedTakeIndex?: number;
   scoreless?: boolean;
   override?: boolean;
-  paperScore?: { scanId: string; score: number };
+  savedGrade?: WrittenAnswerGrade;
+  paperScore?: WrittenAnswerGrade['paperScore'];
   paperRubric?: PaperRubricScore;
 }
 
@@ -101,13 +103,51 @@ export function isGradeComplete(
   return parsePoints(draft.pointsInput, ctx.maxPoints) !== null;
 }
 
+const sameLevels = (
+  a: WrittenAnswerRubricScore[],
+  b: WrittenAnswerRubricScore[]
+): boolean =>
+  a.length === b.length &&
+  a.every((s) =>
+    b.some(
+      (o) =>
+        o.criterionId === s.criterionId &&
+        o.levelId === s.levelId &&
+        o.points === s.points
+    )
+  );
+
+function maximumFor(
+  points: number,
+  draft: GradeDraft,
+  ctx: GradeDraftContext
+): RecordedMaximum {
+  if (ctx.scoreless || ctx.maxPoints <= 0) return {};
+  const { savedGrade: saved, rubric } = ctx;
+  const current = { pointsMax: ctx.maxPoints };
+  if (!saved || saved.excused) return current;
+  const fromNewLevels =
+    !!rubric &&
+    draft.rubricScores.length > 0 &&
+    !sameLevels(draft.rubricScores, saved.rubricScores ?? []) &&
+    points ===
+      clampPoints(
+        rubricScoresToScore(rubric, draft.rubricScores),
+        ctx.maxPoints
+      );
+  if (fromNewLevels) return current;
+  if (points === saved.pointsAwarded)
+    return recordedMaximumOf(saved, saved.scaledFrom);
+  if (points === saved.paperScore?.score)
+    return recordedMaximumOf(saved, saved.paperScore.scaledFrom);
+  return current;
+}
+
 export function buildGradeFromDraft(
   draft: GradeDraft,
   ctx: GradeDraftContext,
   now: number = Date.now()
 ): BuildGradeResult {
-  const pointsMax =
-    ctx.maxPoints > 0 && !ctx.scoreless ? { pointsMax: ctx.maxPoints } : {};
   if (ctx.kind === 'media' && ctx.captureUnavailable) {
     if (draft.adjudication === 'none')
       return { ok: false, error: 'chooseOutcome' };
@@ -118,11 +158,14 @@ export function buildGradeFromDraft(
         ? Number(draft.pointsInput.trim() || '0')
         : 0;
     if (!Number.isFinite(raw)) return { ok: false, error: 'numericScore' };
+    const awarded = clampPoints(raw, ctx.maxPoints);
     return {
       ok: true,
       grade: {
-        pointsAwarded: clampPoints(raw, ctx.maxPoints),
-        ...(draft.adjudication === 'excuse' ? { excused: true } : pointsMax),
+        pointsAwarded: awarded,
+        ...(draft.adjudication === 'excuse'
+          ? { excused: true }
+          : maximumFor(awarded, draft, ctx)),
         ...(draft.adjudication === 'substitute'
           ? { overallComment: draft.comment.trim() }
           : {}),
@@ -150,6 +193,7 @@ export function buildGradeFromDraft(
       return { ok: false, error: 'range' };
     points = parsed;
   }
+  const maximum = maximumFor(points, draft, ctx);
   const rubricScores =
     draft.rubricScores.length > 0 ? draft.rubricScores : undefined;
 
@@ -164,7 +208,7 @@ export function buildGradeFromDraft(
       ok: true,
       grade: {
         pointsAwarded: points,
-        ...pointsMax,
+        ...maximum,
         overallComment: draft.comment.trim() || undefined,
         annotations: cleaned.length > 0 ? cleaned : undefined,
         ...(cleaned.length > 0 ? { annotationUnit: 'ms' as const } : {}),
@@ -183,7 +227,7 @@ export function buildGradeFromDraft(
     ok: true,
     grade: {
       pointsAwarded: points,
-      ...pointsMax,
+      ...maximum,
       overallComment: draft.comment.trim() || undefined,
       annotations: hasAnnotations ? draft.annotations : undefined,
       gradingSnapshot: hasAnnotations

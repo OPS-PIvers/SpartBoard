@@ -4604,10 +4604,16 @@ export interface PaperPendingWritten {
   rubrics?: PaperPendingRubric[];
 }
 
+export interface ScoreSource {
+  points: number;
+  max: number;
+}
+
 export interface WrittenAnswerGrade {
   pointsAwarded: number;
   pointsMax?: number;
-  paperScore?: { scanId: string; score: number };
+  scaledFrom?: ScoreSource;
+  paperScore?: { scanId: string; score: number; scaledFrom?: ScoreSource };
   paperRubric?: PaperRubricScore;
   overallComment?: string;
   gradingSnapshot?: string;

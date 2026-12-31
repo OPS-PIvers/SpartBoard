@@ -48,10 +48,16 @@ import {
   rescoreRubricGrades,
   rubricTotalPoints,
   scoredFromLevels,
+  scoredFromLevelsAt,
   rubricPointsChanged,
   sameRubric,
   sameRubricContent,
 } from '@/utils/rubricPoints';
+import {
+  scaleScore,
+  withScaledFrom,
+  type ScaledScore,
+} from '@/utils/scaleScore';
 import { questionIdOfGradingKey } from '@/utils/mediaGrading';
 import {
   hasEarlierAttempts,
@@ -418,39 +424,60 @@ function rescoreQuizGrade(
     [newMax, ...before.map(rubricTotalPoints)].includes(grade.pointsMax)
       ? grade.pointsMax
       : null;
-  const fromLevels = recordedMax === null && scoredFromLevels(before, grade);
-  const rescored = fromLevels
-    ? rescoreRubricGrades(before, after, { grade })[0]?.[1]
-    : rescoreGradeToTotal(before, after, grade, recordedMax);
-  if (recordedMax === null && !fromLevels) {
+  if (recordedMax === null && !scoredFromLevels(before, grade)) {
+    const rescored = rescoreGradeToTotal(before, after, grade, null);
     if (!rescored) return null;
     if (rescored.pointsAwarded === grade.pointsAwarded) return rescored;
     const { pointsMax: _unknown, ...unstamped } = rescored;
-    return unstamped;
+    return withScaledFrom(unstamped, undefined);
   }
-  const { paperScore } = grade;
-  const scaledPaper =
-    paperScore && recordedMax !== null
-      ? rescoreGradeToTotal(
-          before,
-          after,
-          { pointsAwarded: paperScore.score },
-          recordedMax
-        )?.pointsAwarded
-      : undefined;
-  const newPaper =
-    rescored && paperScore?.score === grade.pointsAwarded
-      ? rescored.pointsAwarded
-      : scaledPaper;
-  const staleMax = grade.pointsMax !== undefined && grade.pointsMax !== newMax;
-  if (!rescored && !staleMax && newPaper === undefined) return null;
-  return {
-    ...(rescored ?? grade),
-    pointsMax: newMax,
-    ...(paperScore && newPaper !== undefined
-      ? { paperScore: { ...paperScore, score: newPaper } }
-      : {}),
+  const rescored =
+    recordedMax === null
+      ? rescoreRubricGrades(before, after, { grade })[0]?.[1]
+      : rescoreGradeToTotal(before, after, grade, recordedMax);
+  const typed: ScaledScore = {
+    points: grade.pointsAwarded,
+    scaledFrom: grade.scaledFrom,
   };
+  const scales =
+    recordedMax !== null &&
+    recordedMax !== newMax &&
+    !scoredFromLevelsAt(before, grade, recordedMax);
+  const next: ScaledScore = scales
+    ? scaleScore(typed, recordedMax, newMax)
+    : rescored && rescored.pointsAwarded !== grade.pointsAwarded
+      ? { points: rescored.pointsAwarded }
+      : typed;
+  const { paperScore } = grade;
+  const nextPaper: ScaledScore | undefined = !paperScore
+    ? undefined
+    : paperScore.score === grade.pointsAwarded
+      ? next
+      : recordedMax === null
+        ? undefined
+        : scaleScore(
+            { points: paperScore.score, scaledFrom: paperScore.scaledFrom },
+            recordedMax,
+            newMax
+          );
+  const staleMax = grade.pointsMax !== undefined && grade.pointsMax !== newMax;
+  if (!rescored && !staleMax) return null;
+  return withScaledFrom(
+    {
+      ...(rescored ?? grade),
+      pointsAwarded: next.points,
+      pointsMax: newMax,
+      ...(paperScore && nextPaper
+        ? {
+            paperScore: withScaledFrom(
+              { ...paperScore, score: nextPaper.points },
+              nextPaper.scaledFrom
+            ),
+          }
+        : {}),
+    },
+    next.scaledFrom
+  );
 }
 
 const changesScore = (
@@ -649,29 +676,52 @@ async function rescoreEarlierAttemptGrades(opts: {
   if (failures.length) throw failures[0];
 }
 
-export async function countRubricRecalculations(opts: {
+interface KeyedResponse {
+  key: string;
+  response: QuizResponse;
+}
+
+async function recalculatedKeys(opts: {
   sessionId: string | null;
-  responses: { key: string; response: QuizResponse }[];
+  responses: KeyedResponse[];
   rubric: Rubric;
-  before: Rubric;
+  before: Rubric[];
   quiz: QuizData;
-}): Promise<number> {
-  const { before } = opts.sessionId
-    ? await servedRubricState(opts.sessionId, opts.rubric, opts.before)
-    : { before: [opts.before] };
-  const regrade = rubricGradeRescorer({ ...opts, before });
+}): Promise<string[]> {
+  const regrade = rubricGradeRescorer(opts);
   const recalculates = (grading: QuizResponse['grading']) =>
     changesScore(grading, regrade(grading));
   const changes = await Promise.all(
     opts.responses.map(async ({ key, response }) => {
-      if (recalculates(response.grading)) return true;
-      if (!opts.sessionId || !hasEarlierAttempts(response)) return false;
-      return (await attemptCopiesOf(opts.sessionId, key)).some((copy) =>
+      if (recalculates(response.grading)) return [key];
+      if (!opts.sessionId || !hasEarlierAttempts(response)) return [];
+      const copies = await attemptCopiesOf(opts.sessionId, key);
+      return copies.some((copy) =>
         recalculates((copy.data() as QuizAttemptCopy).grading)
-      );
+      )
+        ? [key]
+        : [];
     })
   );
-  return changes.filter(Boolean).length;
+  return changes.flat();
+}
+
+export async function countRubricRecalculations(opts: {
+  sessionId: string | null;
+  responses: KeyedResponse[];
+  rubric: Rubric;
+  before: Rubric;
+  quiz: QuizData;
+  peerKeys?: () => Promise<string[]>;
+}): Promise<number> {
+  const { before } = opts.sessionId
+    ? await servedRubricState(opts.sessionId, opts.rubric, opts.before)
+    : { before: [opts.before] };
+  const [own, peers] = await Promise.all([
+    recalculatedKeys({ ...opts, before }),
+    opts.peerKeys?.() ?? [],
+  ]);
+  return new Set([...own, ...peers]).size;
 }
 
 async function servedRubricState(
@@ -762,27 +812,79 @@ export async function writeRubricToFrozenCopy(
   return true;
 }
 
+export interface RubricPeersOptions {
+  quizId: string;
+  libraryDriveFileId: string;
+  activeAssignmentId?: string | null;
+  teacherUid: string;
+  rubric: Rubric;
+  before: Rubric;
+  frozenCopies: FrozenCopyIo;
+  loadGradingQuiz: (assignment: QuizAssignment) => Promise<QuizData | null>;
+}
+
+const peersOf = (
+  assignments: readonly QuizAssignment[],
+  opts: RubricPeersOptions
+): QuizAssignment[] =>
+  assignments.filter(
+    (a) =>
+      a.quizId === opts.quizId &&
+      a.id !== opts.activeAssignmentId &&
+      a.teacherUid === opts.teacherUid
+  );
+
+async function peerRecalculatedKeys(
+  a: QuizAssignment,
+  opts: RubricPeersOptions
+): Promise<string[]> {
+  const { exists, stale, rescore, before } = await servedRubricState(
+    a.id,
+    opts.rubric,
+    opts.before
+  );
+  if (!exists || !rescore) return [];
+  const responses = (
+    await getDocs(
+      collection(db, QUIZ_SESSIONS_COLLECTION, a.id, RESPONSES_COLLECTION)
+    )
+  ).docs
+    .map((d) => ({ key: d.id, response: d.data() as QuizResponse }))
+    .filter(
+      ({ response }) => !!response.grading || hasEarlierAttempts(response)
+    );
+  if (responses.length === 0) return [];
+  if (stale && a.resolvedDriveFileId) {
+    const dealt = await opts.frozenCopies.load(a.resolvedDriveFileId);
+    if (questionIdsUsing(dealt, opts.rubric).length === 0) return [];
+  }
+  const quiz = await opts.loadGradingQuiz(a);
+  if (!quiz) return [];
+  return recalculatedKeys({
+    sessionId: a.id,
+    responses,
+    rubric: opts.rubric,
+    before,
+    quiz,
+  });
+}
+
+export async function rubricPeerRecalculations(
+  assignments: readonly QuizAssignment[],
+  opts: RubricPeersOptions
+): Promise<string[]> {
+  const settled = await Promise.allSettled(
+    peersOf(assignments, opts).map((a) => peerRecalculatedKeys(a, opts))
+  );
+  return settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+}
+
 export async function refreshRubricPeers(
   assignments: readonly QuizAssignment[],
-  opts: {
-    quizId: string;
-    libraryDriveFileId: string;
-    activeAssignmentId?: string | null;
-    teacherUid: string;
-    rubric: Rubric;
-    before: Rubric;
-    frozenCopies: FrozenCopyIo;
-    loadGradingQuiz: (assignment: QuizAssignment) => Promise<QuizData | null>;
-  }
+  opts: RubricPeersOptions
 ): Promise<boolean> {
   let ok = true;
-  for (const a of assignments) {
-    if (
-      a.quizId !== opts.quizId ||
-      a.id === opts.activeAssignmentId ||
-      a.teacherUid !== opts.teacherUid
-    )
-      continue;
+  for (const a of peersOf(assignments, opts)) {
     try {
       const { exists, stale, rescore } = await servedRubricState(
         a.id,

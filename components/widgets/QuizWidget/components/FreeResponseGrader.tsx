@@ -1522,13 +1522,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         gradedTakeIndex: activeTake?.takeIndex,
         ...(scoreless ? { scoreless: true } : {}),
         ...(autoTarget ? { override: true } : {}),
+        ...(savedGrade ? { savedGrade } : {}),
         ...(savedGrade?.paperScore
-          ? {
-              paperScore: {
-                scanId: savedGrade.paperScore.scanId,
-                score: savedGrade.paperScore.score,
-              },
-            }
+          ? { paperScore: savedGrade.paperScore }
           : {}),
         ...(savedGrade?.paperRubric
           ? { paperRubric: savedGrade.paperRubric }
