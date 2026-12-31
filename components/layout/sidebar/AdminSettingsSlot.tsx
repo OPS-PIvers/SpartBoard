@@ -19,7 +19,7 @@ const LoadingOverlay: React.FC<{ label: string }> = ({ label }) => (
       layout="list"
       toolbar={false}
       padded={false}
-      searchBar
+      searchBar="wide"
       label={label}
       className="p-4 md:p-6"
     />

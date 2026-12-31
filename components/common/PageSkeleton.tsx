@@ -9,7 +9,7 @@ export interface PageSkeletonProps {
   tone?: PageSkeletonTone;
   rail?: boolean;
   toolbar?: boolean;
-  searchBar?: boolean;
+  searchBar?: boolean | 'wide';
   padded?: boolean;
   plain?: boolean;
   rows?: number;
@@ -189,7 +189,11 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
         aria-hidden="true"
       >
         {toolbar && <Toolbar />}
-        {searchBar && <Bone className="mb-4 h-[38px] w-full rounded-lg" />}
+        {searchBar && (
+          <Bone
+            className={`mb-4 h-[38px] w-full rounded-lg ${searchBar === 'wide' ? 'hidden md:block' : ''}`}
+          />
+        )}
         {layout === 'table' && <TableRows line={LINE_TONE[tone]} />}
         {layout === 'list' && (
           <ListRows plain={plain} rows={rows} line={LINE_TONE[tone]} />
