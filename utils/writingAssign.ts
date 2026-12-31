@@ -42,7 +42,11 @@ export interface AssignWritingInput
   requireSchoolProfile?: boolean;
 }
 
-export interface WritingAssignSettings extends WritingRulesValue {
+export interface WritingAssignSettings extends Omit<
+  WritingRulesValue,
+  'readAloudAll'
+> {
+  readAloudAll?: boolean;
   tabWarningsEnabled: boolean;
   focusLevel?: 'lock';
   blockPrint: boolean;
