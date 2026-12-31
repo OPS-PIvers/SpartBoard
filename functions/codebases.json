@@ -196,6 +196,7 @@
       "tourPublicLinkGuard",
       "tourPublicLinkStartV1",
       "tourRunCounter",
+      "webTourHealthDigest",
       "glTourSnapshots"
     ],
     "plc": [

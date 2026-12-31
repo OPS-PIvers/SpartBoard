@@ -613,6 +613,20 @@ describe('WebToursPage', () => {
     expect(window.location.search).toBe('');
   });
 
+  it('opens at the step named in ?step and takes both off the address', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/web-tours?edit-web-tour=abc_1&step=s-2'
+    );
+    h.load.mockResolvedValue(tour('abc_1', 'Linked'));
+    render(<WebToursPage />);
+    expect(await screen.findByTestId('editor')).toHaveTextContent(
+      'abc_1 at s-2'
+    );
+    expect(window.location.search).toBe('');
+  });
+
   it('ignores a malformed ?edit-web-tour id', () => {
     window.history.replaceState(null, '', '/web-tours?edit-web-tour=a%2Fb');
     render(<WebToursPage />);

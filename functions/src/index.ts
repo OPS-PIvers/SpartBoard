@@ -427,6 +427,7 @@ export {
 } from './tourPublicLink';
 
 export { tourRunCounter } from './tourCounts';
+export { webTourHealthDigest } from './webTourHealthDigest';
 
 export {
   schoologyImportStatusV1,

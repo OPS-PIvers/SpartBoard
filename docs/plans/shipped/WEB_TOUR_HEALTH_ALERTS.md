@@ -2,7 +2,7 @@
 
 Goal: when a site changes and a published web tour's step stops being found, the people responsible hear about it without opening the Web tours page, and that page reads one small summary per tour instead of every teacher's run.
 
-Drafted from plan 033 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOUR_AUTHORS.md](WEB_TOUR_AUTHORS.md) (one shared library, authors are not admins) and on C16 in [WEB_TOURS_CLAUDE.md](shipped/WEB_TOURS_CLAUDE.md) (when a step is flagged).
+Drafted from plan 033 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOUR_AUTHORS.md](../WEB_TOUR_AUTHORS.md) (one shared library, authors are not admins) and on C16 in [WEB_TOURS_CLAUDE.md](WEB_TOURS_CLAUDE.md) (when a step is flagged).
 
 **Code references** were taken at `dev-paul` `83c92a6bb`. Symbol names are authoritative; line numbers are hints.
 
@@ -60,7 +60,7 @@ Each is one PR into `dev-paul`.
 
 1. **Summary.** H3's shared rule and generated copy; H1 and H2 in `tourCounts.ts`, with tests for a second run that drops a miss, a republish, an older-version write, a retried event, and an interval write that changes nothing. Then the backfill script.
 2. **List.** H4, then H5 and the count on Needs fixes, with the fallback for a missing summary. Built 2026-12-30; a published or ready status stays hidden until the tour's summary or runs load.
-3. **Digest.** H6 to H10: the scheduled job, the email builder (`escapeHtml` like `buildGroupAlertEmail`), the `step` parameter, and the kill switch.
+3. **Digest.** H6 to H10: the scheduled job, the email builder (`escapeHtml` like `buildGroupAlertEmail`), the `step` parameter, and the kill switch. Built 2026-12-31 (`functions/src/webTourHealthDigest.ts`). The mail docs and `alerted` are written in one transaction, so a step is marked only when its mail is queued. Turning the switch on is PT-655.
 
 ## Out of scope
 

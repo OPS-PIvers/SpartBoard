@@ -28,3 +28,4 @@ export function webTourSite(set: {
 }
 
 export const EDIT_WEB_TOUR_PARAM = 'edit-web-tour';
+export const EDIT_WEB_TOUR_STEP_PARAM = 'step';
