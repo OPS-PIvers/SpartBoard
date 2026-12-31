@@ -1,12 +1,12 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { QUIZ_TIME_LIMIT_FEATURE } from '@/utils/quizTimeLimit';
 
 import type { QuizWidgetController } from '../controller/useQuizWidgetController';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const QuizStudentView = lazy(() =>
-  import('@/components/quiz/QuizStudentView').then((m) => ({
-    default: m.QuizStudentView,
-  }))
+const QuizStudentView = lazyNamed(
+  () => import('@/components/quiz/QuizStudentView'),
+  'QuizStudentView'
 );
 
 export const QuizStudentPreview: React.FC<{

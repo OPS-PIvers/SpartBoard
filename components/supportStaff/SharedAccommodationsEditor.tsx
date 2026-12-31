@@ -26,7 +26,6 @@ export interface SharedAccommodationsEditorProps {
   classNames: Record<string, string>;
   readAloudAvailable: boolean;
   speechToTextAvailable: boolean;
-  classOnly?: boolean;
   load?: (studentSourcedId: string) => Promise<StaffSharedSets>;
   save?: (input: SaveSharedInput) => Promise<void>;
   setStartHold?: (input: SetStartHoldInput) => Promise<void>;
@@ -41,7 +40,6 @@ export const SharedAccommodationsEditor: React.FC<
   classNames,
   readAloudAvailable,
   speechToTextAvailable,
-  classOnly = false,
   load,
   save,
   setStartHold,
@@ -65,7 +63,6 @@ export const SharedAccommodationsEditor: React.FC<
     submit,
   } = useSharedAccommodationsDraft({
     studentSourcedId,
-    classOnly,
     load,
     save,
     setStartHold,
@@ -105,7 +102,7 @@ export const SharedAccommodationsEditor: React.FC<
   }
 
   const ownSettingsClasses =
-    scope === ALL && !classOnly
+    scope === ALL
       ? sets.classes.filter(
           (c) =>
             Object.keys(c.cls?.override ?? {}).length > 0 ||
@@ -126,13 +123,11 @@ export const SharedAccommodationsEditor: React.FC<
           onChange={selectScope}
           maxWidthClass="max-w-[16rem]"
         >
-          {!classOnly && (
-            <option value={ALL}>
-              {t('supportStaff.accommodations.allClasses', {
-                defaultValue: 'All classes',
-              })}
-            </option>
-          )}
+          <option value={ALL}>
+            {t('supportStaff.accommodations.allClasses', {
+              defaultValue: 'All classes',
+            })}
+          </option>
           {sets.classes.map((c) => (
             <option key={c.classlinkClassId} value={c.classlinkClassId}>
               {classNames[c.classlinkClassId] ?? c.classlinkClassId}

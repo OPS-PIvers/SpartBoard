@@ -12,7 +12,7 @@ import {
   rubricExamplesByCriterion,
   stripRubricExamples,
   withRubricExamples,
-} from '@/utils/rubricExamples';
+} from '@/functions/src/shared/rubricExamples';
 import {
   rememberReplacedRubric,
   updateLibraryRubrics,

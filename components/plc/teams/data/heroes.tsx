@@ -161,7 +161,6 @@ export const GoalSection: React.FC<{
       {editing && (
         <GoalEditorModal
           goal={editing === 'new' ? null : editing}
-          showProgress
           nextOrder={goals.length}
           routines={routines}
           gradeLevels={gradeLevels}

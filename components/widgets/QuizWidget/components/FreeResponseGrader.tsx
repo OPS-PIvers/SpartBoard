@@ -3623,7 +3623,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 authorUid={teacherUid}
                 activeId={activeAnnotationId}
                 onActiveIdChange={setActiveAnnotationId}
-                disabled={false}
                 rubric={taggableRubric}
                 seekToMs={seek.ms}
                 seekNonce={seek.nonce}

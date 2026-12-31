@@ -31,7 +31,6 @@ import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 interface GraphicOrganizerConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission: FeaturePermission;
   onSave: (updates: Partial<FeaturePermission>) => void;
@@ -89,7 +88,7 @@ const normalizeConfig = (raw: unknown): GraphicOrganizerGlobalConfig => {
 
 export const GraphicOrganizerConfigurationModal: React.FC<
   GraphicOrganizerConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const fieldId = useId();
   const { addToast } = useDashboard();
   const { showConfirm } = useDialog();
@@ -292,8 +291,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       },
     });
   };
-
-  if (!isOpen) return null;
 
   return (
     <Modal

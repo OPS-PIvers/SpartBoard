@@ -70,7 +70,6 @@ export interface OverflowMenuProps {
   onOpenChange?: (open: boolean) => void;
   anchorPoint?: { x: number; y: number };
   placement?: 'bottom-end' | 'bottom-start' | 'top-end';
-  look?: MenuPanelLook;
   footer?: React.ReactNode;
   fieldRef?: React.RefObject<HTMLElement | null>;
 }
@@ -151,7 +150,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   onOpenChange,
   anchorPoint,
   placement = 'bottom-end',
-  look,
   footer,
   fieldRef,
 }) => {
@@ -478,7 +476,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
           <WidgetAccentScope>
             <MenuPanel
               ref={menuRef}
-              look={look}
               aria-label={ariaLabel}
               data-click-outside-ignore="true"
               onKeyDown={onMenuKeyDown}
@@ -512,7 +509,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
           <WidgetAccentScope>
             <MenuPanel
               ref={subRef}
-              look={look}
               aria-label={subParent.label}
               data-click-outside-ignore="true"
               onPointerEnter={cancelSubClose}

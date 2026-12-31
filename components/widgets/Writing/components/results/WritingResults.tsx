@@ -37,7 +37,7 @@ import {
   rememberReplacedWritingRubric,
   saveWritingRubricToLibrary,
 } from '@/hooks/writingRubricLibrary';
-import { withRubricExamples } from '@/utils/rubricExamples';
+import { withRubricExamples } from '@/functions/src/shared/rubricExamples';
 import {
   WRITING_SCORES_AND_LIBRARY_FAILED,
   writingRescoreCount,

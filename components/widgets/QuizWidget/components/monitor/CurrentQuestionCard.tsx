@@ -242,7 +242,6 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
       {(currentQ.stimulusIds?.length ?? 0) > 0 && (
         <CollapsibleStimuli
           stimuli={resolveStimuli(currentQ.stimulusIds, session.stimuli)}
-          light
           cqScaled
         />
       )}

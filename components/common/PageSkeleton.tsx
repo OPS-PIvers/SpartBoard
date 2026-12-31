@@ -33,13 +33,9 @@ const LINE_TONE: Record<PageSkeletonTone, string> = {
 
 const ToneContext = createContext<PageSkeletonTone>('light');
 
-const Bone: React.FC<{ className: string; style?: React.CSSProperties }> = ({
-  className,
-  style,
-}) => (
+const Bone: React.FC<{ className: string }> = ({ className }) => (
   <div
     className={`${BONE} ${BONE_TONE[useContext(ToneContext)]} ${className}`}
-    style={style}
   />
 );
 
@@ -196,40 +192,6 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
         )}
         {layout === 'cards' && <Cards dark={tone === 'dark'} />}
         {layout === 'dialog' && <DialogFields rows={rows} />}
-      </div>
-    </div>
-  </ToneContext.Provider>
-);
-
-export interface WidgetSkeletonProps {
-  tone?: PageSkeletonTone;
-  label?: string;
-}
-
-export const WidgetSkeleton: React.FC<WidgetSkeletonProps> = ({
-  tone = 'light',
-  label = 'Loading',
-}) => (
-  <ToneContext.Provider value={tone}>
-    <div
-      {...pieceMarker('WidgetSkeleton', { tone })}
-      role="status"
-      aria-label={label}
-      className="h-full w-full overflow-hidden"
-      style={{ containerType: 'size' }}
-    >
-      <div
-        aria-hidden="true"
-        className="flex h-full w-full flex-col justify-center"
-        style={{ gap: 'min(16px, 4cqmin)', padding: 'min(24px, 6cqmin)' }}
-      >
-        {['60%', '100%', '100%', '80%'].map((width, i) => (
-          <Bone
-            key={width + i}
-            className="shrink-0"
-            style={{ width, height: 'min(40px, 11cqmin)' }}
-          />
-        ))}
       </div>
     </div>
   </ToneContext.Provider>
