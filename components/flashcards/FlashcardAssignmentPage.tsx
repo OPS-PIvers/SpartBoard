@@ -44,6 +44,7 @@ import { StudentPeriodLockedScreen } from '@/components/student/StudentPeriodScr
 import { periodLockState } from '@/components/student/periodLockState';
 import { STUDENT_TEXT_BUTTON } from '@/components/student/StudentScreenShell';
 import { hasPeriodAccess, studentPeriodKeys } from '@/utils/periodAccess';
+import { pickResponseClass } from '@/utils/responseClass';
 import {
   FC_CONTENT_DOC,
   type FlashcardSessionContent,
@@ -617,12 +618,15 @@ const UntrackedPlayer: React.FC<{
 const resolveClassId = (
   session: FlashcardSession,
   pointer: StudentAssignmentPointer | null,
-  classIds: string[]
+  progress: FlashcardProgress | null,
+  classIds: string[],
+  isStaff: boolean
 ): string =>
-  pointer?.classId ??
-  session.classIds.find((classId) => classIds.includes(classId)) ??
-  session.classId ??
-  '';
+  isStaff
+    ? (session.classId ?? '')
+    : (pickResponseClass(session, classIds, {
+        preferred: [pointer?.classId, progress?.classId],
+      }) ?? '');
 
 const useCardSubset = (
   cards: FlashcardSession['cards'] | undefined,
@@ -954,7 +958,14 @@ export const FlashcardAssignmentPage: React.FC<{
           progress={progress}
           studentUid={pseudonymUid}
           classId={
-            periodKeys[0] ?? resolveClassId(session, pointer ?? null, classIds)
+            periodKeys[0] ??
+            resolveClassId(
+              session,
+              pointer ?? null,
+              progress,
+              classIds,
+              !!staff
+            )
           }
           paused={view.paused}
           pausedAlone={gateReason === 'student-paused'}

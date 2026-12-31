@@ -192,7 +192,7 @@ describe('useVideoActivitySessionStudent — per-period joins', () => {
     expect(batchCommit).not.toHaveBeenCalled();
   });
 
-  it('keeps legacy sessions on a plain setDoc with no classId or seat', async () => {
+  it('keeps legacy sessions on a plain setDoc with no seat', async () => {
     signInAs('sso-1', false, ['A']);
     docs['video_activity_sessions/s1'] = buildSession({
       periodAccess: undefined,
@@ -208,7 +208,7 @@ describe('useVideoActivitySessionStudent — per-period joins', () => {
       Record<string, unknown>,
     ];
     expect(ref.path).toBe('video_activity_sessions/s1/responses/sso-1');
-    expect(response).not.toHaveProperty('classId');
+    expect(response).toMatchObject({ classId: 'A' });
     expect(result.current.periodKeys).toEqual([]);
     expect(result.current.contentPending).toBe(false);
     expect(result.current.session?.publicQuestions).toEqual(QUESTIONS);
@@ -402,5 +402,84 @@ describe('useVideoActivitySessionStudent — view-only link', () => {
     const { result } = await join();
     expect(result.current.joinStatus).toBe('error');
     expect(result.current.error).toMatch(/closed by your teacher/);
+  });
+});
+
+describe('useVideoActivitySessionStudent — whole-session joins', () => {
+  const whole = (over: Partial<VideoActivitySession> = {}) =>
+    buildSession({
+      accessMode: undefined,
+      periodAccess: undefined,
+      questionsInContent: undefined,
+      classPeriodByClassId: { A: 'P1', B: 'P3' },
+      ...over,
+    });
+  const written = () =>
+    (setDoc as Mock).mock.calls[0]?.[1] as Record<string, unknown> | undefined;
+
+  it('sends the class from the student claim', async () => {
+    signInAs('sso-1', false, ['B', 'Z']);
+    docs['video_activity_sessions/s1'] = whole();
+    await join(undefined, 'P3');
+    expect(written()).toMatchObject({ classId: 'B', classPeriod: 'P3' });
+  });
+
+  it('sends the first session class for a student in two of them', async () => {
+    signInAs('sso-1', false, ['B', 'A']);
+    docs['video_activity_sessions/s1'] = whole();
+    await join();
+    expect(written()?.classId).toBe('A');
+    expect(written()).not.toHaveProperty('classPeriod');
+  });
+
+  it('sends the class the activity was assigned to them in', async () => {
+    signInAs('sso-1', false, ['A', 'B']);
+    docs['video_activity_sessions/s1'] = whole();
+    docs['student_assignments/sso-1/items/s1'] = {
+      kind: 'video-activity',
+      sessionId: 's1',
+      teacherUid: 't1',
+      classId: 'B',
+    };
+    await join();
+    expect(written()?.classId).toBe('B');
+  });
+
+  it.each([
+    ['a claim with no session class', false, ['Z']],
+    ['an anonymous PIN join', true, []],
+  ])('sends no class for %s', async (_label, anonymous, classIds) => {
+    signInAs('u-1', anonymous, classIds);
+    docs['video_activity_sessions/s1'] = whole();
+    await join(anonymous ? '1234' : undefined, anonymous ? 'P1' : undefined);
+    expect(written()).toBeDefined();
+    expect(written()).not.toHaveProperty('classId');
+  });
+
+  it('joins with no class when the claim cannot be read', async () => {
+    (auth as unknown as { currentUser: unknown }).currentUser = {
+      uid: 'sso-1',
+      isAnonymous: false,
+      getIdTokenResult: () => Promise.reject(new Error('offline')),
+    };
+    docs['video_activity_sessions/s1'] = whole();
+    const { result } = await join();
+    expect(result.current.joinStatus).toBe('joined');
+    expect(written()).not.toHaveProperty('classId');
+  });
+
+  it('resumes a response that has no class without writing to it', async () => {
+    signInAs('sso-1', false, ['A', 'B']);
+    docs['video_activity_sessions/s1'] = whole();
+    docs['video_activity_sessions/s1/responses/sso-1'] = {
+      studentUid: 'sso-1',
+      answers: [],
+      completedAt: null,
+      score: null,
+    };
+    const { result } = await join();
+    expect(result.current.joinStatus).toBe('joined');
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(updateDoc).not.toHaveBeenCalled();
   });
 });

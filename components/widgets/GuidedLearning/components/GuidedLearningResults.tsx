@@ -536,11 +536,11 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       (r?.pin ? `PIN: ${r.pin}` : 'Anonymous'));
   const inPickedClass = (uid: string, r?: GuidedLearningResponse) =>
     !selectedClass ||
-    (r?.classId
-      ? r.classId === selectedClass
-      : pickedClassNames.has(uid) ||
+    r?.classId === selectedClass ||
+    (!(perPeriod && r?.classId) &&
+      (pickedClassNames.has(uid) ||
         (r?.classPeriod != null &&
-          r.classPeriod === classLabel(selectedClass)));
+          r.classPeriod === classLabel(selectedClass))));
   const monitorRows: GlRow[] = [];
   if (!viewOnly) {
     const seen = new Set<string>();

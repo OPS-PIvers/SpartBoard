@@ -8,6 +8,7 @@ const NOW = 1_800_000_000_000;
 
 const h = vi.hoisted(() => ({
   now: 0,
+  classIds: ['A'],
   session: null as Record<string, unknown> | null,
   progress: null as Record<string, unknown> | null,
   progressListener: null as ((snap: unknown) => void) | null,
@@ -25,7 +26,7 @@ vi.mock('@/utils/serverTime', () => ({
   syncServerTime: vi.fn(),
 }));
 vi.mock('@/context/useStudentAuth', () => ({
-  useStudentAuth: () => ({ pseudonymUid: 'ps-1', classIds: ['A'] }),
+  useStudentAuth: () => ({ pseudonymUid: 'ps-1', classIds: h.classIds }),
 }));
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => h.pointer,
@@ -128,6 +129,7 @@ const progressWrites = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   h.callableNames = [];
+  h.classIds = ['A'];
   h.progress = null;
   h.pointer = null;
   h.playerCards = [];
@@ -273,6 +275,47 @@ describe('FlashcardAssignmentPage tracked progress', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the class a progress write carries', () => {
+  const writtenClass = async () => {
+    render(<FlashcardAssignmentPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await Promise.resolve();
+    });
+    return progressWrites()[0]?.classId;
+  };
+
+  it.each([
+    ['the pointer class', ['A', 'B'], { classId: 'B' }, null, 'B'],
+    ['the class already saved', ['A', 'B'], null, { classId: 'B' }, 'B'],
+    ['the first session class', ['B', 'A'], null, null, 'A'],
+    [
+      'a claimed class over a stale pointer',
+      ['A'],
+      { classId: 'Z' },
+      null,
+      'A',
+    ],
+    ['no class when none is shared', ['Z'], { classId: 'Q' }, null, ''],
+  ])('is %s', async (_label, classIds, pointer, progress, expected) => {
+    h.classIds = classIds;
+    h.session = session({ classIds: ['A', 'B'], classId: 'A' });
+    h.pointer = pointer;
+    h.progress = progress && {
+      cards: {},
+      starred: [],
+      round: 1,
+      studyMs: 0,
+      modesUsed: [],
+      tests: [],
+      lastActiveAt: 1,
+      ...progress,
+    };
+    expect(await writtenClass()).toBe(expected);
   });
 });
 

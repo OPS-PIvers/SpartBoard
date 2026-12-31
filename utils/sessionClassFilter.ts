@@ -17,7 +17,7 @@ export interface ResponseClassMarkers {
 
 const LINKED_SECTION_PREFIXES = ['schoology:', 'classroom:'];
 
-const isLinkedSection = (id: string): boolean =>
+export const isLinkedSection = (id: string): boolean =>
   LINKED_SECTION_PREFIXES.some((p) => id.startsWith(p));
 
 const strings = (v: unknown): string[] =>
