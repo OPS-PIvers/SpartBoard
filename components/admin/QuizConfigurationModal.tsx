@@ -200,7 +200,7 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
   );
 
   const footer = (
-    <div className="flex items-center justify-between w-full">
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
       <SectionLabel as="p" tone="faint" space="none">
         {tab === 'behavior'
           ? `${t('quizAdmin.building', 'Building')}: ${
@@ -208,7 +208,7 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
             }`
           : ''}
       </SectionLabel>
-      <div className="flex gap-3">
+      <div className="ml-auto flex flex-wrap justify-end gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'quiz')}
           onClick={() => void requestClose()}
@@ -245,7 +245,7 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
       footerClassName="px-6 py-4 flex items-center justify-between w-full"
     >
       <div className="p-6 space-y-6">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(
             [
               {

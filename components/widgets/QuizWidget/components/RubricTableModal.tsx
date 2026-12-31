@@ -695,7 +695,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const header = (
     <ModalHeader
       square={fullscreen || Boolean(asPage)}
-      className="mb-4 items-start! gap-2! px-4! sm:gap-3! sm:px-6!"
+      className="mb-4 items-start! gap-1! px-4! sm:gap-3! sm:px-6!"
       leading={
         asPage && (
           <IconButton

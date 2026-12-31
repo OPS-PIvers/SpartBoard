@@ -191,22 +191,22 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
   );
 
   const footer = (
-    <div className="flex items-center justify-between w-full">
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
       <SectionLabel as="p" tone="faint" space="none">
         Building: {BUILDINGS.find((b) => b.id === selectedBuildingId)?.name}
       </SectionLabel>
-      <div className="flex gap-3">
+      <div className="ml-auto flex flex-wrap justify-end gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'blooms-taxonomy')}
           onClick={onClose}
-          className="px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
+          className="px-4 sm:px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
         >
           Cancel
         </button>
         <button
           {...tourTypeAttr('admin.widget-config.save', 'blooms-taxonomy')}
           onClick={handleSave}
-          className="px-8 py-2.5 bg-indigo-600 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
+          className="px-5 sm:px-8 py-2.5 bg-indigo-600 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
         >
           <Save className="w-4 h-4" /> Save Configuration
         </button>
