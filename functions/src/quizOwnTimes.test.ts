@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isPeriodFrozen } from './quizSessionContent';
+import { quizAttemptDeadline } from './quizTurnIn';
 import {
   HANDOVER_LEAD_MS,
   classChangeOwnTimes,
@@ -491,12 +492,41 @@ describe('own times through a run', () => {
       expect(passOf(s)).toEqual({ from: at(3.6), until: at(5) });
     });
 
+    it('starts no earlier than now, and stays put once under way', () => {
+      const late = save(start(closed(-2)), own);
+      expect(passOf(late)).toEqual({ from: NOW, until: at(5) });
+      const again = classTo(late, closed(-2), at(1));
+      expect(passOf(again)).toEqual({ from: NOW, until: at(5) });
+      const over = save(again, { closeAt: at(7) }, at(6));
+      expect(passOf(over)).toEqual({ from: at(6), until: at(7) });
+      const longer = save(again, { closeAt: at(7) }, at(2));
+      expect(passOf(longer)).toEqual({ from: NOW, until: at(7) });
+      const reopened = classTo(late, closed(1.5), at(1.6));
+      expect(passOf(reopened)).toEqual({ from: at(1.6), until: at(5) });
+    });
+
+    it('does not count the time a timed student was shut out', () => {
+      const shut = { ...closed(-2), pausedAt: at(-2) };
+      const { session } = save(
+        start(shut, { sessionMode: 'student', timeLimitMinutes: 30 }),
+        own
+      );
+      const response = {
+        studentUid: 'u',
+        classId: 'c',
+        attemptStartedAt: at(-2) - 25 * 60_000,
+      };
+      expect(quizAttemptDeadline(session, response, undefined, NOW)).toBe(
+        NOW + 5 * 60_000
+      );
+    });
+
     it('comes back after a shorter Let in', () => {
       const s = letIn(save(start(running), own), at(3.5));
       const out = classChangeOwnTimes({ ...s, runCloseAt: null, now: at(1) });
       expect(out.checkAt).toBe(at(3.5) - HANDOVER_LEAD_MS);
       const now = at(3.5) - HANDOVER_LEAD_MS;
-      expect(passOf(classTo(s, running, now))).toEqual(kept);
+      expect(passOf(classTo(s, running, now))).toEqual({ ...kept, from: now });
     });
 
     it('leaves a monitor time alone until the Closes is changed', () => {

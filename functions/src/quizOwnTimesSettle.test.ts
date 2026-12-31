@@ -964,13 +964,14 @@ describe('a later Closes alone when the class closes by hand', () => {
       docs.set(RESPONSE, work);
       docs.set(mate, { ...work, studentUid: 'v' });
       setField(SESSION, ['periodAccess', 'c'], { ...closedRow });
+      const checkedAt = which === 'the sweep' ? at(8, 3) : at(9, 45);
       if (which === 'the sweep') {
-        queueTurnIn(at(8, 3));
-        await sweep(at(8, 3));
-      } else await runFinalizeIdleQuizAttempts(db, at(9, 45));
+        queueTurnIn(checkedAt);
+        await sweep(checkedAt);
+      } else await runFinalizeIdleQuizAttempts(db, checkedAt);
       expect(docs.get(mate)?.status).toBe('completed');
       expect(attemptStatus()).toBe('in-progress');
-      expect(passOf()).toEqual({ from: at(8), until: at(11) });
+      expect(passOf()).toEqual({ from: checkedAt, until: at(11) });
     }
   );
 
@@ -980,7 +981,7 @@ describe('a later Closes alone when the class closes by hand', () => {
     await closeClass();
     await letIn(at(8, 10), at(9));
     await sweep(at(8, 55));
-    expect(passOf()).toEqual({ from: at(8), until: at(11) });
+    expect(passOf()).toEqual({ from: at(8, 55), until: at(11) });
   });
 
   it('ends with the class once the teacher removes it in the monitor', async () => {

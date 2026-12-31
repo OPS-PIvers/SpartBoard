@@ -92,24 +92,24 @@ describe('SetStudentTimeDialog', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
 
-  it('starts from the later Closes and leaves it alone when nothing changes', async () => {
+  it('starts now in an open class, and writes nothing until a time changes', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
-    const from = combineDateAndTime('2026-11-24', '07:30') as number;
     const until = combineDateAndTime('2026-11-24', '11:15') as number;
+    const now = NOW + 40_000;
     render(
       <SetStudentTimeDialog
         studentName="Lopez, Ana"
         current={null}
-        laterCloses={{ from: from + 20_000, until: until + 20_000 }}
+        laterCloses={{ from: NOW - 32 * 60_000, until: until + 20_000 }}
         canRemove
-        now={NOW}
+        now={now}
         onClose={onClose}
         onSave={onSave}
       />
     );
     expect(screen.getByLabelText<HTMLInputElement>('Opens time').value).toBe(
-      '07:30'
+      '08:02'
     );
     const closes = screen.getByLabelText('Closes time');
     expect((closes as HTMLInputElement).value).toBe('11:15');
@@ -121,10 +121,46 @@ describe('SetStudentTimeDialog', () => {
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({
-        from,
+        from: now,
         until: combineDateAndTime('2026-11-24', '11:45'),
       })
     );
+  });
+
+  it('never moves a start back, and keeps the start of a time under way', async () => {
+    const until = combineDateAndTime('2026-11-24', '11:45') as number;
+    const saveWith = async (
+      current: { from: number; until: number },
+      opens?: string
+    ) => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { unmount } = render(
+        <SetStudentTimeDialog
+          studentName="Lopez, Ana"
+          current={current}
+          now={NOW}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      if (opens)
+        fireEvent.change(screen.getByLabelText('Opens time'), {
+          target: { value: opens },
+        });
+      fireEvent.change(screen.getByLabelText('Closes time'), {
+        target: { value: '11:45' },
+      });
+      fireEvent.click(screen.getByText('Save'));
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      unmount();
+      return onSave.mock.calls[0][0] as unknown;
+    };
+    const from = NOW - 30 * 60_000 + 7_000;
+    const running = { from, until: NOW + 30 * 60_000 };
+    const over = { from, until: NOW - 60_000 };
+    expect(await saveWith(running)).toEqual({ from, until });
+    expect(await saveWith(running, '07:00')).toEqual({ from: NOW, until });
+    expect(await saveWith(over)).toEqual({ from: NOW, until });
   });
 
   it('saves the shown start when the class never opened', async () => {

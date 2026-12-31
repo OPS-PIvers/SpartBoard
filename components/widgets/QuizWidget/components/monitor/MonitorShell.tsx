@@ -153,6 +153,7 @@ import {
   isLetInPass,
   laterClosesOf,
   timeSetInMonitor,
+  timeUnderWay,
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
 import { QuestionResults, QuestionDetail } from './QuestionResults';
@@ -524,7 +525,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       data.allNotJoined.find((s) => s.studentUid === timeFor.uid)?.periodKey)
     : null;
   const timeForSet = timeFor
-    ? timeSetInMonitor(session, timeFor.uid, timeForClass)
+    ? (timeSetInMonitor(session, timeFor.uid, timeForClass) ??
+      timeUnderWay(session, timeFor.uid, timeFor.at))
     : null;
   const timeForLaterCloses = timeFor
     ? laterClosesOf(

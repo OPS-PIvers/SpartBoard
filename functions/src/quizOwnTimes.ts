@@ -182,6 +182,20 @@ export function ownTimesPass(
   return until === null ? null : { from: own.openAt, until };
 }
 
+function startedPass(
+  window: StudentPass | null,
+  kept: StudentPass | null,
+  now: number
+): StudentPass | null {
+  if (!window || window.from > now) return window;
+  const underWay =
+    kept !== null &&
+    kept.from >= window.from &&
+    kept.from <= now &&
+    kept.until > now;
+  return { ...window, from: underWay ? kept.from : now };
+}
+
 function planner(session: Doc, runCloseAt: number | null, now: number) {
   const rows = rec(session.periodAccess);
   const hold = (session.passHold as PassHold | null | undefined) ?? null;
@@ -239,7 +253,9 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       : null;
     let pass = kept;
     const row = classId in rows ? rec(rows[classId]) : null;
-    const want = ownTimesPass(own, row, runCloses, now, session.accessMode);
+    const window = ownTimesPass(own, row, runCloses, now, session.accessMode);
+    const want =
+      own.openAt === OPENS_WITH_CLASS ? startedPass(window, kept, now) : window;
     const givesAccess =
       want !== null
         ? want.until > now

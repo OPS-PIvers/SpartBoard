@@ -7,6 +7,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { combineDateAndTime } from '@/utils/localDate';
 import { StudentTimeRow as TimeRow } from './StudentTimeRow';
 import { useServerNow } from '@/hooks/useServerNow';
+import { getServerNow } from '@/utils/serverTime';
 import { timeFields as toFields, type StudentTime } from './studentTimeFormat';
 import {
   loadQuizPasswords,
@@ -81,16 +82,18 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
     const usualStart = Math.ceil(now / FIVE_MIN) * FIVE_MIN;
     return {
       isSaved: saved !== null && saved.from !== null,
+      opensNow: !current && saved?.from != null && saved.from <= now,
       opens: toFields(saved?.from ?? usualStart),
       closes: toFields(saved?.until ?? usualStart + 60 * 60 * 1000),
     };
   });
-  const [opens, setOpens] = useState(initial.opens);
+  const [typedOpens, setOpens] = useState<TimeFields | null>(null);
+  const savedOpens = initial.opensNow ? toFields(now) : initial.opens;
+  const opens = typedOpens ?? savedOpens;
   const [closes, setCloses] = useState(initial.closes);
+  const keepsStart = sameFields(opens, savedOpens);
   const keepsSavedTimes =
-    initial.isSaved &&
-    sameFields(opens, initial.opens) &&
-    sameFields(closes, initial.closes);
+    initial.isSaved && keepsStart && sameFields(closes, initial.closes);
   const [busy, setBusy] = useState(false);
 
   const from = combineDateAndTime(opens.day, opens.time);
@@ -105,6 +108,13 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
           : null;
   const late =
     !error && typeof dueAt === 'number' && until != null && until > dueAt;
+
+  const startFrom = (shown: number): number => {
+    const at = fixedNow ?? getServerNow();
+    const underWay =
+      keepsStart && current && current.from <= at && at < current.until;
+    return underWay ? current.from : Math.max(shown, at);
+  };
 
   const run = async (time: StudentTime | null) => {
     setBusy(true);
@@ -165,7 +175,8 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
           <Button
             type="button"
             onClick={() => {
-              if (from != null && until != null) void run({ from, until });
+              if (from != null && until != null)
+                void run({ from: startFrom(from), until });
             }}
             disabled={!!error || busy}
             {...tourAttr('quiz-student-time.save')}

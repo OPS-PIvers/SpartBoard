@@ -175,6 +175,28 @@ describe('attemptClockRanOut', () => {
   });
 });
 
+describe('a pass saved after a class pause', () => {
+  it('keeps the pause on the clock when the pass starts now', () => {
+    const at = (h: number, m: number) => (h * 60 + m) * 60_000;
+    const deadline = (from: number) => {
+      const session = {
+        periodAccess: {
+          c: {
+            state: 'open',
+            pauseSpans: [{ from: at(8, 20), to: at(8, 50) }],
+          },
+        },
+        studentAccess: { u: at(11, 0) },
+        studentAccessFrom: { u: from },
+      };
+      const pauses = classPauses(session, 'c', { uid: 'u', now: at(9, 0) });
+      return resolveAttemptDeadline(at(8, 5), 30, undefined, pauses.pauseSpans);
+    };
+    expect(deadline(at(9, 0))).toBe(at(9, 5));
+    expect(deadline(at(8, 0))).toBe(at(8, 35));
+  });
+});
+
 describe('classPauses', () => {
   it('joins the whole quiz pauses with the student class pauses', () => {
     const out = classPauses(

@@ -131,10 +131,19 @@ export function timeSetInMonitor(
   if (!time || !opensWithClass(session, uid)) return time;
   const rows = session?.periodAccess ?? {};
   const own = classKey ? rows[classKey] : undefined;
-  const startsAtClassClose = (own ? [own] : Object.values(rows)).some(
-    (row) => classCloseTime(row) === time.from
+  const startsAfterClass = (own ? [own] : Object.values(rows)).some(
+    (row) => (classCloseTime(row) ?? Infinity) <= time.from
   );
-  return startsAtClassClose ? null : time;
+  return startsAfterClass ? null : time;
+}
+
+export function timeUnderWay(
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string,
+  nowMs: number
+): { from: number; until: number } | null {
+  const time = studentSetTime(session, uid);
+  return time && time.from <= nowMs && nowMs < time.until ? time : null;
 }
 
 export function outlastsClassClose(

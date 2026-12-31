@@ -796,6 +796,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     });
     openBucket(/Not started/);
     expect(document.querySelector('.lucide-calendar-clock')).toBeNull();
+    const opened = Date.now();
     fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
     fireEvent.click(
       screen.getByRole('menuitem', { name: 'Schedule for later' })
@@ -807,7 +808,10 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       screen.getByLabelText<HTMLInputElement>(label).value;
     const own = timeFields(closeAt + 60_000);
     expect(shown('Closes time')).toBe(own.time);
-    expect(shown('Opens time')).toBe(timeFields(openedAt).time);
+    expect([timeFields(opened), timeFields(Date.now())]).toContainEqual({
+      day: shown('Opens'),
+      time: shown('Opens time'),
+    });
   });
 
   describe('Let student rejoin', () => {

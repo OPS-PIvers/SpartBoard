@@ -164,7 +164,9 @@ describe('a later Closes alone, running from the class close', () => {
       until: NOW + 9,
     });
     const moved = { ...session, studentAccessFrom: { u: NOW + 6 } };
-    expect(timeSetInMonitor(moved, 'u')?.from).toBe(NOW + 6);
+    expect(timeSetInMonitor(moved, 'u')).toBeNull();
+    const before = { ...session, studentAccessFrom: { u: NOW + 4 } };
+    expect(timeSetInMonitor(before, 'u')?.from).toBe(NOW + 4);
     const closedAgain = {
       ...session,
       periodAccess: {
@@ -229,8 +231,12 @@ describe('a later Closes alone, running from the class close', () => {
         B: period({ closeAt: NOW + 5 }),
       },
     };
-    expect(timeSetInMonitor(two, 'u', 'A')?.from).toBe(NOW + 5);
+    expect(timeSetInMonitor(two, 'u', 'A')).toBeNull();
     expect(timeSetInMonitor(two, 'u', 'B')).toBeNull();
+    const late = { A: two.periodAccess.B, B: period({ closeAt: NOW + 6 }) };
+    expect(
+      timeSetInMonitor({ ...two, periodAccess: late }, 'u', 'B')?.from
+    ).toBe(NOW + 5);
     expect(timeSetInMonitor(two, 'u', 'gone')).toBeNull();
     expect(timeSetInMonitor(two, 'u')).toBeNull();
   });
