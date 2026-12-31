@@ -1,6 +1,5 @@
 import { serverTimestamp } from 'firebase/firestore';
-import { callPlcSettings } from '@/utils/plcSettingsClient';
-import type { Plc, PlcNoteBlock } from '@/types';
+import type { PlcNoteBlock } from '@/types';
 import { parseNoteBlocks, sanitizeBlocksForWrite } from '@/utils/plcNoteBlocks';
 import { plcNotesMutate } from '@/utils/plcNotesWrite';
 
@@ -75,15 +74,4 @@ export async function ensureMeetingNote(
       };
     }
   );
-}
-
-export async function saveTeamMeetingNoteTemplate(
-  plc: Pick<Plc, 'id'>,
-  markdown: string | null
-): Promise<void> {
-  await callPlcSettings({
-    action: 'setMeetingNoteTemplate',
-    plcId: plc.id,
-    markdown,
-  });
 }

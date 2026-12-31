@@ -100,7 +100,6 @@ export const ActivityWallsSection: React.FC<{
       >
         <WallEditorModal
           key={open.entry?.id ?? 'new'}
-          open
           entry={open.entry}
           newFolderId={open.folderId}
           widgetId=""

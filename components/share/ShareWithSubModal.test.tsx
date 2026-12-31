@@ -109,7 +109,6 @@ const board: Dashboard = {
 const openModal = (existingShares: SharedCollection[] = []) =>
   render(
     <ShareWithSubModal
-      isOpen
       target={{ kind: 'board', dashboard: board }}
       existingShares={existingShares}
       onClose={vi.fn()}
@@ -324,7 +323,6 @@ describe('ShareWithSubModal — an existing share', () => {
     flags.clear();
     render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: calendarBoard() }}
         existingShares={[existing]}
         onClose={vi.fn()}
@@ -352,7 +350,6 @@ describe('ShareWithSubModal — an existing share', () => {
     };
     render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: named }}
         existingShares={[]}
         onClose={vi.fn()}
@@ -382,7 +379,6 @@ describe('ShareWithSubModal — an existing share', () => {
     };
     render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: unfetched }}
         existingShares={[]}
         onClose={vi.fn()}
@@ -399,7 +395,6 @@ describe('ShareWithSubModal — an existing share', () => {
     usePresetSubEmailsMock.mockReturnValue({ emails: [], loading: false });
     render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: calendarBoard() }}
         existingShares={[]}
         onClose={vi.fn()}
@@ -435,7 +430,6 @@ describe('ShareWithSubModal — an existing share', () => {
     };
     render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: calBoard }}
         existingShares={[{ ...existing, calendarIds: ['cal-a'] }]}
         onClose={vi.fn()}
@@ -485,7 +479,6 @@ describe('ShareWithSubModal — opening it again', () => {
   it('shows the form again when it opens on another board', async () => {
     const view = render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: board }}
         existingShares={[]}
         onClose={vi.fn()}
@@ -499,7 +492,6 @@ describe('ShareWithSubModal — opening it again', () => {
 
     view.rerender(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: otherBoard }}
         existingShares={[]}
         onClose={vi.fn()}
@@ -514,7 +506,6 @@ describe('ShareWithSubModal — opening it again', () => {
     const expiresAt = Date.UTC(2026, 9, 9, 15, 30);
     render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: board }}
         existingShares={[
           {
@@ -549,7 +540,6 @@ describe('ShareWithSubModal — opening it again', () => {
     usePresetSubEmailsMock.mockReturnValue({ emails: [], loading: true });
     const view = render(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: board }}
         existingShares={[]}
         onClose={vi.fn()}
@@ -562,7 +552,6 @@ describe('ShareWithSubModal — opening it again', () => {
     });
     view.rerender(
       <ShareWithSubModal
-        isOpen
         target={{ kind: 'board', dashboard: board }}
         existingShares={[]}
         onClose={vi.fn()}
@@ -814,7 +803,6 @@ describe('ShareWithSubModal — classes', () => {
   };
   const view = (existingShares: SharedCollection[]) => (
     <ShareWithSubModal
-      isOpen
       target={{ kind: 'board', dashboard: classBoard }}
       existingShares={existingShares}
       onClose={vi.fn()}

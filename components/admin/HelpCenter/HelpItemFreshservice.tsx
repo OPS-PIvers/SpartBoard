@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Btn } from '@/components/admin/Organization/components/primitives';
 import { usePublishedTour } from '@/components/tours/publishedTours';
@@ -10,11 +10,11 @@ import {
 } from '@/components/tours/web/freshserviceArticles';
 import type { SendNotice } from '@/components/tours/web/FreshserviceSendDialog';
 import { helpFreshserviceDevSeed } from './helpFreshserviceDevSeed';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const FreshserviceSendDialog = lazy(() =>
-  import('@/components/tours/web/FreshserviceSendDialog').then((m) => ({
-    default: m.FreshserviceSendDialog,
-  }))
+const FreshserviceSendDialog = lazyNamed(
+  () => import('@/components/tours/web/FreshserviceSendDialog'),
+  'FreshserviceSendDialog'
 );
 
 export const HelpItemFreshservice: React.FC<{ setId: string }> = ({

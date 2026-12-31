@@ -1,5 +1,4 @@
 import React, {
-  lazy,
   Suspense,
   useContext,
   useEffect,
@@ -39,16 +38,15 @@ import { Button } from '@/components/common/Button';
 import { PageFrame } from '@/components/common/PageFrame';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Spinner } from '@/components/common/Spinner';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const TourAuthorsDialog = lazy(() =>
-  import('./TourAuthorsDialog').then((m) => ({
-    default: m.TourAuthorsDialog,
-  }))
+const TourAuthorsDialog = lazyNamed(
+  () => import('./TourAuthorsDialog'),
+  'TourAuthorsDialog'
 );
-const FreshserviceSettings = lazy(() =>
-  import('./FreshserviceSettings').then((m) => ({
-    default: m.FreshserviceSettings,
-  }))
+const FreshserviceSettings = lazyNamed(
+  () => import('./FreshserviceSettings'),
+  'FreshserviceSettings'
 );
 
 type Filter = 'all' | 'issues' | 'published' | 'changed' | 'draft' | 'public';
@@ -134,8 +132,9 @@ const matchesFilter = (filter: Filter, facts: RowFacts | undefined) => {
   return facts.publish === filter;
 };
 
-const WebTourEditor = lazy(() =>
-  import('./WebTourEditor').then((m) => ({ default: m.WebTourEditor }))
+const WebTourEditor = lazyNamed(
+  () => import('./WebTourEditor'),
+  'WebTourEditor'
 );
 
 const SET_ID = /^[A-Za-z0-9_-]{1,128}$/;

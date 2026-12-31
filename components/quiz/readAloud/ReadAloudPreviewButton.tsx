@@ -22,9 +22,8 @@ export const ReadAloudPreviewButton: React.FC<{
   language: string;
   voice?: string;
   label?: string;
-  className?: string;
   anchor?: TourAnchorAttrs;
-}> = ({ language, voice, label, className = '', anchor }) => {
+}> = ({ language, voice, label, anchor }) => {
   const { t } = useTranslation();
   const [state, setState] = useState<State>('idle');
   const seqRef = useRef(0);
@@ -82,7 +81,7 @@ export const ReadAloudPreviewButton: React.FC<{
   const text = label ?? t('quizReadAloud.previewVoice', 'Preview voice');
   const active = state === 'loading' || state === 'playing';
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
+    <span className="inline-flex items-center gap-2">
       <button
         type="button"
         onClick={active ? stop : () => void play()}

@@ -73,8 +73,7 @@ const Hero: React.FC<{
   isLead: boolean;
   onChange: () => void;
   tables: ReturnType<typeof useTables>;
-  tagged: boolean;
-}> = ({ data, isLead, onChange, tables, tagged }) => {
+}> = ({ data, isLead, onChange, tables }) => {
   const [sort, setSort] = useState<'low' | 'order'>('low');
   const [showAll, setShowAll] = useState(false);
   const [nudge, setNudge] = useState(true);
@@ -191,7 +190,7 @@ const Hero: React.FC<{
             <ItemAnalysisChart
               questions={shown}
               breakAfterReteach={sort === 'low'}
-              targetOf={tagged ? U3_TARGET_OF : undefined}
+              targetOf={U3_TARGET_OF}
             />
             <TextLink className="mt-2" onClick={() => setShowAll((v) => !v)}>
               {showAll
@@ -207,13 +206,12 @@ const Hero: React.FC<{
 
 export const PlcDataOverviewMock: React.FC<{
   isLead: boolean;
-  tagged: boolean;
   onLayout: () => void;
   onTargets: () => void;
   onNote: () => void;
   onItems: () => void;
-}> = ({ isLead, tagged, onLayout, onTargets, onNote, onItems }) => {
-  const data = useMemo(() => plcOverviewData(tagged), [tagged]);
+}> = ({ isLead, onLayout, onTargets, onNote, onItems }) => {
+  const data = useMemo(() => plcOverviewData(true), []);
   const tables = useTables();
   const dist = data.distribution;
   const distYMax =
@@ -223,13 +221,7 @@ export const PlcDataOverviewMock: React.FC<{
   const mastery = data.mastery.tagged ? data.mastery.targets : [];
   return (
     <div className={PAGE}>
-      <Hero
-        data={data}
-        isLead={isLead}
-        onChange={onLayout}
-        tables={tables}
-        tagged={tagged}
-      />
+      <Hero data={data} isLead={isLead} onChange={onLayout} tables={tables} />
 
       <Section label="Results across assessments">
         <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-3">

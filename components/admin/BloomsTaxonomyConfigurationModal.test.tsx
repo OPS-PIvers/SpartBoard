@@ -40,7 +40,6 @@ describe('BloomsTaxonomyConfigurationModal', () => {
 
     render(
       <BloomsTaxonomyConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={basePermission({
           buildingDefaults: {
@@ -69,7 +68,6 @@ describe('BloomsTaxonomyConfigurationModal', () => {
 
     render(
       <BloomsTaxonomyConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={basePermission({ buildingDefaults: {} })}
         onSave={onSave}

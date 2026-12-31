@@ -322,7 +322,6 @@ export const TeamsB4DevHarness: React.FC = () => {
         <GoalEditorModal
           goal={editing === 'new' ? null : editing}
           allowPlain
-          showProgress
           nextOrder={goals.length}
           routines={[]}
           onSave={(draft) => {

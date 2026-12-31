@@ -1,6 +1,5 @@
 import { Button } from '@/components/common/Button';
 import React, {
-  lazy,
   Suspense,
   useCallback,
   useContext,
@@ -179,6 +178,7 @@ import {
   monitorFooterIcon,
   monitorFooterButton,
 } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 const isMissingAttempt = (err: unknown): boolean => {
   const code = (err as { code?: unknown } | null)?.code;
@@ -265,8 +265,9 @@ const STATUS_RANK: Record<ClassStatus, number> = {
   closed: 4,
 };
 
-const LiveViewPanel = lazy(() =>
-  import('./LiveViewPanel').then((m) => ({ default: m.LiveViewPanel }))
+const LiveViewPanel = lazyNamed(
+  () => import('./LiveViewPanel'),
+  'LiveViewPanel'
 );
 
 const SCREEN_TITLES: Record<

@@ -7,7 +7,6 @@ import { Checkbox } from '@/components/common/Checkbox';
 
 export interface BellReminderCardProps {
   card: BellCard;
-  busy?: boolean;
   onPrimary: (entries: BellEntry[]) => void;
   onSecondary: () => void;
 }
@@ -17,7 +16,6 @@ const BUTTON =
 
 export const BellReminderCard: React.FC<BellReminderCardProps> = ({
   card,
-  busy,
   onPrimary,
   onSecondary,
 }) => {
@@ -35,7 +33,6 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
     <div
       role="region"
       aria-label={text.title}
-      aria-busy={busy ? true : undefined}
       data-settings-exclude
       className="fixed w-[min(360px,calc(100vw-32px))] rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl"
       style={{
@@ -65,7 +62,6 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
                   <Checkbox
                     checked={!unticked.has(e.dismissKey)}
                     onChange={() => toggle(e.dismissKey)}
-                    disabled={busy}
                   />
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     {text.entryLine(e)}
@@ -80,7 +76,6 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
         <button
           type="button"
           onClick={onSecondary}
-          disabled={busy}
           {...tourAttr('bell-reminder.secondary')}
           className={`${BUTTON} border border-slate-200 text-slate-700 hover:bg-slate-50`}
         >
@@ -89,7 +84,7 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
         <Button
           type="button"
           onClick={() => onPrimary(ticked)}
-          disabled={(busy ?? false) || ticked.length === 0}
+          disabled={ticked.length === 0}
           {...tourAttr('bell-reminder.primary')}
           textCase="sentence"
           shape="xl"

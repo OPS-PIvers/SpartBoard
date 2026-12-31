@@ -80,7 +80,6 @@ vi.mock('@/components/common/Modal', () => ({
 const renderModal = (entry: ActivityWallLibraryEntry | null = null) =>
   render(
     <WallEditorModal
-      open
       entry={entry}
       widgetId="widget-1"
       widgetType="activity-wall"

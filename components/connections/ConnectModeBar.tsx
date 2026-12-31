@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
@@ -11,10 +11,10 @@ import { draftFromPicks, type PickedWidget } from '@/utils/connectionEngine';
 import type { SequenceConnection, WidgetConnection } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
-const ConnectionEditorModal = lazy(() =>
-  import('./ConnectionEditorModal').then((m) => ({
-    default: m.ConnectionEditorModal,
-  }))
+import { lazyNamed } from '@/utils/lazyNamed';
+const ConnectionEditorModal = lazyNamed(
+  () => import('./ConnectionEditorModal'),
+  'ConnectionEditorModal'
 );
 
 const mergeDraft = (

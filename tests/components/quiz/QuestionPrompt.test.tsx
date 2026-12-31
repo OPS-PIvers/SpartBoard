@@ -6,9 +6,7 @@ import { isLongPrompt, spacedPrompt } from '@/utils/quizPromptText';
 describe('QuestionPrompt', () => {
   it('keeps a short stem as a bold heading', () => {
     expect(isLongPrompt('What is 2 + 2?')).toBe(false);
-    const { container } = render(
-      <QuestionPrompt text="What is 2 + 2?" light />
-    );
+    const { container } = render(<QuestionPrompt text="What is 2 + 2?" />);
     expect(container.querySelector('h2')?.className).toContain('font-bold');
   });
 
@@ -18,7 +16,7 @@ describe('QuestionPrompt', () => {
     expect(spacedPrompt(text)).toBe(
       'The picture shows a comb.\n\nDescribe the force.\n\nDrag.'
     );
-    const { container } = render(<QuestionPrompt text={text} light />);
+    const { container } = render(<QuestionPrompt text={text} />);
     const h2 = container.querySelector('h2');
     expect(h2?.className).toContain('font-medium');
     expect(h2?.className).not.toContain('font-bold');

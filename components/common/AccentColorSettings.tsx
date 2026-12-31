@@ -10,7 +10,6 @@ interface AccentColorSettingsProps {
   fallbackLabel?: string;
   onChange: (color: string | undefined) => void;
   icon?: LucideIcon | React.ElementType;
-  hideLabel?: boolean;
 }
 
 export const AccentColorSettings: React.FC<AccentColorSettingsProps> = ({
@@ -20,10 +19,9 @@ export const AccentColorSettings: React.FC<AccentColorSettingsProps> = ({
   fallbackLabel = 'Match',
   onChange,
   icon = Palette,
-  hideLabel = false,
 }) => (
   <ColorPresetPicker
-    hideLabel={hideLabel}
+    hideLabel
     label={label}
     presets={TEXT_COLOR_SWATCHES}
     value={value}

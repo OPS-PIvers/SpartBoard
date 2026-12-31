@@ -20,9 +20,8 @@ const chooseLine = (
 
 export const SectionIntroDialog: React.FC<{
   progress: SectionProgress;
-  light: boolean;
   onClose: () => void;
-}> = ({ progress, light, onClose }) => {
+}> = ({ progress, onClose }) => {
   const { t } = useTranslation();
   const { section } = progress;
   const choose = chooseLine(t, progress);
@@ -34,9 +33,7 @@ export const SectionIntroDialog: React.FC<{
       variant="bare"
       maxWidth="max-w-lg"
       ariaLabelledby="quiz-section-title"
-      className={`rounded-2xl p-6 shadow-xl ${
-        light ? 'bg-white text-slate-800' : 'bg-slate-800 text-slate-100'
-      }`}
+      className="rounded-2xl p-6 shadow-xl bg-white text-slate-800"
     >
       <div>
         <h2 id="quiz-section-title" className="text-xl font-bold">
@@ -73,9 +70,8 @@ export const SectionIntroDialog: React.FC<{
 
 export const SectionBreadcrumb: React.FC<{
   progress: SectionProgress;
-  light: boolean;
   onOpen: () => void;
-}> = ({ progress, light, onOpen }) => {
+}> = ({ progress, onOpen }) => {
   const { t } = useTranslation();
   const counted = progress.required < progress.total;
   return (
@@ -83,18 +79,12 @@ export const SectionBreadcrumb: React.FC<{
       {...tourAttr('student.quiz.part-progress')}
       type="button"
       onClick={onOpen}
-      className={`mb-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-base font-bold transition-colors [-webkit-tap-highlight-color:transparent] ${
-        light
-          ? 'border-slate-300 bg-white text-brand-blue-primary shadow-xs hover:border-slate-400 hover:bg-slate-50'
-          : 'border-slate-700 text-slate-200 hover:bg-slate-800'
-      }`}
+      className="mb-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-base font-bold transition-colors [-webkit-tap-highlight-color:transparent] border-slate-300 bg-white text-brand-blue-primary shadow-xs hover:border-slate-400 hover:bg-slate-50"
     >
       <BookOpen className="h-5 w-5 shrink-0" aria-hidden />
       <span className="min-w-0 text-left">{progress.section.title}</span>
       {counted && (
-        <span
-          className={`shrink-0 font-semibold ${light ? 'text-slate-600' : 'text-slate-300'}`}
-        >
+        <span className="shrink-0 font-semibold text-slate-600">
           {t('quizSections.answeredCount', {
             defaultValue: '· {{answered}} of {{required}} answered',
             answered: Math.min(progress.answered, progress.required),
@@ -108,18 +98,13 @@ export const SectionBreadcrumb: React.FC<{
 
 export const SectionCapNotice: React.FC<{
   progress: SectionProgress;
-  light: boolean;
   canClear: boolean;
-}> = ({ progress, light, canClear }) => {
+}> = ({ progress, canClear }) => {
   const { t } = useTranslation();
   return (
     <div
       role="status"
-      className={`flex items-start gap-3 rounded-xl border p-4 ${
-        light
-          ? 'border-slate-200 bg-slate-50 text-slate-700'
-          : 'border-slate-700 bg-slate-800 text-slate-200'
-      }`}
+      className="flex items-start gap-3 rounded-xl border p-4 border-slate-200 bg-slate-50 text-slate-700"
     >
       <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <p className="text-sm font-bold">
@@ -139,10 +124,9 @@ export const SectionCapNotice: React.FC<{
 };
 
 export const ClearSectionAnswerButton: React.FC<{
-  light: boolean;
   busy: boolean;
   onClear: () => void;
-}> = ({ light, busy, onClear }) => {
+}> = ({ busy, onClear }) => {
   const { t } = useTranslation();
   return (
     <button
@@ -150,11 +134,7 @@ export const ClearSectionAnswerButton: React.FC<{
       type="button"
       onClick={onClear}
       disabled={busy}
-      className={`mb-4 ml-2 inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${
-        light
-          ? 'text-slate-600 hover:bg-slate-100'
-          : 'text-slate-300 hover:bg-slate-800'
-      }`}
+      className="mb-4 ml-2 inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 text-slate-600 hover:bg-slate-100"
     >
       {t('quizSections.clearAnswer', 'Clear my answer')}
     </button>

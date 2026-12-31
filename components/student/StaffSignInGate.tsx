@@ -11,12 +11,10 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-export const StaffChecking: React.FC<{ message?: string }> = ({
-  message = 'Checking sign-in…',
-}) => (
+export const StaffChecking: React.FC = () => (
   <Shell>
     <Spinner size="lg" tone="muted" className="mx-auto" />
-    <p className="mt-3 text-sm text-slate-500">{message}</p>
+    <p className="mt-3 text-sm text-slate-500">Checking sign-in…</p>
   </Shell>
 );
 

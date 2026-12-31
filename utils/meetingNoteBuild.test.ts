@@ -3,7 +3,6 @@ import type { TeamTypeDefaults } from '@/types';
 import { BUILT_IN_TEAM_TYPE_PRESETS } from '@/config/teamTypePresets';
 import { parseMeetingNoteTemplate } from './meetingNoteTemplate';
 import {
-  actionItemsSectionOf,
   buildMeetingNoteFromTemplate,
   resolveMeetingNoteTemplate,
 } from './meetingNoteBuild';
@@ -77,18 +76,5 @@ describe('buildMeetingNoteFromTemplate', () => {
       body: '',
       blocks: [],
     });
-  });
-});
-
-describe('actionItemsSectionOf', () => {
-  it('uses the template marker, else a heading named like action items', () => {
-    const { sections } = parseMeetingNoteTemplate(
-      '## Wrap-up\n<!-- block:actionItems -->\n'
-    );
-    expect(actionItemsSectionOf(sections, ['Wrap-up'])).toBe('Wrap-up');
-    expect(actionItemsSectionOf([], ['Agenda', 'Next steps'])).toBe(
-      'Next steps'
-    );
-    expect(actionItemsSectionOf([], ['Agenda'])).toBeNull();
   });
 });

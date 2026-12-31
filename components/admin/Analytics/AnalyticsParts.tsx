@@ -35,12 +35,11 @@ export const EmptyNote: React.FC<React.PropsWithChildren> = ({ children }) => (
 export const Change: React.FC<{
   current: number;
   prev: number | null | undefined;
-  neutral?: boolean;
-}> = ({ current, prev, neutral = false }) => {
+}> = ({ current, prev }) => {
   const pct = percentChange(current, prev);
   if (pct === null) return null;
   const tone =
-    neutral || pct === 0
+    pct === 0
       ? 'text-slate-500'
       : pct > 0
         ? 'text-emerald-700'
@@ -128,10 +127,9 @@ export const BarRow: React.FC<{
   max: number;
   index: number;
   color?: string;
-  suffix?: React.ReactNode;
   anchor?: TourAnchorAttrs;
   onClick?: () => void;
-}> = ({ label, value, max, index, color, suffix, anchor, onClick }) => {
+}> = ({ label, value, max, index, color, anchor, onClick }) => {
   const body = (
     <>
       <span className="min-w-0 text-sm text-slate-700 [overflow-wrap:anywhere]">
@@ -145,7 +143,6 @@ export const BarRow: React.FC<{
       />
       <span className="col-start-2 row-start-1 flex items-center justify-end gap-1 text-sm font-semibold sm:col-start-3 text-slate-900 tabular-nums">
         {ANALYTICS_NUMBER.format(value)}
-        {suffix}
         {onClick && (
           <ChevronRight
             aria-hidden

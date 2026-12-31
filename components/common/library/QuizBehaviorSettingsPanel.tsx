@@ -51,7 +51,6 @@ export const QuizBehaviorSettingsPanel: React.FC<
     <>
       {/* Toggle group: integrity / feedback / randomization + gamification */}
       <AssignmentSettingsToggleGroup
-        modeLocked={false}
         anchors={{
           focusMode: tourTypeAttr('quiz-settings.focus-mode', 'quiz'),
           copyPaste: tourTypeAttr('quiz-settings.block-copy-paste', 'quiz'),
@@ -64,7 +63,6 @@ export const QuizBehaviorSettingsPanel: React.FC<
             'quiz'
           ),
         }}
-        showCopyPasteToggle
         showLearningTargetsToggle
         hideCorrectOnBoard={assessmentOnly}
         feedbackLeadingSlot={

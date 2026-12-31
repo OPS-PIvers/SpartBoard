@@ -8,8 +8,7 @@ export const AttemptsLeftNote: React.FC<{
   onTryAgain?: () => void | Promise<void>;
   dark?: boolean;
   buttonClassName?: string;
-  className?: string;
-}> = ({ left, onTryAgain, dark = false, buttonClassName, className = '' }) => {
+}> = ({ left, onTryAgain, dark = false, buttonClassName }) => {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -26,9 +25,7 @@ export const AttemptsLeftNote: React.FC<{
     }
   };
   return (
-    <div
-      className={`flex flex-col items-center gap-3 text-center ${className}`}
-    >
+    <div className="flex flex-col items-center gap-3 text-center">
       {left !== null && (
         <p
           role="status"

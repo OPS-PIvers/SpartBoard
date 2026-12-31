@@ -98,7 +98,6 @@ const Preview: React.FC<{ set?: FlashcardSet; plcs?: Plc[] }> = ({
       </button>
       {open && (
         <FlashcardAssignStepper
-          isOpen
           set={set}
           rosters={ROSTERS}
           initialRosterIds={ROSTERS.map((r) => r.id)}

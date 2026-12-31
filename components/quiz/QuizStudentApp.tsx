@@ -490,6 +490,7 @@ import { closeWithPass } from '@/utils/periodAccess';
 import { ownWindowInForce } from '@/functions/src/shared/studentWindow';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 import { MathAnswerPlaceholder } from '@/components/student/keyboards/MathAnswerPlaceholder';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
 const OUTBOX_RESEND_GRACE_MS = 5 * 60_000;
@@ -503,16 +504,16 @@ function savingWaitOver(since: { current: number | null }): boolean {
   return now - since.current >= SAVING_BLOCK_MS;
 }
 
-const QuizGamePlay = React.lazy(() =>
-  import('./game/QuizGamePlay').then((m) => ({ default: m.QuizGamePlay }))
+const QuizGamePlay = lazyNamed(
+  () => import('./game/QuizGamePlay'),
+  'QuizGamePlay'
 );
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
 );
-const WrittenResponseEditor = React.lazy(() =>
-  import('./WrittenResponseEditor').then((m) => ({
-    default: m.WrittenResponseEditor,
-  }))
+const WrittenResponseEditor = lazyNamed(
+  () => import('./WrittenResponseEditor'),
+  'WrittenResponseEditor'
 );
 
 interface QuizStudentAppProps {
@@ -1843,7 +1844,6 @@ const QuizJoinFlow: React.FC<{
           >
             {recordingNotice.loaded ? (
               <MicrophoneGate
-                light
                 noticeRequired={noticeRequired}
                 noticeAckedAt={noticeAckedAt}
                 onAcknowledgeNotice={handleAcknowledgeNotice}
@@ -4050,7 +4050,7 @@ export const ActiveQuiz: React.FC<{
         error={saveError}
         clock={
           attemptDeadline != null ? (
-            <QuizTimeLimitClock deadline={attemptDeadline} light />
+            <QuizTimeLimitClock deadline={attemptDeadline} />
           ) : null
         }
         footer={raiseHandButton}
@@ -4303,24 +4303,18 @@ export const ActiveQuiz: React.FC<{
                 >
                   <SupportsPanel
                     supports={supports}
-                    light
                     onClose={() => setSupportsOpen(false)}
                   />
                 </div>
               )}
               {supportsPanelOpen && sideStimuli.length > 0 && (
-                <SupportsDivider
-                  pct={supportsPct}
-                  onChange={setSupportsPct}
-                  light
-                />
+                <SupportsDivider pct={supportsPct} onChange={setSupportsPct} />
               )}
               {sideStimuli.length > 0 && (
                 <div className="flex min-h-0 flex-1 flex-col gap-3 lg:overflow-auto">
                   {stimulusTabsOn ? (
                     <StimulusTabsPanel
                       stimuli={sideStimuli}
-                      light
                       renderStimulus={(s) => (
                         <StimulusRenderer
                           stimulus={s}
@@ -4353,7 +4347,7 @@ export const ActiveQuiz: React.FC<{
             </div>
           )}
           {splitPanel && (
-            <StimulusPanelDivider pct={panelPct} onChange={setPanelPct} light />
+            <StimulusPanelDivider pct={panelPct} onChange={setPanelPct} />
           )}
 
           <div
@@ -4404,11 +4398,10 @@ export const ActiveQuiz: React.FC<{
                   </span>
                 )}
                 {attemptDeadline != null && !isAttemptSubmitted(myResponse) && (
-                  <QuizTimeLimitClock deadline={attemptDeadline} light />
+                  <QuizTimeLimitClock deadline={attemptDeadline} />
                 )}
                 {supports.length > 0 && (
                   <SupportsButton
-                    light
                     open={supportsPanelOpen}
                     onToggle={() => setSupportsOpen((o) => !o)}
                   />
@@ -4481,12 +4474,10 @@ export const ActiveQuiz: React.FC<{
               <div className="flex flex-wrap items-center">
                 <SectionBreadcrumb
                   progress={sectionState}
-                  light
                   onOpen={() => setDirectionsOpen(true)}
                 />
                 {canClearSectionAnswer && (
                   <ClearSectionAnswerButton
-                    light
                     busy={clearingAnswer}
                     onClear={() => void handleClearSectionAnswer()}
                   />
@@ -4496,7 +4487,6 @@ export const ActiveQuiz: React.FC<{
             {showSectionIntro && sectionState && (
               <SectionIntroDialog
                 progress={sectionState}
-                light
                 onClose={closeSectionIntro}
               />
             )}
@@ -4556,7 +4546,6 @@ export const ActiveQuiz: React.FC<{
                 <QuestionPrompt
                   text={displayQuestion.text}
                   blankCount={currentQuestion.blankCount}
-                  light
                   className={`flex-1 ${headingText}`}
                   audio={promptAudio}
                   questionId={currentQuestion.id}
@@ -4580,7 +4569,6 @@ export const ActiveQuiz: React.FC<{
                 <QuestionPrompt
                   text={displayQuestion.text}
                   blankCount={currentQuestion.blankCount}
-                  light
                   className={headingText}
                   audio={promptAudio}
                   questionId={currentQuestion.id}
@@ -4601,7 +4589,6 @@ export const ActiveQuiz: React.FC<{
               <div className="space-y-4">
                 <SectionCapNotice
                   progress={sectionState}
-                  light
                   canClear={isStudentPaced && !timeLocked}
                 />
                 {isStudentPaced &&
@@ -4690,7 +4677,7 @@ export const ActiveQuiz: React.FC<{
                             recovery={takeRecovery}
                           />
                         </div>
-                        {whiteboardGated && <RotateDeviceGate overlay />}
+                        {whiteboardGated && <RotateDeviceGate />}
                       </div>
                     ) : (
                       <AudioResponseCapture
@@ -4923,7 +4910,6 @@ export const ActiveQuiz: React.FC<{
                             <CrossOutChoiceButton
                               n={shownIndex}
                               crossedOut={isCrossedOut}
-                              light
                               disabled={submitting || isSelected}
                               onToggle={() =>
                                 crossedOut.toggle(
@@ -5129,7 +5115,6 @@ export const ActiveQuiz: React.FC<{
                           : accentKeys
                       }
                       disabled={answerLocked}
-                      light
                     >
                       {hasChoiceBlanks(currentQuestion) ? (
                         <FibChoiceBlanksInput
@@ -5149,7 +5134,6 @@ export const ActiveQuiz: React.FC<{
                           value={liveAnswer ?? ''}
                           onChange={setCacheForCurrent}
                           disabled={answerLocked}
-                          light
                           inputClassName={fibInputCls}
                           math={mathKeyboardOn}
                           dictation={dictation}
@@ -5223,7 +5207,6 @@ export const ActiveQuiz: React.FC<{
                               dictation={dictation}
                               onPhrase={setCacheForCurrent}
                               disabled={answerLocked}
-                              light
                             />
                           )}
                         </div>
@@ -5431,7 +5414,6 @@ export const ActiveQuiz: React.FC<{
                         <AccentKeysArea
                           accents={accentKeys}
                           disabled={answerLocked}
-                          light
                         >
                           <React.Suspense
                             fallback={
@@ -5610,7 +5592,6 @@ export const ActiveQuiz: React.FC<{
                 locale={activeLocale}
                 previous={previousAnswer}
                 showMarks={session.showPreviousVerdicts === true}
-                light
                 onCopy={copyPreviousAnswer}
                 beside={handBesideNext ? null : raiseHandButton}
               />
@@ -5764,7 +5745,6 @@ const StructuredQuestionInput: React.FC<{
               initialOrder={listStart}
               onChange={handleAnswerChange}
               disabled={submitting}
-              light
               readAloud={readAloud}
               keep={
                 isStudentPaced &&
@@ -6071,7 +6051,6 @@ const ReviewPhase: React.FC<{
               myPin={myResponse?.pin ?? ''}
               myStudentUid={myResponse?.studentUid}
               scoreSuffix={getScoreSuffix(session)}
-              light
             />
             <div className="flex items-center gap-2 text-slate-500 text-sm">
               <Spinner size="sm" />
@@ -6194,7 +6173,6 @@ export const ResultsScreen: React.FC<{
               myPin={pin}
               myStudentUid={myStudentUid}
               scoreSuffix={getScoreSuffix(session)}
-              light
             />
           </div>
         )}
@@ -6917,7 +6895,6 @@ export const PublishedScoreReview: React.FC<{
                                   override?.studentVersions
                                 )
                               )}
-                              light
                             />
                           </div>
                         )}
@@ -6963,7 +6940,6 @@ export const PublishedScoreReview: React.FC<{
                                 answerPoints ? ans?.rightPicks : undefined
                               }
                               pictures={publicImageOnlyPictures(q)}
-                              light
                             />
                           ) : (
                             <>
@@ -7026,7 +7002,6 @@ export const PublishedScoreReview: React.FC<{
                           {session.showExplanations === true && (
                             <StudentExplanation
                               entry={revealedExplanations?.[q.id]}
-                              light
                             />
                           )}
                           {mediaEnabled && responseKey && (
@@ -7064,7 +7039,6 @@ export const PublishedScoreReview: React.FC<{
             sessionId={session.id}
             responseKey={myResponse._responseKey}
             pages={keptPages}
-            light
             {...(loadPaperPage ? { loadPage: loadPaperPage } : {})}
           />
         )}
@@ -7149,7 +7123,6 @@ export const CollapsibleRubric: React.FC<{
           ))}
           <RubricScaleTable
             rubric={rubric}
-            light
             labels={{
               title: t('quizStudent.rubric.scale'),
               rubricScore: t('quizStudent.written.rubricScore'),
@@ -7193,7 +7166,6 @@ const ScoredRubricDisplay: React.FC<{
         rubric={rubric}
         scores={staleSnapshot ? [] : scores}
         examples={examples}
-        light
       />
     </div>
   );
@@ -7231,14 +7203,13 @@ const ScoredRubricDisplay: React.FC<{
               </span>
             </div>
             {examples?.[criterion.id] && (
-              <RubricGuideExamples examples={examples[criterion.id]} light />
+              <RubricGuideExamples examples={examples[criterion.id]} />
             )}
           </div>
         );
       })}
       <RubricScaleTable
         rubric={rubric}
-        light
         labels={{
           title: t('quizStudent.rubric.scale'),
           rubricScore: t('quizStudent.written.rubricScore'),
@@ -7291,7 +7262,7 @@ const PaperAnswerReview: React.FC<{
           <p className={labelCls}>
             {t('quizMediaResponse.paperReview.handwriting')}
           </p>
-          <StudentPaperCrop {...paper.crop} light />
+          <StudentPaperCrop {...paper.crop} />
         </section>
       ) : paper.view.cropUnavailable ? (
         <p className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
@@ -7571,7 +7542,6 @@ export const QuizSubmittedWaitScreen: React.FC<{
                 myPin={pin}
                 myStudentUid={myResponse.studentUid}
                 scoreSuffix={scoreSuffix}
-                light
               />
             </div>
           )}

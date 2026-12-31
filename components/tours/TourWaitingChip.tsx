@@ -7,14 +7,12 @@ export interface TourWaiting {
   step: number;
   picture?: React.ReactNode;
   onTakeBack?: () => void;
-  action?: { label: string; onSelect: () => void };
 }
 
 export const TourWaitingChip: React.FC<TourWaiting> = ({
   step,
   picture,
   onTakeBack,
-  action,
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -54,17 +52,6 @@ export const TourWaitingChip: React.FC<TourWaiting> = ({
               className={secondaryBtn}
             >
               {t('tours.takeMeBack')}
-            </button>
-          )}
-          {action && (
-            // no-tour-anchor: tour playback chrome, never a tour's own target
-            <button
-              type="button"
-              data-testid="tour-waiting-action"
-              onClick={action.onSelect}
-              className={secondaryBtn}
-            >
-              {action.label}
             </button>
           )}
         </div>

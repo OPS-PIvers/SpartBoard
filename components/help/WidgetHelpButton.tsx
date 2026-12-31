@@ -15,14 +15,12 @@ interface WidgetHelpButtonProps {
   widget: Pick<WidgetData, 'id' | 'type'>;
   helpItems: readonly HelpResourceItem[];
   onClose: () => void;
-  className?: string;
 }
 
 export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
   widget,
   helpItems,
   onClose,
-  className,
 }) => {
   const { t } = useTranslation();
   const liveSetId = useLiveTourSet(helpItems);
@@ -63,7 +61,6 @@ export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
         variant="ghost"
         size="sm"
         shape="square"
-        className={className}
       />
       {open && liveSetId && (
         <MenuPanel

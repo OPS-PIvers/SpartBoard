@@ -653,7 +653,6 @@ const TeacherQuizWidget: React.FC<QuizWidgetControllerArgs> = ({
       />
       {districtLibraryOpen && user && (
         <DistrictLibraryModal
-          isOpen
           onClose={() => setDistrictLibraryOpen(false)}
           items={districtItems}
           addedQuizItemIds={
@@ -753,7 +752,6 @@ const TeacherQuizWidget: React.FC<QuizWidgetControllerArgs> = ({
       <QuizPublishDialogs controller={controller} />
       {canAssignToClassroom && assigningToClassroom && (
         <AssignToClassroomModal
-          isOpen
           onClose={() => setAssigningToClassroom(null)}
           kind="quiz"
           sessionId={assigningToClassroom.id}

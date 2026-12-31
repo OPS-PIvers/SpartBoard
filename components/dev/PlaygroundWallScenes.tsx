@@ -68,7 +68,6 @@ export const WallEditorScene: React.FC = () => {
     <>
       <WallOnBoard wallId={entry.id} />
       <WallEditorModal
-        open
         entry={entry}
         widgetId="playground-wall-editor"
         widgetType="activity-wall"
