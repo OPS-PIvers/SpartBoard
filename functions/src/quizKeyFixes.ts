@@ -16,7 +16,7 @@ export interface BankKeySource {
   targets?: unknown;
 }
 
-const ANSWER_KEY_FIELDS = [
+export const ANSWER_KEY_FIELDS = [
   'correctAnswer',
   'incorrectAnswers',
   'alternateAnswers',

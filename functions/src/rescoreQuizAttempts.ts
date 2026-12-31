@@ -11,13 +11,13 @@ import {
   type SessionContext,
 } from './gradebook/gradeIndex';
 import type { RowScore } from './gradebook/types';
-import type { DriveQuizReader } from './paperRescore';
 import {
   ids,
   keptAsStored,
   lacksAnswerKeys,
   productionDriveReader,
   withDriveKey,
+  type AnswerKeyReader,
 } from './quizDriveKey';
 import { QUIZ_MEDIA_GOOGLE_SECRETS } from './quizMediaArchive';
 import { markLinkedSessionDirty } from './markPlcAssessmentDirty';
@@ -138,7 +138,7 @@ const MAX_QUESTION_IDS = 500;
 
 async function recomputeServedCopies(
   db: Firestore,
-  drive: DriveQuizReader,
+  drive: AnswerKeyReader,
   sessionRef: admin.firestore.DocumentReference,
   questionIds: string[],
   failed: (responseKey: string, err: unknown) => void
@@ -168,7 +168,7 @@ async function recomputeServedCopies(
             const n = Number(copy.n) || Number(copyDoc.id) || 0;
             if (n < 1 || copy.studentUid !== studentUid || !served(copy))
               continue;
-            const { unkeyed, stale } = await rescoreAttemptCopy(
+            const { unkeyed, stale, levelUnknown } = await rescoreAttemptCopy(
               db,
               loaded,
               indexOn,
@@ -176,10 +176,16 @@ async function recomputeServedCopies(
               undefined,
               fallback
             );
-            if (unkeyed || stale)
+            if (unkeyed || stale || levelUnknown)
               failed(
                 response.id,
-                new Error(unkeyed ? 'no answer key' : 'rubric changed')
+                new Error(
+                  unkeyed
+                    ? 'no answer key'
+                    : levelUnknown
+                      ? 'no saved modification level'
+                      : 'rubric changed'
+                )
               );
             else attempts++;
           }
@@ -196,7 +202,7 @@ export async function handleRescoreQuizAttempts(
   db: Firestore,
   caller: RescoreAttemptsCaller | null,
   raw: unknown,
-  drive: DriveQuizReader
+  drive: AnswerKeyReader
 ): Promise<{ attempts: number; failures: number }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.anonymous || caller.studentRole)
@@ -289,7 +295,7 @@ export async function handleRescoreQuizAttempts(
                     continue;
                   }
                   try {
-                    await rescoreAttemptCopy(
+                    const { levelUnknown } = await rescoreAttemptCopy(
                       db,
                       copyCtx,
                       indexOn,
@@ -301,7 +307,12 @@ export async function handleRescoreQuizAttempts(
                         questionId
                       )
                     );
-                    attempts++;
+                    if (levelUnknown)
+                      failed(
+                        response.id,
+                        new Error('no saved modification level')
+                      );
+                    else attempts++;
                   } catch (err) {
                     failed(response.id, err);
                   }

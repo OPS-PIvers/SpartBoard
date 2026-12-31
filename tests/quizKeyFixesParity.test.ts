@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { QuizData, QuizQuestion } from '@/types';
-import { applyCurrentAnswerKeys } from '@/utils/quizAssignBankDraw';
+import {
+  ANSWER_KEY_FIELDS,
+  applyCurrentAnswerKeys,
+} from '@/utils/quizAssignBankDraw';
 import type { BankContent } from '@/utils/questionBanks';
-import { withCurrentKeys } from '@/functions/src/quizKeyFixes';
+import {
+  ANSWER_KEY_FIELDS as SERVER_KEY_FIELDS,
+  withCurrentKeys,
+} from '@/functions/src/quizKeyFixes';
 
 const q = (id: string, over: Partial<QuizQuestion> = {}): QuizQuestion => ({
   id,
@@ -58,6 +64,19 @@ const PAIRS: [string, Partial<QuizQuestion>, Partial<QuizQuestion>][] = [
     { type: 'FIB', correctAnswer: 'x\u001Fy' },
   ],
   [
+    'many blanks',
+    {
+      type: 'FIB',
+      correctAnswer: 'x\u001Fy',
+      blankAlternates: [{ answers: ['1'] }, { answers: [] }],
+    },
+    {
+      type: 'FIB',
+      correctAnswer: 'x\u001Fz',
+      blankAlternates: [{ answers: ['1', '2'] }, { answers: ['3'] }],
+    },
+  ],
+  [
     'written',
     { type: 'free-response', correctAnswer: '', points: 3 },
     { type: 'free-response', correctAnswer: 'k', points: 4 },
@@ -94,6 +113,10 @@ const bank = {
 } as BankContent;
 
 describe('answer key fixes on the server', () => {
+  it('copy the same fields as the app', () => {
+    expect(SERVER_KEY_FIELDS).toEqual(ANSWER_KEY_FIELDS);
+  });
+
   const cases: [string, Partial<QuizData>][] = [
     ['quiz questions', { questions: current }],
     ['a whole bank', { bankSlots: [slot()] }],

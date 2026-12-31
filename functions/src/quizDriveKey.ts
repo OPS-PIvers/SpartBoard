@@ -7,6 +7,8 @@ import {
   type QuizContext,
 } from './gradebook/gradeRowMath';
 import type { DriveQuizReader } from './paperRescore';
+import { OPERATOR_ORG_ID, isRevokedMemberStatus } from './authz';
+import { isStaffMemberData } from './districtStaff';
 import {
   DRIVE_FILE_SCOPE,
   refreshGoogleAccessTokenForUid,
@@ -40,14 +42,22 @@ import { isShortId } from './utils/ids';
 
 type Doc = Record<string, unknown>;
 
+export interface AnswerKeyReader extends DriveQuizReader {
+  verifiedEmail: (uid: string) => Promise<string | null>;
+}
+
 export const productionDriveReader = (
   db: admin.firestore.Firestore
-): DriveQuizReader => ({
+): AnswerKeyReader => ({
   db,
   getAccessToken: async (uid) =>
     (await refreshGoogleAccessTokenForUid(uid, { scope: DRIVE_FILE_SCOPE }))
       .accessToken,
   downloadDriveFile: downloadDriveFileById,
+  verifiedEmail: async (uid) => {
+    const user = await admin.auth().getUser(uid);
+    return user.emailVerified && user.email ? user.email.toLowerCase() : null;
+  },
 });
 
 export const lacksAnswerKeys = (ctx: SessionContext): boolean =>
@@ -71,7 +81,7 @@ export const ids = (list: unknown): string[] =>
     .filter((id): id is string => typeof id === 'string');
 
 async function readDriveJson(
-  drive: DriveQuizReader,
+  drive: AnswerKeyReader,
   token: string,
   fileId: unknown
 ): Promise<Doc> {
@@ -81,6 +91,43 @@ async function readDriveJson(
   if (!isRecord(data) || !Array.isArray(data.questions))
     throw new Error('No questions in the Drive file');
   return data;
+}
+
+const DISTRICT_EMAIL = /^[^@/]+@orono\.k12\.mn\.us$/;
+const PLCS_CHECKED_BY_RULES = 3;
+
+async function canOpenSharedBank(
+  drive: AnswerKeyReader,
+  teacherUid: string,
+  shared: Doc
+): Promise<boolean> {
+  if (shared.ownerUid === teacherUid) return true;
+  const { db } = drive;
+  const email = await drive.verifiedEmail(teacherUid);
+  if (email) {
+    const [member, siteAdmin] = await Promise.all([
+      db
+        .collection('organizations')
+        .doc(OPERATOR_ORG_ID)
+        .collection('members')
+        .doc(email)
+        .get(),
+      db.collection('admins').doc(email).get(),
+    ]);
+    if (isRevokedMemberStatus(member.data()?.status)) return false;
+    if (DISTRICT_EMAIL.test(email) && isStaffMemberData(member.data()))
+      return true;
+    if (siteAdmin.exists) return true;
+  }
+  const plcs = await Promise.all(
+    stringsIn(shared.plcIds)
+      .slice(0, PLCS_CHECKED_BY_RULES)
+      .filter(isShortId)
+      .map((id) => db.collection('plcs').doc(id).get())
+  );
+  return plcs.some((plc) =>
+    stringsIn(plc.data()?.memberUids).includes(teacherUid)
+  );
 }
 
 async function sharedBankOwnerOk(
@@ -117,7 +164,7 @@ async function sharedBankOwnerOk(
 }
 
 async function readBank(
-  drive: DriveQuizReader,
+  drive: AnswerKeyReader,
   token: string,
   teacherUid: string,
   slot: Doc
@@ -131,6 +178,7 @@ async function readBank(
     if (
       !shared ||
       !Array.isArray(shared.questions) ||
+      !(await canOpenSharedBank(drive, teacherUid, shared)) ||
       !(await sharedBankOwnerOk(drive.db, teacherUid, slot, shared))
     )
       throw new Error('Shared bank not available');
@@ -150,7 +198,7 @@ async function readBank(
 }
 
 async function assignedQuestions(
-  drive: DriveQuizReader,
+  drive: AnswerKeyReader,
   teacherUid: string,
   assignment: Doc
 ): Promise<unknown[] | null> {
@@ -210,10 +258,15 @@ function withServedCalcAnswers(raw: unknown): unknown {
   return { ...q, calc: kept };
 }
 
+export const hasSavedLevel = (copy: Doc): boolean =>
+  copy.modificationLevel === 0 ||
+  copy.modificationLevel === 1 ||
+  copy.modificationLevel === 2;
+
 function sameCalcAsServed(
   key: Doc,
   shown: Doc | undefined,
-  level: ServedModificationLevel
+  levels: readonly ServedModificationLevel[]
 ): boolean {
   if (!shown) return true;
   const calc = parsedCalc(key);
@@ -227,8 +280,9 @@ function sameCalcAsServed(
     drawn(shown.calcVariables) !== drawn(calc.variables)
   )
     return false;
-  const textAt = (q: Doc): string => modifiedTextFor(q, level)?.trim() ?? '';
-  return textAt(key) === textAt(shown);
+  const textAt = (q: Doc, level: ServedModificationLevel): string =>
+    modifiedTextFor(q, level)?.trim() ?? '';
+  return levels.every((level) => textAt(key, level) === textAt(shown, level));
 }
 
 type RecordedState = 'ready' | 'awaiting' | 'unsafe';
@@ -249,19 +303,24 @@ function recordedState(copy: Doc, id: string): RecordedState {
   const entries = recordsIn(copy.answers).filter((a) => a.questionId === id);
   const taken = entries
     .filter((a) => !a.unresponded)
-    .flatMap((a) => recordsIn(a.artifacts));
+    .map((a) => recordsIn(a.artifacts));
   if (
     grading[`${id}::addendum`] !== undefined ||
-    taken.some((a) => a.slot === 'addendum')
+    taken.flat().some((a) => a.slot === 'addendum')
   )
     return 'unsafe';
   const archives = asRecord(copy.artifactArchive);
-  const media = taken.filter(
-    (a) =>
-      a.kind === 'audio' ||
-      a.kind === 'video' ||
-      (a.kind === 'whiteboard' && a.part !== 'log')
-  );
+  const media = taken.flatMap((artifacts) => {
+    const picture = artifacts.find(
+      (a) => a.kind === 'whiteboard' && a.part !== 'log'
+    );
+    return [
+      ...(picture ? [picture] : []),
+      ...artifacts.filter(
+        (a) => a.kind === 'video' || (a.kind === 'audio' && !picture)
+      ),
+    ];
+  });
   const counted = media.some((a) =>
     takeCounts(a, asRecord(archives[asString(a.id)]))
   );
@@ -308,11 +367,14 @@ function copyScorer(
     if (subset.length === 0 && bankDraw) return null;
     const served = subset.length > 0 ? subset : publicIds;
     if (served.length === 0) return null;
-    const level = keyed.modificationLevel?.(uid, copy) ?? 0;
+    const levels: readonly ServedModificationLevel[] =
+      ctx.session.sessionMode === 'student' && !hasSavedLevel(copy)
+        ? [0, 1, 2]
+        : [keyed.modificationLevel?.(uid, copy) ?? 0];
     const awaiting = new Set<string>();
     for (const id of served) {
       const key = keys.get(id);
-      if (!key || !sameCalcAsServed(key, shown.get(id), level)) return null;
+      if (!key || !sameCalcAsServed(key, shown.get(id), levels)) return null;
       if (!key.recording) continue;
       const state = recordedState(copy, id);
       if (state === 'unsafe') return null;
@@ -337,7 +399,7 @@ const withQuiz = (ctx: SessionContext, quiz: QuizContext): SessionContext => ({
 });
 
 export async function withDriveKey(
-  drive: DriveQuizReader,
+  drive: AnswerKeyReader,
   ctx: SessionContext
 ): Promise<KeyedContext> {
   const unchanged = keptAsStored(ctx);
