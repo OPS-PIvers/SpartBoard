@@ -303,6 +303,28 @@ describe('classPauses', () => {
       320 * MIN
     );
   });
+  it('counts recorded time worked once, beside the pass and the Let in', () => {
+    const session = {
+      status: 'active',
+      periodAccess: closedAt(10 * MIN),
+      studentAccess: { u1: 180 * MIN },
+      studentAccessFrom: { u1: 60 * MIN },
+      studentLetIn: { u1: { at: 20 * MIN, until: 40 * MIN, done: 30 * MIN } },
+      studentWorked: {
+        u1: [
+          { from: 10 * MIN, to: 25 * MIN },
+          { from: 50 * MIN, to: 70 * MIN },
+        ],
+      },
+    };
+    const spans = (uid: string) =>
+      classPauses(session, 'a', { uid, now: 80 * MIN }).pauseSpans;
+    expect(spans('u1')).toEqual([{ from: 30 * MIN, to: 50 * MIN }]);
+    expect(resolveAttemptDeadline(5 * MIN, 60, undefined, spans('u1'))).toBe(
+      85 * MIN
+    );
+    expect(spans('u2')).toEqual([]);
+  });
   it('keeps holding for a Let in with no record or a record for another pass', () => {
     for (const studentLetIn of [
       undefined,

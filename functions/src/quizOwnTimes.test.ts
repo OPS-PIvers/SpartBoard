@@ -186,6 +186,8 @@ const apply = (
       openAt == null ? null : ownTimesMark(openAt)
     );
   }
+  if (out.worked.has(uid))
+    session.studentWorked = put(session.studentWorked, out.worked.get(uid));
   if (out.hold) session.passHold = out.hold;
   if (out.hold === null) delete session.passHold;
   return {
@@ -511,9 +513,9 @@ describe('own times through a run', () => {
           let s = working(first, row);
           expect(due(s, t(9, 50))).toBe(t(10, 5));
           s = save(s, { ...first, closeAt: t(10, 30) }, t(10, 1));
-          expect(due(s, t(10, 1))).toBe(t(10, 5));
+          expect(due(s, t(10, 1))).toBe(t(10, 6));
           s = save(s, { ...first, closeAt: t(11, 0) }, t(10, 31));
-          expect(due(s, t(10, 31))).toBe(t(10, 5));
+          expect(due(s, t(10, 31))).toBe(t(10, 7));
         }
       });
 

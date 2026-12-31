@@ -3832,6 +3832,7 @@ export interface PeriodAccessSessionFields {
   studentOwnTimes?: Record<string, { openAt?: number; withClass?: true }>;
   ownTimesTaken?: Record<string, number>;
   studentLetIn?: Record<string, { at: number; until: number; done?: number }>;
+  studentWorked?: Record<string, PauseSpan[]>;
   pausedAt?: number;
   dueLocks?: boolean;
   reopenedFor?: string[];
