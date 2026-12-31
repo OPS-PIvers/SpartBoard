@@ -668,6 +668,30 @@ export const WritingGraderDevHarness: React.FC<{
                   resultsActions={flagsOff ? undefined : resultsActions}
                   onReturn={() => Promise.resolve()}
                   canExport
+                  docs={{
+                    exporting: false,
+                    link:
+                      params.get('docs') === 'done' ||
+                      params.get('docs') === 'partial'
+                        ? {
+                            kind: 'folder',
+                            url: 'https://drive.google.com',
+                          }
+                        : null,
+                    failed:
+                      params.get('docs') === 'partial'
+                        ? [
+                            { studentUid: 'u2', name: '', draftId: '1' },
+                            { studentUid: 'u5', name: '', draftId: '1' },
+                          ]
+                        : [],
+                    error: null,
+                    locked: false,
+                    lockedTitle: undefined,
+                    available: true,
+                    run: () => Promise.resolve(),
+                    retry: () => Promise.resolve(),
+                  }}
                   sheet={{
                     exporting: false,
                     exportUrl:

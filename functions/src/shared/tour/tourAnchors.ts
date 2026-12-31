@@ -22019,6 +22019,18 @@ export const TOUR_ANCHORS = {
     label: 'Open Sheet link in Writing results',
     perWidgetType: true,
   },
+  'writing-results.export-docs': {
+    label: 'Export to Docs button in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.open-docs': {
+    label: 'Open Doc or Open folder link in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.retry-docs': {
+    label: 'Try again button for a Docs export in Writing results',
+    perWidgetType: true,
+  },
   'writing-results.hide-names': {
     label: 'Hide names button in Writing results',
     perWidgetType: true,

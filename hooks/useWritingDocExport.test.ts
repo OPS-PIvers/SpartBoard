@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useWritingDocExport } from './useWritingDocExport';
+
+const m = vi.hoisted(() => ({
+  ensureGoogleScope: vi.fn(),
+  create: vi.fn(),
+}));
+
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({
+    ensureGoogleScope: m.ensureGoogleScope,
+    refreshGoogleToken: vi.fn(),
+    isExternalUser: false,
+  }),
+}));
+vi.mock('@/hooks/useViewAsOutward', () => ({
+  useViewAsOutward: () => ({ active: false, locked: false }),
+}));
+vi.mock('@/hooks/useWritingResults', () => ({
+  fetchWritingDraftHtml: () => Promise.resolve('<p>Hi</p>'),
+}));
+vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
+vi.mock('@/utils/googleDriveService', () => ({
+  GoogleDriveService: class {
+    createGoogleDocFromHtml = m.create;
+    getFolderPath = () => Promise.resolve('f1');
+  },
+}));
+
+const students = [
+  { studentUid: 'a', name: 'Chen, Liam', draftId: '1' },
+  { studentUid: 'b', name: 'Johnson, Noah', draftId: '1' },
+];
+
+describe('useWritingDocExport', () => {
+  beforeEach(() => {
+    m.ensureGoogleScope.mockReset().mockResolvedValue('token');
+    m.create
+      .mockReset()
+      .mockImplementation((name: string) =>
+        Promise.resolve({ id: name, webViewLink: `link:${name}` })
+      );
+  });
+
+  it('retries only the students who did not export', async () => {
+    m.create.mockRejectedValueOnce(new Error('500'));
+    const { result } = renderHook(() => useWritingDocExport('s1', 'Essay'));
+    await act(() => result.current.run(students));
+    expect(result.current.failed).toEqual([students[0]]);
+    m.create.mockClear();
+    await act(() => result.current.retry());
+    expect(m.create).toHaveBeenCalledTimes(1);
+    expect(m.create.mock.calls[0][0]).toBe('Essay - Chen, Liam');
+    expect(result.current.failed).toEqual([]);
+    expect(result.current.link?.kind).toBe('folder');
+  });
+
+  it('links one student to the Doc itself', async () => {
+    const { result } = renderHook(() => useWritingDocExport('s1', 'Essay'));
+    await act(() => result.current.run([students[0]]));
+    expect(result.current.link).toEqual({
+      kind: 'doc',
+      url: 'link:Essay - Chen, Liam',
+    });
+  });
+
+  it('asks for Drive access and says so when none is given', async () => {
+    m.ensureGoogleScope.mockResolvedValue(null);
+    const { result } = renderHook(() => useWritingDocExport('s1', 'Essay'));
+    await act(() => result.current.run(students));
+    expect(m.ensureGoogleScope).toHaveBeenCalledWith('drive.file', {
+      interactive: true,
+    });
+    expect(result.current.error).toContain('Google Drive access is required');
+    expect(m.create).not.toHaveBeenCalled();
+  });
+});
