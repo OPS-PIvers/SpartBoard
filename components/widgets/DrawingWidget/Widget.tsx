@@ -177,7 +177,7 @@ export const DrawingWidget: React.FC<{
     pages,
     currentPage,
     activeTool: storedTool = DRAWING_DEFAULTS.ACTIVE_TOOL,
-    eraserMode = DRAWING_DEFAULTS.ERASER_MODE,
+    eraserMode: storedEraserMode = DRAWING_DEFAULTS.ERASER_MODE,
     shapeFill = DRAWING_DEFAULTS.SHAPE_FILL,
     highlighterColor = STANDARD_COLORS.yellow,
     highlighterWidth = HIGHLIGHTER_DEFAULT_WIDTH,
@@ -206,6 +206,8 @@ export const DrawingWidget: React.FC<{
     canAccessFeature('drawing-shared-canvas')
   );
   const collaboratorUid = collaborates ? user?.uid : undefined;
+  const eraserMode: EraserMode =
+    collaborates && storedEraserMode === 'stroke' ? 'object' : storedEraserMode;
   const {
     objects: subcollectionObjects,
     addObject: subAddObject,
@@ -1488,27 +1490,33 @@ export const DrawingWidget: React.FC<{
                     },
                     { mode: 'lasso', Icon: Lasso, label: 'Lasso eraser' },
                   ] as const
-                ).map(({ mode, Icon, label }) => {
-                  const isActive = eraserMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      aria-pressed={isActive}
-                      {...tourFieldAttr('drawing.eraser-mode', 'drawing', mode)}
-                      onClick={() => setEraserMode(mode)}
-                      className={`flex-1 h-8 rounded-md flex items-center justify-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light focus-visible:ring-offset-1 focus-visible:ring-offset-slate-900 ${
-                        isActive
-                          ? 'bg-brand-blue-primary text-white shadow-xs'
-                          : 'text-slate-300 hover:bg-white/10'
-                      }`}
-                      title={label}
-                      aria-label={label}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </button>
-                  );
-                })}
+                )
+                  .filter(({ mode }) => !collaborates || mode !== 'stroke')
+                  .map(({ mode, Icon, label }) => {
+                    const isActive = eraserMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={isActive}
+                        {...tourFieldAttr(
+                          'drawing.eraser-mode',
+                          'drawing',
+                          mode
+                        )}
+                        onClick={() => setEraserMode(mode)}
+                        className={`flex-1 h-8 rounded-md flex items-center justify-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light focus-visible:ring-offset-1 focus-visible:ring-offset-slate-900 ${
+                          isActive
+                            ? 'bg-brand-blue-primary text-white shadow-xs'
+                            : 'text-slate-300 hover:bg-white/10'
+                        }`}
+                        title={label}
+                        aria-label={label}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </button>
+                    );
+                  })}
               </div>
             )}
 
@@ -1575,7 +1583,10 @@ export const DrawingWidget: React.FC<{
                 stroke doesn't overflow the popover, while the px count
                 still tells the truth. Hidden for the Lasso eraser
                 (selection-by-region, not by hit radius). */}
-            {!(toolPopover === 'eraser' && eraserMode === 'lasso') &&
+            {!(
+              toolPopover === 'eraser' &&
+              (collaborates || eraserMode === 'lasso')
+            ) &&
               toolPopover !== 'sticky' && (
                 <div className="flex items-center gap-3">
                   <span

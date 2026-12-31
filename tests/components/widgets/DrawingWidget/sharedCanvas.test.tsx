@@ -5,6 +5,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  screen,
   within,
 } from '@testing-library/react';
 import type {
@@ -324,6 +325,35 @@ describe('drawing on a Synced board', () => {
     });
     fireEvent.keyDown(again.wrapper, { key: 'Delete' });
     expect(ids()).toEqual(['host-old']);
+  });
+
+  it("a collaborator's default eraser removes their own objects and paints over nothing", () => {
+    seed(stroke('host-old'), stroke('mine', 'member', 120));
+    const member = open(MEMBER, { activeTool: 'eraser' });
+    member.drag([40, 40], [45, 45]);
+    expect(ids()).toEqual(['host-old', 'mine']);
+    member.drag([40, 40], [140, 140]);
+    expect(ids()).toEqual(['host-old']);
+    member.click('Eraser');
+    expect(screen.queryByLabelText('Stroke eraser')).toBeNull();
+    expect(screen.queryByLabelText('Stroke width')).toBeNull();
+    expect(
+      screen.getByLabelText('Object eraser').getAttribute('aria-pressed')
+    ).toBe('true');
+  });
+
+  it('the host and a collaborator on their own copy keep the stroke eraser', () => {
+    for (const actor of [HOST, { ...MEMBER, sharedCanvas: false }]) {
+      store.clear();
+      const pane = open(actor, { activeTool: 'eraser' });
+      pane.drag([40, 40], [90, 90]);
+      expect([...store.values()].map((o) => o.color)).toEqual(['eraser']);
+      pane.click('Eraser');
+      expect(screen.queryByLabelText('Stroke eraser')).not.toBeNull();
+      expect(screen.queryByLabelText('Stroke width')).not.toBeNull();
+      cleanup();
+      __resetForTests();
+    }
   });
 
   it("the host's copy of a collaborator's object belongs to the host", () => {
