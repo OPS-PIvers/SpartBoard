@@ -42,7 +42,7 @@ type LearnerLookup = (
   uid: string
 ) => Promise<{ email: string; name: string } | null>;
 
-const learnerFromAuth: LearnerLookup = async (db, uid) => {
+export const learnerFromAuth: LearnerLookup = async (db, uid) => {
   try {
     const user = await admin.auth().getUser(uid);
     if (
