@@ -11,6 +11,7 @@ import {
   type MiniAppAttemptView,
   type MiniAppResultRow,
 } from '@/components/widgets/MiniApp/components/MiniAppResultsView';
+import { savedAttempts } from '@/components/widgets/QuizWidget/components/monitor/deleteAttemptMenu';
 import { AppViewer } from '@/components/miniApp/MiniAppStudentApp';
 import { MiniAppPublishedResults } from '@/components/miniApp/MiniAppPublishedResults';
 import {
@@ -224,7 +225,7 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
       submissions={SUBMISSIONS.map((sub, i) => ({
         ...sub,
         best: ROWS[i].best,
-        attemptCount: ROWS[i].attemptCount,
+        attempts: savedAttempts(ROWS[i].attemptCount),
       }))}
       loading={false}
       error={null}

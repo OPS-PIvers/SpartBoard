@@ -57,7 +57,7 @@ export interface MonitorSubmission {
   submittedAt: number;
   payload: unknown;
   best?: MiniAppBestAttempt | null;
-  attemptCount?: number;
+  attempts?: number[];
 }
 
 export const MiniAppSubmissionsMonitor: React.FC<{
@@ -80,7 +80,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     classId: string | null
   ) => void;
   onLetIn?: (studentUid: string) => void;
-  onDeleteAttempt?: (id: string, attempt: number, attempts: number) => void;
+  onDeleteAttempt?: (id: string, attempt: number, attempts: number[]) => void;
 }> = ({
   session,
   assignmentName,
@@ -176,7 +176,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     };
   };
   const deleteMenu = (s: MonitorSubmission, name: string, field: string) => {
-    const attempts = s.attemptCount ?? 0;
+    const attempts = s.attempts ?? [];
     const item = onDeleteAttempt
       ? deleteAttemptMenuItem(
           attempts,

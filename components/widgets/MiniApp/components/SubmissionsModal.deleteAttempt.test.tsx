@@ -8,7 +8,8 @@ const h = vi.hoisted(() => ({
   flagOn: true,
   uid: 'teacher-1',
   attemptCount: 3,
-  saved: ['1', '2', '3'],
+  deletedAttempts: undefined as number[] | undefined,
+  attemptDoc: { submittedAt: 77 } as { submittedAt: number } | undefined,
   addToast: vi.fn(),
   showConfirm: vi.fn(),
   deleteCall: vi.fn(),
@@ -24,15 +25,18 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   doc: vi.fn(),
   FieldPath: vi.fn(),
-  getDocs: vi.fn(() =>
-    Promise.resolve({ docs: h.saved.map((id) => ({ id })) })
-  ),
+  getDoc: vi.fn(() => Promise.resolve({ data: () => h.attemptDoc })),
+  getDocs: vi.fn(),
   onSnapshot: vi.fn((_q: unknown, next: (s: unknown) => void) => {
     next({
       docs: [
         {
           id: 'p1',
-          data: () => ({ submittedAt: 1, attemptCount: h.attemptCount }),
+          data: () => ({
+            submittedAt: 1,
+            attemptCount: h.attemptCount,
+            deletedAttempts: h.deletedAttempts,
+          }),
         },
       ],
     });
@@ -106,7 +110,8 @@ beforeEach(() => {
   h.flagOn = true;
   h.uid = 'teacher-1';
   h.attemptCount = 3;
-  h.saved = ['1', '2', '3'];
+  h.deletedAttempts = undefined;
+  h.attemptDoc = { submittedAt: 77 };
   h.showConfirm.mockResolvedValue(true);
   h.deleteCall.mockResolvedValue(undefined);
 });
@@ -124,17 +129,32 @@ describe('Mini App monitor: Delete attempt', () => {
       expect.stringContaining('still counts toward the attempt limit'),
       expect.objectContaining({ title: 'Delete first attempt?' })
     );
-    expect(h.deleteCall).toHaveBeenCalledWith('s1', 'p1', 1);
+    expect(h.deleteCall).toHaveBeenCalledWith({
+      sessionId: 's1',
+      responseKey: 'p1',
+      attempt: 1,
+      latest: 3,
+      submittedAt: 77,
+    });
   });
 
   it('names the attempt that really comes back when one was deleted before', async () => {
-    h.saved = ['1', '3'];
+    h.deletedAttempts = [2];
     pick('Third attempt');
     await waitFor(() => expect(h.deleteCall).toHaveBeenCalled());
     expect(h.showConfirm).toHaveBeenCalledWith(
       expect.stringContaining('Their first attempt will come back'),
       expect.anything()
     );
+  });
+
+  it('does not offer an attempt that was deleted before', () => {
+    h.deletedAttempts = [2];
+    renderMonitor();
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(screen.getByText('Delete attempt'));
+    expect(screen.getByText('First attempt')).toBeVisible();
+    expect(screen.queryByText('Second attempt')).toBeNull();
   });
 
   it('does not delete when the teacher cancels', async () => {
@@ -145,7 +165,7 @@ describe('Mini App monitor: Delete attempt', () => {
   });
 
   it('says an attempt that was already deleted is not saved', async () => {
-    h.saved = ['1', '3'];
+    h.attemptDoc = undefined;
     pick('Second attempt');
     await waitFor(() =>
       expect(h.addToast).toHaveBeenCalledWith(
@@ -160,6 +180,7 @@ describe('Mini App monitor: Delete attempt', () => {
     ['the preview is off', () => (h.flagOn = false)],
     ['the viewer does not own the assignment', () => (h.uid = 'other')],
     ['the student has one attempt', () => (h.attemptCount = 1)],
+    ['only one attempt is left', () => (h.deletedAttempts = [1, 3])],
   ])('has no menu when %s', (_why, arrange) => {
     arrange();
     renderMonitor();

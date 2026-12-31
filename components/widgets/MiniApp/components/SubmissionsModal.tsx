@@ -37,6 +37,7 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
 import { unnamedStudentNames } from '../utils/miniAppStudentNames';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
+import { savedAttempts } from '@/components/widgets/QuizWidget/components/monitor/deleteAttemptMenu';
 import { useDeleteMiniAppAttempt } from '../hooks/useDeleteMiniAppAttempt';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -45,6 +46,7 @@ interface SubmissionRow extends StaffResponseFields {
   submittedAt: number;
   payload: unknown;
   attemptCount?: number;
+  deletedAttempts?: number[];
   best?: MiniAppBestAttempt | null;
   lastSubmittedAt?: number;
   resultsOverride?: QuizResultsOverride;
@@ -184,6 +186,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
               payload: data.payload,
               attemptCount:
                 typeof data.attemptCount === 'number' ? data.attemptCount : 0,
+              deletedAttempts: data.deletedAttempts ?? [],
               best: data.best ?? null,
               lastSubmittedAt:
                 typeof data.lastSubmittedAt === 'number'
@@ -261,7 +264,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           submittedAt: s.submittedAt,
           payload: s.payload,
           best: s.best ?? null,
-          attemptCount: s.attemptCount,
+          attempts: savedAttempts(s.attemptCount ?? 0, s.deletedAttempts),
         }))}
         loading={loading}
         error={error}

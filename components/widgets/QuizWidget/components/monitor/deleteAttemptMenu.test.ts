@@ -4,6 +4,7 @@ import {
   deleteAttemptError,
   deleteAttemptMenuItem,
   deleteAttemptMessage,
+  savedAttempts,
 } from './deleteAttemptMenu';
 
 const tour = { 'data-tour': 'a' } as never;
@@ -56,20 +57,28 @@ describe('Delete attempt menu', () => {
   });
 
   it('is offered only once a student has two attempts', () => {
-    expect(deleteAttemptMenuItem(1, tour, pickTour, vi.fn())).toBeNull();
-    expect(deleteAttemptMenuItem(0, tour, pickTour, vi.fn())).toBeNull();
+    expect(deleteAttemptMenuItem([1], tour, pickTour, vi.fn())).toBeNull();
+    expect(deleteAttemptMenuItem([], tour, pickTour, vi.fn())).toBeNull();
   });
 
   it('lists every attempt oldest first and picks by number', () => {
     const onPick = vi.fn();
-    const item = deleteAttemptMenuItem(3, tour, pickTour, onPick);
+    const item = deleteAttemptMenuItem([1, 2, 4], tour, pickTour, onPick);
     expect(item?.label).toBe('Delete attempt');
     expect(item?.submenu?.map((s) => s.label)).toEqual([
       'First attempt',
       'Second attempt',
-      'Third attempt',
+      'Fourth attempt',
     ]);
-    item?.submenu?.[1].onClick();
-    expect(onPick).toHaveBeenCalledWith(2);
+    item?.submenu?.[2].onClick();
+    expect(onPick).toHaveBeenCalledWith(4);
+  });
+});
+
+describe('savedAttempts', () => {
+  it('lists every number that was not deleted', () => {
+    expect(savedAttempts(3)).toEqual([1, 2, 3]);
+    expect(savedAttempts(4, [1, 3])).toEqual([2, 4]);
+    expect(savedAttempts(0)).toEqual([]);
   });
 });

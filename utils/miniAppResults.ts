@@ -139,18 +139,17 @@ export async function setMiniAppStudentResults(
   return res.data;
 }
 
-export async function deleteMiniAppAttempt(
-  sessionId: string,
-  responseKey: string,
-  attempt: number
-): Promise<void> {
-  await httpsCallable<
-    { sessionId: string; responseKey: string; attempt: number },
-    { current: number }
-  >(
+export async function deleteMiniAppAttempt(input: {
+  sessionId: string;
+  responseKey: string;
+  attempt: number;
+  latest: number;
+  submittedAt: number;
+}): Promise<void> {
+  await httpsCallable<typeof input, { current: number }>(
     functions,
     'deleteMiniAppAttemptV1'
-  )({ sessionId, responseKey, attempt });
+  )(input);
 }
 
 export async function readPublishedMiniAppOverride(

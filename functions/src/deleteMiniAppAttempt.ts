@@ -15,6 +15,7 @@ import {
 import { beatsAttempt, bestFromAttempt } from './miniAppResults';
 import {
   buildPublishedResult,
+  latestSavedAttempt,
   type MiniAppScoreVisibility,
 } from './miniAppPublish';
 import { isFiniteNumber, isRecord } from './utils/guards';
@@ -41,6 +42,12 @@ export async function handleDeleteMiniAppAttempt(
 ): Promise<DeleteAttemptResult> {
   assertAttemptStaff(caller);
   const { sessionId, responseKey, attempt } = parseDeleteAttemptInput(raw);
+  const { latest, submittedAt } = isRecord(raw) ? raw : {};
+  if (!isFiniteNumber(latest) || !isFiniteNumber(submittedAt))
+    throw new HttpsError(
+      'invalid-argument',
+      'latest and submittedAt are required.'
+    );
 
   const sessionRef = db.collection('mini_app_sessions').doc(sessionId);
   const session: Doc | undefined = (await sessionRef.get()).data();
@@ -55,9 +62,13 @@ export async function handleDeleteMiniAppAttempt(
   const summaryRef = sessionRef.collection('submissions').doc(responseKey);
   const receiptRef = sessionRef.collection('receipts').doc(responseKey);
   const keyRef = sessionRef.collection('private').doc('key');
-  const publishedRefs = ['published', 'publishedOverride'].map((name) =>
-    sessionRef.collection(name).doc(responseKey)
-  );
+  const overrideRef = sessionRef
+    .collection('publishedOverride')
+    .doc(responseKey);
+  const publishedRefs = [
+    sessionRef.collection('published').doc(responseKey),
+    overrideRef,
+  ];
 
   const current = await db.runTransaction(async (tx) => {
     const summary: Doc | undefined = (await tx.get(summaryRef)).data();
@@ -75,31 +86,42 @@ export async function handleDeleteMiniAppAttempt(
       publishedRefs.map((ref) => tx.get(ref))
     );
 
-    const latest = isFiniteNumber(summary.attemptCount)
-      ? summary.attemptCount
-      : 0;
-    if (attempt > latest || !saved.some((a) => a.n === attempt))
+    const target = saved.find((a) => a.n === attempt);
+    if (!target)
       throw new HttpsError('not-found', 'That attempt is not saved.');
-    const kept = saved.filter((a) => a.n !== attempt && a.n <= latest);
-    const back = attempt === latest ? kept[kept.length - 1] : null;
+    const newest = saved[saved.length - 1].n;
+    if (newest !== latest || target.data.submittedAt !== submittedAt)
+      throw new HttpsError('aborted', 'The attempts have changed.');
+    const kept = saved.filter((a) => a.n !== attempt);
+    const back = attempt === newest ? kept[kept.length - 1] : null;
     if (back === undefined)
       throw new HttpsError(
         'failed-precondition',
         'No earlier attempt is saved.'
       );
 
-    const lostBest = isRecord(summary.best)
-      ? summary.best.attemptNo === attempt
-      : false;
+    const used = isFiniteNumber(summary.attemptCount)
+      ? summary.attemptCount
+      : newest;
+    const attemptCount = back ? used - 1 : used;
+    const keptNumbers = new Set(kept.map((a) => a.n));
+    const restored =
+      back && summary.lastSubmittedAt === target.data.submittedAt ? back : null;
+    const lostBest =
+      isRecord(summary.best) && summary.best.attemptNo === attempt;
     const patch: Doc = {
+      attemptCount,
+      deletedAttempts: Array.from(
+        { length: attemptCount },
+        (_, i) => i + 1
+      ).filter((n) => !keptNumbers.has(n)),
       ...(lostBest ? { best: bestOf(kept.map((a) => a.data)) } : {}),
-      ...(back
+      ...(restored
         ? {
-            attemptCount: back.n,
-            submittedAt: back.data.submittedAt,
-            lastSubmittedAt: back.data.submittedAt,
+            submittedAt: restored.data.submittedAt,
+            lastSubmittedAt: restored.data.submittedAt,
             payload: {
-              ...(isRecord(back.data.payload) ? back.data.payload : {}),
+              ...(isRecord(restored.data.payload) ? restored.data.payload : {}),
               ...(isRecord(summary.payload) &&
               summary.payload.completed === true
                 ? { completed: true }
@@ -110,12 +132,11 @@ export async function handleDeleteMiniAppAttempt(
     };
     const next: Doc = { ...summary, ...patch };
 
-    for (const a of saved) if (!kept.includes(a)) tx.delete(a.ref);
+    tx.delete(target.ref);
     if (lostBest || back) {
-      tx.update(summaryRef, patch);
       const shownNo = isRecord(next.best)
         ? next.best.attemptNo
-        : next.attemptCount;
+        : latestSavedAttempt(next);
       const shown = kept.find((a) => a.n === shownNo)?.data ?? null;
       for (const snap of published) {
         const copy: Doc | undefined = snap.data();
@@ -133,15 +154,20 @@ export async function handleDeleteMiniAppAttempt(
             ...rebuilt,
             ...('expiresAt' in copy ? { expiresAt: copy.expiresAt } : {}),
           });
-        else tx.delete(snap.ref);
+        else {
+          tx.delete(snap.ref);
+          if (snap.ref.path === overrideRef.path)
+            patch.resultsOverride = admin.firestore.FieldValue.delete();
+        }
       }
     }
+    tx.update(summaryRef, patch);
     if (back && receipt.exists)
       tx.update(receiptRef, {
-        attemptCount: back.n,
-        submittedAt: back.data.submittedAt,
+        attemptCount,
+        ...(restored ? { submittedAt: restored.data.submittedAt } : {}),
       });
-    return back ? back.n : latest;
+    return back ? back.n : newest;
   });
 
   logger.info('deleteMiniAppAttempt: deleted', {

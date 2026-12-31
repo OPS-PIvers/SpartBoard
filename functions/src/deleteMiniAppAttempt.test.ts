@@ -4,7 +4,10 @@ vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
-    FieldValue: { serverTimestamp: vi.fn(), delete: vi.fn() },
+    FieldValue: {
+      serverTimestamp: vi.fn(),
+      delete: () => STUB_FIELD_DELETE,
+    },
   }),
 }));
 vi.mock('firebase-functions/v2', () => ({ setGlobalOptions: vi.fn() }));
@@ -30,7 +33,11 @@ vi.mock('firebase-functions/logger', () => ({
 
 import { handleDeleteMiniAppAttempt } from './deleteMiniAppAttempt';
 import type { DeleteAttemptCaller } from './attemptDeleteAccess';
-import { makeStubFirestore, type StubData } from './testing/stubFirestore';
+import {
+  makeStubFirestore,
+  STUB_FIELD_DELETE,
+  type StubData,
+} from './testing/stubFirestore';
 
 type Db = Parameters<typeof handleDeleteMiniAppAttempt>[0];
 
@@ -109,13 +116,17 @@ function seed(
 
 const call = (
   stub: ReturnType<typeof seed>,
-  attempt: unknown,
-  caller: DeleteAttemptCaller | null = teacher
+  attempt: number,
+  latest: number,
+  caller: DeleteAttemptCaller | null = teacher,
+  submittedAt: unknown = T + attempt
 ) =>
   handleDeleteMiniAppAttempt(stub.db as unknown as Db, caller, {
     sessionId: 's1',
     responseKey: 'p1',
     attempt,
+    latest,
+    submittedAt,
   });
 
 const read = async (stub: ReturnType<typeof seed>, path: string) =>
@@ -126,7 +137,7 @@ describe('handleDeleteMiniAppAttempt', () => {
     const stub = seed([2, 4], 2, {
       [RECEIPT]: { studentUid: 'u1', submittedAt: T + 2, attemptCount: 2 },
     });
-    await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+    await expect(call(stub, 2, 2)).resolves.toEqual({ current: 1 });
     expect(stub.has(ATTEMPT(2))).toBe(false);
     expect(stub.has(ATTEMPT(1))).toBe(true);
     expect(await read(stub, SUMMARY)).toEqual({
@@ -135,6 +146,7 @@ describe('handleDeleteMiniAppAttempt', () => {
       lastSubmittedAt: T + 1,
       payload: { items: [{ id: 'q1', answer: 'a1' }] },
       attemptCount: 1,
+      deletedAttempts: [],
       best: bestDoc(1, 2),
       resultsOverride: { mode: 'hidden', publishedAt: T },
     });
@@ -145,15 +157,20 @@ describe('handleDeleteMiniAppAttempt', () => {
     });
   });
 
-  it('skips a gap left by an earlier delete and keeps a Done mark', async () => {
+  it('skips a gap left by an earlier delete, which keeps counting, and keeps a Done mark', async () => {
     const stub = seed([1, 2, 3], 3);
-    await call(stub, 2);
+    await call(stub, 2, 3);
+    expect(await read(stub, SUMMARY)).toMatchObject({
+      attemptCount: 3,
+      deletedAttempts: [2],
+    });
     await stub.db
       .doc(SUMMARY)
       .update({ payload: { items: [], completed: true } });
-    await expect(call(stub, 3)).resolves.toEqual({ current: 1 });
+    await expect(call(stub, 3, 3)).resolves.toEqual({ current: 1 });
     expect(await read(stub, SUMMARY)).toMatchObject({
-      attemptCount: 1,
+      attemptCount: 2,
+      deletedAttempts: [2],
       best: { attemptNo: 1, score: 1 },
       payload: { completed: true, items: [{ id: 'q1', answer: 'a1' }] },
     });
@@ -161,7 +178,7 @@ describe('handleDeleteMiniAppAttempt', () => {
 
   it('deleting an earlier best attempt picks the next best and keeps the count', async () => {
     const stub = seed([4, 1, 3], 1);
-    await expect(call(stub, 1)).resolves.toEqual({ current: 3 });
+    await expect(call(stub, 1, 3)).resolves.toEqual({ current: 3 });
     expect(await read(stub, SUMMARY)).toMatchObject({
       attemptCount: 3,
       submittedAt: T + 3,
@@ -169,11 +186,14 @@ describe('handleDeleteMiniAppAttempt', () => {
     });
   });
 
-  it('leaves the summary alone when the deleted attempt was not the best', async () => {
+  it('only records the number when the deleted attempt was not the best', async () => {
     const stub = seed([1, 4], 2);
     const before = await read(stub, SUMMARY);
-    await call(stub, 1);
-    expect(await read(stub, SUMMARY)).toEqual(before);
+    await call(stub, 1, 2);
+    expect(await read(stub, SUMMARY)).toEqual({
+      ...before,
+      deletedAttempts: [1],
+    });
     expect(stub.has(ATTEMPT(1))).toBe(false);
   });
 
@@ -189,7 +209,7 @@ describe('handleDeleteMiniAppAttempt', () => {
       [PUBLISHED]: { ...copy, visibility: 'score-and-responses' },
       [OVERRIDE]: { ...copy, visibility: 'score-only', expiresAt: T + 99 },
     });
-    await call(stub, 2);
+    await call(stub, 2, 2);
     expect(await read(stub, PUBLISHED)).toMatchObject({
       visibility: 'score-and-responses',
       publishedAt: T + 50,
@@ -203,7 +223,7 @@ describe('handleDeleteMiniAppAttempt', () => {
 
   it('does not publish anything that was not shown', async () => {
     const stub = seed([2, 4], 2);
-    await call(stub, 2);
+    await call(stub, 2, 2);
     expect(stub.has(PUBLISHED)).toBe(false);
     expect(stub.has(OVERRIDE)).toBe(false);
     expect(stub.has(RECEIPT)).toBe(false);
@@ -211,21 +231,96 @@ describe('handleDeleteMiniAppAttempt', () => {
 
   it('refuses the only attempt, a missing attempt and bad input', async () => {
     const one = seed([2], 1);
-    await expect(call(one, 1)).rejects.toMatchObject({
+    await expect(call(one, 1, 1)).rejects.toMatchObject({
       code: 'failed-precondition',
     });
     expect(one.has(ATTEMPT(1))).toBe(true);
-    await expect(call(one, 5)).rejects.toMatchObject({ code: 'not-found' });
-    await expect(call(one, 0)).rejects.toMatchObject({
+    await expect(call(one, 5, 1)).rejects.toMatchObject({ code: 'not-found' });
+    await expect(call(one, 0, 1)).rejects.toMatchObject({
       code: 'invalid-argument',
     });
+    await expect(call(one, 1, 1, teacher, null)).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
+  });
+
+  it('refuses a stale dialog once the attempts have changed', async () => {
+    const stub = seed([2, 4, 1], 2);
+    for (const stale of [
+      call(stub, 2, 2),
+      call(stub, 3, 3, teacher, T + 999),
+      call(stub, 1, 3, teacher, T + 999),
+    ])
+      await expect(stale).rejects.toMatchObject({ code: 'aborted' });
+    for (const n of [1, 2, 3]) expect(stub.has(ATTEMPT(n))).toBe(true);
+  });
+
+  it('keeps counting an attempt deleted above the one that came back', async () => {
+    const stub = seed([1, 2, 3, 4], 4);
+    await call(stub, 3, 4);
+    await expect(call(stub, 4, 4)).resolves.toEqual({ current: 2 });
+    expect(await read(stub, SUMMARY)).toMatchObject({
+      attemptCount: 3,
+      deletedAttempts: [3],
+    });
+    await expect(call(stub, 2, 2)).resolves.toEqual({ current: 1 });
+    expect(await read(stub, SUMMARY)).toMatchObject({
+      attemptCount: 2,
+      deletedAttempts: [2],
+      best: { attemptNo: 1 },
+    });
+  });
+
+  it('keeps newer work that is not the deleted attempt', async () => {
+    const stub = seed([2, 4], 2, {
+      [RECEIPT]: { studentUid: 'u1', submittedAt: T + 500, attemptCount: 2 },
+    });
+    const newer = {
+      submittedAt: T + 500,
+      lastSubmittedAt: T + 500,
+      payload: { note: 'newer' },
+    };
+    await stub.db.doc(SUMMARY).update(newer);
+    await call(stub, 2, 2);
+    expect(await read(stub, SUMMARY)).toMatchObject({
+      ...newer,
+      attemptCount: 1,
+      best: { attemptNo: 1 },
+    });
+    expect(await read(stub, RECEIPT)).toMatchObject({
+      submittedAt: T + 500,
+      attemptCount: 1,
+    });
+  });
+
+  it('clears the shown mark with a shown copy that has nothing left in it', async () => {
+    const stub = seed([2, 4], 2, {
+      [ATTEMPT(1)]: {
+        attemptNo: 1,
+        submittedAt: T + 1,
+        studentUid: 'u1',
+        kind: 'result',
+        payload: { items: [] },
+        items: [],
+      },
+      [OVERRIDE]: {
+        studentUid: 'u1',
+        visibility: 'score-only',
+        publishedAt: T,
+        score: 4,
+        maxScore: 4,
+      },
+    });
+    await call(stub, 2, 2);
+    expect(stub.has(OVERRIDE)).toBe(false);
+    expect(await read(stub, SUMMARY)).not.toHaveProperty('resultsOverride');
   });
 
   it('is only for the owner or a verified site super admin', async () => {
     const stub = seed([2, 4], 2, {
       'admin_settings/user_roles': { superAdmins: ['boss@example.com'] },
     });
-    await expect(call(stub, 1, null)).rejects.toMatchObject({
+    await expect(call(stub, 1, 2, null)).rejects.toMatchObject({
       code: 'unauthenticated',
     });
     for (const caller of [
@@ -234,7 +329,7 @@ describe('handleDeleteMiniAppAttempt', () => {
       { ...teacher, anonymous: true },
       { ...teacher, uid: 'x', email: 'boss@example.com', emailVerified: false },
     ])
-      await expect(call(stub, 1, caller)).rejects.toMatchObject({
+      await expect(call(stub, 1, 2, caller)).rejects.toMatchObject({
         code: 'permission-denied',
       });
     expect(stub.has(ATTEMPT(1))).toBe(true);

@@ -375,6 +375,9 @@ export async function handleSubmitMiniAppResult(
         attemptCount: attemptNo,
         best,
         lastSubmittedAt: nowMs,
+        ...(summary.deletedAttempts !== undefined
+          ? { deletedAttempts: summary.deletedAttempts }
+          : {}),
         ...(summary.resultsOverride !== undefined
           ? { resultsOverride: summary.resultsOverride }
           : {}),
