@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { saveRubricToBanks } from '@/hooks/bankRubricSave';
 import type { QuizQuestion, Rubric } from '@/types';
 
-const rubric = (points: number): Rubric => ({
+const rubric = (title: string, points = 4): Rubric => ({
   id: 'r1',
-  title: 'Essay',
+  title,
   createdAt: 1,
   updatedAt: 1,
   criteria: [
@@ -29,9 +29,9 @@ const essay = (snapshot: Rubric): QuizQuestion => ({
 });
 
 let nextBank = 0;
-function fakeBank(points = 4) {
+function fakeBank() {
   const id = `bank-${++nextBank}`;
-  const state = { questions: [essay(rubric(points))], saves: 0 };
+  const state = { questions: [essay(rubric('A'))], saves: 0 };
   const editBankQuestions = vi.fn(
     async (
       _bankId: string,
@@ -44,40 +44,41 @@ function fakeBank(points = 4) {
       state.saves += 1;
     }
   );
-  const save = (from: number, to: number) =>
-    saveRubricToBanks({
+  const save = (from: Rubric, to: Rubric, saveWith = saveRubricToBanks) =>
+    saveWith({
       uid: 't1',
-      banks: [{ id, slotPoints: [to] }],
-      drawn: [{ id: 'q1', type: 'free-response', replaced: [rubric(from)] }],
-      rubric: rubric(to),
+      bankIds: [id],
+      drawn: [{ id: 'q1', type: 'free-response', replaced: [from] }],
+      rubric: to,
       editBankQuestions,
     });
-  const total = () =>
-    state.questions[0].rubricSnapshot?.criteria[0].levels[1].points;
-  return { state, editBankQuestions, save, total };
+  const title = () => state.questions[0].rubricSnapshot?.title;
+  return { id, state, editBankQuestions, save, title };
 }
+const [A, B, C, D] = ['A', 'B', 'C', 'D'].map((t) => rubric(t));
+const NEW_TOTAL = rubric('B', 8);
 
 describe('saveRubricToBanks', () => {
   it('runs two quick saves in order, so the last edit wins', async () => {
     const bank = fakeBank();
-    await Promise.all([bank.save(4, 6), bank.save(4, 8)]);
-    expect(bank.total()).toBe(8);
+    await Promise.all([bank.save(A, B), bank.save(A, C)]);
+    expect(bank.title()).toBe('C');
     expect(bank.state.saves).toBe(2);
   });
 
   it('writes once for the same edit saved twice', async () => {
     const bank = fakeBank();
-    await Promise.all([bank.save(4, 6), bank.save(4, 6)]);
+    await Promise.all([bank.save(A, B), bank.save(A, B)]);
     expect(bank.state.saves).toBe(1);
   });
 
   it('catches the bank up on the next edit after a failed save', async () => {
     const bank = fakeBank();
     bank.editBankQuestions.mockRejectedValueOnce(new Error('offline'));
-    await expect(bank.save(4, 6)).rejects.toThrow('offline');
-    expect(bank.total()).toBe(4);
-    await bank.save(6, 8);
-    expect(bank.total()).toBe(8);
+    await expect(bank.save(A, B)).rejects.toThrow('offline');
+    expect(bank.title()).toBe('A');
+    await bank.save(B, C);
+    expect(bank.title()).toBe('C');
   });
 
   it('saves again when a failed save had already reached the file', async () => {
@@ -86,36 +87,61 @@ describe('saveRubricToBanks', () => {
       bank.state.questions = edit(bank.state.questions) ?? [];
       return Promise.reject(new Error('shared copy failed'));
     });
-    await expect(bank.save(4, 6)).rejects.toThrow('shared copy failed');
-    await bank.save(6, 6);
+    await expect(bank.save(A, B)).rejects.toThrow('shared copy failed');
+    await bank.save(B, B);
     expect(bank.state.saves).toBe(1);
   });
 
   it('keeps a bank edit made between two rubric edits', async () => {
     const bank = fakeBank();
-    await bank.save(4, 6);
-    bank.state.questions = [essay(rubric(5))];
-    await bank.save(6, 8);
-    expect(bank.total()).toBe(5);
-    await bank.save(8, 9);
-    expect(bank.total()).toBe(5);
+    await bank.save(A, B);
+    bank.state.questions = [essay(rubric('Bank'))];
+    await bank.save(B, C);
+    await bank.save(C, D);
+    expect(bank.title()).toBe('Bank');
+  });
+
+  it('saves again once a total changed from 4 to 8 is back at 4', async () => {
+    const bank = fakeBank();
+    await bank.save(A, NEW_TOTAL);
+    expect(bank.title()).toBe('A');
+    await bank.save(NEW_TOTAL, C);
+    expect(bank.title()).toBe('C');
+    await bank.save(C, D);
+    expect(bank.title()).toBe('D');
+  });
+
+  it('keeps a bank edit made while the total was 8', async () => {
+    const bank = fakeBank();
+    await bank.save(A, NEW_TOTAL);
+    bank.state.questions = [essay(rubric('Bank'))];
+    await bank.save(NEW_TOTAL, C);
+    expect(bank.title()).toBe('Bank');
+  });
+
+  it('treats the bank as edited when the page reloads while the total is 8', async () => {
+    const bank = fakeBank();
+    await bank.save(A, NEW_TOTAL);
+    vi.resetModules();
+    const reloaded = await import('@/hooks/bankRubricSave');
+    await bank.save(NEW_TOTAL, C, reloaded.saveRubricToBanks);
+    expect(bank.title()).toBe('A');
   });
 
   it('saves the other banks when one fails', async () => {
     const good = fakeBank();
-    const goodId = `bank-${nextBank}`;
     await expect(
       saveRubricToBanks({
         uid: 't1',
-        banks: ['bad', goodId].map((id) => ({ id, slotPoints: [6] })),
-        drawn: [{ id: 'q1', type: 'free-response', replaced: [rubric(4)] }],
-        rubric: rubric(6),
+        bankIds: ['bad', good.id],
+        drawn: [{ id: 'q1', type: 'free-response', replaced: [A] }],
+        rubric: B,
         editBankQuestions: (id, edit) =>
           id === 'bad'
             ? Promise.reject(new Error('offline'))
             : good.editBankQuestions(id, edit),
       })
     ).rejects.toThrow('offline');
-    expect(good.total()).toBe(6);
+    expect(good.title()).toBe('B');
   });
 });

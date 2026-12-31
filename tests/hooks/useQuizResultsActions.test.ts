@@ -178,7 +178,7 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
           assignments: [active({ resolvedDriveFileId: 'drawn-1' })],
           banks: [bank],
         });
-      const edited = rubric(8, { title: 'v2' });
+      const edited = rubric(4, { title: 'v2' });
 
       beforeEach(() => {
         bank.id = `b${++bankCount}`;
@@ -192,7 +192,6 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
                 bankId: bank.id,
                 bankTitle: 'Bank',
                 mode: 'random' as const,
-                points: 8,
               },
             ],
           })
@@ -200,7 +199,7 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
         editBankQuestions.mockReset().mockResolvedValue(undefined);
       });
 
-      it('saves the edited rubric and points to the bank question', async () => {
+      it('saves the edited rubric to the bank question', async () => {
         await drawnRender().saveRubric(quiz(rubric(4)), edited);
         await vi.waitFor(() =>
           expect(editBankQuestions).toHaveBeenCalledTimes(1)
@@ -209,7 +208,7 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
         expect(bankId).toBe(bank.id);
         expect(edit(quiz(rubric(4)).questions)?.[0]).toMatchObject({
           rubricSnapshot: edited,
-          points: 8,
+          points: 4,
         });
       });
 

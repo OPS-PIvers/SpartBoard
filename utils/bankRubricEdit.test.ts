@@ -4,7 +4,7 @@ import { withCurrentKeys } from '@/functions/src/quizKeyFixes';
 import {
   applyRubricEditToBank,
   drawnQuestionsWithRubric,
-  writableSlotBanks,
+  writableSlotBankIds,
 } from '@/utils/bankRubricEdit';
 import { applyCurrentAnswerKeys } from '@/utils/quizAssignBankDraw';
 
@@ -50,7 +50,7 @@ const slot = (over: Partial<QuizBankSlot> = {}): QuizBankSlot => ({
 });
 
 const before = rubric(4);
-const after = rubric(8, { updatedAt: 9 });
+const after = rubric(4, { title: 'Essay v2', updatedAt: 9 });
 const drawn = drawnQuestionsWithRubric(
   { questions: [essay('q1', before)] },
   { questions: [] },
@@ -58,24 +58,23 @@ const drawn = drawnQuestionsWithRubric(
 );
 
 describe('applyRubricEditToBank', () => {
-  it('updates the rubric and points and keeps newer wording on the question', () => {
+  it('updates the rubric and keeps newer wording on the question', () => {
     const bank = [
-      essay('q1', before, { text: 'Reworded', points: 4 }),
+      essay('q1', before, { text: 'Reworded' }),
       essay('q2', before),
     ];
-    const out = applyRubricEditToBank(bank, drawn, after, [8]);
+    const out = applyRubricEditToBank(bank, drawn, after);
     expect(out.changed).toBe(true);
     expect(out.questions[0]).toEqual({
       ...bank[0],
       rubricSnapshot: after,
-      points: 8,
     });
     expect(out.questions[1]).toBe(bank[1]);
   });
 
   it('keeps a rubric edited in the bank after the draw', () => {
-    const bank = [essay('q1', rubric(6), { points: 6 })];
-    expect(applyRubricEditToBank(bank, drawn, after, [8])).toEqual({
+    const bank = [essay('q1', rubric(4, { title: 'Edited in the bank' }))];
+    expect(applyRubricEditToBank(bank, drawn, after)).toEqual({
       questions: bank,
       changed: false,
       keptIds: ['q1'],
@@ -87,51 +86,22 @@ describe('applyRubricEditToBank', () => {
     ['retyped', [essay('q1', before, { type: 'MC' })]],
     ['given another rubric', [essay('q1', { ...before, id: 'r2' })]],
     ['left without a rubric', [essay('q1', undefined)]],
-    ['already up to date', [essay('q1', after, { points: 8 })]],
+    ['already up to date', [essay('q1', after)]],
   ])('leaves the bank alone when the question was %s', (_name, bank) => {
-    expect(applyRubricEditToBank(bank, drawn, after, [8])).toEqual({
+    expect(applyRubricEditToBank(bank, drawn, after)).toEqual({
       questions: bank,
       changed: false,
       keptIds: [],
     });
   });
 
-  it.each([
-    ['a slot worth the old total', [4]],
-    ['one of several slots worth another total', [8, 4]],
-  ])(
-    'keeps the old rubric when a new total would not match %s',
-    (_n, points) => {
-      const bank = [essay('q1', before)];
-      expect(applyRubricEditToBank(bank, drawn, after, points)).toEqual({
-        questions: bank,
-        changed: false,
-        keptIds: ['q1'],
-      });
-    }
-  );
-
-  it('saves an edit that keeps the total whatever the slot is worth', () => {
-    const reworded = rubric(4, { title: 'Essay v2' });
-    const out = applyRubricEditToBank(
-      [essay('q1', before)],
-      drawn,
-      reworded,
-      [1]
-    );
-    expect(out.questions[0]).toMatchObject({
-      rubricSnapshot: reworded,
-      points: 4,
+  it('keeps the bank rubric when the edit changes its total', () => {
+    const bank = [essay('q1', before)];
+    expect(applyRubricEditToBank(bank, drawn, rubric(8))).toEqual({
+      questions: bank,
+      changed: false,
+      keptIds: ['q1'],
     });
-  });
-
-  it('keeps the bank question when only one of its versions would change total', () => {
-    const bank = [
-      essay('q1', before, { modifiedRubricSnapshot: { ...before, id: 'r2' } }),
-    ];
-    expect(applyRubricEditToBank(bank, drawn, after, [8]).keptIds).toEqual([
-      'q1',
-    ]);
   });
 });
 
@@ -154,22 +124,19 @@ describe('drawnQuestionsWithRubric', () => {
   });
 });
 
-describe('writableSlotBanks', () => {
+describe('writableSlotBankIds', () => {
   const own = [{ id: 'b1' }, { id: 'b2', sync: { groupId: 'g2' } }];
   const ids = (...slots: QuizBankSlot[]) =>
-    writableSlotBanks({ bankSlots: slots }, own, 't1');
+    writableSlotBankIds({ bankSlots: slots }, own, 't1');
 
   it('finds the teacher’s own banks once each, by bank or shared group', () => {
     expect(
       ids(
         slot(),
-        slot({ id: 's2', points: 3 }),
+        slot({ id: 's2' }),
         slot({ id: 's3', bankId: 'g2', syncGroupId: 'g2', syncOwnerUid: 't1' })
       )
-    ).toEqual([
-      { id: 'b1', slotPoints: [1, 3] },
-      { id: 'b2', slotPoints: [1] },
-    ]);
+    ).toEqual(['b1', 'b2']);
   });
 
   it.each([
@@ -202,7 +169,7 @@ describe('a bank rubric edit and assignments already given', () => {
       questions: [essay('q1', before)],
     };
     const old = [essay('q1', before)];
-    const edited = applyRubricEditToBank(old, drawn, after, [8]).questions;
+    const edited = applyRubricEditToBank(old, drawn, after).questions;
     const client = (questions: QuizQuestion[]) =>
       applyCurrentAnswerKeys(frozen, library, new Map([['b1', { questions }]]))
         .questions;

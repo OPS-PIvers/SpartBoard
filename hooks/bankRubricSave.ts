@@ -2,7 +2,6 @@ import type { QuizQuestion, Rubric } from '@/types';
 import {
   applyRubricEditToBank,
   type DrawnRubricQuestion,
-  type SlotBank,
 } from '@/utils/bankRubricEdit';
 import { sameRubricContent } from '@/utils/rubricPoints';
 
@@ -23,7 +22,7 @@ const addRubrics = (known: Rubric[], more: Rubric[]): Rubric[] =>
 
 async function saveToBank(
   bankKey: string,
-  bank: SlotBank,
+  bankId: string,
   drawn: readonly DrawnRubricQuestion[],
   rubric: Rubric,
   editBankQuestions: EditBankQuestions
@@ -36,13 +35,8 @@ async function saveToBank(
   }));
   let kept = new Set<string>();
   try {
-    await editBankQuestions(bank.id, (questions) => {
-      const edit = applyRubricEditToBank(
-        questions,
-        known,
-        rubric,
-        bank.slotPoints
-      );
+    await editBankQuestions(bankId, (questions) => {
+      const edit = applyRubricEditToBank(questions, known, rubric);
       kept = new Set(edit.keptIds);
       return edit.changed || unfinishedBanks.has(bankKey)
         ? edit.questions
@@ -55,26 +49,24 @@ async function saveToBank(
     throw err;
   }
   unfinishedBanks.delete(bankKey);
-  for (const d of known) {
-    if (kept.has(d.id)) replacedBySaves.delete(keyOf(d.id));
-    else replacedBySaves.set(keyOf(d.id), [rubric]);
-  }
+  for (const d of known)
+    replacedBySaves.set(keyOf(d.id), kept.has(d.id) ? d.replaced : [rubric]);
 }
 
 export async function saveRubricToBanks(opts: {
   uid: string;
-  banks: readonly SlotBank[];
+  bankIds: readonly string[];
   drawn: readonly DrawnRubricQuestion[];
   rubric: Rubric;
   editBankQuestions: EditBankQuestions;
 }): Promise<void> {
-  const { uid, banks, drawn, rubric, editBankQuestions } = opts;
+  const { uid, bankIds, drawn, rubric, editBankQuestions } = opts;
   if (drawn.length === 0) return;
   const results = await Promise.allSettled(
-    banks.map((bank) => {
-      const bankKey = `${uid}|${bank.id}`;
+    bankIds.map((bankId) => {
+      const bankKey = `${uid}|${bankId}`;
       const save = (bankQueues.get(bankKey) ?? Promise.resolve()).then(() =>
-        saveToBank(bankKey, bank, drawn, rubric, editBankQuestions)
+        saveToBank(bankKey, bankId, drawn, rubric, editBankQuestions)
       );
       const settled = save.catch(() => undefined);
       bankQueues.set(bankKey, settled);
