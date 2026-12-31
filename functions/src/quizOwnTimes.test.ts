@@ -512,6 +512,15 @@ describe('own times through a run', () => {
       });
     });
 
+    it('stays gone when it is removed in the monitor before any pass', () => {
+      const s = save(start(manualOpen), own);
+      expect(passOf(s)).toBeNull();
+      s.session.studentOwnTimes = {};
+      const shut = classTo(s, closed(1), at(1));
+      expect(passOf(shut)).toBeNull();
+      expect(shut.session.studentOwnTimes).toEqual({});
+    });
+
     it('goes when the Closes is removed, and holds a closed run open', () => {
       const s = save(start(closed(-1)), own);
       expect(s.session.passHold).toEqual({

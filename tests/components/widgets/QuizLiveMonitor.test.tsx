@@ -174,6 +174,7 @@ function makeRoster(name: string): ClassRoster {
 const noopAsync = () => Promise.resolve();
 
 interface RenderOpts {
+  overridesByStudentUid?: Record<string, { closeAt?: number }> | null;
   session?: Partial<QuizSession>;
   config?: Partial<QuizConfig>;
   responses?: QuizResponse[];
@@ -212,6 +213,7 @@ function renderMonitor(opts: RenderOpts = {}) {
       hideLiveScoreboard={opts.hideLiveScoreboard}
       rosterTargets={{}}
       onReleasePaperRow={opts.onReleasePaperRow}
+      overridesByStudentUid={opts.overridesByStudentUid}
       onUnlockStudent={opts.onUnlockStudent}
     />,
     opts.features || opts.userUid
@@ -699,6 +701,56 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     });
     expect(letIn.filter(Boolean)).toHaveLength(1);
   });
+
+  it.each([
+    ['offers', {}, 1, 1],
+    ['hides, while a Let in runs,', { 'u-1': 1 }, 1, 0],
+    ['hides, without a saved Closes,', {}, 0, 0],
+  ])(
+    '%s Remove schedule for a later Closes with no pass yet',
+    (_label, letIn: Record<string, number>, saved, offered) => {
+      const until = Date.now() + 60 * 60_000;
+      renderMonitor({
+        session: {
+          sessionMode: 'student',
+          periodAccess: {
+            'cl-1': {
+              state: 'open',
+              openAt: null,
+              closeAt: null,
+              bellPeriodId: null,
+              verified: true,
+              label: 'Period 1',
+            },
+          },
+          studentOwnTimes: { 'u-1': { withClass: true } },
+          studentAccess: Object.fromEntries(
+            Object.keys(letIn).map((u) => [u, until])
+          ),
+        },
+        responses: [
+          makeResponse({
+            pin: '1111',
+            studentUid: 'u-1',
+            classPeriod: 'Period 1',
+            classId: 'cl-1',
+            status: 'joined',
+            answers: [],
+          }),
+        ],
+        config: { monitorBoardView: false },
+        overridesByStudentUid: saved ? { 'u-1': { closeAt: until } } : null,
+      });
+      openBucket(/Not started/);
+      fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Schedule for later' })
+      );
+      expect(
+        screen.queryAllByRole('button', { name: 'Remove schedule' })
+      ).toHaveLength(offered);
+    }
+  );
 
   it('offers Remove schedule for a later Closes without marking the row', () => {
     const closeAt = Date.now() + 60_000;

@@ -521,6 +521,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         ?.response.classId ??
       data.allNotJoined.find((s) => s.studentUid === timeFor.uid)?.periodKey)
     : null;
+  const timeForLaterCloses = timeFor
+    ? laterClosesOf(
+        session,
+        timeFor.uid,
+        timeForClass,
+        overridesByStudentUid?.[timeFor.uid]?.closeAt
+      )
+    : null;
   if (!canLiveView && liveViewKey !== null) setLiveViewKey(null);
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
@@ -1585,13 +1593,12 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         <SetStudentTimeDialog
           studentName={timeFor.name}
           current={timeSetInMonitor(session, timeFor.uid, timeForClass)}
-          laterCloses={laterClosesOf(
-            session,
-            timeFor.uid,
-            timeForClass,
-            overridesByStudentUid?.[timeFor.uid]?.closeAt
-          )}
-          canRemove={studentSetTime(session, timeFor.uid) !== null}
+          laterCloses={timeForLaterCloses}
+          canRemove={
+            studentSetTime(session, timeFor.uid) !== null ||
+            (timeForLaterCloses !== null &&
+              session.studentAccess?.[timeFor.uid] === undefined)
+          }
           dueAt={session.dueAt}
           password={
             passwordsOn && session.teacherUid
