@@ -11,8 +11,10 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
   deleteField: () => ({ _delete: true }),
 }));
 
+import { FieldPath } from 'firebase/firestore';
 import {
   nextHold,
+  quizPassDocs,
   readPasses,
   restorePasses,
   scheduleStudents,
@@ -163,5 +165,28 @@ describe('the client batch restore path', () => {
     expect(at('studentAccessFrom', 'a')).toMatchObject({ _delete: true });
     expect(at('studentAccessFrom', 'b')).toBe(100);
     expect(at('studentAccess', 'c')).toMatchObject({ _delete: true });
+  });
+});
+
+describe('removing a held quiz time', () => {
+  const docs = quizPassDocs('t1', 'a1');
+  const removal = async (from: Record<string, number>) => {
+    const update = vi.fn();
+    writeBatchMock.mockReturnValue({ update, commit: () => Promise.resolve() });
+    getDocMock.mockResolvedValue({
+      get: (f: string) => (f === 'studentAccess' ? { u: 900 } : from),
+    });
+    await setHeldStudentTime(docs, null, 'u', null);
+    const args = (update.mock.calls as unknown[][])[0];
+    return args.some(
+      (arg) =>
+        arg instanceof FieldPath &&
+        arg.isEqual(new FieldPath('studentOwnTimes', 'u'))
+    );
+  };
+
+  it('drops the times from Modifications unless it was a Let in', async () => {
+    expect(await removal({ u: 100 })).toBe(true);
+    expect(await removal({})).toBe(false);
   });
 });

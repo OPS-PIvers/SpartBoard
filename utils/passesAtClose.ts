@@ -11,6 +11,7 @@ export type OwnTimesByStudentUid = Record<
     classId: string;
     from?: number;
     until?: number;
+    replaced?: true;
   }
 >;
 
@@ -27,6 +28,7 @@ export function passesAtClose(
     const slot = session.studentAccess?.[uid];
     const ours =
       slot === own.until && session.studentAccessFrom?.[uid] === own.from;
+    if (own.replaced && (slot === undefined || !ours)) continue;
     if (ownOpenAhead(session, uid, now) !== null) {
       const removed = own.until !== undefined && slot === undefined;
       if (!students[uid] && !removed)

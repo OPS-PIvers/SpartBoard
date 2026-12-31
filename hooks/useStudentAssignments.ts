@@ -83,6 +83,7 @@ export interface AssignmentSummary {
   resultsAt?: number;
   individualTargeting?: boolean;
   openAt?: number;
+  runOpenAt?: number | null;
   closeAt?: number;
   closeIsDueLock?: true;
   dueAt?: number;
@@ -534,6 +535,7 @@ export function withPointer(
     ...base,
     classIds,
     openAt: pointer.openAt ?? base.openAt,
+    ...(pointer.openAt == null ? {} : { runOpenAt: base.openAt ?? null }),
     closeAt: pointer.closeAt ?? base.closeAt,
     closeIsDueLock: pointer.closeAt == null ? base.closeIsDueLock : undefined,
     dueAt: pointer.dueAt ?? base.dueAt,

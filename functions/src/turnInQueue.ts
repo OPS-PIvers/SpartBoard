@@ -8,6 +8,8 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withQuizSessionContent } from './quizSessionContent';
 import { withServerTurnIn } from './quizTurnIn';
 import { toMillis } from './gradebook/gradeRowMath';
+import { runOwnTimeChecks } from './quizOwnTimesSettle';
+import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -789,6 +791,10 @@ export const sweepVideoClassTurnIns = onSchedule(
     region: 'us-central1',
   },
   async () => {
-    await runTurnIns(admin.firestore());
+    const db = admin.firestore();
+    await runOwnTimeChecks(db).catch((err: unknown) =>
+      logger.error('[quizOwnTimes] checks failed', { err: safeErr(err) })
+    );
+    await runTurnIns(db);
   }
 );

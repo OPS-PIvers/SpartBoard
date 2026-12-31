@@ -1,3 +1,0 @@
-- **AB-896 A student's removed time can come back** (S to M, functions). From the review of release 2026.12.30b. On a quiz with class rows, the teacher removes a student's scheduled time in the monitor. The saved modification keeps its Opens and Closes. If that student's modifications later change for another reason, such as extra time, `savedOwnTimes` (`functions/src/quizOwnTimes.ts`) sees an empty slot and writes the pass again, even with the class closed.
-  - Compare with the previous modification, as the "a time for each student" path does, and write a pass only when the times themselves changed. Do it with AB-888, which needs the opposite case to work.
-  - Done when a test removes the time, changes only extra time and finds no new pass.

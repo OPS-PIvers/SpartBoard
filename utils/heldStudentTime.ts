@@ -6,6 +6,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { isLetInPass } from '@/utils/periodAccess';
 import type { HeldPass, PassHold } from '@/types';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
 import type { AssignmentClassCollections } from '@/hooks/useAssignmentClassActions';
@@ -96,6 +97,11 @@ export function nextHold(
   return { until: untils.length > 0 ? Math.max(...untils) : nowMs, students };
 }
 
+const hasLetIn = async (docs: PassDocs, uid: string): Promise<boolean> => {
+  const pass = (await readPasses(docs, [uid]))[uid];
+  return isLetInPass(pass?.until, pass?.from);
+};
+
 export async function setHeldStudentTime(
   docs: PassDocs,
   hold: PassHold | null | undefined,
@@ -108,6 +114,10 @@ export async function setHeldStudentTime(
   }
   const { session, assignment } = refsOf(docs);
   const next = nextHold(hold, uid, time, Date.now());
+  const dropsOwnTimes =
+    !time &&
+    docs.sessionCollection === 'quiz_sessions' &&
+    !(await hasLetIn(docs, uid));
   const batch = writeBatch(db);
   batch.update(
     session,
@@ -117,7 +127,7 @@ export async function setHeldStudentTime(
     time ? time.from : deleteField(),
     new FieldPath('passHold'),
     next,
-    ...(!time && docs.sessionCollection === 'quiz_sessions'
+    ...(dropsOwnTimes
       ? [new FieldPath('studentOwnTimes', uid), deleteField()]
       : [])
   );

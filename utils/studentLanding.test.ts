@@ -1127,3 +1127,76 @@ describe('the teacher preview and the student page list the same work', () => {
     );
   });
 });
+
+describe('a quiz follows the session pass and own Opens', () => {
+  const HOUR = 3_600_000;
+  const OPENS = NOW + 3 * HOUR;
+  const classRow = (state: 'open' | 'closed') => ({
+    state,
+    openAt: null,
+    closeAt: null,
+    closedAt: state === 'closed' ? NOW - HOUR : null,
+    bellPeriodId: null,
+    verified: true,
+    label: 'P1',
+  });
+  const quiz = (
+    state: 'open' | 'closed',
+    gate: Partial<NonNullable<AssignmentSummary['periodGate']>>,
+    over: Partial<AssignmentSummary> = {}
+  ) =>
+    a({
+      openAt: OPENS,
+      runOpenAt: null,
+      periodGate: {
+        periodAccess: { c1: classRow(state) },
+        periodKeys: ['c1'],
+        ...gate,
+      },
+      ...over,
+    });
+  const mark = { studentOwnTimes: { u: { openAt: OPENS } } };
+  const shown = (row: AssignmentSummary) => {
+    const [r] = partitionLanding([row], {}, NOW, 'u').work;
+    return [
+      r.state,
+      workAvailability(r, NOW, 'u'),
+      r.assignment.openAt,
+    ] as const;
+  };
+
+  it('opens during a Let in and locks again after it', () => {
+    const letIn = (until: number) =>
+      quiz('closed', { ...mark, studentAccess: { u: until } });
+    expect(shown(letIn(NOW + HOUR))).toEqual(['open', 'open', undefined]);
+    expect(shown(letIn(NOW - 1))).toEqual(['upcoming', 'locked', OPENS]);
+  });
+
+  it('follows the class once the teacher clears the time', () => {
+    expect(shown(quiz('open', {}))).toEqual(['open', 'open', undefined]);
+    expect(shown(quiz('closed', {}))).toEqual(['open', 'locked', undefined]);
+    expect(shown(quiz('open', mark))).toEqual(['upcoming', 'locked', OPENS]);
+  });
+
+  it('shows the monitor time when it comes first', () => {
+    const gate = {
+      ...mark,
+      studentAccess: { u: NOW + 2 * HOUR },
+      studentAccessFrom: { u: NOW + HOUR },
+    };
+    expect(shown(quiz('closed', gate))[2]).toBe(NOW + HOUR);
+  });
+
+  it('keeps the opening time of the whole quiz', () => {
+    const run = quiz('open', {}, { runOpenAt: undefined });
+    expect(shown(run)).toEqual(['upcoming', 'locked', OPENS]);
+    expect(shown(quiz('open', {}, { runOpenAt: NOW + HOUR }))[2]).toBe(
+      NOW + HOUR
+    );
+  });
+
+  it('leaves the other kinds as they were', () => {
+    const video = quiz('open', {}, { kind: 'video-activity' });
+    expect(shown(video)).toEqual(['upcoming', 'locked', OPENS]);
+  });
+});
