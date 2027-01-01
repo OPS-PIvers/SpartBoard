@@ -749,11 +749,11 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
         <div className="text-sm font-bold text-slate-500">
           PENDING PARENT SAVE
         </div>
-        <div className="flex gap-3">
+        <div className="ml-auto flex flex-wrap justify-end gap-3">
           <Button
             variant="secondary"
             onClick={onClose}

@@ -144,13 +144,8 @@ export const ShareCollectionLinkCreatorModal: FC<
       <div>
         <ModalHeader
           leading={
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600">
-              <Folder
-                className="h-5 w-5"
-                style={
-                  collection.color ? { color: collection.color } : undefined
-                }
-              />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <Folder className="h-5 w-5" />
             </div>
           }
           title={

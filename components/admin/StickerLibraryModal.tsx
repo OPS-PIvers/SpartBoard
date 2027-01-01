@@ -156,11 +156,13 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
               }`}
             >
               <Save className="w-3.5 h-3.5" />
-              {isSaving
-                ? t('common.saving')
-                : hasUnsavedChanges
-                  ? t('admin.stickers.saveChanges')
-                  : t('common.saved')}
+              <span className="sr-only sm:not-sr-only">
+                {isSaving
+                  ? t('common.saving')
+                  : hasUnsavedChanges
+                    ? t('admin.stickers.saveChanges')
+                    : t('common.saved')}
+              </span>
             </button>
             <IconButton
               icon={<X size={20} />}
