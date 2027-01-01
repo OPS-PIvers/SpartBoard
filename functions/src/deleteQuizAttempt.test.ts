@@ -435,7 +435,7 @@ describe('handleDeleteQuizAttempt', () => {
             eventAt,
           });
       };
-      const submit = (n: number, answer: string) =>
+      const submit = (n: number, answer: string, extra: StubData = {}) =>
         put({
           studentUid: 'u1',
           classId: 'c1',
@@ -443,9 +443,10 @@ describe('handleDeleteQuizAttempt', () => {
           completedAttempts: n,
           answers: ANSWERS(answer),
           submittedAt: at,
+          ...extra,
         });
-      const retake = () =>
-        put({ status: 'joined', answers: [], submittedAt: null });
+      const retake = (extra: StubData = {}) =>
+        put({ status: 'joined', answers: [], submittedAt: null, ...extra });
 
       await submit(1, 'first')();
       await retake()();
@@ -516,6 +517,61 @@ describe('handleDeleteQuizAttempt', () => {
         ]);
       }
     );
+
+    it.each([
+      ['just now', 60_000],
+      ['yesterday', 24 * 60 * 60_000],
+    ])(
+      'waits for answers resubmitted after an unlock %s',
+      async (_when, unlockedAgo) => {
+        const { stub, submit, retake } = await start();
+        const now = Date.now();
+        const old = now - 48 * 60 * 60_000;
+        stub.store.set(COPY(1), {
+          n: 1,
+          eventAt: old,
+          studentUid: 'u1',
+          answers: ANSWERS('first'),
+          submittedAt: old,
+        });
+        stub.store.set(RESPONSE, {
+          studentUid: 'u1',
+          classId: 'c1',
+          status: 'in-progress',
+          completedAttempts: 0,
+          answers: ANSWERS('first'),
+          submittedAt: null,
+          unlocked: true,
+          unlockedAt: now - unlockedAgo,
+        });
+        const lateSubmit = submit(1, 'resubmitted', { unlocked: false });
+        const lateClose = retake({ lastWriteAt: now });
+        await expect(call(stub, 2)).rejects.toMatchObject({ code: 'aborted' });
+        await lateSubmit();
+        await lateClose();
+        await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+        expect(stub.store.get(RESPONSE)?.answers).toEqual(
+          ANSWERS('resubmitted')
+        );
+      }
+    );
+
+    it('stops waiting two hours after the last write', async () => {
+      const { stub } = await start();
+      const old = Date.now() - 3 * 60 * 60_000;
+      stub.store.set(COPY(1), {
+        n: 1,
+        eventAt: old,
+        answers: ANSWERS('first'),
+        submittedAt: old,
+      });
+      stub.store.set(RESPONSE, {
+        ...stub.store.get(RESPONSE),
+        unlockedAt: old + 1,
+        lastWriteAt: old + 2,
+      });
+      await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+    });
 
     it('brings back the newest submission and never traps the teacher', async () => {
       const { stub, submit, retake } = await replay();

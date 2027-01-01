@@ -75,6 +75,17 @@ const listedDeletions = (live: Doc): number[] => {
   return Array.isArray(listed) ? listed.filter(isFiniteNumber) : [];
 };
 
+const resubmitMayBePending = (
+  live: Doc,
+  copySubmittedAt: number | null,
+  now: number
+): boolean => {
+  const unlockedAt = toMillis(live.unlockedAt);
+  if (unlockedAt === null || unlockedAt <= (copySubmittedAt ?? 0)) return false;
+  const lastWrite = Math.max(unlockedAt, toMillis(live.lastWriteAt) ?? 0);
+  return now - lastWrite <= MAX_RETRY_AGE_MS;
+};
+
 const attemptsChanged = () =>
   new HttpsError('aborted', 'The attempts have changed.');
 
@@ -168,7 +179,11 @@ export async function handleDeleteQuizAttempt(
           'failed-precondition',
           'No earlier attempt is saved.'
         );
-      if (!back.closed && !missedItsClose(back.data, now))
+      if (
+        !back.closed &&
+        (!missedItsClose(back.data, now) ||
+          resubmitMayBePending(live, back.submittedAt, now))
+      )
         throw attemptsChanged();
       if (expected?.backTo != null && expected.backTo !== back.n)
         throw attemptsChanged();
