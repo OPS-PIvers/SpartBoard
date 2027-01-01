@@ -77,7 +77,7 @@ describe('arranging around widgets that stay put', () => {
     expect(Math.max(...xs)).toBeGreaterThan(1200);
   });
 
-  it('says new widgets do not fit when locked ones fill the board', () => {
+  it('places nothing new when locked widgets fill the board', () => {
     const full = widget(
       'full',
       'embed',
@@ -91,7 +91,7 @@ describe('arranging around widgets that stay put', () => {
       everything: false,
       screen,
     });
-    expect(result.small).toEqual(['n']);
+    expect(result).toMatchObject({ noRoom: true, rects: {} });
   });
 
   it('moves nothing when locked widgets leave no room', () => {

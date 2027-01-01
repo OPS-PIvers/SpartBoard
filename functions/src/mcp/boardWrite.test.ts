@@ -1849,6 +1849,28 @@ describe('boards Spartboard arranges', () => {
     expect(after[2]).toEqual(before);
   });
 
+  it('never covers locked widgets, even on a crowded board', async () => {
+    const s = seed();
+    const one = (s[BOARD].widgets as Data[])[0];
+    s[BOARD] = {
+      ...s[BOARD],
+      widgets: [
+        { ...one, xProp: 0, yProp: 0, wProp: 1, hProp: 1, isLocked: true },
+      ],
+    };
+    for (const extra of [{}, { across: 'top' }]) {
+      const fake = fakeDb(s);
+      const call = await connect(fake.db);
+      const out = await call('edit_board', {
+        board_id: 'b1',
+        crowded_ok: true,
+        changes: [{ op: 'add_widget', type: 'clock', ...extra }],
+      });
+      expect(String(out.error)).toContain('leave no room');
+      expect(widgetsOf(fake.docs)).toHaveLength(1);
+    }
+  });
+
   it('says so instead of arranging a board with too many widgets', async () => {
     const s = seed();
     const one = (s[BOARD].widgets as Data[])[0];

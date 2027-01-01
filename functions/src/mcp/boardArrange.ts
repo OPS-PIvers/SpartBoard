@@ -90,13 +90,7 @@ export const settle = (input: SettleInput): Settled => {
     ],
     { screen, taken: rectsOf(stays) }
   );
-  if (!result.noRoom) return { ...result, stretched };
-  return {
-    noRoom: true,
-    stretched,
-    small: fresh.map((w) => w.id),
-    rects: Object.fromEntries(fresh.map((w) => [w.id, result.rects[w.id]])),
-  };
+  return { ...result, stretched, ...(result.noRoom ? { rects: {} } : {}) };
 };
 
 const hasRoomAround = (

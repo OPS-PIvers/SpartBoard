@@ -276,9 +276,9 @@ function arrangeWidgets(
     widgets: widgets.map(layoutWidget),
     screen: session.screen,
   });
-  if (result.noRoom && plan.added.size === 0)
+  if (result.noRoom)
     throw new OpProblem(
-      'locked and pinned widgets leave no room to arrange the others. Ask the teacher to unlock or unpin one in Spartboard'
+      'locked and pinned widgets leave no room for the others. Ask the teacher to unlock or unpin one in Spartboard'
     );
   const labels = (ids: readonly string[]) =>
     widgets
