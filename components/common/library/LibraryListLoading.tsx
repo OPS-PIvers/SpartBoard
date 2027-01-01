@@ -4,10 +4,16 @@ import { useLibraryPageChrome } from './LibraryPageChromeContext';
 
 export const LibraryListLoading: React.FC<{
   padded?: boolean;
+  label?: string;
   children: React.ReactElement;
-}> = ({ padded = false, children }) =>
+}> = ({ padded = false, label, children }) =>
   useLibraryPageChrome()?.framed ? (
-    <PageSkeleton layout="list" toolbar={padded} padded={padded} />
+    <PageSkeleton
+      layout="list"
+      toolbar={padded}
+      padded={padded}
+      label={label}
+    />
   ) : (
     children
   );

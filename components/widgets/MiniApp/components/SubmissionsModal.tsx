@@ -39,7 +39,7 @@ import { unnamedStudentNames } from '../utils/miniAppStudentNames';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
 import { savedAttempts } from '@/components/widgets/QuizWidget/components/monitor/deleteAttemptMenu';
 import { useDeleteMiniAppAttempt } from '../hooks/useDeleteMiniAppAttempt';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface SubmissionRow extends StaffResponseFields {
   id: string;
@@ -306,9 +306,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           {error}
         </p>
       ) : loading || (!!shownClass && classNames.loading) ? (
-        <div className="h-full flex items-center justify-center text-brand-blue-primary">
-          <Spinner size="md" />
-        </div>
+        <WidgetSkeleton />
       ) : (
         <MiniAppResultsView
           title={assignmentName}

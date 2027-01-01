@@ -29,9 +29,9 @@ import { PEER_STUDENT_STRINGS } from './peerReview/peerStrings';
 import { StudentPageShell } from '../StudentPageShell';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
-import { Spinner } from '@/components/common/Spinner';
 import { useWritingTextSize } from './useWritingTextSize';
 import { WritingTextSizeButtons } from './WritingTextSize';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export type WritingShellSession = Pick<
   WritingAssignmentSession,
@@ -509,9 +509,13 @@ export const WritingStudentShell: React.FC<{
         )}
 
         {view.mode === 'loading' && (
-          <div className="flex justify-center py-10 text-slate-500">
-            <Spinner size="md" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            plain
+            rows={3}
+            toolbar={false}
+            padded={false}
+          />
         )}
 
         {piece?.notice === 'open-failed' && (

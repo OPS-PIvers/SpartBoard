@@ -10,7 +10,6 @@ import { TeamDashboard } from './teams/shell/TeamDashboard';
 import { PlcIndexHub } from './PlcIndexHub';
 import { spaNavigate, type ParsedPlcPath } from '@/utils/plcPath';
 import { tourAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
 import { PageFrame } from '@/components/common/PageFrame';
 import {
   PageSkeleton,
@@ -87,12 +86,9 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
       );
     return (
       <FullScreenSurface>
-        <Spinner
-          size="xl"
-          tone="brand"
-          label={t('plcRoute.groupLoading', {
-            defaultValue: 'Loading team…',
-          })}
+        <PageSkeleton
+          toolbar={false}
+          label={t('plcRoute.groupLoading', { defaultValue: 'Loading team…' })}
         />
       </FullScreenSurface>
     );

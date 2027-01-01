@@ -18,7 +18,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcQuestionBanksBodyProps {
@@ -171,17 +171,14 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
 
   if (loading) {
     return (
-      <div
-        role="status"
-        className="flex items-center justify-center py-10 text-slate-500"
-      >
-        <Spinner size="md" />
-        <span className="sr-only">
-          {t('plcDashboard.bankLibrary.loading', {
-            defaultValue: 'Loading question banks…',
-          })}
-        </span>
-      </div>
+      <PageSkeleton
+        layout="list"
+        toolbar={false}
+        padded={false}
+        label={t('plcDashboard.bankLibrary.loading', {
+          defaultValue: 'Loading question banks…',
+        })}
+      />
     );
   }
 

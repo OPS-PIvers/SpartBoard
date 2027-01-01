@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { MiniAppSession } from '@/types';
 import { SubmissionsModal } from './SubmissionsModal';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface AssignmentsModalProps {
   appTitle: string;
@@ -114,9 +114,13 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
           )}
 
           {loading ? (
-            <div className="py-10 flex items-center justify-center text-brand-blue-primary">
-              <Spinner size="md" />
-            </div>
+            <PageSkeleton
+              layout="list"
+              plain
+              rows={3}
+              toolbar={false}
+              padded={false}
+            />
           ) : sessions.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
               <p className="font-bold text-slate-700">No assignments yet</p>

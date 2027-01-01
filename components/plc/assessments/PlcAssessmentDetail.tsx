@@ -52,7 +52,7 @@ import { AssessmentStatusText } from './PlcAssessmentList';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { MASTERY_BAR_CLASS } from '@/config/masteryBandColors';
 
 interface PlcAssessmentDetailProps {
@@ -410,11 +410,7 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
 
   if (!assessment && !aggregate) {
     if (assessmentsLoading || aggregatesLoading) {
-      return (
-        <div className="flex items-center justify-center py-12 text-slate-400">
-          <Spinner size="ml" />
-        </div>
-      );
+      return <PageSkeleton layout="list" toolbar={false} padded={false} />;
     }
     return (
       <div className="flex flex-col gap-4">

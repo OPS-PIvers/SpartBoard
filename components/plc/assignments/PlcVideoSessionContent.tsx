@@ -21,7 +21,7 @@ import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import { VideoActivityLiveMonitor } from '@/components/widgets/VideoActivityWidget/components/VideoActivityLiveMonitor';
 import { Results } from '@/components/widgets/VideoActivityWidget/components/Results';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { resultsClassName } from '@/components/common/library/assigned/resultsClass';
 import type { PlcSessionContentProps } from './plcSessionContentProps';
 
@@ -237,17 +237,12 @@ export const PlcVideoSessionContent: React.FC<PlcSessionContentProps> = ({
 
   if (!sessionForView) {
     return (
-      <div
-        role="status"
-        className="h-full w-full flex flex-col items-center justify-center gap-3 text-slate-500"
-      >
-        <Spinner size="lg" />
-        <span className="text-sm">
-          {t('plcDashboard.assignmentSession.loading', {
-            defaultValue: 'Loading…',
-          })}
-        </span>
-      </div>
+      <PageSkeleton
+        className="h-full"
+        label={t('plcDashboard.assignmentSession.loading', {
+          defaultValue: 'Loading…',
+        })}
+      />
     );
   }
 

@@ -90,7 +90,7 @@ import { pickedStudents } from '@/utils/assignedStudents';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
 import { miniAppSize } from '@/utils/miniAppHtmlFile';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const MiniAppRowMeta: React.FC<{ app: MiniAppItem }> = ({ app }) => {
   return (
@@ -1221,17 +1221,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   } else if (tab === 'active') {
     if (assignmentsLoading) {
       tabContent = (
-        <div
-          className="flex items-center justify-center text-slate-400"
-          style={{
-            paddingTop: 'min(48px, 12cqmin)',
-            paddingBottom: 'min(48px, 12cqmin)',
-          }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-          />
+        <div style={{ height: 'min(160px, 40cqmin)' }}>
+          <WidgetSkeleton />
         </div>
       );
     } else if (activeAssignments.length === 0) {
@@ -1275,17 +1266,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   } else if (tab === 'archive') {
     if (assignmentsLoading) {
       tabContent = (
-        <div
-          className="flex items-center justify-center text-slate-400"
-          style={{
-            paddingTop: 'min(48px, 12cqmin)',
-            paddingBottom: 'min(48px, 12cqmin)',
-          }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-          />
+        <div style={{ height: 'min(160px, 40cqmin)' }}>
+          <WidgetSkeleton />
         </div>
       );
     } else if (archivedAssignments.length === 0) {

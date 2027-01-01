@@ -22,16 +22,16 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 
 ## Order
 
-| Step | Work                                                                                                                                                                                                                            | Item                        |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 1    | Quick fixes: hidden page loader, Enter on library rows, loading buttons, messages over the settings panel, menu closing behind its dialogs, left borders                                                                        | done                        |
-| 2    | Guards                                                                                                                                                                                                                          | done                        |
-| 3    | Badges                                                                                                                                                                                                                          | done                        |
-| 4    | Rows                                                                                                                                                                                                                            | done                        |
-| 5    | Layout shift                                                                                                                                                                                                                    | AB-789                      |
-| 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams, Web tours, Student Supports, Professional Learning, Gradebook, Analysis, Teams and Library are built behind `page-frame` (PT-611). Other loading spinners to go | AB-790                      |
-| 7    | Dialogs                                                                                                                                                                                                                         | AB-791                      |
-| 8    | Deletion pass                                                                                                                                                                                                                   | AB-792, after steps 3 and 6 |
+| Step | Work                                                                                                                                                                                                                                   | Item                        |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 1    | Quick fixes: hidden page loader, Enter on library rows, loading buttons, messages over the settings panel, menu closing behind its dialogs, left borders                                                                               | done                        |
+| 2    | Guards                                                                                                                                                                                                                                 | done                        |
+| 3    | Badges                                                                                                                                                                                                                                 | done                        |
+| 4    | Rows                                                                                                                                                                                                                                   | done                        |
+| 5    | Layout shift                                                                                                                                                                                                                           | AB-789                      |
+| 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams, Web tours, Student Supports, Professional Learning, Gradebook, Analysis, Teams and Library are built behind `page-frame` (PT-611). Other loading spinners are replaced | PT-611                      |
+| 7    | Dialogs                                                                                                                                                                                                                                | AB-791                      |
+| 8    | Deletion pass                                                                                                                                                                                                                          | AB-792, after steps 3 and 6 |
 
 ## Findings: badges
 
@@ -77,6 +77,6 @@ Done in AB-788 and AB-806. A new row uses `components/common/rowOpen.ts`: the op
 
 ## Findings: extra text
 
-"Welcome! Board created", "please" in English strings outside `locales/en.json`, and tinted icon tiles on every menu and library row.
+"Welcome! Board created" and tinted icon tiles on every menu and library row.
 
-Done: zero counts in the main menu, internal ids under widget names in Admin Settings, the two Profile lines, "Not started" on a module overview, "please" in `locales/en.json`.
+Done: zero counts in the main menu, internal ids under widget names in Admin Settings, the two Profile lines, "Not started" on a module overview, "please" in English strings.

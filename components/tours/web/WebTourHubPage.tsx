@@ -25,10 +25,13 @@ import {
   extensionId,
   openWebTour,
   pingExtension,
+  savedWebTourStep,
   startWebTour,
   updateExtension,
   WEB_TOUR_PROTOCOL,
   type ExtensionStatus,
+  type OpenedWebTour,
+  type OpenResult,
   type WebTourPortEvent,
 } from './extensionClient';
 import {
@@ -51,7 +54,11 @@ import {
 } from './webTourHub';
 import { useWebTourWatch } from './useWebTourWatch';
 import { webTourSequenceOf, type WebTourSequenceStep } from './tourSequence';
-import type { ExtensionUpdateStatus } from './extensionProtocol';
+import type {
+  ExtensionUpdateStatus,
+  WebTourOpenFailure,
+  WebTourSavedStep,
+} from './extensionProtocol';
 import { FROM_PUBLIC_LINK_PATH, parseTourPath, START_PARAM } from './tourLinks';
 import { setIdForPublicLink } from './publicLinkStart';
 import { scrubLocator } from './recordedSteps';
@@ -171,12 +178,46 @@ const Unavailable: React.FC = () => {
   );
 };
 
-type OpenState = 'checking' | 'opening' | 'open' | 'failed' | 'fallback';
+type OpenState =
+  'checking' | 'saved' | 'opening' | 'open' | 'failed' | 'fallback';
+
+interface Refusal {
+  why: WebTourOpenFailure;
+  stepIndex?: number;
+}
 
 export const WebTourHubPage: React.FC = () => {
   const setId = parseTourPath(window.location.pathname);
   const [open, setOpen] = useState<OpenState>(setId ? 'checking' : 'fallback');
   const [protocol, setProtocol] = useState(0);
+  const [tour, setTour] = useState<OpenedWebTour>({});
+  const [saved, setSaved] = useState<WebTourSavedStep | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [checks, setChecks] = useState(0);
+  const savedAsk = useRef(0);
+
+  const settle = (
+    result: OpenResult,
+    stepIndex: number | undefined,
+    otherwise: 'failed' | 'fallback'
+  ) => {
+    if (result.ok) {
+      savedAsk.current++;
+      setSaved(null);
+      setTour({ title: result.title, steps: result.steps });
+      setRefusal(null);
+      setOpen('open');
+    } else if (result.why) {
+      setRefusal({ why: result.why, stepIndex });
+      setOpen('failed');
+    } else {
+      setRefusal(null);
+      setOpen(otherwise);
+    }
+  };
+  const settleFirst = useEffectEvent((result: OpenResult) =>
+    settle(result, undefined, 'fallback')
+  );
 
   useEffect(() => {
     if (!setId) return;
@@ -188,42 +229,148 @@ export const WebTourHubPage: React.FC = () => {
         return;
       }
       setProtocol(status.protocol);
+      const kept = await savedWebTourStep(setId, status.protocol);
+      if (cancelled) return;
+      if (kept) {
+        setSaved(kept);
+        setOpen('saved');
+        return;
+      }
       const result = await openWebTour(setId);
-      if (!cancelled) setOpen(result.ok ? 'open' : 'fallback');
+      if (!cancelled) settleFirst(result);
     });
     return () => {
       cancelled = true;
     };
-  }, [setId]);
+  }, [setId, checks]);
 
   if (open === 'checking') return <Loader />;
-  if (setId && open !== 'fallback') {
+  if (!setId || open === 'fallback') return <SignedInHub />;
+
+  const openAt = async (stepIndex?: number) => {
+    setOpen('opening');
+    const result = await openWebTour(setId, stepIndex);
+    settle(result, stepIndex, refusal ? 'fallback' : 'failed');
+    return result.ok;
+  };
+  if (refusal) {
     return (
-      <OpenedTour
-        setId={setId}
-        protocol={protocol}
-        state={open}
-        onStartOver={async () => {
-          setOpen('opening');
-          const result = await openWebTour(setId);
-          setOpen(result.ok ? 'open' : 'failed');
-          return result.ok;
+      <Refused
+        why={refusal.why}
+        busy={open === 'opening'}
+        onRetry={() => void openAt(refusal.stepIndex)}
+        onUpdated={() => {
+          setRefusal(null);
+          setOpen('checking');
+          setChecks((n) => n + 1);
         }}
       />
     );
   }
-  return <SignedInHub />;
+  return (
+    <OpenedTour
+      setId={setId}
+      protocol={protocol}
+      state={open}
+      tour={tour}
+      saved={saved}
+      onOpen={openAt}
+      onStopped={() => {
+        const ask = ++savedAsk.current;
+        void savedWebTourStep(setId, protocol).then((kept) => {
+          if (ask === savedAsk.current) setSaved(kept);
+        });
+      }}
+    />
+  );
+};
+
+const TourNotice: React.FC<{
+  eyebrowAs?: 'p' | 'h1';
+  children: React.ReactNode;
+}> = ({ eyebrowAs = 'p', children }) => {
+  const { t } = useTranslation();
+  return (
+    <main className="h-screen h-dvh overflow-y-auto bg-white px-4 py-12 pb-16">
+      <div className="mx-auto max-w-2xl" aria-live="polite">
+        <SectionLabel
+          as={eyebrowAs}
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
+          {t('webTourHub.eyebrow')}
+        </SectionLabel>
+        {children}
+      </div>
+    </main>
+  );
+};
+
+const REFUSAL_TEXT = {
+  'no-access': 'webTourHub.noAccess',
+  'signed-out': 'webTourHub.signedOut',
+  'not-set-up': 'webTourHub.notSetUp',
+  offline: 'webTourHub.offline',
+} as const;
+
+const Refused: React.FC<{
+  why: WebTourOpenFailure;
+  busy: boolean;
+  onRetry: () => void;
+  onUpdated: () => void;
+}> = ({ why, busy, onRetry, onUpdated }) => {
+  const { t } = useTranslation();
+  if (why === 'not-found') return <Unavailable />;
+  if (why === 'needs-update') {
+    return (
+      <TourNotice eyebrowAs="h1">
+        <div className="mt-4">
+          <NeedsUpdate canUpdate onUpdated={onUpdated} />
+        </div>
+      </TourNotice>
+    );
+  }
+  return (
+    <TourNotice>
+      <h1 className="mt-1 text-xl font-semibold text-slate-900">
+        {t(REFUSAL_TEXT[why])}
+      </h1>
+      {why === 'offline' && (
+        // no-tour-anchor: the /tour page is outside the board, where live tours never run
+        <Button
+          type="button"
+          onClick={onRetry}
+          disabled={busy}
+          textCase="sentence"
+          className="mt-4"
+        >
+          {busy ? (
+            <Spinner size="sm" />
+          ) : (
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+          )}
+          {t('webTourHub.tryAgain')}
+        </Button>
+      )}
+    </TourNotice>
+  );
 };
 
 const OpenedTour: React.FC<{
   setId: string;
   protocol: number;
   state: Exclude<OpenState, 'checking' | 'fallback'>;
-  onStartOver: () => Promise<boolean>;
-}> = ({ setId, protocol, state, onStartOver }) => {
+  tour: OpenedWebTour;
+  saved: WebTourSavedStep | null;
+  onOpen: (stepIndex?: number) => Promise<boolean>;
+  onStopped: () => void;
+}> = ({ setId, protocol, state, tour, saved, onOpen, onStopped }) => {
   const { t } = useTranslation();
   const [play, setPlay] = useState<HubPlay>({ kind: 'idle' });
   const [epoch, setEpoch] = useState(0);
+  const [pressed, setPressed] = useState<'resume' | 'startOver'>('startOver');
   useWebTourWatch({
     setId,
     enabled: true,
@@ -233,69 +380,100 @@ const OpenedTour: React.FC<{
     epoch,
     onEvent: (event) => {
       setPlay((prev) => reducePlay(prev, event));
+      if (event.type === 'web-tour/closed' || event.type === 'web-tour/exit')
+        onStopped();
       return true;
     },
   });
-  const ended =
+  const { title } = tour;
+  useEffect(() => {
+    if (title) document.title = title;
+  }, [title]);
+
+  const notStarted = play.kind === 'idle' && state !== 'open';
+  const stopped =
+    notStarted || play.kind === 'closed' || play.kind === 'exited'
+      ? saved
+      : null;
+  const status =
     play.kind === 'closed'
       ? t('webTourHub.closed')
       : play.kind === 'exited'
         ? t('webTourHub.exited')
         : play.kind === 'done'
           ? t('webTourHub.done')
-          : null;
-  const stepIndex = 'index' in play ? play.index : null;
-  const startOver = async () => {
+          : notStarted && saved
+            ? null
+            : t('webTourHub.openedTitle');
+  const stepIndex =
+    'index' in play ? play.index : notStarted ? saved?.stepIndex : undefined;
+  const total = tour.steps ?? saved?.steps;
+  const stepLine =
+    stepIndex === undefined
+      ? null
+      : total === undefined
+        ? t('webTourHub.stepNumber', { number: stepIndex + 1 })
+        : t('webTourHub.stepOf', { number: stepIndex + 1, total });
+  const [heading, ...lines] = [title, status, stepLine].filter(
+    (line): line is string => !!line
+  );
+  const press = async (button: 'resume' | 'startOver', from?: number) => {
     const previous = play;
+    setPressed(button);
     setPlay({ kind: 'idle' });
-    const started = await onStartOver();
+    const started = await onOpen(from);
     setEpoch((n) => n + 1);
     setPlay((now) =>
       started ? { kind: 'idle' } : now.kind === 'idle' ? previous : now
     );
   };
+  const iconFor = (button: 'resume' | 'startOver') =>
+    state === 'opening' && pressed === button ? (
+      <Spinner size="sm" />
+    ) : (
+      <RotateCcw className="w-4 h-4" aria-hidden="true" />
+    );
   return (
-    <main className="h-screen h-dvh overflow-y-auto bg-white px-4 py-12 pb-16">
-      <div className="mx-auto max-w-2xl" aria-live="polite">
-        <SectionLabel
-          as="p"
-          size="xs"
-          weight="semibold"
-          tracking="wide"
-          space="none"
-        >
-          {t('webTourHub.eyebrow')}
-        </SectionLabel>
-        <h1 className="mt-1 text-xl font-semibold text-slate-900">
-          {ended ?? t('webTourHub.openedTitle')}
-        </h1>
-        {stepIndex !== null && (
-          <p className="mt-2 text-sm text-slate-600">
-            {t('webTourHub.stepNumber', { number: stepIndex + 1 })}
-          </p>
-        )}
-        {state === 'failed' && (
-          <p className="mt-2 text-sm text-red-700">
-            {t('webTourHub.startFailed')}
-          </p>
+    <TourNotice>
+      <h1 className="mt-1 text-xl font-semibold text-slate-900 wrap-break-word">
+        {heading}
+      </h1>
+      {lines.map((line) => (
+        <p key={line} className="mt-2 text-sm text-slate-600">
+          {line}
+        </p>
+      ))}
+      {state === 'failed' && (
+        <p className="mt-2 text-sm text-red-700">
+          {t('webTourHub.startFailed')}
+        </p>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {stopped && (
+          // no-tour-anchor: the /tour page is outside the board, where live tours never run
+          <Button
+            type="button"
+            onClick={() => void press('resume', stopped.stepIndex)}
+            disabled={state === 'opening'}
+            textCase="sentence"
+          >
+            {iconFor('resume')}
+            {t('webTourHub.resume', { number: stopped.resumeAt + 1 })}
+          </Button>
         )}
         {/* no-tour-anchor: the /tour page is outside the board, where live tours never run */}
         <Button
           type="button"
-          onClick={() => void startOver()}
+          variant={stopped ? 'outline' : 'primary'}
+          onClick={() => void press('startOver')}
           disabled={state === 'opening'}
           textCase="sentence"
-          className="mt-4"
         >
-          {state === 'opening' ? (
-            <Spinner size="sm" />
-          ) : (
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
-          )}
+          {iconFor('startOver')}
           {t('webTourHub.startOver')}
         </Button>
       </div>
-    </main>
+    </TourNotice>
   );
 };
 

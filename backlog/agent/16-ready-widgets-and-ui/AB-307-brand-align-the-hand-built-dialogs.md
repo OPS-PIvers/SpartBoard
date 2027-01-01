@@ -2,5 +2,4 @@
   - White header bars on `Modal variant="bare"` surfaces: `SettingsModal`, `GradebookSettingsModal`. Leave `SaveToBankModal`, `BankPickerModal` and `TargetPicker` to AB-791.
   - Dark `DialogContainer` alert, confirm and prompt.
   - White overlays drawn inside a widget: SmartNotebook `LinkTargetPicker` and `PageEditorOverlay`, `GuidedLearningAIGenerator`.
-  - Hand-copied brand headers: `DeleteFolderDialog`, `ImportWizard`, `LinkSchoologyModal`, `AssignToClassroomModal`, `ShowResultsDialog`, `PlcShareTargetModal`, `AssignModal`, `AssignStudentPicker`, `ImportScreen`, `CourseImportScreen`.
   - `plc/redesignMockup/LayoutEditorModal` renders only in the dev harness.

@@ -12,7 +12,7 @@ import { logError } from '@/utils/logError';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcGroupLinksProps {
   plc: Plc;
@@ -188,9 +188,13 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
       )}
 
       {loading ? (
-        <div className="flex items-center text-slate-400 py-2">
-          <Spinner size="sm" />
-        </div>
+        <PageSkeleton
+          layout="list"
+          plain
+          rows={2}
+          toolbar={false}
+          padded={false}
+        />
       ) : links.length === 0 ? (
         !adding && (
           <p className="text-sm text-slate-500">

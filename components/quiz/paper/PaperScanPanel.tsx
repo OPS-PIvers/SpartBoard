@@ -8,7 +8,7 @@ import type {
   ScanPage,
   ScanView,
 } from './usePaperQuestionScan';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const MAX_PX_PER_MM = 10;
 
@@ -92,10 +92,9 @@ export const PaperScanPanel: React.FC<{
                 </span>
               )}
               {page.url === undefined ? (
-                <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <Spinner size="xs" />
-                  {ts('loading')}
-                </p>
+                <div className="h-32">
+                  <WidgetSkeleton label={ts('loading')} />
+                </div>
               ) : page.url === null ? (
                 <p className="text-xs text-slate-500">
                   {ts('unavailable', { number: page.page })}

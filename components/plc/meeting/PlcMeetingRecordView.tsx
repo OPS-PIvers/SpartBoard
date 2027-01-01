@@ -26,7 +26,7 @@ import { weakestQuestions } from '@/components/plc/sharedData/sharedDataSelector
 import { MeetingExportButtons } from './MeetingExportButtons';
 import { scoreColorClasses } from '@/utils/scoreColor';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcMeetingRecordViewProps {
   plc: Plc;
@@ -76,14 +76,14 @@ export const PlcMeetingRecordView: React.FC<PlcMeetingRecordViewProps> = ({
 
   if (loading && !meeting) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[240px] text-slate-500">
-        <Spinner size="ml" />
-        <span className="sr-only">
-          {t('plcDashboard.meeting.loading', {
-            defaultValue: 'Loading meeting data…',
-          })}
-        </span>
-      </div>
+      <PageSkeleton
+        layout="list"
+        toolbar={false}
+        padded={false}
+        label={t('plcDashboard.meeting.loading', {
+          defaultValue: 'Loading meeting data…',
+        })}
+      />
     );
   }
 

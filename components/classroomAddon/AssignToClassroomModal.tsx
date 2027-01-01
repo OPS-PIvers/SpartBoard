@@ -2,6 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, GraduationCap, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { functions, db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import type { ClassroomAttachmentLink } from '@/types';
@@ -239,17 +240,15 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
   ]);
 
   const customHeader = (
-    <div className="flex items-center gap-3 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
-      <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 text-white">
-        <GraduationCap size={20} />
-      </span>
-      <div className="min-w-0">
-        <SectionLabel as="p" tone="onDarkStrong" space="none">
-          Assign to Google Classroom
-        </SectionLabel>
-        <h3 className="font-black text-base text-white truncate">{title}</h3>
-      </div>
-    </div>
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <GraduationCap className="h-5 w-5" />
+        </div>
+      }
+      eyebrow={<p>Assign to Google Classroom</p>}
+      title={title}
+    />
   );
 
   const busy = phase === 'loading' || phase === 'assigning';

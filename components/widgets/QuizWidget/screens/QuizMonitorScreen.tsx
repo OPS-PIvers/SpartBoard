@@ -3,7 +3,7 @@ import React from 'react';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
 import { releasePaperRow } from '@/hooks/quizSession/joinHelpers';
 import { QuizLiveMonitor } from '../components/QuizLiveMonitor';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import {
   QuizAssignmentSettings,
   QuizPrintedQueueDialog,
@@ -131,20 +131,12 @@ export const QuizMonitorScreen: React.FC<{
   if (!loadedQuizData) {
     return (
       <div
-        className="flex flex-col items-center justify-center h-full text-slate-500"
+        className="flex flex-col items-center h-full"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-        />
-        <span
-          style={{
-            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Resuming session…
-        </span>
+        <div className="w-full flex-1 min-h-0">
+          <WidgetSkeleton label="Resuming session…" />
+        </div>
         {/* no-tour-anchor: only shows while a session reloads */}
         <button
           type="button"

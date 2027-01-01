@@ -10,9 +10,9 @@ import {
   Link2,
   MessagesSquare,
   Paperclip,
-  X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { ImportWizard } from '@/components/common/library/importer';
 import type { ImportParseResult } from '@/components/common/library/types';
 import { tourAttr } from '@/config/tourAnchors';
@@ -35,7 +35,6 @@ import type { CourseImportApi, ReadCourse } from './courseImportApi';
 import { readCourseExport } from './readCourse';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { hostOf } from '@/utils/hostOf';
@@ -403,20 +402,13 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   }
 
   const header = (
-    <div className="flex items-center justify-between gap-4 px-6 py-4 shrink-0 bg-brand-blue-primary rounded-t-2xl">
-      <h3 id="course-import-title" className="font-black text-lg text-white">
-        Import a Schoology course
-      </h3>
-      <IconButton
-        icon={<X size={20} />}
-        label="Close"
-        variant="on-dark"
-        size="sm"
-        onClick={close}
-        disabled={busy}
-        {...tourAttr('import-course.close')}
-      />
-    </div>
+    <ModalHeader
+      titleId="course-import-title"
+      title="Import a Schoology course"
+      onClose={close}
+      closeDisabled={busy}
+      closeAttrs={tourAttr('import-course.close')}
+    />
   );
 
   let body: React.ReactNode;

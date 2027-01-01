@@ -96,6 +96,7 @@ export interface SectionLabelProps extends Omit<
     | 'span'
     | 'p'
     | 'div'
+    | 'h1'
     | 'h2'
     | 'h3'
     | 'h4'

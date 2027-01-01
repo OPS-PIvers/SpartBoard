@@ -10,7 +10,7 @@ import {
   type GetPaperWrittenCropRequest,
   type GetPaperWrittenCropResponse,
 } from '@/utils/paperCropFetch';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const callStudentPaperCrop: GetPaperWrittenCropCall = async (req) => {
   const call = httpsCallable<
@@ -87,12 +87,8 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
       className={`max-h-[60vh] overflow-auto rounded-lg border pb-2 ${frame}`}
     >
       {crop.kind === 'loading' && (
-        <div
-          role="status"
-          className={`flex h-24 items-center justify-center gap-2 text-xs font-semibold ${muted}`}
-        >
-          <Spinner size="sm" />
-          {tp('loading')}
+        <div className="h-24">
+          <WidgetSkeleton label={tp('loading')} />
         </div>
       )}
       {crop.kind === 'error' && (

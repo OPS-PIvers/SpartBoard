@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { tourAttr } from '@/config/tourAnchors';
 import { TOOLS } from '@/config/tools';
 import type {
@@ -173,22 +174,12 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       customHeader={
-        <div className="flex items-center justify-between gap-4 px-6 py-4 shrink-0 bg-brand-blue-primary rounded-t-2xl">
-          <h3
-            id="import-screen-title"
-            className="font-black text-lg text-white"
-          >
-            Add to board
-          </h3>
-          <IconButton
-            icon={<X size={20} />}
-            label="Close"
-            variant="on-dark"
-            size="sm"
-            onClick={onClose}
-            {...tourAttr('import-screen.close')}
-          />
-        </div>
+        <ModalHeader
+          titleId="import-screen-title"
+          title="Add to board"
+          onClose={onClose}
+          closeAttrs={tourAttr('import-screen.close')}
+        />
       }
       maxWidth="max-w-lg"
       className="font-sans"
