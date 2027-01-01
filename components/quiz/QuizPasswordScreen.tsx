@@ -52,7 +52,7 @@ export const QuizPasswordScreen: React.FC<QuizPasswordScreenProps> = ({
                 'Too many wrong passwords. Try again in {{count}} minutes.',
             })
           : t('quizStudent.password.wrong', {
-              defaultValue: 'Incorrect password. Please try again.',
+              defaultValue: 'Incorrect password. Try again.',
             })
       );
       if (!res.waitMinutes) setPassword('');

@@ -59,8 +59,7 @@ export const PlcRecoveryPanel: React.FC = () => {
       err instanceof Error
         ? err.message
         : t('admin.plc.recovery.actionFailed', {
-            defaultValue:
-              "That action couldn't be completed. Please try again.",
+            defaultValue: "That action couldn't be completed. Try again.",
           }),
       'error'
     );
@@ -236,7 +235,7 @@ export const PlcRecoveryPanel: React.FC = () => {
       ) : error ? (
         <p className="text-sm text-brand-red-primary py-2" role="alert">
           {t('plcDashboard.resources.loadPlcsError', {
-            defaultValue: "Couldn't load PLCs. Please try again.",
+            defaultValue: "Couldn't load PLCs. Try again.",
           })}
         </p>
       ) : recoverable.length === 0 ? (

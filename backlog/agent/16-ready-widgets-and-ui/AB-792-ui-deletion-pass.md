@@ -1,7 +1,4 @@
-- **AB-792 UI deletion pass** (M). `docs/plans/UI_CONSISTENCY.md` step 8, with the list under "Findings: extra text". One area per PR with before and after screenshots, run through the `ui-copy` skill. Paul OKs every deletion before it merges. Done: zero counts in the main menu. Left:
-  - Internal ids under widget names in Admin Settings.
-  - "Showing content for all buildings." and "Showing all grades." in Profile.
+- **AB-792 UI deletion pass** (M). `docs/plans/UI_CONSISTENCY.md` step 8, with the list under "Findings: extra text". One area per PR with before and after screenshots, run through the `ui-copy` skill. Paul OKs every deletion before it merges. Done: zero counts in the main menu, internal ids in Admin Settings, the two Profile lines, "Not started" on a module overview, "please" in `locales/en.json`. Left:
   - "Welcome! Board created" (`tests/e2e/helpers/dismissWelcomeToast.ts` and `scripts/shot.mjs` look for this text).
-  - "Not started" beside "0 of 7 parts done" in a module.
-  - "please" in 26 English strings.
+  - "please" in English strings written straight into components, hooks, utils and functions, not in `locales/en.json`.
   - Tinted icon tiles on every menu and library row.

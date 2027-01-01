@@ -235,8 +235,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
           className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
         >
           {t('plcDashboard.bankLibrary.loadError', {
-            defaultValue:
-              "Couldn't load shared question banks. Please try again.",
+            defaultValue: "Couldn't load shared question banks. Try again.",
           })}
         </div>
       ) : entries.length === 0 ? (
