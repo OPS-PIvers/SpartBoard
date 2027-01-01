@@ -1437,6 +1437,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'drawing-shared-canvas': {
+    label: 'Drawing: one canvas on Synced boards',
+    icon: PenLine,
+    description:
+      'Collaborators on a Synced board draw on the host’s canvas. Clear All only clears what that collaborator drew.',
+    previewWidgets: ['drawing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'flashcards-speak': {
     label: 'Flashcards: Speak',
     icon: Mic,

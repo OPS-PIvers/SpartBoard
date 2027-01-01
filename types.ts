@@ -7536,7 +7536,7 @@ export interface Dashboard {
   linkedShareRole?: DashboardShareRole;
   linkedShareHostName?: string;
   linkedShareHostUid?: string;
-  linkedShareHostDashboardId?: string;
+  linkedShareHostDashboardId?: string | null;
   linkedShareEnded?: boolean;
   annotationOverlay?: {
     objects: DrawableObject[];

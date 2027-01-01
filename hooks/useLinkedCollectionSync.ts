@@ -97,6 +97,7 @@ export interface LinkedCollectionSyncDeps {
     displayName?: string
   ) => Promise<void>;
   leaveSharedBoard: (shareId: string) => Promise<void>;
+  keepDrawings: (board: Dashboard) => Promise<void>;
   stopSharingBoard: (shareId: string) => Promise<void>;
   shareBoard: (
     board: Dashboard,
@@ -864,6 +865,13 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       }
       closing.current.add(linkId);
       try {
+        const boards = boardsOfLink(
+          d,
+          root,
+          linkId,
+          linksRef.current.get(linkId)
+        );
+        for (const board of boards) await d.keepDrawings(board);
         try {
           await write(linkId, uid);
         } catch (err) {
@@ -1118,6 +1126,7 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       const later = destination.kind === 'delete' ? [] : removes;
       const removed = new Map<string, LinkedCollectionBoard[]>();
       try {
+        for (const t of later) await d.keepDrawings(t.board);
         if (first.length > 0) await editEntries(uid, first, removed);
       } catch (err) {
         removes.forEach((t) => leaving.current.delete(t.board.id));

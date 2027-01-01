@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase/firestore';
 import type { DrawableObject, DrawingPage } from '@/types';
 
 interface FakeSnapshot {
-  docs: { data: () => DrawableObject }[];
+  docs: { id: string; data: () => DrawableObject }[];
 }
 const getDocsMock = vi.fn<(ref: string) => FakeSnapshot>();
 vi.mock('firebase/firestore', () => ({
@@ -26,7 +26,7 @@ const obj = (id: string, z: number): DrawableObject => ({
 });
 
 const snapshotOf = (objects: DrawableObject[]) => ({
-  docs: objects.map((o) => ({ data: () => o })),
+  docs: objects.map((o) => ({ id: o.id, data: () => o })),
 });
 
 const denormalizedPages: DrawingPage[] = [

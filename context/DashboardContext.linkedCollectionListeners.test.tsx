@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { render, waitFor, act } from '@testing-library/react';
+import { updateDoc } from 'firebase/firestore';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
@@ -321,6 +322,52 @@ describe('boards in a shared collection listen only while open (D3)', () => {
     expect(mirrorMock.mock.calls.map((c) => c[0] as string)).not.toContain(
       's1'
     );
+  });
+
+  it('keeps the host board of a collection board this teacher wrote to last', async () => {
+    const ctx = await setup(boards);
+    const hostBoardOf = (id: string) =>
+      ctx.current?.dashboards.find((d) => d.id === id)
+        ?.linkedShareHostDashboardId;
+    const deliver = async () => {
+      const cb = subscribeSharedMock.mock.calls
+        .filter((c) => c[0] === 's1')
+        .at(-1)?.[1] as SharedCb;
+      await act(async () => {
+        cb({
+          ...linked('b1', 'week', 's1'),
+          intendedMode: 'synced',
+          hostDashboardId: 'host-board',
+          updatedBy: 'test-user',
+        } as Dashboard);
+        await Promise.resolve();
+      });
+    };
+    act(() => ctx.current?.loadDashboard('b1'));
+    await waitFor(() => expect(active.has('s1')).toBe(true));
+    expect(hostBoardOf('b1')).toBeUndefined();
+    await deliver();
+    expect(hostBoardOf('b1')).toBe('host-board');
+    const saved = vi
+      .mocked(updateDoc)
+      .mock.calls.find(
+        (c) =>
+          (c[0] as unknown as { __path: string }).__path ===
+          'users/test-user/dashboards/b1'
+      )?.[1] as unknown as Partial<Dashboard> | undefined;
+    expect(saved?.linkedShareHostDashboardId).toBe('host-board');
+
+    act(() => ctx.current?.loadDashboard('b2'));
+    await waitFor(() => expect(active.has('s1')).toBe(false));
+    await act(async () => {
+      capturedSnapshotCb?.(
+        boards.map((b) => (b.id === 'b1' ? { ...b, ...saved } : b)),
+        false
+      );
+      await Promise.resolve();
+    });
+    act(() => ctx.current?.loadDashboard('b1'));
+    expect(hostBoardOf('b1')).toBe('host-board');
   });
 
   it('every board shared on its own keeps its listener', async () => {

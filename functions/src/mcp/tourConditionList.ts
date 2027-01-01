@@ -56,6 +56,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'district-library',
   'document-camera-pro',
   'drawing-ai',
+  'drawing-shared-canvas',
   'embed-reload',
   'excluded-student-count',
   'flashcard-matching',

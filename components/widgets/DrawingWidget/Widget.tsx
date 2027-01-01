@@ -165,7 +165,8 @@ export const DrawingWidget: React.FC<{
     drawingWidgetsMigrating,
   } = useDashboard();
   const isMigratingSubcollection = drawingWidgetsMigrating.has(widget.id);
-  const { user, canAccessFeature } = useAuth();
+  const { user, isAdmin, globalPermissionsLoaded, canAccessFeature } =
+    useAuth();
 
   const config = useMemo(
     () => migrateDrawingConfig(widget.config as DrawingConfig, widget.id),
@@ -177,7 +178,7 @@ export const DrawingWidget: React.FC<{
     pages,
     currentPage,
     activeTool: storedTool = DRAWING_DEFAULTS.ACTIVE_TOOL,
-    eraserMode = DRAWING_DEFAULTS.ERASER_MODE,
+    eraserMode: storedEraserMode = DRAWING_DEFAULTS.ERASER_MODE,
     shapeFill = DRAWING_DEFAULTS.SHAPE_FILL,
     highlighterColor = STANDARD_COLORS.yellow,
     highlighterWidth = HIGHLIGHTER_DEFAULT_WIDTH,
@@ -201,7 +202,18 @@ export const DrawingWidget: React.FC<{
   const activePage: DrawingPage = pages[currentPage] ?? pages[0];
 
   const dashboardId = activeDashboard?.id ?? null;
-  const { ownerUid, ownerDashboardId } = drawingSourceFor(activeDashboard);
+  const accessLoading = isAdmin === null || !globalPermissionsLoaded;
+  const { ownerUid, ownerDashboardId, collaborates, awaitingHost } =
+    drawingSourceFor(
+      activeDashboard,
+      accessLoading ? 'loading' : canAccessFeature('drawing-shared-canvas')
+    );
+  const awaitingHostCanvas = awaitingHost && !!config.subcollectionMigrated;
+  const canvasLocked =
+    isStudentView || isMigratingSubcollection || awaitingHostCanvas;
+  const collaboratorUid = collaborates ? user?.uid : undefined;
+  const eraserMode: EraserMode =
+    collaborates && storedEraserMode === 'stroke' ? 'object' : storedEraserMode;
   const {
     objects: subcollectionObjects,
     addObject: subAddObject,
@@ -210,16 +222,26 @@ export const DrawingWidget: React.FC<{
     clear: subClearObjects,
     loading: objectsLoading,
   } = useDrawingObjectsDoc({
-    dashboardId,
+    dashboardId: awaitingHostCanvas ? null : dashboardId,
     widgetId: widget.id,
     pageId: activePage.id,
     ownerUid,
     ownerDashboardId,
+    collaborates,
   });
 
   const objects: DrawableObject[] = config.subcollectionMigrated
     ? subcollectionObjects
     : activePage.objects;
+  const drawingLoading =
+    awaitingHostCanvas || (!!config.subcollectionMigrated && objectsLoading);
+  const editableObjects = useMemo(
+    () =>
+      collaboratorUid
+        ? objects.filter((o) => o.authorUid === collaboratorUid)
+        : objects,
+    [objects, collaboratorUid]
+  );
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -309,13 +331,19 @@ export const DrawingWidget: React.FC<{
     [addToast, widget.id]
   );
   const writeObjects = useCallback(
-    (next: DrawableObject[]) => {
+    (changed: DrawableObject[]) => {
+      if (awaitingHostCanvas) return;
+      const prevById = new Map(objects.map((o) => [o.id, o]));
+      const next = collaboratorUid
+        ? changed.map((o) =>
+            prevById.has(o.id) ? o : { ...o, authorUid: collaboratorUid }
+          )
+        : changed;
       if (config.subcollectionMigrated) {
         if (next.length === 0 && objects.length > 0) {
           subClearObjects().catch(onSubWriteError);
           return;
         }
-        const prevById = new Map(objects.map((o) => [o.id, o]));
         const nextById = new Map(next.map((o) => [o.id, o]));
         for (const [id] of prevById) {
           if (!nextById.has(id)) {
@@ -346,6 +374,8 @@ export const DrawingWidget: React.FC<{
       pages,
       currentPage,
       objects,
+      collaboratorUid,
+      awaitingHostCanvas,
       subAddObject,
       subUpdateObject,
       subRemoveObject,
@@ -363,8 +393,13 @@ export const DrawingWidget: React.FC<{
     [updateWidget, widget.id, config]
   );
 
+  const undoKeyFor = useCallback(
+    (pageId: string) =>
+      [ownerUid ?? '', ownerDashboardId ?? dashboardId ?? '', pageId].join('/'),
+    [ownerUid, ownerDashboardId, dashboardId]
+  );
   const commandStack = useCommandStack({
-    pageKey: activePage.id,
+    pageKey: undoKeyFor(activePage.id),
     objects,
     onObjectsChange: writeObjects,
   });
@@ -372,8 +407,8 @@ export const DrawingWidget: React.FC<{
   const { forgetPage } = commandStack;
   const handlePageRemoved = useCallback(
     (removedPageId: string) => {
-      forgetPage(removedPageId);
-      if (!config.subcollectionMigrated) return;
+      forgetPage(undoKeyFor(removedPageId));
+      if (!config.subcollectionMigrated || collaborates) return;
       const uid = user?.uid;
       if (!uid || !dashboardId) return;
       deleteDrawingPageSubcollection({
@@ -395,6 +430,8 @@ export const DrawingWidget: React.FC<{
     },
     [
       forgetPage,
+      undoKeyFor,
+      collaborates,
       config.subcollectionMigrated,
       user?.uid,
       dashboardId,
@@ -520,7 +557,8 @@ export const DrawingWidget: React.FC<{
     selectObject,
     guides,
   } = useSelection({
-    objects,
+    objects: editableObjects,
+    guideObjects: objects,
     activeTool,
     onTransformPreview: handleTransformPreview,
     onTransformCommit: handleTransformCommit,
@@ -537,6 +575,7 @@ export const DrawingWidget: React.FC<{
       id: crypto.randomUUID(),
       z: nextZ(objects),
     };
+    delete copy.authorUid;
     pushAdd(copy);
     selectObject(copy.id);
   };
@@ -672,7 +711,7 @@ export const DrawingWidget: React.FC<{
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (isStudentView) return;
+    if (isStudentView || awaitingHostCanvas) return;
     if (activeTool === 'laser') {
       e.currentTarget.setPointerCapture?.(e.pointerId);
       laserPointerRef.current = e.pointerId;
@@ -742,8 +781,8 @@ export const DrawingWidget: React.FC<{
   };
 
   const clear = () => {
-    if (objects.length === 0) return;
-    commandStack.push({ kind: 'clear', objects: [...objects] });
+    if (editableObjects.length === 0) return;
+    commandStack.push({ kind: 'clear', objects: [...editableObjects] });
   };
 
   const undo = () => {
@@ -1170,12 +1209,12 @@ export const DrawingWidget: React.FC<{
     const ids = objectEraseQueueRef.current;
     objectEraseQueueRef.current = new Set();
     if (ids.size === 0) return;
-    const removed = objects.filter((o) => ids.has(o.id));
+    const removed = editableObjects.filter((o) => ids.has(o.id));
     if (removed.length === 0) return;
     commandStack.push({ kind: 'bulkRemove', objects: removed });
   };
   const queueObjectEraseHits = (p: Point) => {
-    for (const obj of objects) {
+    for (const obj of editableObjects) {
       if (objectEraseQueueRef.current.has(obj.id)) continue;
       if (hitTestObject(obj, p, view?.zoom)) {
         objectEraseQueueRef.current.add(obj.id);
@@ -1193,7 +1232,9 @@ export const DrawingWidget: React.FC<{
     const poly = lassoPoints;
     setLassoPoints(null);
     if (!poly || poly.length < 3) return;
-    const enclosed = objects.filter((o) => isObjectEnclosedByPolygon(o, poly));
+    const enclosed = editableObjects.filter((o) =>
+      isObjectEnclosedByPolygon(o, poly)
+    );
     if (enclosed.length === 0) return;
     commandStack.push({ kind: 'bulkRemove', objects: enclosed });
   };
@@ -1296,7 +1337,7 @@ export const DrawingWidget: React.FC<{
             type="button"
             {...tourAttr('drawing.clear', widget.id, widget.type)}
             onClick={clear}
-            disabled={objects.length === 0}
+            disabled={editableObjects.length === 0}
             title="Clear All"
             aria-label="Clear All"
             className={`${actionBtnBase} hover:bg-red-500/20! hover:text-red-300`}
@@ -1312,7 +1353,7 @@ export const DrawingWidget: React.FC<{
             layout="button"
             label="Insert image"
             maxBytes={INSERT_MAX_BYTES}
-            disabled={isUploadingImage}
+            disabled={isUploadingImage || awaitingHostCanvas}
             tourScope={{ type: widget.type, field: 'insert-image' }}
             tourOverrides={{
               open: tourAttr('drawing.insert-image', widget.id, widget.type),
@@ -1330,7 +1371,7 @@ export const DrawingWidget: React.FC<{
               onClick={() =>
                 isExportMenuOpen ? closeExportMenu() : openExportMenu()
               }
-              disabled={isExporting || pages.length === 0}
+              disabled={isExporting || awaitingHostCanvas || pages.length === 0}
               title="Export"
               aria-label="Export"
               aria-expanded={isExportMenuOpen}
@@ -1418,7 +1459,7 @@ export const DrawingWidget: React.FC<{
             currentPage={pageNav.currentPage}
             onSelectPage={pageNav.goToPage}
             onAddPage={pageNav.addPage}
-            onDeletePage={pageNav.removePage}
+            onDeletePage={collaborates ? undefined : pageNav.removePage}
             onRenamePage={pageNav.renamePage}
             activePageObjects={objects}
             subcollectionMigrated={config.subcollectionMigrated}
@@ -1466,27 +1507,33 @@ export const DrawingWidget: React.FC<{
                     },
                     { mode: 'lasso', Icon: Lasso, label: 'Lasso eraser' },
                   ] as const
-                ).map(({ mode, Icon, label }) => {
-                  const isActive = eraserMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      aria-pressed={isActive}
-                      {...tourFieldAttr('drawing.eraser-mode', 'drawing', mode)}
-                      onClick={() => setEraserMode(mode)}
-                      className={`flex-1 h-8 rounded-md flex items-center justify-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light focus-visible:ring-offset-1 focus-visible:ring-offset-slate-900 ${
-                        isActive
-                          ? 'bg-brand-blue-primary text-white shadow-xs'
-                          : 'text-slate-300 hover:bg-white/10'
-                      }`}
-                      title={label}
-                      aria-label={label}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </button>
-                  );
-                })}
+                )
+                  .filter(({ mode }) => !collaborates || mode !== 'stroke')
+                  .map(({ mode, Icon, label }) => {
+                    const isActive = eraserMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={isActive}
+                        {...tourFieldAttr(
+                          'drawing.eraser-mode',
+                          'drawing',
+                          mode
+                        )}
+                        onClick={() => setEraserMode(mode)}
+                        className={`flex-1 h-8 rounded-md flex items-center justify-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light focus-visible:ring-offset-1 focus-visible:ring-offset-slate-900 ${
+                          isActive
+                            ? 'bg-brand-blue-primary text-white shadow-xs'
+                            : 'text-slate-300 hover:bg-white/10'
+                        }`}
+                        title={label}
+                        aria-label={label}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </button>
+                    );
+                  })}
               </div>
             )}
 
@@ -1553,7 +1600,10 @@ export const DrawingWidget: React.FC<{
                 stroke doesn't overflow the popover, while the px count
                 still tells the truth. Hidden for the Lasso eraser
                 (selection-by-region, not by hit radius). */}
-            {!(toolPopover === 'eraser' && eraserMode === 'lasso') &&
+            {!(
+              toolPopover === 'eraser' &&
+              (collaborates || eraserMode === 'lasso')
+            ) &&
               toolPopover !== 'sticky' && (
                 <div className="flex items-center gap-3">
                   <span
@@ -1635,7 +1685,9 @@ export const DrawingWidget: React.FC<{
     const viewPos = view ? viewport.clientToPage(e.clientX, e.clientY) : null;
     const px = viewPos?.x ?? (e.clientX - rect.left) * scaleX;
     const py = viewPos?.y ?? (e.clientY - rect.top) * scaleY;
-    const texts = objects.filter((o): o is TextObject => o.kind === 'text');
+    const texts = editableObjects.filter(
+      (o): o is TextObject => o.kind === 'text'
+    );
     const sorted = [...texts].sort((a, b) => b.z - a.z);
     const hit = sorted.find((o) => hitTestObject(o, { x: px, y: py }));
     if (hit) setEditingText(hit);
@@ -1658,29 +1710,13 @@ export const DrawingWidget: React.FC<{
         className={`flex-1 relative ${
           isStudentView ? 'bg-transparent' : 'bg-white/5'
         } overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset ${cursorClass}`}
-        tabIndex={isStudentView || isMigratingSubcollection ? undefined : 0}
-        onPaste={
-          isStudentView || isMigratingSubcollection
-            ? undefined
-            : handleWrapperPaste
-        }
-        onCopy={
-          isStudentView || isMigratingSubcollection ? undefined : copySelection
-        }
-        onCut={
-          isStudentView || isMigratingSubcollection ? undefined : handleCut
-        }
-        onDrop={
-          isStudentView || isMigratingSubcollection ? undefined : handleDrop
-        }
-        onDragOver={
-          isStudentView || isMigratingSubcollection ? undefined : handleDragOver
-        }
-        onKeyDown={
-          isStudentView || isMigratingSubcollection
-            ? undefined
-            : handleWrapperKeyDown
-        }
+        tabIndex={canvasLocked ? undefined : 0}
+        onPaste={canvasLocked ? undefined : handleWrapperPaste}
+        onCopy={canvasLocked ? undefined : copySelection}
+        onCut={canvasLocked ? undefined : handleCut}
+        onDrop={canvasLocked ? undefined : handleDrop}
+        onDragOver={canvasLocked ? undefined : handleDragOver}
+        onKeyDown={canvasLocked ? undefined : handleWrapperKeyDown}
         data-selected-id={selectedId ?? ''}
         {...viewport.pointerCaptureHandlers}
       >
@@ -1783,21 +1819,25 @@ export const DrawingWidget: React.FC<{
             interactive (a teacher can switch tools and pages while waiting)
             but suppresses the empty-state hint so it doesn't briefly flash
             "draw here" before the snapshot lands. */}
-        {config.subcollectionMigrated && objectsLoading && (
+        {awaitingHostCanvas && (
+          <div
+            data-testid="drawing-waiting-for-host"
+            className="absolute inset-0"
+          />
+        )}
+        {drawingLoading && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400">
             <div className="w-6 h-6 border-2 border-slate-400 border-t-transparent rounded-full motion-safe:animate-spin opacity-50" />
           </div>
         )}
-        {objects.length === 0 &&
-          !isDrawing &&
-          !(config.subcollectionMigrated && objectsLoading) && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-500">
-              <Pencil className="w-8 h-8 opacity-20" aria-hidden />
-              <span className="text-sm font-medium opacity-60 select-none">
-                Start drawing
-              </span>
-            </div>
-          )}
+        {objects.length === 0 && !isDrawing && !drawingLoading && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-500">
+            <Pencil className="w-8 h-8 opacity-20" aria-hidden />
+            <span className="text-sm font-medium opacity-60 select-none">
+              Start drawing
+            </span>
+          </div>
+        )}
         {editingText && canvasRect && (
           <TextEditorOverlay
             object={editingText}
