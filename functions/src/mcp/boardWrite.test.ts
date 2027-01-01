@@ -5,7 +5,6 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
-import { isGlobalFeatureGranted } from '../featureGrant';
 import { BOARD_BACKGROUNDS, restoreBoard, revisionData } from './boardWrite';
 import { DEFAULT_BOARD_BACKGROUND } from '../shared/backgrounds';
 import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
@@ -13,13 +12,16 @@ import { DEFAULT_SCREEN, placeInZone } from '../shared/boardLayout/geometry';
 import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 
 const arranging = vi.hoisted(() => ({ on: false }));
+const denied = vi.hoisted(() => new Set<string>());
 
 vi.mock('../featureGrant', () => ({
   deriveTeacherTier: vi.fn(() => Promise.resolve('internal')),
   isBetaTeacher: vi.fn(() => Promise.resolve(false)),
   meetsMinTierServer: () => true,
   isGlobalFeatureGranted: vi.fn((_db: unknown, feature: string) =>
-    Promise.resolve(feature !== 'board-arranging' || arranging.on)
+    Promise.resolve(
+      !denied.has(feature) && (feature !== 'board-arranging' || arranging.on)
+    )
   ),
 }));
 
@@ -973,15 +975,17 @@ describe('edit_board', () => {
           },
         ],
       });
-    vi.mocked(isGlobalFeatureGranted).mockResolvedValueOnce(false);
-    expect(JSON.stringify(await make())).toContain('Auto text size is not on');
+    denied.add('note-auto-text');
+    const refused = await make();
+    denied.clear();
+    expect(JSON.stringify(refused)).toContain('Auto text size is not on');
     expect(JSON.stringify(await make())).toContain('board_id');
   });
 
   it('keeps inline html and the results fields when the flag is denied', async () => {
     const s = seed();
     s['admin_settings/mini_app_slim_copies'] = { enabled: true };
-    vi.mocked(isGlobalFeatureGranted).mockResolvedValueOnce(false);
+    denied.add('mini-app-slim-copies');
     const { db, docs } = fakeDb(s);
     const call = await connect(db);
     const ok = await call('create_board', {
@@ -999,6 +1003,7 @@ describe('edit_board', () => {
         },
       ],
     });
+    denied.clear();
     const id = String((ok.boards as Data[])[0].board_id);
     const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
     expect((app.config as Data).activeApp).toMatchObject({ html: '<p>hi</p>' });

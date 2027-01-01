@@ -748,8 +748,8 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       const pngs: Buffer[] = [];
       const result = await run('create_board', ctx, async () => {
         const shape = await resolveBoardScreen(ctx, screen);
-        const created = await createBoards(ctx, boards, shape, crowded_ok);
         const checkFit = await checksFit(ctx);
+        const created = await createBoards(ctx, boards, shape, crowded_ok);
         const out = created.boards.map((board) => {
           const picture = pictureOf(board, shape, checkFit);
           pngs.push(picture.png, ...picture.rooms);
@@ -783,8 +783,9 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       const result = await run('edit_board', ctx, async () => {
         assertBoardId(board_id);
         const shape = await resolveBoardScreen(ctx, screen);
+        const checkFit = await checksFit(ctx);
         const edit = await editBoard(ctx, board_id, changes, shape, crowded_ok);
-        const picture = editResultOf(edit, shape, await checksFit(ctx));
+        const picture = editResultOf(edit, shape, checkFit);
         pngs.push(picture.png, ...picture.rooms);
         return picture.result;
       });
@@ -809,8 +810,9 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       const result = await run('tidy_board', ctx, async () => {
         assertBoardId(board_id);
         const shape = await resolveBoardScreen(ctx, screen);
+        const checkFit = await checksFit(ctx);
         const edit = await tidyBoard(ctx, board_id, shape);
-        const picture = editResultOf(edit, shape, await checksFit(ctx));
+        const picture = editResultOf(edit, shape, checkFit);
         png = picture.png;
         return picture.result;
       });

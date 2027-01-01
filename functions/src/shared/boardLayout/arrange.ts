@@ -30,6 +30,7 @@ export interface ArrangeOptions {
 export interface ArrangedBoard {
   rects: Record<string, PlacedRect>;
   small: string[];
+  noRoom: boolean;
 }
 
 const { GAP } = BOARD_LAYOUT;
@@ -220,12 +221,14 @@ const outgrownBy = (
 const costOf = (
   pieces: readonly Piece[],
   rects: readonly Rect[],
-  area: Rect
+  area: Rect,
+  extra: number,
+  tooMuch: number
 ): number => {
   const whole = area.w * area.h;
   const shares = pieces.reduce((sum, p) => sum + p.share, 0);
   const filled = rects.reduce((sum, r) => sum + r.w * r.h, 0) / whole;
-  let cost = COST.unfilled * (1 - filled);
+  let cost = extra + COST.unfilled * (1 - filled);
   pieces.forEach(({ item, size, share }, i) => {
     const rect = rects[i];
     const part = share / shares;
@@ -243,6 +246,7 @@ const costOf = (
         pieces.length;
     }
   });
+  if (cost >= tooMuch) return cost;
   return (
     cost +
     COST.outgrown * outgrownBy(pieces, rects) +
@@ -325,8 +329,13 @@ const fillArea = (
         const rects: Rect[] = [];
         const box = centered(area, rangeOf(plan.part, ordered));
         place(plan.part, box, ordered, rects);
-        const cost =
-          costOf(ordered, rects, area) + extra + COST.split * plan.splits;
+        const cost = costOf(
+          ordered,
+          rects,
+          area,
+          extra + COST.split * plan.splits,
+          bestCost
+        );
         if (cost >= bestCost - 1e-9) continue;
         bestCost = cost;
         best = [];
@@ -497,6 +506,7 @@ export const arrange = (
       placed.set(id, rect);
   }
   return {
+    noRoom,
     rects: Object.fromEntries(
       [...placed].map(([id, rect]) => [id, toPlacedRect(rect, shape)])
     ),

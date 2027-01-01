@@ -40,6 +40,7 @@ export interface Settled {
   rects: Record<string, PlacedRect>;
   small: string[];
   stretched: string[];
+  noRoom: boolean;
 }
 
 export const settle = (input: SettleInput): Settled => {
@@ -75,7 +76,7 @@ export const settle = (input: SettleInput): Settled => {
       taken.push(spot);
     }
     if (Object.keys(rects).length === fresh.length)
-      return { rects, small: [], stretched };
+      return { rects, small: [], stretched, noRoom: false };
   }
   const result = arrange(
     [
@@ -89,7 +90,13 @@ export const settle = (input: SettleInput): Settled => {
     ],
     { screen, taken: rectsOf(stays) }
   );
-  return { ...result, stretched };
+  if (!result.noRoom) return { ...result, stretched };
+  return {
+    noRoom: true,
+    stretched,
+    small: fresh.map((w) => w.id),
+    rects: Object.fromEntries(fresh.map((w) => [w.id, result.rects[w.id]])),
+  };
 };
 
 const hasRoomAround = (

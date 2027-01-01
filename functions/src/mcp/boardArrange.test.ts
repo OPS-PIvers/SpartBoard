@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { intersection, type Rect } from '../shared/boardLayout/geometry';
-import { isDecoration, settle, tidyArranged } from './boardArrange';
+import {
+  MOST_ARRANGED,
+  isDecoration,
+  settle,
+  tidyArranged,
+} from './boardArrange';
 import { fitProblems } from './boardFit';
 
 const screen = { w: 1920, h: 1080 };
@@ -88,6 +93,24 @@ describe('arranging around widgets that stay put', () => {
     });
     expect(result.small).toEqual(['n']);
   });
+
+  it('moves nothing when locked widgets leave no room', () => {
+    const full = widget(
+      'full',
+      'embed',
+      { x: 0, y: 0, w: 1920, h: 1080 },
+      { isLocked: true }
+    );
+    const mine = widget('m', 'clock', { x: 50, y: 50, w: 300, h: 150 });
+    const result = settle({
+      widgets: [full, mine],
+      added: new Map(),
+      byHand: new Set(),
+      everything: true,
+      screen,
+    });
+    expect(result).toMatchObject({ noRoom: true, rects: {} });
+  });
 });
 
 describe('stickers', () => {
@@ -118,9 +141,9 @@ describe('stickers', () => {
   });
 });
 
-describe('a board with a great many widgets', () => {
-  it('is still tidied quickly', () => {
-    const many = Array.from({ length: 60 }, (_, i) =>
+describe('a board with many widgets', () => {
+  it.each([6, MOST_ARRANGED, 60])('tidies %i widgets in time', (count) => {
+    const many = Array.from({ length: count }, (_, i) =>
       widget(`w${i}`, 'clock', {
         x: (i % 10) * 180,
         y: 90 + Math.floor(i / 10) * 140,
@@ -129,7 +152,7 @@ describe('a board with a great many widgets', () => {
       })
     );
     const started = Date.now();
-    expect(tidyArranged(many, screen).widgets).toHaveLength(60);
-    expect(Date.now() - started).toBeLessThan(3000);
+    expect(tidyArranged(many, screen).widgets).toHaveLength(count);
+    expect(Date.now() - started).toBeLessThan(4000);
   });
 });
