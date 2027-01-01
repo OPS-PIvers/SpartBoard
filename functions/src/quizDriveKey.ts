@@ -90,6 +90,11 @@ async function readDriveJson(
 const DISTRICT_EMAIL = /^[^@/]+@orono\.k12\.mn\.us$/;
 const PLCS_CHECKED_BY_RULES = 3;
 
+const isGlobalAdminDoc = (data: Doc | undefined): boolean =>
+  !!data &&
+  (data.source !== 'organizationMembersSync' ||
+    (data.roleId === 'super_admin' && data.orgId === OPERATOR_ORG_ID));
+
 async function canOpenSharedBank(
   drive: AnswerKeyReader,
   teacherUid: string,
@@ -99,19 +104,39 @@ async function canOpenSharedBank(
   const { db } = drive;
   const email = await drive.verifiedEmail(teacherUid);
   if (email) {
-    const [member, siteAdmin] = await Promise.all([
+    const orgId = asString(shared.orgId) || OPERATOR_ORG_ID;
+    const memberOf = (org: string) =>
       db
         .collection('organizations')
-        .doc(OPERATOR_ORG_ID)
+        .doc(org)
         .collection('members')
         .doc(email)
-        .get(),
+        .get();
+    const [operatorMember, member, siteAdmin] = await Promise.all([
+      memberOf(OPERATOR_ORG_ID),
+      orgId === OPERATOR_ORG_ID ? null : memberOf(orgId),
       db.collection('admins').doc(email).get(),
     ]);
-    if (isRevokedMemberStatus(member.data()?.status)) return false;
-    if (DISTRICT_EMAIL.test(email) && isStaffMemberData(member.data()))
-      return true;
-    if (siteAdmin.exists) return true;
+    if (
+      [operatorMember, member].some((m) =>
+        isRevokedMemberStatus(m?.data()?.status)
+      )
+    )
+      return false;
+    if (member) {
+      if (
+        isStaffMemberData(member.data()) ||
+        isGlobalAdminDoc(siteAdmin.data())
+      )
+        return true;
+    } else {
+      if (
+        DISTRICT_EMAIL.test(email) &&
+        isStaffMemberData(operatorMember.data())
+      )
+        return true;
+      if (siteAdmin.exists) return true;
+    }
   }
   const plcs = await Promise.all(
     stringsIn(shared.plcIds)

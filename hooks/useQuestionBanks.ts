@@ -41,6 +41,7 @@ import {
 } from '@/utils/questionBankRecords';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { logError } from '@/utils/logError';
+import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { noDriveMessage } from '@/utils/viewAsDrive';
 import { viewAsDirectSave } from '@/utils/viewAsAudit';
 import {
@@ -197,14 +198,17 @@ export const useQuestionBanks = (
       const current = snap.exists()
         ? (snap.data() as SyncedQuestionBank)
         : null;
-      const payload = syncedBankPayload(bank, {
-        groupId,
-        ownerUid: uid,
-        plcIds,
-        version: current ? current.version + 1 : 1,
-        createdAt: current?.createdAt ?? now,
-        updatedAt: now,
-      });
+      const payload = {
+        ...syncedBankPayload(bank, {
+          groupId,
+          ownerUid: uid,
+          plcIds,
+          version: current ? current.version + 1 : 1,
+          createdAt: current?.createdAt ?? now,
+          updatedAt: now,
+        }),
+        ...(current ? districtOf(current) : await sessionDistrictStamp()),
+      };
       if (current) {
         await setDoc(ref, payload);
       } else {

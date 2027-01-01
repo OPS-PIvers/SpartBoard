@@ -3378,6 +3378,7 @@ export interface SyncedQuestionBank extends Omit<QuestionBankData, 'source'> {
   targetIds: string[];
   targetCounts: Record<string, number>;
   districtItemId?: string;
+  orgId?: string;
 }
 
 export interface PlcQuestionBankEntry extends PlcSyncedLibraryEntry {
