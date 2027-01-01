@@ -81,7 +81,7 @@ import {
   saveAttemptPolicy,
 } from '@/hooks/gradebook/useGradebookColumnWrites';
 import type { AttemptPolicy } from '@/functions/src/shared/gradebookCore';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface QuizAssignmentSettingsModalProps {
   assignment: QuizAssignment;
@@ -518,16 +518,13 @@ export const QuizAssignmentSettingsModal: React.FC<
           ]
         : [];
     if (!editContext)
-      return (
-        <div
-          className={
-            inline
-              ? 'flex justify-center py-8'
-              : 'fixed inset-0 z-dialog flex items-center justify-center bg-slate-900/60 backdrop-blur-xs'
-          }
-          role="status"
-        >
-          <Spinner size="md" tone="muted" label="Loading" />
+      return inline ? (
+        <PageSkeleton layout="dialog" />
+      ) : (
+        <div className="fixed inset-0 z-dialog flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="flex w-full max-w-md rounded-2xl bg-white p-6">
+            <PageSkeleton layout="dialog" />
+          </div>
         </div>
       );
     const { quizData, servedLocales } = editContext;

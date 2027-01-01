@@ -20,7 +20,6 @@ import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
@@ -191,9 +190,7 @@ const PlcBuildingDirectorySection: React.FC<{
           })}
         />
       ) : loading ? (
-        <div className="flex items-center justify-center py-10">
-          <Spinner size="ml" tone="brand" />
-        </div>
+        <PageSkeleton layout="list" toolbar={false} padded={false} />
       ) : entries.length === 0 ? (
         <DirectoryNotice
           title={t('plcDirectory.groupEmptyTitle', {

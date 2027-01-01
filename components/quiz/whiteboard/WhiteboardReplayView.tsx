@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import React, {
   useEffect,
   useLayoutEffect,
@@ -7,7 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import type { DrawableObject, WhiteboardStartingPage } from '@/types';
 import { renderStartingPageCanvas } from '@/utils/whiteboard/startingPage';
 import { useStartingPageImages } from './useStartingPageImages';
@@ -241,9 +242,10 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
         style={{ aspectRatio: `${PAGE_W} / ${PAGE_H}` }}
       >
         {loading ? (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-slate-600">
-            <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
-            {t('quizWhiteboardResponse.replay.loading')}
+          <div className="absolute inset-0">
+            <WidgetSkeleton
+              label={t('quizWhiteboardResponse.replay.loading')}
+            />
           </div>
         ) : showCanvas ? (
           <canvas

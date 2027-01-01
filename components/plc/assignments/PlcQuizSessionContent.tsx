@@ -18,7 +18,7 @@ import {
 } from '@/utils/quizAssignBankDraw';
 import { QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/QuizLiveMonitor';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { firstUngradedAnswer } from '@/utils/gradebook/firstUngradedAnswer';
 import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 import type { PlcSessionContentProps } from './plcSessionContentProps';
@@ -259,17 +259,12 @@ export const PlcQuizSessionContent: React.FC<PlcSessionContentProps> = ({
 
   if (isLoading || !assignment || !config || !quizData) {
     return (
-      <div
-        role="status"
-        className="h-full w-full flex flex-col items-center justify-center gap-3 text-slate-500"
-      >
-        <Spinner size="lg" />
-        <span className="text-sm">
-          {t('plcDashboard.assignmentSession.loading', {
-            defaultValue: 'Loading…',
-          })}
-        </span>
-      </div>
+      <PageSkeleton
+        className="h-full"
+        label={t('plcDashboard.assignmentSession.loading', {
+          defaultValue: 'Loading…',
+        })}
+      />
     );
   }
 
@@ -302,17 +297,12 @@ export const PlcQuizSessionContent: React.FC<PlcSessionContentProps> = ({
         onBack={onClose}
       />
     ) : (
-      <div
-        role="status"
-        className="h-full w-full flex flex-col items-center justify-center gap-3 text-slate-500"
-      >
-        <Spinner size="lg" />
-        <span className="text-sm">
-          {t('plcDashboard.assignmentSession.resuming', {
-            defaultValue: 'Resuming session…',
-          })}
-        </span>
-      </div>
+      <PageSkeleton
+        className="h-full"
+        label={t('plcDashboard.assignmentSession.resuming', {
+          defaultValue: 'Resuming session…',
+        })}
+      />
     );
   }
 

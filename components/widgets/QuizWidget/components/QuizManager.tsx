@@ -194,7 +194,7 @@ import { quizExportAction } from '../useQuizExport';
 import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
 import { QUIZ_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
 import { QuizLibraryLoading } from './QuizLibraryLoading';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface QuizAssignOptions {
   plcMode: boolean;
@@ -3141,21 +3141,8 @@ const AssignmentsList: React.FC<{
 }) => {
   if (loading) {
     return (
-      <div
-        className="flex flex-col items-center justify-center flex-1 text-brand-blue-primary/60"
-        style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
-        />
-        <span
-          style={{
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Loading assignments…
-        </span>
+      <div style={{ height: 'min(160px, 40cqmin)' }}>
+        <WidgetSkeleton label="Loading assignments…" />
       </div>
     );
   }

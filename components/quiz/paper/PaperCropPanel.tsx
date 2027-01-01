@@ -45,6 +45,7 @@ import { handleMarkupKey } from './markup/markupKeys';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
 const FIT_IDX = ZOOM_STEPS.indexOf(1);
@@ -290,12 +291,8 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
       className="max-h-[50vh] overflow-auto rounded-sm border border-slate-200 bg-slate-100 p-3"
     >
       {(crop.kind === 'loading' || enhancing) && (
-        <div
-          role="status"
-          className="flex h-32 items-center justify-center gap-2 text-xs font-semibold text-slate-500"
-        >
-          <Spinner size="sm" />
-          {tp('loading')}
+        <div className="h-32">
+          <WidgetSkeleton label={tp('loading')} />
         </div>
       )}
       {crop.kind === 'error' && (

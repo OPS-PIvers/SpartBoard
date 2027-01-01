@@ -41,7 +41,7 @@ import { PlcAssignmentIndexRow } from './PlcAssignmentIndexRow';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import type { AssignmentRowView } from '@/components/common/library/assignmentRowOpen';
 
 interface PlcAssignmentsInProgressSubTabProps {
@@ -380,11 +380,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   );
 
   if (loading || templatesLoading) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Spinner size="md" />
-      </div>
-    );
+    return <PageSkeleton layout="list" toolbar={false} padded={false} />;
   }
 
   if (visible.length === 0) {

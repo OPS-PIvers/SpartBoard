@@ -49,7 +49,7 @@ import {
 } from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 export interface BankLibraryFolders {
   state: UseFoldersResult;
@@ -610,9 +610,8 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
       : districtRows;
 
   const body = loading ? (
-    <div className="flex flex-col items-center justify-center h-full text-brand-blue-primary gap-3 py-10">
-      <Spinner size="lg" />
-      <span className="text-sm font-medium">Loading banks…</span>
+    <div style={{ height: 'min(240px, 60cqmin)' }}>
+      <WidgetSkeleton label="Loading banks…" />
     </div>
   ) : (
     <div className="flex flex-col gap-5">
