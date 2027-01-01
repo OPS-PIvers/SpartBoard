@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { GlassCard } from '@/components/common/GlassCard';
 import { useTourEditTarget } from '@/components/tours/editor/tourEditStore';
 import { useTourRunning } from '@/components/tours/tourState';
@@ -17,8 +17,12 @@ import { Z_INDEX } from '@/config/zIndex';
 import type { GlobalStyle } from '@/types';
 import { useWidgetsUnder } from './useWidgetsUnder';
 
-const TAP_SHOW_MS = 4000;
+const TAP_SHOW_MS = 8000;
 const MOUSE_LEAVE_MS = 1000;
+
+const TAB_WIDTH = 'clamp(20px, calc(1.8vw - 5px), 48px)';
+const TAB_HEIGHT = 'clamp(56px, calc(6vw - 26px), 160px)';
+const TAB_TOUCH_WIDTH = `max(44px, ${TAB_WIDTH})`;
 
 const TOOLBAR_POSITION = {
   top: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
@@ -136,13 +140,20 @@ export const FadingToolbar: FC<ToolbarProps> = ({
         inert={!covered}
         tabIndex={-1}
         onClick={onTabClick}
-        className={`fixed left-0 h-14 w-11 flex items-center justify-start outline-hidden [-webkit-tap-highlight-color:transparent] transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`fixed left-0 flex items-center justify-start outline-hidden [-webkit-tap-highlight-color:transparent] transition-opacity duration-200 motion-reduce:transition-none ${
           away ? 'opacity-100 delay-150' : 'opacity-0'
         } ${covered ? 'pointer-events-auto' : ''}`}
-        style={{ top: TOOLBAR_POSITION.top }}
+        style={{
+          top: TOOLBAR_POSITION.top,
+          width: TAB_TOUCH_WIDTH,
+          height: TAB_HEIGHT,
+        }}
       >
-        <span className="flex h-full w-5 items-center justify-center rounded-r-xl border border-l-0 border-white/60 bg-brand-blue-primary/90 text-white shadow-md">
-          <ChevronRight className="w-4 h-4" strokeWidth={3} aria-hidden />
+        <span
+          style={{ width: TAB_WIDTH }}
+          className="flex h-full items-center justify-center rounded-r-xl border border-l-0 border-white/60 bg-brand-blue-primary/90 text-white shadow-md"
+        >
+          <Menu className="h-auto w-[65%]" strokeWidth={2.5} aria-hidden />
         </span>
       </button>
 
