@@ -161,7 +161,7 @@ export function createVideoActivityImportAdapter(
       );
     } else if (source.kind === 'json') {
       throw new Error(
-        'JSON import is not supported for Video Activities. Please use CSV.'
+        'JSON import is not supported for Video Activities. Use CSV.'
       );
     }
 

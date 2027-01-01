@@ -77,6 +77,6 @@ Done in AB-788 and AB-806. A new row uses `components/common/rowOpen.ts`: the op
 
 ## Findings: extra text
 
-"Welcome! Board created", "please" in English strings outside `locales/en.json`, and tinted icon tiles on every menu and library row.
+"Welcome! Board created" and tinted icon tiles on every menu and library row.
 
-Done: zero counts in the main menu, internal ids under widget names in Admin Settings, the two Profile lines, "Not started" on a module overview, "please" in `locales/en.json`.
+Done: zero counts in the main menu, internal ids under widget names in Admin Settings, the two Profile lines, "Not started" on a module overview, "please" in English strings.

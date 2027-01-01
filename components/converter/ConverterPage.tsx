@@ -35,7 +35,7 @@ export const ConverterPage: React.FC = () => {
     if (!/\.(notebook|olf)$/i.test(file.name)) {
       setStage('error');
       setError(
-        'Please choose a SMART Notebook (.notebook) or myViewBoard (.olf) file.'
+        'Select a SMART Notebook (.notebook) or myViewBoard (.olf) file.'
       );
       return;
     }

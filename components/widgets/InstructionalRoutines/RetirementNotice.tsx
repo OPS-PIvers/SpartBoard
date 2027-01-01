@@ -6,7 +6,7 @@ import { useAuth } from '@/context/useAuth';
 import { WidgetData } from '@/types';
 
 export const RETIREMENT_TITLE = 'Routines is going away soon';
-export const RETIREMENT_MESSAGE = 'Please use Routine Guide instead.';
+export const RETIREMENT_MESSAGE = 'Use Routine Guide instead.';
 export const RETIREMENT_OPEN_LABEL = 'Open Routine Guide';
 export const RETIREMENT_DISMISS_LABEL = 'Not now';
 

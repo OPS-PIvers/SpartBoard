@@ -54,7 +54,7 @@ describe('useGoogleDrive', () => {
 
       await expect(
         result.current.uploadBackgroundToDrive(mockFile)
-      ).rejects.toThrow('Google Drive is not connected. Please sign in again.');
+      ).rejects.toThrow('Google Drive is not connected. Sign in again.');
     });
 
     it('returns empty array when getUserBackgroundsFromDrive is called', async () => {

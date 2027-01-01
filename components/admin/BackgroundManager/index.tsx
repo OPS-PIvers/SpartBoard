@@ -327,7 +327,7 @@ export const BackgroundManager: React.FC = () => {
       return;
     }
     if (!youtubeLabel.trim()) {
-      showMessage('error', 'Please provide a label (e.g. "Cozy Rain Cafe")');
+      showMessage('error', 'Provide a label (e.g. "Cozy Rain Cafe")');
       return;
     }
 

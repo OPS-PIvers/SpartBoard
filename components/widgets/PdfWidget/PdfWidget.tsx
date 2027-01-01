@@ -201,7 +201,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== 'application/pdf') {
-      addToast('Please upload a PDF file.', 'error');
+      addToast('Upload a PDF file.', 'error');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }

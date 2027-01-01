@@ -8,7 +8,7 @@ const FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder';
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_ATTEMPTS = 3;
 const TIMEOUT_MESSAGE =
-  'Google Drive request timed out. Please check your connection.';
+  'Google Drive request timed out. Check your connection.';
 
 let retryBaseMs = 500;
 
@@ -146,7 +146,7 @@ export class DriveSession {
       res.status === 401 ||
       (res.status === 403 && !(await isRateLimited(res)))
     ) {
-      throw authError('Google Drive access expired. Please sign in again.');
+      throw authError('Google Drive access expired. Sign in again.');
     }
     if (!res.ok) {
       throw new Error(`Failed to list Drive folders (${res.status})`);

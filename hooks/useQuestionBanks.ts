@@ -165,7 +165,7 @@ export const useQuestionBanks = (
     if (!googleAccessToken) {
       throw new Error(
         noDriveMessage(
-          'Not connected to Google Drive. Please sign in again to grant access.'
+          'Not connected to Google Drive. Sign in again to grant access.'
         )
       );
     }

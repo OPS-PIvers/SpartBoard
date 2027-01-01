@@ -762,7 +762,7 @@ export function useQuizEditorState({
       setAiError(
         err instanceof Error
           ? err.message
-          : 'Failed to generate quiz. Please try again.'
+          : 'Failed to generate quiz. Try again.'
       );
       setAiGenerating(false);
       return;

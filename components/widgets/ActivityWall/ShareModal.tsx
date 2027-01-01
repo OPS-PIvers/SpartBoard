@@ -241,7 +241,7 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
       if (await copyText(primary)) setCopiedKey('created');
     } catch (err) {
       console.error('[ActivityWallShareModal] Failed to create share:', err);
-      setError('Could not create the gallery link. Please try again.');
+      setError('Could not create the gallery link. Try again.');
       addToast('Failed to create gallery link.', 'error');
     } finally {
       setCreating(false);

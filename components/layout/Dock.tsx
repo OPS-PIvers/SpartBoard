@@ -526,7 +526,7 @@ export const Dock: React.FC = () => {
         const file = e.clipboardData.files[0];
         if (file.type.startsWith('image/')) {
           if (!user) {
-            addToast('Please sign in to add images', 'error');
+            addToast('Sign in to add images', 'error');
             return;
           }
           setImagePastePending(file);

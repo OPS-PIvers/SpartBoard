@@ -316,7 +316,7 @@ export const FlashcardSetEditorModal: React.FC<
       return;
     }
     finishingRef.current = false;
-    setError('Could not save your changes. Please try again.');
+    setError('Could not save your changes. Try again.');
   };
 
   const statusLine =

@@ -297,10 +297,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
       return;
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
-      addToast(
-        'Google access token not available. Please sign in again.',
-        'error'
-      );
+      addToast('Google access token not available. Sign in again.', 'error');
       return;
     }
     setExporting(true);
@@ -319,7 +316,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
     } catch (err) {
       logError('FlashcardResultsScreen.export', err);
       addToast(
-        err instanceof Error ? err.message : 'Export failed. Please try again.',
+        err instanceof Error ? err.message : 'Export failed. Try again.',
         'error'
       );
     } finally {

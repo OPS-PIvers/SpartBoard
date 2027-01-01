@@ -16,7 +16,7 @@ import {
 import { logError } from '@/utils/logError';
 
 const ACCESS_ERROR =
-  'Google Drive access is required to export. Please sign out and sign in again.';
+  'Google Drive access is required to export. Sign out and sign in again.';
 
 export interface WritingDocExport {
   exporting: boolean;
@@ -84,7 +84,7 @@ export function useWritingDocExport(
       logError('useWritingDocExport', err, { sessionId });
       writeWritingDocExport(sessionId, {
         ...previous,
-        error: 'Export failed. Please try again.',
+        error: 'Export failed. Try again.',
       });
     }
   };

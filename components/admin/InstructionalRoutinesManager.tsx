@@ -40,7 +40,7 @@ export const InstructionalRoutinesManager: React.FC<
         routineId: routine.id,
         routineName: routine.name,
       });
-      addToast('Failed to delete routine. Please try again.', 'error');
+      addToast('Failed to delete routine. Try again.', 'error');
     }
   };
 
@@ -200,7 +200,7 @@ export const InstructionalRoutinesManager: React.FC<
                   routineId: editingRoutine.id,
                   routineName: editingRoutine.name,
                 });
-                addToast('Failed to save routine. Please try again.', 'error');
+                addToast('Failed to save routine. Try again.', 'error');
               }
             }}
             onCancel={() => setEditingRoutine(null)}

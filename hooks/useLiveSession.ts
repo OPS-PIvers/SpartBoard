@@ -324,7 +324,7 @@ export const useLiveSession = (
 
     const uid = auth.currentUser?.uid;
     if (!uid) {
-      throw new Error('Not authenticated — please wait and try again');
+      throw new Error('Not authenticated. Wait and try again');
     }
 
     const pointer = await getDoc(doc(db, CODES_COLLECTION, normalizedCode));

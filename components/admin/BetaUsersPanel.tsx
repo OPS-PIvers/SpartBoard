@@ -51,7 +51,7 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) return true;
     if (!EMAIL_RE.test(trimmedEmail)) {
-      showMessage('error', 'Please enter a valid email address.');
+      showMessage('error', 'Enter a valid email address.');
       return false;
     }
     if (!betaUsers.some((e) => e.toLowerCase() === trimmedEmail)) {

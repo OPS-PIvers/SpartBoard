@@ -397,7 +397,7 @@ describe('generateDashboardLayout', () => {
 
   it('throws error when no widgets generated', async () => {
     await expect(generateDashboardLayout('no-widgets')).rejects.toThrow(
-      "AI couldn't generate any widgets for this description. Please try a more specific lesson plan."
+      "AI couldn't generate any widgets for this description. Try a more specific lesson plan."
     );
   });
 

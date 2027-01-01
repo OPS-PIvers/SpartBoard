@@ -19,11 +19,11 @@ export const joinErrorMessage = (error: unknown): string => {
 
   const lower = message.toLowerCase();
   if (lower.includes('session not found')) {
-    return 'Session not found. Please check your join code.';
+    return 'Session not found. Check your join code.';
   }
   if (lower.includes('insufficient permissions')) return JOIN_RELOAD_MESSAGE;
   if (lower.includes('network') || lower.includes('fetch')) {
-    return 'Connection error. Please check your internet.';
+    return 'Connection error. Check your internet.';
   }
   return message;
 };

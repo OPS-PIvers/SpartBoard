@@ -678,7 +678,7 @@ export class QuizDriveService {
     if (options?.plcMode) {
       if (!options.plcSheetUrl) {
         throw new Error(
-          'No shared sheet URL configured. Please add one in Quiz settings.'
+          'No shared sheet URL configured. Add one in Quiz settings.'
         );
       }
       const layouts = [{ headers, dataRows }];

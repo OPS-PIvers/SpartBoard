@@ -30,7 +30,7 @@ it('keeps the typed action item and says so when it could not be saved', async (
   fireEvent.submit(input.closest('form') as HTMLFormElement);
   await waitFor(() =>
     expect(addToast).toHaveBeenCalledWith(
-      "Couldn't save your changes. Please try again.",
+      "Couldn't save your changes. Try again.",
       'error'
     )
   );

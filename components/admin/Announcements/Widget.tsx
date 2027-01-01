@@ -303,7 +303,7 @@ const GenericConfigEditor: React.FC<{
       setJsonError(null);
       onChange(parsed);
     } catch {
-      setJsonError('Invalid JSON — please fix before saving.');
+      setJsonError('Invalid JSON. Fix the JSON before saving.');
     }
   };
 
@@ -762,7 +762,7 @@ export const AnnouncementsManager: React.FC = () => {
     const email = raw.trim().toLowerCase();
     if (!email) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      addToast('Please enter a valid email address.', 'error');
+      addToast('Enter a valid email address.', 'error');
       return;
     }
     if (form.targetUsers.includes(email)) {
@@ -782,15 +782,12 @@ export const AnnouncementsManager: React.FC = () => {
 
   const handleSave = async () => {
     if (!form.name.trim()) {
-      addToast('Please enter an announcement name.', 'error');
+      addToast('Enter an announcement name.', 'error');
       return;
     }
     if (form.activationType === 'scheduled') {
       if (!form.scheduledActivationTime) {
-        addToast(
-          'Please set a start time for scheduled announcements.',
-          'error'
-        );
+        addToast('Set a start time for scheduled announcements.', 'error');
         return;
       }
       // Start date is optional — empty preserves the legacy time-only
@@ -799,7 +796,7 @@ export const AnnouncementsManager: React.FC = () => {
     if (form.autoDeactivateEnabled) {
       if (!form.scheduledEndDate || !form.scheduledEndTime) {
         addToast(
-          'Please set both an end date and end time, or turn off auto-deactivate.',
+          'Set both an end date and end time. Or turn off auto-deactivate.',
           'error'
         );
         return;
@@ -893,7 +890,7 @@ export const AnnouncementsManager: React.FC = () => {
       closeForm();
     } catch (err) {
       console.error('[AnnouncementsManager] Save error:', err);
-      addToast('Failed to save announcement. Please try again.', 'error');
+      addToast('Failed to save announcement. Try again.', 'error');
     } finally {
       setSaving(false);
     }

@@ -86,7 +86,7 @@ export const NextUpStudentApp: React.FC = () => {
       setSubmitted(true);
     } catch (err) {
       console.error('Failed to join queue:', err);
-      await showAlert('Failed to join queue. Please try again.', {
+      await showAlert('Failed to join queue. Try again.', {
         title: 'Error',
         variant: 'error',
       });
@@ -98,7 +98,7 @@ export const NextUpStudentApp: React.FC = () => {
   const shownError =
     error ??
     (authFailed && !session
-      ? 'Authentication failed. Please refresh and try again.'
+      ? 'Authentication failed. Refresh and try again.'
       : null);
 
   if (!authInitialized || (loading && !shownError)) {

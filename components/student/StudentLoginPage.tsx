@@ -100,7 +100,7 @@ const ERROR_COPY: Record<ErrorKind, { title: string; body: string }> = {
   },
   generic: {
     title: 'Something went wrong',
-    body: 'Something went wrong. Please try again.',
+    body: 'Something went wrong. Try again.',
   },
 };
 

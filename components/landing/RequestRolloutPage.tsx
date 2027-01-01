@@ -78,7 +78,7 @@ export const RequestRolloutPage: React.FC = () => {
     } catch (err) {
       console.error('Failed to submit rollout request:', err);
       setError(
-        `Something went wrong submitting the form. Please email us directly at ${CONTACT_EMAIL}.`
+        `Something went wrong submitting the form. Email us directly at ${CONTACT_EMAIL}.`
       );
     } finally {
       setSubmitting(false);

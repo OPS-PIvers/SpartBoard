@@ -41,7 +41,7 @@ export function printHtmlDocument(
 ): void {
   const printWindow = openWindow('', '_blank');
   if (!printWindow) {
-    throw new Error('Printing blocked: please allow pop-ups for this site.');
+    throw new Error('Printing blocked. Allow pop-ups for this site.');
   }
 
   printWindow.document.open();

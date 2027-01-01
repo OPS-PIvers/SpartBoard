@@ -115,7 +115,7 @@ function ensurePickerApi(): Promise<void> {
       if (Date.now() - startTime > GAPI_LOAD_TIMEOUT_MS) {
         rejectAllCallbacks(
           new Error(
-            'Google API script failed to load. Please check your network connection and try again.'
+            'Google API script failed to load. Check your network connection and try again.'
           )
         );
         return;
@@ -155,7 +155,7 @@ export const useGooglePicker = () => {
       }
       if (!oauthToken) {
         return Promise.reject(
-          new Error('Google Drive is not connected. Please sign in again.')
+          new Error('Google Drive is not connected. Sign in again.')
         );
       }
 

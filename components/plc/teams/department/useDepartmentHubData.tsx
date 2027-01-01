@@ -104,7 +104,7 @@ export function useDepartmentHubData(
       logError(`DepartmentHub.${where}`, err, { plcId: plc.id });
       addToast(
         t('plcDashboard.notes.saveFailed', {
-          defaultValue: "Couldn't save your changes. Please try again.",
+          defaultValue: "Couldn't save your changes. Try again.",
         }),
         'error'
       );

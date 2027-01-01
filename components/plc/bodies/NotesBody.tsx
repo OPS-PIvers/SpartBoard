@@ -511,7 +511,7 @@ const NotesBodyInner: React.FC<
         });
         addToast(
           t('plcDashboard.notes.saveFailed', {
-            defaultValue: "Couldn't save your changes. Please try again.",
+            defaultValue: "Couldn't save your changes. Try again.",
           }),
           'error'
         );
@@ -646,7 +646,7 @@ const NotesBodyInner: React.FC<
       logError('NotesBody.deleteDoc', err, { plcId: plc.id, docId: doc.id });
       addToast(
         t('plcDashboard.docs.deleteFailed', {
-          defaultValue: "Couldn't remove that doc. Please try again.",
+          defaultValue: "Couldn't remove that doc. Try again.",
         }),
         'error'
       );
@@ -784,7 +784,7 @@ const NotesBodyInner: React.FC<
       logError('NotesBody.openInDocs', err, { plcId: plc.id, noteId: note.id });
       addToast(
         t('plcDashboard.notes.googleDoc.failed', {
-          defaultValue: "Couldn't open the Google Doc. Please try again.",
+          defaultValue: "Couldn't open the Google Doc. Try again.",
         }),
         'error'
       );
