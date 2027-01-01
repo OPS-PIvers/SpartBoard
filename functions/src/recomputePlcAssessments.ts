@@ -30,6 +30,10 @@ import {
 import { activePlcMemberUids } from './plcActiveMembers';
 import { syncedGroupHasParticipant } from './syncedGroupTrust';
 import { sessionClassPredicate } from './sessionClassFilter';
+import {
+  CLASS_LIST_SECRETS,
+  flashcardProgressInPlay,
+} from './flashcardRemovedClass';
 import { calcAttemptKey } from './shared/quizCalculated';
 import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
 import { readVideoGradeSnaps } from './shared/readVideoActivityGrade';
@@ -375,7 +379,7 @@ async function flashcardAggregateFor(
         : Promise.resolve(null),
       targetsOf(teacherUid, asString(s.setId)),
     ]);
-    const keepClass = sessionClassPredicate(s);
+    const progress = await flashcardProgressInPlay(db, s, progressSnap.docs);
     sessions.push({
       id: sessionDoc.id,
       teacherUid,
@@ -384,9 +388,8 @@ async function flashcardAggregateFor(
       cards: parseFlashcardCheckCards(
         contentSnap ? contentSnap.data()?.cards : s.cards
       ),
-      submissions: progressSnap.docs
-        .filter((d) => keepClass(d.data()))
-        .map((d) => parseSubmittedFlashcardCheck(d.data()))
+      submissions: progress
+        .map((data) => parseSubmittedFlashcardCheck(data))
         .filter((p): p is SubmittedFlashcardCheck => p !== null),
       targets,
     });
@@ -784,6 +787,7 @@ export const recomputePlcAssessments = onSchedule(
     memory: '512MiB',
     maxInstances: 1,
     timeoutSeconds: 540,
+    secrets: CLASS_LIST_SECRETS,
   },
   async () => {
     const counts = await runRecomputePlcAssessments(admin.firestore());

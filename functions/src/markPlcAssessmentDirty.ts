@@ -7,6 +7,8 @@ import {
   clearRecomputeFailures,
   recomputeOnePlcAssessment,
 } from './recomputePlcAssessments';
+import { CLASS_LIST_SECRETS } from './flashcardRemovedClass';
+import { CLASSLINK_FUNCTION_TIMEOUT_SECONDS } from './classlinkShared';
 import { asString } from './utils/guards';
 import { isDocId } from './utils/ids';
 import type { AssessmentKind } from './plcAssessmentMath';
@@ -512,6 +514,8 @@ export const markPlcAssessmentDirtyOnFlashcardSession = onDocumentWritten(
     document: 'flashcard_sessions/{sessionId}',
     memory: '256MiB',
     maxInstances: 10,
+    secrets: CLASS_LIST_SECRETS,
+    timeoutSeconds: CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
   },
   async (event) => {
     await handleSessionWrite(

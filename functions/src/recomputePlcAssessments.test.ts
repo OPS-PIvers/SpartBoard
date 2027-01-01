@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
@@ -17,6 +17,7 @@ vi.mock('firebase-functions/logger', () => ({
   error: vi.fn(),
 }));
 
+import { __setSessionRowDeps } from './gradebook/gradeSessionRow';
 import {
   liveVideoResponseData,
   parseCompletedResponse,
@@ -1567,6 +1568,74 @@ describe('recomputeOnePlcAssessment for Flashcards checks', () => {
     expect(stub.get('plcs/plc-1/aggregates/set-1')).toMatchObject({
       studentCount: 1,
       scoredStudentCount: 0,
+    });
+  });
+
+  describe('with a student in two of the classes', () => {
+    const seedRemoved = () => {
+      const stub = seedFlashcards();
+      stub.store.set('flashcard_sessions/fa', {
+        ...stub.get('flashcard_sessions/fa'),
+        classIds: ['class-c'],
+        removedClasses: { classIds: ['class-a'] },
+      });
+      return stub;
+    };
+    const enrol = (
+      enrollment: (ownerUid: string, classId: string) => Promise<Set<string>>
+    ) => {
+      const spy = vi.fn(async (ownerUid: string, classId: string) => ({
+        uids: await enrollment(ownerUid, classId),
+        degraded: null,
+      }));
+      __setSessionRowDeps({ enrollment: spy, hmacSecret: () => 'secret' });
+      return spy;
+    };
+    afterEach(() => __setSessionRowDeps(null));
+
+    it('keeps their Check and still leaves out a student only in the removed class', async () => {
+      const stub = seedRemoved();
+      const spy = enrol(() => Promise.resolve(new Set(['stu-1'])));
+      await recomputeOnePlcAssessment(
+        stub.db as unknown as Db,
+        'plc-1',
+        'set-1'
+      );
+      const agg = stub.get('plcs/plc-1/aggregates/set-1')!;
+      expect(agg).toMatchObject({
+        studentCount: 2,
+        scoredStudentCount: 1,
+        teamAveragePercent: 100,
+      });
+      expect(
+        (agg.perTeacher as Array<Record<string, unknown>>)[0]
+      ).toMatchObject({ teacherUid: 'tA', classCount: 1, studentCount: 1 });
+      expect(spy.mock.calls).toEqual([['tA', 'class-c']]);
+    });
+
+    it('leaves them out when the class list cannot be read', async () => {
+      const stub = seedRemoved();
+      enrol(() => Promise.reject(new Error('ClassLink is down')));
+      await recomputeOnePlcAssessment(
+        stub.db as unknown as Db,
+        'plc-1',
+        'set-1'
+      );
+      expect(stub.get('plcs/plc-1/aggregates/set-1')).toMatchObject({
+        studentCount: 1,
+        scoredStudentCount: 0,
+      });
+    });
+
+    it('reads no class list when no class was removed', async () => {
+      const stub = seedFlashcards();
+      const spy = enrol(() => Promise.resolve(new Set<string>()));
+      await recomputeOnePlcAssessment(
+        stub.db as unknown as Db,
+        'plc-1',
+        'set-1'
+      );
+      expect(spy).not.toHaveBeenCalled();
     });
   });
 });
