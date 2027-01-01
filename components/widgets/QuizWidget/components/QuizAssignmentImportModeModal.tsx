@@ -67,6 +67,11 @@ export const QuizAssignmentImportModeModal: React.FC<
       customHeader={
         <ModalHeader
           accent="#047857"
+          leading={
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <Cloud className="h-5 w-5" />
+            </div>
+          }
           title="Import shared assignment"
           subtitle={
             <span className="block truncate">

@@ -346,6 +346,11 @@ export const SpecialistScheduleConfigurationModal: React.FC<
 
   const header = (
     <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <CalendarDays className="h-5 w-5" />
+        </div>
+      }
       title="Specialist Schedule Administration"
       subtitle="Managed Rotation & Calendar Defaults"
       onClose={onClose}
