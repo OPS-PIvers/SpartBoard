@@ -9,7 +9,7 @@ import { StudentTimeRow } from '@/components/widgets/QuizWidget/components/monit
 import { timeFields } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import type { MakeUpStudent } from './useMakeUpStudents';
 import { Checkbox } from '@/components/common/Checkbox';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 type Fields = { day: string; time: string };
 export interface MakeUpTime {
@@ -221,9 +221,13 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
           Select any students to schedule this assignment for a later time.
         </p>
         {students == null ? (
-          <div className="flex justify-center py-4 text-slate-400">
-            <Spinner size="md" label="Loading" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            plain
+            rows={3}
+            toolbar={false}
+            padded={false}
+          />
         ) : (
           <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto scroll-inset pb-1">
             {groups
