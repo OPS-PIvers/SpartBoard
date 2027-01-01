@@ -7,7 +7,7 @@ import { peerPlainText, placeMarks, textOffset } from '@/utils/writingPeerText';
 import { PeerMarkedText } from './PeerMarkedText';
 import { PeerNotes } from './PeerNotes';
 import { PEER_STUDENT_STRINGS as S } from './peerStrings';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const BOX =
   'relative min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-6 py-5 pb-6';
@@ -135,9 +135,13 @@ export const PartnerReviewPanel: React.FC<{
     return failed ? (
       <p className="text-sm font-semibold text-rose-700">{S.loadFailed}</p>
     ) : (
-      <div className="flex justify-center py-10 text-slate-500">
-        <Spinner size="md" />
-      </div>
+      <PageSkeleton
+        layout="list"
+        plain
+        rows={3}
+        toolbar={false}
+        padded={false}
+      />
     );
 
   return (

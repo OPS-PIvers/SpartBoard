@@ -12,6 +12,7 @@ import { makeWorkLink } from '@/components/widgets/Projects/projectSteps';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { stepTitle } from '@/components/widgets/Projects/boardHelpers';
 
 const formatSize = (bytes: number): string =>
@@ -236,10 +237,16 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
         </h3>
 
         {uploadsLoading ? (
-          <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-            <Spinner size="sm" />
-            Loading files…
-          </p>
+          <div className="mt-2 flex">
+            <PageSkeleton
+              layout="list"
+              plain
+              rows={2}
+              toolbar={false}
+              padded={false}
+              label="Loading files…"
+            />
+          </div>
         ) : uploads.length === 0 ? (
           <p className="mt-2 text-sm text-slate-500">
             No files yet. Anything you upload goes to your teacher&apos;s Drive.
