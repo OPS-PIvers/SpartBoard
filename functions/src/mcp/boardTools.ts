@@ -492,7 +492,9 @@ const opInput = z.discriminatedUnion('op', [
     repeat: z
       .enum(['once', 'until_done'])
       .optional()
-      .describe('until_done repeats the steps until names or items run out.'),
+      .describe(
+        'until_done repeats the steps until the names of a randomizer set to shuffle, or the items of a checklist, run out. With neither, it repeats until the teacher presses Stop.'
+      ),
     repeat_count: z.number().int().min(2).max(50).optional(),
   }),
   z.object({
