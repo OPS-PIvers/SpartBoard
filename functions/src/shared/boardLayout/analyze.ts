@@ -82,7 +82,7 @@ const offScreen = (rect: Rect, screen: ScreenShape): boolean =>
   rect.x + rect.w > screen.w + 1 ||
   rect.y + rect.h > screen.h + 1;
 
-const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
+export const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
   const clampX = (v: number) => Math.min(area.x + area.w, Math.max(area.x, v));
   const clampY = (v: number) => Math.min(area.y + area.h, Math.max(area.y, v));
   const xs = [

@@ -2255,6 +2255,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'board-arranging': {
+    label: 'Board arranging',
+    icon: LayoutDashboard,
+    description:
+      'Spartboard picks the place and size of each widget on boards made by Claude or Magic Layout, so nothing is stretched or too small to read.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'note-auto-text': {
     label: 'Auto text size on notes',
     icon: ALargeSmall,

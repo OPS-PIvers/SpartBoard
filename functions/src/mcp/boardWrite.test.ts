@@ -1,22 +1,28 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FieldValue } from 'firebase-admin/firestore';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
-import { isGlobalFeatureGranted } from '../featureGrant';
 import { BOARD_BACKGROUNDS, restoreBoard, revisionData } from './boardWrite';
 import { DEFAULT_BOARD_BACKGROUND } from '../shared/backgrounds';
 import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
 import { DEFAULT_SCREEN, placeInZone } from '../shared/boardLayout/geometry';
 import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 
+const arranging = vi.hoisted(() => ({ on: false }));
+const denied = vi.hoisted(() => new Set<string>());
+
 vi.mock('../featureGrant', () => ({
   deriveTeacherTier: vi.fn(() => Promise.resolve('internal')),
   isBetaTeacher: vi.fn(() => Promise.resolve(false)),
   meetsMinTierServer: () => true,
-  isGlobalFeatureGranted: vi.fn(() => Promise.resolve(true)),
+  isGlobalFeatureGranted: vi.fn((_db: unknown, feature: string) =>
+    Promise.resolve(
+      !denied.has(feature) && (feature !== 'board-arranging' || arranging.on)
+    )
+  ),
 }));
 
 type Data = Record<string, unknown>;
@@ -969,15 +975,17 @@ describe('edit_board', () => {
           },
         ],
       });
-    vi.mocked(isGlobalFeatureGranted).mockResolvedValueOnce(false);
-    expect(JSON.stringify(await make())).toContain('Auto text size is not on');
+    denied.add('note-auto-text');
+    const refused = await make();
+    denied.clear();
+    expect(JSON.stringify(refused)).toContain('Auto text size is not on');
     expect(JSON.stringify(await make())).toContain('board_id');
   });
 
   it('keeps inline html and the results fields when the flag is denied', async () => {
     const s = seed();
     s['admin_settings/mini_app_slim_copies'] = { enabled: true };
-    vi.mocked(isGlobalFeatureGranted).mockResolvedValueOnce(false);
+    denied.add('mini-app-slim-copies');
     const { db, docs } = fakeDb(s);
     const call = await connect(db);
     const ok = await call('create_board', {
@@ -995,6 +1003,7 @@ describe('edit_board', () => {
         },
       ],
     });
+    denied.clear();
     const id = String((ok.boards as Data[])[0].board_id);
     const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
     expect((app.config as Data).activeApp).toMatchObject({ html: '<p>hi</p>' });
@@ -1497,6 +1506,21 @@ describe('edit_board', () => {
     expect(widgets[3]).toMatchObject(placeInZone(main, DEFAULT_SCREEN));
   });
 
+  it("lists a template's zones when one is wrong", async () => {
+    const call = await connect(fakeDb(seed()).db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [
+        {
+          op: 'apply_template',
+          template_id: 'launch',
+          widgets: [{ widget_id: 'w1', zone_id: 'nowhere' }],
+        },
+      ],
+    });
+    expect(out.error).toContain('its zones are main, ');
+  });
+
   it('stops at the daily board allowance', async () => {
     const s = seed();
     s[`users/u1/claude_usage/${new Date().toISOString().slice(0, 10)}`] = {
@@ -1747,6 +1771,159 @@ describe('tidy_board', () => {
     expect(shared.map((w) => w.xProp)).toEqual(
       widgetsOf(docs).map((w) => w.xProp)
     );
+  });
+});
+
+describe('boards Spartboard arranges', () => {
+  beforeEach(() => {
+    arranging.on = true;
+  });
+  afterEach(() => {
+    arranging.on = false;
+  });
+
+  const shapeOf = (w: Data) => Number(w.w) / Number(w.h);
+  const instructions = {
+    type: 'text',
+    most_important: true,
+    settings: { content: '<h3>Debate</h3><p>Talk with a partner.</p>' },
+  };
+  const activity = [instructions, { type: 'time-tool' }, { type: 'random' }];
+
+  it('gives each widget a place and a shape that suits it', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('create_board', {
+      boards: [{ name: 'Debate', widgets: activity }],
+    });
+    expect(out.error).toBeUndefined();
+    const [made] = out.boards as Data[];
+    const [text, timer, random] = widgetsOf(
+      docs,
+      `users/u1/dashboards/${String(made.board_id)}`
+    );
+    expect(Number(text.w) * Number(text.h)).toBeGreaterThan(
+      Number(timer.w) * Number(timer.h)
+    );
+    for (const w of [timer, random]) expect(shapeOf(w)).toBeLessThan(3);
+    expect(made.layout_check).toEqual([expect.stringContaining('No overlaps')]);
+  });
+
+  it('needs a zone_id when the feature is off', async () => {
+    arranging.on = false;
+    const { db } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('create_board', {
+      boards: [{ name: 'Debate', widgets: activity }],
+    });
+    expect(out.error).toContain('zone_id');
+  });
+
+  it('asks before it builds a crowded board', async () => {
+    const { db, docs } = fakeDb(seed());
+    const before = docs.size;
+    const call = await connect(db);
+    const widgets = Array.from({ length: 12 }, (_, i) => ({
+      type: ['schedule', 'calendar', 'checklist'][i % 3],
+    }));
+    const args = { boards: [{ name: 'Lots', widgets }] };
+    const refused = await call('create_board', args);
+    expect(refused.error).toContain('crowded_ok');
+    expect(docs.size).toBe(before);
+    const built = await call('create_board', { ...args, crowded_ok: true });
+    expect(built.error).toBeUndefined();
+  });
+
+  it('goes across the top when asked and says so', async () => {
+    const { db } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('create_board', {
+      boards: [
+        {
+          name: 'Debate',
+          widgets: [instructions, { type: 'time-tool', across: 'top' }],
+        },
+      ],
+    });
+    expect(out.error).toBeUndefined();
+    expect(JSON.stringify(out)).toContain('went across the edge as asked');
+  });
+
+  it('adds a widget without moving locked ones', async () => {
+    const { db, docs } = fakeDb(seed());
+    const before = widgetsOf(docs)[2];
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      crowded_ok: true,
+      changes: [{ op: 'add_widget', type: 'clock' }],
+    });
+    expect(out.error).toBeUndefined();
+    const after = widgetsOf(docs);
+    expect(after).toHaveLength(4);
+    expect(after[2]).toEqual(before);
+  });
+
+  it('never covers locked widgets, even on a crowded board', async () => {
+    const s = seed();
+    const one = (s[BOARD].widgets as Data[])[0];
+    s[BOARD] = {
+      ...s[BOARD],
+      widgets: [
+        { ...one, xProp: 0, yProp: 0, wProp: 1, hProp: 1, isLocked: true },
+      ],
+    };
+    for (const extra of [{}, { across: 'top' }]) {
+      const fake = fakeDb(s);
+      const call = await connect(fake.db);
+      const out = await call('edit_board', {
+        board_id: 'b1',
+        crowded_ok: true,
+        changes: [{ op: 'add_widget', type: 'clock', ...extra }],
+      });
+      expect(String(out.error)).toContain('leave no room');
+      expect(widgetsOf(fake.docs)).toHaveLength(1);
+    }
+  });
+
+  it('says so instead of arranging a board with too many widgets', async () => {
+    const s = seed();
+    const one = (s[BOARD].widgets as Data[])[0];
+    s[BOARD] = {
+      ...s[BOARD],
+      widgets: Array.from({ length: 21 }, (_, i) => ({ ...one, id: `m${i}` })),
+    };
+    const fake = fakeDb(s);
+    const call = await connect(fake.db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [{ op: 'arrange' }],
+    });
+    expect(String(out.error)).toContain('arranges 20 widgets at most');
+  });
+
+  it('arranges the whole board again around the main widget', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [{ op: 'arrange', most_important_widget_id: 'w1' }],
+    });
+    expect(out.error).toBeUndefined();
+    const [timer, random, note] = widgetsOf(docs);
+    expect(timer.version).toBe(5);
+    expect(random.version).toBe(3);
+    expect(note).toEqual(seed()[BOARD].widgets?.[2 as never]);
+  });
+
+  it('tidies to good sizes and finds nothing to do the second time', async () => {
+    const { db } = fakeDb(seed());
+    const call = await connect(db);
+    expect(
+      (await call('tidy_board', { board_id: 'b1' })).error
+    ).toBeUndefined();
+    const again = await call('tidy_board', { board_id: 'b1' });
+    expect(JSON.stringify(again)).toContain('already tidy');
   });
 });
 

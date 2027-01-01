@@ -14,7 +14,11 @@ import {
   MiniAppAnswerKey,
 } from '@/types';
 import { TOOLS } from '@/config/tools';
-import { getBoardTemplate } from '@/functions/src/shared/boardLayout/boardTemplates';
+import { arrange } from '@/functions/src/shared/boardLayout/arrange';
+import {
+  getBoardTemplate,
+  templateMainZone,
+} from '@/functions/src/shared/boardLayout/boardTemplates';
 import {
   applyTemplate,
   type ScreenShape,
@@ -279,6 +283,7 @@ export async function generatePoll(topic: string): Promise<GeneratedPoll> {
 export interface TemplateLayoutOptions {
   screen: ScreenShape;
   canUseWidget?: (type: WidgetType) => boolean;
+  arranged?: boolean;
 }
 
 export function placeTemplateLayout(
@@ -309,6 +314,19 @@ export function placeTemplateLayout(
     return [{ zoneId, type, config: safeConfig }];
   });
   const { placements } = applyTemplate(template, fills, options.screen);
+  if (options.arranged) {
+    const mainZone = templateMainZone(template);
+    const { rects } = arrange(
+      placements.map(({ zoneId, type }) => ({
+        id: zoneId,
+        type,
+        main: zoneId === mainZone,
+      })),
+      { screen: options.screen }
+    );
+    for (const placement of placements)
+      placement.rect = rects[placement.zoneId];
+  }
   return placements.map(({ type, config, rect }) => ({
     type,
     config,

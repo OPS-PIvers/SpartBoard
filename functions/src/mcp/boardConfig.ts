@@ -31,7 +31,7 @@ export interface WidgetAccessContext {
   materialsPreferences?: Doc;
   timeToolStartSeconds?: number;
   cache?: {
-    autoNoteText?: Promise<boolean>;
+    previews?: Map<string, Promise<boolean>>;
     tier?: Promise<string>;
     beta?: Map<string, Promise<boolean>>;
     pkg?: Promise<DistrictPackage | null>;
@@ -175,18 +175,27 @@ export async function canUseWidget(
   return { ok: true };
 }
 
-export async function canAutoSizeNotes(
-  ctx: WidgetAccessContext
+async function previewOn(
+  ctx: WidgetAccessContext,
+  feature: 'note-auto-text' | 'board-arranging'
 ): Promise<boolean> {
   const { isGlobalFeatureGranted } = await import('../featureGrant');
-  const cache = (ctx.cache ??= {});
-  return (cache.autoNoteText ??= isGlobalFeatureGranted(
-    ctx.db,
-    'note-auto-text',
-    ctx.email,
-    ctx.uid
-  ));
+  const previews = ((ctx.cache ??= {}).previews ??= new Map<
+    string,
+    Promise<boolean>
+  >());
+  const known = previews.get(feature);
+  if (known) return known;
+  const granted = isGlobalFeatureGranted(ctx.db, feature, ctx.email, ctx.uid);
+  previews.set(feature, granted);
+  return granted;
 }
+
+export const canAutoSizeNotes = (ctx: WidgetAccessContext) =>
+  previewOn(ctx, 'note-auto-text');
+
+export const canArrangeBoards = (ctx: WidgetAccessContext) =>
+  previewOn(ctx, 'board-arranging');
 
 export interface WidgetConfigSources {
   buildingDefaults?: Doc;

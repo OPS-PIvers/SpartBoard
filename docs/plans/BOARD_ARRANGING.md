@@ -47,7 +47,7 @@ it with the real widgets looked as he described, and the closest template still 
 ## Slices
 
 1. **Auto text size** (`note-auto-text`). Built first; stands alone.
-2. **Widget sizes.** Measure, draft into `config/widgetEnvelopes.ts`, share with `functions/`, publish the
+2. **Widget sizes.** Measure, draft into `functions/src/shared/boardLayout/widgetSizes.ts`, publish the
    review page. Can run beside slice 1.
 3. **Arranging engine** (`board-arranging`) for `create_board`, `edit_board`, `tidy_board` and Magic Layout.
    Needs slice 2.

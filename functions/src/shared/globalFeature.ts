@@ -7,6 +7,7 @@ export type GlobalFeature =
   | 'sharp-video-backgrounds'
   | 'magic-layout'
   | 'note-auto-text'
+  | 'board-arranging'
   | 'smart-paste'
   | 'smart-poll'
   | 'screen-recording'
