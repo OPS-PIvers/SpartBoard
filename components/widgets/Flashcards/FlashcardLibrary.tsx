@@ -4,6 +4,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { useVoiceFillProgress } from './speak/speakVoiceFill';
 import {
   BookOpen,
+  Copy,
   FileUp,
   Layers,
   MonitorPlay,
@@ -25,7 +26,9 @@ import type {
   Plc,
 } from '@/types';
 import { copyEntryFolderAdapter } from '@/components/common/library/folderShare';
+import { itemFolderLink } from '@/components/common/library/folderLink';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import type { LibraryCopyLink } from '@/utils/libraryCopyLink';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { PLC_FLASHCARD_SETS } from '@/hooks/usePlcFlashcards';
 import type { UseFoldersResult } from '@/hooks/useFolders';
@@ -103,6 +106,7 @@ interface FlashcardLibraryProps {
   ) => void | Promise<boolean>;
   onError?: (message: string) => void;
   onShareWithPlc?: (set: FlashcardSet) => void;
+  copyLink?: LibraryCopyLink<FlashcardSet>;
   folderPlcShare?: {
     plcs: Plc[];
     shareOne: (set: FlashcardSet, plc: Plc) => Promise<void>;
@@ -175,6 +179,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
   onAssignmentPublishMany,
   onError,
   onShareWithPlc,
+  copyLink,
   folderPlcShare,
   onAssignmentStopSharingWithPlc,
   onAssignmentMonitor,
@@ -291,6 +296,9 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
     folders: folders.folders,
     setFolderPlcSync: folders.setFolderPlcSync,
     adapter: folderPlcAdapter,
+    link: copyLink
+      ? itemFolderLink('flashcards', sets, copyLink.create)
+      : undefined,
   });
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status === 'active'),
@@ -423,7 +431,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       onMoveFolder={folders.moveFolder}
       onDeleteFolder={folders.deleteFolder}
       {...folderView}
-      onShareFolder={folderShare.onShareFolder}
+      {...folderShare.sidebarProps}
       loading={folders.loading}
       error={folders.error}
       anchors={{
@@ -569,12 +577,13 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
               }),
             ]
           : []),
-        onShareWithPlc
+        copyLink || onShareWithPlc
           ? {
               id: 'share',
               label: 'Share',
               icon: Share2,
               onClick: () => onShare(set),
+              anchor: tourTypeAttr('flashcards.card-share-menu', 'flashcards'),
               submenu: [
                 {
                   id: 'get-link',
@@ -582,12 +591,30 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
                   icon: Link2,
                   onClick: () => onShare(set),
                 },
-                {
-                  id: 'share-with-plc',
-                  label: 'Share with PLC',
-                  icon: Users2,
-                  onClick: () => onShareWithPlc(set),
-                },
+                ...(copyLink
+                  ? [
+                      {
+                        id: 'share-copy',
+                        label: 'Share a copy',
+                        icon: Copy,
+                        onClick: () => void copyLink.copy(set),
+                        anchor: tourTypeAttr(
+                          'flashcards.card-share-copy',
+                          'flashcards'
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(onShareWithPlc
+                  ? [
+                      {
+                        id: 'share-with-plc',
+                        label: 'Share with PLC',
+                        icon: Users2,
+                        onClick: () => onShareWithPlc(set),
+                      },
+                    ]
+                  : []),
               ],
             }
           : {

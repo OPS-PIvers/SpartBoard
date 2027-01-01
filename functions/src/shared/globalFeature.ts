@@ -166,6 +166,7 @@ export type GlobalFeature =
   | 'document-camera-pro'
   /** Drawing zoom and pan, highlighter, laser pointer, sticky notes, shape polish and copy/paste (pro-grade-2/WHITEBOARD_PLAN.md). */
   | 'whiteboard-pro'
+  | 'drawing-shared-canvas'
   /** Flashcards Speak study mode (docs/multilingual-pronunciation-engine.md F15). Fail-closed for admins too. */
   | 'flashcards-speak'
   /** Teachers add their own YouTube songs to the Music widget's station list. */
@@ -260,4 +261,5 @@ export type GlobalFeature =
   | 'schoology-unopened-scores'
   | 'quiz-skip-students'
   | 'flashcard-matching'
+  | 'library-copy-links'
   | 'starter-board';

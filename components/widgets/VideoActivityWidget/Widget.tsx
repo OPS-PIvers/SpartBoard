@@ -101,6 +101,7 @@ import { shareVideoActivityWithPlc } from '@/hooks/videoActivityPlcShare';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
 import { linkVideoAssignmentToPlc } from './videoAssignmentPlcLink';
 import { logError } from '@/utils/logError';
+import { videoActivityCopyLink } from '@/utils/libraryCopyLink';
 import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import {
   VideoActivityManager,
@@ -1096,6 +1097,11 @@ const TeacherVideoActivityWidget: React.FC<{
           });
           setEditingMeta(null);
         }}
+        copyLink={
+          uid && canAccessFeature('library-copy-links')
+            ? videoActivityCopyLink(uid, loadActivityData, addToast)
+            : undefined
+        }
         onImport={() => setView('create')}
         onEdit={async (meta) => {
           const data = await loadActivity(meta);

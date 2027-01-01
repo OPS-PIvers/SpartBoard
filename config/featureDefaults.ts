@@ -1437,6 +1437,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'drawing-shared-canvas': {
+    label: 'Drawing: one canvas on Synced boards',
+    icon: PenLine,
+    description:
+      'Collaborators on a Synced board draw on the host’s canvas. Clear All only clears what that collaborator drew.',
+    previewWidgets: ['drawing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'flashcards-speak': {
     label: 'Flashcards: Speak',
     icon: Mic,
@@ -1448,6 +1460,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: false,
     missingDocPublic: false,
     failClosedForAdmins: true,
+  },
+  'library-copy-links': {
+    label: 'Share links: Video Activity and Flashcards',
+    icon: Link2,
+    description:
+      'Teachers copy a link to a video activity, a flashcard set or a folder of them. A colleague who opens the link adds a copy to their library.',
+    previewWidgets: ['video-activity', 'flashcards'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
   },
   'flashcard-matching': {
     label: 'Flashcards: Matching',

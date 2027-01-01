@@ -398,9 +398,17 @@ function mergeDriveGrants(
 }
 
 export const useSharedCollection = () => {
-  const { ensureGoogleScope, googleAccessToken, refreshGoogleToken, user } =
-    useAuth();
+  const {
+    ensureGoogleScope,
+    googleAccessToken,
+    refreshGoogleToken,
+    user,
+    canAccessFeature,
+  } = useAuth();
   const hostUid = user?.uid;
+  const collaboratorsShareCanvas = !!canAccessFeature?.(
+    'drawing-shared-canvas'
+  );
 
   const bundleServices = useCallback(
     async (
@@ -627,6 +635,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         approvedCalendarIds: input.calendarIds,
+        collaboratorsShareCanvas,
         services: await bundleServices(input.boards, input.calendarIds),
       });
       await commitContentBatches({
@@ -639,7 +648,7 @@ export const useSharedCollection = () => {
 
       return shareId;
     },
-    [bundleServices]
+    [bundleServices, collaboratorsShareCanvas]
   );
 
   const updateSubstituteShare = useCallback(
@@ -757,6 +766,7 @@ export const useSharedCollection = () => {
         hostUid: current.hostUid,
         boards: input.boards,
         approvedCalendarIds: input.calendarIds,
+        collaboratorsShareCanvas,
         services: await bundleServices(input.boards, input.calendarIds),
       });
       const [existing, existingKeys] = await Promise.all([
@@ -801,7 +811,7 @@ export const useSharedCollection = () => {
       });
       await versionBatch.commit();
     },
-    [bundleServices]
+    [bundleServices, collaboratorsShareCanvas]
   );
 
   const extendSubstituteShare = useCallback(

@@ -193,6 +193,12 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   };
   useEffect(() => cancelSubClose, []);
 
+  useLayoutEffect(() => {
+    const panel = subRef.current;
+    if (!panel || sub?.right === undefined || panel.offsetLeft >= EDGE) return;
+    setSub({ ...sub, left: EDGE, right: undefined });
+  }, [sub]);
+
   const close = (refocus: boolean) => {
     setOpen(false);
     setSub(null);

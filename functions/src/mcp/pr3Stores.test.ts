@@ -272,17 +272,19 @@ describe('rubric mirror', () => {
 });
 
 describe('Activity Wall mirror', () => {
-  it('writes the legacy fields and rejects a columns wall with no columns', () => {
+  it('drops the old mode fields and rejects a columns wall with no columns', () => {
     const wall = finalizeWall(
       { ...defaultWall('w', 1), layout: 'wordcloud', showNames: true },
       5
     );
     expect(wall).toMatchObject({
-      mode: 'text',
-      identificationMode: 'name',
+      layout: 'wordcloud',
+      showNames: true,
       updatedAt: 5,
       createdAt: 1,
     });
+    expect(wall).not.toHaveProperty('mode');
+    expect(wall).not.toHaveProperty('identificationMode');
     expect('classId' in wall).toBe(false);
     expect(() =>
       finalizeWall({ ...defaultWall('w', 1), layout: 'columns' }, 5)

@@ -75,7 +75,9 @@ import {
   syncGroupFolderAdapter,
   type FolderPlcShareProp,
 } from '@/components/common/library/folderShare';
+import { itemFolderLink } from '@/components/common/library/folderLink';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import type { LibraryCopyLink } from '@/utils/libraryCopyLink';
 import {
   videoSyncOf,
   withFreshSync,
@@ -148,6 +150,7 @@ export interface VideoActivityManagerProps {
   folderDeleteActions?: FolderDeleteActions;
   onDuplicate?: (activity: VideoActivityMetadata) => void | Promise<void>;
   onShareWithPlc?: (activity: VideoActivityMetadata) => void;
+  copyLink?: LibraryCopyLink<VideoActivityMetadata>;
   folderPlcShare?: FolderPlcShareProp<VideoActivityMetadata>;
   isDuplicating?: (activityId: string) => boolean;
   onResults?: (activity: VideoActivityMetadata) => void;
@@ -429,6 +432,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   folderDeleteActions,
   onDuplicate,
   onShareWithPlc,
+  copyLink,
   folderPlcShare,
   isDuplicating,
   onResults,
@@ -620,6 +624,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     folders: folderState.folders,
     setFolderPlcSync: folderState.setFolderPlcSync,
     adapter: folderPlcAdapter,
+    link: copyLink
+      ? itemFolderLink('videoActivity', activities, copyLink.create)
+      : undefined,
   });
 
   const lastAssignedAt = useMemo(
@@ -828,6 +835,52 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     ];
   };
 
+  const shareActions = (a: VideoActivityMetadata): LibraryMenuAction[] => {
+    const withPlc: LibraryMenuAction[] = onShareWithPlc
+      ? [
+          {
+            id: 'share-with-plc',
+            label: 'Share with PLC',
+            icon: Users2,
+            onClick: () => onShareWithPlc(a),
+          },
+        ]
+      : [];
+    if (!copyLink) return withPlc;
+    const getLink = () => void copyLink.copy(a);
+    const share: LibraryMenuAction = {
+      id: 'share',
+      label: 'Share',
+      icon: Share2,
+      onClick: getLink,
+      anchor: tourTypeAttr('video-activity.card-share', 'video-activity'),
+    };
+    return withPlc.length === 0
+      ? [share]
+      : [
+          {
+            ...share,
+            anchor: tourTypeAttr(
+              'video-activity.card-share-menu',
+              'video-activity'
+            ),
+            submenu: [
+              {
+                id: 'get-link',
+                label: 'Get link',
+                icon: Link2,
+                onClick: getLink,
+                anchor: tourTypeAttr(
+                  'video-activity.card-share-link',
+                  'video-activity'
+                ),
+              },
+              ...withPlc,
+            ],
+          },
+        ];
+  };
+
   const libraryEmptyState = (
     <ScaledEmptyState
       icon={PlayCircle}
@@ -941,16 +994,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                 onOpenPicker: () => setFolderPickerTarget(activity),
                 disabled: !userId,
               }),
-              ...(onShareWithPlc
-                ? [
-                    {
-                      id: 'share-with-plc',
-                      label: 'Share with PLC',
-                      icon: Users2,
-                      onClick: () => onShareWithPlc(activity),
-                    } satisfies LibraryMenuAction,
-                  ]
-                : []),
+              ...shareActions(activity),
               {
                 id: 'delete',
                 label: 'Delete',
@@ -1307,7 +1351,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
-        onShareFolder={folderShare.onShareFolder}
+        {...folderShare.sidebarProps}
         enableDrop
         anchors={{
           newFolder: tourAttr('video-activity.folder-new'),

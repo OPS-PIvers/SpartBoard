@@ -12,6 +12,7 @@ const auth = vi.hoisted(() => ({
   roleId: 'domain_admin',
   orgId: 'other-district',
   flagOn: true,
+  libraryOn: false,
   widgetsOff: new Set<string>(),
   listsLoaded: true,
 }));
@@ -24,7 +25,9 @@ vi.mock('@/context/useAuth', () => ({
     user: { uid: 'u1', email: 'admin@other.example' },
     roleId: auth.roleId,
     orgId: auth.orgId,
-    canAccessFeature: (id: string) => id === 'district-admins' && auth.flagOn,
+    canAccessFeature: (id: string) =>
+      (id === 'district-admins' && auth.flagOn) ||
+      (id === 'district-library' && auth.libraryOn),
     districtOffLists: auth.listsLoaded
       ? { widgetsOff: auth.widgetsOff, featuresOff: new Set() }
       : undefined,
@@ -40,6 +43,9 @@ vi.mock('@/components/admin/Organization/OrganizationPanel', () => ({
 vi.mock('@/components/admin/FeaturePermissionsManager', () => ({
   FeaturePermissionsManager: () => <div data-testid="feature-perms" />,
 }));
+vi.mock('@/components/admin/DistrictLibrary/DistrictLibraryPanel', () => ({
+  DistrictLibraryPanel: () => <div data-testid="library-panel" />,
+}));
 
 import { AdminSettings } from '@/components/admin/AdminSettings';
 
@@ -49,6 +55,7 @@ beforeEach(() => {
     roleId: 'domain_admin',
     orgId: 'other-district',
     flagOn: true,
+    libraryOn: false,
     widgetsOff: new Set<string>(),
     listsLoaded: true,
   });
@@ -64,6 +71,23 @@ describe('District page', () => {
     render(<AdminSettings onClose={vi.fn()} />);
     expect(tabNames()).toEqual(['Organization', 'Widgets', 'Features']);
     expect(screen.getByTestId('org-panel')).toBeInTheDocument();
+  });
+
+  it('adds the District library when the district has it', () => {
+    auth.libraryOn = true;
+    const { unmount } = render(<AdminSettings onClose={vi.fn()} />);
+    expect(tabNames()).toEqual([
+      'Organization',
+      'Widgets',
+      'Features',
+      'District library',
+    ]);
+    fireEvent.click(screen.getByRole('tab', { name: 'District library' }));
+    expect(screen.getByTestId('library-panel')).toBeInTheDocument();
+    unmount();
+    auth.roleId = 'building_admin';
+    render(<AdminSettings onClose={vi.fn()} />);
+    expect(tabNames()).toEqual(['Organization']);
   });
 
   it('lists only what the package offers and saves a switch', async () => {

@@ -1,5 +1,6 @@
 import { collection, getDocs, type Firestore } from 'firebase/firestore';
 import type { DrawableObject, DrawingPage } from '@/types';
+import { readDrawingObjects } from '@/utils/readDrawingObjects';
 
 interface HydrateOptions {
   db: Firestore;
@@ -39,8 +40,6 @@ export const hydrateDrawingPagesFromSubcollection = async ({
           'objects'
         )
       );
-      const objects = snapshot.docs.map((d) => d.data() as DrawableObject);
-      objects.sort((a, b) => a.z - b.z);
-      return { ...page, objects };
+      return { ...page, objects: readDrawingObjects(snapshot.docs) };
     })
   );

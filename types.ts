@@ -1717,9 +1717,9 @@ export interface ActivityWallMapCenter {
 export interface ActivityWallSettings {
   title: string;
   prompt: string;
-  mode: ActivityWallMode;
+  mode?: ActivityWallMode;
   moderationEnabled: boolean;
-  identificationMode: ActivityWallIdentificationMode;
+  identificationMode?: ActivityWallIdentificationMode;
   /**
    * @deprecated Phase 3D single-class targeting. Prefer `classIds` (Phase 5A).
    * Retained so legacy entries created before multi-class support continue to
@@ -3378,6 +3378,7 @@ export interface SyncedQuestionBank extends Omit<QuestionBankData, 'source'> {
   targetIds: string[];
   targetCounts: Record<string, number>;
   districtItemId?: string;
+  orgId?: string;
 }
 
 export interface PlcQuestionBankEntry extends PlcSyncedLibraryEntry {
@@ -7536,7 +7537,7 @@ export interface Dashboard {
   linkedShareRole?: DashboardShareRole;
   linkedShareHostName?: string;
   linkedShareHostUid?: string;
-  linkedShareHostDashboardId?: string;
+  linkedShareHostDashboardId?: string | null;
   linkedShareEnded?: boolean;
   annotationOverlay?: {
     objects: DrawableObject[];

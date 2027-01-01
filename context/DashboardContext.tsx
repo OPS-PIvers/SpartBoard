@@ -196,6 +196,7 @@ import {
 } from '@/utils/subShareNames';
 import { reconcileExpiredSubShares } from '@/hooks/useReconcileExpiredSubShares';
 import { logError } from '@/utils/logError';
+import { keepOwnDrawings } from '@/utils/keepOwnDrawings';
 import { mergeSubsetOrder } from '@/utils/reorderIds';
 import {
   linkedCollectionLayout,
@@ -790,6 +791,13 @@ const shareStatus = async (
 
 const SHARE_RELISTEN_MS = [5_000, 30_000, 120_000];
 const LEGACY_HOST_CHECK_TRIES = 4;
+
+const shareHostBoardId = (share: SharedBoardSnapshot): string | null =>
+  (share.intendedMode === 'synced' || share.intendedMode === 'view-only') &&
+  typeof share.hostDashboardId === 'string' &&
+  share.hostDashboardId
+    ? share.hostDashboardId
+    : null;
 
 const shareIsHostedBy = async (
   shareId: string,
@@ -4301,13 +4309,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const closedShareIdsRef = useRef(new Set<string>());
   const recordedHostBoardIdsRef = useRef(new Set<string>());
+  const retryHostCheckRef = useRef(new Map<string, () => void>());
+  const savingHostBoardRef = useRef(new Map<string, string | null>());
 
   const linkedShareHandlersRef = useRef<{
     closeWallsToEndedShare: (shareId: string, host?: string) => void;
     recordShareHost: (board: Dashboard, hostUid: string) => void;
+    recordHostBoard: (board: Dashboard, hostBoardId: string | null) => void;
   }>({
     closeWallsToEndedShare: () => undefined,
     recordShareHost: () => undefined,
+    recordHostBoard: () => undefined,
   });
 
   const closeWallsToEndedShare = (
@@ -4350,10 +4362,35 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   };
 
+  const recordHostBoard = (board: Dashboard, hostBoardId: string | null) => {
+    if (
+      board.linkedShareRole === 'owner' ||
+      board.linkedShareHostDashboardId === hostBoardId
+    )
+      return;
+    const patch = { linkedShareHostDashboardId: hostBoardId };
+    setDashboards((prev) =>
+      prev.map((x) => (x.id === board.id ? { ...x, ...patch } : x))
+    );
+    const saving = savingHostBoardRef.current;
+    if (saving.get(board.id) === hostBoardId) return;
+    saving.set(board.id, hostBoardId);
+    void updateDashboardFields({ ...board, ...patch }, patch)
+      .catch((err: unknown) => {
+        logError('DashboardContext.recordHostBoard', err, {
+          dashboardId: board.id,
+        });
+      })
+      .finally(() => {
+        if (saving.get(board.id) === hostBoardId) saving.delete(board.id);
+      });
+  };
+
   useLayoutEffect(() => {
     linkedShareHandlersRef.current = {
       closeWallsToEndedShare,
       recordShareHost,
+      recordHostBoard,
     };
   });
 
@@ -4499,6 +4536,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         const remoteHost = remote.linkedShareHostUid;
+        const hostBoardId = shareHostBoardId(remote);
+        const hostIsKnown =
+          !!recordedHost || remoteHost === user.uid || isAuthBypass;
+        if (known && (hostIsKnown || hostBoardId === null)) {
+          linkedShareHandlersRef.current.recordHostBoard(known, hostBoardId);
+        }
         if (known && !recordedHost && !known.linkedShareEnded) {
           if (remoteHost && (remoteHost === user.uid || isAuthBypass)) {
             linkedShareHandlersRef.current.recordShareHost(known, remoteHost);
@@ -4539,6 +4582,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                   retryLater();
                   return;
                 }
+                legacyTries = 0;
                 rerun();
               })
               .catch((err: unknown) => {
@@ -4620,22 +4664,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const connectionsChanged =
             stableStringify(connections ?? []) !==
             stableStringify(x.connections ?? []);
-          const hostDashboardId =
-            x.linkedShareRole !== 'viewer'
-              ? x.linkedShareHostDashboardId
-              : (remote.intendedMode === 'synced' ||
-                    remote.intendedMode === 'view-only') &&
-                  typeof remote.hostDashboardId === 'string' &&
-                  remote.hostDashboardId
-                ? remote.hostDashboardId
-                : undefined;
           const next: Dashboard = {
             ...x,
             widgets,
             background,
             globalStyle,
             settings,
-            linkedShareHostDashboardId: hostDashboardId,
             ...(connectionsChanged && { connections }),
             annotationOverlay: remote.annotationOverlay
               ? {
@@ -4661,7 +4695,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               : x.annotationOverlay,
             linkedShareEnded: false,
           };
-          if (!hostDashboardId) delete next.linkedShareHostDashboardId;
           lastMirroredRef.current.set(
             shareId,
             serializeForShare(
@@ -4687,7 +4720,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             globalStyle === x.globalStyle &&
             settings === x.settings &&
             !connectionsChanged &&
-            hostDashboardId === x.linkedShareHostDashboardId &&
             stableStringify(next.annotationOverlay ?? null) ===
               stableStringify(x.annotationOverlay ?? null) &&
             !x.linkedShareEnded
@@ -4714,9 +4746,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         });
       };
+      const retryHostCheck = () => {
+        if (legacyTries === 0 || legacyChecking) return;
+        clearTimeout(legacyTimer);
+        legacyTimer = undefined;
+        legacyTries = 0;
+        rerun();
+      };
+      const retries = retryHostCheckRef.current;
+      retries.set(dashboardId, retryHostCheck);
+      window.addEventListener('online', retryHostCheck);
       listen();
       return () => {
         disposed = true;
+        window.removeEventListener('online', retryHostCheck);
+        if (retries.get(dashboardId) === retryHostCheck) {
+          retries.delete(dashboardId);
+        }
         clearTimeout(relistenTimer);
         clearTimeout(legacyTimer);
         unsubscribe();
@@ -4761,6 +4807,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [activeTreeShareKey, user, subscribeLinkedBoard]);
 
+  useEffect(() => {
+    if (activeId) retryHostCheckRef.current.get(activeId)?.();
+  }, [activeId]);
+
+  const sharedCanvasOn = !!canAccessFeature?.('drawing-shared-canvas');
+  const keepDrawingsOf = useCallback(
+    async (board: Dashboard): Promise<void> => {
+      if (!sharedCanvasOn || !user || isAuthBypass || isViewAsTab) return;
+      await keepOwnDrawings(db, user.uid, board);
+    },
+    [sharedCanvasOn, user]
+  );
+
   const stopSharingDashboard = useCallback(
     async (dashboardId: string) => {
       const target = dashboardsRef.current.find((d) => d.id === dashboardId);
@@ -4774,6 +4833,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         if (isOwner) {
           await stopSharingBoard(shareId);
         } else {
+          await keepDrawingsOf(target);
           await leaveSharedBoard(shareId);
         }
       } catch (err) {
@@ -4837,6 +4897,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     },
     [
       stopSharingBoard,
+      keepDrawingsOf,
       leaveSharedBoard,
       updateDashboardFields,
       addToast,
@@ -6033,7 +6094,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       const target = dashboardsRef.current.find((x) => x.id === boardId);
       if (!target) return;
       const fields = link
-        ? { linkedShareHostUid: undefined, ...link }
+        ? {
+            linkedShareHostUid: undefined,
+            linkedShareHostDashboardId: undefined,
+            ...link,
+          }
         : {
             linkedShareId: undefined,
             linkedShareRole: undefined,
@@ -6108,6 +6173,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     loadSharedBoard: loadSharedDashboardFirestore,
     joinSharedBoard,
     leaveSharedBoard,
+    keepDrawings: keepDrawingsOf,
     stopSharingBoard,
     shareBoard: linkedSyncShareBoard,
     createBoard: linkedSyncCreateBoard,

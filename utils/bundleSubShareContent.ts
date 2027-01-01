@@ -17,7 +17,6 @@ import type {
   CustomWidgetConfig,
   CustomWidgetDoc,
   Dashboard,
-  DrawableObject,
   DrawingPage,
   FlashcardSet,
   FlashcardsConfig,
@@ -61,6 +60,8 @@ import type {
 } from '@/types';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 import { jsonByteSize } from '@/utils/jsonByteSize';
+import { drawingSourceFor } from '@/utils/drawingSourceFor';
+import { readDrawingObjects } from '@/utils/readDrawingObjects';
 
 export interface SubShareBundleItem {
   id: string;
@@ -112,8 +113,13 @@ function migratedDrawings(board: Dashboard): WidgetData[] {
 async function bundleDrawing(
   hostUid: string,
   board: Dashboard,
-  widget: WidgetData
+  widget: WidgetData,
+  collaboratorsShareCanvas: boolean
 ): Promise<SubShareDrawingPayload> {
+  const source = drawingSourceFor(board, collaboratorsShareCanvas);
+  const host = source.collaborates ? source : null;
+  const ownerUid = host?.ownerUid ?? hostUid;
+  const ownerDashboardId = host?.ownerDashboardId ?? board.id;
   const pages = (widget.config as DrawingConfig | undefined)?.pages ?? [];
   const bundled: SubShareDrawingPayload['pages'] = [];
   for (const page of pages) {
@@ -121,9 +127,9 @@ async function bundleDrawing(
       collection(
         db,
         'users',
-        hostUid,
+        ownerUid,
         'dashboards',
-        board.id,
+        ownerDashboardId,
         'drawings',
         widget.id,
         'pages',
@@ -131,10 +137,7 @@ async function bundleDrawing(
         'objects'
       )
     );
-    const objects = snap.docs
-      .map((d) => d.data() as DrawableObject)
-      .sort((a, b) => a.z - b.z);
-    bundled.push({ pageId: page.id, objects });
+    bundled.push({ pageId: page.id, objects: readDrawingObjects(snap.docs) });
   }
   return { pages: bundled };
 }
@@ -594,9 +597,11 @@ export async function bundleSubShareContent({
   boards,
   services,
   approvedCalendarIds,
+  collaboratorsShareCanvas = false,
 }: {
   hostUid: string;
   boards: Dashboard[];
+  collaboratorsShareCanvas?: boolean;
   services?: SubShareBundleServices;
   approvedCalendarIds?: readonly string[];
 }): Promise<SubShareBundle> {
@@ -610,7 +615,12 @@ export async function bundleSubShareContent({
   for (const board of boards) {
     for (const widget of migratedDrawings(board)) {
       try {
-        const payload = await bundleDrawing(hostUid, board, widget);
+        const payload = await bundleDrawing(
+          hostUid,
+          board,
+          widget,
+          collaboratorsShareCanvas
+        );
         items.push({
           id: subShareContentId('drawing', widget.id),
           doc: {
