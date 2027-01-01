@@ -307,7 +307,6 @@
       "connect": "Conectar",
       "disconnect": "Desconectar",
       "myBuildings": "Mi(s) Edificio(s)",
-      "noBuildingSelected": "Se muestra contenido de todos los edificios.",
       "interfacePreferences": "Preferencias de Interfaz",
       "disableCloseWarning": "Desactivar Aviso de Cierre",
       "quickAccessWidgets": "Widgets de Acceso Rápido",
@@ -3864,7 +3863,6 @@
       "title": "Perfil",
       "gradesTaught": "Grados que enseñas",
       "resetGrades": "Restablecer al valor del edificio",
-      "noGrades": "Se muestran todos los grados.",
       "subjectsTaught": "Áreas de contenido que enseñas (opcional)"
     },
     "previews": {
@@ -5173,6 +5171,12 @@
     "playing": "El recorrido está abierto en otra pestaña. Tu progreso se muestra aquí.",
     "openedTitle": "Su recorrido está abierto en la otra pestaña",
     "stepNumber": "Paso {{number}}",
+    "stepOf": "Paso {{number}} de {{total}}",
+    "noAccess": "Los recorridos web aún no están disponibles para tu cuenta.",
+    "signedOut": "Inicia sesión en Chrome con tu cuenta de Orono para ver este recorrido.",
+    "notSetUp": "Los recorridos web aún no están configurados.",
+    "offline": "No se pudo abrir el recorrido. Revisa tu conexión e inténtalo de nuevo.",
+    "tryAgain": "Intentar de nuevo",
     "closed": "Se cerró la pestaña del recorrido.",
     "exited": "Saliste del recorrido.",
     "done": "Terminaste este recorrido.",

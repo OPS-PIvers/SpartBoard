@@ -307,7 +307,6 @@
       "connect": "Connecter",
       "disconnect": "Déconnecter",
       "myBuildings": "Mon/Mes bâtiment(s)",
-      "noBuildingSelected": "Affichage du contenu de tous les bâtiments.",
       "interfacePreferences": "Préférences d'interface",
       "disableCloseWarning": "Désactiver l'avertissement de fermeture",
       "quickAccessWidgets": "Widgets d'accès rapide",
@@ -3862,7 +3861,6 @@
       "title": "Profil",
       "gradesTaught": "Niveaux enseignés",
       "resetGrades": "Rétablir la valeur du bâtiment",
-      "noGrades": "Affichage de tous les niveaux.",
       "subjectsTaught": "Domaines enseignés (facultatif)"
     },
     "previews": {
@@ -5171,6 +5169,12 @@
     "playing": "La visite est ouverte dans un autre onglet. Votre progression s'affiche ici.",
     "openedTitle": "Votre visite est ouverte dans l'autre onglet",
     "stepNumber": "Étape {{number}}",
+    "stepOf": "Étape {{number}} sur {{total}}",
+    "noAccess": "Les visites web ne sont pas encore disponibles pour votre compte.",
+    "signedOut": "Connectez-vous à Chrome avec votre compte Orono pour suivre cette visite.",
+    "notSetUp": "Les visites web ne sont pas encore configurées.",
+    "offline": "La visite n'a pas pu s'ouvrir. Vérifiez votre connexion et réessayez.",
+    "tryAgain": "Réessayer",
     "closed": "L'onglet de la visite a été fermé.",
     "exited": "Vous avez quitté la visite.",
     "done": "Vous avez terminé cette visite.",

@@ -562,7 +562,7 @@ const NotesBodyInner: React.FC<
       logError('NotesBody.createNote', err, { plcId: plc.id, kind });
       addToast(
         t('plcDashboard.notes.createFailed', {
-          defaultValue: "Couldn't create that note. Please try again.",
+          defaultValue: "Couldn't create that note. Try again.",
         }),
         'error'
       );

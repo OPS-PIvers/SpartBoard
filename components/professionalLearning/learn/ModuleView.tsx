@@ -740,7 +740,7 @@ export const ModuleParts: React.FC<
 
   const overview = (
     <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-      <StateBadge state={state} />
+      {state !== 'not-started' && <StateBadge state={state} />}
       <h2 className="max-w-3xl text-2xl font-bold text-slate-900">
         {module.title || 'Untitled module'}
       </h2>

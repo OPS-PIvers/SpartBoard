@@ -150,7 +150,7 @@ export const PlcResourcesManager: React.FC = () => {
         err instanceof Error
           ? err.message
           : t('plcDashboard.resources.deleteFailed', {
-              defaultValue: "Couldn't delete that resource. Please try again.",
+              defaultValue: "Couldn't delete that resource. Try again.",
             }),
         'error'
       );

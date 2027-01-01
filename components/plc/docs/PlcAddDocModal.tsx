@@ -71,7 +71,7 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
         err instanceof Error
           ? err.message
           : t('plcDashboard.home.quickCreate.docModal.failed', {
-              defaultValue: "Couldn't add that doc. Please try again.",
+              defaultValue: "Couldn't add that doc. Try again.",
             }),
         'error'
       );
