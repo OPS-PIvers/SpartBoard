@@ -147,7 +147,7 @@ const CODE_USES_OF_OLD_NAME =
   /window\.SpartBoard\b|\bSpartBoard\.(?:submit|onInit)\b|github\.com\/[\w-]+\/SpartBoard\b|"SpartBoard Dev"/g;
 
 export const appNameProblem = (text: string): boolean =>
-  /\bSpartBoard\b/.test(text.replace(CODE_USES_OF_OLD_NAME, ''));
+  text.split(CODE_USES_OF_OLD_NAME).some((part) => /\bSpartBoard\b/.test(part));
 
 export const appNameTexts = (sf: ts.SourceFile): string[] =>
   wordingTexts(sf, appNameProblem);

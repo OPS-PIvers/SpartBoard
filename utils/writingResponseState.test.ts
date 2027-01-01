@@ -275,7 +275,7 @@ describe('linear tag stripping (security #19)', () => {
       expect(countWritingWords(html), html).toBe(regexCount(html));
       expect(countWords(html), html).toBe(regexCount(html));
       expect(stripTagsOnce(html, true), html).toBe(
-        html.replace(/<[^>]*>/g, '')
+        html.split(/<[^>]*>/).join('')
       );
     }
   });

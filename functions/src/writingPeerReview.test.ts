@@ -322,7 +322,8 @@ describe('quoteInWriting', () => {
   const legacyStrip = (html: string): string =>
     html
       .replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, '\n')
-      .replace(/<[^>]*>/g, '');
+      .split(/<[^>]*>/)
+      .join('');
   const legacy = (html: string, quote: string): boolean => {
     const text = legacyStrip(html)
       .replace(/&nbsp;/g, ' ')
