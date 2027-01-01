@@ -16,6 +16,11 @@ export const PREVIEW_USE_ANCHORS: Partial<
   'google-tasks-sync': ['connected-apps.google-tasks-sync'],
   gradebook: ['sidebar.gradebook'],
   'group-reminders': ['group-wizard.add-alert'],
+  'library-copy-links': [
+    'video-activity.card-share',
+    'video-activity.card-share-link',
+    'flashcards.card-share-copy',
+  ],
   'library-page': ['sidebar.library'],
   'mini-app-delete-attempt': ['assignment-monitor.student-delete-attempt-pick'],
   'need-do-put-then-redesign': ['need-do-put-then.*'],
