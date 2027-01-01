@@ -26,7 +26,8 @@ const fitEditor = (editor: HTMLElement, box: HTMLElement): number | null => {
 export const useAutoTextSize = (
   enabled: boolean,
   editorRef: RefObject<HTMLElement | null>,
-  boxRef: RefObject<HTMLElement | null>
+  boxRef: RefObject<HTMLElement | null>,
+  fontClass = ''
 ): number => {
   const [size, setSize] = useState(DEFAULT_NOTE_FONT_SIZE);
 
@@ -55,13 +56,15 @@ export const useAutoTextSize = (
     resizes.observe(box);
     refit();
     void document.fonts?.ready.then(refit);
+    document.fonts?.addEventListener?.('loadingdone', refit);
 
     return () => {
       stopped = true;
       edits.disconnect();
       resizes.disconnect();
+      document.fonts?.removeEventListener?.('loadingdone', refit);
     };
-  }, [enabled, editorRef, boxRef]);
+  }, [enabled, editorRef, boxRef, fontClass]);
 
   return size;
 };

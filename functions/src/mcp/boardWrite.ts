@@ -67,6 +67,7 @@ import {
   expandRoomLayout,
   pruneSeats,
 } from './seatingRoom';
+import { AUTO_TEXT_SIZE } from '../shared/noteAutoText';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import {
   checkWidgetSettings,
@@ -576,6 +577,18 @@ function topDefaults(type: string): Doc {
   return out;
 }
 
+async function assertAutoTextAllowed(
+  session: WriteSession,
+  type: string,
+  settings: Doc | undefined
+): Promise<void> {
+  if (type !== 'text' || settings?.textSizePreset !== AUTO_TEXT_SIZE) return;
+  if (!(await canAutoSizeNotes(session.access)))
+    throw new OpProblem(
+      'Auto text size is not on for this teacher; leave `textSizePreset` out or pick a size'
+    );
+}
+
 async function buildNewWidget(
   session: WriteSession,
   spec: WidgetSpec,
@@ -586,6 +599,7 @@ async function buildNewWidget(
   if (!access.ok) throw new OpProblem(access.message);
   const settings = expanded(spec.type, spec.settings);
   guardSettings(spec.type, settings);
+  await assertAutoTextAllowed(session, spec.type, settings);
   const built = buildWidgetConfig(
     spec.type,
     withHidden(spec.type, settings, {}, session.notes),
@@ -723,6 +737,8 @@ async function applyOps(
           const settings = expanded(type, op.settings);
           if (settings) {
             guardSettings(type, settings);
+            if (current.textSizePreset !== AUTO_TEXT_SIZE)
+              await assertAutoTextAllowed(session, type, settings);
             if (
               type === 'scoreboard' &&
               'teams' in settings &&

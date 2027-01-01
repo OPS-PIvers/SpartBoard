@@ -73,7 +73,12 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const editorRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const autoFontSize = useAutoTextSize(isAutoSize, editorRef, scrollRef);
+  const autoFontSize = useAutoTextSize(
+    isAutoSize,
+    editorRef,
+    scrollRef,
+    fontClass
+  );
   const resolvedFontSize = isAutoSize
     ? autoFontSize
     : Math.round(fontSize * resolveTextPresetMultiplier(textSizePreset, 1));

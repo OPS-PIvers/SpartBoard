@@ -26,3 +26,19 @@ export const withoutNoteSize = (
         )
       ) as Partial<WidgetConfig>)
     : config;
+
+type Values = Record<string, unknown>;
+
+export const newNoteStyleDefaults = (
+  enabled: boolean,
+  widgetDefaults: object | undefined,
+  buildingConfig: object | undefined,
+  saved: object | undefined
+) => ({
+  widgetDefaults: (enabled &&
+  newNoteUsesAutoText([buildingConfig, saved], undefined)
+    ? { ...widgetDefaults, textSizePreset: AUTO_TEXT_SIZE }
+    : widgetDefaults) as Values | undefined,
+  buildingConfig: buildingConfig as Values | undefined,
+  saved: saved as Values | undefined,
+});

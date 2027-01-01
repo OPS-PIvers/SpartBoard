@@ -26,10 +26,9 @@ test('Text Widget scaling verification', async ({ page }) => {
   await contentArea.fill('Scaling Test Content');
   await contentArea.blur();
 
-  const style = await contentArea.evaluate((el) => el.getAttribute('style'));
-  expect(style).toMatch(
-    /font-size: (calc\()?(7\.2cqmin|min\(.*,.*cqmin\))( \* var\(--widget-text-scale, 1\)\))?/
-  );
+  const fontSize = () =>
+    contentArea.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const startingSize = await fontSize();
 
   const vDir = path.join(process.cwd(), 'verification');
   if (!fs.existsSync(vDir)) {
@@ -57,10 +56,9 @@ test('Text Widget scaling verification', async ({ page }) => {
     await page.screenshot({ path: 'verification/text-scaling-large.png' });
   }
 
-  const finalStyle = await contentArea.evaluate((el) =>
-    el.getAttribute('style')
+  await expect.poll(fontSize).toBeGreaterThan(startingSize);
+  const fits = await contentArea.evaluate(
+    (el) => el.scrollWidth <= el.clientWidth
   );
-  expect(finalStyle).toMatch(
-    /font-size: (calc\()?(7\.2cqmin|min\(.*,.*cqmin\))( \* var\(--widget-text-scale, 1\)\))?/
-  );
+  expect(fits).toBe(true);
 });

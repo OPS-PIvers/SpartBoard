@@ -5,11 +5,18 @@ import { useAutoTextSize } from './useAutoTextSize';
 
 const LINE_HEIGHT = 1.5;
 let boxHeight = 300;
+let lineHeight = LINE_HEIGHT;
 
-const Note = ({ enabled = true }: { enabled?: boolean }) => {
+const Note = ({
+  enabled = true,
+  fontClass,
+}: {
+  enabled?: boolean;
+  fontClass?: string;
+}) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const size = useAutoTextSize(enabled, editorRef, boxRef);
+  const size = useAutoTextSize(enabled, editorRef, boxRef, fontClass);
   return (
     <div ref={boxRef}>
       <div ref={editorRef} data-testid="editor" />
@@ -21,6 +28,7 @@ const Note = ({ enabled = true }: { enabled?: boolean }) => {
 describe('useAutoTextSize', () => {
   beforeEach(() => {
     boxHeight = 300;
+    lineHeight = LINE_HEIGHT;
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(
@@ -29,7 +37,7 @@ describe('useAutoTextSize', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
       function (this: HTMLElement) {
         const lines = Math.max(1, this.children.length);
-        return parseFloat(this.style.fontSize) * LINE_HEIGHT * lines;
+        return parseFloat(this.style.fontSize) * lineHeight * lines;
       }
     );
   });
@@ -50,6 +58,14 @@ describe('useAutoTextSize', () => {
       await Promise.resolve();
     });
     expect(screen.getByRole('status')).toHaveTextContent('60');
+  });
+
+  it('fits again when the font changes', () => {
+    const { rerender } = render(<Note fontClass="font-sans" />);
+    expect(screen.getByRole('status')).toHaveTextContent('60');
+    lineHeight = 10;
+    rerender(<Note fontClass="font-handwritten" />);
+    expect(screen.getByRole('status')).toHaveTextContent('30');
   });
 
   it('leaves a note with a picked size alone', () => {

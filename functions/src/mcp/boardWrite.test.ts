@@ -950,6 +950,30 @@ describe('edit_board', () => {
     });
   });
 
+  it('refuses Auto text size for a teacher who does not have it', async () => {
+    const { db } = fakeDb(seed());
+    const call = await connect(db);
+    const make = () =>
+      call('create_board', {
+        boards: [
+          {
+            name: 'Auto',
+            widgets: [
+              {
+                type: 'text',
+                zone_id: 'right-half',
+                layout_id: 'split-half',
+                settings: { content: 'Hi', textSizePreset: 'auto' },
+              },
+            ],
+          },
+        ],
+      });
+    vi.mocked(isGlobalFeatureGranted).mockResolvedValueOnce(false);
+    expect(JSON.stringify(await make())).toContain('Auto text size is not on');
+    expect(JSON.stringify(await make())).toContain('board_id');
+  });
+
   it('keeps inline html and the results fields when the flag is denied', async () => {
     const s = seed();
     s['admin_settings/mini_app_slim_copies'] = { enabled: true };
