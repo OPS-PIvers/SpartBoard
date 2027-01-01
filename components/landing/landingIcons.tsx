@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const LANDING_ICONS_LUCIDE_VERSION = '1.97.0';
+export const LANDING_ICONS_LUCIDE_VERSION = '1.98.0';
 
 type IconNode = ReadonlyArray<
   readonly [string, Record<string, string | number>]
