@@ -15,6 +15,8 @@ interface SavedRun {
   pages: string[];
 }
 
+type OpenRun = Omit<SavedRun, 'run'> & { log: TourRunLog };
+
 export interface RunRecorderDeps {
   load<T>(key: string): Promise<T | undefined>;
   save(entries: Record<string, unknown>): Promise<void>;
@@ -26,7 +28,7 @@ export interface RunRecorderDeps {
 const runKey = (setId: string) => `${RUN_PREFIX}${setId}`;
 
 export function createRunRecorder(deps: RunRecorderDeps) {
-  const logs = new Map<string, SavedRun & { log: TourRunLog }>();
+  const logs = new Map<string, OpenRun>();
   const queues = new Map<string, Promise<unknown>>();
   const serial = (setId: string, fn: () => Promise<void>) => {
     const run = (queues.get(setId) ?? Promise.resolve()).then(fn, fn);
@@ -44,13 +46,11 @@ export function createRunRecorder(deps: RunRecorderDeps) {
     v: number,
     from?: TourRun
   ) => {
-    let latest: TourRun | undefined;
     const log = startTourRunLog(
       setId,
       '',
       { v, furthest: from?.furthest ?? 0, surface: 'web', from },
       async (run) => {
-        latest = run;
         if (run.done || run.exit !== undefined) {
           await deps.remove([runKey(setId)]);
         } else {
@@ -60,15 +60,7 @@ export function createRunRecorder(deps: RunRecorderDeps) {
         await deps.send(setId, run);
       }
     );
-    const entry = {
-      log,
-      locators,
-      pages,
-      get run(): TourRun {
-        if (!latest) throw new Error('The run log writes as it opens.');
-        return latest;
-      },
-    };
+    const entry = { log, locators, pages };
     logs.set(setId, entry);
     return entry;
   };
@@ -84,13 +76,12 @@ export function createRunRecorder(deps: RunRecorderDeps) {
 
   const keepPosition = async (
     setId: string,
-    { pages, run }: SavedRun,
+    { pages, log }: OpenRun,
     index: number
   ) => {
     const at = index > 0 ? positionAt(pages, index) : null;
     if (!at) return deps.positions.drop(setId);
-    const furthest = Math.max(run.furthest, index);
-    return deps.positions.save(setId, at, { ...run, furthest });
+    return deps.positions.save(setId, at, log.current());
   };
 
   return {
@@ -134,6 +125,7 @@ export function createRunRecorder(deps: RunRecorderDeps) {
                 post.stepId,
                 runFixClues(scrubLocator(post.locator), own)
               );
+            await keepPosition(post.setId, entry, post.stepIndex);
             break;
           }
           case 'web-tour/done':

@@ -188,6 +188,22 @@ describe('createRunRecorder', () => {
     expect(first.kept.has('set1')).toBe(true);
   });
 
+  it('keeps a miss and its fix with the position before the next write', async () => {
+    const { r, kept, sent } = recorder();
+    await r.begin('set1', 1700, { s2: { role: 'button' } }, pages);
+    await r.onPost({ ...stepPost(2), match: 'none' });
+    expect(kept.get('set1')?.run.misses).toEqual(['s2']);
+    await r.onPost({
+      type: 'web-tour/suggest',
+      setId: 'set1',
+      stepIndex: 2,
+      stepId: 's2',
+      locator: { role: 'button', name: 'Keep' },
+    });
+    expect(kept.get('set1')?.run.fixes).toHaveProperty('s2');
+    expect(sent).toHaveLength(1);
+  });
+
   it('drops the position when the tour starts over', async () => {
     const { r, kept, sent } = recorder();
     await r.begin('set1', 1700, locators, pages);
