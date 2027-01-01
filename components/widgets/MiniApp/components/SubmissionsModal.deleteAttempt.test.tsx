@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
   uid: 'teacher-1',
   attemptCount: 3,
   deletedAttempts: undefined as number[] | undefined,
-  attemptDoc: { submittedAt: 77 } as { submittedAt: number } | undefined,
+  attemptDoc: undefined as { submittedAt: number } | undefined,
   addToast: vi.fn(),
   showConfirm: vi.fn(),
   deleteCall: vi.fn(),
