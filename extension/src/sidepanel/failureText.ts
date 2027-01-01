@@ -9,5 +9,5 @@ export const FAILURE_TEXT: Record<TourFailure, string> = {
   'not-found': 'That tour is no longer published.',
   offline: "Tours couldn't load. Check your connection and try again.",
   'needs-update':
-    'This tour needs a newer version of the SpartBoard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.',
+    'This tour needs a newer version of the Spartboard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.',
 };

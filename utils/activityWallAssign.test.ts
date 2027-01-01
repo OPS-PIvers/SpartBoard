@@ -14,6 +14,7 @@ import {
   classWallSession,
   classWallSessionDoc,
   classWallsOf,
+  clearingWallModes,
   planWallAssign,
 } from './activityWallAssign';
 
@@ -63,9 +64,10 @@ describe('classWallSessionDoc', () => {
     const plain = classWallSession(entry, 't', assignment);
     signIn('t@orono.k12.mn.us', 'orono');
     const orono = await classWallSessionDoc(entry, 't', assignment);
-    expect(JSON.stringify({ ...orono, updatedAt: 0 })).toBe(
-      JSON.stringify({ ...plain, updatedAt: 0 })
-    );
+    expect({ ...orono, updatedAt: 0 }).toEqual({
+      ...clearingWallModes(plain),
+      updatedAt: 0,
+    });
     expect(orono).not.toHaveProperty('orgId');
     signIn('t@lakev.k12.mn.us', 'lakev');
     expect(await classWallSessionDoc(entry, 't', assignment)).toMatchObject({

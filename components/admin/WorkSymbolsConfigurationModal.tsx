@@ -1,7 +1,7 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
 import React, { useCallback, useRef, useState } from 'react';
-import { X, Trash2, Save, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Save, Image as ImageIcon } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { canonicalizeBuildingIds } from '@/config/buildings';
 import {
@@ -16,6 +16,7 @@ import { Card } from '@/components/common/Card';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { WorkSymbolsConfigurationPanel } from './WorkSymbolsConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -164,23 +165,16 @@ export const WorkSymbolsConfigurationModal: React.FC<
       dismissible={false}
       className="h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-slate-200">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center">
-            <ImageIcon className="w-5 h-5 text-violet-600" />
+      <ModalHeader
+        leading={
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+            <ImageIcon className="h-5 w-5" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">Work Symbols</h2>
-        </div>
-        <button
-          aria-label="Close"
-          onClick={handleClose}
-          {...tourTypeAttr('admin.widget-config.close', 'work-symbols')}
-          className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-        >
-          <X className="w-5 h-5 text-slate-500" />
-        </button>
-      </div>
+        }
+        title="Work Symbols"
+        onClose={handleClose}
+        closeAttrs={tourTypeAttr('admin.widget-config.close', 'work-symbols')}
+      />
 
       {/* Content */}
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">

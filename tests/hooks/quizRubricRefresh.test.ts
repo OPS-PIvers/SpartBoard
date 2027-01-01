@@ -2390,6 +2390,64 @@ describe('attachRubricToPublicQuestions', () => {
   });
 });
 
+describe('modified wording kept in level docs', () => {
+  const LEVEL1 = 'quiz_sessions/a1/modified/level1';
+  const LEVEL2 = 'quiz_sessions/a1/modified/level2';
+  const easier: Rubric = { ...rubric(2), id: 'r2' };
+  const seedHidden = () => {
+    seedSession('a1', { modifiedHidden: true });
+    store.set(LEVEL1, {
+      questions: [
+        { id: 'w1', modifiedText: 'Easier', modifiedRubricSnapshot: easier },
+      ],
+    });
+    store.set(LEVEL2, {
+      questions: [
+        {
+          id: 'w1',
+          modifiedLevel2: { text: 'Easiest', rubricSnapshot: easier },
+        },
+      ],
+    });
+  };
+  const publicJson = () =>
+    JSON.stringify(store.get('quiz_sessions/a1')?.publicQuestions);
+
+  it('re-points a modified rubric in both levels without publishing it', async () => {
+    seedHidden();
+    await refreshAssignmentRubric({
+      sessionId: 'a1',
+      rubric: { ...rubric(6), id: 'r2' },
+    });
+    expect(JSON.stringify(store.get(LEVEL1))).toContain('"points":6');
+    expect(JSON.stringify(store.get(LEVEL1))).toContain('Easier');
+    expect(JSON.stringify(store.get(LEVEL2))).toContain('"points":6');
+    expect(publicJson()).not.toMatch(/modified|Easie|"r2"/);
+  });
+
+  it('takes the modified rubrics out of both levels when another rubric is attached', async () => {
+    seedHidden();
+    await attachRubricToSession({
+      sessionId: 'a1',
+      questionId: 'w1',
+      rubric: { ...rubric(5), id: 'r9' },
+    });
+    expect(store.get(LEVEL1)).toEqual({
+      questions: [{ id: 'w1', modifiedText: 'Easier' }],
+    });
+    expect(store.get(LEVEL2)).toEqual({
+      questions: [{ id: 'w1', modifiedLevel2: { text: 'Easiest' } }],
+    });
+    expect(publicJson()).not.toMatch(/modified|Easie|"r2"/);
+  });
+
+  it('writes no level doc for a quiz with no modified version', async () => {
+    seedSession('a1');
+    await refreshAssignmentRubric({ sessionId: 'a1', rubric: rubric(5) });
+    expect(store.has(LEVEL1)).toBe(false);
+  });
+});
+
 describe('attachRubricToSession', () => {
   it('serves the rubric on the session and leaves the server key alone', async () => {
     seedSession('a1', { publicQuestions: unrubricked() });

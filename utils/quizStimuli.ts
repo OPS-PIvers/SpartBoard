@@ -179,6 +179,14 @@ export function projectSessionStimuli(
   return out;
 }
 
+export function stimulusSpokenText(s: QuizStimulus): string {
+  if (s.type === 'text')
+    return s.passage && !s.passage.readAloud ? '' : (s.text?.trim() ?? '');
+  return s.type === 'image' || s.type === 'pdf'
+    ? (s.readAloudText?.trim() ?? '')
+    : '';
+}
+
 export function readAloudTextByStimulusId(
   quiz: Pick<QuizData, 'questions' | 'stimuli'>
 ): Record<string, string> {
@@ -189,14 +197,7 @@ export function readAloudTextByStimulusId(
   const out: Record<string, string> = {};
   for (const s of quiz.stimuli ?? []) {
     if (!referenced.has(s.id) || out[s.id] !== undefined) continue;
-    if (s.type === 'text') {
-      if (s.passage && !s.passage.readAloud) continue;
-      const passage = s.text?.trim();
-      if (passage) out[s.id] = passage;
-      continue;
-    }
-    if (s.type !== 'image' && s.type !== 'pdf') continue;
-    const text = s.readAloudText?.trim();
+    const text = stimulusSpokenText(s);
     if (text) out[s.id] = text;
   }
   return out;

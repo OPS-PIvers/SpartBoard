@@ -24,6 +24,41 @@ describe('module report', () => {
     );
   });
 
+  it('puts feedback averages on their own tab', () => {
+    const report = parseModuleReport({
+      minGroup: 5,
+      parts: [
+        {
+          partId: 'fb',
+          title: '',
+          kind: 'feedback',
+          finished: 6,
+          statements: [
+            { text: 'Useful', average: 4.26 },
+            { text: 'Good pace', average: null },
+          ],
+        },
+      ],
+    });
+    const tabs = moduleReportSheet('Circles', report);
+    expect(tabs.map((t) => t.title)).toEqual(['Summary', 'Feedback']);
+    expect(tabs[1].rows).toEqual([
+      ['Part', 'Statement', 'Average (1 to 5)', 'Finished'],
+      ['Feedback form', 'Useful', 4.3, 6],
+      ['Feedback form', 'Good pace', 'Shown once 5 people answer', 6],
+    ]);
+    const few = parseModuleReport({
+      minGroup: 5,
+      parts: [{ partId: 'fb', title: '', kind: 'feedback', hidden: true }],
+    });
+    expect(moduleReportSheet('Circles', few)[1].rows[1]).toEqual([
+      'Feedback form',
+      '',
+      'Shown once 5 people answer',
+      '',
+    ]);
+  });
+
   it('builds a summary tab and a question tab with no names in them', () => {
     const report = parseModuleReport({
       assigned: { people: 4, finished: 2, inProgress: 1, notStarted: 1 },

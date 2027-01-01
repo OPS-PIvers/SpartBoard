@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { listenInDistrict } from '@/components/tours/districtListen';
 import { logError } from '@/utils/logError';
+import type { AdminDocProvenance } from '@/utils/superAdmin';
 import { webToursDevSeed } from './webToursDevSeed';
 
 const FRESHSERVICE_ARTICLES = 'freshservice_articles';
@@ -43,7 +45,8 @@ export function freshStateOf(
 }
 
 export function useFreshserviceArticles(
-  enabled: boolean
+  enabled: boolean,
+  adminDoc: AdminDocProvenance | null
 ): Record<string, FreshArticle> | null {
   const [articles, setArticles] = useState<Record<string, FreshArticle> | null>(
     null
@@ -51,22 +54,25 @@ export function useFreshserviceArticles(
   useEffect(() => {
     if (!enabled) return;
     if (webToursDevSeed()?.articles) return;
-    return onSnapshot(
-      collection(db, FRESHSERVICE_ARTICLES),
-      (snap) => {
-        const next: Record<string, FreshArticle> = {};
-        snap.forEach((d) => {
-          const article = freshArticleOf(d.data());
-          if (article) next[d.id] = article;
-        });
-        setArticles(next);
-      },
-      (err) => {
-        logError('useFreshserviceArticles', err);
-        setArticles(null);
-      }
+    const all = collection(db, FRESHSERVICE_ARTICLES);
+    return listenInDistrict(adminDoc, (orgId) =>
+      onSnapshot(
+        orgId ? query(all, where('orgId', '==', orgId)) : all,
+        (snap) => {
+          const next: Record<string, FreshArticle> = {};
+          snap.forEach((d) => {
+            const article = freshArticleOf(d.data());
+            if (article) next[d.id] = article;
+          });
+          setArticles(next);
+        },
+        (err) => {
+          logError('useFreshserviceArticles', err);
+          setArticles(null);
+        }
+      )
     );
-  }, [enabled]);
+  }, [enabled, adminDoc]);
   return enabled ? (webToursDevSeed()?.articles ?? articles) : null;
 }
 

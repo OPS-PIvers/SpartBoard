@@ -10,6 +10,8 @@ import {
   mergeQuizSessionContent,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
+import { mergeModifiedLevels } from '@/utils/quizModifiedLevels';
+import type { ModifiedLevelDocs } from '@/functions/src/shared/quizModifiedLevelDocs';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
 import { sessionSectionsFor } from '@/utils/quizSections';
 import {
@@ -62,14 +64,19 @@ export interface AssignedStudentView {
 
 export function buildAssignedStudentView(
   raw: QuizSession,
-  content: QuizSessionContent | null
+  content: QuizSessionContent | null,
+  levels: ModifiedLevelDocs = {}
 ): AssignedStudentView {
-  const merged = mergeQuizSessionContent(raw, content) ?? raw;
+  const merged = mergeModifiedLevels(
+    mergeQuizSessionContent(raw, content) ?? raw,
+    levels
+  );
   const {
     accessMode: _accessMode,
     periodAccess: _periodAccess,
     studentAccess: _studentAccess,
     studentLetIn: _studentLetIn,
+    studentWorked: _studentWorked,
     pausedAt: _pausedAt,
     pauseSpans: _pauseSpans,
     questionsInContent: _inContent,

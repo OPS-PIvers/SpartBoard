@@ -252,6 +252,15 @@ describe('useQuizResultsActions (rubric and PLC sheet edits on Results)', () => 
       );
     });
 
+    it('says so when the library rubric did not save', async () => {
+      vi.mocked(getRubricDoc).mockRejectedValueOnce(new Error('offline'));
+      await expect(
+        render().saveRubric(quiz(rubric(4)), rubric(4, { title: 'v2' }))
+      ).rejects.toThrow(
+        'Saved to this quiz, but your library rubric did not update.'
+      );
+    });
+
     it('reports when other assignments could not be updated', async () => {
       vi.mocked(refreshRubricPeers).mockResolvedValue(false);
       await expect(

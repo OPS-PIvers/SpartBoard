@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import type { ClassRoster, MiniAppSession, PeriodAccess } from '@/types';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
@@ -378,5 +379,15 @@ describe('MiniAppSubmissionsMonitor', () => {
     expect(
       screen.queryByRole('button', { name: /Question results/ })
     ).toBeNull();
+  });
+
+  it('opens a submission from the whole row and by Enter', async () => {
+    renderMonitor(session());
+    const row = screen.getByRole('button', { name: /Ava Martinez/ });
+    expect(row.className).toContain('after:inset-0');
+    await userEvent.click(row);
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(row).toHaveAttribute('aria-expanded', 'false');
   });
 });

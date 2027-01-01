@@ -103,6 +103,22 @@ const ADD_PASSAGE = {
   quiz: tourTypeAttr('quiz-stimuli.add-passage', 'quiz'),
   writing: tourTypeAttr('quiz-stimuli.add-passage', 'writing'),
 };
+const READ_ALOUD_TOGGLE = {
+  quiz: tourTypeAttr('quiz-stimuli.read-aloud-toggle', 'quiz'),
+  writing: tourTypeAttr('quiz-stimuli.read-aloud-toggle', 'writing'),
+};
+const READ_ALOUD_TEXT = {
+  quiz: tourTypeAttr('quiz-stimuli.read-aloud-text', 'quiz'),
+  writing: tourTypeAttr('quiz-stimuli.read-aloud-text', 'writing'),
+};
+const READ_ALOUD_EXTRACT = {
+  quiz: tourTypeAttr('quiz-stimuli.read-aloud-extract', 'quiz'),
+  writing: tourTypeAttr('quiz-stimuli.read-aloud-extract', 'writing'),
+};
+const READ_ALOUD_CLEAR = {
+  quiz: tourTypeAttr('quiz-stimuli.read-aloud-clear', 'quiz'),
+  writing: tourTypeAttr('quiz-stimuli.read-aloud-clear', 'writing'),
+};
 
 const inputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
@@ -547,6 +563,7 @@ const ReadAloudTextRow: React.FC<{
   onChange: (updates: Partial<QuizStimulus>) => void;
 }> = ({ stimulus: s, onChange }) => {
   const { t } = useTranslation();
+  const tourType = useContext(StimulusTourTypeContext);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<'needs-manual' | 'failed' | null>(null);
@@ -587,7 +604,7 @@ const ReadAloudTextRow: React.FC<{
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        {...tourTypeAttr('quiz-stimuli.read-aloud-toggle', 'quiz')}
+        {...READ_ALOUD_TOGGLE[tourType]}
         className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-bold text-slate-600 hover:bg-slate-50"
       >
         {open ? (
@@ -617,7 +634,7 @@ const ReadAloudTextRow: React.FC<{
             value={text}
             rows={5}
             disabled={busy}
-            {...tourTypeAttr('quiz-stimuli.read-aloud-text', 'quiz')}
+            {...READ_ALOUD_TEXT[tourType]}
             onChange={(e) => {
               const next = e.target.value;
               if (next.trim()) {
@@ -639,7 +656,7 @@ const ReadAloudTextRow: React.FC<{
             <Button
               type="button"
               onClick={() => void extract()}
-              {...tourTypeAttr('quiz-stimuli.read-aloud-extract', 'quiz')}
+              {...READ_ALOUD_EXTRACT[tourType]}
               disabled={busy}
               isLoading={busy}
               textCase="sentence"
@@ -650,7 +667,7 @@ const ReadAloudTextRow: React.FC<{
             <button
               type="button"
               onClick={clear}
-              {...tourTypeAttr('quiz-stimuli.read-aloud-clear', 'quiz')}
+              {...READ_ALOUD_CLEAR[tourType]}
               disabled={busy || !text}
               className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >

@@ -608,7 +608,10 @@ export const AssignmentDetailPane: React.FC<{
         availabilityEachClass={false}
         scheduleHidden={perClassTimes}
         noTopRule
-        readAloudAvailable={readAloudAvailable}
+        readAloudAvailable={
+          readAloudAvailable ||
+          (row.kind === 'writing' && canAccessFeature('quiz-read-aloud'))
+        }
         speechToTextAvailable={canAccessFeature('speech-to-text')}
       />
       {!classContext && (

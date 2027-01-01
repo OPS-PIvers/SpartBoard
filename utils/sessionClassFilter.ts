@@ -1,3 +1,4 @@
+import type { RemovedClasses } from '@/types';
 import { rawClassId } from '@/functions/src/shared/districtClassId';
 
 export interface SessionClassTargets {
@@ -17,7 +18,7 @@ export interface ResponseClassMarkers {
 
 const LINKED_SECTION_PREFIXES = ['schoology:', 'classroom:'];
 
-const isLinkedSection = (id: string): boolean =>
+export const isLinkedSection = (id: string): boolean =>
   LINKED_SECTION_PREFIXES.some((p) => id.startsWith(p));
 
 const strings = (v: unknown): string[] =>
@@ -39,6 +40,7 @@ export function sessionClassPredicate(
   const removed = record(session?.removedClasses);
   const removedIds = new Set(strings(removed.classIds));
   const removedPeriods = new Set(strings(removed.periodNames));
+  const labeledIds = new Set(strings(removed.labeledClassIds));
   if (!session || (removedIds.size === 0 && removedPeriods.size === 0))
     return () => true;
   const classIds = strings(session.classIds);
@@ -64,6 +66,8 @@ export function sessionClassPredicate(
       (classId && removedIds.has(classId)) ||
       (period && removedPeriods.has(period));
     if (!named) return true;
+    const inSeveralClasses = !period && labeledIds.has(classId);
+    if (inSeveralClasses) return true;
     return (
       (!!classId && activeIds.has(classId)) ||
       (!!period && activePeriods.has(period))
@@ -154,11 +158,6 @@ export function withLinkedSections(
   return { classIds, periodNames, classPeriodByClassId };
 }
 
-export interface RemovedClasses {
-  classIds: string[];
-  periodNames: string[];
-}
-
 export function nextRemovedClasses(
   current: SessionClassTargets | null | undefined,
   next: {
@@ -198,5 +197,15 @@ export function nextRemovedClasses(
   const periodNames = [
     ...new Set([...strings(prior.periodNames), ...droppedPeriods]),
   ].filter((n) => n.length > 0 && !nextPeriods.has(n));
-  return { classIds, periodNames };
+  const labeledClassIds = [
+    ...new Set([
+      ...strings(prior.labeledClassIds),
+      ...droppedIds.filter((id) => nonEmpty(currentMap[id]) !== ''),
+    ]),
+  ].filter((id) => !nextIds.has(id));
+  return {
+    classIds,
+    periodNames,
+    ...(labeledClassIds.length > 0 ? { labeledClassIds } : {}),
+  };
 }

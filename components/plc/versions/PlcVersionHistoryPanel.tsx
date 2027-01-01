@@ -6,6 +6,7 @@ import type { Plc, SyncedVersionSnapshot } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { getPlcMembers } from '@/utils/plc';
 import { logError } from '@/utils/logError';
 import {
@@ -173,47 +174,22 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
       maxWidth="max-w-lg"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
+        <ModalHeader
+          leading={
             <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
               <History className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-white">
-                {t('plcDashboard.versions.title', {
-                  defaultValue: 'Version history',
-                })}
-              </h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-88">
-                {title}
-              </p>
-            </div>
-          </div>
-          <button
-            {...tourAttr('plc-versions.close')}
-            type="button"
-            onClick={onClose}
-            aria-label={t('plcDashboard.versions.close', {
-              defaultValue: 'Close',
-            })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors focus:outline-hidden focus:ring-2 focus:ring-white/60"
-          >
-            <span className="sr-only">
-              {t('plcDashboard.versions.close', { defaultValue: 'Close' })}
-            </span>
-            <svg
-              className="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+          }
+          title={t('plcDashboard.versions.title', {
+            defaultValue: 'Version history',
+          })}
+          subtitle={<p className="truncate max-w-88">{title}</p>}
+          onClose={onClose}
+          closeLabel={t('plcDashboard.versions.close', {
+            defaultValue: 'Close',
+          })}
+          closeAttrs={tourAttr('plc-versions.close')}
+        />
       }
     >
       <div className="px-5 pb-5 pt-4">

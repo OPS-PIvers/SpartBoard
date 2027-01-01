@@ -10,7 +10,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
+  where,
 } from 'firebase/firestore';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
@@ -84,6 +86,9 @@ describe('tour runs reads', () => {
   it('lets an admin read and list runs', async () => {
     await assertSucceeds(getDoc(doc(asAdmin(), `${RUNS}/other-uid`)));
     await assertSucceeds(getDocs(collection(asAdmin(), RUNS)));
+    await assertSucceeds(
+      getDocs(query(collection(asAdmin(), RUNS), where('admin', '==', true)))
+    );
   });
 
   it('keeps runs write-only for teachers, their own included', async () => {
@@ -198,6 +203,42 @@ describe('tour runs writes', () => {
     );
     await assertFails(
       setDoc(doc(asAdmin(), `${RUNS}/admin-uid`), { ...run, admin: false })
+    );
+  });
+
+  it("takes fix pictures only on an admin's own run (AB-699)", async () => {
+    const picture = { path: 'web_tour_pictures/s1/a.jpg', w: 4, h: 2 };
+    const withPicture = {
+      ...run,
+      surface: 'web',
+      weak: [],
+      fixes: { 'step-a': { role: 'button' } },
+      pictures: { 'step-a': picture },
+    };
+    const own = doc(asAdmin(), `${RUNS}/admin-uid`);
+    const teachers = doc(asTeacher(), `${RUNS}/teacher-uid`);
+    await assertSucceeds(setDoc(own, { ...withPicture, admin: true }));
+    await assertFails(setDoc(own, withPicture));
+    await assertFails(setDoc(teachers, withPicture));
+    await assertFails(setDoc(teachers, { ...withPicture, admin: true }));
+    await assertFails(setDoc(teachers, { ...run, pictures: {} }));
+    await assertFails(
+      setDoc(doc(asAdmin(), `${RUNS}/teacher-uid`), {
+        ...withPicture,
+        admin: true,
+      })
+    );
+    await assertFails(
+      setDoc(own, { ...withPicture, admin: true, pictures: [picture] })
+    );
+    await assertFails(
+      setDoc(own, {
+        ...withPicture,
+        admin: true,
+        pictures: Object.fromEntries(
+          Array.from({ length: 51 }, (_, i) => [`s${i}`, picture])
+        ),
+      })
     );
   });
 

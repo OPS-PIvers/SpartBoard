@@ -2,6 +2,7 @@ import {
   CalendarCheck,
   Link2,
   MessageSquareText,
+  Star,
   Upload,
   type LucideIcon,
 } from 'lucide-react';
@@ -18,4 +19,5 @@ export const PART_ICONS: Record<PartKind, LucideIcon> = {
   upload: Upload,
   reflection: MessageSquareText,
   event: CalendarCheck,
+  feedback: Star,
 };

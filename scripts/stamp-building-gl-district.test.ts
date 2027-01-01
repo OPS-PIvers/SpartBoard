@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LINKS,
   districtState,
   exitCode,
   parseArgs,
@@ -30,7 +31,7 @@ class FakeDb {
   snap(path: string) {
     const doc = this.docs.get(path);
     return {
-      id: path.split('/')[1],
+      id: path.slice(path.lastIndexOf('/') + 1),
       ref: { path },
       updateTime: doc?.version,
       get: (field: string) => doc?.data[field],
@@ -114,8 +115,15 @@ const seed = () => ({
   [`${TOURS}/web`]: { surface: 'web' },
 });
 
-const run = (db: FakeDb, opts: { apply?: boolean; pageSize?: number } = {}) =>
-  runStamp(db as never, { log: () => undefined, ...opts });
+const run = (
+  db: FakeDb,
+  opts: {
+    apply?: boolean;
+    pageSize?: number;
+    webTours?: boolean;
+    libraryAndShares?: boolean;
+  } = {}
+) => runStamp(db as never, { log: () => undefined, ...opts });
 
 describe('stamp-building-gl-district', () => {
   it('writes nothing on a dry run and counts what it would stamp', async () => {
@@ -186,6 +194,44 @@ describe('stamp-building-gl-district', () => {
     expect(exitCode(totals)).toBe(1);
   });
 
+  it('stamps web tour drafts, links and articles instead with webTours', async () => {
+    const db = new FakeDb({
+      ...seed(),
+      'building_web_tours/web': { title: 'Web' },
+      [`${LINKS}/web`]: { token: 't' },
+      [`${LINKS}/c`]: { token: 'u' },
+      'freshservice_articles/web': { articleId: 7 },
+      'freshservice_articles/c': { articleId: 8 },
+      'freshservice_articles/gone': { articleId: 9 },
+    });
+    const totals = await run(db, { apply: true, webTours: true });
+    expect(db.writes.map((w) => w.path)).toEqual([
+      'building_web_tours/web',
+      `${LINKS}/web`,
+      'freshservice_articles/gone',
+      'freshservice_articles/web',
+    ]);
+    expect(totals[LINKS]).toMatchObject({ docs: 2, conflict: 1, written: 1 });
+  });
+
+  it('stamps library items and shares instead with libraryAndShares', async () => {
+    const db = new FakeDb({
+      ...seed(),
+      'district_library/old': { title: 'Bank' },
+      'district_library/theirs': { title: 'Bank', orgId: 'wayzata' },
+      'shared_boards/old': { intendedMode: 'substitute' },
+      'shared_boards/new': { orgId: 'orono' },
+      'shared_collections/old': { hostUid: 'u' },
+    });
+    const totals = await run(db, { apply: true, libraryAndShares: true });
+    expect(db.writes).toEqual([
+      { path: 'district_library/old', data: { orgId: 'orono' } },
+      { path: 'shared_boards/old', data: { orgId: 'orono' } },
+      { path: 'shared_collections/old', data: { orgId: 'orono' } },
+    ]);
+    expect(totals.district_library).toMatchObject({ other: 1, written: 1 });
+  });
+
   it('never treats an orgId that names no district as missing', () => {
     expect(districtState('', undefined)).toBe('odd');
     expect(districtState(null, undefined)).toBe('odd');
@@ -207,6 +253,20 @@ describe('parseArgs', () => {
       apply: true,
       projectId: 'spartboard',
     });
+  });
+
+  it('covers the web tour collections only when asked', () => {
+    expect(parseArgs(['--project', 'dev', '--web-tours']).webTours).toBe(true);
+    expect(parseArgs(['--project', 'dev']).webTours).toBeUndefined();
+  });
+
+  it('covers the library and shares only when asked, never with web tours', () => {
+    const flag = '--library-and-shares';
+    expect(parseArgs(['--project', 'dev', flag]).libraryAndShares).toBe(true);
+    expect(parseArgs(['--project', 'dev']).libraryAndShares).toBeUndefined();
+    expect(() => parseArgs(['--project', 'dev', flag, '--web-tours'])).toThrow(
+      'not both'
+    );
   });
 
   it('refuses no project, a mismatch and unknown arguments', () => {

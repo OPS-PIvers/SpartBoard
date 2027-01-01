@@ -1,12 +1,12 @@
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UserX, Check, X } from 'lucide-react';
+import { UserX, Check } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useDashboard } from '@/context/useDashboard';
 import type { ClassRoster } from '@/types';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { IconButton } from '@/components/common/IconButton';
 
 interface AbsentStudentsModalProps {
   isOpen: boolean;
@@ -81,29 +81,6 @@ export const AbsentStudentsModal: React.FC<AbsentStudentsModalProps> = ({
 
   const presentCount = roster.students.length - absentIds.size;
 
-  const title = (
-    <div className="flex items-center gap-3">
-      <div className="p-2 bg-white/15 rounded-full text-white">
-        <UserX size={20} />
-      </div>
-      <div className="flex flex-col min-w-0">
-        <span className="font-bold text-base text-white truncate">
-          {t('widgets.random.absent.title', {
-            defaultValue: 'Mark absent — {{date}}',
-            date: formattedDate,
-          })}
-        </span>
-        <span className="text-xs text-white/80">
-          {t('widgets.random.absent.summary', {
-            defaultValue: '{{present}} present · {{absent}} absent',
-            present: presentCount,
-            absent: absentIds.size,
-          })}
-        </span>
-      </div>
-    </div>
-  );
-
   return (
     <Modal
       isOpen={isOpen}
@@ -113,29 +90,37 @@ export const AbsentStudentsModal: React.FC<AbsentStudentsModalProps> = ({
       className="h-[80vh]"
       contentClassName="px-6 pb-4 flex flex-col"
       customHeader={
-        <div className="px-6 py-3.5 flex items-center justify-between gap-4 bg-brand-blue-primary text-white rounded-t-2xl">
-          {title}
-          <div className="flex items-center gap-2 shrink-0">
+        <ModalHeader
+          leading={
+            <div className="hidden sm:block p-2 bg-white/15 rounded-full text-white">
+              <UserX size={20} />
+            </div>
+          }
+          title={t('widgets.random.absent.title', {
+            defaultValue: 'Mark absent — {{date}}',
+            date: formattedDate,
+          })}
+          subtitle={t('widgets.random.absent.summary', {
+            defaultValue: '{{present}} present · {{absent}} absent',
+            present: presentCount,
+            absent: absentIds.size,
+          })}
+          actions={
             <button
               onClick={clearAll}
               {...tourAttr('absent-students.clear-all')}
               disabled={absentIds.size === 0}
-              className="text-xs font-black uppercase tracking-wider text-white/80 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              className="max-w-24 sm:max-w-none text-right text-xs font-black uppercase tracking-wider text-white/80 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             >
               {t('widgets.random.absent.clearAll', {
                 defaultValue: 'Clear all (everyone present)',
               })}
             </button>
-            <IconButton
-              icon={<X size={20} />}
-              label={t('common.close', { defaultValue: 'Close' })}
-              variant="on-dark"
-              size="sm"
-              onClick={onClose}
-              {...tourAttr('absent-students.close')}
-            />
-          </div>
-        </div>
+          }
+          onClose={onClose}
+          closeLabel={t('common.close', { defaultValue: 'Close' })}
+          closeAttrs={tourAttr('absent-students.close')}
+        />
       }
     >
       <div className="flex flex-col h-full gap-3 min-h-0 pt-4">

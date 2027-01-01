@@ -704,6 +704,7 @@ export async function writeQuizStudentPasses(
             taken: new Map(),
             records: new Map(),
             letInsDone: new Map(),
+            worked: new Map(),
             checkAt: null,
           }
         : savedOwnTimes({

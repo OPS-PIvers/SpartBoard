@@ -41,7 +41,8 @@ let latest: QuizStimulus[] = [];
 const Harness: React.FC<{
   initial: QuizStimulus[];
   readAloudAvailable?: boolean;
-}> = ({ initial, readAloudAvailable = true }) => {
+  tourWidgetType?: 'quiz' | 'writing';
+}> = ({ initial, readAloudAvailable = true, tourWidgetType }) => {
   const [stimuli, setStimuli] = useState(initial);
   useEffect(() => {
     latest = stimuli;
@@ -62,6 +63,7 @@ const Harness: React.FC<{
     <StimulusManagerPanel
       state={state}
       readAloudAvailable={readAloudAvailable}
+      tourWidgetType={tourWidgetType}
     />
   );
 };
@@ -176,6 +178,26 @@ describe('StimulusManagerPanel — read-aloud text row', () => {
       screen.getByText('Leave empty on reading assessments.')
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ['quiz', undefined],
+    ['writing', 'writing'],
+  ] as const)(
+    'tags its controls as %s anchors',
+    async (type, tourWidgetType) => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <Harness initial={[pdf]} tourWidgetType={tourWidgetType} />
+      );
+      await openRow(user);
+      const types = ['toggle', 'text', 'extract', 'clear'].map((id) =>
+        container
+          .querySelector(`[data-tour="quiz-stimuli.read-aloud-${id}"]`)
+          ?.getAttribute('data-tour-widget-type')
+      );
+      expect(types).toEqual([type, type, type, type]);
+    }
+  );
 
   it('sends the url for pasted (non-Drive) images', async () => {
     extractMock.mockResolvedValue({ text: 'Sign text', source: 'ocr' });

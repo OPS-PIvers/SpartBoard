@@ -26,7 +26,7 @@ import {
 import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import { pendingPasses, timeSetInMonitor } from '@/utils/periodAccess';
 import {
   STUDENT_ROW_ACTION_LABEL,
   doorClosedFor,
@@ -65,7 +65,7 @@ import {
   ToggleChip,
   type RosterMenuItem,
 } from './RosterParts';
-import { deleteAttemptMenuItem } from './deleteAttemptMenu';
+import { deleteAttemptMenuItem, savedAttempts } from './deleteAttemptMenu';
 import {
   classPauses,
   resolveAttemptDeadline,
@@ -110,6 +110,7 @@ interface RosterListProps {
   onStartHeld?: (studentUid: string) => void;
   onOpenPart?: (response: QuizResponse, part: number) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
+  overridesByStudentUid?: Record<string, StudentOverride> | null;
   supportActors?: SupportActors | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
   boardViewChip?: boolean;
@@ -125,8 +126,10 @@ export type LetInNowMode = 'reopen' | 'unlock' | 'door';
 const StudentSetTimeText: React.FC<{
   session: QuizSession;
   uid: string | undefined;
-}> = ({ session, uid }) => {
-  const time = studentSetTime(session, uid);
+  classKey: string | null | undefined;
+  savedCloseAt: number | undefined;
+}> = ({ session, uid, classKey, savedCloseAt }) => {
+  const time = timeSetInMonitor(session, uid, classKey, savedCloseAt);
   return time ? <SetTimeText time={time} /> : null;
 };
 
@@ -338,7 +341,7 @@ const RowMenu: React.FC<{
   const attempts = monitorAttemptCount(r);
   const deleteAttempt = onDeleteAttempt
     ? deleteAttemptMenuItem(
-        attempts,
+        savedAttempts(attempts),
         tourTypeAttr('quiz-monitor.student-delete-attempt', 'quiz'),
         tourTypeAttr('quiz-monitor.student-delete-attempt-pick', 'quiz'),
         (n) => onDeleteAttempt(student.key, n, attempts)
@@ -400,6 +403,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onStartHeld,
   onOpenPart,
   overridesBySourcedId = null,
+  overridesByStudentUid = null,
   supportActors = null,
   targetRefKeyByStudentUid = null,
   boardViewChip = false,
@@ -612,7 +616,12 @@ export const RosterList: React.FC<RosterListProps> = ({
             }
           >
             {bucket !== 'done' && onSetTime && (
-              <StudentSetTimeText session={session} uid={r.studentUid} />
+              <StudentSetTimeText
+                session={session}
+                uid={r.studentUid}
+                classKey={r.classId}
+                savedCloseAt={overridesByStudentUid?.[r.studentUid]?.closeAt}
+              />
             )}
             {bucket === 'inProgress' && (
               <RosterOnQuestion index={s.onQuestion} />
@@ -923,7 +932,12 @@ export const RosterList: React.FC<RosterListProps> = ({
             onClick: () => onStartHeld(uid),
           });
         }
-        const setTime = studentSetTime(session, s.studentUid);
+        const setTime = timeSetInMonitor(
+          session,
+          s.studentUid,
+          s.periodKey,
+          s.studentUid ? overridesByStudentUid?.[s.studentUid]?.closeAt : null
+        );
         if (onSetTime && s.studentUid) {
           const uid = s.studentUid;
           items.push({

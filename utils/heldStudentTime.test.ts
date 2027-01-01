@@ -217,4 +217,11 @@ describe('a held quiz time and the times from Modifications', () => {
       });
     }
   );
+
+  it('undoing a Schedule puts the mark of an own Closes back', async () => {
+    const mark = { withClass: true };
+    stored({ studentOwnTimes: { u: mark } });
+    const prior = await readPasses(docs, ['u']);
+    expect(await written(() => restorePasses(docs, prior))).toEqual(mark);
+  });
 });

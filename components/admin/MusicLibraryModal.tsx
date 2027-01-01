@@ -2,6 +2,7 @@ import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Music, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { MusicManager } from './MusicManager';
 import { IconButton } from '@/components/common/IconButton';
 
@@ -13,28 +14,25 @@ export const MusicLibraryModal: React.FC<MusicLibraryModalProps> = ({
   onClose,
 }) => {
   const header = (
-    <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-white/15 rounded-xl text-white">
-          <Music className="w-6 h-6" />
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <Music className="h-5 w-5" />
         </div>
-        <div>
-          <h2 className="text-lg font-black text-white tracking-tight">
-            Music Library
-          </h2>
-          <p className="text-xs text-white/80 font-medium uppercase tracking-wider">
-            Classroom Radio Stations
-          </p>
-        </div>
-      </div>
-      <IconButton
-        icon={<X className="w-6 h-6" />}
-        label="Close music library"
-        variant="on-dark"
-        {...tourAttr('admin.music.modal-close')}
-        onClick={onClose}
-      />
-    </div>
+      }
+      title="Music Library"
+      subtitle="Classroom Radio Stations"
+      actions={
+        <IconButton
+          icon={<X size={20} />}
+          label="Close music library"
+          variant="on-dark"
+          size="sm"
+          {...tourAttr('admin.music.modal-close')}
+          onClick={onClose}
+        />
+      }
+    />
   );
 
   const footer = (

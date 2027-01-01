@@ -234,4 +234,22 @@ describe('GradebookStudentView', () => {
       screen.queryByRole('button', { name: 'Preview as student' })
     ).toBeNull();
   });
+
+  it('opens evidence and the score from anywhere on its row', () => {
+    setup('u1', {
+      user: { uid: 't' } as AuthContextType['user'],
+      canAccessFeature: () => false,
+    });
+    const evidence = screen.getByRole('button', { name: 'Evidence' });
+    fireEvent.click(screen.getByText('Approaching · 75'));
+    expect(evidence).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(evidence);
+    expect(evidence).toHaveAttribute('aria-expanded', 'false');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const cell = screen.getByRole('button', { name: 'Edit' }).closest('tr');
+    fireEvent.click(cell?.querySelector('td') as HTMLElement);
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(replace).not.toHaveBeenCalled();
+    replace.mockRestore();
+  });
 });

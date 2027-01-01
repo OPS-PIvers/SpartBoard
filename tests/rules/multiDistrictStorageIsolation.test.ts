@@ -588,6 +588,62 @@ describe('a joiner without the district claim stamps the session district', () =
   });
 });
 
+describe('wall and project joiners without the claim stamp the parent’s district (AB-514)', () => {
+  const guestWall = (d: District) => `${teacherOf(d)}_mdis-guest-wall`;
+  const guestRun = (d: District) => `${teacherOf(d)}_mdis-guest-run`;
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      for (const d of DISTRICTS) {
+        const district = d === 'orono' ? {} : { orgId: d };
+        await setDoc(doc(db, `activity_wall_sessions/${guestWall(d)}`), {
+          teacherUid: teacherOf(d),
+          allowGuests: true,
+          allowedTypes: { photo: true },
+          ...district,
+        });
+        await setDoc(doc(db, `project_runs/${guestRun(d)}`), {
+          teacherUid: teacherOf(d),
+          acceptingUpdates: true,
+          ...district,
+        });
+        await setDoc(doc(db, `project_runs/${guestRun(d)}/groups/g1`), {
+          memberUids: [anonOf(d)],
+          submittedAt: 0,
+        });
+      }
+    });
+  });
+  const FOLDERS: readonly [string, (d: District) => string][] = [
+    [
+      'wall photo',
+      (d) => `activity_wall_media/${guestWall(d)}/${anonOf(d)}__1`,
+    ],
+    ['project file', (d) => `project_uploads/${guestRun(d)}/g1/u1`],
+  ];
+  for (const [label, folder] of FOLDERS) {
+    const put = (d: District, name: string, orgId?: string) =>
+      uploadBytes(
+        ref(asAnon(d), `${folder(d)}/${name}.png`),
+        new Uint8Array(16),
+        {
+          contentType: 'image/png',
+          ...(orgId ? { customMetadata: { orgId } } : {}),
+        }
+      );
+    it(`${label}: an Orono joiner uploads with no stamp, as today`, async () => {
+      await assertSucceeds(put('orono', 'ok'));
+    });
+    it(`${label}: a lakeview joiner uploads stamped lakeview`, async () => {
+      await assertSucceeds(put('lakeview', 'ok', 'lakeview'));
+    });
+    it(`${label}: a joiner cannot stamp another district`, async () => {
+      await assertFails(put('orono', 'bad', 'lakeview'));
+      await assertFails(put('lakeview', 'bad', 'elsewhere'));
+    });
+  }
+});
+
 describe('an admin with no orgId claim yet counts as Orono only on an Orono address (AB-524)', () => {
   const CLAIMLESS = 'mdis.claimless@lakeview.k12.mn.us';
   const hotspot = (d: District) =>
@@ -746,6 +802,34 @@ describe('admin folder lists stay inside the admin’s district (AB-527)', () =>
     );
   });
 
+  it("lakeview's domain admin manages its own library pictures only (AB-915)", async () => {
+    const st = as('lakeview', 'admin');
+    const put = (folder: string, orgId?: District) =>
+      uploadBytes(ref(st, `${folder}/v3/q1.png`), new Uint8Array(16), {
+        contentType: 'image/png',
+        ...(orgId ? { customMetadata: { orgId } } : {}),
+      });
+    const mine = libraryFolder('lakeview');
+    const theirs = libraryFolder('orono');
+    await assertSucceeds(put(mine, 'lakeview'));
+    await assertSucceeds(list(st, mine));
+    await assertSucceeds(getBytes(ref(st, `${mine}/v3/q1.png`)));
+    await assertFails(
+      getBytes(ref(as('orono', 'teacher'), `${mine}/v3/q1.png`))
+    );
+    await assertFails(
+      deleteObject(ref(as('orono', 'admin'), `${mine}/v3/q1.png`))
+    );
+    await assertSucceeds(deleteObject(ref(st, `${mine}/v3/q1.png`)));
+    await assertFails(put(mine));
+    await assertFails(put(theirs));
+    await assertFails(put(theirs, 'lakeview'));
+    await assertFails(list(st, theirs));
+    await assertFails(deleteObject(ref(st, `${theirs}/v1/q1.png`)));
+    for (const role of ['teacher', 'building'] as const)
+      await assertFails(list(as('lakeview', role), mine));
+  });
+
   it.each(SHARED_FOLDERS)('only a super admin lists %s', async (folder) => {
     await assertSucceeds(list(asSuperAdmin(), folder));
     for (const d of DISTRICTS)
@@ -778,4 +862,151 @@ describe('admin folder lists stay inside the admin’s district (AB-527)', () =>
       );
     }
   );
+});
+
+describe("web tour pictures stay in the tour's district (AB-904)", () => {
+  const LAKEVIEW_ADMIN = 'mdis.synced@lakeview.k12.mn.us';
+  const AUTHOR = 'mdis.author@orono.k12.mn.us';
+  const tourOf = (d: District) => `mdis-ab904-${d}`;
+  const folderOf = (d: District) => `web_tour_pictures/${tourOf(d)}`;
+  const pictureOf = (d: District) => `${folderOf(d)}/step.png`;
+  const NO_DRAFT = 'web_tour_pictures/mdis-ab904-lakeview-no-draft';
+  const signedIn = (uid: string, email: string, orgId?: District) =>
+    testEnv
+      .authenticatedContext(uid, {
+        email,
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+        ...(orgId ? { orgId } : {}),
+      })
+      .storage();
+  const lakeviewAdmin = () =>
+    signedIn('mdis-lakeview-synced', LAKEVIEW_ADMIN, 'lakeview');
+  const author = () => signedIn('mdis-author', AUTHOR);
+  const list = async (st: FirebaseStorage, folder: string) =>
+    (await listAll(ref(st, folder))).items.map((i) => i.name);
+
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(db, `admins/${LAKEVIEW_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: 'lakeview',
+        roleId: 'domain_admin',
+      });
+      await setDoc(doc(db, `tour_authors/${AUTHOR}`), { addedAt: 1 });
+      await setDoc(doc(db, `organizations/orono/members/${AUTHOR}`), {
+        email: AUTHOR,
+        orgId: 'orono',
+        roleId: 'teacher',
+        status: 'active',
+      });
+      await setDoc(doc(db, `building_web_tours/${tourOf('orono')}`), {
+        surface: 'web',
+      });
+      await setDoc(doc(db, `building_web_tours/${tourOf('lakeview')}`), {
+        surface: 'web',
+        orgId: 'lakeview',
+      });
+    });
+    await Promise.all([
+      ...DISTRICTS.map((d) => seedObject(pictureOf(d))),
+      seedObject(`${NO_DRAFT}/step.png`),
+    ]);
+  });
+
+  it("SECURITY: a lakeview admin cannot list, read or delete an Orono draft's pictures", async () => {
+    await assertFails(list(lakeviewAdmin(), folderOf('orono')));
+    await assertFails(getBytes(ref(lakeviewAdmin(), pictureOf('orono'))));
+    await tryDelete(lakeviewAdmin(), pictureOf('orono'));
+  });
+
+  it("a lakeview admin lists and deletes its own draft's pictures", async () => {
+    expect(await list(lakeviewAdmin(), folderOf('lakeview'))).toEqual([
+      'step.png',
+    ]);
+    await assertFails(list(lakeviewAdmin(), NO_DRAFT));
+    await assertSucceeds(
+      deleteObject(ref(lakeviewAdmin(), pictureOf('lakeview')))
+    );
+    await seedObject(pictureOf('lakeview'));
+  });
+
+  it('SECURITY: with no district claim, a lakeview admin lists and deletes nothing', async () => {
+    const st = signedIn('mdis-lakeview-synced', LAKEVIEW_ADMIN);
+    for (const d of DISTRICTS) {
+      await assertFails(list(st, folderOf(d)));
+      await tryDelete(st, pictureOf(d));
+    }
+  });
+
+  it.each([
+    ['admin', () => as('orono', 'admin')],
+    ['tour author', author],
+  ])("Orono's %s lists and deletes Orono pictures only", async (_who, st) => {
+    expect(await list(st(), folderOf('orono'))).toEqual(['step.png']);
+    await assertSucceeds(deleteObject(ref(st(), pictureOf('orono'))));
+    await seedObject(pictureOf('orono'));
+    await tryDelete(st(), pictureOf('lakeview'));
+  });
+
+  const UPLOADERS: [string, District, boolean, () => FirebaseStorage][] = [
+    ['an Orono tour author', 'orono', false, author],
+    ['an Orono domain admin', 'orono', false, () => as('orono', 'admin')],
+    ['a lakeview domain admin', 'lakeview', false, lakeviewAdmin],
+    ['a super admin', 'orono', true, asSuperAdmin],
+  ];
+  const UPLOAD_CASES = UPLOADERS.flatMap(([who, home, everywhere, st]) =>
+    (['new', 'own', 'other'] as const).flatMap((target) =>
+      (['own', 'other'] as const).map((stamp) => ({
+        who,
+        home,
+        st,
+        target,
+        stamp,
+        allowed: everywhere || (stamp === 'own' && target !== 'other'),
+      }))
+    )
+  );
+  const CASE_TITLES = {
+    new: 'as a new file',
+    own: "over their district's picture",
+    other: "over another district's picture",
+  };
+
+  it.each(
+    UPLOAD_CASES.map(
+      (c) =>
+        [
+          `${c.who} ${c.allowed ? 'uploads' : 'cannot upload'} with ${c.stamp === 'own' ? 'their' : "another district's"} stamp ${CASE_TITLES[c.target]}`,
+          c,
+        ] as const
+    )
+  )('%s', async (_title, { home, st, target, stamp, allowed }) => {
+    const path =
+      target === 'new'
+        ? `${folderOf(home)}/new.png`
+        : pictureOf(target === 'own' ? home : other(home));
+    const put = uploadBytes(ref(st(), path), new Uint8Array(16), {
+      contentType: 'image/png',
+      ...stampOf(stamp === 'own' ? home : other(home)),
+    });
+    try {
+      await (allowed ? assertSucceeds(put) : assertFails(put));
+    } finally {
+      if (target !== 'new') await seedObject(path);
+      else if (allowed)
+        await testEnv.withSecurityRulesDisabled((ctx) =>
+          deleteObject(ref(ctx.storage(), path))
+        );
+    }
+  });
+
+  it("a super admin lists and deletes every district's pictures", async () => {
+    for (const d of DISTRICTS) {
+      expect(await list(asSuperAdmin(), folderOf(d))).toEqual(['step.png']);
+      await assertSucceeds(deleteObject(ref(asSuperAdmin(), pictureOf(d))));
+      await seedObject(pictureOf(d));
+    }
+  });
 });

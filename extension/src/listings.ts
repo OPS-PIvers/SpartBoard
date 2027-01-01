@@ -12,7 +12,7 @@ const LOCALHOST_PORTS = [3000, 3001, 3002, 3003, 3004];
 
 export const LISTINGS: Record<ListingId, Listing> = {
   prod: {
-    name: 'SpartBoard',
+    name: 'Spartboard',
     origins: [
       'https://spartboard.web.app',
       'https://spartboard.firebaseapp.com',
@@ -23,7 +23,7 @@ export const LISTINGS: Record<ListingId, Listing> = {
     vapidPublicKey: '',
   },
   dev: {
-    name: 'SpartBoard (dev)',
+    name: 'Spartboard (dev)',
     origins: [
       'https://spartboard-dev.web.app',
       'https://spartboard-dev-bailey.web.app',

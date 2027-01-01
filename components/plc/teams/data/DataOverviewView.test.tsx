@@ -18,6 +18,39 @@ import { GoalView } from './GoalView';
 import { ManageTargetsModal } from './ManageTargetsModal';
 import { buildDataOverviewModel } from './dataOverviewModel';
 
+vi.mock('@/components/quiz/targets/TargetPicker', () => ({
+  TargetPickerBody: (props: {
+    initial: unknown[];
+    onApply: (tags: unknown[]) => void;
+    onClose: () => void;
+    draftList?: { plcId: string; list: LearningTargetList };
+  }) => (
+    <>
+      {props.draftList?.list.targets
+        .filter((t) => !t.archived)
+        .map((t) => (
+          <button
+            key={t.id}
+            onClick={() =>
+              props.onApply([
+                {
+                  id: t.id,
+                  kind: 'plc',
+                  ownerId: props.draftList?.plcId,
+                  label: t.label,
+                },
+              ])
+            }
+          >
+            Pick {t.label}
+          </button>
+        ))}
+      <button onClick={() => props.onApply(props.initial)}>Apply</button>
+      <button onClick={props.onClose}>Back</button>
+    </>
+  ),
+}));
+
 const untag = (a: PlcAssessmentAggregate): PlcAssessmentAggregate => {
   const copy = { ...a };
   delete copy.perTarget;
@@ -232,6 +265,8 @@ describe('ManageTargetsModal', () => {
       <ManageTargetsModal
         list={{ targets: LEARNING_TARGETS, updatedAt: 1 }}
         questionSets={[]}
+        selectedSetId={null}
+        onSelectSet={vi.fn()}
         onSave={onSave}
         onClose={vi.fn()}
       />
@@ -253,6 +288,8 @@ describe('ManageTargetsModal', () => {
       <ManageTargetsModal
         list={{ targets: LEARNING_TARGETS, updatedAt: 1 }}
         questionSets={[]}
+        selectedSetId={null}
+        onSelectSet={vi.fn()}
         onSave={onSave}
         onClose={vi.fn()}
       />
@@ -292,5 +329,295 @@ describe('AssessmentHeroView item analysis', () => {
         'Results for each question show after 5 students submit.'
       )
     ).toBeInTheDocument();
+  });
+});
+
+describe('ManageTargetsModal question tagging', () => {
+  const sets = [
+    {
+      assessmentId: 'u1',
+      title: 'Unit 1',
+      quizGroupId: 'g1',
+      questions: [
+        {
+          questionId: 'q1',
+          text: 'Solve 2x = 4',
+          targetId: null,
+          targetIds: [],
+        },
+        {
+          questionId: 'q2',
+          text: 'Gone from the quiz',
+          targetId: '7.RP.1',
+          targetIds: ['7.RP.1', '7.RP.2a'],
+        },
+      ],
+    },
+  ];
+  const tag = (id: string) => ({
+    id,
+    kind: 'plc' as const,
+    code: id,
+    label: id,
+  });
+  const renderModal = ({
+    save = vi.fn().mockResolvedValue(undefined),
+    groupId = 'g1',
+    onClose = vi.fn(),
+    onSave = vi.fn().mockResolvedValue(undefined),
+  } = {}) => {
+    render(
+      <ManageTargetsModal
+        list={{ targets: LEARNING_TARGETS, updatedAt: 1 }}
+        questionSets={sets}
+        selectedSetId="u1"
+        onSelectSet={vi.fn()}
+        onSave={onSave}
+        onClose={onClose}
+        tagEditor={{
+          plcId: 'p1',
+          groupId,
+          tagsOf: new Map([['q1', [tag('7.RP.1')]]]),
+          save,
+        }}
+      />
+    );
+    return { save, onClose, onSave };
+  };
+  const addTarget = (label: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Add target' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Target' }), {
+      target: { value: label },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  };
+  const rowButton = () =>
+    screen.getByRole('button', { name: /Learning targets for Q1/ });
+
+  it('offers a picker only for questions in an editable quiz', () => {
+    renderModal();
+    expect(rowButton()).toHaveAccessibleName('Learning targets for Q1: 7.RP.1');
+    expect(
+      screen.queryByRole('button', { name: /Learning targets for Q2/ })
+    ).toBeNull();
+    expect(screen.queryByText(/Add targets in the quiz editor/)).toBeNull();
+    expect(screen.getByText('2 of 2 tagged')).toBeInTheDocument();
+  });
+
+  it('counts a question under each of its targets', () => {
+    renderModal();
+    const row = screen.getByText('7.RP.2a').closest('tr');
+    expect(row).toHaveTextContent('1');
+  });
+
+  it('ignores an editor loaded for another quiz', () => {
+    renderModal({ groupId: 'g2' });
+    expect(
+      screen.queryByRole('button', { name: /Learning targets for Q1/ })
+    ).toBeNull();
+  });
+
+  it('shows the picker inside the dialog and Escape goes back', () => {
+    const { onClose } = renderModal();
+    fireEvent.click(rowButton());
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.queryByText('Cutoffs')).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('Cutoffs')).toBeInTheDocument();
+    expect(rowButton()).toHaveFocus();
+  });
+
+  it('closes an open picker when a duplicate quiz takes its place', () => {
+    const modal = (selected: 'u1' | 'u2', groupId: string) => (
+      <ManageTargetsModal
+        list={{ targets: LEARNING_TARGETS, updatedAt: 1 }}
+        questionSets={[
+          sets[0],
+          { ...sets[0], assessmentId: 'u2', quizGroupId: 'g2' },
+        ]}
+        selectedSetId={selected}
+        onSelectSet={vi.fn()}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        tagEditor={{
+          plcId: 'p1',
+          groupId,
+          tagsOf: new Map([['q1', [tag('7.RP.1')]]]),
+          save: vi.fn(),
+        }}
+      />
+    );
+    const { rerender } = render(modal('u1', 'g1'));
+    fireEvent.click(rowButton());
+    rerender(modal('u2', 'g2'));
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+    expect(screen.getByText('Cutoffs')).toBeInTheDocument();
+  });
+
+  it('shows the save failure on the row', async () => {
+    const { save } = renderModal({
+      save: vi.fn().mockRejectedValue(new Error('offline')),
+    });
+    fireEvent.click(rowButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');
+    expect(save).toHaveBeenCalledWith('q1', [tag('7.RP.1')], [tag('7.RP.1')]);
+  });
+
+  it('offers added targets and leaves out archived ones', () => {
+    renderModal();
+    const [first] = LEARNING_TARGETS;
+    addTarget('I can graph a line');
+    fireEvent.click(
+      screen.getByRole('button', { name: `Remove ${first.code}` })
+    );
+    fireEvent.click(rowButton());
+    expect(
+      screen.getByRole('button', { name: 'Pick I can graph a line' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: `Pick ${first.label}` })
+    ).toBeNull();
+  });
+
+  it('saves the target list before tagging an unsaved target', async () => {
+    const order: string[] = [];
+    const { save, onSave } = renderModal({
+      onSave: vi.fn(() => {
+        order.push('list');
+        return Promise.resolve();
+      }),
+      save: vi.fn(() => {
+        order.push('tag');
+        return Promise.resolve();
+      }),
+    });
+    addTarget('I can graph a line');
+    fireEvent.click(rowButton());
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Pick I can graph a line' })
+    );
+    await vi.waitFor(() => expect(save).toHaveBeenCalled());
+    expect(order).toEqual(['list', 'tag']);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targets: expect.arrayContaining([
+          expect.objectContaining({ label: 'I can graph a line' }),
+        ]) as unknown,
+      })
+    );
+  });
+
+  it('tags a saved target without saving the list', async () => {
+    const { save, onSave } = renderModal();
+    addTarget('I can graph a line');
+    fireEvent.click(rowButton());
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `Pick ${LEARNING_TARGETS[0].label}`,
+      })
+    );
+    await vi.waitFor(() => expect(save).toHaveBeenCalled());
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('does not tag when the target list cannot be saved', async () => {
+    const { save } = renderModal({
+      onSave: vi.fn().mockRejectedValue(new Error('offline')),
+    });
+    addTarget('I can graph a line');
+    fireEvent.click(rowButton());
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Pick I can graph a line' })
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  const pick = async (label: string, save: ReturnType<typeof vi.fn>) => {
+    const calls = save.mock.calls.length;
+    fireEvent.click(rowButton());
+    fireEvent.click(screen.getByRole('button', { name: `Pick ${label}` }));
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(calls + 1));
+    await vi.waitFor(() =>
+      expect(rowButton()).not.toHaveAttribute('aria-disabled')
+    );
+  };
+  const listSaved = (onSave: ReturnType<typeof vi.fn>, call: number) =>
+    (onSave.mock.calls[call][0] as LearningTargetList).targets;
+  const labelled = (targets: LearningTargetList['targets'], label: string) =>
+    targets.filter((t) => t.label === label);
+
+  it('keeps a removed target when tagging and then cancelling', async () => {
+    const { save, onSave, onClose } = renderModal();
+    const [first] = LEARNING_TARGETS;
+    fireEvent.click(
+      screen.getByRole('button', { name: `Remove ${first.code}` })
+    );
+    addTarget('Target B');
+    await pick('Target B', save);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const targets = listSaved(onSave, 0);
+    expect(targets.find((t) => t.id === first.id)?.archived).toBeFalsy();
+    expect(labelled(targets, 'Target B')).toHaveLength(1);
+  });
+
+  it('saves only the picked one of two new targets', async () => {
+    const { save, onSave } = renderModal();
+    addTarget('Target B');
+    addTarget('Target C');
+    await pick('Target B', save);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(labelled(listSaved(onSave, 0), 'Target B')).toHaveLength(1);
+    expect(labelled(listSaved(onSave, 0), 'Target C')).toHaveLength(0);
+  });
+
+  it('keeps one copy of a picked target through the footer Save', async () => {
+    const { save, onSave } = renderModal();
+    addTarget('Target B');
+    addTarget('Target C');
+    await pick('Target B', save);
+    await pick('Target C', save);
+    expect(labelled(listSaved(onSave, 1), 'Target B')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(3));
+    expect(labelled(listSaved(onSave, 2), 'Target B')).toHaveLength(1);
+    expect(labelled(listSaved(onSave, 2), 'Target C')).toHaveLength(1);
+  });
+
+  it('adds a picked target on top of what another lead saved', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const modal = (targets: LearningTargetList['targets']) => (
+      <ManageTargetsModal
+        list={{ targets, updatedAt: 1 }}
+        questionSets={sets}
+        selectedSetId="u1"
+        onSelectSet={vi.fn()}
+        onSave={onSave}
+        onClose={vi.fn()}
+        tagEditor={{
+          plcId: 'p1',
+          groupId: 'g1',
+          tagsOf: new Map([['q1', [tag('7.RP.1')]]]),
+          save,
+        }}
+      />
+    );
+    const { rerender } = render(modal(LEARNING_TARGETS));
+    addTarget('Target B');
+    rerender(
+      modal([
+        ...LEARNING_TARGETS,
+        { id: 'theirs', label: 'Theirs', createdAt: 1, updatedAt: 1 },
+      ])
+    );
+    await pick('Target B', save);
+    expect(labelled(listSaved(onSave, 0), 'Theirs')).toHaveLength(1);
+    expect(labelled(listSaved(onSave, 0), 'Target B')).toHaveLength(1);
   });
 });

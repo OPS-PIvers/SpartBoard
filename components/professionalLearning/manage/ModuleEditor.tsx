@@ -22,6 +22,7 @@ import {
 } from '@/config/professionalLearningModules';
 import { saveModule } from '../data/learningModules';
 import { LearningFields, type FieldAnchors } from './LearningFields';
+import { newPartId } from './newPartId';
 import { PartEditor } from './PartEditor';
 import { PART_ICONS } from './partIcons';
 import { usePartSessions } from './usePartSessions';
@@ -39,8 +40,6 @@ const MODULE_ANCHORS: FieldAnchors = {
   levels: tourAttr('learning.module-levels'),
   tags: tourAttr('learning.module-tags'),
 };
-
-const newPartId = () => crypto.randomUUID().slice(0, 8);
 
 interface Props {
   initial: LearningModule;
@@ -70,7 +69,15 @@ export const ModuleEditor: React.FC<Props> = ({
   const addPart = (kind: PartKind) =>
     setParts((parts) => [
       ...parts,
-      { id: newPartId(), kind, title: '', requirement: { kind: 'none' } },
+      {
+        id: newPartId(),
+        kind,
+        title: '',
+        ...(kind === 'feedback'
+          ? { statements: [{ id: newPartId(), text: '' }] }
+          : {}),
+        requirement: { kind: 'none' },
+      },
     ]);
 
   const save = async () => {

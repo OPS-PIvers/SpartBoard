@@ -263,7 +263,7 @@ describe('modules', () => {
       module_id: 'live',
       ...MODULE_INPUT,
     });
-    expect(res.error).toBe('This module is published. Edit it in SpartBoard.');
+    expect(res.error).toBe('This module is published. Edit it in Spartboard.');
   });
 
   it("refuses an activity that isn't in the caller's Library and lists every problem", async () => {
@@ -315,7 +315,7 @@ describe('publishing while an edit is in flight', () => {
       module_id: 'mine',
       ...MODULE_INPUT,
     });
-    expect(res.error).toBe('This module is published. Edit it in SpartBoard.');
+    expect(res.error).toBe('This module is published. Edit it in Spartboard.');
     expect((docs.get('pl_modules/mine') as Data).status).toBe('published');
     expect((docs.get('pl_modules/mine') as Data).title).toBe(
       'Restorative circles'

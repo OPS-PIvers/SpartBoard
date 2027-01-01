@@ -3,6 +3,7 @@ import type { PaperBatch } from '@/types';
 import {
   assemblePaperScan,
   joinWrittenPages,
+  printedScoreTotal,
   sheetRowOf,
   skipSheetPage,
   type ScannedPage,
@@ -420,6 +421,49 @@ describe('assemblePaperScan on a page-map batch (layoutVersion 2)', () => {
     const sheet = assembleScore(scored('ink', scoreRead(5)));
     expect(sheet.written?.[0]).toMatchObject({ scoreDoubt: 'over-max' });
     expect(sheet.written?.[0]).not.toHaveProperty('score');
+  });
+
+  const printedBatch = (points: number, over: Partial<PaperBatch> = {}) => ({
+    ...v2,
+    ...over,
+    pageMaps: v2.pageMaps?.map((m) => ({
+      ...m,
+      items: m.items.map((i) =>
+        i.kind === 'written' && i.questionId === 'q2'
+          ? {
+              ...i,
+              score: { originMm: { x: 0, y: 0 }, tens: 0, ones: 6, points },
+            }
+          : i
+      ),
+    })),
+  });
+
+  it.each([
+    [5, 10, 6, undefined, 'over-max'],
+    [10, 5, 8, 8, undefined],
+  ])(
+    'checks a score against the printed %i, not the current %i points',
+    (printed, current, value, score, scoreDoubt) => {
+      const [sheet] = assemblePaperScan(
+        printedBatch(printed),
+        [v2Page(0, 1, 1, [], [scored('ink', scoreRead(value))])],
+        { pointsOf: () => current }
+      ).sheets;
+      expect(sheet.written?.[0].score).toBe(score);
+      expect(sheet.written?.[0].scoreDoubt).toBe(scoreDoubt);
+    }
+  );
+
+  it('reads no printed total from a row that versions share', () => {
+    expect(printedScoreTotal(printedBatch(5), 1, 'q2')).toBe(5);
+    const shared = printedBatch(5, {
+      versions: [
+        { label: 'A', servedQuestionIds: ['q2'], swaps: {} },
+        { label: 'B', servedQuestionIds: ['q9'], swaps: { q2: 'q9' } },
+      ],
+    });
+    expect(printedScoreTotal(shared, 1, 'q2')).toBeUndefined();
   });
 
   it('keeps a reader doubt and leaves an unmarked row ungraded', () => {

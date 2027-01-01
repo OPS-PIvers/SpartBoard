@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ownDistrictStamp,
   sessionDistrictStamp,
   uploadDistrictMetadata,
 } from '@/utils/sessionDistrict';
@@ -14,10 +15,13 @@ import {
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import {
+  myDistrictIndexRef,
+  watchMyDistrictItems,
+} from '@/utils/districtLibraryDistrict';
 import { syncedBankPayload } from '@/utils/questionBankRecords';
 import {
   DISTRICT_LIBRARY_COLLECTION,
-  DISTRICT_LIBRARY_INDEX_COLLECTION,
   DISTRICT_LIBRARY_INDEX_DOC,
   bankFromPackage,
   behaviorFromPackage,
@@ -67,27 +71,32 @@ export function useDistrictLibraryItems(enabled: boolean): {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!enabled) return;
-    return onSnapshot(
+    return watchMyDistrictItems(
       collection(db, DISTRICT_LIBRARY_COLLECTION),
-      (snap) => {
-        const next = snap.docs.map((d) => d.data() as DistrictLibraryItem);
-        next.sort((a, b) => b.updatedAt - a.updatedAt);
-        setItems(next);
-        setLoading(false);
-        setError(null);
-      },
-      (err) => {
-        logError('useDistrictLibraryItems', err);
-        setError('Could not load the District library.');
-        setLoading(false);
-      }
+      (mine, isMine) =>
+        onSnapshot(
+          mine,
+          (snap) => {
+            const next = snap.docs
+              .map((d) => d.data() as DistrictLibraryItem)
+              .filter(isMine);
+            next.sort((a, b) => b.updatedAt - a.updatedAt);
+            setItems(next);
+            setLoading(false);
+            setError(null);
+          },
+          (err) => {
+            logError('useDistrictLibraryItems', err);
+            setError('Could not load the District library.');
+            setLoading(false);
+          }
+        )
     );
   }, [enabled]);
   return { items, loading, error };
 }
 
-const indexRef = () =>
-  doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_LIBRARY_INDEX_DOC);
+const myIndexRef = () => myDistrictIndexRef(DISTRICT_LIBRARY_INDEX_DOC);
 
 function indexPatch(
   itemId: string,
@@ -104,6 +113,7 @@ async function updateItemAndIndex(
   itemId: string,
   change: (current: DistrictLibraryItem) => Partial<DistrictLibraryItem> | null
 ): Promise<void> {
+  const indexRef = await myIndexRef();
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(itemRef(itemId));
     if (!snap.exists())
@@ -114,7 +124,7 @@ async function updateItemAndIndex(
       tx.update(itemRef(itemId), fields as Record<string, unknown>);
     }
     const now = Date.now();
-    tx.set(indexRef(), indexPatch(itemId, { ...current, ...fields }, now), {
+    tx.set(indexRef, indexPatch(itemId, { ...current, ...fields }, now), {
       merge: true,
     });
   });
@@ -158,6 +168,7 @@ async function writeBankCanonical(
   now: number
 ): Promise<{ groupId: string; version: number; ownerUid: string }> {
   const groupRef = doc(db, SYNCED_BANKS, groupId);
+  const district = await sessionDistrictStamp();
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(groupRef);
     if (!snap.exists()) {
@@ -172,6 +183,7 @@ async function writeBankCanonical(
           updatedAt: now,
         }),
         districtItemId: itemId,
+        ...district,
       });
       return { groupId, version: 1, ownerUid: uid };
     }
@@ -272,17 +284,21 @@ async function ensureDraftHeader(
   entry: DistrictPackageEntry,
   uid: string
 ): Promise<{ header: DistrictLibraryItem; isNew: boolean }> {
+  const district = await ownDistrictStamp();
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(itemRef(entry.id));
     if (snap.exists()) {
       const header = snap.data() as DistrictLibraryItem;
       return { header, isNew: header.contentVersion === 0 };
     }
-    const header = draftHeaderFor(entry, {
-      syncGroupId: crypto.randomUUID(),
-      uid,
-      now: Date.now(),
-    });
+    const header: DistrictLibraryItem = {
+      ...draftHeaderFor(entry, {
+        syncGroupId: crypto.randomUUID(),
+        uid,
+        now: Date.now(),
+      }),
+      ...district,
+    };
     tx.set(itemRef(entry.id), header);
     return { header, isNew: true };
   });
@@ -293,6 +309,7 @@ async function finishHeader(
   fields: Partial<DistrictLibraryItem>,
   now: number
 ): Promise<void> {
+  const indexRef = await myIndexRef();
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(itemRef(itemId));
     if (!snap.exists())
@@ -304,7 +321,7 @@ async function finishHeader(
     }
     tx.update(itemRef(itemId), update);
     const merged = { ...current, ...fields };
-    tx.set(indexRef(), indexPatch(itemId, merged, now), { merge: true });
+    tx.set(indexRef, indexPatch(itemId, merged, now), { merge: true });
   });
 }
 
@@ -497,9 +514,10 @@ export async function setDistrictLibraryStatus(
 }
 
 export async function deleteDistrictLibraryItem(itemId: string): Promise<void> {
+  const indexRef = await myIndexRef();
   await runTransaction(db, (tx) => {
     tx.delete(itemRef(itemId));
-    tx.set(indexRef(), indexPatch(itemId, null, Date.now()), { merge: true });
+    tx.set(indexRef, indexPatch(itemId, null, Date.now()), { merge: true });
     return Promise.resolve();
   });
 }

@@ -89,7 +89,7 @@ const WritingPiece: React.FC<{ piece: CaseloadRunWriting | null }> = ({
     );
   return (
     <div
-      className="leading-relaxed text-brand-gray-dark [&_p]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+      className="student-writing leading-relaxed text-brand-gray-dark [&_p]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
       style={body}
       dangerouslySetInnerHTML={{ __html: html }}
     />

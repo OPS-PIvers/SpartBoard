@@ -240,8 +240,11 @@ describe('storage userFileUpload()', () => {
 describe('storage isAdmin()', () => {
   it('requires a verified email, like firestore.rules', () => {
     const rules = readFileSync(STORAGE_RULES, 'utf8');
+    expect(rules).toMatch(
+      /function isAdmin\(\) \{\s+return hasAdminDoc\(\) &&/
+    );
     const body =
-      /function isAdmin\(\) \{([\s\S]*?)\n {4}\}/.exec(rules)?.[1] ?? '';
+      /function hasAdminDoc\(\) \{([\s\S]*?)\n {4}\}/.exec(rules)?.[1] ?? '';
     expect(body).toContain(
       "request.auth.token.get('email_verified', false) == true"
     );

@@ -1,12 +1,11 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { ActivityWallLibraryEntry } from '@/types';
+import { overridingWallModes } from '@/utils/activityWallNormalize';
 
 const EDITABLE_KEYS = [
   'title',
   'prompt',
-  'mode',
-  'identificationMode',
   'moderationEnabled',
   'layout',
   'sections',
@@ -74,6 +73,10 @@ export function diffSharedWallEdit(
     if (JSON.stringify(next) !== JSON.stringify(before[key]))
       changes[key] = next;
   }
+  const old = overridingWallModes(before);
+  if (old.mode && !after.mode) changes.layout = after.layout;
+  if (old.identificationMode && !after.identificationMode)
+    changes.showNames = after.showNames ?? false;
   const { locked } = sharedWallClassLock(before, uid);
   const mine = before.memberClassIds?.[uid] ?? [];
   const nextMine = classIdsOf(after).filter((id) => !locked.includes(id));

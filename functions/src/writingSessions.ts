@@ -182,6 +182,7 @@ export function sessionSettings(d: Data): Data {
     recordingNotice: d.recordingNotice !== false,
     studentCanViewRecord: d.studentCanViewRecord === true,
     spellCheck: d.spellCheck !== false,
+    ...(d.readAloudAll === true ? { readAloudAll: true } : {}),
     ...(minutes > 0
       ? { timeLimitMinutes: Math.min(MAX_TIME_LIMIT_MINUTES, minutes) }
       : {}),

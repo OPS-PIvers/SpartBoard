@@ -10,6 +10,7 @@ import { logError } from '@/utils/logError';
 import { isGoogleFileUrl } from '@/utils/urlHelpers';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { IconButton } from '@/components/common/IconButton';
 
 interface PlcAddDocModalProps {
@@ -91,36 +92,28 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
       className="overflow-hidden rounded-2xl bg-white shadow-2xl"
     >
       <div>
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue-primary/10">
-              <FileText
-                className="w-4 h-4 text-brand-blue-primary"
-                aria-hidden="true"
-              />
+        <ModalHeader
+          leading={
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <FileText className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                {modalTitle}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {t('plcDashboard.home.quickCreate.docModal.subtitle', {
-                  name: plc.name,
-                  defaultValue: 'Shared with {{name}}',
-                })}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label={t('common.close', { defaultValue: 'Close' })}
-            size="sm"
-            shape="square"
-            {...tourAttr('plc-docs.add-close')}
-            onClick={onClose}
-          />
-        </div>
+          }
+          title={modalTitle}
+          subtitle={t('plcDashboard.home.quickCreate.docModal.subtitle', {
+            name: plc.name,
+            defaultValue: 'Shared with {{name}}',
+          })}
+          actions={
+            <IconButton
+              icon={<X size={20} />}
+              label={t('common.close', { defaultValue: 'Close' })}
+              variant="on-dark"
+              size="sm"
+              {...tourAttr('plc-docs.add-close')}
+              onClick={onClose}
+            />
+          }
+        />
 
         {/* Body */}
         <div className="space-y-4 px-6 py-5">

@@ -14,6 +14,8 @@ interface ModalHeaderProps {
   actions?: React.ReactNode;
   onClose?: () => void;
   closeAttrs?: TourAnchorAttrs;
+  closeLabel?: string;
+  closeDisabled?: boolean;
   fullscreen?: boolean;
   onFullscreenToggle?: () => void;
   poppedOut?: boolean;
@@ -32,6 +34,8 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   actions,
   onClose,
   closeAttrs,
+  closeLabel = 'Close',
+  closeDisabled,
   fullscreen = false,
   onFullscreenToggle,
   poppedOut = false,
@@ -83,7 +87,8 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
     {onClose && (
       <IconButton
         icon={<X size={20} />}
-        label="Close"
+        label={closeLabel}
+        disabled={closeDisabled}
         variant="on-dark"
         size="sm"
         className="shrink-0"

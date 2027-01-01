@@ -88,6 +88,7 @@ export const WIDGET_GRADE_LEVELS: Record<
   'work-symbols': ALL_GRADE_LEVELS,
   'blooms-taxonomy': ALL_GRADE_LEVELS,
   'blooms-detail': ALL_GRADE_LEVELS,
+  'ai-responsible-use-card': ALL_GRADE_LEVELS,
   'need-do-put-then': ALL_GRADE_LEVELS,
   stations: ALL_GRADE_LEVELS,
   flashcards: ALL_GRADE_LEVELS,

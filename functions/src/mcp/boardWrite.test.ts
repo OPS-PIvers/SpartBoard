@@ -629,7 +629,7 @@ describe('edit_board', () => {
     expect(commits).toHaveLength(0);
   });
 
-  it('retries when SpartBoard saves the board in between', async () => {
+  it('retries when Spartboard saves the board in between', async () => {
     const { db, docs, failNext } = fakeDb(seed());
     failNext.commits = 1;
     const call = await connect(db);

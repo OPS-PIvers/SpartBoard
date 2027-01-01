@@ -133,7 +133,9 @@ describe('bundleSubShareContent', () => {
       const objects = ref.__path.endsWith('p1/objects')
         ? [stroke('b', 2), stroke('a', 1)]
         : [stroke('c', 1)];
-      return Promise.resolve({ docs: objects.map((o) => ({ data: () => o })) });
+      return Promise.resolve({
+        docs: objects.map((o) => ({ id: o.id, data: () => o })),
+      });
     });
 
     const bundle = await bundleSubShareContent({
@@ -150,6 +152,32 @@ describe('bundleSubShareContent', () => {
         { pageId: 'p2', objects: [stroke('c', 1)] },
       ],
     });
+  });
+
+  it('bundles the host canvas for a collaborator who draws on it', async () => {
+    mockGetDocs.mockResolvedValue({ docs: [] });
+    const synced = {
+      ...board('b1', 'Warm up', [drawing('w1', true, ['p1'])]),
+      linkedShareRole: 'collaborator',
+      linkedShareHostUid: 'host',
+      linkedShareHostDashboardId: 'host-board',
+    } as Dashboard;
+    const pathFor = async (collaboratorsShareCanvas: boolean) => {
+      mockGetDocs.mockClear();
+      await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: [synced],
+        collaboratorsShareCanvas,
+      });
+      return (mockGetDocs.mock.calls[0][0] as { __path: string }).__path;
+    };
+
+    expect(await pathFor(true)).toBe(
+      'users/host/dashboards/host-board/drawings/w1/pages/p1/objects'
+    );
+    expect(await pathFor(false)).toBe(
+      'users/teacher-1/dashboards/b1/drawings/w1/pages/p1/objects'
+    );
   });
 
   it('skips a drawing that has not migrated to the subcollection', async () => {

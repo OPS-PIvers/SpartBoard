@@ -42,6 +42,7 @@ import { weatherFixtures } from './weather';
 import { webcamFixtures } from './webcam';
 import { activityWallFixtures } from './activity-wall';
 import { bloomsDetailFixtures } from './blooms-detail';
+import { aiResponsibleUseCardFixtures } from './ai-responsible-use-card';
 import { bloomsTaxonomyFixtures } from './blooms-taxonomy';
 import { customWidgetFixtures } from './custom-widget';
 import { first5Fixtures } from './first-5';
@@ -114,6 +115,7 @@ export const WIDGET_FIXTURES: Partial<Record<WidgetType, WidgetFixtureSet>> = {
   webcam: webcamFixtures,
   'activity-wall': activityWallFixtures,
   'blooms-detail': bloomsDetailFixtures,
+  'ai-responsible-use-card': aiResponsibleUseCardFixtures,
   'blooms-taxonomy': bloomsTaxonomyFixtures,
   'custom-widget': customWidgetFixtures,
   'first-5': first5Fixtures,

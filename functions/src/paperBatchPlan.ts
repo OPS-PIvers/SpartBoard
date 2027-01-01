@@ -46,6 +46,9 @@ export interface PaperQuestion {
   paperBoxSize?: PaperBoxSize;
   paperBoxStyle?: PaperBoxStyle;
   matchingDistractors?: string[];
+  blankType?: string;
+  blankChoices?: { choices: string[] }[];
+  wordBank?: string[];
   paperBoxImage?: {
     id?: string;
     source?: string;
@@ -97,6 +100,7 @@ export interface PaperBatchDoc {
   columnsPerPage?: PaperColumns;
   answersOnly?: true;
   editorLetters?: true;
+  blankChoices?: true;
   layoutVersion?: 2;
   scoreBubbles?: true;
   rubricPages?: true;
@@ -115,6 +119,7 @@ export interface PaperBatchInput {
   questions?: readonly PaperQuestion[];
   columnsPerPage?: PaperColumns;
   answersOnly?: true;
+  blankChoices?: true;
   pageMaps?: PaperPageMap[];
   createdAt: number;
 }
@@ -144,6 +149,7 @@ export type PaperSheetEntry =
       group?: PaperRowGroup;
       parts?: number;
       choices?: number;
+      partChoices?: readonly number[];
     }
   | {
       kind: 'written';
@@ -166,17 +172,22 @@ export interface PaperQuizAnalysis {
   rubrics: { questionId: string; label: string; rubric: PaperRubric }[];
 }
 
-export interface PaperGroupPlan {
-  questionId: string;
-  label: string;
+export interface PaperGroupShape {
   group: PaperRowGroup;
   parts: number;
   choices: number;
+  partChoices?: number[];
+}
+
+export interface PaperGroupPlan extends PaperGroupShape {
+  questionId: string;
+  label: string;
 }
 
 export interface AnalyzePaperQuizOptions {
   written?: boolean;
   fib?: boolean;
+  blanks?: boolean;
   sections?: unknown;
   order?: unknown;
   groups?: boolean;
@@ -202,7 +213,44 @@ export function matchingPairs(correctAnswer: string): [string, string][] {
     });
 }
 
+const FIB_BLANK_SEP = '\u001F';
+
+const blankCountOf = (question: PaperQuestion): number =>
+  (question.correctAnswer ?? '').split(FIB_BLANK_SEP).length;
+
+export const hasChoiceBlanks = (question: PaperQuestion): boolean =>
+  question.type === 'FIB' &&
+  (question.blankType === 'dropdown' || question.blankType === 'drag');
+
+function distinctWords(words: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of words) {
+    const word = raw.split(FIB_BLANK_SEP).join('').trim();
+    if (!word || seen.has(word.toLowerCase())) continue;
+    seen.add(word.toLowerCase());
+    out.push(word);
+  }
+  return out;
+}
+
+const dropdownChoices = (question: PaperQuestion): string[][] =>
+  Array.from({ length: blankCountOf(question) }, (_, i) =>
+    distinctWords(question.blankChoices?.[i]?.choices ?? [])
+  );
+
+export function paperBlankLetters(question: PaperQuestion): string[] {
+  const n = blankCountOf(question);
+  return n > 1
+    ? Array.from({ length: n }, (_, i) => String.fromCharCode(97 + i))
+    : [''];
+}
+
 function paperGroupOptions(question: PaperQuestion): string[] {
+  if (question.type === 'FIB')
+    return question.blankType === 'dropdown'
+      ? dropdownChoices(question).flat()
+      : distinctWords(question.wordBank ?? []);
   const unique = (list: string[]) => [
     ...new Set(list.filter((t) => t.trim().length > 0)),
   ];
@@ -225,14 +273,20 @@ function paperGroupOptions(question: PaperQuestion): string[] {
   ]);
 }
 
-function paperGroupShape(
-  question: PaperQuestion
-): { group: PaperRowGroup; parts: number; choices: number } | null {
-  const group = GROUP_OF[question.type];
+function paperGroupShape(question: PaperQuestion): PaperGroupShape | null {
+  const group = hasChoiceBlanks(question) ? 'blank' : GROUP_OF[question.type];
   if (!group) return null;
   const options = paperGroupOptions(question);
   if (options.length < 2) return null;
   if (group === 'all') return { group, parts: 1, choices: options.length };
+  if (group === 'blank') {
+    const parts = blankCountOf(question);
+    if (question.blankType !== 'dropdown')
+      return { group, parts, choices: options.length };
+    const partChoices = dropdownChoices(question).map((l) => l.length);
+    if (partChoices.some((n) => n === 0)) return null;
+    return { group, parts, choices: Math.max(...partChoices), partChoices };
+  }
   if (group === 'order') {
     return { group, parts: options.length, choices: options.length };
   }
@@ -335,6 +389,8 @@ export function paperChoiceOrder(
 
 export function paperGroupOrder(question: PaperQuestion): string[] {
   const options = paperGroupOptions(question);
+  if (question.type === 'FIB' && question.blankType === 'dropdown')
+    return options;
   if (keepsOptionOrder(question)) return inEditorOrder(question, options);
   const sorted = [...options].sort();
   const rand = seededRandom(`${question.type}\u0001${sorted.join('\u0001')}`);
@@ -468,8 +524,16 @@ export function analyzePaperQuiz(
       });
       return;
     }
+    if (options.groups && options.blanks && hasChoiceBlanks(question)) {
+      const shape = paperGroupShape(question);
+      if (shape && shape.choices <= MAX_ROW_CHOICES) {
+        groups.push({ questionId: question.id, label, ...shape });
+        entries.push({ kind: 'mc', questionId: question.id, label, ...shape });
+        return;
+      }
+    }
     if (options.written && options.fib && question.type === 'FIB') {
-      const blanks = (question.correctAnswer ?? '').split('\u001F').length;
+      const blanks = blankCountOf(question);
       written.push({ questionId: question.id, label, size: blanks });
       entries.push({
         kind: 'written',
@@ -1013,7 +1077,9 @@ function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
           }),
           group: entry.group,
           ...(entry.group !== 'all' ? { part } : {}),
-          ...(entry.choices ? { choices: entry.choices } : {}),
+          ...(entry.choices
+            ? { choices: entry.partChoices?.[part] ?? entry.choices }
+            : {}),
           ...(wrap ? { wrap } : {}),
         });
         row += lines;
@@ -1191,6 +1257,7 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
     ...(input.answersOnly
       ? { answersOnly: true as const, editorLetters: true as const }
       : {}),
+    ...(input.blankChoices ? { blankChoices: true as const } : {}),
     ...(input.pageMaps?.some((m) =>
       m.items.some((item) => item.kind === 'written' && item.score)
     )

@@ -130,6 +130,7 @@ const makeDeps = (
   ),
   joinSharedBoard: vi.fn().mockResolvedValue(undefined),
   leaveSharedBoard: vi.fn().mockResolvedValue(undefined),
+  keepDrawings: vi.fn().mockResolvedValue(undefined),
   stopSharingBoard: vi.fn().mockResolvedValue(undefined),
   shareBoard: vi.fn((_b: Dashboard, _m: LinkedCollectionMode, _l: string) =>
     Promise.resolve('new-share')
@@ -508,6 +509,9 @@ describe('useLinkedCollectionSync', () => {
         });
       });
       expect(linkDoc.boards).toHaveLength(2);
+      expect(deps.keepDrawings).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'a' })
+      );
       expect(deps.setBoardLink).not.toHaveBeenCalled();
       await act(async () => {
         await finish?.(true);
@@ -531,6 +535,7 @@ describe('useLinkedCollectionSync', () => {
       });
       expect(linkDoc.boards.map((b) => b.shareId)).toEqual(['s2']);
       expect(deps.leaveSharedBoard).toHaveBeenCalledWith('s1');
+      expect(deps.keepDrawings).not.toHaveBeenCalled();
       expect(deps.setBoardLink).not.toHaveBeenCalled();
     });
 
@@ -1318,6 +1323,26 @@ describe('useLinkedCollectionSync: Stop sharing, Leave and ended links', () => {
     expect(deps.collectionsApi.setCollectionLink).not.toHaveBeenCalled();
   });
 
+  it('a member stays in the collection when their drawings could not be kept', async () => {
+    shares.set('s1', share('s1'));
+    const deps = makeDeps({
+      dashboards: [board('linked-s1', 'week', live('s1', 'collaborator'))],
+      keepDrawings: vi.fn().mockRejectedValue(new Error('offline')),
+    });
+    const { result } = renderHook(() => useLinkedCollectionSync(deps));
+    await emit(makeLink({ boards: listed }));
+    await act(async () => {
+      await expect(
+        result.current.leaveSharedCollection('week')
+      ).rejects.toThrow('offline');
+    });
+    expect(
+      deps.linkedCollectionApi.leaveLinkedCollection
+    ).not.toHaveBeenCalled();
+    expect(deps.setBoardLink).not.toHaveBeenCalled();
+    expect(deps.leaveSharedBoard).not.toHaveBeenCalled();
+  });
+
   it('a Synced member who leaves keeps copies and leaves the boards they joined', async () => {
     shares.set('s1', share('s1'));
     const deps = makeDeps({
@@ -1334,6 +1359,15 @@ describe('useLinkedCollectionSync: Stop sharing, Leave and ended links', () => {
     expect(deps.linkedCollectionApi.leaveLinkedCollection).toHaveBeenCalledWith(
       'L1',
       'me'
+    );
+    expect(deps.keepDrawings).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'linked-s1' })
+    );
+    expect(
+      vi.mocked(deps.keepDrawings).mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      vi.mocked(deps.linkedCollectionApi.leaveLinkedCollection).mock
+        .invocationCallOrder[0]
     );
     expect(deps.leaveSharedBoard).toHaveBeenCalledWith('s1');
     expect(deps.leaveSharedBoard).not.toHaveBeenCalledWith('L1_mine');
@@ -1619,6 +1653,41 @@ describe('useLinkedCollectionSync: only the link’s own shares and boards', () 
     });
     expect(deps.leaveSharedBoard).toHaveBeenCalledTimes(1);
     expect(deps.leaveSharedBoard).toHaveBeenCalledWith('collab');
+  });
+
+  it('host keeps their drawings from a member’s board before stopping its share', async () => {
+    shares.set('theirs', share('theirs', { originalAuthor: 'other' }));
+    const deps = makeDeps({
+      collections: [hostRoot],
+      dashboards: [
+        board('a', 'week', live('L1_a', 'owner')),
+        board('b', 'week', live('theirs', 'collaborator')),
+      ],
+    });
+    const { result } = renderHook(() => useLinkedCollectionSync(deps));
+    await emit(
+      makeLink({
+        hostUid: 'me',
+        boards: [
+          { shareId: 'L1_a', name: 'A', order: 0 },
+          { shareId: 'theirs', name: 'B', order: 1 },
+        ],
+      })
+    );
+    await act(async () => {
+      await result.current.stopSharingCollection('week');
+    });
+    expect(deps.keepDrawings).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'b', linkedShareRole: 'collaborator' })
+    );
+    const firstCall = (fn: unknown) =>
+      vi.mocked(fn as () => void).mock.invocationCallOrder[0];
+    const lastKept = vi
+      .mocked(deps.keepDrawings)
+      .mock.invocationCallOrder.at(-1);
+    expect(deps.stopSharingBoard).toHaveBeenCalledWith('theirs');
+    expect(lastKept).toBeLessThan(firstCall(deps.setBoardLink));
+    expect(lastKept).toBeLessThan(firstCall(deps.stopSharingBoard));
   });
 
   it('host still tries to delete its own link’s ids when the read fails', async () => {

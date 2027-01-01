@@ -7,12 +7,7 @@ import type { AssignmentArchiveCardProps } from './types';
 import { StatusBadge } from '../StatusBadge';
 import { ExcludedStudentCount } from './ExcludedStudentCount';
 import { isExceptionTone } from './isExceptionTone';
-
-const ROW_OPEN_STRETCH =
-  "after:absolute after:inset-0 after:rounded-lg after:content-['']";
-
-const ROW_OPEN_INNER_CONTROLS =
-  '[&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10 [&_[title]]:relative [&_[title]]:z-10';
+import { ROW_OPEN_INNER_CONTROLS, ROW_OPEN_STRETCH } from '../rowOpen';
 
 const titleStyle: React.CSSProperties = {
   fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',

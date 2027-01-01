@@ -234,12 +234,12 @@ export function buildStragglerEmail(items: StragglerItem[]): {
         ? 'paper answers'
         : 'student recordings and paper answers';
   const body: string[] = [
-    `SpartBoard could not archive the following ${noun} to your Google Drive.`,
+    `Spartboard could not archive the following ${noun} to your Google Drive.`,
   ];
   if (needsDrive.length > 0) {
     body.push(
       '',
-      'SpartBoard cannot reach your Google Drive. Reconnect Google Drive from the SpartBoard sidebar. These recordings will be saved to your Drive after you reconnect:',
+      'Spartboard cannot reach your Google Drive. Reconnect Google Drive from the Spartboard sidebar. These recordings will be saved to your Drive after you reconnect:',
       ...stragglerLines(needsDrive)
     );
   }
@@ -260,7 +260,7 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   if (lost.length > 0) {
     body.push(
       '',
-      `SpartBoard has stopped retrying these; the ${
+      `Spartboard has stopped retrying these; the ${
         paper === items.length ? 'answers' : 'recordings'
       } could not be saved:`,
       ...stragglerLines(lost)
@@ -269,7 +269,7 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   if (retrying.length > 0 || lost.length > 0) {
     body.push(
       '',
-      'If this persists, reconnect Google Drive from the SpartBoard sidebar.'
+      'If this persists, reconnect Google Drive from the Spartboard sidebar.'
     );
   }
   const subjectNoun =
@@ -279,7 +279,7 @@ export function buildStragglerEmail(items: StragglerItem[]): {
         ? 'paper answer'
         : 'student response';
   return {
-    subject: `SpartBoard: ${items.length} ${subjectNoun}${
+    subject: `Spartboard: ${items.length} ${subjectNoun}${
       items.length === 1 ? '' : 's'
     } could not be saved to Drive`,
     text: body.join('\n'),

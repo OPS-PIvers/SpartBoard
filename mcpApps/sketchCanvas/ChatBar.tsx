@@ -26,8 +26,8 @@ export const ChatBar: React.FC<Props> = ({
         type="button"
         className={iconBtn}
         onClick={() => open(openUrl)}
-        aria-label="Open in SpartBoard"
-        title="Open in SpartBoard"
+        aria-label="Open in Spartboard"
+        title="Open in Spartboard"
       >
         <ExternalLink className="h-4 w-4" aria-hidden />
       </button>

@@ -221,6 +221,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         behavior ?? existingMeta?.behavior;
 
       let nextSyncedVersion: number | undefined = undefined;
+      let publishedQuestions = updatedQuiz.questions;
       if (existingSync) {
         const syncedTranslations = await loadTranslationsForSync(
           drive,
@@ -251,6 +252,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
               : {}),
           });
           nextSyncedVersion = result.version;
+          publishedQuestions = result.questions ?? publishedQuestions;
         } catch (err) {
           if (!(err instanceof SyncedGroupNotParticipantError)) throw err;
           existingSync = undefined;
@@ -258,7 +260,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
       }
 
       const driveFileId = await drive.saveQuiz(
-        updatedQuiz,
+        { ...updatedQuiz, questions: publishedQuestions },
         existingDriveFileId
       );
 

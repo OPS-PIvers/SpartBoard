@@ -49,7 +49,7 @@ const TIERS = [
   {
     icon: ShieldCheck,
     title: 'Roll out district-wide',
-    body: 'Bring SpartBoard to your whole district with domain-based sign-in, building-level admin controls, and student rostering.',
+    body: 'Bring Spartboard to your whole district with domain-based sign-in, building-level admin controls, and student rostering.',
   },
 ] as const;
 

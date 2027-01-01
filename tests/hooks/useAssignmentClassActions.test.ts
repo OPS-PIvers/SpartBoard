@@ -32,11 +32,6 @@ vi.mock('@/hooks/usePeriodAccess', () => ({
     store.periodArgs = args;
     return periods;
   },
-  closedRow: (now: number) => ({
-    state: 'closed',
-    closedAt: now,
-    pausedAt: now,
-  }),
 }));
 vi.mock('firebase/firestore', () => {
   class FieldPath {
@@ -186,6 +181,24 @@ describe('useAssignmentClassActions', () => {
       assignmentId: 'a1',
       refreshIdle: false,
     });
+  });
+
+  it('closing a paused class keeps when its pause began', async () => {
+    const x = setup(
+      run({
+        periodAccess: {
+          c1: row({ state: 'paused', pausedAt: 5 }),
+          c2: row(),
+        },
+      }),
+      lifecycleOf()
+    );
+    await act(() => x.current.closeClass('c1'));
+    expect(store.writes).toHaveLength(2);
+    for (const [, fields] of store.writes) {
+      expect(fields['periodAccess.c1.pausedAt']).toBe(5);
+      expect(fields['periodAccess.c1.closedAt']).toBeGreaterThan(5);
+    }
   });
 
   it('turns the last class in after End when End does not turn work in', async () => {

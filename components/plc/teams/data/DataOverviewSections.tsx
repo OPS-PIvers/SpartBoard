@@ -777,6 +777,7 @@ export const RecentAssessmentsView: React.FC<{
                   defaultValue: '{{count}} of {{total}}',
                 }),
           ])}
+          onRowClick={(index) => onOpen(rows[index].assessmentId)}
         />
       )}
     </div>

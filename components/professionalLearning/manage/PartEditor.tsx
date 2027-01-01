@@ -19,6 +19,7 @@ import {
 } from '@/config/professionalLearningModules';
 import { LibraryItemSelect } from './LibraryItemSelect';
 import { PART_ICONS } from './partIcons';
+import { StatementsEditor } from './StatementsEditor';
 
 type RequirementKind = PartRequirement['kind'];
 const REQUIREMENT_LABELS: Record<RequirementKind, string> = {
@@ -145,6 +146,14 @@ export const PartEditor: React.FC<Props> = ({
           rows={3}
           maxLength={MAX_TEXT}
           anchor={tourFieldAttr('learning.part-prompt', 'learning', key)}
+        />
+      )}
+
+      {part.kind === 'feedback' && (
+        <StatementsEditor
+          partKey={key}
+          statements={part.statements ?? []}
+          onChange={(statements) => set({ statements })}
         />
       )}
 

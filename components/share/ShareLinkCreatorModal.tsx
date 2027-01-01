@@ -10,9 +10,9 @@ import {
   Check,
   ExternalLink,
   GraduationCap,
-  X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { usePlcs } from '@/hooks/usePlcs';
@@ -20,7 +20,6 @@ import type { Dashboard } from '@/types';
 import type { SharedBoardImportMode } from '@/context/DashboardContextValue';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { copyText } from '@/utils/copyText';
-import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 
 interface ShareLinkCreatorModalProps {
@@ -139,39 +138,28 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
+        <ModalHeader
+          leading={
             <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
               <ExternalLink className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">
-                {createdUrl
-                  ? t('shareLinkCreatorModal.titleReady', {
-                      defaultValue: 'Link ready',
-                    })
-                  : t('shareLinkCreatorModal.titleCreate', {
-                      defaultValue: 'Share board',
-                    })}
-              </h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                {dashboard.name}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label={t('shareLinkCreatorModal.close', {
-              defaultValue: 'Close',
-            })}
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0 cursor-pointer"
-            onClick={onClose}
-            {...tourAttr('share-link.close')}
-          />
-        </div>
+          }
+          title={
+            createdUrl
+              ? t('shareLinkCreatorModal.titleReady', {
+                  defaultValue: 'Link ready',
+                })
+              : t('shareLinkCreatorModal.titleCreate', {
+                  defaultValue: 'Share board',
+                })
+          }
+          subtitle={<p className="truncate max-w-[20rem]">{dashboard.name}</p>}
+          onClose={onClose}
+          closeLabel={t('shareLinkCreatorModal.close', {
+            defaultValue: 'Close',
+          })}
+          closeAttrs={tourAttr('share-link.close')}
+        />
       }
     >
       {createdUrl ? (

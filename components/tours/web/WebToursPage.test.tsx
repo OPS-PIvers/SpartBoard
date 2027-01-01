@@ -44,6 +44,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/components/tours/webTours', () => ({
   watchWebTourDrafts: (
+    _adminDoc: unknown,
     onChange: (sets: GuidedLearningSet[]) => void,
     onError: () => void
   ) => {
@@ -119,7 +120,10 @@ vi.mock('./webTourListSources', () => ({
   },
 }));
 vi.mock('@/components/tours/publicLink/publicLinkStore', () => ({
-  watchAllPublicLinks: (onChange: (records: object) => void) => {
+  watchAllPublicLinks: (
+    _adminDoc: unknown,
+    onChange: (records: object) => void
+  ) => {
     onChange({});
     return () => undefined;
   },
@@ -367,6 +371,37 @@ describe('WebToursPage', () => {
     fireEvent.click(screen.getByText('close editor'));
     fireEvent.click(screen.getByRole('button', { name: 'Check Tour A' }));
     expect(await screen.findByTestId('editor')).toHaveTextContent('a checking');
+  });
+
+  it('stretches Edit over the whole row and keeps the other controls', () => {
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A')]);
+    const edit = screen.getByRole('button', { name: 'Edit Tour A' });
+    expect(edit.className).toContain('after:inset-0');
+    expect(
+      screen.getByRole('button', { name: 'Delete Tour A' }).className
+    ).toContain('z-10');
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Tour A' }));
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+  });
+
+  it('opens the editor from the raised cells that keep a tooltip', async () => {
+    h.published = new Map([
+      ['a', { set: tour('a', 'Tour A'), publishedAt: 200 }],
+    ]);
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A', { authorName: 'Pat Author' })]);
+    const row = screen.getByTestId('web-tour-row');
+    for (const cell of [
+      () => within(row).getByTitle('Pat Author'),
+      () =>
+        within(screen.getByTestId('web-tour-row')).getByTitle('example.com'),
+      () => screen.getByTestId('web-tour-counts'),
+    ]) {
+      fireEvent.click(cell());
+      expect(await screen.findByTestId('editor')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('close editor'));
+    }
   });
 
   it('shares the tour URL with a toast', async () => {

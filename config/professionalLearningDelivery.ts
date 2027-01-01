@@ -579,6 +579,7 @@ export function attemptStatus(
 export const requirementLine = (part: ModulePart): string => {
   const req = part.requirement;
   if (part.kind === 'reflection') return 'Submit your reflection';
+  if (part.kind === 'feedback') return 'Submit your feedback';
   if (part.kind === 'event') return 'Enter the check-in codes';
   if (part.kind === 'upload') return 'Upload a file';
   if (part.kind === 'link') return 'Open the link';
@@ -591,6 +592,7 @@ export const requirementText = (part: ModulePart): string => {
   const kind = PART_KIND_LABELS[part.kind];
   const req = part.requirement;
   if (part.kind === 'reflection') return 'Submit your reflection to finish.';
+  if (part.kind === 'feedback') return 'Submit your feedback to finish.';
   if (part.kind === 'event') {
     return 'Enter the check-in and check-out codes the presenter shows.';
   }

@@ -225,6 +225,12 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.tab:video-activity#archive',
       'library-shell.archive-edit-classes':
         'library-shell.archive-menu:video-activity#row-1',
+      'video-activity.card-share':
+        'library-shell.card-menu:video-activity#row-1',
+      'video-activity.card-share-menu':
+        'library-shell.card-menu:video-activity#row-1',
+      'video-activity.card-share-link':
+        'video-activity.card-share-menu:video-activity',
     },
   },
   'library.video-activity.in-progress': {
@@ -303,6 +309,8 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'library-shell.archive-primary-action':
         'library-shell.tab:flashcards#archive',
+      'flashcards.card-share-menu': 'library-shell.card-menu:flashcards#row-1',
+      'flashcards.card-share-copy': 'flashcards.card-share-menu:flashcards',
     },
   },
   'library.flashcards.editor': {
@@ -596,6 +604,12 @@ export const SURFACES: TourSurfaceMap = {
     ],
     opensWith: 'mini-app.session-submissions:miniApp',
     needs: ['student-data'],
+    inner: {
+      'assignment-monitor.student-delete-attempt':
+        'assignment-monitor.row-actions:miniApp#row-1',
+      'assignment-monitor.student-delete-attempt-pick':
+        'assignment-monitor.student-delete-attempt:miniApp',
+    },
   },
   'library.mini-app.save-as-widget': {
     label: 'Save mini app as widget dialog',

@@ -33,6 +33,14 @@ vi.mock('firebase/firestore', () => ({
   }),
   orderBy: vi.fn(),
   query: vi.fn(),
+  runTransaction: vi.fn(
+    async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
+      await fn({
+        get: () => Promise.resolve({ data: () => undefined }),
+        update: batchUpdate,
+      });
+    }
+  ),
   serverTimestamp: vi.fn(),
   Timestamp: { fromMillis: vi.fn() },
   updateDoc: vi.fn(() => Promise.resolve()),
@@ -41,6 +49,9 @@ vi.mock('firebase/firestore', () => ({
 }));
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn(), rosters: [] }),
+}));
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ showConfirm: vi.fn() }),
 }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -160,7 +171,8 @@ describe('SubmissionsModal — per-period access', () => {
   it('pauses one live period', async () => {
     renderModal(session());
     fireEvent.click(screen.getByRole('button', { name: /Pause P3, now Live/ }));
-    await waitFor(() => expect(batchCommit).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(batchUpdate).toHaveBeenCalledTimes(2));
+    expect(batchUpdate.mock.calls[0]).toContain('paused');
   });
 
   it('shows no chips on a legacy or ended session', () => {

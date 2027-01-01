@@ -53,6 +53,13 @@ beforeEach(() => {
   archive.beta = false;
 });
 
+vi.mock('./widgetTypeList', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./widgetTypeList')>();
+  return {
+    WIDGET_TYPE_LIST: [...actual.WIDGET_TYPE_LIST, 'ai-responsible-use-card'],
+  };
+});
+
 describe('widget config schemas', () => {
   it('has a schema for every widget type Claude can add', () => {
     for (const type of WIDGET_TYPE_LIST)
@@ -333,6 +340,33 @@ describe('canUseWidget', () => {
     accessLevel: 'public',
     betaUsers: [],
     ...over,
+  });
+
+  const cardPerm = (over: Record<string, unknown> = {}) =>
+    perm({ widgetType: 'ai-responsible-use', ...over });
+
+  it("opens the pinned card to teachers with its widget's record", async () => {
+    expect(
+      await canUseWidget(
+        ctx({ featurePermissions: [cardPerm()] }),
+        'ai-responsible-use-card'
+      )
+    ).toEqual({ ok: true });
+    expect((await canUseWidget(ctx(), 'ai-responsible-use-card')).ok).toBe(
+      false
+    );
+  });
+
+  it('turns the pinned card off with its widget, admins included', async () => {
+    expect(
+      await canUseWidget(
+        ctx({
+          isAdmin: true,
+          featurePermissions: [cardPerm({ enabled: false })],
+        }),
+        'ai-responsible-use-card'
+      )
+    ).toMatchObject({ ok: false, reason: 'disabled' });
   });
 
   it('allows a widget with no permission record', async () => {

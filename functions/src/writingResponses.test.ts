@@ -183,6 +183,19 @@ describe('openWritingV1', () => {
     });
     await expect(open()).rejects.toMatchObject({ code: 'failed-precondition' });
   });
+
+  it('closes with the class while one student has a later close', async () => {
+    store.set(SESSION, {
+      ...store.get(SESSION),
+      closeAt: 900_000,
+      studentWindows: { closeAt: 900_000, classCloseAt: 100_000 },
+    });
+    await expect(open(500_000)).rejects.toMatchObject({
+      code: 'failed-precondition',
+    });
+    store.set('student_assignments/stu1/items/s1', { closeAt: 900_000 });
+    await expect(open(500_000)).resolves.toMatchObject({ created: true });
+  });
 });
 
 describe('turnInWritingV1', () => {

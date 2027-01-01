@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, EyeOff, Gauge, X } from 'lucide-react';
+import { AlertTriangle, EyeOff, Gauge } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
@@ -20,7 +21,6 @@ import {
 } from '@/types';
 import { DEFAULT_WRITTEN_RETURN_MODE } from '@/utils/paperWritten';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface PublishWrittenReturnConfig {
@@ -138,30 +138,18 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
+        <ModalHeader
+          leading={
             <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
               <Gauge className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">Publish scores</h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                {assignmentTitle}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label="Close"
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0"
-            onClick={onClose}
-            disabled={submitting}
-            {...tourAttr('publish-scores.close')}
-          />
-        </div>
+          }
+          title="Publish scores"
+          subtitle={<p className="truncate max-w-[20rem]">{assignmentTitle}</p>}
+          onClose={onClose}
+          closeDisabled={submitting}
+          closeAttrs={tourAttr('publish-scores.close')}
+        />
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-3">

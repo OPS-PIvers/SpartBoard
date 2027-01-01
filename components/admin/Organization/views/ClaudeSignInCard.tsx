@@ -37,7 +37,7 @@ export const ClaudeSignInCard: React.FC<Props> = ({
           <KeyRound size={16} className="text-brand-blue-dark" />
           <h3
             className="text-sm font-bold text-slate-900"
-            title="Staff in your Claude organization connect without the Connect step. The Issuer URL is in Claude's managed authorization setup for the SpartBoard connector."
+            title="Staff in your Claude organization connect without the Connect step. The Issuer URL is in Claude's managed authorization setup for the Spartboard connector."
           >
             Claude sign-in
           </h3>

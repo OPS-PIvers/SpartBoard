@@ -2,6 +2,7 @@ import { logError } from '@/utils/logError';
 import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -10,6 +11,10 @@ import React, {
 import {
   Bold,
   GripHorizontal,
+  Heading1,
+  Heading2,
+  IndentDecrease,
+  IndentIncrease,
   Italic,
   List,
   ListOrdered,
@@ -49,6 +54,15 @@ import {
   normalizeEditorBlocks,
 } from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
+import {
+  applyWritingBlockOp,
+  type WritingBlockOp,
+} from '@/utils/writingBlocks';
+import {
+  WritingHistory,
+  historyStepOf,
+  type HistoryStep,
+} from '@/utils/writingHistory';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
 import { countWords } from '@/utils/wordCount';
 import { QUOTE_ATTR, buildQuoteNodes } from '@/utils/quizQuotes';
@@ -92,6 +106,7 @@ interface WrittenResponseEditorProps {
   blockContextMenu?: boolean;
   minHeightPx?: number;
   dimWhenDisabled?: boolean;
+  headingsAndIndent?: boolean;
   dictation?: EditorDictation;
   ref?: React.Ref<WrittenResponseEditorHandle>;
 }
@@ -101,7 +116,17 @@ export interface WrittenResponseEditorHandle {
   appendResponse: (html: string) => void;
 }
 
-const BLOCK_SELECTOR = 'p, li, div, blockquote';
+const BLOCK_SELECTOR = 'p, h2, h3, li, div, blockquote';
+const insideIndent = (block: Node, side: 'first' | 'last'): Node => {
+  let at = block;
+  while (at instanceof Element && at.tagName === 'BLOCKQUOTE') {
+    const next = side === 'last' ? at.lastElementChild : at.firstElementChild;
+    if (!next) break;
+    at = next;
+  }
+  return at;
+};
+
 const ENGLISH_ONLY: readonly string[] = ['en'];
 const DICTATION_UNDO_DEPTH = 20;
 
@@ -139,6 +164,7 @@ const WrittenResponseEditorInner: React.FC<
   blockContextMenu = false,
   minHeightPx,
   dimWhenDisabled = true,
+  headingsAndIndent = false,
   dictation,
   ref,
 }) => {
@@ -154,6 +180,9 @@ const WrittenResponseEditorInner: React.FC<
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [wordCount, setWordCount] = useState(() => countWords(value));
   const [isEmpty, setIsEmpty] = useState(() => !value.trim());
+  const [history] = useState(() =>
+    headingsAndIndent ? new WritingHistory() : null
+  );
 
   const minHeight = minHeightPx ?? ESSAY_MIN_HEIGHT_PX;
   const draggingInsideRef = useRef(false);
@@ -225,13 +254,18 @@ const WrittenResponseEditorInner: React.FC<
     return installDragSelectEnhancer(editorRef.current);
   }, []);
 
+  const drawSaved = (el: HTMLDivElement, html: string) => {
+    el.innerHTML = html;
+    normalizeEditorBlocks(el, { wrapTag: 'p' });
+    lockMathChips(el);
+    void drawMathChips(el);
+  };
+
   useEffect(() => {
     if (!editorRef.current) return;
-    const initial = sanitizeQuizResponse(value);
-    editorRef.current.innerHTML = initial;
-    normalizeEditorBlocks(editorRef.current, { wrapTag: 'p' });
-    lockMathChips(editorRef.current);
-    void drawMathChips(editorRef.current);
+    const initial = sanitizeQuizResponse(value, { headingsAndIndent });
+    drawSaved(editorRef.current, initial);
+    history?.reset(initial);
     setWordCount(countWords(initial));
     setIsEmpty(!editorRef.current.textContent?.trim());
     // We intentionally don't depend on `value` — the `questionKey`-driven
@@ -247,24 +281,63 @@ const WrittenResponseEditorInner: React.FC<
       const range = sel.getRangeAt(0);
       if (el.contains(range.commonAncestorContainer)) {
         savedRangeRef.current = range.cloneRange();
+        history?.noteCaret(el);
       }
     };
     document.addEventListener('selectionchange', onSelectionChange);
     return () =>
       document.removeEventListener('selectionchange', onSelectionChange);
-  }, []);
+  }, [history]);
 
-  const handleInput = () => {
+  const handleInput = (e?: React.InputEvent<HTMLDivElement>) => {
     if (!editorRef.current) return;
     if (needsBlockNormalization(editorRef.current, { wrapTag: 'p' })) {
       normalizeEditorBlocks(editorRef.current, { wrapTag: 'p' });
     }
     const raw = plainMathHtml(editorRef.current);
-    const clean = sanitizeQuizResponse(raw);
+    const clean = sanitizeQuizResponse(raw, { headingsAndIndent });
     setWordCount(countWords(clean));
     setIsEmpty(!editorRef.current.textContent?.trim());
+    history?.record(
+      editorRef.current,
+      clean,
+      e?.nativeEvent ?? null,
+      Date.now()
+    );
     onChange(clean);
   };
+
+  const stepHistory = (step: HistoryStep) => {
+    const el = editorRef.current;
+    if (!el || !history || disabled) return;
+    if (history.step(el, step, (html) => drawSaved(el, html)))
+      el.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: step })
+      );
+  };
+
+  const handleHistoryKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = historyStepOf(e);
+    if (!step || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    stepHistory(step);
+  };
+
+  const onHistoryInput = useEffectEvent((e: InputEvent) => {
+    if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') {
+      if (editorRef.current) history?.beforeInput(editorRef.current);
+      return;
+    }
+    e.preventDefault();
+    stepHistory(e.inputType);
+  });
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el || !history) return undefined;
+    const onBeforeInput = (e: InputEvent) => onHistoryInput(e);
+    el.addEventListener('beforeinput', onBeforeInput);
+    return () => el.removeEventListener('beforeinput', onBeforeInput);
+  }, [history]);
 
   const insertionRange = (create: boolean): Range | null => {
     const el = editorRef.current;
@@ -276,7 +349,7 @@ const WrittenResponseEditorInner: React.FC<
         (create ? el.appendChild(document.createElement('p')) : null);
       if (!block) return null;
       range = document.createRange();
-      range.selectNodeContents(block);
+      range.selectNodeContents(insideIndent(block, 'last'));
       range.collapse(false);
     }
     if (range.startContainer === el) {
@@ -285,7 +358,9 @@ const WrittenResponseEditorInner: React.FC<
       const block = prev ?? next;
       if (block instanceof Element) {
         range = document.createRange();
-        range.selectNodeContents(block);
+        range.selectNodeContents(
+          insideIndent(block, block === prev ? 'last' : 'first')
+        );
         range.collapse(block !== prev);
       }
     }
@@ -526,7 +601,7 @@ const WrittenResponseEditorInner: React.FC<
       const el = editorRef.current;
       if (!el || disabled) return;
       const template = document.createElement('template');
-      template.innerHTML = sanitizeQuizResponse(html);
+      template.innerHTML = sanitizeQuizResponse(html, { headingsAndIndent });
       if (!template.content.textContent?.trim()) return;
       if (!el.textContent?.trim()) el.replaceChildren();
       el.append(template.content);
@@ -620,7 +695,18 @@ const WrittenResponseEditorInner: React.FC<
     handleInput();
   };
 
+  const applyBlockOp = (op: WritingBlockOp) => {
+    if (disabled || !editorRef.current) return;
+    editorRef.current.focus();
+    applyWritingBlockOp(editorRef.current, op);
+    handleInput();
+  };
+
   const handleListToggle = (listTag: 'ul' | 'ol') => {
+    if (headingsAndIndent) {
+      applyBlockOp({ type: 'toggle', kind: listTag });
+      return;
+    }
     if (disabled || !editorRef.current) return;
     editorRef.current.focus();
     ensureTopLevelBlocks(editorRef.current, { wrapTag: 'p' });
@@ -671,6 +757,31 @@ const WrittenResponseEditorInner: React.FC<
         <div
           className={`w-px h-5 mx-1 ${light ? 'bg-slate-200' : 'bg-slate-700'}`}
         />
+        {headingsAndIndent && (
+          <>
+            <ToolbarButton
+              label="Heading"
+              tourKey="heading"
+              onClick={() => applyBlockOp({ type: 'toggle', kind: 'h2' })}
+              disabled={disabled}
+              light={light}
+            >
+              <Heading1 className="w-4 h-4" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Subheading"
+              tourKey="subheading"
+              onClick={() => applyBlockOp({ type: 'toggle', kind: 'h3' })}
+              disabled={disabled}
+              light={light}
+            >
+              <Heading2 className="w-4 h-4" />
+            </ToolbarButton>
+            <div
+              className={`w-px h-5 mx-1 ${light ? 'bg-slate-200' : 'bg-slate-700'}`}
+            />
+          </>
+        )}
         <ToolbarButton
           label="Bulleted list"
           tourKey="bullets"
@@ -689,6 +800,28 @@ const WrittenResponseEditorInner: React.FC<
         >
           <ListOrdered className="w-4 h-4" />
         </ToolbarButton>
+        {headingsAndIndent && (
+          <>
+            <ToolbarButton
+              label="Decrease indent"
+              tourKey="outdent"
+              onClick={() => applyBlockOp({ type: 'indent', by: -1 })}
+              disabled={disabled}
+              light={light}
+            >
+              <IndentDecrease className="w-4 h-4" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Increase indent"
+              tourKey="indent"
+              onClick={() => applyBlockOp({ type: 'indent', by: 1 })}
+              disabled={disabled}
+              light={light}
+            >
+              <IndentIncrease className="w-4 h-4" />
+            </ToolbarButton>
+          </>
+        )}
         {mathEnabled && (
           <>
             <div
@@ -834,7 +967,17 @@ const WrittenResponseEditorInner: React.FC<
           tabIndex={disabled ? -1 : 0}
           contentEditable={!disabled}
           suppressContentEditableWarning
+          onFocus={
+            headingsAndIndent
+              ? () =>
+                  document.execCommand('defaultParagraphSeparator', false, 'p')
+              : undefined
+          }
           onInput={handleInput}
+          onKeyDown={history ? handleHistoryKey : undefined}
+          onCompositionStart={() => history?.startComposition()}
+          onCompositionEnd={() => history?.endComposition()}
+          onBlur={() => history?.endComposition()}
           onClick={(e) => {
             if (!mathEnabled || !(e.target instanceof Element)) return;
             const chip = e.target.closest<HTMLElement>(`span[${MATH_ATTR}]`);
@@ -854,7 +997,7 @@ const WrittenResponseEditorInner: React.FC<
             blockContextMenu ? (e) => e.preventDefault() : undefined
           }
           spellCheck={spellCheck}
-          className={`rich-text-content w-full px-5 py-4 border-2 border-t-0 ${
+          className={`rich-text-content ${headingsAndIndent ? 'student-writing ' : ''}w-full px-5 py-4 border-2 border-t-0 ${
             light ? 'bg-white' : 'bg-slate-800'
           } ${
             disabled && !dimWhenDisabled

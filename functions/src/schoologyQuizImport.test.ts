@@ -395,7 +395,7 @@ describe('receiveQuiz', () => {
     );
   });
 
-  it('refuses without the flag or a SpartBoard account', async () => {
+  it('refuses without the flag or a Spartboard account', async () => {
     const { store } = memoryStore();
     expect(
       await status(receiveQuiz(body(), { ...importer, enabled: false }, store))

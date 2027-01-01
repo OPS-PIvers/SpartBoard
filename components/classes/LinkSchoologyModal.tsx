@@ -300,7 +300,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                 All your Schoology sections are linked.
               </p>
               <p className="text-xs text-slate-500">
-                Open SpartBoard in a Schoology course once and it’ll appear here
+                Open Spartboard in a Schoology course once and it’ll appear here
                 to link.
               </p>
             </div>

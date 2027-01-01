@@ -4,6 +4,7 @@ import {
   listSyncedGroupVersions,
   writeSyncedGroupVersion,
 } from '@/utils/syncedGroupVersions';
+import { markTargetEdits } from '@/utils/quizTargetEdits';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { DISTRICT_READ_ONLY_MESSAGE } from '@/utils/districtLibraryOrigin';
 import {
@@ -28,6 +29,7 @@ import type {
   SyncedQuizGroup,
   SyncedQuizVersionSnapshot,
   QuizContent,
+  QuizQuestion,
 } from '@/types';
 
 const SYNCED_QUIZZES_COLLECTION = 'synced_quizzes';
@@ -41,6 +43,7 @@ export interface PublishSyncedQuizInput extends QuizContent {
 
 export interface PublishSyncedQuizResult {
   version: number;
+  questions?: QuizQuestion[];
 }
 
 export class SyncedGroupNotParticipantError extends Error {
@@ -231,6 +234,25 @@ export async function createSyncedQuizGroup(
   });
 }
 
+function assertCanPublish(
+  current: SyncedQuizGroup,
+  input: PublishSyncedQuizInput
+): void {
+  if (current.districtItemId) throw new Error(DISTRICT_READ_ONLY_MESSAGE);
+  if (
+    !current.participants ||
+    !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
+  ) {
+    throw new SyncedGroupNotParticipantError();
+  }
+  if (current.version !== input.expectedVersion) {
+    throw new SyncedQuizVersionConflictError(
+      input.expectedVersion,
+      current.version
+    );
+  }
+}
+
 export async function publishSyncedQuiz(
   groupId: string,
   input: PublishSyncedQuizInput
@@ -242,25 +264,14 @@ export async function publishSyncedQuiz(
       throw new Error('Synced quiz group not found.');
     }
     const current = snap.data() as SyncedQuizGroup;
-    if (current.districtItemId) throw new Error(DISTRICT_READ_ONLY_MESSAGE);
-    if (
-      !current.participants ||
-      !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
-    ) {
-      throw new SyncedGroupNotParticipantError();
-    }
-    if (current.version !== input.expectedVersion) {
-      throw new SyncedQuizVersionConflictError(
-        input.expectedVersion,
-        current.version
-      );
-    }
+    assertCanPublish(current, input);
     const nextVersion = current.version + 1;
     const now = Date.now();
+    const questions = markTargetEdits(current.questions ?? [], input.questions);
     tx.update(ref, {
       version: nextVersion,
       title: input.title,
-      questions: input.questions,
+      questions,
       stimuli:
         input.stimuli && input.stimuli.length > 0
           ? input.stimuli
@@ -287,6 +298,7 @@ export async function publishSyncedQuiz(
     });
     return {
       version: nextVersion,
+      questions,
       preEditContent: buildQuizVersionContent(current),
       preEditVersion: current.version,
     };
@@ -304,7 +316,7 @@ export async function publishSyncedQuiz(
     }
   );
 
-  return { version: result.version };
+  return { version: result.version, questions: result.questions };
 }
 
 function buildQuizVersionContent(

@@ -59,6 +59,10 @@ import {
   AttemptLimitReachedError,
 } from '@/hooks/useQuizSession';
 import { videoRetakeCheck } from '@/hooks/quizSession/retakeGate';
+import {
+  readClaimClassIds,
+  responseClassForJoin,
+} from '@/hooks/quizSession/responseClass';
 import { resultsPublishedToStudent } from '@/utils/quizResultsVisibility';
 import { normalizeVideoActivitySession } from '@/utils/videoActivityNormalize';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
@@ -1028,6 +1032,18 @@ export const useVideoActivitySessionStudent =
             const staffIdentity = isStaffAudience(sessionData)
               ? await readStaffIdentity(currentUser)
               : null;
+            const classId =
+              periodKey ??
+              (isAnonymous
+                ? undefined
+                : await responseClassForJoin({
+                    session: sessionData,
+                    sessionId: targetSessionId,
+                    uid: currentUser.uid,
+                    kind: 'video-activity',
+                    claimClassIds: await readClaimClassIds(currentUser),
+                    classPeriod,
+                  }));
             const newResponse: VideoActivityResponse = {
               studentUid: currentUser.uid,
               joinedAt: getServerNow(),
@@ -1043,7 +1059,7 @@ export const useVideoActivitySessionStudent =
               ...(effectiveClassPeriod
                 ? { classPeriod: effectiveClassPeriod }
                 : {}),
-              ...(periodKey ? { classId: periodKey } : {}),
+              ...(classId ? { classId } : {}),
             };
             await retryWithFreshClock(currentUser.uid, () => {
               const row = { ...newResponse, joinedAt: getServerNow() };

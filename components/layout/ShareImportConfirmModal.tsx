@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { Button } from '@/components/common/Button';
 
 interface Props {
@@ -23,13 +24,7 @@ export const ShareImportConfirmModal: React.FC<Props> = ({
     ariaLabel={`Import shared ${kindLabel}?`}
     maxWidth="max-w-md"
     contentClassName=""
-    customHeader={
-      <div className="px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-        <h2 className="text-base font-bold text-white">
-          Import shared {kindLabel}?
-        </h2>
-      </div>
-    }
+    customHeader={<ModalHeader title={`Import shared ${kindLabel}?`} />}
   >
     <div className="px-5 pb-5 pt-4 space-y-3 text-sm text-slate-700">
       <p>

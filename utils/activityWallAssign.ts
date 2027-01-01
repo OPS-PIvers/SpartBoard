@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDocs,
   query,
@@ -61,12 +62,20 @@ export function classWallSession(
   };
 }
 
+export const clearingWallModes = <T extends object>(session: T) => ({
+  mode: deleteField(),
+  identificationMode: deleteField(),
+  ...session,
+});
+
 export const classWallSessionDoc = async (
   entry: ActivityWallLibraryEntry,
   uid: string,
   assignment: ActivityWallAssignment
 ) => ({
-  ...(await withIssuedClassIds(classWallSession(entry, uid, assignment))),
+  ...clearingWallModes(
+    await withIssuedClassIds(classWallSession(entry, uid, assignment))
+  ),
   ...(await sessionDistrictStamp()),
   updatedAt: Date.now(),
 });

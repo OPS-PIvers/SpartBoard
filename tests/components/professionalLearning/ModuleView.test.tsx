@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
   waitFor,
 } from '@testing-library/react';
 import { ModuleView } from '@/components/professionalLearning/learn/ModuleView';
@@ -236,6 +237,56 @@ describe('ModuleView', () => {
     expect(screen.getByText('Submit your reflection to finish.')).toBeTruthy();
     pick(/^Overview/);
     expect(screen.getByText('Overdue')).toBeTruthy();
+  });
+
+  it('submits a Feedback form once every statement is rated', async () => {
+    completePart.mockResolvedValueOnce('in-progress');
+    render(
+      <ModuleView
+        module={{
+          ...module,
+          parts: [
+            {
+              id: 'fb',
+              kind: 'feedback' as const,
+              title: 'Your feedback',
+              statements: [
+                { id: 's1', text: 'Useful' },
+                { id: 's2', text: 'Good pace' },
+              ],
+              requirement: { kind: 'submit' as const },
+            },
+          ],
+        }}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    pick(/Part 1: Your feedback/);
+    expect(screen.getByText('Reports show averages only.')).toBeTruthy();
+    const submit = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Submit',
+    });
+    const rate = (statement: string, n: string) =>
+      fireEvent.click(
+        within(screen.getByRole('radiogroup', { name: statement })).getByRole(
+          'radio',
+          { name: n }
+        )
+      );
+    rate('Useful', '5');
+    expect(submit.disabled).toBe(true);
+    rate('Good pace', '3');
+    expect(submit.disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(submit);
+      await Promise.resolve();
+    });
+    expect(completePart).toHaveBeenCalledWith('m1', 'fb', {
+      ratings: { s1: 5, s2: 3 },
+    });
   });
 
   it('plays a quiz Part in the page and checks the work when its Continue fires', () => {

@@ -17,6 +17,7 @@ const PROGRAMMATIC_WIDGET_LABELS: Partial<Record<WidgetType, string>> = {
   onboarding: 'Onboarding',
   'custom-widget': 'Custom Widget',
   'blooms-detail': "Bloom's Detail",
+  'ai-responsible-use-card': 'AI Responsible Use Card',
 };
 
 export const WIDGET_LABELS: Record<string, string> = {

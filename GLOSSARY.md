@@ -1,4 +1,4 @@
-# SpartBoard
+# Spartboard
 
 A classroom dashboard where teachers keep a library of materials and place widgets on boards.
 
@@ -9,10 +9,10 @@ Anything a teacher brings content from: a file, a web page, a photo, a Schoology
 _Avoid_: input, origin
 
 **Import**:
-The one place a teacher hands SpartBoard a Source and picks what it becomes: a Library item by Conversion, or Reference material on a board. A widget's own import button is a shortcut into it.
+The one place a teacher hands Spartboard a Source and picks what it becomes: a Library item by Conversion, or Reference material on a board. A widget's own import button is a shortcut into it.
 _Avoid_: upload, import wizard (for the whole flow)
 
-**Send to SpartBoard**:
+**Send to Spartboard**:
 The extension button that hands the page the teacher is viewing to Import as a Source.
 _Avoid_: clip, capture, share
 
@@ -21,12 +21,12 @@ An exact, no-AI reader for one site's content (Schoology, Google Forms, Quizlet,
 _Avoid_: scraper, integration
 
 **Send block list**:
-The admin-curated URL patterns where Send to SpartBoard is refused and its button hidden, such as the SIS and gradebook pages.
+The admin-curated URL patterns where Send to Spartboard is refused and its button hidden, such as the SIS and gradebook pages.
 _Avoid_: blacklist, denylist
 
 **Library item**:
-A teacher-owned thing in SpartBoard (quiz, question bank, Guided Learning activity, notebook, flashcard set, rubric, video activity, Activity Wall, mini app, board).
-_Avoid_: asset, resource, material (when meaning the SpartBoard object)
+A teacher-owned thing in Spartboard (quiz, question bank, Guided Learning activity, notebook, flashcard set, rubric, video activity, Activity Wall, mini app, board).
+_Avoid_: asset, resource, material (when meaning the Spartboard object)
 
 **Conversion**:
 Turning a Source into a new Library item. A parser reads it when the Source has structure, AI otherwise, and the teacher always reviews the result before it saves.
@@ -135,17 +135,17 @@ The page a student sees for one class inside My Assignments: the Agenda, a few p
 _Avoid_: course page, portal, student home (that is My Assignments, the list across all classes)
 
 **Family link**:
-A Course's public page for families, with no sign-in: the Agenda and pinned links only. SpartBoard adds no student's name or work to it. The teacher switches it on, and its address never changes.
+A Course's public page for families, with no sign-in: the Agenda and pinned links only. Spartboard adds no student's name or work to it. The teacher switches it on, and its address never changes.
 _Avoid_: parent portal, public Class page, share link
 
 ## Student work
 
 **Writing assignment**:
-A piece of writing a teacher assigns that students write in SpartBoard, over one sitting or many, where how it was written is kept as a Writing record.
+A piece of writing a teacher assigns that students write in Spartboard, over one sitting or many, where how it was written is kept as a Writing record.
 _Avoid_: writing task, essay, Google assignment (that is a Drive file copied per student)
 
 **Writing record**:
-What SpartBoard keeps about how a piece was written: every edit, so it can be played back, and a summary of time spent, Writing sessions, pastes, text added without typing and time away from the tab. It states facts and never judges the student.
+What Spartboard keeps about how a piece was written: every edit, so it can be played back, and a summary of time spent, Writing sessions, pastes, text added without typing and time away from the tab. It states facts and never judges the student.
 _Avoid_: keystroke log, input signals, integrity report, surveillance
 
 **AI writing check**:
@@ -237,7 +237,7 @@ The card on the board when a Class's bell rings and assignments are still Open f
 _Avoid_: alert, flag, notification, nag
 
 **Make-up**:
-Giving chosen students of a Closed Class their own later Opens and Closes for the same assignment, offered right after closing. Students who didn't start are picked by default; SpartBoard has no attendance, so "absent" means "didn't start".
+Giving chosen students of a Closed Class their own later Opens and Closes for the same assignment, offered right after closing. Students who didn't start are picked by default; Spartboard has no attendance, so "absent" means "didn't start".
 _Avoid_: retake (that is a second attempt), late work, extension
 
 **Upcoming**:
@@ -265,12 +265,16 @@ A short, ordered set of Parts that a staff member takes from start to finish, wi
 _Avoid_: course, lesson, unit, training (for the object)
 
 **Part**:
-One piece of a Module: an activity from the Library (Guided Learning, Video Activity, Quiz, Writing, Mini App), an Event, a link, an upload or a reflection.
+One piece of a Module: an activity from the Library (Guided Learning, Video Activity, Quiz, Writing, Mini App), an Event, a link, an upload, a reflection or a Feedback form.
 _Avoid_: step (that is a Sequence or tour step), item, task (that is Mentoring's), lesson
 
 **Event**:
 A Part that happens live, in person or on a video call, where staff enter a check-in code at the start and a check-out code at the end.
 _Avoid_: session (that is avoided for assigned work), meeting, workshop, class
+
+**Feedback form**:
+A Part where staff rate statements from 1 (Strongly disagree) to 5 (Strongly agree). Reports show averages only.
+_Avoid_: survey, evaluation, questionnaire
 
 **Requirement**:
 What a Part asks before the staff member moves on: must view, must submit, or must score at least a set percent. Missing one means doing that Part again.
@@ -315,7 +319,7 @@ _Avoid_: license record (that is PELSB's), relicensure file
 ## Getting Started
 
 **Help Center**:
-Where teachers find help inside SpartBoard, and the only home of every Live tour. An admin manages it from Admin Settings; nothing in it reaches teachers until an admin publishes it.
+Where teachers find help inside Spartboard, and the only home of every Live tour. An admin manages it from Admin Settings; nothing in it reaches teachers until an admin publishes it.
 _Avoid_: help library, help resources
 
 **Hidden**:
@@ -339,7 +343,7 @@ A Help Center item made of pictures of the app with spots to click, read step by
 _Avoid_: walkthrough, screenshot guide, Guided Learning activity (in the Help Center)
 
 **Web tour**:
-A walkthrough that runs on another website through the SpartBoard Chrome extension, pointing at that site's real controls while the teacher uses them.
+A walkthrough that runs on another website through the Spartboard Chrome extension, pointing at that site's real controls while the teacher uses them.
 _Avoid_: extension tour, site guide
 
 **Message step**:
@@ -355,7 +359,7 @@ The control a tour step points at, in a Live tour or a Web tour.
 _Avoid_: anchor (in anything an author reads; it is the developer word for a Live tour's registered control), element, hotspot
 
 **Page bar**:
-The SpartBoard bar an author sees on the website while fixing a step, recording into a tour or checking one. It says what is happening and what to do next. A learner never sees it.
+The Spartboard bar an author sees on the website while fixing a step, recording into a tour or checking one. It says what is happening and what to do next. A learner never sees it.
 _Avoid_: toolbar, overlay, author panel
 
 **Check**:
@@ -383,7 +387,7 @@ The remaining Getting Started tours, taken in any order whenever the teacher lik
 _Avoid_: advanced, optional tours
 
 **Sparty**:
-SpartBoard's mascot, who appears on every step of a Live tour as the visible guide. Turning him off removes him and nothing else, so no tour's words depend on him.
+Spartboard's mascot, who appears on every step of a Live tour as the visible guide. Turning him off removes him and nothing else, so no tour's words depend on him.
 _Avoid_: assistant, helper, avatar
 
 ## Boards and widgets
@@ -447,7 +451,7 @@ The empty structure every widget of one kind shares, put in a Frame to design fr
 _Avoid_: template, blank widget, skeleton
 
 **Piece**:
-One thing placed inside a Frame: a real SpartBoard component, a line, a shape or a run of text.
+One thing placed inside a Frame: a real Spartboard component, a line, a shape or a run of text.
 _Avoid_: element (that is avoided for Live tour Targets), layer, block, node
 
 **Instruction for Claude**:

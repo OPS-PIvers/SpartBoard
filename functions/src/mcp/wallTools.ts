@@ -1,4 +1,4 @@
-import type * as admin from '../firebaseAdmin';
+import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -86,9 +86,7 @@ export function defaultWall(id: string, now: number): Wall {
     id,
     title: '',
     prompt: '',
-    mode: 'text',
     moderationEnabled: false,
-    identificationMode: 'anonymous',
     createdAt: now,
     updatedAt: now,
     layout: 'wall',
@@ -138,14 +136,17 @@ export function finalizeWall(draft: Wall, now: number): Wall {
   }
   const next: Wall = {
     ...draft,
-    mode: layout === 'wordcloud' ? 'text' : 'photo',
-    identificationMode: showNamesOf(draft) ? 'name' : 'anonymous',
+    layout,
+    allowedTypes: allowedTypesOf(draft),
+    showNames: showNamesOf(draft),
     sections,
     tableRows: rows,
     tableCols: cols,
     createdAt: draft.createdAt || now,
     updatedAt: now,
   };
+  delete next.mode;
+  delete next.identificationMode;
   const classIds = next.classIds as string[] | undefined;
   if (classIds?.[0]) next.classId = classIds[0];
   else if (classIds || !next.classId) delete next.classId;
@@ -158,16 +159,13 @@ export function sessionMirror(
   now: number
 ): Record<string, unknown> {
   const allowGuests = (entry.allowGuests as boolean | undefined) ?? true;
-  const mode = entry.mode as string;
   const session: Record<string, unknown> = {
     id: `${uid}_${entry.id}`,
     activityId: entry.id,
     teacherUid: uid,
     title: entry.title,
     prompt: entry.prompt,
-    mode,
     moderationEnabled: Boolean(entry.moderationEnabled),
-    identificationMode: entry.identificationMode,
     updatedAt: now,
     layout: layoutOf(entry),
     allowedTypes: allowedTypesOf(entry),
@@ -312,7 +310,15 @@ async function writeWall(
       (next, previous) =>
         refusedAddedClassTargets(ctx.db, ctx.uid, next, previous)
     );
-    batch.set(sessionRef, mirror, { merge: true });
+    batch.set(
+      sessionRef,
+      {
+        ...mirror,
+        mode: admin.firestore.FieldValue.delete(),
+        identificationMode: admin.firestore.FieldValue.delete(),
+      },
+      { merge: true }
+    );
   }
   logActivity(ctx, batch, {
     action: opts.action,
@@ -530,7 +536,7 @@ export function registerWallTools(server: McpServer, ctx: ToolContext): void {
         });
         return {
           ...result,
-          where_to_find_it: 'SpartBoard > Activity Wall widget > library',
+          where_to_find_it: 'Spartboard > Activity Wall widget > library',
         };
       })
   );

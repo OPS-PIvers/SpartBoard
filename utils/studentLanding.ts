@@ -15,6 +15,7 @@ import {
   ownOpenAhead,
   studentCanEnter,
   studentClassesClosed,
+  opensWithClass,
   studentSetTime,
 } from '@/utils/periodAccess';
 import {
@@ -101,6 +102,7 @@ function withSessionOpens(
   if (a.kind !== 'quiz' || !gate || !uid) return a;
   if (a.openAt === undefined || a.openAt <= nowMs) return a;
   if (isLetIn(gate, uid, nowMs)) return { ...a, openAt: undefined };
+  if (opensWithClass(gate, uid)) return a;
   if (
     a.runOpenAt !== undefined &&
     !gate.studentOwnTimes?.[uid] &&

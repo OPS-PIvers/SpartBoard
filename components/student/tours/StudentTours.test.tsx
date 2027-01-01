@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
 vi.mock('./useStudentTourIdentity', () => ({
   useStudentTourIdentity: () => h.identity,
 }));
-vi.mock('@/hooks/useStudentGrades', () => ({
+vi.mock('@/hooks/useStudentFeatureOpen', () => ({
   useStudentFeatureOpen: (id: string) => id === 'student-live-tours' && h.open,
 }));
 vi.mock('./StudentTourLayer', () => ({

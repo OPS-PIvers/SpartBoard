@@ -711,7 +711,7 @@ describe('own times replaced by a monitor time', () => {
     await save({ ...own, closeAt: at(14) }, at(10, 30));
     expect(passOf()).toEqual({ from: at(10), until: at(11) });
     await runOwnTimeChecks(db, at(11));
-    expect(passOf()).toEqual({ from: at(9), until: at(14) });
+    expect(passOf()).toEqual({ from: at(10), until: at(14) });
   });
 
   it('schedules the check in the save itself, keeping an earlier one', async () => {
@@ -875,7 +875,7 @@ describe('own times and turn-ins in one sweep', () => {
     expect(attemptStatus()).toBe('in-progress');
     failing = false;
     await sweep(at(9, 55));
-    expect(passOf()).toEqual({ from: at(9, 47), until: at(11) });
+    expect(passOf()).toEqual({ from: at(9, 55), until: at(11) });
     expect(attemptStatus()).toBe('in-progress');
   });
 
@@ -926,10 +926,87 @@ describe('own times and turn-ins in one sweep', () => {
   });
 });
 
+describe('a later Closes alone when the class closes by hand', () => {
+  const own = { closeAt: at(11) };
+  const mate = `${SESSION}/responses/v`;
+  const closeClass = () =>
+    change(
+      () => setField(SESSION, ['periodAccess', 'c'], { ...closedRow }),
+      at(8)
+    );
+
+  it('submits a classmate and leaves the student working until their own close', async () => {
+    start(openRow);
+    await save(own, at(7, 30));
+    startAttempt(at(7, 40));
+    docs.set(mate, { ...docs.get(RESPONSE), studentUid: 'v' });
+    await closeClass();
+    expect(passOf()).toEqual({ from: at(8), until: at(11) });
+    queueTurnIn(at(8, 5));
+    await sweep(at(8, 5));
+    expect(docs.get(mate)?.status).toBe('completed');
+    expect(attemptStatus()).toBe('in-progress');
+    expect(canWork(at(10, 59))).toBe(true);
+    await sweep(at(11));
+    expect(attemptStatus()).toBe('completed');
+  });
+
+  it.each(['the sweep', 'the idle sweep'])(
+    'stays open in %s when the class change event never ran',
+    async (which) => {
+      start(openRow);
+      await save(own, at(7, 30));
+      startAttempt(at(7, 40));
+      const work = {
+        ...docs.get(RESPONSE),
+        lastWriteAt: new Stamp(at(7, 40)),
+      };
+      docs.set(RESPONSE, work);
+      docs.set(mate, { ...work, studentUid: 'v' });
+      setField(SESSION, ['periodAccess', 'c'], { ...closedRow });
+      const checkedAt = which === 'the sweep' ? at(8, 3) : at(9, 45);
+      if (which === 'the sweep') {
+        queueTurnIn(checkedAt);
+        await sweep(checkedAt);
+      } else await runFinalizeIdleQuizAttempts(db, checkedAt);
+      expect(docs.get(mate)?.status).toBe('completed');
+      expect(attemptStatus()).toBe('in-progress');
+      expect(passOf()).toEqual({ from: checkedAt, until: at(11) });
+    }
+  );
+
+  it('comes back when a shorter Let in runs out', async () => {
+    start(openRow);
+    await save(own, at(7, 30));
+    await closeClass();
+    await letIn(at(8, 10), at(9));
+    await sweep(at(8, 55));
+    expect(passOf()).toEqual({ from: at(8, 55), until: at(11) });
+  });
+
+  it('ends with the class once the teacher removes it in the monitor', async () => {
+    start(openRow);
+    await save(own, at(7, 30));
+    startAttempt(at(7, 40));
+    await closeClass();
+    await change(() => {
+      setPass(null);
+      dropMark();
+    }, at(9));
+    expect(canWork(at(9, 1))).toBe(false);
+    queueTurnIn(at(9, 5));
+    await sweep(at(9, 5));
+    expect(attemptStatus()).toBe('completed');
+    await save({ ...own, timeMultiplier: 2 }, at(9, 10));
+    expect(passOf().until).toBeUndefined();
+    expect(canWork(at(9, 20))).toBe(false);
+  });
+});
+
 describe('the time limit across a handover', () => {
-  const deadline = (now: number) =>
+  const deadline = (now: number, timeLimitMinutes = 30) =>
     quizAttemptDeadline(
-      { ...session(), sessionMode: 'student', timeLimitMinutes: 30 },
+      { ...session(), sessionMode: 'student', timeLimitMinutes },
       docs.get(RESPONSE) as Doc,
       1,
       now
@@ -958,5 +1035,146 @@ describe('the time limit across a handover', () => {
     startAttempt(at(9, 5));
     await change(() => setPass(null), at(9, 15));
     expect(deadline(at(13, 5))).toBe(at(13, 20));
+  });
+
+  describe('on a 60-minute limit', () => {
+    const due = (now: number) => deadline(now, 60);
+    const setRow = (row: Doc, now: number) =>
+      change(() => setField(SESSION, ['periodAccess', 'c'], row), now);
+    const shut = (m: number, h = 9) => ({
+      state: 'closed',
+      closedAt: at(h, m),
+      pausedAt: at(h, m),
+    });
+    const reopened = (from: number, to: number) => ({
+      ...openRow,
+      pauseSpans: [{ from, to }],
+    });
+    const begin = async (own: StudentOverride, startedAt: number) => {
+      start(openRow);
+      await save(own, at(8, 30));
+      startAttempt(startedAt);
+    };
+
+    it.each([
+      ['with own Opens', { openAt: at(9), closeAt: at(10) }],
+      ['with a later Closes alone', { closeAt: at(10) }],
+    ])(
+      'does not count the minutes shut out before a longer Closes, %s',
+      async (_, own) => {
+        await begin(own, at(9, 3));
+        await setRow(shut(20), at(9, 20));
+        await save({ ...own, closeAt: at(11) }, at(10, 5));
+        expect(passOf()).toEqual({ from: at(10, 5), until: at(11) });
+        expect(due(at(10, 5))).toBe(at(10, 8));
+        queueTurnIn(at(10, 6));
+        await sweep(at(10, 6));
+        expect(attemptStatus()).toBe('in-progress');
+      }
+    );
+
+    it('counts the time worked before the Opens is cleared', async () => {
+      await begin({ openAt: at(9), closeAt: at(10) }, at(9, 5));
+      await setRow(shut(20), at(9, 20));
+      await save({ closeAt: at(11) }, at(9, 50));
+      expect(due(at(9, 50))).toBe(at(10, 5));
+      expect(due(at(10, 4))).toBe(at(10, 5));
+    });
+
+    it('counts a monitor time that began before the class closed', async () => {
+      await begin({ closeAt: at(11) }, at(9, 5));
+      await setRow(
+        { ...openRow, state: 'paused', pausedAt: at(9, 10) },
+        at(9, 10)
+      );
+      await writeSave({ closeAt: at(11, 30) }, at(9, 11));
+      await change(() => setPass(at(10), at(9, 12)), at(9, 12));
+      setField(SESSION, ['studentOwnTimes', 'u'], { withClass: true });
+      await setRow({ ...shut(45), pausedAt: at(9, 10) }, at(9, 45));
+      expect(due(at(9, 53))).toBe(at(10, 7));
+      await runOwnTimeChecks(db, at(9, 54));
+      expect(passOf().until).toBe(at(11, 30));
+      expect(due(at(9, 54))).toBe(at(10, 7));
+    });
+
+    it('counts the time worked before the class was reopened', async () => {
+      await begin({ closeAt: at(11) }, at(9, 5));
+      await setRow(shut(20), at(9, 20));
+      await setRow(reopened(at(9, 20), at(9, 50)), at(9, 50));
+      expect(due(at(9, 50))).toBe(at(10, 5));
+      await setRow(
+        { ...reopened(at(9, 20), at(9, 50)), ...shut(0, 10) },
+        at(10)
+      );
+      expect(passOf()).toEqual({ from: at(10), until: at(11) });
+      expect(due(at(10, 1))).toBe(at(10, 5));
+    });
+
+    it.each([
+      ['in the monitor', true],
+      ['in Schedule', false],
+    ])(
+      'counts the time worked in a later Closes removed %s',
+      async (_, monitor) => {
+        await begin({ closeAt: at(11) }, at(9, 5));
+        await setRow(shut(20), at(9, 20));
+        if (monitor)
+          await change(
+            () => {
+              setPass(null);
+              dropMark();
+            },
+            at(9, 50)
+          );
+        else await save({}, at(9, 50));
+        expect(passOf().until).toBeUndefined();
+        expect(due(at(10, 10))).toBe(at(10, 25));
+        await setRow(reopened(at(9, 20), at(10, 20)), at(10, 20));
+        expect(due(at(10, 20))).toBe(at(10, 35));
+      }
+    );
+
+    it('counts up to the change itself when its event comes late or twice', async () => {
+      await begin({ closeAt: at(11) }, at(9, 5));
+      await setRow(shut(20), at(9, 20));
+      const before = structuredClone(session());
+      setPass(null);
+      dropMark();
+      const after = structuredClone(session());
+      const deliver = (now: number) =>
+        handleQuizClassChange(db, 'a1', before, after, () => now, at(9, 50));
+      await deliver(at(12));
+      expect(session().studentWorked).toEqual({
+        u: [{ from: at(9, 20), to: at(9, 50) }],
+      });
+      writes = 0;
+      await deliver(at(12, 1));
+      expect(writes).toBe(0);
+      expect(due(at(12, 1))).toBe(at(12, 16));
+    });
+
+    it('counts each minute once when passes overlap', async () => {
+      await begin({ openAt: at(9), closeAt: at(10) }, at(9, 5));
+      await setRow(shut(20), at(9, 20));
+      await letIn(at(9, 30), at(9, 50));
+      await change(() => setPass(at(10, 30), at(9, 40)), at(9, 40));
+      await change(() => setPass(at(10, 40), at(9, 45)), at(9, 45));
+      expect(due(at(9, 46))).toBe(at(10, 5));
+    });
+
+    it('keeps the deadline of a session with no recorded time', async () => {
+      const own = { openAt: at(9), closeAt: at(11) };
+      await begin(own, at(9, 5));
+      await setRow(shut(20), at(9, 20));
+      setField(SESSION, ['studentWorked'], 'DELETE');
+      expect(due(at(9, 50))).toBe(at(10, 5));
+      setPass(at(9, 50));
+      setField(SESSION, ['studentLetIn', 'u'], {
+        at: at(9, 30),
+        until: at(9, 50),
+        done: at(9, 45),
+      });
+      expect(due(at(10))).toBe(at(10, 25));
+    });
   });
 });

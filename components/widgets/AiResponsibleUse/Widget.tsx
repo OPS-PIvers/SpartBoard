@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Ban,
   Dices,
   Lightbulb,
+  Pin,
+  Repeat,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -11,9 +13,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardActions } from '@/context/dashboardCanvasStore';
-import { useAuth } from '@/context/useAuth';
-import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
-import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   AI_POLICY_LINE,
@@ -25,13 +24,15 @@ import {
   flattenAiQuestions,
   parseBoldSpans,
   pickRandomQuestionId,
-  resolveAiContent,
+  clampAiRotateSec,
+  nextAiQuestionId,
+  withCustomAiContent,
 } from '@/utils/aiResponsibleUse';
 import type {
   AiLevelContent,
   AiLevelId,
+  AiResponsibleUseCardConfig,
   AiResponsibleUseConfig,
-  AiResponsibleUseGlobalConfig,
   AiResponsibleUseView,
   WidgetData,
 } from '@/types';
@@ -39,6 +40,8 @@ import { WidgetLayout } from '../WidgetLayout';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { categoryTint } from '@/utils/styles';
+import { useAiBuildingContent } from './useAiBuildingContent';
+import { FittedPanel } from './FittedPanel';
 
 const LEVEL_ICONS: Record<string, LucideIcon> = {
   Ban,
@@ -83,26 +86,21 @@ const Paragraphs: React.FC<{ text: string; gap: string }> = ({ text, gap }) => (
 export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { updateWidget } = useDashboardActions();
-  const { featurePermissions } = useAuth();
-  const buildingId = useWidgetBuildingId(widget);
+  const { updateWidget, addWidget } = useDashboardActions();
+  const buildingContent = useAiBuildingContent(widget);
   const config = widget.config as AiResponsibleUseConfig;
   const view = config.view ?? 'today';
   const [openTermId, setOpenTermId] = useState<string | null>(null);
 
-  const content = useMemo(() => {
-    const perm = featurePermissions.find(
-      (p) => p.widgetType === 'ai-responsible-use'
-    );
-    const global = perm?.config as AiResponsibleUseGlobalConfig | undefined;
-    const building = buildingId
-      ? canonicalizeBuildingKeyedRecord(global?.buildingDefaults ?? {})[
-          buildingId
-        ]
-      : undefined;
-    return resolveAiContent(building);
-  }, [featurePermissions, buildingId]);
-
+  const content = withCustomAiContent(
+    buildingContent,
+    config.customTerms,
+    config.customQuestions
+  );
+  const customIds = new Set([
+    ...(config.customTerms ?? []).map((t) => t.id),
+    ...(config.customQuestions ?? []).map((q) => q.id),
+  ]);
   const activeLevel = findAiLevel(content.levels, config.activeLevel);
   const phaseFilter = content.questionPhases.some(
     (p) => p.id === config.questionPhaseFilter
@@ -119,6 +117,42 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
 
   const update = (patch: Partial<AiResponsibleUseConfig>) =>
     updateWidget(widget.id, { config: { ...config, ...patch } });
+
+  const rotating = config.rotateQuestions === true;
+  const rotateSec = clampAiRotateSec(config.rotateIntervalSec);
+  const nextQuestionId =
+    rotating && view === 'questions'
+      ? nextAiQuestionId(filteredQuestions, config.featuredQuestionId)
+      : null;
+
+  useEffect(() => {
+    if (!nextQuestionId) return;
+    const timer = setTimeout(() => {
+      updateWidget(
+        widget.id,
+        { config: { featuredQuestionId: nextQuestionId } },
+        { skipHistory: true }
+      );
+    }, rotateSec * 1000);
+    return () => clearTimeout(timer);
+  }, [nextQuestionId, rotateSec, updateWidget, widget.id]);
+
+  const pinCard = (card: AiResponsibleUseCardConfig) =>
+    addWidget('ai-responsible-use-card', {
+      buildingId: widget.buildingId,
+      config: card,
+    });
+
+  const yoursMarker = (
+    <span
+      className="shrink-0 font-semibold text-slate-500"
+      style={{
+        fontSize: 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      Yours
+    </span>
+  );
   const setLevel = (id: AiLevelId | null) => update({ activeLevel: id });
 
   const levelSwitcher = (
@@ -590,51 +624,237 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         {content.terms.map((term) => {
           const open = openTermId === term.id;
           return (
-            <button
+            <div
               key={term.id}
-              type="button"
-              {...tourFieldAttr(
-                'ai-responsible-use.term',
-                'ai-responsible-use',
-                term.id
-              )}
-              aria-expanded={open}
-              onClick={() => setOpenTermId(open ? null : term.id)}
-              className={`rounded-xl text-left text-slate-900 transition-colors ${
+              className={`flex flex-col rounded-xl text-slate-900 transition-colors ${
                 open ? 'bg-white shadow-md' : 'bg-white/80 hover:bg-white'
               }`}
-              style={{ padding: 'min(10px, 2.2cqmin)' }}
             >
-              <div
-                className="font-black"
-                style={{
-                  fontSize:
-                    'calc(min(16px, 4.4cqmin) * var(--widget-text-scale, 1))',
-                }}
+              <button
+                type="button"
+                {...tourFieldAttr(
+                  'ai-responsible-use.term',
+                  'ai-responsible-use',
+                  term.id
+                )}
+                aria-expanded={open}
+                onClick={() => setOpenTermId(open ? null : term.id)}
+                className="rounded-xl text-left"
+                style={{ padding: 'min(10px, 2.2cqmin)' }}
               >
-                {term.term}
-              </div>
-              {open ? (
                 <div
-                  className="leading-snug text-slate-700"
+                  className="flex flex-wrap items-center font-black"
                   style={{
+                    gap: 'min(6px, 1.5cqmin)',
                     fontSize:
-                      'calc(min(14px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    marginTop: 'min(4px, 1cqmin)',
+                      'calc(min(16px, 4.4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
-                  {term.definition}
+                  <span className="min-w-0 break-words">{term.term}</span>
+                  {customIds.has(term.id) ? yoursMarker : null}
                 </div>
+                {open && term.definition ? (
+                  <div
+                    className="break-words leading-snug text-slate-700"
+                    style={{
+                      fontSize:
+                        'calc(min(14px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      marginTop: 'min(4px, 1cqmin)',
+                    }}
+                  >
+                    {term.definition}
+                  </div>
+                ) : null}
+              </button>
+              {open ? (
+                <button
+                  type="button"
+                  {...tourFieldAttr(
+                    'ai-responsible-use.pin-term',
+                    'ai-responsible-use',
+                    term.id
+                  )}
+                  onClick={() =>
+                    pinCard({
+                      kind: 'term',
+                      refId: term.id,
+                      snapshot: {
+                        title: term.term,
+                        body: term.definition ?? '',
+                        color: '#ffffff',
+                      },
+                    })
+                  }
+                  className="flex items-center self-end rounded-lg font-bold text-slate-700 hover:bg-slate-100"
+                  style={{
+                    minHeight: 44,
+                    gap: 'min(4px, 1cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
+                    padding: 'min(4px, 1cqmin) min(10px, 2.2cqmin)',
+                  }}
+                >
+                  <Pin
+                    aria-hidden
+                    style={{
+                      width: 'min(14px, 3.8cqmin)',
+                      height: 'min(14px, 3.8cqmin)',
+                    }}
+                  />
+                  Pin to board
+                </button>
               ) : null}
-            </button>
+            </div>
           );
         })}
       </div>
     </div>
   );
 
-  const questionsView = () => (
-    <div className="h-full overflow-y-auto">
+  const changePhase = (phaseId: string | null) => {
+    const inPhase = flattenAiQuestions(content.questionPhases, phaseId);
+    const moves = featured && !inPhase.some((q) => q.id === featured.id);
+    update({
+      questionPhaseFilter: phaseId,
+      ...(moves ? { featuredQuestionId: nextAiQuestionId(inPhase, null) } : {}),
+    });
+  };
+
+  const questionControls = (
+    <div
+      className="flex flex-wrap items-center"
+      style={{ gap: 'min(6px, 1.5cqmin)' }}
+    >
+      <Select
+        anchor={tourAttr('ai-responsible-use.phase-filter', widget.id)}
+        aria-label="Phase"
+        size="scaled"
+        className="w-auto"
+        value={phaseFilter ?? ''}
+        onChange={(value) => changePhase(value || null)}
+        options={[
+          { value: '', label: 'All phases' },
+          ...content.questionPhases.map((p) => ({
+            value: p.id,
+            label: p.title,
+          })),
+        ]}
+      />
+      <button
+        type="button"
+        {...tourAttr('ai-responsible-use.random-question', widget.id)}
+        onClick={() =>
+          update({
+            featuredQuestionId: pickRandomQuestionId(
+              filteredQuestions,
+              config.featuredQuestionId
+            ),
+          })
+        }
+        className="flex items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white font-bold text-slate-900 hover:bg-slate-50"
+        style={{
+          minHeight: 44,
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
+          padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
+        }}
+      >
+        <Dices
+          aria-hidden
+          style={{
+            width: 'min(16px, 4.2cqmin)',
+            height: 'min(16px, 4.2cqmin)',
+          }}
+        />
+        Random question
+      </button>
+      <button
+        type="button"
+        {...tourAttr('ai-responsible-use.rotate-questions', widget.id)}
+        aria-pressed={rotating}
+        onClick={() =>
+          update({
+            rotateQuestions: !rotating,
+            ...(!rotating && !featured
+              ? {
+                  featuredQuestionId: nextAiQuestionId(filteredQuestions, null),
+                }
+              : {}),
+          })
+        }
+        className={`flex items-center rounded-lg border font-bold ${
+          rotating
+            ? 'border-slate-800 bg-slate-800 text-white'
+            : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+        }`}
+        style={{
+          minHeight: 44,
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
+          padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
+        }}
+      >
+        <Repeat
+          aria-hidden
+          style={{
+            width: 'min(16px, 4.2cqmin)',
+            height: 'min(16px, 4.2cqmin)',
+          }}
+        />
+        Rotate
+      </button>
+    </div>
+  );
+
+  const featuredView = (q: NonNullable<typeof featured>) => (
+    <div key="featured" className="flex h-full flex-col">
+      <div
+        className="shrink-0"
+        style={{ padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)' }}
+      >
+        {questionControls}
+      </div>
+      <div className="relative min-h-0 flex-1">
+        <button
+          type="button"
+          {...tourAttr('ai-responsible-use.clear-featured', widget.id)}
+          onClick={() =>
+            update({ featuredQuestionId: null, rotateQuestions: false })
+          }
+          aria-label="Stop showing this question"
+          title="Stop showing this question"
+          className="touch-target-expand !absolute rounded-full bg-white/60 text-slate-900 hover:bg-white"
+          style={{
+            top: 'min(4px, 1cqmin)',
+            right: 'min(4px, 1cqmin)',
+            padding: 'min(3px, 0.8cqmin)',
+          }}
+        >
+          <X
+            aria-hidden
+            style={{
+              width: 'min(18px, 4.6cqmin)',
+              height: 'min(18px, 4.6cqmin)',
+            }}
+          />
+        </button>
+        <FittedPanel
+          title={`${q.phase.title} (${q.phase.subtitle})`}
+          body={
+            <>
+              {q.label ? <span className="font-black">{q.label}: </span> : null}
+              {q.text}
+            </>
+          }
+          fitKey={`${q.label ?? ''}${q.text}`}
+          color={q.phase.color}
+        />
+      </div>
+    </div>
+  );
+
+  const questionList = () => (
+    <div key="list" className="h-full overflow-y-auto">
       <div
         className="flex flex-col"
         style={{
@@ -656,116 +876,8 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
           >
             {AI_QUESTIONS_HEADING}
           </div>
-          <div
-            className="flex items-center"
-            style={{ gap: 'min(6px, 1.5cqmin)' }}
-          >
-            <Select
-              anchor={tourAttr('ai-responsible-use.phase-filter', widget.id)}
-              aria-label="Phase"
-              size="scaled"
-              className="w-auto"
-              value={phaseFilter ?? ''}
-              onChange={(value) =>
-                update({ questionPhaseFilter: value || null })
-              }
-              options={[
-                { value: '', label: 'All phases' },
-                ...content.questionPhases.map((p) => ({
-                  value: p.id,
-                  label: p.title,
-                })),
-              ]}
-            />
-            <button
-              type="button"
-              {...tourAttr('ai-responsible-use.random-question', widget.id)}
-              onClick={() =>
-                update({
-                  featuredQuestionId: pickRandomQuestionId(
-                    filteredQuestions,
-                    config.featuredQuestionId
-                  ),
-                })
-              }
-              className="flex items-center rounded-lg border border-slate-200 bg-white font-bold text-slate-900 hover:bg-slate-50"
-              style={{
-                gap: 'min(4px, 1cqmin)',
-                fontSize:
-                  'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-              }}
-            >
-              <Dices
-                aria-hidden
-                style={{
-                  width: 'min(16px, 4.2cqmin)',
-                  height: 'min(16px, 4.2cqmin)',
-                }}
-              />
-              Random question
-            </button>
-          </div>
+          {questionControls}
         </div>
-
-        {featured ? (
-          <div
-            className="relative rounded-2xl text-slate-900 shadow-lg"
-            style={{
-              backgroundColor: featured.phase.color,
-              padding: 'min(16px, 3.5cqmin)',
-            }}
-          >
-            <SectionLabel
-              as="div"
-              size="inherit"
-              weight="black"
-              tracking="wide"
-              tone="inherit"
-              space="none"
-              style={{
-                fontSize:
-                  'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
-              }}
-            >
-              {featured.phase.title} ({featured.phase.subtitle})
-            </SectionLabel>
-            <p
-              className="font-bold leading-snug"
-              style={{
-                fontSize:
-                  'calc(min(26px, 6.5cqmin) * var(--widget-text-scale, 1))',
-                marginTop: 'min(6px, 1.4cqmin)',
-              }}
-            >
-              {featured.label ? (
-                <span className="font-black">{featured.label}: </span>
-              ) : null}
-              {featured.text}
-            </p>
-            <button
-              type="button"
-              {...tourAttr('ai-responsible-use.clear-featured', widget.id)}
-              onClick={() => update({ featuredQuestionId: null })}
-              aria-label="Stop showing this question"
-              title="Stop showing this question"
-              className="touch-target-expand absolute rounded-full bg-white/60 hover:bg-white"
-              style={{
-                top: 'min(8px, 2cqmin)',
-                right: 'min(8px, 2cqmin)',
-                padding: 'min(4px, 1cqmin)',
-              }}
-            >
-              <X
-                aria-hidden
-                style={{
-                  width: 'min(14px, 3.8cqmin)',
-                  height: 'min(14px, 3.8cqmin)',
-                }}
-              />
-            </button>
-          </div>
-        ) : null}
 
         {content.questionPhases
           .filter((p) => !phaseFilter || p.id === phaseFilter)
@@ -803,7 +915,6 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 }}
               >
                 {phase.questions.map((q) => {
-                  const isFeatured = q.id === featured?.id;
                   return (
                     <li
                       key={q.id}
@@ -822,37 +933,71 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                         ) : null}
                         {q.text}
                       </p>
-                      <button
-                        type="button"
-                        {...tourFieldAttr(
-                          'ai-responsible-use.feature-question',
-                          'ai-responsible-use',
-                          q.id
-                        )}
-                        onClick={() =>
-                          update({
-                            featuredQuestionId: isFeatured ? null : q.id,
-                          })
-                        }
-                        aria-pressed={isFeatured}
-                        aria-label="Show this question large"
-                        title="Show this question large"
-                        className="touch-target-expand shrink-0 rounded-full hover:bg-slate-200"
-                        style={{ padding: 'min(4px, 1cqmin)' }}
+                      {customIds.has(q.id) ? yoursMarker : null}
+                      <div
+                        className="flex shrink-0 flex-wrap justify-end"
+                        style={{
+                          width:
+                            'clamp(44px, calc((100cqw - 300px) * 999), 88px)',
+                        }}
                       >
-                        <Star
-                          aria-hidden
-                          className={
-                            isFeatured
-                              ? 'fill-amber-400 text-amber-500'
-                              : 'text-slate-500'
+                        <button
+                          type="button"
+                          {...tourFieldAttr(
+                            'ai-responsible-use.pin-question',
+                            'ai-responsible-use',
+                            q.id
+                          )}
+                          onClick={() =>
+                            pinCard({
+                              kind: 'question',
+                              refId: q.id,
+                              snapshot: {
+                                title: phase.title,
+                                body: q.label
+                                  ? `${q.label}: ${q.text}`
+                                  : q.text,
+                                color: phase.color,
+                              },
+                            })
                           }
-                          style={{
-                            width: 'min(18px, 4.6cqmin)',
-                            height: 'min(18px, 4.6cqmin)',
-                          }}
-                        />
-                      </button>
+                          aria-label="Pin to board"
+                          title="Pin to board"
+                          className="flex items-center justify-center rounded-full hover:bg-slate-200"
+                          style={{ width: 44, height: 44 }}
+                        >
+                          <Pin
+                            aria-hidden
+                            className="text-slate-500"
+                            style={{
+                              width: 'min(18px, 4.6cqmin)',
+                              height: 'min(18px, 4.6cqmin)',
+                            }}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          {...tourFieldAttr(
+                            'ai-responsible-use.feature-question',
+                            'ai-responsible-use',
+                            q.id
+                          )}
+                          onClick={() => update({ featuredQuestionId: q.id })}
+                          aria-label="Show this question large"
+                          title="Show this question large"
+                          className="flex items-center justify-center rounded-full hover:bg-slate-200"
+                          style={{ width: 44, height: 44 }}
+                        >
+                          <Star
+                            aria-hidden
+                            className="text-slate-500"
+                            style={{
+                              width: 'min(18px, 4.6cqmin)',
+                              height: 'min(18px, 4.6cqmin)',
+                            }}
+                          />
+                        </button>
+                      </div>
                     </li>
                   );
                 })}
@@ -862,6 +1007,9 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
       </div>
     </div>
   );
+
+  const questionsView = () =>
+    featured ? featuredView(featured) : questionList();
 
   const body =
     view === 'scale'

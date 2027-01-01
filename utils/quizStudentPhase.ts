@@ -187,6 +187,7 @@ export interface QuizStudentScreenInput {
   hasError: boolean;
   periodLocked: boolean;
   questionsPending: boolean;
+  wordingPending?: boolean;
   needsMicCheck: boolean;
   hadResponse: boolean;
 }
@@ -201,6 +202,7 @@ export function deriveQuizStudentScreen(
   if (input.periodLocked && !submitted) {
     return { kind: 'periodLocked', started: isAttemptStarted(response) };
   }
+  if (input.wordingPending) return { kind: 'loadingQuestions' };
   if (input.questionsPending && session.status !== 'ended' && !submitted) {
     return { kind: 'loadingQuestions' };
   }

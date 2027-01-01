@@ -58,7 +58,7 @@ const FirstWeek: React.FC<{ data: AnalyticsData }> = ({ data }) => {
   return (
     <Section
       title="First week"
-      note="Do staff who finish Getting Started keep using SpartBoard?"
+      note="Do staff who finish Getting Started keep using Spartboard?"
     >
       <p className="mb-4 text-sm text-slate-700">
         <b className="text-2xl font-bold text-slate-900 tabular-nums">

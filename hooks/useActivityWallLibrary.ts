@@ -15,7 +15,11 @@ import {
 import { db } from '@/config/firebase';
 import type { ActivityWallLibraryEntry } from '@/types';
 import { activityWallSessionId } from '@/utils/activityWallLinks';
-import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
+import {
+  normalizeActivityWallLibraryEntry,
+  overridingWallModes,
+  withoutWallModes,
+} from '@/utils/activityWallNormalize';
 import { clearWallSubmissions } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
 import { useSandboxedActivityWalls } from './useTourSandboxed';
 import {
@@ -92,7 +96,8 @@ export const useActivityWallLibrary = (
       const { classId, memberClassIds, ...rest } = withoutClaudeReview(entry);
       const targetsClasses = !!classId || (rest.classIds?.length ?? 0) > 0;
       const payload: ActivityWallLibraryEntry = {
-        ...rest,
+        ...withoutWallModes(rest),
+        ...overridingWallModes(rest),
         ...(classId ? { classId } : {}),
         ...(memberClassIds && targetsClasses ? { memberClassIds } : {}),
       };

@@ -180,18 +180,23 @@ describe('a deactivated admin with a surviving /admins doc', () => {
       const from = rules.indexOf(`function ${name}(`);
       return rules.slice(from, rules.indexOf('\n    }', from));
     };
+    const hasAdminDoc = fn('hasAdminDoc');
     const isAdmin = fn('isAdmin');
-    expect(isAdmin.indexOf('liveToken() &&')).toBeGreaterThan(0);
-    expect(isAdmin.indexOf('liveToken()')).toBeLessThan(
-      isAdmin.indexOf('firestore.exists')
+    expect(hasAdminDoc.indexOf('liveToken() &&')).toBeGreaterThan(0);
+    expect(hasAdminDoc.indexOf('liveToken()')).toBeLessThan(
+      hasAdminDoc.search(/firestore\.\w+\(/)
+    );
+    expect(isAdmin).toMatch(
+      /^function isAdmin\(\) \{\s+return hasAdminDoc\(\) &&/
     );
     expect(fn('isSiteAdmin')).toContain('isAdmin() &&');
     expect(fn('notDeactivated')).toMatch(/return liveToken\(\) && /);
     expect(fn('liveToken')).toContain(
       "request.auth.token.get('deactivated', false) != true"
     );
-    const reads = isAdmin.match(/firestore\.\w+\(\S+/g) ?? [];
-    expect(reads.length).toBeGreaterThan(0);
+    const reads =
+      `${hasAdminDoc}${isAdmin}`.match(/firestore\.\w+\(\S+/g) ?? [];
+    expect(reads).toHaveLength(2);
     for (const r of reads)
       expect(r).toContain(
         'documents/admins/$(request.auth.token.email.lower()'

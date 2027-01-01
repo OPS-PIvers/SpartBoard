@@ -53,6 +53,8 @@ export function studentDueAt(
   return num(session.dueAt);
 }
 
+export const OPENS_WITH_CLASS = 0;
+
 interface OwnTimesSignals {
   ownTimesTaken?: unknown;
   studentOwnTimes?: unknown;
@@ -68,11 +70,11 @@ export function ownTimesTakenAway(
   uid: string | null | undefined,
   ownOpenAt: unknown
 ): boolean {
-  const openAt = num(ownOpenAt);
+  if (!uid) return false;
+  const taken = num(entryOf(session?.ownTimesTaken, uid));
   return (
-    !!uid &&
-    openAt !== null &&
-    num(entryOf(session?.ownTimesTaken, uid)) === openAt &&
+    taken !== null &&
+    (taken === OPENS_WITH_CLASS || taken === num(ownOpenAt)) &&
     entryOf(session?.studentOwnTimes, uid) === undefined
   );
 }

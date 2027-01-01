@@ -1564,6 +1564,21 @@ export const TOUR_ANCHORS = {
     perField: true,
     persists: true,
   },
+  'assignment-monitor.student-delete-attempt': {
+    label:
+      'Delete attempt row in a student row menu in the Mini App monitor; opens the attempts side menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'assignment-monitor.student-delete-attempt-pick': {
+    label:
+      'One attempt in the Delete attempt side menu of the Mini App monitor',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
   'assign-step.classes': {
     label: 'Classes step header in the Assign dialog',
     panel: true,
@@ -10286,6 +10301,11 @@ export const TOUR_ANCHORS = {
     label: 'Target box in the Manage targets dialog',
     panel: true,
   },
+  'teams.targets.question': {
+    label: 'Question target button in the Manage targets dialog',
+    perField: true,
+    panel: true,
+  },
   'teams.targets.save': {
     label: 'Save button in the Manage targets dialog',
     panel: true,
@@ -12472,6 +12492,24 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.part-statement': {
+    label:
+      "A Feedback form Part's statement box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-statement-remove': {
+    label:
+      "A Feedback form Part's remove statement button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-statement-add': {
+    label:
+      "A Feedback form Part's Add statement button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-requirement': {
     label:
       "A Part's requirement picker in the module editor on Professional Learning",
@@ -13064,9 +13102,15 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.part-rating': {
+    label:
+      "A Feedback form Part's 1 to 5 rating in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-submit': {
     label:
-      "A Reflection Part's Submit button in an open module on Professional Learning",
+      "A Reflection or Feedback form Part's Submit button in an open module on Professional Learning",
     perField: true,
     panel: true,
     persists: true,
@@ -16071,6 +16115,25 @@ export const TOUR_ANCHORS = {
     label: 'Delete note button in the video activity editor',
     persists: true,
     sandboxed: true,
+  },
+  'video-activity.card-share': {
+    label:
+      'Share item in a video activity card menu, with no PLC sharing there',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'video-activity.card-share-menu': {
+    label: 'Share row in a video activity card menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'video-activity.card-share-link': {
+    label: 'Get link item in the Share submenu of a video activity card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
   },
   'video-activity.empty-create': {
     label: 'Create Activity button in the empty video activity library',
@@ -21553,6 +21616,18 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'gl-folder-picker-folder',
   },
+  'flashcards.card-share-menu': {
+    label: 'Share row in a flashcard set menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'flashcards.card-share-copy': {
+    label: 'Share a copy item in the Share submenu of a flashcard set menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'flashcards.folder-new': {
     label: 'New folder button in the Flashcards library',
     panel: true,
@@ -22017,6 +22092,18 @@ export const TOUR_ANCHORS = {
   },
   'writing-results.open-sheet': {
     label: 'Open Sheet link in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.export-docs': {
+    label: 'Export to Docs button in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.open-docs': {
+    label: 'Open Doc or Open folder link in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.retry-docs': {
+    label: 'Try again button for a Docs export in Writing results',
     perWidgetType: true,
   },
   'writing-results.hide-names': {
@@ -23133,7 +23220,8 @@ export const TOUR_ANCHORS = {
   'student.quiz.written-format': {
     label: 'A formatting button on a written answer, keyed by button',
     perField: true,
-    keyPattern: 'quiz-student#(bold|italic|underline|bullets|numbers|equation)',
+    keyPattern:
+      'quiz-student#(bold|italic|underline|heading|subheading|bullets|numbers|outdent|indent|equation)',
     keyHint: 'quiz-student#bold for Bold',
   },
   'student.quiz.written-answer': {
@@ -23813,6 +23901,19 @@ export const TOUR_ANCHORS = {
   },
   'ai-responsible-use.clear-featured': {
     label: 'Stop showing the large question in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.pin-term': {
+    label: 'Pin to board button on an AI Responsible Use term, by term id',
+    perField: true,
+  },
+  'ai-responsible-use.pin-question': {
+    label:
+      'Pin to board button on an AI Responsible Use question, by question id',
+    perField: true,
+  },
+  'ai-responsible-use.rotate-questions': {
+    label: 'Rotate button in AI Responsible Use questions',
     perWidget: true,
   },
   'expectations.volume': {

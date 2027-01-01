@@ -54,9 +54,11 @@ const classReads: { grades: string | null; page: string | null } = {
   grades: null,
   page: null,
 };
-vi.mock('@/hooks/useStudentGrades', () => ({
+vi.mock('@/hooks/useStudentFeatureOpen', () => ({
   useStudentGradebookEnabled: () => false,
   useStudentFeatureOpen: () => false,
+}));
+vi.mock('@/hooks/useStudentGrades', () => ({
   useStudentGrades: (_uid: string, classId: string | null) => {
     classReads.grades = classId;
     return { status: 'loading' };
@@ -204,7 +206,7 @@ describe('MyAssignmentsPage bell period', () => {
     render(<MyAssignmentsPage />);
     expect(sidebarOrder()).toEqual(['Biology', 'Algebra', 'Art']);
     expect(heading()).toBe('Biology');
-    expect(document.title).toBe('Assignments · SpartBoard');
+    expect(document.title).toBe('Assignments · Spartboard');
   });
 
   it('opens the Overview when no class is in session', () => {

@@ -6,7 +6,7 @@ const SUPPORT_EMAIL = 'spartboard@orono.k12.mn.us';
 export const SupportPage: React.FC = () => (
   <LegalPageLayout title="Support" lastUpdated="June 22, 2026">
     <LegalP>
-      Need help with SpartBoard? We&rsquo;re here for everyone who uses it —
+      Need help with Spartboard? We&rsquo;re here for everyone who uses it —
       Orono Public Schools staff and students, as well as educators using a
       free, self-serve account.
     </LegalP>
@@ -36,7 +36,7 @@ export const SupportPage: React.FC = () => (
 
     <LegalH2>Account and access</LegalH2>
     <LegalP>
-      SpartBoard accounts are tied to a Google account. For Orono Public Schools
+      Spartboard accounts are tied to a Google account. For Orono Public Schools
       staff and students, your account is your District Google account; for
       password resets, account access, or device questions, contact your
       school&rsquo;s technology support. If you use a free, self-serve account,

@@ -205,6 +205,132 @@ describe('short_links create', () => {
   });
 });
 
+describe('short_links create by a tour author', () => {
+  const AUTHOR_UID = 'author-1';
+  const AUTHOR_EMAIL = 'author@orono.k12.mn.us';
+  const STAFF_EMAIL = 'staff@orono.k12.mn.us';
+  const TOUR_URL = 'https://spartboard.web.app/tour/Set_1-a';
+
+  const asStaff = (email: string, claims: Record<string, unknown> = {}) =>
+    testEnv
+      .authenticatedContext(AUTHOR_UID, {
+        email,
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+        ...claims,
+      })
+      .firestore();
+
+  const tourLink = (overrides: Record<string, unknown> = {}) =>
+    shortLink({
+      destination: TOUR_URL,
+      createdBy: AUTHOR_UID,
+      createdByEmail: AUTHOR_EMAIL,
+      ...overrides,
+    });
+
+  const seedMember = (email: string, status = 'active') =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), `organizations/orono/members/${email}`),
+        { email, orgId: 'orono', roleId: 'teacher', status }
+      );
+    });
+
+  beforeEach(async () => {
+    await seedMember(AUTHOR_EMAIL);
+    await seedMember(STAFF_EMAIL);
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `tour_authors/${AUTHOR_EMAIL}`), {
+        addedBy: ADMIN_EMAIL,
+        addedAt: 1,
+      });
+    });
+  });
+
+  it('lets an author mint a link to a tour page', async () => {
+    await assertSucceeds(
+      setDoc(doc(asStaff(AUTHOR_EMAIL), LINK_PATH), tourLink())
+    );
+  });
+
+  it('still lets an author mint a gallery link', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(asStaff(AUTHOR_EMAIL), LINK_PATH),
+        tourLink({ destination: GALLERY_URL })
+      )
+    );
+  });
+
+  it.each([
+    'https://spartboard.web.app/admin',
+    'https://spartboard.web.app/tour/',
+    'https://spartboard.web.app/tour/set-1/edit',
+    'https://spartboard.web.app/tour/gallery/set-1',
+    'https://spartboard.web.app/activity-wall/tour/set-1',
+    'https://spartboard.web.app/r/tour/set-1',
+    `${TOUR_URL}?next=https://evil.com`,
+    `${TOUR_URL}#x`,
+    `${TOUR_URL}\nhttps://evil.com`,
+    `https://evil.com/?u=${TOUR_URL}`,
+    'https://evil.com/tour/set-1',
+    'https://spartboard.web.app.evil.com/tour/set-1',
+    'https://spartboard.web.app@evil.com/tour/set-1',
+    'https://spartboardxweb.app/tour/set-1',
+    'http://spartboard.web.app/tour/set-1',
+  ])('refuses an author link to %j', async (destination) => {
+    await assertFails(
+      setDoc(doc(asStaff(AUTHOR_EMAIL), LINK_PATH), tourLink({ destination }))
+    );
+  });
+
+  it('refuses an author link stamped with another uid', async () => {
+    await assertFails(
+      setDoc(
+        doc(asStaff(AUTHOR_EMAIL), LINK_PATH),
+        tourLink({ createdBy: OTHER_TEACHER_UID })
+      )
+    );
+  });
+
+  it('refuses a tour link from staff who are not on the author list', async () => {
+    await assertFails(setDoc(doc(asStaff(STAFF_EMAIL), LINK_PATH), tourLink()));
+  });
+
+  it('refuses a deactivated author, a student token and a view-as tab', async () => {
+    await assertFails(
+      setDoc(
+        doc(asStaff(AUTHOR_EMAIL, { studentRole: true }), LINK_PATH),
+        tourLink()
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(
+          asStaff(AUTHOR_EMAIL, {
+            viewAs: { by: ADMIN_EMAIL, sid: 's1', exp: Date.now() + 600_000 },
+          }),
+          LINK_PATH
+        ),
+        tourLink()
+      )
+    );
+    await seedMember(AUTHOR_EMAIL, 'inactive');
+    await assertFails(
+      setDoc(doc(asStaff(AUTHOR_EMAIL), LINK_PATH), tourLink())
+    );
+  });
+
+  it('refuses an author editing, retargeting or deleting a link', async () => {
+    await seedLink(tourLink());
+    const ref = doc(asStaff(AUTHOR_EMAIL), LINK_PATH);
+    await assertFails(setDoc(ref, tourLink({ label: 'New' })));
+    await assertFails(updateDoc(ref, { destination: `${TOUR_URL}2` }));
+    await assertFails(deleteDoc(ref));
+  });
+});
+
 describe('short_links click counter', () => {
   beforeEach(() => seedLink());
 

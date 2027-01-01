@@ -2,6 +2,7 @@ import {
   assignmentReaches,
   type PlAssignment,
   type PlMember,
+  type PlPart,
   type PlProgress,
 } from './plProgressLogic';
 import {
@@ -70,6 +71,37 @@ export function moduleCounts(
 }
 
 export const REPORTED_KINDS: readonly string[] = ['quiz', 'video-activity'];
+
+export interface PlStatementAverage {
+  text: string;
+  average: number | null;
+}
+
+export function feedbackAverages(
+  part: PlPart,
+  progress: Iterable<PlProgress>,
+  minGroup: number
+): { hidden: boolean; finished: number; statements: PlStatementAverage[] } {
+  const answers = [...progress].flatMap((p) => {
+    const ratings = p.parts[part.id]?.ratings;
+    return ratings ? [ratings] : [];
+  });
+  if (answers.length < minGroup) {
+    return { hidden: true, finished: 0, statements: [] };
+  }
+  const statements = (part.statements ?? []).map(({ id, text }) => {
+    const given = answers.flatMap((r) => (Object.hasOwn(r, id) ? [r[id]] : []));
+    const sum = given.reduce((a, b) => a + b, 0);
+    return {
+      text,
+      average:
+        given.length < minGroup
+          ? null
+          : Math.round((sum / given.length) * 10) / 10,
+    };
+  });
+  return { hidden: false, finished: answers.length, statements };
+}
 
 export interface PlPathReport extends PlModuleCounts {
   nodes: Record<string, { reached: number; finished: number }>;
