@@ -17,8 +17,7 @@ import {
   isGradeIndexEnabled,
   markSessionDirty,
 } from './gradebook/gradeIndex';
-import { legacyRowId, rowId } from './gradebook/gradeRowMath';
-import { toMillis } from './gradebook/gradeRowMath';
+import { legacyRowId, rowId, toMillis } from './gradebook/gradeRowMath';
 import type { IndexAttempt } from './gradebook/types';
 import {
   DELETED_ATTEMPTS_FIELD,
@@ -27,6 +26,7 @@ import {
   QUIZ_ATTEMPT_SCORES_COLLECTION,
   restorePatch,
 } from './quizAttemptHistory';
+import { MAX_RETRY_AGE_MS } from './retryBudget';
 import { isFiniteNumber, isRecord } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
@@ -45,10 +45,11 @@ export function liveAttemptNumber(live: Doc): number {
 interface ExpectedAttempt {
   latest: number;
   submittedAt: number | null;
+  backTo: number | null;
 }
 
 function parseExpectedAttempt(raw: unknown): ExpectedAttempt | null {
-  const { latest, submittedAt } = isRecord(raw) ? raw : {};
+  const { latest, submittedAt, backTo } = isRecord(raw) ? raw : {};
   if (latest === undefined && submittedAt === undefined) return null;
   if (
     !isFiniteNumber(latest) ||
@@ -58,8 +59,25 @@ function parseExpectedAttempt(raw: unknown): ExpectedAttempt | null {
       'invalid-argument',
       'latest and submittedAt go together.'
     );
-  return { latest, submittedAt };
+  return {
+    latest,
+    submittedAt,
+    backTo: isFiniteNumber(backTo) ? backTo : null,
+  };
 }
+
+const isClosed = (copy: Doc): boolean => copy.closed === true;
+
+const missedItsClose = (copy: Doc, now: number): boolean =>
+  isFiniteNumber(copy.eventAt) && now - copy.eventAt > MAX_RETRY_AGE_MS;
+
+const deletedBelow = (live: Doc, top: number, gone: number): number[] => {
+  const listed: unknown = live[DELETED_ATTEMPTS_FIELD];
+  const before = Array.isArray(listed) ? listed.filter(isFiniteNumber) : [];
+  return [...new Set([...before, gone])]
+    .filter((n) => n < top)
+    .sort((a, b) => a - b);
+};
 
 const attemptsChanged = () =>
   new HttpsError('aborted', 'The attempts have changed.');
@@ -130,29 +148,28 @@ export async function handleDeleteQuizAttempt(
         expected.submittedAt !== toMillis(target.submittedAt))
     )
       throw attemptsChanged();
-    const deletedBelow = (top: number, gone: number): number[] => {
-      const saved = new Set(copies.map((c) => c.n));
-      return Array.from({ length: top - 1 }, (_, i) => i + 1).filter(
-        (n) => n === gone || !saved.has(n)
-      );
-    };
     let keep: (n: number) => boolean;
     let nowOn: number;
     if (attempt === latest) {
       const back = copies
-        .filter((c) => c.data.closed === true && c.n < latest)
+        .filter(
+          (c) =>
+            c.n < latest && (isClosed(c.data) || missedItsClose(c.data, now))
+        )
         .sort((a, b) => b.n - a.n)[0];
+      if (copies.some((c) => c.n > (back?.n ?? 0) && c.n < latest))
+        throw attemptsChanged();
       if (!back)
         throw new HttpsError(
           'failed-precondition',
           'No earlier attempt is saved.'
         );
-      if (copies.some((c) => c.n > back.n && c.n < latest))
+      if (expected?.backTo != null && expected.backTo !== back.n)
         throw attemptsChanged();
       const stillCounted = latest - 1 - back.n;
       tx.update(liveRef, {
         ...restorePatch(back.data, back.n),
-        [DELETED_ATTEMPTS_FIELD]: deletedBelow(back.n, attempt),
+        [DELETED_ATTEMPTS_FIELD]: deletedBelow(live, back.n, attempt),
         ...(stillCounted > 0
           ? {
               [DISCARDED_ATTEMPTS_FIELD]:
@@ -180,14 +197,12 @@ export async function handleDeleteQuizAttempt(
       keep = (n) => n <= back.n;
       nowOn = back.n;
     } else if (attempt < latest) {
-      const gone = copies.find(
-        (c) => c.n === attempt && c.data.closed === true
-      );
+      const gone = copies.find((c) => c.n === attempt && isClosed(c.data));
       if (!gone)
         throw new HttpsError('not-found', 'That attempt is not saved.');
       tx.delete(gone.ref);
       tx.update(liveRef, {
-        [DELETED_ATTEMPTS_FIELD]: deletedBelow(latest, attempt),
+        [DELETED_ATTEMPTS_FIELD]: deletedBelow(live, latest, attempt),
       });
       keep = (n) => n !== attempt;
       nowOn = latest;

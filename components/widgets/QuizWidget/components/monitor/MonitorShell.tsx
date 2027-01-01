@@ -65,7 +65,7 @@ import {
 } from './deleteAttemptMenu';
 import {
   deleteQuizAttempt,
-  quizAttemptSubmittedAt,
+  loadSavedQuizAttempts,
   type ExpectedQuizAttempt,
 } from '@/utils/deleteQuizAttempt';
 import { setQuizStudentPaused } from '@/utils/quizStudentPause';
@@ -1176,20 +1176,20 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       );
       const latest = Math.max(...attempts);
       try {
-        const submittedAt =
-          attempt === latest
-            ? timestampMillis(live?.submittedAt)
-            : await quizAttemptSubmittedAt(session.id, key, attempt);
-        if (submittedAt === undefined) {
+        const saved = await loadSavedQuizAttempts(session.id, key);
+        const isLatest = attempt === latest;
+        const earlier = saved.map((a) => a.n).filter((n) => n < latest);
+        const target = isLatest
+          ? { submittedAt: timestampMillis(live?.submittedAt) }
+          : saved.find((a) => a.n === attempt);
+        if (!target || (isLatest && earlier.length === 0)) {
           addToast(ATTEMPT_NOT_SAVED, 'error');
           return;
         }
+        const backTo = isLatest ? Math.max(...earlier) : null;
         const message = deleteAttemptMessage({
           attempt,
-          backTo:
-            attempt === latest
-              ? Math.max(...attempts.filter((n) => n < attempt))
-              : null,
+          backTo,
           limited:
             typeof session.attemptLimit === 'number' &&
             session.attemptLimit > 0,
@@ -1197,7 +1197,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         });
         const ok = await showConfirm(message, deleteAttemptDialog(attempt));
         if (!ok) return;
-        await deleteAttempt?.(key, attempt, { latest, submittedAt });
+        await deleteAttempt?.(key, attempt, {
+          latest,
+          submittedAt: target.submittedAt,
+          backTo,
+        });
         addToast(`${attemptLabel(attempt)} deleted.`, 'success');
       } catch (err) {
         logError('QuizLiveMonitor.deleteAttempt', err);

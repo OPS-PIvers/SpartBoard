@@ -7,7 +7,7 @@ import {
   within,
   waitFor,
 } from '@testing-library/react';
-import { getDoc, updateDoc } from 'firebase/firestore';
+import { getDocs, updateDoc } from 'firebase/firestore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   ClassRoster,
@@ -77,7 +77,8 @@ const leaderboardBatch = vi.hoisted(() => {
 });
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn((..._args: unknown[]) => ({ __doc: _args.slice(1) })),
-  getDoc: vi.fn(),
+  collection: vi.fn(),
+  getDocs: vi.fn(),
   updateDoc: vi.fn().mockResolvedValue(undefined),
   deleteField: vi.fn(() => '__DELETE__'),
   writeBatch: vi.fn(() => leaderboardBatch),
@@ -358,8 +359,17 @@ describe('QuizLiveMonitor delete attempt', () => {
     fireEvent.click(screen.getByText(label));
   };
 
+  const saveCopies = (copies: Record<number, number>) =>
+    vi.mocked(getDocs).mockResolvedValue({
+      docs: Object.entries(copies).map(([n, submittedAt]) => ({
+        id: n,
+        data: () => ({ n: Number(n), submittedAt }),
+      })),
+    } as never);
+
   beforeEach(() => {
     vi.clearAllMocks();
+    saveCopies({ 1: 77, 2: 88, 3: 200 });
     showConfirm.mockResolvedValue(true);
     deleteCall.mockResolvedValue({ data: { current: 1 } });
   });
@@ -368,6 +378,7 @@ describe('QuizLiveMonitor delete attempt', () => {
   });
 
   it('leaves out a deleted attempt and names the one that comes back', async () => {
+    saveCopies({ 1: 77, 3: 200 });
     openMenu(student({ deletedAttempts: [2] }));
     fireEvent.click(screen.getByText('Delete attempt'));
     expect(screen.getByText('First attempt')).toBeInTheDocument();
@@ -383,7 +394,32 @@ describe('QuizLiveMonitor delete attempt', () => {
       attempt: 3,
       latest: 3,
       submittedAt: 200,
+      backTo: 1,
     });
+  });
+
+  it('names the saved attempt that comes back when one in between has no copy', async () => {
+    saveCopies({ 1: 77, 3: 200 });
+    openMenu(student());
+    pick('Third attempt');
+    await waitFor(() => expect(deleteCall).toHaveBeenCalled());
+    expect(showConfirm.mock.calls[0][0]).toContain(
+      'Their first attempt will come back as submitted.'
+    );
+    expect(deleteCall.mock.calls[0][1]).toMatchObject({ backTo: 1 });
+  });
+
+  it('asks nothing when no earlier attempt could come back', async () => {
+    saveCopies({ 3: 200 });
+    openMenu(student());
+    pick('Third attempt');
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'This attempt is no longer saved.',
+        'error'
+      )
+    );
+    expect(showConfirm).not.toHaveBeenCalled();
   });
 
   it('lists every attempt on a response without the list', () => {
@@ -406,10 +442,6 @@ describe('QuizLiveMonitor delete attempt', () => {
   });
 
   it('sends the submit time of the saved copy for an earlier attempt', async () => {
-    vi.mocked(getDoc).mockResolvedValue({
-      exists: () => true,
-      data: () => ({ submittedAt: 77 }),
-    } as never);
     openMenu(student());
     pick('First attempt');
     await waitFor(() => expect(deleteCall).toHaveBeenCalled());
@@ -417,11 +449,12 @@ describe('QuizLiveMonitor delete attempt', () => {
       attempt: 1,
       latest: 3,
       submittedAt: 77,
+      backTo: null,
     });
   });
 
   it('asks nothing when the earlier attempt has no saved copy', async () => {
-    vi.mocked(getDoc).mockResolvedValue({ exists: () => false } as never);
+    saveCopies({ 2: 88, 3: 200 });
     openMenu(student());
     pick('First attempt');
     await waitFor(() =>

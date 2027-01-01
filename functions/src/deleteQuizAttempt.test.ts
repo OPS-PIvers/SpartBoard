@@ -222,7 +222,9 @@ describe('handleDeleteQuizAttempt', () => {
       answers: [{ questionId: 'q1', answer: 'C' }],
       submittedAt: T + 20,
     };
+    const justNow = Date.now();
     const closedSecond: StubData = { ...second, closed: true };
+    const savingSecond: StubData = { ...second, eventAt: justNow };
     const third: StubData = { ...second, n: 3, submittedAt: T + 20 };
 
     it('gives back only the latest slot', async () => {
@@ -283,10 +285,81 @@ describe('handleDeleteQuizAttempt', () => {
     });
 
     it('never drops an earlier attempt that is still being saved', async () => {
-      const stub = seed(live, { [COPY(2)]: second, [COPY(3)]: third });
+      const stub = seed(live, {
+        [COPY(2)]: savingSecond,
+        [COPY(3)]: third,
+      });
       await expect(call(stub, 3)).rejects.toMatchObject({ code: 'aborted' });
       expect(stub.store.get(RESPONSE)).toEqual(live);
-      expect(stub.store.get(COPY(2))).toEqual(second);
+      expect(stub.store.get(COPY(2))).toEqual(savingSecond);
+      stub.store.delete(COPY(1));
+      await expect(call(stub, 3)).rejects.toMatchObject({ code: 'aborted' });
+    });
+
+    it('brings back a copy whose closing write never came', async () => {
+      const stub = seed(live, { [COPY(2)]: second, [COPY(3)]: third });
+      await expect(call(stub, 3)).resolves.toEqual({ current: 2 });
+      expect(stub.store.get(RESPONSE)).toMatchObject({
+        completedAttempts: 2,
+        submittedAt: T + 10,
+      });
+      expect(stub.store.get(COPY(1))).toEqual(first);
+    });
+
+    it('refuses when another attempt than the dialog named would come back', async () => {
+      const input = {
+        sessionId: 'qs1',
+        responseKey: 'u1',
+        attempt: 3,
+        latest: 3,
+        submittedAt: T + 20,
+      };
+      const send = (stub: ReturnType<typeof seed>, backTo?: number) =>
+        handleDeleteQuizAttempt(stub.db as unknown as Db, teacher, {
+          ...input,
+          ...(backTo === undefined ? {} : { backTo }),
+        });
+      const missing = seed(live, { [COPY(3)]: third });
+      await expect(send(missing, 2)).rejects.toMatchObject({ code: 'aborted' });
+      expect(missing.store.get(RESPONSE)).toEqual(live);
+      const landed = seed(live, {
+        [COPY(2)]: closedSecond,
+        [COPY(3)]: third,
+      });
+      await expect(send(landed, 1)).rejects.toMatchObject({ code: 'aborted' });
+      expect(landed.store.get(RESPONSE)).toEqual(live);
+      await expect(send(landed, 2)).resolves.toEqual({ current: 2 });
+      await expect(send(missing)).resolves.toEqual({ current: 1 });
+    });
+
+    it('never lists an attempt whose copy is still pending', async () => {
+      const stub = seed(live, { [COPY(3)]: third });
+      await expect(call(stub, 1)).resolves.toEqual({ current: 3 });
+      expect(stub.store.get(RESPONSE)?.deletedAttempts).toEqual([1]);
+    });
+
+    it('takes no second slot off the ledger after a reopen', async () => {
+      const stub = seed(
+        {
+          ...live,
+          status: 'in-progress',
+          completedAttempts: 1,
+          submittedAt: null,
+          unlocked: true,
+          unlockKind: 'reopen',
+        },
+        {
+          [COPY(2)]: savingSecond,
+          [LEDGER]: { studentUid: 'u1', completedAttempts: 1 },
+        }
+      );
+      await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+      expect(stub.store.get(RESPONSE)).toMatchObject({
+        status: 'completed',
+        completedAttempts: 1,
+        unlocked: false,
+      });
+      expect(stub.store.get(LEDGER)?.completedAttempts).toBe(1);
     });
 
     it('refuses a dialog opened before the attempts changed', async () => {
