@@ -243,7 +243,7 @@ export async function assignVideoActivity(
     ...(expandedTargeting.closeAt != null && !periodGate
       ? { closeAt: expandedTargeting.closeAt }
       : {}),
-    ...(periodGate ?? {}),
+    ...periodGate,
     ...(plcLinkage ? { plc: plcLinkage } : {}),
   };
   if (!sandboxed)

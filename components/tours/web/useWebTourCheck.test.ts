@@ -134,7 +134,7 @@ describe('useWebTourCheck', () => {
     expect(ext.startWebTour).not.toHaveBeenCalled();
     expect(handlers.onStart).not.toHaveBeenCalled();
     expect(handlers.onStatus).toHaveBeenCalledWith(
-      'This tour needs a newer version of the SpartBoard extension.'
+      'This tour needs a newer version of the Spartboard extension.'
     );
     await act(() => hook.result.current.start(withMessage, 14));
     expect(ext.startWebTour).toHaveBeenCalledTimes(1);

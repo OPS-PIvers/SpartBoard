@@ -76,14 +76,14 @@ const SendButton: React.FC<{ panel: SendPanel; className?: string }> = ({
     onClick={panel.sendPage}
   >
     <Send className="h-4 w-4" aria-hidden="true" />
-    Send this page to SpartBoard
+    Send this page to Spartboard
   </button>
 );
 
 const Problem: React.FC<{ panel: SendPanel }> = ({ panel }) =>
   panel.problem ? (
     <p className="text-xs text-brand-red-primary">
-      SpartBoard can&apos;t read this page.
+      Spartboard can&apos;t read this page.
     </p>
   ) : null;
 
@@ -132,7 +132,7 @@ export const SendBar: React.FC<{ panel: SendPanel }> = ({ panel }) => {
   if (!panel.state?.enabled) return null;
   return (
     <section
-      aria-label="Send to SpartBoard"
+      aria-label="Send to Spartboard"
       className="sticky bottom-0 flex flex-col gap-2 border-t border-slate-200 bg-white px-4 pb-4 pt-3"
     >
       {open && (

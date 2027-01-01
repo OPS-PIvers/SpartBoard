@@ -156,10 +156,14 @@ describe('district_library/** storage', () => {
     );
     const block = rules.slice(from, rules.indexOf('\n    }', from));
     expect(block).toContain(
-      'allow list: if isGlobalAdmin() || (isSiteAdmin() && dlItemInMyDistrict(dlItem()));'
+      'isGlobalAdmin() || (isSiteAdmin() && dlItemInMyDistrict(dlItem()));'
     );
-    expect(block).toContain('allow delete: if isSiteAdmin();');
-    expect(block).toMatch(/allow create, update: if isSiteAdmin\(\) &&/);
+    expect(block).toContain(
+      'allow delete: if (dlDistrictAdmin() && fileInMyDistrict()) || isSiteAdmin();'
+    );
+    expect(block).toContain(
+      'allow create, update: if ((dlDistrictAdmin() && fileInMyDistrict() && uploadStampOk()) || isSiteAdmin()) &&'
+    );
     expect(block).toContain('request.resource.size <= 10 * 1024 * 1024');
     expect(block).toContain(
       "request.resource.contentType.matches('image/(png|jpeg|gif|webp)')"

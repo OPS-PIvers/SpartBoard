@@ -5,7 +5,7 @@ import {
   uploadWebTourPicture,
   type WebTourPictureType,
 } from '@/components/tours/webTours';
-import type { GuidedLearningSet } from '@/types';
+import type { GuidedLearningSet, WebTourSuggestion } from '@/types';
 import { webTourEditorDevSeed } from './webEditorDevSeed';
 
 export const PictureCache = createContext<Map<string, Promise<Blob>> | null>(
@@ -76,3 +76,22 @@ export const saveStepDraft = (
   webTourEditorDevSeed()?.offline
     ? Promise.resolve()
     : saveWebTourDraft(set, opts);
+
+export async function withLoadablePicture(
+  fix: WebTourSuggestion
+): Promise<WebTourSuggestion> {
+  const { picture, ...clues } = fix;
+  if (!picture) return fix;
+  const loads = (path: string) =>
+    loadStepPicture(path).then(
+      () => true,
+      () => false
+    );
+  const { original, ...shown } = picture;
+  const [hasPicture, hasOriginal] = await Promise.all([
+    loads(picture.path),
+    original ? loads(original.path) : false,
+  ]);
+  if (!hasPicture) return clues;
+  return hasOriginal ? fix : { ...clues, picture: shown };
+}

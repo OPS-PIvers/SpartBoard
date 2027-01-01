@@ -88,9 +88,8 @@ export const useBreathing = (patternId: BreathingPattern) => {
           stateRef.current.startTime = now - elapsedAlready;
         }
         return true;
-      } else {
-        return false;
       }
+      return false;
     });
   }, []);
 

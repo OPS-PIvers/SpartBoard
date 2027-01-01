@@ -958,7 +958,7 @@ export function driveGrantRevoker(): GrantRevoker {
               subject: 'A substitute can still open your class lists',
               text:
                 'A substitute share has ended. The substitute can still open some of your class list files. ' +
-                'Open SpartBoard and connect Google Drive to remove this access.',
+                'Open Spartboard and connect Google Drive to remove this access.',
             },
           });
         return true;

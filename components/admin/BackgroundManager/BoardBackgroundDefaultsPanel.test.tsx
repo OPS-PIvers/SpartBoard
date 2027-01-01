@@ -56,7 +56,7 @@ describe('BoardBackgroundDefaultsPanel', () => {
       />
     );
     const district = screen.getByLabelText('District default background');
-    expect(district).toHaveTextContent('Snowy (SpartBoard default)');
+    expect(district).toHaveTextContent('Snowy (Spartboard default)');
     expect(district).toHaveTextContent('Lake');
     expect(district).not.toHaveTextContent('Hidden');
   });

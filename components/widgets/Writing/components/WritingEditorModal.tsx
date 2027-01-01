@@ -24,6 +24,7 @@ import {
   writingPointsLabel,
 } from '@/utils/writingAssignments';
 import { PromptRichEditor } from '@/components/widgets/QuizWidget/components/PromptRichEditor';
+import { QUIZ_READ_ALOUD_FEATURE } from '@/config/quizReadAloud';
 import {
   StimulusManagerPanel,
   type StimulusListState,
@@ -208,7 +209,11 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
           />
         </div>
       ) : (
-        <StimulusManagerPanel state={stimulusState} tourWidgetType="writing" />
+        <StimulusManagerPanel
+          state={stimulusState}
+          tourWidgetType="writing"
+          readAloudAvailable={canAccessFeature(QUIZ_READ_ALOUD_FEATURE)}
+        />
       )}
     </div>
   );

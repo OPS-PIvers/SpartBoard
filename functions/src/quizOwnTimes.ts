@@ -6,6 +6,14 @@ import {
   type QuizPassChanges,
   type StudentPass,
 } from './quizStudentPasses';
+import { classNeverOpened, outlastsScheduledClose } from './shared/laterCloses';
+import {
+  studentPassWindow,
+  unionSpans,
+  workedWindows,
+  type TimeSpan,
+} from './shared/passWindows';
+import { OPENS_WITH_CLASS } from './shared/studentWindow';
 import type { StudentOverride } from './studentAssignmentTargets';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -15,7 +23,7 @@ export const HANDOVER_LEAD_MS = 6 * 60 * 1000;
 type Doc = Record<string, unknown>;
 
 export interface OwnTimesRecord {
-  openAt: number;
+  openAt?: number;
   closeAt?: number;
   classId: string;
   from?: number;
@@ -29,6 +37,7 @@ export interface OwnTimesChanges {
   taken: Map<string, number | null>;
   records: Map<string, OwnTimesRecord | null>;
   letInsDone: Map<string, number>;
+  worked: Map<string, TimeSpan[]>;
   checkAt: number | null;
 }
 
@@ -42,6 +51,8 @@ export type PassMoves = ReadonlyMap<
   {
     before: PassSlot;
     after: PassSlot;
+    had: TimeSpan | null;
+    changedAt: number;
     ownOpenBefore: number | null;
     ownOpenAt: number | null;
   }
@@ -56,6 +67,12 @@ const rec = (raw: unknown): Doc =>
 const same = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+const markedOpen = (mark: unknown): number | null =>
+  rec(mark).withClass === true ? OPENS_WITH_CLASS : num(rec(mark).openAt);
+
+export const ownTimesMark = (openAt: number): Doc =>
+  openAt === OPENS_WITH_CLASS ? { withClass: true } : { openAt };
+
 const slotOf = (session: Doc, uid: string): PassSlot => ({
   from: num(rec(session.studentAccessFrom)[uid]),
   until: num(rec(session.studentAccess)[uid]),
@@ -66,7 +83,16 @@ const wrote = (stored: Doc, slot: PassSlot): boolean =>
   slot.until === num(stored.until) &&
   slot.from === num(stored.from);
 
-export function passMoves(before: Doc | undefined, after: Doc): PassMoves {
+const upTo = (window: TimeSpan | null, end: number): TimeSpan | null =>
+  window && window.from < end
+    ? { from: window.from, to: Math.min(window.to, end) }
+    : null;
+
+export function passMoves(
+  before: Doc | undefined,
+  after: Doc,
+  changedAt: number
+): PassMoves {
   const was = before ?? {};
   const uids = new Set([
     ...Object.keys(rec(was.studentAccess)),
@@ -81,8 +107,10 @@ export function passMoves(before: Doc | undefined, after: Doc): PassMoves {
             {
               before: slotOf(was, uid),
               after: slotOf(after, uid),
-              ownOpenBefore: num(rec(rec(was.studentOwnTimes)[uid]).openAt),
-              ownOpenAt: num(rec(rec(after.studentOwnTimes)[uid]).openAt),
+              had: upTo(studentPassWindow(was, uid), changedAt),
+              changedAt,
+              ownOpenBefore: markedOpen(rec(was.studentOwnTimes)[uid]),
+              ownOpenAt: markedOpen(rec(after.studentOwnTimes)[uid]),
             },
           ] as const
       )
@@ -95,10 +123,13 @@ interface OwnTimes {
   closeAt: number | null;
 }
 
+const ownOpenOf = (raw: Doc): number | null =>
+  num(raw.openAt) ?? (num(raw.closeAt) === null ? null : OPENS_WITH_CLASS);
+
 function ownTimesOf(raw: Doc): OwnTimes | null {
-  const openAt = num(raw.openAt);
-  if (openAt === null) return null;
   const closeAt = num(raw.closeAt);
+  const openAt = ownOpenOf(raw);
+  if (openAt === null) return null;
   return closeAt !== null && closeAt <= openAt ? null : { openAt, closeAt };
 }
 
@@ -126,16 +157,41 @@ function endWithoutClass(
   return closes.find((c) => c > from) ?? Math.max(dayLater, rowOpen ?? 0);
 }
 
+function classEnd(row: Doc, accessMode: unknown, now: number): number | null {
+  if (row.state === 'paused') return null;
+  const closeAt = num(row.closeAt);
+  if (row.state !== 'closed') return closeAt;
+  const closedAt = num(row.closedAt);
+  if (closedAt === null || classNeverOpened(row, accessMode, now)) return null;
+  return Math.min(closedAt, closeAt ?? closedAt);
+}
+
+function pastClassClose(
+  closeAt: number,
+  row: Doc,
+  runCloses: readonly (number | null)[],
+  accessMode: unknown,
+  now: number
+): StudentPass | null {
+  if (!outlastsScheduledClose(closeAt, [row.closeAt, ...runCloses]))
+    return null;
+  const from = classEnd(row, accessMode, now);
+  return from === null ? null : overridePass({ openAt: from, closeAt });
+}
+
 export function ownTimesPass(
   raw: { openAt?: unknown; closeAt?: unknown } | null | undefined,
   row: Doc | null,
   runCloses: readonly (number | null)[],
-  now: number
+  now: number,
+  accessMode?: unknown
 ): StudentPass | null {
   const own = ownTimesOf(rec(raw));
   if (!own || !row) return null;
   if (own.closeAt !== null)
-    return overridePass({ openAt: own.openAt, closeAt: own.closeAt });
+    return own.openAt === OPENS_WITH_CLASS
+      ? pastClassClose(own.closeAt, row, runCloses, accessMode, now)
+      : overridePass({ openAt: own.openAt, closeAt: own.closeAt });
   const until = endWithoutClass(own.openAt, row, runCloses, now);
   return until === null ? null : { from: own.openAt, until };
 }
@@ -154,16 +210,69 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
   const records = new Map<string, OwnTimesRecord | null>();
   const overInHold = new Map<string, null>();
   const letInsDone = new Map<string, number>();
+  const worked = new Map<string, TimeSpan[]>();
   let checkAt: number | null = null;
 
   const setTaken = (uid: string, openAt: number | null): void => {
     if (num(takenNow[uid]) !== openAt) taken.set(uid, openAt);
   };
 
-  const letInOver = (uid: string, was: PassSlot): void => {
+  const letInStart = (uid: string, was: PassSlot): number | null => {
+    const letIn = rec(rec(session.studentLetIn)[uid]);
+    return num(letIn.until) === was.until ? num(letIn.at) : null;
+  };
+
+  const letInOver = (uid: string, was: PassSlot, endedAt = now): void => {
     if (was.until === null || was.from !== null) return;
     if (num(rec(rec(session.studentLetIn)[uid]).until) !== was.until) return;
-    letInsDone.set(uid, Math.min(was.until, now));
+    letInsDone.set(uid, Math.min(was.until, endedAt));
+  };
+
+  const recordWorked = (
+    uid: string,
+    next: PassSlot | null,
+    had = upTo(studentPassWindow(session, uid), now)
+  ): void => {
+    const goesOn =
+      had !== null &&
+      next !== null &&
+      next.from !== null &&
+      next.until !== null &&
+      next.from <= had.from &&
+      next.until >= had.to;
+    if (!had || goesOn) return;
+    const known = worked.get(uid) ?? workedWindows(session, uid);
+    const all = unionSpans([...known, had]);
+    if (!same(all, known)) worked.set(uid, all);
+  };
+
+  const replacePass = (uid: string, pass: StudentPass | null): void => {
+    recordWorked(uid, pass);
+    passes.set(uid, pass);
+  };
+
+  const startPass = (
+    uid: string,
+    openAt: number,
+    window: StudentPass | null
+  ): StudentPass | null => {
+    if (!window || window.from > now) return window;
+    const current = slotOf(session, uid);
+    const unbroken =
+      current.until !== null &&
+      current.until >= now &&
+      (current.from === null || current.from <= now);
+    if (!unbroken) return { ...window, from: now };
+    if (openAt === OPENS_WITH_CLASS)
+      return {
+        ...window,
+        from:
+          current.from !== null && current.from >= window.from
+            ? current.from
+            : now,
+      };
+    const since = current.from ?? letInStart(uid, current) ?? window.from;
+    return { ...window, from: Math.max(window.from, since) };
   };
 
   const slot = (uid: string, stored: Doc) => {
@@ -188,7 +297,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     const current = slot(uid, stored);
     const { ours } = current;
     const record: OwnTimesRecord = {
-      openAt: own.openAt,
+      ...(own.openAt === OPENS_WITH_CLASS ? {} : { openAt: own.openAt }),
       ...(own.closeAt !== null ? { closeAt: own.closeAt } : {}),
       classId,
     };
@@ -197,7 +306,11 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       : null;
     let pass = kept;
     const row = classId in rows ? rec(rows[classId]) : null;
-    const want = ownTimesPass(own, row, runCloses, now);
+    const want = startPass(
+      uid,
+      own.openAt,
+      ownTimesPass(own, row, runCloses, now, session.accessMode)
+    );
     const givesAccess =
       want !== null
         ? want.until > now
@@ -223,7 +336,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
         (ours && (running || own.closeAt === null))
       ) {
         pass = live ? want : null;
-        if (replacesLater || !same(pass, kept)) passes.set(uid, pass);
+        if (replacesLater || !same(pass, kept)) replacePass(uid, pass);
         if (live && !ours) letInOver(uid, current);
       }
     }
@@ -246,7 +359,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       until: num(stored.until),
     };
     const wanted = {
-      openAt: next.openAt,
+      openAt: next.openAt ?? null,
       closeAt: next.closeAt ?? null,
       classId,
       from: next.from ?? null,
@@ -257,9 +370,11 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
 
   const runsNow = (own: OwnTimes, classId: string): boolean => {
     if (own.openAt > now) return false;
-    if (own.closeAt !== null) return own.closeAt > now;
     const row = classId in rows ? rec(rows[classId]) : null;
-    const want = ownTimesPass(own, row, runCloses, now);
+    const want = ownTimesPass(own, row, runCloses, now, session.accessMode);
+    if (own.openAt === OPENS_WITH_CLASS)
+      return want !== null && want.from <= now && want.until > now;
+    if (own.closeAt !== null) return own.closeAt > now;
     return want === null || want.until > now;
   };
 
@@ -277,7 +392,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     setTaken(uid, null);
     if (!stored) return;
     records.set(uid, null);
-    if (slot(uid, stored).ours) passes.set(uid, null);
+    if (slot(uid, stored).ours) replacePass(uid, null);
   };
 
   const result = (): OwnTimesChanges => {
@@ -302,6 +417,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
       taken,
       records,
       letInsDone,
+      worked,
       checkAt,
       hold: leftover ? null : next,
     };
@@ -313,6 +429,7 @@ function planner(session: Doc, runCloseAt: number | null, now: number) {
     settle,
     clear,
     letInOver,
+    recordWorked,
     runsNow,
     newlyCleared,
     opens,
@@ -351,17 +468,18 @@ export function savedOwnTimes({
     }
     const sameTimes =
       before !== null &&
-      own.openAt === num(before.openAt) &&
+      own.openAt === ownOpenOf(before) &&
       own.closeAt === num(before.closeAt);
     if (
       sameTimes &&
       (!(uid in opensNow) || teacherRemovedIt(before, plan.slot(uid, before)))
     )
       continue;
-    if (num(rec(opensNow[uid]).openAt) !== own.openAt)
+    if (markedOpen(opensNow[uid]) !== own.openAt)
       plan.opens.set(uid, own.openAt);
     plan.setTaken(uid, null);
-    plan.settle(uid, own, classId, before ?? {}, !sameTimes);
+    const firstCloseOnly = before === null && own.openAt === OPENS_WITH_CLASS;
+    plan.settle(uid, own, classId, before ?? {}, !sameTimes && !firstCloseOnly);
   }
   return plan.result();
 }
@@ -387,6 +505,7 @@ export function classChangeOwnTimes({
     if (!own || typeof record.classId !== 'string') continue;
     const slot = plan.slot(uid, record);
     const move = moves.get(uid);
+    if (move) plan.recordWorked(uid, move.after, move.had);
     const letInCleared =
       !!move &&
       slot.empty &&
@@ -397,10 +516,10 @@ export function classChangeOwnTimes({
       plan.newlyCleared(
         uid,
         move.before,
-        num(rec(opensNow[uid]).openAt) === own.openAt
+        markedOpen(opensNow[uid]) === own.openAt
       );
     if (letInCleared && plan.runsNow(own, record.classId)) {
-      plan.letInOver(uid, move.before);
+      plan.letInOver(uid, move.before, move.changedAt);
       if (uid in opensNow) plan.opens.set(uid, null);
       plan.setTaken(uid, own.openAt);
       continue;
@@ -414,7 +533,7 @@ export function classChangeOwnTimes({
     }
     const teacherSetTime =
       !!move &&
-      move.ownOpenAt === num(rec(opensNow[uid]).openAt) &&
+      move.ownOpenAt === markedOpen(opensNow[uid]) &&
       slot.from !== null &&
       !slot.ours &&
       slot.from === move.after.from &&
@@ -432,7 +551,7 @@ export function classChangeOwnTimes({
       move.after.until === null &&
       !wrote(record, move.before);
     if (!givenBack && teacherRemovedIt(record, slot)) continue;
-    if (givenBack) plan.letInOver(uid, move.before);
+    if (givenBack) plan.letInOver(uid, move.before, move.changedAt);
     plan.settle(uid, own, record.classId, record);
   }
   return plan.result();
@@ -442,6 +561,9 @@ const hasEntries = (raw: unknown): boolean => Object.keys(rec(raw)).length > 0;
 
 export const hasOwnTimesMark = (session: Doc | undefined): boolean =>
   hasEntries(session?.studentOwnTimes);
+
+export const hasTakenOwnTimes = (session: Doc | undefined): boolean =>
+  hasEntries(session?.ownTimesTaken);
 
 export const canHaveOwnTimes = (session: Doc | undefined): session is Doc =>
   !!session &&

@@ -223,6 +223,7 @@
       "markPlcAssessmentDirtyOnQuizGrade",
       "markPlcAssessmentDirtyOnVideoGrade",
       "markPlcAssessmentDirtyOnSession",
+      "markPlcAssessmentDirtyOnSyncedQuiz",
       "markPlcAssessmentDirtyOnVideoResponse",
       "markPlcAssessmentDirtyOnVideoSession",
       "migratePlcs",

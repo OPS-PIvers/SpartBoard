@@ -26,7 +26,7 @@ import {
   type PlcSharePickerItem,
 } from './PlcSharePickerModal';
 
-import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
+import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import type { AssignClassesValue } from '@/utils/assignTargets';
@@ -154,176 +154,167 @@ export const PlcNewQuizAssignmentModal: React.FC<
     [addToast, templateQuizzes, t, periodAccess]
   );
 
-  const handleSubmit = useCallback(
-    async (confirmed = false) => {
-      if (submittingRef.current || outward.locked) return;
-      if (!pickedQuiz || !user || !stepperWhen) return;
-      if (
-        outward.active &&
-        !confirmed &&
-        !(await outward.confirm('Create assignment', VIEW_AS_WRITES.assign))
-      )
-        return;
-      submittingRef.current = true;
+  const handleSubmit = useCallback(async () => {
+    if (submittingRef.current || outward.locked) return;
+    if (!pickedQuiz || !user || !stepperWhen) return;
+    submittingRef.current = true;
 
-      let createdSyncGroupId: string | null = null;
-      let assignmentCreated = false;
-      try {
-        const data = await loadQuizData(pickedQuiz.driveFileId);
-        const content = await resolveQuizAssignContent(
-          data,
-          pickedQuiz.driveFileId,
-          { loadBankContentsForQuiz, saveDriveSnapshot },
-          { freeze: true }
-        );
+    let createdSyncGroupId: string | null = null;
+    let assignmentCreated = false;
+    try {
+      const data = await loadQuizData(pickedQuiz.driveFileId);
+      const content = await resolveQuizAssignContent(
+        data,
+        pickedQuiz.driveFileId,
+        { loadBankContentsForQuiz, saveDriveSnapshot },
+        { freeze: true }
+      );
 
-        const stepperPlan = planPlcQuizStepperAssign({
-          classes: stepperClasses,
-          when: stepperWhen,
-          rosters,
-          bellWindow: periodAccess?.bellWindow,
-          questions: content.questions,
-        });
-        const translationIndex = await autoTranslateTargetedLocales(
-          pickedQuiz,
-          data,
-          stepperPlan.mixed.targeting?.overridesByKey ?? {}
-        );
-        const {
-          plcLinkage,
-          plcPoolSyncGroupId,
-          plcTemplateSyncGroupId,
-          mintedSyncGroupId,
-        } = await resolveQuizPlcLinkageForAssign({
-          plc,
-          uid: user.uid,
+      const stepperPlan = planPlcQuizStepperAssign({
+        classes: stepperClasses,
+        when: stepperWhen,
+        rosters,
+        bellWindow: periodAccess?.bellWindow,
+        questions: content.questions,
+      });
+      const translationIndex = await autoTranslateTargetedLocales(
+        pickedQuiz,
+        data,
+        stepperPlan.mixed.targeting?.overridesByKey ?? {}
+      );
+      const {
+        plcLinkage,
+        plcPoolSyncGroupId,
+        plcTemplateSyncGroupId,
+        mintedSyncGroupId,
+      } = await resolveQuizPlcLinkageForAssign({
+        plc,
+        uid: user.uid,
+        meta: pickedQuiz,
+        data,
+        plcLibrary,
+        canPromote: true,
+        attachSyncLinkage,
+        loadSyncedTranslations,
+        logScope: 'PlcNewQuizAssignmentModal',
+      });
+      createdSyncGroupId = mintedSyncGroupId ?? null;
+
+      const behavior = toAssessmentBehavior(splitAssignSettings);
+      const sessionOptions: QuizSessionOptions = behavior.sessionOptions;
+
+      const fields = plcStepperCreateFields(stepperPlan, rosters, {
+        behavior,
+        teacherName: (user.displayName ?? '').trim() || undefined,
+        content,
+        assignmentMode,
+        plcLinkage,
+        plcPoolSyncGroupId,
+        plcTemplateSyncGroupId,
+        translationIndex,
+      });
+      const { id: assignmentId } = await createAssignment(
+        buildAssignQuizRef({
           meta: pickedQuiz,
           data,
-          plcLibrary,
-          canPromote: true,
-          attachSyncLinkage,
-          loadSyncedTranslations,
+          driveFileId: content.driveFileId,
+          questions: content.questions,
+          stimuli: content.stimuli,
+        }),
+        fields.settings,
+        fields.options
+      );
+      assignmentCreated = true;
+
+      saveLastAssignSettings({
+        sessionMode: behavior.sessionMode,
+        sessionOptions,
+        attemptLimit: behavior.attemptLimit,
+      });
+
+      savePlcStepperFinalScore({
+        uid: user.uid,
+        assignmentId,
+        behavior,
+        logScope: 'PlcNewQuizAssignmentModal',
+      });
+      await applyPlcStepperStudentPicks({
+        assignmentId,
+        plan: stepperPlan,
+        setAssignmentTargets,
+        setAssignmentTargetSkippedCount,
+        addToast,
+        logScope: 'PlcNewQuizAssignmentModal',
+      });
+
+      const gated = fields.options.initialStatus === 'active';
+      const createdKey = gated ? 'StepperCreated' : 'Created';
+      addToast(
+        t(`plcDashboard.newAssignment.quiz.group${createdKey}`, {
+          title: pickedQuiz.title,
+          defaultValue: gated
+            ? '"{{title}}" created and shared with this group.'
+            : '"{{title}}" created (paused) and shared with this group.',
+        }),
+        'success'
+      );
+      onCreated?.({ assignmentId, quizTitle: pickedQuiz.title });
+      onClose();
+    } catch (err) {
+      logError(
+        'PlcNewQuizAssignmentModal.submit',
+        err instanceof Error ? err : new Error(String(err)),
+        { plcId: plc.id, quizId: pickedQuiz?.id }
+      );
+      if (createdSyncGroupId && pickedQuiz && !assignmentCreated) {
+        await rollbackMintedSyncGroup({
+          itemId: pickedQuiz.id,
+          groupId: createdSyncGroupId,
+          detachSyncLinkage,
+          leaveGroup: callLeaveSyncedQuizGroup,
           logScope: 'PlcNewQuizAssignmentModal',
+          context: { plcId: plc.id },
         });
-        createdSyncGroupId = mintedSyncGroupId ?? null;
-
-        const behavior = toAssessmentBehavior(splitAssignSettings);
-        const sessionOptions: QuizSessionOptions = behavior.sessionOptions;
-
-        const fields = plcStepperCreateFields(stepperPlan, rosters, {
-          behavior,
-          teacherName: (user.displayName ?? '').trim() || undefined,
-          content,
-          assignmentMode,
-          plcLinkage,
-          plcPoolSyncGroupId,
-          plcTemplateSyncGroupId,
-          translationIndex,
-        });
-        const { id: assignmentId } = await createAssignment(
-          buildAssignQuizRef({
-            meta: pickedQuiz,
-            data,
-            driveFileId: content.driveFileId,
-            questions: content.questions,
-            stimuli: content.stimuli,
-          }),
-          fields.settings,
-          fields.options
-        );
-        assignmentCreated = true;
-
-        saveLastAssignSettings({
-          sessionMode: behavior.sessionMode,
-          sessionOptions,
-          attemptLimit: behavior.attemptLimit,
-        });
-
-        savePlcStepperFinalScore({
-          uid: user.uid,
-          assignmentId,
-          behavior,
-          logScope: 'PlcNewQuizAssignmentModal',
-        });
-        await applyPlcStepperStudentPicks({
-          assignmentId,
-          plan: stepperPlan,
-          setAssignmentTargets,
-          setAssignmentTargetSkippedCount,
-          addToast,
-          logScope: 'PlcNewQuizAssignmentModal',
-        });
-
-        const gated = fields.options.initialStatus === 'active';
-        const createdKey = gated ? 'StepperCreated' : 'Created';
-        addToast(
-          t(`plcDashboard.newAssignment.quiz.group${createdKey}`, {
-            title: pickedQuiz.title,
-            defaultValue: gated
-              ? '"{{title}}" created and shared with this group.'
-              : '"{{title}}" created (paused) and shared with this group.',
-          }),
-          'success'
-        );
-        onCreated?.({ assignmentId, quizTitle: pickedQuiz.title });
-        onClose();
-      } catch (err) {
-        logError(
-          'PlcNewQuizAssignmentModal.submit',
-          err instanceof Error ? err : new Error(String(err)),
-          { plcId: plc.id, quizId: pickedQuiz?.id }
-        );
-        if (createdSyncGroupId && pickedQuiz && !assignmentCreated) {
-          await rollbackMintedSyncGroup({
-            itemId: pickedQuiz.id,
-            groupId: createdSyncGroupId,
-            detachSyncLinkage,
-            leaveGroup: callLeaveSyncedQuizGroup,
-            logScope: 'PlcNewQuizAssignmentModal',
-            context: { plcId: plc.id },
-          });
-        }
-        addToast(
-          err instanceof Error
-            ? err.message
-            : t('plcDashboard.newAssignment.quiz.groupCreateFailed', {
-                defaultValue: 'Failed to create the team assignment.',
-              }),
-          'error'
-        );
-      } finally {
-        submittingRef.current = false;
       }
-    },
-    [
-      addToast,
-      outward,
-      assignmentMode,
-      attachSyncLinkage,
-      detachSyncLinkage,
-      loadSyncedTranslations,
-      createAssignment,
-      loadQuizData,
-      loadBankContentsForQuiz,
-      saveDriveSnapshot,
-      onClose,
-      onCreated,
-      pickedQuiz,
-      plc,
-      rosters,
-      t,
-      user,
-      plcLibrary,
-      splitAssignSettings,
-      stepperWhen,
-      stepperClasses,
-      periodAccess,
-      saveLastAssignSettings,
-      setAssignmentTargets,
-      setAssignmentTargetSkippedCount,
-      autoTranslateTargetedLocales,
-    ]
-  );
+      addToast(
+        err instanceof Error
+          ? err.message
+          : t('plcDashboard.newAssignment.quiz.groupCreateFailed', {
+              defaultValue: 'Failed to create the team assignment.',
+            }),
+        'error'
+      );
+    } finally {
+      submittingRef.current = false;
+    }
+  }, [
+    addToast,
+    outward,
+    assignmentMode,
+    attachSyncLinkage,
+    detachSyncLinkage,
+    loadSyncedTranslations,
+    createAssignment,
+    loadQuizData,
+    loadBankContentsForQuiz,
+    saveDriveSnapshot,
+    onClose,
+    onCreated,
+    pickedQuiz,
+    plc,
+    rosters,
+    t,
+    user,
+    plcLibrary,
+    splitAssignSettings,
+    stepperWhen,
+    stepperClasses,
+    periodAccess,
+    saveLastAssignSettings,
+    setAssignmentTargets,
+    setAssignmentTargetSkippedCount,
+    autoTranslateTargetedLocales,
+  ]);
 
   if (step === 'pick') {
     return (
@@ -372,7 +363,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       handRaiseMode={handRaiseMode}
       submitLabel="Assign"
       onClose={onClose}
-      onSubmit={() => handleSubmit(true)}
+      onSubmit={() => handleSubmit()}
     />
   );
 };

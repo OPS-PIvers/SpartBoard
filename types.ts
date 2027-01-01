@@ -461,7 +461,7 @@ export function getDefaultPlcFeatures(
 export function getPlcFeatures(plc: Plc): PlcFeatureSettings {
   return {
     ...getDefaultPlcFeatures(getPlcGroupType(plc)),
-    ...(plc.features ?? {}),
+    ...plc.features,
   };
 }
 
@@ -1255,6 +1255,20 @@ export interface AiResponsibleUseConfig {
   activityLabel?: string;
   featuredQuestionId?: string | null;
   questionPhaseFilter?: string | null;
+  customTerms?: AiTerm[];
+  customQuestions?: AiCustomQuestion[];
+  rotateQuestions?: boolean;
+  rotateIntervalSec?: number;
+}
+
+export interface AiCustomQuestion extends AiQuestion {
+  phaseId: string;
+}
+
+export interface AiResponsibleUseCardConfig {
+  kind: 'term' | 'question';
+  refId: string;
+  snapshot?: { title: string; body: string; color: string };
 }
 
 export interface AiLevelContent {
@@ -2704,6 +2718,12 @@ export interface MiniAppConfig {
   lastSubmissionsEnabledByAppId?: Record<string, boolean>;
 }
 
+export interface RemovedClasses {
+  classIds: string[];
+  periodNames: string[];
+  labeledClassIds?: string[];
+}
+
 export interface MiniAppSession
   extends
     PeriodAccessSessionFields,
@@ -2723,7 +2743,7 @@ export interface MiniAppSession
   endedAt?: number;
   classIds?: string[];
   rosterIds?: string[];
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
   submissionsEnabled?: boolean;
   mode?: AssignmentMode;
   dueAtByClassId?: Record<string, number>;
@@ -2763,6 +2783,7 @@ export interface MiniAppSubmission extends StaffResponseFields {
   studentUid: string;
   payload: Record<string, unknown>;
   attemptCount?: number;
+  deletedAttempts?: number[];
   best?: MiniAppBestAttempt | null;
   lastSubmittedAt?: number;
 }
@@ -3243,6 +3264,7 @@ export interface QuizQuestion {
   districtItemId?: string;
   recording?: RecordingConfig;
   targets?: QuestionTargetTag[];
+  targetsEdited?: boolean;
 }
 
 export type StandardSubject =
@@ -3829,9 +3851,10 @@ export interface PeriodAccessSessionFields {
   periodAccess?: Record<string, PeriodAccess>;
   studentAccess?: Record<string, number>;
   studentAccessFrom?: Record<string, number>;
-  studentOwnTimes?: Record<string, { openAt: number }>;
+  studentOwnTimes?: Record<string, { openAt?: number; withClass?: true }>;
   ownTimesTaken?: Record<string, number>;
   studentLetIn?: Record<string, { at: number; until: number; done?: number }>;
+  studentWorked?: Record<string, PauseSpan[]>;
   pausedAt?: number;
   dueLocks?: boolean;
   reopenedFor?: string[];
@@ -3891,6 +3914,7 @@ export interface QuizSession
   totalQuestions: number;
   publicQuestions: QuizPublicQuestion[];
   questionsInContent?: boolean;
+  modifiedHidden?: boolean;
   quizTitleLocalized?: Record<string, string>;
   completenessModel?: number;
   mediaResponseEnabled?: boolean;
@@ -3936,7 +3960,7 @@ export interface QuizSession
   classIds?: string[];
   rosterIds?: string[];
   classPeriodByClassId?: Record<string, string>;
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
 
   attemptLimit?: number | null;
 
@@ -5168,7 +5192,7 @@ export interface VideoActivitySession
   classIds?: string[];
   periodNames?: string[];
   rosterIds?: string[];
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
   classPeriodByClassId?: Record<string, string>;
   mode?: AssignmentMode;
   revealedAnswers?: Record<string, string>;
@@ -6202,7 +6226,7 @@ export interface GuidedLearningSession
   classIds?: string[];
   periodNames?: string[];
   rosterIds?: string[];
-  removedClasses?: { classIds: string[]; periodNames: string[] };
+  removedClasses?: RemovedClasses;
   assignmentMode?: AssignmentMode;
   playerV2?: boolean;
   scoreVisibility?: GuidedLearningScoreVisibility;
@@ -7154,7 +7178,8 @@ export type WidgetConfig =
   | FocusConfig
   | WritingConfig
   | AgendaConfig
-  | AiResponsibleUseConfig;
+  | AiResponsibleUseConfig
+  | AiResponsibleUseCardConfig;
 
 export type ConfigForWidget<T extends WidgetType> = T extends 'url'
   ? UrlWidgetConfig
@@ -7300,7 +7325,9 @@ export type ConfigForWidget<T extends WidgetType> = T extends 'url'
                                                                                                                                               ? AgendaConfig
                                                                                                                                               : T extends 'ai-responsible-use'
                                                                                                                                                 ? AiResponsibleUseConfig
-                                                                                                                                                : never;
+                                                                                                                                                : T extends 'ai-responsible-use-card'
+                                                                                                                                                  ? AiResponsibleUseCardConfig
+                                                                                                                                                  : never;
 
 export interface WidgetComponentProps {
   widget: WidgetData;
@@ -8379,6 +8406,7 @@ export interface SharedCollectionBoardEntry {
 
 export interface SharedCollection {
   shareId: string;
+  orgId?: string;
   hostUid: string;
   hostDisplayName: string | null;
   intendedMode: SharedCollectionImportMode;

@@ -75,6 +75,7 @@ const ALL_WIDGET_TYPES = [
   'writing',
   'agenda',
   'ai-responsible-use',
+  'ai-responsible-use-card',
 ] as const;
 
 void (true satisfies [WidgetType] extends [(typeof ALL_WIDGET_TYPES)[number]]

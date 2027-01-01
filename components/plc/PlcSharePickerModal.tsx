@@ -1,15 +1,15 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, Share2, X } from 'lucide-react';
+import { RefreshCw, Share2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { WidgetType } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface PlcSharePickerItem {
@@ -79,35 +79,22 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div
-          className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl"
-          style={accent ? { backgroundColor: accent } : undefined}
-        >
-          <div className="flex items-start gap-3">
+        <ModalHeader
+          accent={accent}
+          leading={
             <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
               <Share2 className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">{title}</h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                {subtitle}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label={t('plcDashboard.sharePicker.close', {
-              defaultValue: 'Close',
-            })}
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0"
-            {...tourAttr('plc-share.close')}
-            onClick={onClose}
-            disabled={!!busyId}
-          />
-        </div>
+          }
+          title={title}
+          subtitle={<p className="truncate max-w-[20rem]">{subtitle}</p>}
+          onClose={onClose}
+          closeDisabled={!!busyId}
+          closeLabel={t('plcDashboard.sharePicker.close', {
+            defaultValue: 'Close',
+          })}
+          closeAttrs={tourAttr('plc-share.close')}
+        />
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-3">

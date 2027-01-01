@@ -13,7 +13,7 @@ import type { RecordedWebStep } from './recorderProtocol';
 
 export type SuggestPicture = NonNullable<RecordedWebStep['picture']>;
 
-export const EXTENSION_PROTOCOL_VERSION = 23;
+export const EXTENSION_PROTOCOL_VERSION = 24;
 
 export const SCORED_MATCH_PROTOCOL = 4;
 
@@ -52,6 +52,8 @@ export const PLAY_TO_PROTOCOL = 21;
 export const RESUME_PROTOCOL = 22;
 
 export const FIX_PICTURE_PROTOCOL = 23;
+
+export const ADMIN_RUN_PICTURE_PROTOCOL = 24;
 
 export const MAX_CHECK_VALUE = 200;
 
@@ -115,6 +117,7 @@ export interface WebTourStartTour {
   fastTo?: number;
   stopAt?: number;
   resume?: true;
+  adminRun?: true;
 }
 
 export interface PictureTarget {
@@ -476,6 +479,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
       'fastTo',
       'stopAt',
       'resume',
+      'adminRun',
     ])
   ) {
     return null;
@@ -562,6 +566,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
   if (raw.stopAt !== undefined && !stepIndex(raw.stopAt, steps.length))
     return null;
   if (raw.resume !== undefined && raw.resume !== true) return null;
+  if (raw.adminRun !== undefined && raw.adminRun !== true) return null;
   return {
     setId,
     version,
@@ -576,6 +581,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
     ...(raw.fastTo !== undefined ? { fastTo: raw.fastTo } : {}),
     ...(raw.stopAt !== undefined ? { stopAt: raw.stopAt } : {}),
     ...(raw.resume === true ? { resume: true as const } : {}),
+    ...(raw.adminRun === true ? { adminRun: true as const } : {}),
   };
 }
 
@@ -763,7 +769,11 @@ export function progressForPage(
 ): WebTourPortPost | null {
   if (msg.type === 'web-tour/suggest') {
     if (protocol < SUGGEST_PROTOCOL) return null;
-    if (protocol >= FIX_PICTURE_PROTOCOL || !msg.picture) return msg;
+    const reads =
+      msg.runId === undefined
+        ? ADMIN_RUN_PICTURE_PROTOCOL
+        : FIX_PICTURE_PROTOCOL;
+    if (protocol >= reads || !msg.picture) return msg;
     const { picture: _picture, ...rest } = msg;
     return rest;
   }

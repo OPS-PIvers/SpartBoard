@@ -15,6 +15,9 @@ beforeAll(async () => {
   testEnv = await startFirestoreRulesEnv();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'admins', ADMIN_EMAIL), {});
+    await setDoc(doc(ctx.firestore(), 'building_guided_learning_tours/set-1'), {
+      surface: 'web',
+    });
   });
 });
 

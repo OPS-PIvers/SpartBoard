@@ -1238,7 +1238,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       )
     ).rejects.toMatchObject({
       code: 'failed-precondition',
-      message: 'Refresh SpartBoard to import this batch.',
+      message: 'Refresh Spartboard to import this batch.',
     });
     expect(committed).toEqual([]);
     expect(docs[RESP]).toBeUndefined();
@@ -1790,25 +1790,175 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       });
     });
 
+    const printRow = (docs: Record<string, Doc>, row: Doc) => {
+      const batch = docs[`users/${UID}/paper_batches/${BATCH}`];
+      const maps = batch.pageMaps as Array<{ items: Doc[] }>;
+      maps[0].items[1] = { ...maps[0].items[1], score: { ...ROW, ...row } };
+      return docs;
+    };
+    const setPoints = (docs: Record<string, Doc>, points: number) => {
+      const session = docs[`quiz_sessions/${ASSIGNMENT}`];
+      (session.publicQuestions as Doc[])[1].points = points;
+    };
+    const scaledGrade = (
+      scanId: string,
+      raw: { points: number; max: number },
+      points: number,
+      max: number
+    ) => ({
+      pointsAwarded: points,
+      pointsMax: max,
+      scaledFrom: raw,
+      paperScore: { scanId, score: points, max, bubbled: raw },
+    });
+    const afterTotalChange = async (row: Doc) => {
+      const { docs } = await callV2(printRow(scoredDocs(), row), [scored(3)]);
+      setPoints(docs, 10);
+      Object.assign(
+        gradeOf(docs),
+        scaledGrade(SCAN, { points: 3, max: 4 }, 7.5, 10)
+      );
+      return docs;
+    };
+
+    it('records no maximum when the printed score row has bubbles for another total', async () => {
+      const { docs } = await callV2(printRow(scoredDocs(), { ones: 9 }), [
+        scored(3),
+      ]);
+      expect(gradeOf(docs)).toMatchObject({ pointsAwarded: 3 });
+      expect(gradeOf(docs)).not.toHaveProperty('pointsMax');
+      expect(gradeOf(docs).paperScore).toEqual({ scanId: SCAN, score: 3 });
+    });
+
+    it('scales a first scan from the total its row printed', async () => {
+      const docs = printRow(scoredDocs(), { points: 8, ones: 9 });
+      await callV2(docs, [scored(6)]);
+      expect(gradeOf(docs)).toEqual({
+        ...scaledGrade(SCAN, { points: 6, max: 8 }, 3, 4),
+        gradedBy: UID,
+        gradedAt: NOW,
+      });
+    });
+
+    it('drops a score over the total its row printed', async () => {
+      const docs = printRow(scoredDocs(), { points: 4 });
+      setPoints(docs, 10);
+      await callV2(docs, [scored(4.5)]);
+      expect(docs[RESP].grading).toBeUndefined();
+    });
+
     it.each([
-      ['prints another total', { points: 8 }],
-      ['has bubbles for another total', { ones: 9 }],
+      ['the same score', 3, 7.5],
+      ['a new score', 2, 5],
     ])(
-      'records no maximum when the printed score row %s',
-      async (_name, printed) => {
-        const docs = scoredDocs();
-        const batch = docs[`users/${UID}/paper_batches/${BATCH}`];
-        const maps = batch.pageMaps as Array<{ items: Doc[] }>;
-        maps[0].items[1] = {
-          ...maps[0].items[1],
-          score: { ...ROW, ...printed },
-        };
-        const { docs: after } = await callV2(docs, [scored(3)]);
-        expect(gradeOf(after)).toMatchObject({ pointsAwarded: 3 });
-        expect(gradeOf(after)).not.toHaveProperty('pointsMax');
-        expect(gradeOf(after).paperScore).toEqual({ scanId: SCAN, score: 3 });
+      'keeps the scaling when a rescan reads %s after the total changed',
+      async (_name, raw, points) => {
+        const docs = await afterTotalChange({ points: 4 });
+        const result = await rescan(docs, raw);
+        expect(result.keptScores).toBeUndefined();
+        expect(gradeOf(docs)).toEqual({
+          ...scaledGrade('scan-2', { points: raw, max: 4 }, points, 10),
+          gradedBy: UID,
+          gradedAt: NOW + 1,
+        });
       }
     );
+
+    it('scales a rescanned 0 to 0', async () => {
+      const docs = await afterTotalChange({ points: 4 });
+      await rescan(docs, 0);
+      expect(gradeOf(docs)).toEqual({
+        pointsAwarded: 0,
+        pointsMax: 10,
+        gradedBy: UID,
+        gradedAt: NOW + 1,
+        paperScore: {
+          scanId: 'scan-2',
+          score: 0,
+          max: 10,
+          bubbled: { points: 0, max: 4 },
+        },
+      });
+    });
+
+    it.each([3, 2])(
+      'keeps a scaled grade and lists a rescanned %i when the row does not say its total',
+      async (raw) => {
+        const docs = await afterTotalChange({});
+        const before = structuredClone(gradeOf(docs));
+        const result = await rescan(docs, raw);
+        expect(result.keptScores).toEqual([
+          { seat: 1, questionId: 'q2', score: raw, reason: 'scaled' },
+        ]);
+        expect(gradeOf(docs)).toEqual(before);
+      }
+    );
+
+    it("keeps a teacher's override after the total changed and lists the scaled paper score", async () => {
+      const docs = await afterTotalChange({ points: 4 });
+      Object.assign(gradeOf(docs), { pointsAwarded: 9 });
+      const result = await rescan(docs, 2);
+      expect(result.keptScores).toEqual([
+        { seat: 1, questionId: 'q2', score: 5 },
+      ]);
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 9,
+        paperScore: { score: 5, max: 10, bubbled: { points: 2, max: 4 } },
+      });
+    });
+
+    it("keeps the scaled paper score beside a teacher's override when the row does not say its total", async () => {
+      const docs = await afterTotalChange({});
+      Object.assign(gradeOf(docs), { pointsAwarded: 9 });
+      const before = structuredClone(gradeOf(docs));
+      const result = await rescan(docs, 2);
+      expect(result.keptScores).toEqual([
+        { seat: 1, questionId: 'q2', score: 2 },
+      ]);
+      expect(gradeOf(docs)).toEqual(before);
+    });
+
+    it('keeps a scaled grade whose paper score was never scaled', async () => {
+      const docs = await afterTotalChange({});
+      Object.assign(gradeOf(docs), {
+        paperScore: { scanId: SCAN, score: 3 },
+      });
+      const before = structuredClone(gradeOf(docs));
+      const result = await rescan(docs, 2);
+      expect(result.keptScores).toEqual([
+        { seat: 1, questionId: 'q2', score: 2, reason: 'scaled' },
+      ]);
+      expect(gradeOf(docs)).toEqual(before);
+    });
+
+    it('scales a rescan after the question points changed without rescaling saved grades', async () => {
+      const { docs } = await callV2(printRow(scoredDocs(), { points: 4 }), [
+        scored(3),
+      ]);
+      setPoints(docs, 10);
+      expect(gradeOf(docs)).toMatchObject({ pointsAwarded: 3, pointsMax: 4 });
+      const result = await rescan(docs, 3);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toMatchObject(
+        scaledGrade('scan-2', { points: 3, max: 4 }, 7.5, 10)
+      );
+    });
+
+    it('does not scale from a row that versions with other questions share', async () => {
+      const docs = printRow(scoredDocs(), { points: 8, ones: 9 });
+      const batchPath = `users/${UID}/paper_batches/${BATCH}`;
+      docs[batchPath] = {
+        ...docs[batchPath],
+        versions: [
+          { servedQuestionIds: ['q1', 'q2', 'q3', 'q4'], swaps: {} },
+          { servedQuestionIds: ['q1', 'q3', 'q4'], swaps: { q2: 'q2b' } },
+        ],
+        seatVersions: { 1: 0 },
+      };
+      await callV2(docs, [scored(3)]);
+      expect(gradeOf(docs).pointsAwarded).toBe(3);
+      expect(gradeOf(docs)).not.toHaveProperty('pointsMax');
+    });
 
     it.each([9, 12, 15])(
       'records no maximum for %i points when the row does not say its total',

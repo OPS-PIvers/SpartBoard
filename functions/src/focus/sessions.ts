@@ -156,7 +156,7 @@ export async function taughtClassStudentUids(
 ): Promise<{ orgId: string; studentUids: string[] } | null> {
   const domain = normalizeEmailDomain(caller.email);
   const orgId = domain ? await resolveOrgIdForDomain(db, domain) : null;
-  if (!orgId) denied('Your account is not part of a school on SpartBoard.');
+  if (!orgId) denied('Your account is not part of a school on Spartboard.');
   const org = orgId as string;
   const hmac = deps.hmacSecret();
   if (!hmac) throw new HttpsError('internal', 'Server configuration missing.');
@@ -837,7 +837,7 @@ export async function handleFocusOpen(
     : verifyTeacher(caller).email;
   const domain = normalizeEmailDomain(email);
   const orgId = domain ? await resolveOrgIdForDomain(db, domain) : null;
-  if (!orgId) denied('Your account is not part of a school on SpartBoard.');
+  if (!orgId) denied('Your account is not part of a school on Spartboard.');
   const lock = await classLockRef(db, orgId as string, classId).get();
   const sessionId = await runningSessionFor((r) => r.get(), db, lock, now);
   if (!sessionId) return { sessionId: null };

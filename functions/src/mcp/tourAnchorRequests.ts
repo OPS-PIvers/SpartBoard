@@ -47,7 +47,7 @@ export function planControlRequest(
   const near = c.near_anchor?.split(/[:#]/)[0] ?? null;
   if (near && !KNOWN_ANCHORS.has(near))
     throw new ToolError(
-      `${at}.near_anchor "${c.near_anchor}" is not a SpartBoard tour anchor (list_tour_anchors).`
+      `${at}.near_anchor "${c.near_anchor}" is not a Spartboard tour anchor (list_tour_anchors).`
     );
   const field = settingsFieldAnchor(c.role, c.name, widgetType);
   if (field) return { kind: 'exists', anchor: field };

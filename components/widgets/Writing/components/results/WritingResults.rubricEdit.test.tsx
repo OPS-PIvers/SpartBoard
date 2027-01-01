@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Rubric } from '@/types';
+import { RubricLibraryError } from '@/utils/rubricPoints';
 import type { WritingGraderProps } from './WritingGrader';
 import { WritingResults } from './WritingResults';
 
@@ -8,6 +9,9 @@ const h = vi.hoisted(() => ({
   showConfirm: vi.fn(),
   fetchDrafts: vi.fn(),
   saveRubric: vi.fn(),
+  saveLibrary: vi.fn(),
+  rememberReplaced: vi.fn(),
+  addToast: vi.fn(),
   record: { current: undefined as object | undefined },
   grader: { current: null as WritingGraderProps | null },
 }));
@@ -44,7 +48,7 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 vi.mock('@/context/useDashboard', () => ({
-  useDashboard: () => ({ addToast: vi.fn() }),
+  useDashboard: () => ({ addToast: h.addToast }),
 }));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: h.showConfirm }),
@@ -62,6 +66,10 @@ vi.mock('./WritingGrader', () => ({
     return null;
   },
 }));
+vi.mock('@/hooks/writingRubricLibrary', () => ({
+  saveWritingRubricToLibrary: h.saveLibrary,
+  rememberReplacedWritingRubric: h.rememberReplaced,
+}));
 vi.mock('@/hooks/useWritingResults', async (original) => ({
   ...(await original<object>()),
   fetchWritingDrafts: h.fetchDrafts,
@@ -78,6 +86,7 @@ vi.mock('@/hooks/useWritingResults', async (original) => ({
       id: 's1',
       title: 'Essay',
       teacherUid: 't1',
+      itemId: 'w1',
       status: 'active',
       classIds: ['c1', 'c2'],
       periodNames: ['Period 1', 'Period 2'],
@@ -106,6 +115,9 @@ const open = () =>
 beforeEach(() => {
   h.showConfirm.mockReset().mockResolvedValue(true);
   h.saveRubric.mockReset().mockResolvedValue({ scoresFailed: 0 });
+  h.saveLibrary.mockReset().mockResolvedValue({ kept: false });
+  h.addToast.mockReset();
+  h.rememberReplaced.mockReset();
   h.fetchDrafts.mockReset().mockResolvedValue(
     new Map<string, object[]>([
       ['u1', typedDraft(8)],
@@ -135,6 +147,76 @@ describe('WritingResults rubric edit', () => {
       h.grader.current?.onSaveRubric?.({ ...rubric, totalPoints: 20 })
     ).rejects.toThrow('The rubric could not be saved.');
     expect(h.saveRubric).not.toHaveBeenCalled();
+    expect(h.saveLibrary).not.toHaveBeenCalled();
+  });
+
+  const edited = { ...rubric, title: 'Essay v2' };
+
+  it('saves the edit to the library after the assignment', async () => {
+    open();
+    await act(() => h.grader.current?.onSaveRubric?.(edited));
+    expect(h.saveLibrary).toHaveBeenCalledWith({
+      uid: 't1',
+      sessionId: 's1',
+      itemId: 'w1',
+      rubricId: 'r1',
+      before: rubric,
+      edited,
+    });
+    expect(h.saveRubric.mock.invocationCallOrder[0]).toBeLessThan(
+      h.saveLibrary.mock.invocationCallOrder[0]
+    );
+    expect(h.addToast).toHaveBeenCalledWith('Rubric saved.', 'success');
+  });
+
+  it('remembers the replaced rubric when the assignment did not save', async () => {
+    h.saveRubric.mockRejectedValue(new Error('offline'));
+    open();
+    await expect(h.grader.current?.onSaveRubric?.(edited)).rejects.toThrow(
+      'offline'
+    );
+    expect(h.saveLibrary).not.toHaveBeenCalled();
+    expect(h.rememberReplaced).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: 's1', before: rubric })
+    );
+  });
+
+  it('says so when newer library edits were kept', async () => {
+    h.saveLibrary.mockResolvedValue({ kept: true });
+    open();
+    await act(() => h.grader.current?.onSaveRubric?.(edited));
+    expect(h.addToast).toHaveBeenCalledWith(
+      'Rubric saved to this assignment. The different version in your library was kept.',
+      'success'
+    );
+  });
+
+  it('still updates the library when some scores did not update', async () => {
+    h.saveRubric.mockResolvedValue({ scoresFailed: 1 });
+    open();
+    await expect(h.grader.current?.onSaveRubric?.(edited)).rejects.toThrow(
+      'Rubric saved, but some scores did not update.'
+    );
+    expect(h.saveLibrary).toHaveBeenCalledTimes(1);
+    expect(h.addToast).not.toHaveBeenCalled();
+  });
+
+  it('reports the scores and the library when both fail', async () => {
+    h.saveRubric.mockResolvedValue({ scoresFailed: 1 });
+    h.saveLibrary.mockRejectedValue(new RubricLibraryError('library'));
+    open();
+    await expect(h.grader.current?.onSaveRubric?.(edited)).rejects.toThrow(
+      'Rubric saved to this assignment. Some scores and your library did not update. Try again.'
+    );
+  });
+
+  it('reports the library alone when every score updated', async () => {
+    h.saveLibrary.mockRejectedValue(new RubricLibraryError('library'));
+    open();
+    await expect(h.grader.current?.onSaveRubric?.(edited)).rejects.toThrow(
+      'library'
+    );
+    expect(h.addToast).not.toHaveBeenCalled();
   });
 
   it('offers Edit once the sample responses have loaded', () => {

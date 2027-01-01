@@ -35,7 +35,7 @@ describe('fetchSpotifyDevices', () => {
     fetchMock.mockResolvedValue(
       okJson({
         devices: [
-          { id: 'dev-1', name: 'SpartBoard' },
+          { id: 'dev-1', name: 'Spartboard' },
           { id: 'dev-2', name: 'Phone' },
         ],
       })
@@ -48,7 +48,7 @@ describe('fetchSpotifyDevices', () => {
     const init = fetchMock.mock.calls[0][1] as RequestInit;
     expect(init?.headers).toEqual({ Authorization: 'Bearer tok' });
     expect(devices).toEqual([
-      { id: 'dev-1', name: 'SpartBoard' },
+      { id: 'dev-1', name: 'Spartboard' },
       { id: 'dev-2', name: 'Phone' },
     ]);
   });
@@ -93,7 +93,7 @@ describe('waitForDeviceRegistration', () => {
 
   it('resolves true on the first attempt when the device is already registered', async () => {
     vi.mocked(fetch).mockResolvedValue(
-      okJson({ devices: [{ id: 'dev-1', name: 'SpartBoard' }] })
+      okJson({ devices: [{ id: 'dev-1', name: 'Spartboard' }] })
     );
 
     const registered = await waitForDeviceRegistration(
@@ -111,7 +111,7 @@ describe('waitForDeviceRegistration', () => {
       .mockResolvedValueOnce(okJson({ devices: [] }))
       .mockResolvedValueOnce(okJson({ devices: [{ id: 'other', name: 'x' }] }))
       .mockResolvedValueOnce(
-        okJson({ devices: [{ id: 'dev-1', name: 'SpartBoard' }] })
+        okJson({ devices: [{ id: 'dev-1', name: 'Spartboard' }] })
       );
 
     const promise = waitForDeviceRegistration(
@@ -169,7 +169,7 @@ describe('waitForDeviceRegistration', () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce('tok');
     vi.mocked(fetch).mockResolvedValue(
-      okJson({ devices: [{ id: 'dev-1', name: 'SpartBoard' }] })
+      okJson({ devices: [{ id: 'dev-1', name: 'Spartboard' }] })
     );
 
     const promise = waitForDeviceRegistration(getToken, 'dev-1', () => false);

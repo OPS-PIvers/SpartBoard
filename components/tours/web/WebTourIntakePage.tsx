@@ -67,6 +67,7 @@ export const WebTourIntakePage: React.FC = () => {
 };
 
 const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
+  const { adminDoc } = useAuth();
   const port = useRef<ChromePort | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const created = useRef(new Map<string, string>());
@@ -90,7 +91,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
       try {
         post({
           type: 'intake/ready',
-          drafts: await intakeDrafts(),
+          drafts: await intakeDrafts(adminDoc ?? null),
           protocol: EXTENSION_PROTOCOL_VERSION,
         });
       } catch (err) {
@@ -168,7 +169,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
     );
   if (phase === 'loading') return <PageLoading />;
   const text = noExtension
-    ? 'Open this page from the SpartBoard extension.'
+    ? 'Open this page from the Spartboard extension.'
     : phase === 'denied'
       ? "This account can't save web tours."
       : status === 'saving'

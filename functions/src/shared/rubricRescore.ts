@@ -99,6 +99,11 @@ export const rubricScoresToScore = (
 export const criterionMaxPoints = (criterion: RescoreCriterion): number =>
   criterion.levels.reduce((max, l) => Math.max(max, l.points), 0);
 
+export const scalePoints = (
+  from: { points: number; max: number },
+  max: number
+): number => Math.min(max, roundToHundredths((from.points * max) / from.max));
+
 export const samePoints = (a: number, b: number): boolean =>
   Math.abs(a - b) < 0.005;
 

@@ -29,7 +29,7 @@ export function buildRolloutRequestEmail(
   doc: RolloutRequestDoc
 ): MailContent {
   const kindLabel = doc.kind === 'district' ? 'District rollout' : 'Pilot';
-  const subject = `[SpartBoard] ${kindLabel} request from ${doc.organization}`;
+  const subject = `[Spartboard] ${kindLabel} request from ${doc.organization}`;
 
   const fields: Array<[string, string]> = [
     ['Type', kindLabel],

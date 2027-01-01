@@ -5,6 +5,7 @@ import { Private } from '@/components/gradebook/Private';
 import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
 import { cellAnchorId } from '@/components/gradebook/cellFormat';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { openOnRowClick } from '@/components/common/rowOpen';
 import {
   BarList,
   DistributionStrip,
@@ -264,7 +265,12 @@ export const StandardsCard: React.FC<{
                     : '';
                 return (
                   <React.Fragment key={r.targetId}>
-                    <tr>
+                    <tr
+                      className="cursor-pointer"
+                      onClick={openOnRowClick(() =>
+                        setOpen(open === r.targetId ? null : r.targetId)
+                      )}
+                    >
                       <td className={TD}>
                         <b>{code}</b> {label}
                       </td>
@@ -414,7 +420,13 @@ export const AssignmentsCard: React.FC<{ studentUid: string }> = ({
             const f = cell.final;
             const comment = cell.mark?.comment ?? null;
             return (
-              <tr key={col.sessionId}>
+              <tr
+                key={col.sessionId}
+                className="cursor-pointer"
+                onClick={openOnRowClick(() =>
+                  gb.openCell(col.sessionId, studentUid)
+                )}
+              >
                 <td className={TD}>
                   <span className="inline-flex items-center gap-1.5">
                     <KindIcon kind={col.kind} />

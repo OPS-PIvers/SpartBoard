@@ -23,7 +23,7 @@ import { buildPaperSheetsHtml } from './paperSheetPrint';
 type PaperVersionPlanLike = NonNullable<
   ReturnType<typeof planPaperVersions>
 >['versions'][number];
-import { buildImportPayload } from './paperImportPlan';
+import { buildImportPayload, printedPartChoices } from './paperImportPlan';
 import type { AssembledSheet } from './paperImportAssemble';
 import { buildPaperTestHtml } from './paperTestPrint';
 
@@ -577,5 +577,55 @@ describe('scan import of a versioned stack', () => {
       ['vA'],
       ['vB'],
     ]);
+  });
+});
+
+describe('drop-down blanks in printed versions', () => {
+  const drop = (id: string, a: string[], b: string[]): QuizQuestion => ({
+    ...mc(id),
+    type: 'FIB',
+    text: 'Ice ____ when ____.',
+    correctAnswer: joinBlanks([a[0], b[0]]),
+    incorrectAnswers: [],
+    blankType: 'dropdown',
+    blankChoices: [{ choices: a }, { choices: b }],
+  });
+  const X = drop('dA', ['a1', 'a2'], ['b1', 'b2', 'b3']);
+  const Y = drop('dB', ['c1', 'c2', 'c3'], ['d1', 'd2']);
+  const Z = drop('dC', ['e1', 'e2'], ['f1', 'f2', 'f3']);
+  const planOf = (...questions: QuizQuestion[]) =>
+    planPaperVersions(
+      quiz,
+      resolveQuizAssignment(
+        quiz,
+        new Map([['bank-1', { ...bank, questions }]])
+      ),
+      { groups: true, blanks: true }
+    );
+
+  it('makes versions only from blanks whose rows are the same length', () => {
+    expect(planOf(X, Z)).not.toBeNull();
+    expect(planOf(X, Y)).toBeNull();
+  });
+
+  const row = (part: number, choices: number) => ({
+    questionId: 'dB',
+    group: 'blank' as const,
+    part,
+    choices,
+  });
+  const printed = ['c1', 'c2', 'c3', 'd1', 'd2'];
+
+  it('trusts an unchanged question over the page map versions share', () => {
+    const rows = [row(0, 2), row(1, 3)];
+    expect(printedPartChoices(rows, 'dB', printed, Y)).toEqual([3, 2]);
+    expect(printedPartChoices(rows, 'dB', printed)).toEqual([2, 3]);
+  });
+
+  it('gives no lengths when nothing recorded says where a list starts', () => {
+    const edited = drop('dB', ['c1'], ['d1', 'd2']);
+    expect(
+      printedPartChoices([row(0, 3), row(1, 3)], 'dB', printed, edited)
+    ).toEqual([]);
   });
 });

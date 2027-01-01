@@ -300,9 +300,7 @@ export function parseWebTourSuggest(
     stepId,
     locator,
     ...(typeof runId === 'string' ? { runId } : {}),
-    ...(typeof runId === 'string' && isCapturedPicture(message.picture)
-      ? { picture: message.picture }
-      : {}),
+    ...(isCapturedPicture(message.picture) ? { picture: message.picture } : {}),
   };
 }
 

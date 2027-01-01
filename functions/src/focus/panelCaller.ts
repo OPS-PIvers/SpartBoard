@@ -35,7 +35,7 @@ export async function panelCaller(
   if (!user)
     throw new ExtensionCallError(
       403,
-      'Sign in to SpartBoard once, then try again.'
+      'Sign in to Spartboard once, then try again.'
     );
   return {
     uid: user.uid,

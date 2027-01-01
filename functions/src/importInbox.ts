@@ -649,7 +649,7 @@ export async function receiveSend(
   if (!importer.uid)
     throw fail(
       403,
-      'Open SpartBoard once with this account, then send the page again.'
+      'Open Spartboard once with this account, then send the page again.'
     );
   const uid = importer.uid;
   const send = parseSendRequest(body);
@@ -687,7 +687,7 @@ export async function receiveSend(
     now
   );
   if (!placed)
-    throw fail(429, 'Import the pages already waiting in SpartBoard first.');
+    throw fail(429, 'Import the pages already waiting in Spartboard first.');
   if (readerFailure)
     await store
       .logFailure(

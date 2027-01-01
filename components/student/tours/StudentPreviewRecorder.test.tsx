@@ -88,14 +88,14 @@ describe('StudentPreviewRecorder', () => {
     answer(admin, STUDENT_TOUR_RECEIVED);
     expect(
       screen.getByText(
-        'Finish in your SpartBoard tab. Review the pictures and save there.'
+        'Finish in your Spartboard tab. Review the pictures and save there.'
       )
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('says the SpartBoard tab is closed when it never confirms', () => {
+  it('says the Spartboard tab is closed when it never confirms', () => {
     vi.useFakeTimers();
     try {
       render(<StudentPreviewRecorder />);
@@ -110,7 +110,7 @@ describe('StudentPreviewRecorder', () => {
       });
       expect(
         screen.getByText(
-          "This recording couldn't be saved. Keep your SpartBoard tab open and record again."
+          "This recording couldn't be saved. Keep your Spartboard tab open and record again."
         )
       ).toBeTruthy();
     } finally {

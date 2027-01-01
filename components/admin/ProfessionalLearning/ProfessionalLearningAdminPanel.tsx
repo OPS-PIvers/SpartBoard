@@ -449,7 +449,7 @@ const PositionsSection: React.FC = () => {
               )}
               {unknown.length > 0 && (
                 <div className="mt-1">
-                  <p className="font-semibold">Not in SpartBoard yet:</p>
+                  <p className="font-semibold">Not in Spartboard yet:</p>
                   <ul className="list-inside list-disc text-slate-600">
                     {unknown.map((r) => (
                       <li key={r.email}>{r.email}</li>

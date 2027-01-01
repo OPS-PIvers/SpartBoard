@@ -198,6 +198,10 @@ export const WIDGET_COMPONENTS: Partial<Record<WidgetType, WidgetComponent>> = {
     () => import('./BloomsTaxonomy/DetailWidget'),
     'BloomsDetailWidget'
   ),
+  'ai-responsible-use-card': lazyNamed(
+    () => import('./AiResponsibleUse/CardWidget'),
+    'AiResponsibleUseCardWidget'
+  ),
   'need-do-put-then': lazyNamed(
     () => import('./NeedDoPutThen/NeedDoPutThenEntry'),
     'NeedDoPutThenWidget'
@@ -320,6 +324,7 @@ export const WIDGET_SETTINGS_SCHEMAS: Record<
   sticker: loadNoSettingsSchema,
   onboarding: loadNoSettingsSchema,
   'blooms-detail': loadNoSettingsSchema,
+  'ai-responsible-use-card': loadNoSettingsSchema,
 };
 
 export const DEFAULT_SCALING_CONFIG: ScalingConfig = {
@@ -788,6 +793,13 @@ export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
   },
   'blooms-detail': {
     baseWidth: 450,
+    baseHeight: 300,
+    canSpread: true,
+    skipScaling: true,
+    padding: 0,
+  },
+  'ai-responsible-use-card': {
+    baseWidth: 420,
     baseHeight: 300,
     canSpread: true,
     skipScaling: true,

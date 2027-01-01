@@ -81,6 +81,7 @@ import {
   BookOpenText,
   FileInput,
   LayoutTemplate,
+  Trash2,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -379,6 +380,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz read-aloud (text-to-speech)',
     icon: Volume2,
     description: 'Reads quiz questions aloud to signed-in students.',
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -457,7 +459,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Send quizzes from Schoology',
     icon: FileUp,
     description:
-      'Bring Schoology Tests/Quizzes, Assessments and question banks into SpartBoard, with the Chrome extension or a Schoology export.',
+      'Bring Schoology Tests/Quizzes, Assessments and question banks into Spartboard, with the Chrome extension or a Schoology export.',
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -635,6 +637,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'plc-tag-questions': {
+    label: 'Tag questions in Learning targets',
+    icon: Target,
+    description:
+      'Set learning targets for quiz questions in the group Learning targets window.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'plc-docs-toolbar': {
     label: 'Google Docs toolbar in group docs',
     icon: StickyNote,
@@ -794,6 +807,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'paper-teammate-copy-bubbles': {
+    label: 'Bubble rows for blanks on teammate copies',
+    icon: CircleDot,
+    description:
+      'Paper copies printed for a PLC teammate use bubble rows for drop-down and word bank blanks.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'rubric-ai-import': {
     label: 'Import rubrics with AI',
     icon: Sparkles,
@@ -825,7 +849,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Web tours',
     icon: Globe,
     description:
-      'Live tours on other websites, played by the SpartBoard Chrome extension.',
+      'Live tours on other websites, played by the Spartboard Chrome extension.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'integrations',
@@ -839,6 +863,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     previewWidgets: ['miniApp'],
     description:
       'Boards link to library Mini Apps instead of copying them. Each board holds more.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'mini-app-delete-attempt': {
+    label: 'Delete attempt for Mini Apps',
+    icon: Trash2,
+    previewWidgets: ['miniApp'],
+    description:
+      "Teachers delete one of a student's Mini App attempts from the monitor.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1334,7 +1370,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
   'lunch-count-server-send': {
     label: 'Lunch Count server send',
     icon: Utensils,
-    description: 'SpartBoard sends each lunch report to the sheet.',
+    description: 'Spartboard sends each lunch report to the sheet.',
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'lunchCount',
@@ -1477,7 +1513,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Managed profile check',
     icon: MousePointerClick,
     description:
-      'Adds a sign to quiz attempts that ran outside a school-managed Chrome profile. Needs the SpartBoard extension pushed to student accounts and Unusual input flags on.',
+      'Adds a sign to quiz attempts that ran outside a school-managed Chrome profile. Needs the Spartboard extension pushed to student accounts and Unusual input flags on.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1489,7 +1525,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Require school Chrome profile',
     icon: Target,
     description:
-      'Focus mode assignments open only in Chrome with a school account and the SpartBoard extension.',
+      'Focus mode assignments open only in Chrome with a school account and the Spartboard extension.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1580,7 +1616,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Import anything',
     icon: Download,
     description:
-      'Bring a file, link, web page or pasted text into SpartBoard, and send pages with the Chrome extension.',
+      'Bring a file, link, web page or pasted text into Spartboard, and send pages with the Chrome extension.',
     previewWidgets: ['guided-learning', 'smartNotebook'],
     stage: 'preview',
     afterLaunch: 'keep',
@@ -1593,7 +1629,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Import: send from the Chrome extension',
     icon: Send,
     description:
-      'Shows Send to SpartBoard in the Chrome extension and the notice for pages waiting on the board.',
+      'Shows Send to Spartboard in the Chrome extension and the notice for pages waiting on the board.',
     stage: 'preview',
     afterLaunch: 'retire',
     requires: 'universal-import',
@@ -1779,7 +1815,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Video import: AI questions',
     icon: Sparkles,
     description:
-      'Offers "Generate questions with AI" when a YouTube video is sent to SpartBoard.',
+      'Offers "Generate questions with AI" when a YouTube video is sent to Spartboard.',
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'video-activity',
@@ -2057,6 +2093,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'writing-doc-export': {
+    label: 'Export Writing to Google Docs',
+    icon: FileText,
+    description:
+      "Teachers export one student's or a class's submitted writing to Google Docs from the Writing results page.",
+    previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'widget-face-edit': {
     label: 'Edit content on widgets',
     icon: PenLine,
@@ -2225,6 +2273,7 @@ export const WIDGET_DEFAULT_ACCESS_LEVEL: Partial<
   writing: 'admin',
   agenda: 'admin',
   'ai-responsible-use': 'admin',
+  'ai-responsible-use-card': 'admin',
 };
 
 export const getWidgetDefaultAccessLevel = (

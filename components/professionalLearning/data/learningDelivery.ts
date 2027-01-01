@@ -181,7 +181,12 @@ export function watchMyMember(
 export async function completePart(
   moduleId: string,
   partId: string,
-  reply: { text?: string; code?: string; file?: PartUpload } = {}
+  reply: {
+    text?: string;
+    code?: string;
+    file?: PartUpload;
+    ratings?: Record<string, number>;
+  } = {}
 ): Promise<'in-progress' | 'completed'> {
   const call = httpsCallable<
     {
@@ -190,6 +195,7 @@ export async function completePart(
       text?: string;
       code?: string;
       file?: PartUpload;
+      ratings?: Record<string, number>;
     },
     { state: 'in-progress' | 'completed' }
   >(functions, 'plProgressV1');

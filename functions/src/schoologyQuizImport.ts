@@ -399,7 +399,7 @@ export async function receiveQuiz(
   if (!importer.uid)
     throw fail(
       403,
-      'Open SpartBoard once with this account, then send the quiz again.'
+      'Open Spartboard once with this account, then send the quiz again.'
     );
   const uid = importer.uid;
   const payload = parseInboxPayload(body);
@@ -407,7 +407,7 @@ export async function receiveQuiz(
   const doc = inboxDoc(payload, uid, itemId, sendId, now);
   const previous = await store.previousSend(uid, itemId);
   if (previous === null && (await store.count(uid)) >= MAX_INBOX_ITEMS)
-    throw fail(429, 'Review the quizzes already waiting in SpartBoard first.');
+    throw fail(429, 'Review the quizzes already waiting in Spartboard first.');
   let replaced: string | null;
   try {
     for (const [i, picture] of payload.pictures.entries())

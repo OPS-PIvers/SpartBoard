@@ -1,3 +1,7 @@
+import {
+  readStatements,
+  type FeedbackStatement,
+} from '@/functions/src/shared/learningFeedback';
 import type { BuildingType } from '@/types/organization';
 
 export const PL_MODULES_COLLECTION = 'pl_modules';
@@ -43,7 +47,8 @@ export const BUILDING_LEVELS: readonly { id: BuildingType; label: string }[] = [
 
 export type ActivityPartKind =
   'quiz' | 'video-activity' | 'guided-learning' | 'mini-app' | 'flashcards';
-export type StaffPartKind = 'link' | 'upload' | 'reflection' | 'event';
+export type StaffPartKind =
+  'link' | 'upload' | 'reflection' | 'event' | 'feedback';
 export type PartKind = ActivityPartKind | StaffPartKind;
 
 export const ACTIVITY_PART_KINDS: readonly ActivityPartKind[] = [
@@ -58,6 +63,7 @@ export const STAFF_PART_KINDS: readonly StaffPartKind[] = [
   'upload',
   'reflection',
   'event',
+  'feedback',
 ];
 
 export const PART_KIND_LABELS: Record<PartKind, string> = {
@@ -70,6 +76,7 @@ export const PART_KIND_LABELS: Record<PartKind, string> = {
   upload: 'Upload',
   reflection: 'Reflection',
   event: 'Event',
+  feedback: 'Feedback form',
 };
 
 export interface RequirementOptions {
@@ -87,6 +94,7 @@ export const REQUIREMENT_OPTIONS: Record<PartKind, RequirementOptions> = {
   upload: { view: false, submit: true, score: false },
   reflection: { view: false, submit: true, score: false },
   event: { view: false, submit: true, score: false },
+  feedback: { view: false, submit: true, score: false },
 };
 
 export type PartRequirement =
@@ -103,6 +111,8 @@ export type PartRequirement =
 export const ATTEMPT_CHOICES = [0, 1, 2, 3, 4, 5] as const;
 export const WAIT_HOUR_CHOICES = [0, 1, 4, 24, 48, 72] as const;
 
+export const RATING_CHOICES = [1, 2, 3, 4, 5] as const;
+
 export interface ModulePart {
   id: string;
   kind: PartKind;
@@ -110,6 +120,7 @@ export interface ModulePart {
   itemId?: string;
   url?: string;
   prompt?: string;
+  statements?: FeedbackStatement[];
   requirement: PartRequirement;
 }
 
@@ -219,6 +230,7 @@ function parsePart(raw: unknown): ModulePart | null {
   if (url) part.url = url;
   const prompt = str(p.prompt, MAX_TEXT);
   if (prompt) part.prompt = prompt;
+  if (kind === 'feedback') part.statements = readStatements(p.statements);
   return part;
 }
 
@@ -322,6 +334,12 @@ export function moduleProblems(m: LearningModule): string[] {
       out.push(`Part ${n} needs a link that starts with https://.`);
     if ((p.kind === 'reflection' || p.kind === 'upload') && !p.prompt)
       out.push(`Part ${n} needs a prompt.`);
+    if (p.kind === 'feedback') {
+      const texts = (p.statements ?? []).map((s) => s.text.trim());
+      if (!texts.some(Boolean)) out.push(`Part ${n} needs a statement.`);
+      else if (!texts.every(Boolean))
+        out.push(`Part ${n} has an empty statement.`);
+    }
   });
   return out;
 }

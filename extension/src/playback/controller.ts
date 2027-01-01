@@ -127,6 +127,7 @@ interface TabRecord {
   visited?: string[];
   tookBack?: string[];
   siteTabs?: Record<string, number>;
+  adminRun?: true;
 }
 
 export const FALLBACK_MS = WEB_WAITING_AFTER_MS;
@@ -652,6 +653,22 @@ export function createPlaybackController(host: PlaybackHost) {
     await host.navigate(tabId, url);
   }
 
+  const stillThere = (found: TabRecord) => {
+    const { tabId, url, check } = found;
+    const { index, startedAt } = found.state;
+    return serial(tabId, async () => {
+      const now = await load(tabId);
+      if (check) return !now || now.url === url;
+      return (
+        !!now &&
+        !finishedStatus(now.state) &&
+        now.state.startedAt === startedAt &&
+        now.state.index === index &&
+        now.url === url
+      );
+    });
+  };
+
   function postSuggest(rec: TabRecord, index: number, fix: WebTourLocator) {
     const step = rec.state.tour.steps[index];
     if (!step) return;
@@ -663,22 +680,30 @@ export function createPlaybackController(host: PlaybackHost) {
     const setId = rec.state.tour.id;
     const shoot = host.shootFix;
     const reads = host.readsFixPictures?.(setId) ?? true;
-    if (!rec.check || !shoot || !fix.box || !reads) {
-      host.post(setId, post);
+    if (!rec.check) host.post(setId, post);
+    if (!rec.check && !rec.adminRun) return;
+    if (!shoot || !fix.box || !reads) {
+      if (rec.check) host.post(setId, post);
       return;
     }
     const key = shotKey(rec);
     const { tabId } = rec;
     const box = fix.box;
+    const found = { ...rec };
+    const shootThere = async () =>
+      (await stillThere(found)) ? shoot(tabId, box) : null;
     const deadline = () =>
       new Promise<null>((resolve) =>
         host.setTimer(SHOT_DEADLINE_MS, () => resolve(null))
       );
     const run = (shots.get(key) ?? Promise.resolve())
-      .then(() => Promise.race([shoot(tabId, box), deadline()]))
+      .then(() => Promise.race([shootThere(), deadline()]))
       .catch(() => null)
-      .then((picture) => {
-        host.post(setId, picture ? { ...post, picture } : post);
+      .then(async (picture) => {
+        if (found.check)
+          host.post(setId, picture ? { ...post, picture } : post);
+        else if (picture && (await stillThere(found).catch(() => false)))
+          host.post(setId, { ...post, picture });
       });
     shots.set(key, run);
     void run.then(() => {
@@ -1192,7 +1217,9 @@ export function createPlaybackController(host: PlaybackHost) {
               ...(parsed.fastTo !== undefined ? { fastTo: parsed.fastTo } : {}),
               ...(parsed.stopAt !== undefined ? { stopAt: parsed.stopAt } : {}),
             }
-          : {}),
+          : parsed.adminRun
+            ? { adminRun: true }
+            : {}),
       };
       let room = SESSION_BUDGET - JSON.stringify(rec).length;
       const pictures: Record<string, WebTourPictureBytes> = {};

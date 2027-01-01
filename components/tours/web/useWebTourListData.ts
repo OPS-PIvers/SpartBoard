@@ -183,11 +183,11 @@ export function useWebTourListData(
   );
   useEffect(() => {
     if (!author) return;
-    return watchAllPublicLinks(setLinks, (err) => {
+    return watchAllPublicLinks(adminDoc, setLinks, (err) => {
       logError('webTourList public links', err);
       setLinks({});
     });
-  }, [author]);
+  }, [author, adminDoc]);
   const stats = useTourStats(
     (tours ?? []).flatMap((t) => {
       const live = published?.get(t.id);

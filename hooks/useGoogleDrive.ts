@@ -12,7 +12,6 @@ import {
 import { MAX_BACKGROUND_IMAGE_DIMENSION } from '@/utils/imageCompression';
 import { useImageCompression } from './useImageCompression';
 import { isDriveAuthError, onDriveTokenChange } from '@/utils/driveAuthErrors';
-import { APP_NAME } from '@/config/constants';
 import { DRIVE_APP_FOLDER, IS_DEV_PROJECT } from '@/config/devProject';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 
@@ -50,7 +49,7 @@ export const useGoogleDrive = () => {
     if (localStorage.getItem(key)) return;
 
     driveService
-      .migrateAppFolderName(LEGACY_FOLDER_NAME, APP_NAME)
+      .migrateAppFolderName(LEGACY_FOLDER_NAME, DRIVE_APP_FOLDER)
       .then(() => localStorage.setItem(key, MIGRATION_COMPLETED_FLAG))
       .catch((error) => {
         if (isDriveAuthError(error)) return;

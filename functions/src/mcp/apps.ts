@@ -35,7 +35,7 @@ const MEDIA_HOSTS = [
 ];
 
 const FALLBACK_HTML =
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This preview could not load. Open the quiz in SpartBoard to see it.</p></body></html>';
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This preview could not load. Open the quiz in Spartboard to see it.</p></body></html>';
 
 const cardCache = new Map<
   string,
@@ -81,7 +81,7 @@ export const SKETCH_CANVAS_URI = 'ui://spartboard/sketch-canvas-v1';
 export const SKETCH_CANVAS_PATH = '/mcp-app/mcpApps/sketch-canvas.html';
 
 const SKETCH_FALLBACK_HTML =
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This sketch could not load. Open it in SpartBoard.</p></body></html>';
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This sketch could not load. Open it in Spartboard.</p></body></html>';
 
 export const sketchCanvasMeta: Record<string, unknown> = {
   ui: { resourceUri: SKETCH_CANVAS_URI },
@@ -102,7 +102,7 @@ const PREVIEW_NOTE =
 
 export function registerAppResources(server: McpServer): void {
   server.registerResource(
-    'SpartBoard preview',
+    'Spartboard preview',
     PREVIEW_URI,
     {
       mimeType: APP_MIME,
@@ -133,7 +133,7 @@ export function registerAppResources(server: McpServer): void {
   );
 
   server.registerResource(
-    'SpartBoard sketch canvas',
+    'Spartboard sketch canvas',
     SKETCH_CANVAS_URI,
     {
       mimeType: APP_MIME,

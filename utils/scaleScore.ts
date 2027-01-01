@@ -1,16 +1,10 @@
 import type { PaperScore, ScoreSource, WrittenAnswerGrade } from '@/types';
-import {
-  roundToHundredths,
-  samePoints,
-} from '@/functions/src/shared/rubricRescore';
+import { scalePoints, samePoints } from '@/functions/src/shared/rubricRescore';
 
 export interface ScaledScore {
   points: number;
   scaledFrom?: ScoreSource;
 }
-
-const scaledTo = (from: ScoreSource, max: number): number =>
-  Math.min(max, roundToHundredths((from.points * max) / from.max));
 
 export function scaleScore(
   score: ScaledScore,
@@ -22,12 +16,12 @@ export function scaleScore(
   const from =
     scaledFrom &&
     scaledFrom.max > 0 &&
-    samePoints(scaledTo(scaledFrom, oldMax), points)
+    samePoints(scalePoints(scaledFrom, oldMax), points)
       ? scaledFrom
       : { points, max: oldMax };
   if (from.points === 0) return { points: 0 };
   if (from.max === newMax) return { points: from.points };
-  return { points: scaledTo(from, newMax), scaledFrom: from };
+  return { points: scalePoints(from, newMax), scaledFrom: from };
 }
 
 export function withScaledFrom<T extends { scaledFrom?: ScoreSource }>(
@@ -53,7 +47,7 @@ const trustedPaper = ({ score, max, bubbled }: PaperScore) =>
   max > 0 &&
   bubbled &&
   bubbled.max > 0 &&
-  samePoints(scaledTo(bubbled, max), score)
+  samePoints(scalePoints(bubbled, max), score)
     ? { max, bubbled }
     : null;
 
@@ -92,5 +86,5 @@ export function scalePaperScore(
     !oldTotals.includes(trusted.max)
   )
     return null;
-  return { ...paper, score: scaledTo(trusted.bubbled, newMax), max: newMax };
+  return { ...paper, score: scalePoints(trusted.bubbled, newMax), max: newMax };
 }

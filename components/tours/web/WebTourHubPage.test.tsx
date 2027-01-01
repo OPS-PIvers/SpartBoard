@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { ExtensionStatus, WebTourPortEvent } from './extensionClient';
+import type { TourRun } from '@/components/tours/tourRuns';
 import { WebTourHubPage } from './WebTourHubPage';
 
 interface Hoisted {
@@ -26,7 +27,15 @@ interface Hoisted {
   start: Mock<(...args: unknown[]) => Promise<unknown>>;
   open: Mock<(...args: unknown[]) => Promise<unknown>>;
   onEvent: ((e: WebTourPortEvent) => void) | null;
-  log: Record<'update' | 'match' | 'miss' | 'suggest' | 'end' | 'flush', Mock>;
+  onGone: (() => void) | null;
+  watches: number;
+  log: Record<
+    'update' | 'match' | 'miss' | 'suggest' | 'picture' | 'end' | 'flush',
+    Mock
+  >;
+  upload: Mock;
+  realLog: boolean;
+  write: Mock;
   startLog: Mock;
 }
 
@@ -44,15 +53,21 @@ const h = vi.hoisted((): Hoisted => ({
   start: vi.fn(),
   open: vi.fn(),
   onEvent: null,
+  onGone: null,
+  watches: 0,
   log: {
     update: vi.fn(),
     match: vi.fn(),
     miss: vi.fn(),
     suggest: vi.fn(),
+    picture: vi.fn(),
     end: vi.fn(),
     flush: vi.fn(),
   },
   startLog: vi.fn(),
+  upload: vi.fn(),
+  realLog: false,
+  write: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('@/context/useAuth', () => ({ useAuth: () => h.auth }));
@@ -62,12 +77,19 @@ vi.mock('@/components/auth/SignInPage', () => ({
 vi.mock('@/components/tours/publishedTours', () => ({
   loadPublishedTour: () => Promise.resolve(h.published),
 }));
-vi.mock('@/components/tours/tourRuns', async (orig) => ({
-  ...(await orig<typeof import('@/components/tours/tourRuns')>()),
-  startTourRunLog: (...args: unknown[]) => {
-    h.startLog(...args);
-    return h.log;
-  },
+vi.mock('@/components/tours/tourRuns', async (orig) => {
+  const actual = await orig<typeof import('@/components/tours/tourRuns')>();
+  return {
+    ...actual,
+    writeTourRun: (...args: unknown[]) => h.write(...args) as unknown,
+    startTourRunLog: (...args: Parameters<typeof actual.startTourRunLog>) => {
+      h.startLog(...args);
+      return h.realLog ? actual.startTourRunLog(...args) : h.log;
+    },
+  };
+});
+vi.mock('./intakeSave', () => ({
+  uploadCapturedPicture: (...args: unknown[]) => h.upload(...args) as unknown,
 }));
 vi.mock('./webTourHub', async (orig) => ({
   ...(await orig<typeof import('./webTourHub')>()),
@@ -94,8 +116,14 @@ vi.mock('./extensionClient', async (orig) => ({
   pingExtension: () => Promise.resolve(h.ping),
   startWebTour: (...args: unknown[]) => h.start(...args),
   openWebTour: (...args: unknown[]) => h.open(...args),
-  watchWebTour: (_id: string, onEvent: (e: WebTourPortEvent) => void) => {
+  watchWebTour: (
+    _id: string,
+    onEvent: (e: WebTourPortEvent) => void,
+    onGone: () => void
+  ) => {
     h.onEvent = onEvent;
+    h.onGone = onGone;
+    h.watches++;
     return () => undefined;
   },
 }));
@@ -143,8 +171,14 @@ beforeEach(() => {
   h.start.mockReset();
   h.open.mockReset();
   h.startLog.mockReset();
+  h.upload.mockReset();
+  h.write.mockClear();
+  h.realLog = false;
+  h.auth.isAdmin = false;
   Object.values(h.log).forEach((fn) => fn.mockReset());
   h.onEvent = null;
+  h.onGone = null;
+  h.watches = 0;
   window.sessionStorage.clear();
 });
 
@@ -156,7 +190,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     profile: 'staff',
   };
 
-  it('opens the tour without asking for SpartBoard sign-in', async () => {
+  it('opens the tour without asking for Spartboard sign-in', async () => {
     h.auth.user = null;
     h.ping = staff8;
     h.open.mockResolvedValue({ ok: true, tabId: 7 });
@@ -167,7 +201,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     expect(h.open).toHaveBeenCalledWith('s1');
     expect(h.start).not.toHaveBeenCalled();
     expect(screen.queryByText('sign in')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Start again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     await waitFor(() => expect(h.open).toHaveBeenCalledTimes(2));
   });
 
@@ -177,7 +211,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
       .mockResolvedValueOnce({ ok: true, tabId: 7 })
       .mockResolvedValueOnce({ ok: false, error: 'unavailable' });
     render(<WebTourHubPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Start again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start over' }));
     expect(
       await screen.findByText("The tour couldn't start. Try again.")
     ).toBeTruthy();
@@ -189,6 +223,165 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     h.open.mockResolvedValue({ ok: false, error: 'unavailable' });
     render(<WebTourHubPage />);
     expect(await screen.findByText('sign in')).toBeTruthy();
+  });
+
+  it.each(['refused', 'unsupported', 'invalid', 'no-reply'])(
+    'falls back to the signed-in page when opening answers %s',
+    async (error) => {
+      h.auth.user = null;
+      h.ping = staff8;
+      h.open.mockResolvedValue({ ok: false, error });
+      render(<WebTourHubPage />);
+      expect(await screen.findByText('sign in')).toBeTruthy();
+    }
+  );
+
+  it('shows the step the tour is on, and where it ended', async () => {
+    h.auth.user = null;
+    h.ping = staff8;
+    h.open.mockResolvedValue({ ok: true, tabId: 7 });
+    render(<WebTourHubPage />);
+    await screen.findByText('Your tour is open in the other tab');
+    const step = (stepIndex: number) =>
+      act(() => {
+        h.onEvent?.({
+          type: 'web-tour/step',
+          setId: 's1',
+          stepIndex,
+          stepId: 's',
+          match: 'role',
+        });
+      });
+    step(8);
+    expect(screen.getByText('Step 9')).toBeTruthy();
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/closed', setId: 's1', stepIndex: 8 });
+    });
+    expect(screen.getByRole('heading').textContent).toBe(
+      "The tour's tab was closed."
+    );
+    expect(screen.getByText('Step 9')).toBeTruthy();
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/exit', setId: 's1', stepIndex: 2 });
+    });
+    expect(screen.getByRole('heading').textContent).toBe('You left the tour.');
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/done', setId: 's1' });
+    });
+    expect(screen.getByRole('heading').textContent).toBe(
+      'You finished this tour.'
+    );
+    expect(screen.queryByText(/^Step \d/)).toBeNull();
+    expect(h.startLog).not.toHaveBeenCalled();
+  });
+
+  it('clears the old progress on Start over, and keeps it when that fails', async () => {
+    h.ping = staff8;
+    h.open
+      .mockResolvedValueOnce({ ok: true, tabId: 7 })
+      .mockResolvedValueOnce({ ok: false, error: 'unavailable' })
+      .mockResolvedValueOnce({ ok: true, tabId: 8 });
+    render(<WebTourHubPage />);
+    await screen.findByText('Your tour is open in the other tab');
+    act(() => {
+      h.onEvent?.({ type: 'web-tour/closed', setId: 's1', stepIndex: 1 });
+    });
+    const startOver = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+        await Promise.resolve();
+      });
+    await startOver();
+    expect(
+      screen.getByText("The tour couldn't start. Try again.")
+    ).toBeTruthy();
+    expect(screen.getByText('Step 2')).toBeTruthy();
+    await startOver();
+    expect(screen.queryByText('Step 2')).toBeNull();
+    expect(screen.getByRole('heading').textContent).toBe(
+      'Your tour is open in the other tab'
+    );
+  });
+
+  const oldRunEnds: [WebTourPortEvent, string][] = [
+    [{ type: 'web-tour/done', setId: 's1' }, 'You finished this tour.'],
+    [
+      { type: 'web-tour/exit', setId: 's1', stepIndex: 8 },
+      'You left the tour.',
+    ],
+    [
+      { type: 'web-tour/closed', setId: 's1', stepIndex: 8 },
+      "The tour's tab was closed.",
+    ],
+  ];
+  const startOverPending = async () => {
+    h.ping = staff8;
+    let release: (r: unknown) => void = () => undefined;
+    h.open
+      .mockResolvedValueOnce({ ok: true, tabId: 7 })
+      .mockReturnValueOnce(new Promise((r) => (release = r)));
+    render(<WebTourHubPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start over' }));
+    return (result: unknown) =>
+      act(async () => {
+        release(result);
+        await Promise.resolve();
+      });
+  };
+
+  it.each(oldRunEnds)(
+    "drops the old run's %o once Start over opens the new one",
+    async (event) => {
+      const settle = await startOverPending();
+      act(() => {
+        h.onEvent?.(event);
+      });
+      expect(h.watches).toBe(1);
+      await settle({ ok: true, tabId: 8 });
+      expect(h.watches).toBe(2);
+      expect(screen.getByRole('heading').textContent).toBe(
+        'Your tour is open in the other tab'
+      );
+      expect(screen.queryByText(/^Step \d/)).toBeNull();
+    }
+  );
+
+  it.each(oldRunEnds)(
+    "keeps the old run's %o when Start over fails",
+    async (event, heading) => {
+      const settle = await startOverPending();
+      act(() => {
+        h.onEvent?.(event);
+      });
+      expect(h.watches).toBe(1);
+      await settle({ ok: false, error: 'unavailable' });
+      expect(screen.getByRole('heading').textContent).toBe(heading);
+      expect(
+        screen.getByText("The tour couldn't start. Try again.")
+      ).toBeTruthy();
+    }
+  );
+
+  it('keeps listening past five drops before the first step, but not forever', async () => {
+    h.ping = staff8;
+    h.open.mockResolvedValue({ ok: true, tabId: 7 });
+    render(<WebTourHubPage />);
+    await screen.findByText('Your tour is open in the other tab');
+    await waitFor(() => expect(h.watches).toBe(1));
+    vi.useFakeTimers();
+    try {
+      const drop = () =>
+        act(() => {
+          h.onGone?.();
+          vi.advanceTimersByTime(2000);
+        });
+      for (let i = 0; i < 6; i++) drop();
+      expect(h.watches).toBe(7);
+      for (let i = 0; i < 200; i++) drop();
+      expect(h.watches).toBe(61);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the old flow for a 0.1.12 extension', async () => {
@@ -221,7 +414,7 @@ describe('WebTourHubPage', () => {
     expect(await screen.findByText("This tour isn't available")).toBeTruthy();
   });
 
-  it('is unavailable for a SpartBoard tour or a missing one', async () => {
+  it('is unavailable for a Spartboard tour or a missing one', async () => {
     h.published = webTour('spartboard');
     const { unmount } = render(<WebTourHubPage />);
     expect(await screen.findByText("This tour isn't available")).toBeTruthy();
@@ -237,7 +430,7 @@ describe('WebTourHubPage', () => {
     expect(await screen.findByText('Post a Schoology update')).toBeTruthy();
     expect(
       await screen.findByText(
-        'Add the SpartBoard Chrome extension so this tour can point to each step on the site. For now, follow the pictures below.'
+        'Add the Spartboard Chrome extension so this tour can point to each step on the site. For now, follow the pictures below.'
       )
     ).toBeTruthy();
     expect(screen.getByText('Open the course')).toBeTruthy();
@@ -363,7 +556,7 @@ describe('WebTourHubPage', () => {
     vi.stubEnv('VITE_SPART_EXTENSION_ID', 'abcdefghijklmnopabcdefghijklmnop');
     render(<WebTourHubPage />);
     const get = await screen.findByRole('link', {
-      name: 'Get the SpartBoard extension',
+      name: 'Get the Spartboard extension',
     });
     expect(get.getAttribute('href')).toBe(
       'https://chromewebstore.google.com/detail/abcdefghijklmnopabcdefghijklmnop'
@@ -386,7 +579,7 @@ describe('WebTourHubPage', () => {
     render(<WebTourHubPage />);
     expect(
       await screen.findByText(
-        'Your SpartBoard extension needs an update to play this tour. For now, follow the pictures below.'
+        'Your Spartboard extension needs an update to play this tour. For now, follow the pictures below.'
       )
     ).toBeTruthy();
   });
@@ -465,6 +658,115 @@ describe('WebTourHubPage', () => {
     });
     expect(h.log.end).toHaveBeenCalledWith({ done: true });
     expect(screen.getByText('You finished this tour.')).toBeTruthy();
+  });
+
+  const uploaded = { path: 'web_tour_pictures/s1/x.jpg', w: 4, h: 2 };
+  const captured = {
+    dataUrl: 'data:image/jpeg;base64,AAAA',
+    w: 4,
+    h: 2,
+    target: { x: 0, y: 0, w: 1, h: 1 },
+  };
+  const playWithPicture = async (
+    isAdmin: boolean,
+    protocol: number,
+    before?: WebTourPortEvent
+  ) => {
+    h.auth.isAdmin = isAdmin;
+    h.ping = { kind: 'ready', protocol, version: '1', profile: 'staff' };
+    h.open.mockResolvedValue({ ok: false, error: 'unavailable' });
+    h.start.mockResolvedValue({ ok: true, tabId: 7 });
+    h.upload.mockResolvedValue(uploaded);
+    render(<WebTourHubPage />);
+    const start = await screen.findByRole('button', { name: /Start tour/ });
+    await act(async () => {
+      fireEvent.click(start);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      if (before) h.onEvent?.(before);
+      h.onEvent?.({
+        type: 'web-tour/suggest',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        locator: { role: 'button', css: '#post' },
+        picture: captured,
+      });
+      await Promise.resolve();
+    });
+    return h.start.mock.calls[0][0];
+  };
+
+  it("saves a fresh picture with the fix on an admin's own run (AB-699)", async () => {
+    expect(await playWithPicture(true, 24)).toMatchObject({ adminRun: true });
+    expect(h.upload).toHaveBeenCalledWith(captured, 's1');
+    await waitFor(() =>
+      expect(h.log.picture).toHaveBeenCalledWith('b', expect.any(String), {
+        ...uploaded,
+        handBlurred: false,
+      })
+    );
+  });
+
+  it('still saves the picture when the tour finished first', async () => {
+    await playWithPicture(true, 24, { type: 'web-tour/done', setId: 's1' });
+    await waitFor(() => expect(h.log.picture).toHaveBeenCalledTimes(1));
+  });
+
+  it("never asks for, uploads or saves a picture on a teacher's run", async () => {
+    expect(await playWithPicture(false, 24)).not.toHaveProperty('adminRun');
+    expect(h.log.suggest).not.toHaveBeenCalled();
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(h.log.picture).not.toHaveBeenCalled();
+  });
+
+  it('never puts an older fix back when its picture arrives late', async () => {
+    h.realLog = true;
+    h.auth.isAdmin = true;
+    h.ping = { kind: 'ready', protocol: 24, version: '1', profile: 'staff' };
+    h.open.mockResolvedValue({ ok: false, error: 'unavailable' });
+    h.start.mockResolvedValue({ ok: true, tabId: 7 });
+    h.upload.mockResolvedValue(uploaded);
+    render(<WebTourHubPage />);
+    const start = await screen.findByRole('button', { name: /Start tour/ });
+    await act(async () => {
+      fireEvent.click(start);
+      await Promise.resolve();
+    });
+    const suggest = (css: string, picture?: typeof captured) =>
+      h.onEvent?.({
+        type: 'web-tour/suggest',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        locator: { role: 'button', css },
+        ...(picture ? { picture } : {}),
+      });
+    await act(async () => {
+      h.onEvent?.({
+        type: 'web-tour/step',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        match: 'score',
+      });
+      suggest('#older');
+      suggest('#newer');
+      suggest('#older', captured);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      h.onEvent?.({ type: 'web-tour/done', setId: 's1' });
+      await Promise.resolve();
+    });
+    const run = h.write.mock.calls.at(-1)?.[2] as TourRun;
+    expect(run.fixes?.b).toMatchObject({ css: '#newer' });
+    expect(run).not.toHaveProperty('pictures');
+  });
+
+  it('starts an older extension with the message it knows', async () => {
+    expect(await playWithPicture(true, 23)).not.toHaveProperty('adminRun');
   });
 
   it('says so when the extension refuses the tour', async () => {

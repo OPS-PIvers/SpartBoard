@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Music2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { setSpotifyPremiumNoticeDismissed } from '@/utils/spotifyPremiumNotice';
 import { Checkbox } from '@/components/common/Checkbox';
 
@@ -25,14 +26,15 @@ export const SpotifyPremiumDialog: React.FC<Props> = ({
   };
 
   const customHeader = (
-    <div className="flex items-center gap-2.5 px-6 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-      <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
-        <Music2 className="w-5 h-5 text-green-700" />
-      </div>
-      <h3 id="spotify-premium-title" className="text-lg font-bold text-white">
-        Spotify Premium required
-      </h3>
-    </div>
+    <ModalHeader
+      leading={
+        <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
+          <Music2 className="w-5 h-5 text-green-700" />
+        </div>
+      }
+      titleId="spotify-premium-title"
+      title="Spotify Premium required"
+    />
   );
 
   const footer = (

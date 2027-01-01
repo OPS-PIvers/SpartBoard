@@ -197,7 +197,7 @@ const editStep = tourStep.extend({
   has_thumbnail: z
     .boolean()
     .optional()
-    .describe('Read only. The picture is kept and retaken in SpartBoard.'),
+    .describe('Read only. The picture is kept and retaken in Spartboard.'),
   thumbnail_stale: z.boolean().optional().describe('Read only.'),
   has_narration: z
     .boolean()
@@ -600,7 +600,7 @@ const setupInputs = {
     .max(12)
     .optional()
     .describe(
-      "Where each tour widget sits. Leave out and SpartBoard places them. A layout's type joins tour_widgets."
+      "Where each tour widget sits. Leave out and Spartboard places them. A layout's type joins tour_widgets."
     ),
   materials: z
     .array(tourMaterialInput)
@@ -1047,7 +1047,7 @@ export function registerLiveTourTools(
     {
       title: 'Create a live tour',
       description:
-        'Admins only. Creates a live tour that walks a teacher through the real SpartBoard board, one step per control. Read get_live_tour_guide first. Every step needs a tour binding (list_tour_anchors). The first step observes "board.whole" and the last is an observe. The Dock starts collapsed: a tour into it gets an Open Tools step first unless one clicks "dock.open-tools", and inserted_steps lists it. The tour is checked the way playback will meet it: problems that would break it refuse the save, others come back as warnings; pass dry_run to check without saving. Saved as an unpublished draft: pass help_center to also add it to the Help Center, hidden until an admin test-runs it and presses Publish on the item in Admin Settings > Help Center. Without help_center, an admin files it from Admin Settings > Help Center > New > Move from library.',
+        'Admins only. Creates a live tour that walks a teacher through the real Spartboard board, one step per control. Read get_live_tour_guide first. Every step needs a tour binding (list_tour_anchors). The first step observes "board.whole" and the last is an observe. The Dock starts collapsed: a tour into it gets an Open Tools step first unless one clicks "dock.open-tools", and inserted_steps lists it. The tour is checked the way playback will meet it: problems that would break it refuse the save, others come back as warnings; pass dry_run to check without saving. Saved as an unpublished draft: pass help_center to also add it to the Help Center, hidden until an admin test-runs it and presses Publish on the item in Admin Settings > Help Center. Without help_center, an admin files it from Admin Settings > Help Center > New > Move from library.',
       inputSchema: {
         title: z.string().trim().min(1).max(200),
         description: descriptionInput,
@@ -1136,8 +1136,8 @@ export function registerLiveTourTools(
           ...narrationNote(voiced.failed),
           ...insertedNote(opened.inserted),
           where_to_find_it: help
-            ? 'SpartBoard > Admin Settings > Help Center (hidden)'
-            : 'SpartBoard > Admin Settings > Help Center > New > Move from library',
+            ? 'Spartboard > Admin Settings > Help Center (hidden)'
+            : 'Spartboard > Admin Settings > Help Center > New > Move from library',
           ...(help
             ? { help_item_id: helpItemId, help_item_shown_to: help.label }
             : {}),
@@ -1202,7 +1202,7 @@ export function registerLiveTourTools(
     {
       title: 'Edit a live tour',
       description:
-        "Admins only. Edits a live tour; only passed fields change. To change only wording, pass step_text, which leaves every other step and field as stored. `steps` replaces the whole list in play order: send every step to keep, with its id, as get_live_tour returned it; use it to add, remove, reorder or rebind steps. The result is checked like create_live_tour, including the Open Tools step; the opening and closing step rule refuses the save only if the stored tour already met it. Problems that would break playback refuse the save, others come back as warnings; dry_run checks without saving. Thumbnails, narration and notes are kept; resolved_notes clears the notes this save deals with. Saves the draft only: teachers keep the published tour until an admin opens the tour in SpartBoard and publishes the changes. A new title or description also changes the tour's Help Center item right away, and help_center changes its category, widgets, audience or scope.",
+        "Admins only. Edits a live tour; only passed fields change. To change only wording, pass step_text, which leaves every other step and field as stored. `steps` replaces the whole list in play order: send every step to keep, with its id, as get_live_tour returned it; use it to add, remove, reorder or rebind steps. The result is checked like create_live_tour, including the Open Tools step; the opening and closing step rule refuses the save only if the stored tour already met it. Problems that would break playback refuse the save, others come back as warnings; dry_run checks without saving. Thumbnails, narration and notes are kept; resolved_notes clears the notes this save deals with. Saves the draft only: teachers keep the published tour until an admin opens the tour in Spartboard and publishes the changes. A new title or description also changes the tour's Help Center item right away, and help_center changes its category, widgets, audience or scope.",
       inputSchema: {
         set_id: z.string().min(1),
         title: z.string().trim().min(1).max(200).optional(),
@@ -1343,7 +1343,7 @@ export function registerLiveTourTools(
           ...insertedNote(inserted),
           ...(resolved.length ? { resolved_notes: resolved } : {}),
           ...(report.warnings.length ? { warnings: report.warnings } : {}),
-          note: 'Saved as a draft. Teachers keep the published tour until an admin opens it in SpartBoard (Guided Learning library > Edit) and publishes the changes.',
+          note: 'Saved as a draft. Teachers keep the published tour until an admin opens it in Spartboard (Guided Learning library > Edit) and publishes the changes.',
         };
       })
   );

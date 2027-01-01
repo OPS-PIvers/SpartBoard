@@ -29,6 +29,7 @@ export interface PublicLinkRecord {
   confirmedAt: number;
   pictures: Record<string, string>;
   off?: { reason: PublicLinkOffReason; at: number };
+  orgId?: string;
 }
 
 export const tourKindOf = (

@@ -180,6 +180,29 @@ describe('moduleProblems', () => {
     ]);
   });
 
+  it('asks for at least one statement and no empty ones on a Feedback form', () => {
+    const withStatements = (texts: string[]) =>
+      moduleProblems({
+        ...newModule('m', 'a@orono.k12.mn.us', 'A', 1),
+        title: 'Data privacy',
+        parts: [
+          {
+            id: '1',
+            kind: 'feedback' as const,
+            title: '',
+            statements: texts.map((text, i) => ({ id: `s${i}`, text })),
+            requirement: { kind: 'submit' as const },
+          },
+        ],
+      });
+    expect(withStatements([])).toEqual(['Part 1 needs a statement.']);
+    expect(withStatements([' '])).toEqual(['Part 1 needs a statement.']);
+    expect(withStatements(['Useful', ''])).toEqual([
+      'Part 1 has an empty statement.',
+    ]);
+    expect(withStatements(['Useful'])).toEqual([]);
+  });
+
   it('passes a complete module', () => {
     const m = {
       ...newModule('m', 'a@orono.k12.mn.us', 'A', 1),

@@ -55,7 +55,12 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import { logError } from '@/utils/logError';
-import { attemptLabel } from './deleteAttemptMenu';
+import {
+  attemptLabel,
+  deleteAttemptDialog,
+  deleteAttemptError,
+  deleteAttemptMessage,
+} from './deleteAttemptMenu';
 import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
 import { setQuizStudentPaused } from '@/utils/quizStudentPause';
 import { getServerNow } from '@/utils/serverTime';
@@ -149,7 +154,10 @@ import {
 import {
   dueLockAt,
   hasPeriodAccess,
-  studentSetTime,
+  isLetInPass,
+  laterClosesOf,
+  timeSetInMonitor,
+  timeUnderWay,
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
 import { QuestionResults, QuestionDetail } from './QuestionResults';
@@ -179,13 +187,6 @@ import {
   monitorFooterButton,
 } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
 import { lazyNamed } from '@/utils/lazyNamed';
-
-const isMissingAttempt = (err: unknown): boolean => {
-  const code = (err as { code?: unknown } | null)?.code;
-  return (
-    code === 'functions/not-found' || code === 'functions/failed-precondition'
-  );
-};
 
 export interface QuizLiveMonitorProps {
   widgetId?: string;
@@ -512,9 +513,36 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     authContext?.canAccessFeature?.('assignment-passwords') === true &&
     session.questionsInContent === true &&
     authContext.user?.uid === session.teacherUid;
-  const [timeFor, setTimeFor] = useState<{ uid: string; name: string } | null>(
-    null
-  );
+  const [timeFor, setTimeFor] = useState<{
+    uid: string;
+    name: string;
+    at: number;
+  } | null>(null);
+  const timeForClass = timeFor
+    ? (data.allNames.find((n) => n.response.studentUid === timeFor.uid)
+        ?.response.classId ??
+      data.allNotJoined.find((s) => s.studentUid === timeFor.uid)?.periodKey)
+    : null;
+  const timeForSavedClose = timeFor
+    ? overridesByStudentUid?.[timeFor.uid]?.closeAt
+    : null;
+  const timeForSet = timeFor
+    ? (timeSetInMonitor(
+        session,
+        timeFor.uid,
+        timeForClass,
+        timeForSavedClose
+      ) ?? timeUnderWay(session, timeFor.uid, timeFor.at))
+    : null;
+  const timeForLaterCloses = timeFor
+    ? laterClosesOf(
+        session,
+        timeFor.uid,
+        timeForClass,
+        timeForSavedClose,
+        timeFor.at
+      )
+    : null;
   if (!canLiveView && liveViewKey !== null) setLiveViewKey(null);
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
@@ -1133,30 +1161,21 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   const handleDeleteAttempt = useCallback(
     async (key: string, attempt: number, attempts: number) => {
-      const name = attemptLabel(attempt).toLowerCase();
-      const latest = attempt === attempts;
-      const message = latest
-        ? `This will delete the student's ${name}. Their ${attemptLabel(attempt - 1).toLowerCase()} will come back as submitted. Select Reopen to let them keep working on their ${attemptLabel(attempt - 1).toLowerCase()}.`
-        : typeof session.attemptLimit === 'number' && session.attemptLimit > 0
-          ? `This will delete the student's ${name}. The deleted attempt still counts toward the attempt limit.`
-          : `This will delete the student's ${name}.`;
-      const ok = await showConfirm(message, {
-        title: `Delete ${name}?`,
-        variant: 'danger',
-        confirmLabel: 'Delete attempt',
+      const message = deleteAttemptMessage({
+        attempt,
+        backTo: attempt === attempts ? attempt - 1 : null,
+        limited:
+          typeof session.attemptLimit === 'number' && session.attemptLimit > 0,
+        canReopen: true,
       });
+      const ok = await showConfirm(message, deleteAttemptDialog(attempt));
       if (!ok) return;
       try {
         await deleteAttempt?.(key, attempt);
         addToast(`${attemptLabel(attempt)} deleted.`, 'success');
       } catch (err) {
         logError('QuizLiveMonitor.deleteAttempt', err);
-        addToast(
-          isMissingAttempt(err)
-            ? 'This attempt is no longer saved.'
-            : 'Could not delete the attempt. Try again.',
-          'error'
-        );
+        addToast(deleteAttemptError(err), 'error');
       }
     },
     [deleteAttempt, showConfirm, addToast, session.attemptLimit]
@@ -1578,7 +1597,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       {timeFor && (
         <SetStudentTimeDialog
           studentName={timeFor.name}
-          current={studentSetTime(session, timeFor.uid)}
+          current={timeForSet}
+          laterCloses={timeForLaterCloses}
+          canRemove={
+            timeForSet !== null ||
+            (timeForLaterCloses !== null &&
+              !isLetInPass(
+                session.studentAccess?.[timeFor.uid],
+                session.studentAccessFrom?.[timeFor.uid]
+              ))
+          }
           dueAt={session.dueAt}
           password={
             passwordsOn && session.teacherUid
@@ -1888,7 +1916,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }
                 onSetTime={
                   canSetTime
-                    ? (uid, name) => setTimeFor({ uid, name })
+                    ? (uid, name) =>
+                        setTimeFor({ uid, name, at: getServerNow() })
                     : undefined
                 }
                 onLetInNow={
@@ -1920,6 +1949,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     : undefined
                 }
                 overridesBySourcedId={overridesBySourcedId}
+                overridesByStudentUid={overridesByStudentUid}
                 supportActors={supportActors}
                 targetRefKeyByStudentUid={data.targetRefKeyByStudentUid}
                 boardViewChip={!!assignmentSettings}

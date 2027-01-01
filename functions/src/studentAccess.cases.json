@@ -1100,5 +1100,105 @@
       "canWork": false,
       "nextChangeAt": null
     }
+  },
+  {
+    "name": "a later Closes alone outlasts the class close",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": 500
+        }
+      },
+      "studentOwnTimes": {
+        "a": {
+          "withClass": true
+        }
+      },
+      "studentAccess": {
+        "a": 2000
+      },
+      "studentAccessFrom": {
+        "a": 500
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c1"],
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 2000
+    },
+    "own": {
+      "closeAt": 2000
+    }
+  },
+  {
+    "name": "a classmate's later Closes does not",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": 500
+        }
+      },
+      "studentOwnTimes": {
+        "a": {
+          "withClass": true
+        }
+      },
+      "studentAccess": {
+        "a": 2000
+      },
+      "studentAccessFrom": {
+        "a": 500
+      }
+    },
+    "uid": "b",
+    "classKeys": ["c1"],
+    "expected": {
+      "door": "closed",
+      "reason": "class-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a later Closes alone still waits for the run to open",
+    "session": {
+      "status": "active",
+      "openAt": 1500,
+      "periodAccess": {
+        "c1": {
+          "state": "open",
+          "openAt": null,
+          "closeAt": null
+        }
+      },
+      "studentOwnTimes": {
+        "a": {
+          "withClass": true
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["c1"],
+    "expected": {
+      "door": "not-open-yet",
+      "reason": "run-not-open",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 1500
+    },
+    "own": {
+      "closeAt": 2000
+    }
   }
 ]

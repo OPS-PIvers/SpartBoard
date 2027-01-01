@@ -398,7 +398,7 @@ export function registerWritingTools(
     {
       title: 'Create a Writing assignment',
       description:
-        "Creates a Writing assignment in the teacher's library. The teacher assigns it in SpartBoard.",
+        "Creates a Writing assignment in the teacher's library. The teacher assigns it in Spartboard.",
       inputSchema: {
         title: z.string().trim().min(1).max(200),
         prompt: fields.prompt,
@@ -456,7 +456,7 @@ export function registerWritingTools(
         await batch.commit();
         return {
           ...toFriendly(doc),
-          where_to_find_it: 'SpartBoard > Writing widget > library',
+          where_to_find_it: 'Spartboard > Writing widget > library',
         };
       })
   );

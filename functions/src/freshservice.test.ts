@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { makeStubFirestore } from './testing/stubFirestore';
 import {
+  defaultDeps,
   parseFreshserviceRequest,
   runFreshservice,
   type ArticleRecord,
@@ -474,5 +476,51 @@ describe('runFreshservice', () => {
     expect(() =>
       parseFreshserviceRequest({ action: 'catalog', setId: 't', kind: 'x' })
     ).toThrow('not valid');
+  });
+});
+
+describe('the district of a tour and its article record (AB-922)', () => {
+  const at = (caller: Parameters<typeof defaultDeps>[1]) => {
+    const { db, store } = makeStubFirestore({
+      'building_guided_learning_tours/old': {
+        surface: 'web',
+        'set.title': 'Old',
+      },
+      'building_guided_learning_tours/d2': {
+        surface: 'web',
+        'set.title': 'Theirs',
+        orgId: 'district2',
+      },
+      'freshservice_articles/old': { articleId: 7, tags: ['a'] },
+      'freshservice_articles/d2': { articleId: 8, orgId: 'district2' },
+    });
+    return { d: defaultDeps(db as never, caller), store };
+  };
+  const orono = { email: 'da@orono.k12.mn.us' };
+  const other = { email: 'da@district2.example.org', orgId: 'district2' };
+
+  it('reaches only the tours and articles of the caller', async () => {
+    const mine = at(orono).d;
+    expect(await mine.publishedTitle('old', 'web')).toBe('Old');
+    expect(await mine.publishedTitle('d2', 'web')).toBeNull();
+    expect(await mine.article('old')).toMatchObject({ articleId: 7 });
+    expect(await mine.article('d2')).toBeNull();
+    const theirs = at(other).d;
+    expect(await theirs.publishedTitle('old', 'web')).toBeNull();
+    expect(await theirs.publishedTitle('d2', 'web')).toBe('Theirs');
+    expect(await theirs.article('old')).toBeNull();
+    expect(await theirs.article('d2')).toMatchObject({ articleId: 8 });
+  });
+
+  it.each([
+    [orono, 'orono'],
+    [other, 'district2'],
+  ])('stamps the saved record for %o', async (caller, orgId) => {
+    const { d, store } = at(caller);
+    await d.saveArticle('new', { articleId: 9 }, 'x');
+    expect(store.get('freshservice_articles/new')).toMatchObject({
+      articleId: 9,
+      orgId,
+    });
   });
 });

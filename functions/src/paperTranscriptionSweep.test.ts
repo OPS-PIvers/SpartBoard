@@ -773,7 +773,7 @@ describe('runPaperCropSweep, kept pages', () => {
     });
     const mail = warn.get('mail/paper-crops-expiring-t1-2026-09-25');
     expect((mail!.message as { subject: string }).subject).toBe(
-      'SpartBoard: 1 scanned page will be removed on October 1'
+      'Spartboard: 1 scanned page will be removed on October 1'
     );
     expect(await runPaperCropSweep(warn.deps)).toMatchObject({
       pagesWarned: 0,
@@ -842,7 +842,7 @@ describe('runPaperCropSweep, kept pages', () => {
     const mails = [...s.store.keys()].filter((k) => k.startsWith('mail/'));
     expect(mails).toHaveLength(1);
     expect((s.get(mails[0])!.message as { subject: string }).subject).toMatch(
-      /^SpartBoard: 3 scanned pages will be removed on /
+      /^Spartboard: 3 scanned pages will be removed on /
     );
 
     clock = uploaded + 60 * DAY;
@@ -888,7 +888,7 @@ describe('runPaperCropSweep, kept pages', () => {
       text: string;
     };
     expect(subject).toBe(
-      'SpartBoard: 2 scanned images will be removed on October 1'
+      'Spartboard: 2 scanned images will be removed on October 1'
     );
     expect(text).toContain(
       'holding 1 handwritten answer image and 1 scanned page from paper quizzes'
@@ -939,7 +939,7 @@ describe('helpers', () => {
       },
     ]);
     expect(subject).toBe(
-      'SpartBoard: 2 scanned pages will be removed on October 2'
+      'Spartboard: 2 scanned pages will be removed on October 2'
     );
     expect(text).toContain(
       "holding 2 scanned pages of students' paper quizzes because Google Drive is not connected. They will be removed starting October 2. Scores and grades are kept."
@@ -952,7 +952,7 @@ describe('helpers', () => {
       { quizTitle: 'Cells', removeOn: Date.parse('2026-10-05T12:00:00Z') },
     ]);
     expect(subject).toBe(
-      'SpartBoard: 2 handwritten answers will be removed on October 2'
+      'Spartboard: 2 handwritten answers will be removed on October 2'
     );
     expect(text).toContain('- Cells');
   });

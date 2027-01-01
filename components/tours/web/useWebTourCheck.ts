@@ -184,7 +184,7 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
       needsCrossSite(webTourSequenceOf(set))
     ) {
       latest.current.onStatus(
-        'This tour needs a newer version of the SpartBoard extension.'
+        'This tour needs a newer version of the Spartboard extension.'
       );
       return;
     }

@@ -201,7 +201,7 @@ export function inUseNote(board: Doc, now = Date.now()): string | null {
   const ago = now - updatedAt;
   if (Math.abs(ago) > IN_USE_WINDOW_MS) return null;
   const minutes = Math.max(1, Math.round(ago / 60000));
-  return `Changed in SpartBoard ${minutes} minute${minutes === 1 ? '' : 's'} ago, so it may be on screen in class. Check with the teacher before changes students would see.`;
+  return `Changed in Spartboard ${minutes} minute${minutes === 1 ? '' : 's'} ago, so it may be on screen in class. Check with the teacher before changes students would see.`;
 }
 
 export const LIBRARY_ITEM_KEYS: Readonly<

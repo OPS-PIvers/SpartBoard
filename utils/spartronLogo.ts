@@ -9,7 +9,7 @@ const GLYPHS: Record<string, readonly string[]> = {
 };
 
 export const SPARTRON_WORD = 'SPARTRON';
-export const SPARTRON_TAGLINE = 'SpartBoard Responses';
+export const SPARTRON_TAGLINE = 'Spartboard Responses';
 
 const GLYPH_W = 5;
 const GLYPH_H = 7;

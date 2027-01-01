@@ -163,7 +163,7 @@ async function loadOwnedSession(
     title:
       typeof rawTitle === 'string' && rawTitle.trim()
         ? rawTitle.trim().slice(0, 200)
-        : 'SpartBoard assignment',
+        : 'Spartboard assignment',
     classIds,
     rosterIds,
     raw: s,

@@ -127,7 +127,7 @@ export const ConverterPage: React.FC = () => {
           <p className="mt-2 text-slate-500 font-medium">
             Turn a SMART Notebook <span className="font-bold">.notebook</span>{' '}
             or myViewBoard <span className="font-bold">.olf</span> file into a
-            SpartBoard <span className="font-bold">.spartnb</span> you can
+            Spartboard <span className="font-bold">.spartnb</span> you can
             import.
           </p>
         </header>
@@ -275,7 +275,7 @@ export const ConverterPage: React.FC = () => {
             <div className="flex items-start gap-2 text-slate-500 text-sm bg-white/60 border border-slate-200 rounded-xl p-4">
               <FileText className="w-4 h-4 mt-0.5 shrink-0 text-indigo-500" />
               <span>
-                Back in SpartBoard, open the SMART Notebook widget, click{' '}
+                Back in Spartboard, open the SMART Notebook widget, click{' '}
                 <span className="font-semibold text-slate-700">Import</span>,
                 and choose the <span className="font-semibold">.spartnb</span>{' '}
                 file you just downloaded.

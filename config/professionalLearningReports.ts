@@ -1,4 +1,8 @@
-import { MANDATORY_TOPICS } from '@/config/professionalLearningModules';
+import {
+  MANDATORY_TOPICS,
+  PART_KIND_LABELS,
+} from '@/config/professionalLearningModules';
+import { MAX_RATING } from '@/functions/src/shared/learningFeedback';
 
 export const topicLabel = (id: string): string =>
   MANDATORY_TOPICS.find((t) => t.id === id)?.label ?? id;
@@ -17,6 +21,7 @@ export interface PartResults {
   average: number | null;
   bands: { label: string; count: number }[];
   questions: { number: number; text: string; percentCorrect: number | null }[];
+  statements?: { text: string; average: number | null }[];
 }
 
 export interface ReportCounts {
@@ -45,6 +50,10 @@ const count = (v: unknown): number =>
 const pct = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v)
     ? Math.min(100, Math.max(0, Math.round(v)))
+    : null;
+const rating = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? Math.min(MAX_RATING, Math.max(1, Math.round(v * 10) / 10))
     : null;
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const text = (v: unknown): string =>
@@ -88,6 +97,14 @@ export function parseModuleReport(data: unknown): ModuleReport {
           text: text(rec(q).text),
           percentCorrect: pct(rec(q).percentCorrect),
         })),
+        ...(p.kind === 'feedback'
+          ? {
+              statements: list(p.statements).map((s) => ({
+                text: text(rec(s).text),
+                average: rating(rec(s).average),
+              })),
+            }
+          : {}),
       };
     }),
   };
@@ -120,14 +137,22 @@ const statusRows = (r: ReportCounts): SheetCell[][] => [
   ['In progress without an assignment', r.others.inProgress],
 ];
 
+export const partResultsTitle = (
+  p: Pick<PartResults, 'title' | 'kind'>,
+  index: number
+): string =>
+  p.title ||
+  (p.kind === 'feedback' ? PART_KIND_LABELS.feedback : `Part ${index + 1}`);
+
 export function moduleReportSheet(
   title: string,
   report: ModuleReport
 ): SheetTab[] {
-  const partName = (p: PartResults, i: number) => p.title || `Part ${i + 1}`;
+  const partName = partResultsTitle;
   const summary: SheetCell[][] = [['Module', title], ...statusRows(report)];
   if (report.stuck) summary.push(['Out of attempts', report.stuck]);
   for (const [i, p] of report.parts.entries()) {
+    if (p.statements) continue;
     summary.push(
       p.hidden
         ? [
@@ -150,9 +175,26 @@ export function moduleReportSheet(
       ]);
     }
   }
+  const fewAnswers = `Shown once ${report.minGroup} people answer`;
+  const feedback: SheetCell[][] = [
+    ['Part', 'Statement', `Average (1 to ${MAX_RATING})`, 'Finished'],
+  ];
+  for (const [i, p] of report.parts.entries()) {
+    if (p.statements && p.hidden)
+      feedback.push([partName(p, i), '', fewAnswers, '']);
+    for (const s of p.statements ?? []) {
+      feedback.push([
+        partName(p, i),
+        s.text,
+        s.average ?? fewAnswers,
+        p.finished,
+      ]);
+    }
+  }
   return [
     { title: 'Summary', rows: summary },
     ...(questions.length > 1 ? [{ title: 'Questions', rows: questions }] : []),
+    ...(feedback.length > 1 ? [{ title: 'Feedback', rows: feedback }] : []),
   ];
 }
 

@@ -266,10 +266,8 @@ export const BoardMenuHost: React.FC = () => {
             ),
           }),
         ]);
-      } else {
-        if (!(await copyText(await linkPromise))) {
-          throw new Error('Clipboard refused the link');
-        }
+      } else if (!(await copyText(await linkPromise))) {
+        throw new Error('Clipboard refused the link');
       }
       addToast(
         t('boardMenu.toast.linkCopied', {

@@ -1661,53 +1661,160 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     expect(writtenResponse).not.toHaveProperty('classId');
   });
 
-  it('omits classId when the SSO claim intersection is ambiguous', async () => {
-    (
-      auth as unknown as {
-        currentUser: {
-          uid: string;
-          isAnonymous: boolean;
-          getIdTokenResult: () => Promise<{
-            claims: { classIds?: unknown };
-          }>;
-        } | null;
-      }
-    ).currentUser = {
-      uid: 'sso-uid-classid-3',
-      isAnonymous: false,
-      getIdTokenResult: () =>
-        Promise.resolve({
-          claims: { classIds: ['classlink-A', 'classlink-B'] },
-        }),
+  describe('a signed-in student in two of the session classes', () => {
+    const joinTwoClasses = async (input: {
+      pointer?: Record<string, unknown> | Error;
+      classPeriod?: string;
+      claims?: () => Promise<{ claims: { classIds?: unknown } }>;
+      existing?: Record<string, unknown>;
+    }) => {
+      (
+        auth as unknown as {
+          currentUser: {
+            uid: string;
+            isAnonymous: boolean;
+            getIdTokenResult: () => Promise<{
+              claims: { classIds?: unknown };
+            }>;
+          } | null;
+        }
+      ).currentUser = {
+        uid: 'sso-uid-two',
+        isAnonymous: false,
+        getIdTokenResult:
+          input.claims ??
+          (() =>
+            Promise.resolve({
+              claims: { classIds: ['classlink-B', 'classlink-A'] },
+            })),
+      };
+      (
+        firestore.getDocs as unknown as ReturnType<typeof vi.fn>
+      ).mockResolvedValueOnce({
+        empty: false,
+        docs: [
+          buildSessionDoc('s1', {
+            status: 'waiting',
+            teacherUid: 't1',
+            classIds: ['classlink-A', 'classlink-B'],
+            classPeriodByClassId: {
+              'classlink-A': 'Period 1',
+              'classlink-B': 'Period 3',
+            },
+          }),
+        ],
+      });
+      (firestore.doc as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+        (_db: unknown, ...segs: string[]) => ({
+          path: segs.join('/'),
+        })
+      );
+      const getDocMock = firestore.getDoc as unknown as ReturnType<
+        typeof vi.fn
+      >;
+      const pointerReads: string[] = [];
+      getDocMock.mockImplementation((ref: { path?: string } | undefined) => {
+        const path = ref?.path ?? '';
+        if (path.startsWith('student_assignments/')) {
+          pointerReads.push(path);
+          if (input.pointer instanceof Error)
+            return Promise.reject(input.pointer);
+          const pointer = input.pointer;
+          return Promise.resolve({
+            exists: () => !!pointer,
+            data: () => pointer,
+          });
+        }
+        const existing = path.includes('/responses/')
+          ? input.existing
+          : undefined;
+        return Promise.resolve({
+          exists: () => !!existing,
+          data: () => existing,
+        });
+      });
+      const setDocMock = firestore.setDoc as unknown as ReturnType<
+        typeof vi.fn
+      >;
+      const updateDocMock = firestore.updateDoc as unknown as ReturnType<
+        typeof vi.fn
+      >;
+      setDocMock.mockResolvedValue(undefined);
+      updateDocMock.mockResolvedValue(undefined);
+      const { result } = renderHook(() => useQuizSessionStudent());
+      await act(async () => {
+        await result.current.joinQuizSession(
+          'ABC123',
+          undefined,
+          input.classPeriod
+        );
+      });
+      getDocMock.mockReset();
+      (firestore.doc as unknown as ReturnType<typeof vi.fn>).mockReset();
+      return {
+        written: setDocMock.mock.calls[0]?.[1] as
+          Record<string, unknown> | undefined,
+        updates: updateDocMock.mock.calls.map((c) => c[1] as unknown),
+        pointerReads,
+      };
     };
 
-    (
-      firestore.getDocs as unknown as ReturnType<typeof vi.fn>
-    ).mockResolvedValueOnce({
-      empty: false,
-      docs: [
-        buildSessionDoc('s1', {
-          status: 'waiting',
-          classIds: ['classlink-A', 'classlink-B'],
-        }),
-      ],
-    });
-    (
-      firestore.getDoc as unknown as ReturnType<typeof vi.fn>
-    ).mockResolvedValueOnce({ exists: () => false });
-    const setDocMock = firestore.setDoc as unknown as ReturnType<typeof vi.fn>;
-    setDocMock.mockResolvedValueOnce(undefined);
-
-    const { result } = renderHook(() => useQuizSessionStudent());
-    await act(async () => {
-      await result.current.joinQuizSession('ABC123');
+    it('sends the first of the session classes', async () => {
+      const { written, pointerReads } = await joinTwoClasses({});
+      expect(written?.classId).toBe('classlink-A');
+      expect(written).not.toHaveProperty('classPeriod');
+      expect(pointerReads).toEqual([
+        'student_assignments/sso-uid-two/items/s1',
+      ]);
     });
 
-    const writtenResponse = setDocMock.mock.calls[0][1] as Record<
-      string,
-      unknown
-    >;
-    expect(writtenResponse).not.toHaveProperty('classId');
+    it('sends the class the quiz was assigned to them in', async () => {
+      const { written } = await joinTwoClasses({
+        pointer: {
+          kind: 'quiz',
+          sessionId: 's1',
+          teacherUid: 't1',
+          classId: 'classlink-B',
+        },
+      });
+      expect(written?.classId).toBe('classlink-B');
+    });
+
+    it('still joins with a claimed class when the assignment read fails', async () => {
+      const { written } = await joinTwoClasses({ pointer: new Error('down') });
+      expect(written?.classId).toBe('classlink-A');
+    });
+
+    it('sends the class of the picked period without reading the assignment', async () => {
+      const { written, pointerReads } = await joinTwoClasses({
+        classPeriod: 'Period 3',
+      });
+      expect(written?.classId).toBe('classlink-B');
+      expect(written?.classPeriod).toBe('Period 3');
+      expect(pointerReads).toEqual([]);
+    });
+
+    it('joins with no class when the claim cannot be read', async () => {
+      const { written } = await joinTwoClasses({
+        claims: () => Promise.reject(new Error('offline')),
+      });
+      expect(written).toBeDefined();
+      expect(written).not.toHaveProperty('classId');
+    });
+
+    it('resumes a response that has no class and leaves it as it was', async () => {
+      const { written, updates, pointerReads } = await joinTwoClasses({
+        existing: {
+          studentUid: 'sso-uid-two',
+          status: 'in-progress',
+          answers: [],
+          completedAttempts: 0,
+        },
+      });
+      expect(written).toBeUndefined();
+      expect(updates).toEqual([]);
+      expect(pointerReads).toEqual([]);
+    });
   });
 
   it('prefers the ClassLink class over the Schoology section when a bridged claim matches both', async () => {

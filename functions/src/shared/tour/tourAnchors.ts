@@ -817,18 +817,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'student-wall-posts',
   },
-  'student.activity-wall.comment-name': {
-    label: 'Your name box in a post comment form on the student wall',
-    perField: true,
-    rows: true,
-    rowList: 'student-wall-posts',
-  },
-  'student.activity-wall.comment-pin': {
-    label: 'PIN box in a post comment form on the student wall',
-    perField: true,
-    rows: true,
-    rowList: 'student-wall-posts',
-  },
   'student.activity-wall.comment-text': {
     label: 'Leave a comment box on a post on the student wall',
     perField: true,
@@ -844,16 +832,6 @@ export const TOUR_ANCHORS = {
   },
   'student.activity-wall.reply': {
     label: 'Reply button on a comment on the student wall',
-    perField: true,
-    rows: true,
-  },
-  'student.activity-wall.reply-name': {
-    label: 'Your name box in a reply form on the student wall',
-    perField: true,
-    rows: true,
-  },
-  'student.activity-wall.reply-pin': {
-    label: 'PIN box in a reply form on the student wall',
     perField: true,
     rows: true,
   },
@@ -1585,6 +1563,21 @@ export const TOUR_ANCHORS = {
       'Unsubmit, Reopen or Let in now in a student row menu in the Writing, Mini App or Guided Learning monitor',
     perField: true,
     persists: true,
+  },
+  'assignment-monitor.student-delete-attempt': {
+    label:
+      'Delete attempt row in a student row menu in the Mini App monitor; opens the attempts side menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'assignment-monitor.student-delete-attempt-pick': {
+    label:
+      'One attempt in the Delete attempt side menu of the Mini App monitor',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
   },
   'assign-step.classes': {
     label: 'Classes step header in the Assign dialog',
@@ -10308,6 +10301,11 @@ export const TOUR_ANCHORS = {
     label: 'Target box in the Manage targets dialog',
     panel: true,
   },
+  'teams.targets.question': {
+    label: 'Question target button in the Manage targets dialog',
+    perField: true,
+    panel: true,
+  },
   'teams.targets.save': {
     label: 'Save button in the Manage targets dialog',
     panel: true,
@@ -12494,6 +12492,24 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.part-statement': {
+    label:
+      "A Feedback form Part's statement box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-statement-remove': {
+    label:
+      "A Feedback form Part's remove statement button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-statement-add': {
+    label:
+      "A Feedback form Part's Add statement button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-requirement': {
     label:
       "A Part's requirement picker in the module editor on Professional Learning",
@@ -13086,9 +13102,15 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.part-rating': {
+    label:
+      "A Feedback form Part's 1 to 5 rating in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-submit': {
     label:
-      "A Reflection Part's Submit button in an open module on Professional Learning",
+      "A Reflection or Feedback form Part's Submit button in an open module on Professional Learning",
     perField: true,
     panel: true,
     persists: true,
@@ -22041,6 +22063,18 @@ export const TOUR_ANCHORS = {
     label: 'Open Sheet link in Writing results',
     perWidgetType: true,
   },
+  'writing-results.export-docs': {
+    label: 'Export to Docs button in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.open-docs': {
+    label: 'Open Doc or Open folder link in Writing results',
+    perWidgetType: true,
+  },
+  'writing-results.retry-docs': {
+    label: 'Try again button for a Docs export in Writing results',
+    perWidgetType: true,
+  },
   'writing-results.hide-names': {
     label: 'Hide names button in Writing results',
     perWidgetType: true,
@@ -23835,6 +23869,19 @@ export const TOUR_ANCHORS = {
   },
   'ai-responsible-use.clear-featured': {
     label: 'Stop showing the large question in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.pin-term': {
+    label: 'Pin to board button on an AI Responsible Use term, by term id',
+    perField: true,
+  },
+  'ai-responsible-use.pin-question': {
+    label:
+      'Pin to board button on an AI Responsible Use question, by question id',
+    perField: true,
+  },
+  'ai-responsible-use.rotate-questions': {
+    label: 'Rotate button in AI Responsible Use questions',
     perWidget: true,
   },
   'expectations.volume': {

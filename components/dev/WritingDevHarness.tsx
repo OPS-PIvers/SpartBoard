@@ -11,10 +11,14 @@ import type { WritingResponseStatus } from '@/types';
 import { WritingRecordDemo, type RecordDemoId } from './WritingRecordDemo';
 
 const RECORD_DEMOS: RecordDemoId[] = ['teacher', 'full', 'purged', 'student'];
+import { useWritingReadAloud } from '@/components/student/writing/useWritingReadAloud';
 import { LiveViewNotice } from '@/components/quiz/LiveViewNotice';
 import { WritingMonitorDev } from './WritingMonitorDev';
 
 const LIVE = new URLSearchParams(window.location.search).has('live');
+const READ_ALOUD = new URLSearchParams(window.location.search).has(
+  'read-aloud'
+);
 const LIVE_STAMP = { until: Date.now() + 3_600_000, notify: true };
 
 const NOW = Date.UTC(2026, 10, 18, 15, 0);
@@ -143,6 +147,10 @@ export const StudentPageDev: React.FC<{ showBar?: boolean }> = ({
     () => showBar && !new URLSearchParams(window.location.search).has('shot')
   );
   const f = FIXTURES[state];
+  const readAloud = useWritingReadAloud({
+    session: { ...SESSION, id: 'writing-dev' },
+    enabled: READ_ALOUD,
+  });
   const view = deriveWritingView({
     session: { ...SESSION, status: 'active', closeAt: null },
     response:
@@ -205,6 +213,7 @@ export const StudentPageDev: React.FC<{ showBar?: boolean }> = ({
         session={SESSION}
         piece={piece}
         onDone={noop}
+        readAloud={readAloud}
         record={
           f.status !== null && f.status !== 'draft' ? (
             <StudentWritingRecordButton

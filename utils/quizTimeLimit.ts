@@ -1,5 +1,9 @@
 import type { PauseSpan, StudentOverride } from '@/types';
 import type { SupportRunState } from '@/functions/src/shared/supportStaff';
+import {
+  studentPassWindows,
+  unionSpans,
+} from '@/functions/src/shared/passWindows';
 import { applyTimeMultiplier } from './applyTimeMultiplier';
 
 export const QUIZ_TIME_LIMIT_FEATURE = 'quiz-time-limit';
@@ -123,36 +127,7 @@ interface PauseSource {
     string,
     { at?: unknown; until?: unknown; done?: unknown }
   >;
-}
-
-export function studentPassWindow(
-  session: PauseSource,
-  uid: unknown
-): PauseSpan | null {
-  if (typeof uid !== 'string') return null;
-  const until = session.studentAccess?.[uid];
-  if (typeof until !== 'number') return null;
-  const from = session.studentAccessFrom?.[uid];
-  const letIn = session.studentLetIn?.[uid];
-  const start =
-    typeof from === 'number'
-      ? from
-      : letIn && letIn.until === until && typeof letIn.at === 'number'
-        ? letIn.at
-        : null;
-  return start !== null && until > start ? { from: start, to: until } : null;
-}
-
-function studentPassWindows(session: PauseSource, uid: unknown): PauseSpan[] {
-  if (typeof uid !== 'string') return [];
-  const pass = studentPassWindow(session, uid);
-  const { at, done } = session.studentLetIn?.[uid] ?? {};
-  return unionSpans([
-    ...(pass ? [pass] : []),
-    ...(typeof at === 'number' && typeof done === 'number'
-      ? [{ from: at, to: done }]
-      : []),
-  ]);
+  studentWorked?: Record<string, readonly PauseSpan[]>;
 }
 
 function minusWindow(spans: readonly PauseSpan[], w: PauseSpan): PauseSpan[] {
@@ -162,18 +137,6 @@ function minusWindow(spans: readonly PauseSpan[], w: PauseSpan): PauseSpan[] {
       { from: Math.max(s.from, w.to), to: s.to },
     ].filter((x) => x.to > x.from)
   );
-}
-
-function unionSpans(spans: readonly PauseSpan[]): PauseSpan[] {
-  const out: PauseSpan[] = [];
-  for (const s of [...spans]
-    .filter((x) => x.to > x.from)
-    .sort((a, b) => a.from - b.from)) {
-    const last = out[out.length - 1];
-    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
-    else out.push({ ...s });
-  }
-  return out;
 }
 
 export function classPauses(

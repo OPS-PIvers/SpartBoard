@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
-import { type AppSignalSummary, summarizeAppSignals } from './appSignalSummary';
+import {
+  type AppSignalSummary,
+  summarizeAppSignals,
+} from '@/functions/src/shared/appSignalSummary';
 import { centralDay } from './analyticsTheme';
 
 const WINDOW_MS = 29 * 86_400_000;

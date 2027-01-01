@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { changedFiles, versionRose, type Dist } from './versionBump.ts';
 
 const manifest = (version: string, extra: object = {}) =>
-  Buffer.from(JSON.stringify({ name: 'SpartBoard', version, ...extra }));
+  Buffer.from(JSON.stringify({ name: 'Spartboard', version, ...extra }));
 
 const dist = (files: Record<string, Buffer> = {}): Dist =>
   new Map(

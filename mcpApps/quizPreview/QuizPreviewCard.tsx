@@ -140,10 +140,10 @@ export const QuizPreviewCard: React.FC<{
             type="button"
             className={barIdle}
             onClick={() => actions.open(view.open_url)}
-            title="Open SpartBoard"
+            title="Open Spartboard"
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-            <span className="sr-only">Open SpartBoard</span>
+            <span className="sr-only">Open Spartboard</span>
           </button>
         </div>
       </div>
@@ -169,7 +169,7 @@ export const QuizPreviewCard: React.FC<{
       )}
       {view.shared_with_plc && (
         <p className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600">
-          Shared with a PLC, so changes happen in SpartBoard.
+          Shared with a PLC, so changes happen in Spartboard.
         </p>
       )}
 

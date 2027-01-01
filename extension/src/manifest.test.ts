@@ -47,7 +47,7 @@ describe('manifest', () => {
 
   it('gives the dev listing its own name and exact dev hosts', () => {
     const dev = manifestFor(base, 'dev');
-    expect(dev.name).toBe('SpartBoard (dev)');
+    expect(dev.name).toBe('Spartboard (dev)');
     expect(dev.externally_connectable.matches).toContain(
       'http://localhost:3004/*'
     );

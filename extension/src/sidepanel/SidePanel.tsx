@@ -291,7 +291,7 @@ const IntakeNotice: React.FC<{
   if (intake.phase === 'signin')
     return (
       <p role="status" className="text-amber-800">
-        Sign in to SpartBoard in the tab that opened.
+        Sign in to Spartboard in the tab that opened.
       </p>
     );
   if (intake.phase === 'denied')
@@ -336,7 +336,7 @@ const IntakeNotice: React.FC<{
         onClick={() => void onOpen()}
       >
         <ExternalLink className="h-4 w-4" aria-hidden="true" />
-        Open in SpartBoard
+        Open in Spartboard
       </button>
     </div>
   );
@@ -552,7 +552,7 @@ export const SidePanel: React.FC = () => {
             steps: out,
           });
           if (!ok) {
-            setError('The web tour is no longer open in SpartBoard.');
+            setError('The web tour is no longer open in Spartboard.');
             return;
           }
         } else {
@@ -609,7 +609,7 @@ export const SidePanel: React.FC = () => {
         step: await toRecorded(picked),
       });
       if (ok) setFix(null);
-      else setError('The web tour is no longer open in SpartBoard.');
+      else setError('The web tour is no longer open in Spartboard.');
     } catch {
       setError("The fix couldn't be sent. Try again.");
     } finally {
@@ -864,7 +864,7 @@ export const SidePanel: React.FC = () => {
               <p className={chromeMuted}>
                 {status.unsaved} sent{' '}
                 {status.unsaved === 1 ? 'step is' : 'steps are'} waiting for
-                SpartBoard to save {status.unsaved === 1 ? 'it' : 'them'}.
+                Spartboard to save {status.unsaved === 1 ? 'it' : 'them'}.
               </p>
             )}
           </>

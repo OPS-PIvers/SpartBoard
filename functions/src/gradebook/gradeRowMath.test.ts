@@ -970,6 +970,42 @@ describe('due dates and rows', () => {
     ]);
   });
 
+  it('takes the due date of the class a response carries', () => {
+    const meta = parseSessionMeta(
+      'video-activity',
+      's',
+      {
+        teacherUid: 't',
+        classIds: ['c1', 'c2'],
+        dueAt: 100,
+        dueAtByClassId: { c1: 200, c2: 300 },
+      },
+      {}
+    );
+    const rowFor = (classId: string | null) =>
+      assembleRow({
+        meta,
+        studentUid: 'u',
+        score: {
+          classId,
+          published: false,
+          targetEvidence: [],
+          rawPct: 90,
+          points: 9,
+          max: 10,
+          state: 'scored',
+          submittedAt: 250,
+          attemptNumber: 1,
+        },
+        previousAttempts: [],
+        assigned: true,
+        pointerDueAt: null,
+        now: 1,
+      });
+    expect(rowFor('c2')).toMatchObject({ classId: 'c2', dueAt: 300 });
+    expect(rowFor(null)).toMatchObject({ classId: null, dueAt: 100 });
+  });
+
   it("never takes the due date from a class outside the session's classes", () => {
     const one = parseSessionMeta(
       'quiz',

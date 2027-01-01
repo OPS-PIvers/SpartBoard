@@ -5,7 +5,7 @@ import type {
   AssignmentRun,
   AssignmentWriter,
 } from '@/hooks/useAssignmentClassActions';
-import { closedRow } from '@/hooks/usePeriodAccess';
+import { closedRow } from '@/utils/periodAccess';
 import type { UseSetAssignmentTargetsResult } from '@/hooks/useSetAssignmentTargets';
 import {
   updateWritingSession,
@@ -30,7 +30,7 @@ export const WRITING_CLASS_WRITER: AssignmentWriter = {
     (
       await updateWritingSession({
         sessionId,
-        periodAccess: { [key]: closedRow(closedAt) },
+        periodAccess: { [key]: closedRow(undefined, closedAt) },
         endIfAllClosed: true,
         ...(holdForPasses ? { holdForPasses } : {}),
       })

@@ -172,18 +172,18 @@ describe('locate', () => {
       const host = document.createElement('div');
       const closed = host.attachShadow({ mode: 'closed' });
       if (registered) shareOwnRoot(closed);
-      closed.innerHTML = `<button aria-label="Send to SpartBoard">Send to SpartBoard</button>`;
+      closed.innerHTML = `<button aria-label="Send to Spartboard">Send to Spartboard</button>`;
       place(closed.querySelector('button'), 5, 5);
       document.documentElement.append(host);
       return { host, button: closed.querySelector('button') };
     };
     const page = mount(false);
     expect(
-      locate(document, { role: 'button', name: 'Send to SpartBoard' })
+      locate(document, { role: 'button', name: 'Send to Spartboard' })
     ).toBeNull();
     const own = mount(true);
     expect(
-      locate(document, { role: 'button', name: 'Send to SpartBoard' })?.el
+      locate(document, { role: 'button', name: 'Send to Spartboard' })?.el
     ).toBe(own.button);
     own.host.remove();
     page.host.remove();

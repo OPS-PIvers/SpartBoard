@@ -68,7 +68,7 @@ export interface OverrideEditorRowProps {
   onExpandedChange?: (next: boolean) => void;
   extraChips?: string[];
   footer?: React.ReactNode;
-  appearance?: 'default' | 'card' | 'row';
+  appearance?: 'default' | 'card';
 }
 
 const TIME_MULTIPLIER_OPTIONS: Array<{
@@ -122,7 +122,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   appearance = 'default',
 }) => {
   const card = appearance === 'card';
-  const row = appearance === 'row';
   const { t } = useTranslation();
   const authContext = useContext(AuthContext);
   const translationAvailable =
@@ -204,7 +203,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
     questionId: string,
     value: Rubric | 'points' | undefined
   ) => {
-    const current = { ...(override.rubricOverrideByQuestion ?? {}) };
+    const current = { ...override.rubricOverrideByQuestion };
     if (value === undefined) delete current[questionId];
     else if (value === 'points') current[questionId] = 'points';
     // Deep clone: the stored value is a RubricSnapshot, so it must not alias
@@ -219,120 +218,86 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   const writtenQuestions = questions.filter((q) => q.isWritten);
   const mcQuestions = questions.filter((q) => !!q.options);
 
-  const header = row ? (
-    <button
-      type="button"
-      onClick={() => setExpanded(!expanded)}
-      aria-expanded={expanded}
-      {...tourAttr('override-row.toggle')}
-      className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-slate-800">
-          {studentName}
-        </span>
-        <span className="block truncate text-xs text-slate-500">
-          {chips.length > 0
-            ? chips.join(', ')
-            : t('studentOverride.noAccommodations', 'No accommodations')}
-        </span>
-      </span>
-      {expanded ? (
-        <ChevronUp className="h-4 w-4 shrink-0 text-slate-400" />
-      ) : (
-        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
-      )}
-    </button>
-  ) : null;
-
   return (
     <div
       className={
-        row
-          ? ''
-          : card
-            ? 'rounded-xl border border-slate-200 bg-white'
-            : 'rounded-lg border border-slate-200 bg-white'
+        card
+          ? 'rounded-xl border border-slate-200 bg-white'
+          : 'rounded-lg border border-slate-200 bg-white'
       }
     >
-      {row ? (
-        <div className="flex items-center gap-1">{header}</div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-          {...tourAttr('override-row.toggle')}
-          className={
-            card
-              ? 'w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left'
-              : 'w-full flex items-center justify-between gap-2 px-3 py-2 text-left'
-          }
-        >
-          <span className="min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        {...tourAttr('override-row.toggle')}
+        className={
+          card
+            ? 'w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left'
+            : 'w-full flex items-center justify-between gap-2 px-3 py-2 text-left'
+        }
+      >
+        <span className="min-w-0 flex-1">
+          <span
+            className={
+              card
+                ? 'block text-sm font-bold text-slate-800 truncate'
+                : 'block text-sm font-semibold text-slate-900 truncate'
+            }
+          >
+            {studentName}
+          </span>
+          {chips.length > 0 ? (
             <span
               className={
                 card
-                  ? 'block text-sm font-bold text-slate-800 truncate'
-                  : 'block text-sm font-semibold text-slate-900 truncate'
+                  ? 'flex flex-wrap gap-1.5 mt-1'
+                  : 'flex flex-wrap gap-1 mt-1'
               }
             >
-              {studentName}
+              {chips.map((chip) => (
+                <span
+                  key={chip}
+                  className={
+                    card
+                      ? // allow-chip: brand tint outside cards
+                        'inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700'
+                      : 'inline-flex items-center rounded-full bg-brand-blue-lighter/30 px-2 py-0.5 text-xs font-semibold text-brand-blue-dark'
+                  }
+                >
+                  {chip}
+                </span>
+              ))}
             </span>
-            {chips.length > 0 ? (
-              <span
-                className={
-                  card
-                    ? 'flex flex-wrap gap-1.5 mt-1'
-                    : 'flex flex-wrap gap-1 mt-1'
-                }
-              >
-                {chips.map((chip) => (
-                  <span
-                    key={chip}
-                    className={
-                      card
-                        ? // allow-chip: brand tint outside cards
-                          'inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700'
-                        : 'inline-flex items-center rounded-full bg-brand-blue-lighter/30 px-2 py-0.5 text-xs font-semibold text-brand-blue-dark'
-                    }
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </span>
-            ) : card ? (
-              <span className="block text-xs text-slate-500 mt-1">
-                {t('studentOverride.noChanges', 'No changes')}
-              </span>
-            ) : (
-              <span className="block text-xs text-slate-500 mt-0.5">
-                {t('studentOverride.noAccommodations', 'No accommodations')}
-              </span>
-            )}
-          </span>
-          {card ? (
-            expanded ? (
-              <ChevronDown className="w-4 h-4 shrink-0 text-slate-400" />
-            ) : (
-              <ChevronRight className="w-4 h-4 shrink-0 text-slate-400" />
-            )
-          ) : expanded ? (
-            <ChevronUp className="w-4 h-4 shrink-0 text-slate-500" />
+          ) : card ? (
+            <span className="block text-xs text-slate-500 mt-1">
+              {t('studentOverride.noChanges', 'No changes')}
+            </span>
           ) : (
-            <ChevronDown className="w-4 h-4 shrink-0 text-slate-500" />
+            <span className="block text-xs text-slate-500 mt-0.5">
+              {t('studentOverride.noAccommodations', 'No accommodations')}
+            </span>
           )}
-        </button>
-      )}
+        </span>
+        {card ? (
+          expanded ? (
+            <ChevronDown className="w-4 h-4 shrink-0 text-slate-400" />
+          ) : (
+            <ChevronRight className="w-4 h-4 shrink-0 text-slate-400" />
+          )
+        ) : expanded ? (
+          <ChevronUp className="w-4 h-4 shrink-0 text-slate-500" />
+        ) : (
+          <ChevronDown className="w-4 h-4 shrink-0 text-slate-500" />
+        )}
+      </button>
 
       {expanded && (
         <div
           className={
-            row
-              ? 'pb-3 pt-1 flex flex-col gap-3'
-              : card
-                ? 'px-3 py-3 border-t border-slate-100 flex flex-col gap-3'
-                : 'px-3 pb-3 pt-1 border-t border-slate-100 flex flex-col gap-3'
+            card
+              ? 'px-3 py-3 border-t border-slate-100 flex flex-col gap-3'
+              : 'px-3 pb-3 pt-1 border-t border-slate-100 flex flex-col gap-3'
           }
         >
           {peers.length > 0 && (
@@ -478,7 +443,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
             </SectionLabel>
           )}
 
-          {quizMode && readAloudAvailable && (
+          {(quizMode || writingMode) && readAloudAvailable && (
             <div>
               <SectionLabel
                 size="xs"

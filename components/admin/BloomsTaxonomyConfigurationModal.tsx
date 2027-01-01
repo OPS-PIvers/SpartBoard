@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { TextField } from '@/components/common/TextField';
-import { X, Triangle, Settings2, Save, Plus, Trash2 } from 'lucide-react';
+import { Triangle, Settings2, Save, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -14,6 +14,7 @@ import {
   FeaturePermission,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import {
   BLOOMS_LEVELS,
   BLOOMS_LABELS,
@@ -29,8 +30,6 @@ import { useDashboard } from '@/context/useDashboard';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
   const config = raw as BloomsTaxonomyGlobalConfig | undefined;
@@ -51,7 +50,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
   const [config, setConfig] = useState<BloomsTaxonomyGlobalConfig>(() =>
     normalizeConfig(permission.config)
   );
-  const [saving, setSaving] = useState(false);
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
   const [selectedLevel, setSelectedLevel] = useState<BloomsLevel>('remember');
@@ -63,22 +61,11 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
   }
 
   const handleSave = () => {
-    setSaving(true);
-    try {
-      onSave({
-        config: config as unknown as Record<string, unknown>,
-      });
-      addToast(
-        "Not saved yet. Select Save on the Bloom's Taxonomy row.",
-        'info'
-      );
-      onClose();
-    } catch (err) {
-      console.error("Failed to save Bloom's Taxonomy config:", err);
-      addToast('Failed to save configuration.', 'error');
-    } finally {
-      setSaving(false);
-    }
+    onSave({
+      config: config as unknown as Record<string, unknown>,
+    });
+    addToast("Not saved yet. Select Save on the Bloom's Taxonomy row.", 'info');
+    onClose();
   };
 
   const canonicalId = canonicalBuildingId(selectedBuildingId);
@@ -127,9 +114,9 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     items: string[]
   ) => {
     const overrides = {
-      ...(currentBuildingConfig.contentOverrides ?? {}),
+      ...currentBuildingConfig.contentOverrides,
       [level]: {
-        ...(currentBuildingConfig.contentOverrides?.[level] ?? {}),
+        ...currentBuildingConfig.contentOverrides?.[level],
         [category]: items,
       },
     };
@@ -191,58 +178,37 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
   };
 
   const header = (
-    <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-white/15 rounded-xl text-white">
-          <Triangle className="w-6 h-6" />
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <Triangle className="h-5 w-5" />
         </div>
-        <div>
-          <h2 className="text-lg font-black text-white tracking-tight">
-            Bloom&apos;s Taxonomy Administration
-          </h2>
-          <p className="text-xs text-white/80 font-medium uppercase tracking-wider">
-            Content & Categories
-          </p>
-        </div>
-      </div>
-      <IconButton
-        icon={<X className="w-6 h-6" />}
-        label="Close"
-        variant="on-dark"
-        // no-tour-anchor: header X duplicates the anchored footer Close
-        onClick={onClose}
-      />
-    </div>
+      }
+      title="Bloom's Taxonomy Administration"
+      subtitle="Content & Categories"
+      onClose={onClose}
+    />
   );
 
   const footer = (
-    <div className="flex items-center justify-between w-full">
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
       <SectionLabel as="p" tone="faint" space="none">
         Building: {BUILDINGS.find((b) => b.id === selectedBuildingId)?.name}
       </SectionLabel>
-      <div className="flex gap-3">
+      <div className="ml-auto flex flex-wrap justify-end gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'blooms-taxonomy')}
           onClick={onClose}
-          className="px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
+          className="px-4 sm:px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
         >
           Cancel
         </button>
         <button
           {...tourTypeAttr('admin.widget-config.save', 'blooms-taxonomy')}
           onClick={handleSave}
-          disabled={saving}
-          className="px-8 py-2.5 bg-indigo-600 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
+          className="px-5 sm:px-8 py-2.5 bg-indigo-600 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
         >
-          {saving ? (
-            <>
-              <Spinner size="sm" /> Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" /> Save Configuration
-            </>
-          )}
+          <Save className="w-4 h-4" /> Save Configuration
         </button>
       </div>
     </div>
