@@ -8,6 +8,9 @@
  * (`admin_settings/tour_public_links/tours`) and `freshservice_articles`
  * instead (AB-922, AB-937).
  *
+ * With --library-and-shares it covers `district_library`, `shared_boards` and
+ * `shared_collections` instead (AB-514).
+ *
  * It only fills in a missing orgId and touches no other field. An index entry
  * or tour with no orgId whose set belongs to another district is listed and
  * left alone. `_meta` and `_lock` docs are skipped.
@@ -24,6 +27,9 @@
  *
  * The --web-tours run waits for the release with AB-922: an older client drops
  * the stamp from a public link when it is confirmed again.
+ *
+ * The --library-and-shares run waits for the release with AB-514: an older
+ * client saves new shares and library items without the stamp.
  *
  * Credentials: dev uses `gcloud auth application-default login`; prod uses
  * FIREBASE_SERVICE_ACCOUNT (JSON) or scripts/service-account-key.json.
@@ -50,6 +56,11 @@ export const WEB_TOUR_COLLECTIONS = [
   'building_web_tours',
   LINKS,
   'freshservice_articles',
+];
+export const LIBRARY_AND_SHARES_COLLECTIONS = [
+  'district_library',
+  'shared_boards',
+  'shared_collections',
 ];
 /** The collection whose doc of the same id holds a doc's district; a set or draft holds its own. */
 const PARENTS = {
@@ -166,17 +177,24 @@ async function stampCollection(db, name, { apply, log, pageSize }) {
   return totals;
 }
 
-/** Walks the building Guided Learning collections, or the web tour ones with webTours; with apply, stamps the docs that have no orgId. Returns totals by collection. */
+/** The collections a run covers: building Guided Learning unless a flag picks another set. */
+export function collectionsFor({ webTours, libraryAndShares }) {
+  if (webTours) return WEB_TOUR_COLLECTIONS;
+  return libraryAndShares ? LIBRARY_AND_SHARES_COLLECTIONS : COLLECTIONS;
+}
+
+/** Walks the collections the flags pick; with apply, stamps the docs that have no orgId. Returns totals by collection. */
 export async function runStamp(db, opts) {
   const {
     apply = false,
     webTours = false,
+    libraryAndShares = false,
     log = console.log,
     pageSize = PAGE,
   } = opts ?? {};
   /** @type {Record<string, ReturnType<typeof emptyTotals>>} */
   const totals = {};
-  for (const name of webTours ? WEB_TOUR_COLLECTIONS : COLLECTIONS)
+  for (const name of collectionsFor({ webTours, libraryAndShares }))
     totals[name] = await stampCollection(db, name, { apply, log, pageSize });
   return totals;
 }
@@ -186,18 +204,21 @@ export function exitCode(totals) {
 }
 
 export function parseArgs(argv, env = {}) {
-  /** @type {{ apply: boolean, webTours?: boolean, projectId: string | null }} */
+  /** @type {{ apply: boolean, webTours?: boolean, libraryAndShares?: boolean, projectId: string | null }} */
   const args = { apply: false, projectId: null };
   let project = null;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--apply') args.apply = true;
     else if (argv[i] === '--web-tours') args.webTours = true;
+    else if (argv[i] === '--library-and-shares') args.libraryAndShares = true;
     else if (argv[i] === '--project') {
       project = argv[++i];
       if (!project || project.startsWith('--'))
         throw new Error('--project needs a value.');
     } else throw new Error(`Unknown argument ${argv[i]}.`);
   }
+  if (args.webTours && args.libraryAndShares)
+    throw new Error('Pass --web-tours or --library-and-shares, not both.');
   const fromFlag = project ? (PROJECTS[project] ?? project) : null;
   const cloudRun = cloudRunProject(env);
   if (fromFlag && cloudRun && fromFlag !== cloudRun)
@@ -239,7 +260,7 @@ async function main() {
   } catch (err) {
     console.error(err.message);
     console.error(
-      'Usage: node scripts/stamp-building-gl-district.mjs --project dev|prod [--web-tours] [--apply]'
+      'Usage: node scripts/stamp-building-gl-district.mjs --project dev|prod [--web-tours | --library-and-shares] [--apply]'
     );
     process.exit(1);
   }
@@ -253,6 +274,7 @@ async function main() {
   const totals = await runStamp(getFirestore(), {
     apply: args.apply,
     webTours: args.webTours,
+    libraryAndShares: args.libraryAndShares,
   });
   if (!args.apply) {
     console.log('Dry run: nothing changed. Re-run with --apply to stamp.');

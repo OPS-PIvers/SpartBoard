@@ -8388,6 +8388,7 @@ export interface SharedCollectionBoardEntry {
 
 export interface SharedCollection {
   shareId: string;
+  orgId?: string;
   hostUid: string;
   hostDisplayName: string | null;
   intendedMode: SharedCollectionImportMode;

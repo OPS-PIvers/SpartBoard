@@ -258,6 +258,80 @@ describe('admin lists stay inside the admin’s district (AB-514)', () => {
     }
   );
 
+  it("Orono's own stamps and orgId filters pass before the lists are pinned", async () => {
+    const own = where('orgId', '==', 'orono');
+    const teacher = asTeacher('orono');
+    const uid = teacherOf('orono');
+    const soon = Date.now() + 86_400_000;
+    const sub = {
+      intendedMode: 'substitute',
+      buildingId: 'orono-high-school',
+      expiresAt: soon,
+    };
+    await assertSucceeds(
+      setDoc(doc(teacher, 'shared_boards/sd-stamped'), {
+        ...sub,
+        originalAuthor: uid,
+        originalAuthorName: 'Teacher',
+        initialState: [],
+        participants: {},
+        orgId: 'orono',
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(teacher, 'shared_collections/sd-stamped'), {
+        ...sub,
+        hostUid: uid,
+        hostDisplayName: 'Teacher',
+        collection: { name: 'Sub plan' },
+        boardIds: ['b1'],
+        orgId: 'orono',
+      })
+    );
+    for (const name of [
+      'shared_boards',
+      'shared_collections',
+      'district_library',
+    ])
+      await assertSucceeds(
+        getDocs(query(collection(asDomainAdmin('orono'), name), own))
+      );
+    for (const name of ['shared_boards', 'shared_collections'])
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(teacher, name),
+            where('intendedMode', '==', 'substitute'),
+            own
+          )
+        )
+      );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(teacher, 'district_library'),
+          where('targetEmails', 'array-contains', `teacher@${DOMAIN.orono}`),
+          where('status', '==', 'published'),
+          own
+        )
+      )
+    );
+  });
+
+  it("Orono's stamped library item stays editable by a client that sends no stamp", async () => {
+    const admin = asDomainAdmin('orono');
+    const ref = doc(admin, 'district_library/sd-stamped');
+    await assertSucceeds(
+      setDoc(ref, {
+        ...libraryItem('sd-stamped', 'sd-orono-admin', 'orono'),
+        orgId: 'orono',
+      })
+    );
+    await assertSucceeds(
+      updateDoc(ref, { title: 'X', updatedBy: 'sd-orono-admin' })
+    );
+  });
+
   it("Orono's domain admin lists comments on Orono's wall, not lakeview's", async () => {
     const comments = (d: District) =>
       getDocs(

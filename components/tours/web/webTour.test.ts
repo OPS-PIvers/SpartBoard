@@ -554,7 +554,7 @@ describe('hub', () => {
       expect(parsePortEvent(bad, 's')).toBeNull();
   });
 
-  it("carries a check run's fresh picture, never a teacher run's, and only to a page that reads it (C15)", () => {
+  it('carries a fresh picture only to a page that reads it (C15)', () => {
     const picture = {
       dataUrl: 'data:image/jpeg;base64,AAAA',
       w: 400,
@@ -572,8 +572,10 @@ describe('hub', () => {
       picture,
     };
     expect(parseWebTourCheckEvent(checked, 's')).toEqual(checked);
-    const { runId: _runId, ...teacher } = checked;
-    expect(parsePortEvent(teacher, 's')).not.toHaveProperty('picture');
+    const { runId: _runId, ...adminRun } = checked;
+    expect(parsePortEvent(adminRun, 's')).toEqual(adminRun);
+    expect(progressForPage(adminRun, 24)).toEqual(adminRun);
+    expect(progressForPage(adminRun, 23)).not.toHaveProperty('picture');
     for (const bad of [
       { ...picture, dataUrl: 'data:image/png;base64,AAAA' },
       { ...picture, target: { x: 0.9, y: 0, w: 0.5, h: 1 } },

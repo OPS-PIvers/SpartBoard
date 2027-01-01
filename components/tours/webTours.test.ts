@@ -28,13 +28,17 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/config/firebase', () => ({
   db: {},
+  isConfigured: true,
   storage: {},
   auth: {
     currentUser: { uid: 'u1', displayName: 'Pat Lee', email: 'pat@x.org' },
   },
 }));
 vi.mock('firebase/firestore', () => ({
-  collection: (_db: unknown, name: string) => ({ name, filters: [] }),
+  collection: (_db: unknown, ...names: string[]) => ({
+    name: names.join('/'),
+    filters: [],
+  }),
   query: (from: { name: string }, ...filters: [string, unknown][]) => ({
     name: from.name,
     filters,
@@ -688,6 +692,32 @@ describe('sweepWebTourPictures', () => {
     expect(h.deleted).not.toContain(P('orphan.png'));
     await sweepWebTourPictures('w1', {}, NOW + 86_400_000 + 1);
     expect(h.deleted).toContain(P('orphan.png'));
+  });
+
+  it("keeps the pictures of an admin's own run of the live version (AB-699)", async () => {
+    h.docs.set('building_guided_learning_tours/w1', {
+      surface: 'web',
+      publishedAt: 5,
+      set: { steps: [pic('live.png')] },
+    });
+    const run = {
+      v: 5,
+      startedAt: 1,
+      furthest: 0,
+      done: true,
+      misses: ['a'],
+      surface: 'web',
+      admin: true,
+      pictures: { a: { path: P('orphan.png'), w: 1, h: 1 } },
+    };
+    const runs = 'building_guided_learning_tours/w1/runs';
+    h.docs.set(`${runs}/u1`, run);
+    expect(await sweepWebTourPictures('w1', {}, NOW)).toEqual([]);
+    expect(h.queries).toEqual([{ name: runs, filters: [['admin', true]] }]);
+    h.docs.set(`${runs}/u1`, { ...run, v: 4 });
+    expect(await sweepWebTourPictures('w1', {}, NOW)).toEqual([
+      P('orphan.png'),
+    ]);
   });
 
   it('leaves a deleted tour to the server', async () => {

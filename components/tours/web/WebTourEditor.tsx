@@ -122,7 +122,7 @@ import {
 } from './webStepReview';
 import { PublishCheck } from './webEditorParts';
 import { usePublicLinkControls } from '@/components/tours/publicLink/usePublicLinkControls';
-import { PictureCache } from './webPictures';
+import { PictureCache, withLoadablePicture } from './webPictures';
 import { sendTourToFreshservice, useCanFreshservice } from './freshservice';
 import { useTourAuthor } from './useTourAuthor';
 import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
@@ -594,6 +594,19 @@ const WebTourEditorBody: React.FC<{
       return fix ? [[s.id, fix] as const] : [];
     })
   );
+
+  const applyStepFix = (stepId: string, fix: WebTourSuggestion) => {
+    forgetOwnFix(stepId);
+    change((s) => applyFix(s, stepId, fix));
+  };
+
+  const applyRunFix = async (stepId: string, fix: WebTourSuggestion) => {
+    const checked = await withLoadablePicture(fix);
+    const now = latest.current.steps.find((s) => s.id === stepId);
+    if (draft.deleted.current || publishing.current) return;
+    if (!now?.web || fixKey(now.web.locator) !== fix.base) return;
+    applyStepFix(stepId, checked);
+  };
 
   const updateStep = (id: string, step: GuidedLearningStep, field?: string) =>
     change(
@@ -1254,8 +1267,10 @@ const WebTourEditorBody: React.FC<{
           onFix={() => fixOnSite(step, index)}
           onUseFix={() => {
             const fix = fixes.get(step.id);
-            forgetOwnFix(step.id);
-            if (fix) change((s) => applyFix(s, step.id, fix));
+            if (!fix) return;
+            if (fix.source === 'admin' && fix.picture)
+              void applyRunFix(step.id, fix);
+            else applyStepFix(step.id, fix);
           }}
           onDismissFix={() => {
             const fix = fixes.get(step.id);

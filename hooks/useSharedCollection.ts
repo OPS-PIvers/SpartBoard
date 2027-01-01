@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import { ownDistrictStamp } from '@/utils/sessionDistrict';
 import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
 import {
   sanitizeBoardForRecipient,
@@ -522,9 +523,10 @@ export const useSharedCollection = () => {
         return shareId;
       }
 
+      const district = await ownDistrictStamp();
       const parentRef = doc(db, SHARED_COLLECTIONS_SUBPATH, shareId);
       const parentBatch = writeBatch(db);
-      parentBatch.set(parentRef, parentPayload);
+      parentBatch.set(parentRef, { ...parentPayload, ...district });
       await parentBatch.commit();
 
       await commitBoardBatches({
@@ -606,9 +608,10 @@ export const useSharedCollection = () => {
         return shareId;
       }
 
+      const district = await ownDistrictStamp();
       const parentRef = doc(db, SHARED_COLLECTIONS_SUBPATH, shareId);
       const parentBatch = writeBatch(db);
-      parentBatch.set(parentRef, parentPayload);
+      parentBatch.set(parentRef, { ...parentPayload, ...district });
       await parentBatch.commit();
 
       await commitBoardBatches({
