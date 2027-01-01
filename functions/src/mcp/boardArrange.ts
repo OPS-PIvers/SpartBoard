@@ -1,4 +1,5 @@
 import {
+  contentArea,
   isFixed,
   isOffCanvas,
   widgetRect,
@@ -9,11 +10,17 @@ import {
 import {
   arrange,
   fitInOpenSpace,
+  openSpaces,
   type ArrangeItem,
   type BoardEdge,
 } from '../shared/boardLayout/arrange';
-import type { TidyResult } from '../shared/boardLayout/tidy';
+import { tidy, type TidyResult } from '../shared/boardLayout/tidy';
 import type { LayoutWidget } from '../shared/boardLayout/geometry';
+
+export const MOST_ARRANGED = 20;
+
+export const isDecoration = (widget: { type?: string }): boolean =>
+  widget.type === 'sticker';
 
 export interface NewPlace {
   main?: boolean;
@@ -37,7 +44,7 @@ export interface Settled {
 
 export const settle = (input: SettleInput): Settled => {
   const { widgets, added, byHand, everything, mainId, screen } = input;
-  const shown = widgets.filter((w) => !isOffCanvas(w));
+  const shown = widgets.filter((w) => !isOffCanvas(w) && !isDecoration(w));
   const fresh = shown.filter((w) => added.has(w.id));
   const stays = shown.filter(
     (w) => !added.has(w.id) && (isFixed(w) || byHand.has(w.id))
@@ -85,10 +92,39 @@ export const settle = (input: SettleInput): Settled => {
   return { ...result, stretched };
 };
 
+const hasRoomAround = (
+  widgets: readonly LayoutWidget[],
+  screen: ScreenShape
+): boolean => {
+  const fixed = widgets.filter(
+    (w) => isFixed(w) && !isOffCanvas(w) && !isDecoration(w)
+  );
+  return (
+    openSpaces(
+      fixed.flatMap((w) => widgetRect(w, screen) ?? []),
+      contentArea(screen)
+    ).length > 0
+  );
+};
+
 export const tidyArranged = (
   widgets: readonly LayoutWidget[],
   screen: ScreenShape
 ): TidyResult<LayoutWidget> & { small: string[] } => {
+  if (widgets.length > MOST_ARRANGED || !hasRoomAround(widgets, screen)) {
+    const plain = tidy(
+      widgets.filter((w) => !isDecoration(w)),
+      screen
+    );
+    const moved: Record<string, PlacedRect> = Object.fromEntries(
+      plain.widgets.map((w) => [w.id, w])
+    );
+    return {
+      ...plain,
+      small: [],
+      widgets: widgets.map((w) => ({ ...w, ...moved[w.id] })),
+    };
+  }
   const { rects, small } = settle({
     widgets,
     added: new Map(),

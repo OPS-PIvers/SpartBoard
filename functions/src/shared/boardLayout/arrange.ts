@@ -389,13 +389,83 @@ export const isTooSmall = (
   return rect.w < minW * 0.95 || rect.h < minH * 0.95;
 };
 
+const areaOf = (r: Rect) => r.w * r.h;
+
+const MOST_SPACES = 3;
+
+const shareOut = (
+  items: readonly ArrangeItem[],
+  spaces: readonly Rect[],
+  scale: number
+): ArrangeItem[][] => {
+  const pieces = piecesOf(items, scale);
+  const groups: ArrangeItem[][] = spaces.map(() => []);
+  const load = spaces.map(() => 0);
+  const byWeight = pieces
+    .map((_, i) => i)
+    .sort((a, b) => pieces[b].share - pieces[a].share || a - b);
+  for (const i of byWeight) {
+    const { item, share } = pieces[i];
+    const from = item.from ? mid(item.from) : null;
+    const reach = (r: Rect) => {
+      const fill = (share + load[spaces.indexOf(r)]) / areaOf(r);
+      const overfull = Math.max(
+        1,
+        (fill * sum(spaces.map(areaOf))) / sum(pieces.map((p) => p.share))
+      );
+      const away = from ? Math.hypot(from.x - mid(r).x, from.y - mid(r).y) : 1;
+      return away * overfull * overfull;
+    };
+    const at = spaces.reduce(
+      (best, r, k) => (reach(r) < reach(spaces[best]) ? k : best),
+      0
+    );
+    groups[at].push(item);
+    load[at] += share;
+  }
+  return groups;
+};
+
+const fillSpaces = (
+  items: readonly ArrangeItem[],
+  spaces: readonly Rect[],
+  scale: number
+): Map<string, Rect> => {
+  const attempt = (count: number) => {
+    const used = spaces.slice(0, count);
+    const rects = new Map<string, Rect>();
+    shareOut(items, used, scale).forEach((group, k) => {
+      if (group.length === 0) return;
+      const filled = fillArea(group, used[k], scale);
+      group.forEach((item, i) => rects.set(item.id, filled[i]));
+    });
+    const worth = sum(
+      piecesOf(items, scale).map(({ item, size, share }) => {
+        const rect = rects.get(item.id);
+        if (!rect) return 0;
+        return (
+          share * Math.log(areaOf(rect)) -
+          COST.tooSmall * 2 * shortfall(rect, size)
+        );
+      })
+    );
+    return { rects, worth };
+  };
+  return Array.from(
+    { length: Math.min(MOST_SPACES, spaces.length, items.length) },
+    (_, i) => attempt(i + 1)
+  ).reduce((best, next) => (next.worth > best.worth ? next : best)).rects;
+};
+
 export const arrange = (
   items: readonly ArrangeItem[],
   { screen, taken = [] }: ArrangeOptions = {}
 ): ArrangedBoard => {
   const shape = normalizeScreen(screen);
   const whole = contentArea(shape);
-  let area = openSpaces(taken, whole)[0] ?? whole;
+  const spaces = openSpaces(taken, whole);
+  const noRoom = spaces.length === 0;
+  let area = spaces[0] ?? whole;
   const placed = new Map<string, Rect>();
   for (const edge of ['top', 'bottom', 'left', 'right'] as const) {
     const along = items.filter((item) => item.across === edge);
@@ -419,16 +489,21 @@ export const arrange = (
   }
   const free = items.filter((item) => !item.across);
   if (free.length > 0) {
-    const rects = fillArea(free, area, readingScale(shape));
-    free.forEach((item, i) => placed.set(item.id, rects[i]));
+    for (const [id, rect] of fillSpaces(
+      free,
+      [area, ...spaces.slice(1)],
+      readingScale(shape)
+    ))
+      placed.set(id, rect);
   }
   return {
     rects: Object.fromEntries(
       [...placed].map(([id, rect]) => [id, toPlacedRect(rect, shape)])
     ),
     small: items
-      .filter((item) =>
-        isTooSmall(placed.get(item.id) ?? whole, item.type, shape)
+      .filter(
+        (item) =>
+          noRoom || isTooSmall(placed.get(item.id) ?? whole, item.type, shape)
       )
       .map((item) => item.id),
   };

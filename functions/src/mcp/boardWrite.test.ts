@@ -1844,6 +1844,22 @@ describe('boards Spartboard arranges', () => {
     expect(after[2]).toEqual(before);
   });
 
+  it('says so instead of arranging a board with too many widgets', async () => {
+    const s = seed();
+    const one = (s[BOARD].widgets as Data[])[0];
+    s[BOARD] = {
+      ...s[BOARD],
+      widgets: Array.from({ length: 21 }, (_, i) => ({ ...one, id: `m${i}` })),
+    };
+    const fake = fakeDb(s);
+    const call = await connect(fake.db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [{ op: 'arrange' }],
+    });
+    expect(String(out.error)).toContain('arranges 20 widgets at most');
+  });
+
   it('arranges the whole board again around the main widget', async () => {
     const { db, docs } = fakeDb(seed());
     const call = await connect(db);

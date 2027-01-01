@@ -1,6 +1,7 @@
 import { isTooSmall } from '../shared/boardLayout/arrange';
 import { widgetSize } from '../shared/boardLayout/widgetSizes';
 import type { Rect, ScreenShape } from '../shared/boardLayout/geometry';
+import { isDecoration } from './boardArrange';
 import { noteProblem } from './noteText';
 
 const LEEWAY = 1.2;
@@ -10,6 +11,7 @@ export const fitProblems = (
   screen: ScreenShape
 ): string[] => {
   const { type, label, rect, config } = widget;
+  if (isDecoration(widget)) return [];
   const { narrowest, widest } = widgetSize(type);
   const shape = rect.w / Math.max(1, rect.h);
   const out: string[] = [];

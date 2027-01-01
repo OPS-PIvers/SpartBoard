@@ -40,7 +40,12 @@ import {
 } from '../shared/boardLayout/geometry';
 import { tidy } from '../shared/boardLayout/tidy';
 import type { BoardEdge } from '../shared/boardLayout/arrange';
-import { settle, tidyArranged, type NewPlace } from './boardArrange';
+import {
+  MOST_ARRANGED,
+  settle,
+  tidyArranged,
+  type NewPlace,
+} from './boardArrange';
 import {
   LIBRARY_ITEM_KEYS,
   assertBoardId,
@@ -83,7 +88,7 @@ import { isRecord, finiteOrZero } from '../utils/guards';
 type Doc = Record<string, unknown>;
 
 export const MAX_BOARDS_PER_CALL = 5;
-export const MAX_WIDGETS_PER_BOARD = 20;
+export const MAX_WIDGETS_PER_BOARD = MOST_ARRANGED;
 export const MAX_OPS_PER_CALL = 30;
 export const MAX_BOARD_NAME = 100;
 export const MAX_WIDGET_TITLE = 80;
@@ -988,6 +993,10 @@ async function applyOps(
       if (!(err instanceof OpProblem)) throw err;
       problems.push(`${err.message[0].toUpperCase()}${err.message.slice(1)}.`);
     }
+  if (added === 0 && plan.everything && widgets.length > MAX_WIDGETS_PER_BOARD)
+    problems.push(
+      `Spartboard arranges ${MAX_WIDGETS_PER_BOARD} widgets at most, and this board has ${widgets.length}. Use tidy_board, or ask the teacher which to remove.`
+    );
   if (added > 0 && widgets.length > MAX_WIDGETS_PER_BOARD)
     problems.push(
       `A board holds ${MAX_WIDGETS_PER_BOARD} widgets at most; this would make ${widgets.length}.`
