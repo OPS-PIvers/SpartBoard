@@ -48,4 +48,11 @@ describe('ownDistrictStamp', () => {
     authMock.currentUser = userWith({ orgId: 'lakeview' });
     expect(await ownDistrictStamp()).toEqual({ orgId: 'lakeview' });
   });
+
+  it('leaves the stamp off when the token cannot be read', async () => {
+    authMock.currentUser = {
+      getIdTokenResult: () => Promise.reject(new Error('offline')),
+    };
+    expect(await ownDistrictStamp()).toEqual({});
+  });
 });

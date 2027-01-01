@@ -425,8 +425,9 @@ const withoutLinkFields = ({
   linkedShareHostUid: _lshu,
   linkedShareHostDashboardId: _lshd,
   linkedShareEnded: _lse,
+  orgId: _orgId,
   ...data
-}: Dashboard) => data;
+}: Dashboard & { orgId?: unknown }) => data;
 
 export const useFirestore = (
   userId: string | null,

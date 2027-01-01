@@ -104,7 +104,13 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  isAuthBypass: false,
+  auth: {
+    currentUser: { getIdTokenResult: () => Promise.resolve({ claims: {} }) },
+  },
+}));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 const ensureGoogleScopeMock = vi.fn().mockResolvedValue(null);
