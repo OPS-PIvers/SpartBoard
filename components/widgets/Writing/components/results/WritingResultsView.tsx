@@ -64,6 +64,7 @@ import {
 import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 import type { StudentSort } from '@/components/widgets/QuizWidget/components/results/studentViewPrefs';
 import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { Spinner } from '@/components/common/Spinner';
 
 const ACCENT = LIBRARY_HEADER_ACCENTS.writing ?? '#854d0e';
 
