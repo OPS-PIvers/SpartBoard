@@ -60,6 +60,19 @@ describe('useFirestore – shareDashboard with a fixed share id', () => {
     expect(tx.set).toHaveBeenCalledTimes(1);
   });
 
+  it('stamps the sharer’s district, not one a copied board carries', async () => {
+    const tx = mockTx(null);
+    await renderHook(() => useFirestore('host')).result.current.shareDashboard(
+      { ...board, orgId: 'lakeview' } as Dashboard,
+      'copy',
+      'Host',
+      undefined,
+      undefined,
+      'S1'
+    );
+    expect(tx.set.mock.calls[0][1]).toMatchObject({ orgId: 'orono' });
+  });
+
   it('fills a slim Mini App with its full html in the shared board', async () => {
     const tx = mockTx(null);
     (firestore.getDoc as unknown as Fn).mockResolvedValue({
@@ -519,6 +532,7 @@ describe('useFirestore – shares record the host’s board id', () => {
     expect(id).toBe('sub1');
     const written: unknown = (firestore.addDoc as unknown as Fn).mock
       .calls[0][1];
+    expect(written).toMatchObject({ orgId: 'orono' });
     expect(
       new TextEncoder().encode(JSON.stringify(written)).length
     ).toBeLessThan(1_000_000);

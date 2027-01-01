@@ -105,9 +105,11 @@ describe('the District library stays inside its admin’s district', () => {
     expect(h.listened[0].filters).toEqual([['orgId', '==', 'lakeview']]);
   });
 
-  it('stamps a new item only outside Orono', async () => {
+  it('stamps a new item with its admin’s district', async () => {
     await publish();
-    expect(written('district_library/bank-1')?.[1]).not.toHaveProperty('orgId');
+    expect(written('district_library/bank-1')?.[1]).toMatchObject({
+      orgId: 'orono',
+    });
     h.txSet.mockClear();
     h.orgId = 'lakeview';
     await publish();

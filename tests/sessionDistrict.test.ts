@@ -5,7 +5,10 @@ const authMock = vi.hoisted((): { currentUser: unknown } => ({
 }));
 vi.mock('@/config/firebase', () => ({ auth: authMock }));
 
-import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import {
+  ownDistrictStamp,
+  sessionDistrictStamp,
+} from '@/utils/sessionDistrict';
 
 const userWith = (claims: Record<string, unknown>) => ({
   getIdTokenResult: () => Promise.resolve({ claims }),
@@ -35,5 +38,14 @@ describe('sessionDistrictStamp', () => {
       getIdTokenResult: () => Promise.reject(new Error('offline')),
     };
     expect(await sessionDistrictStamp()).toEqual({});
+  });
+});
+
+describe('ownDistrictStamp', () => {
+  it('names Orono when the token names no other district', async () => {
+    authMock.currentUser = userWith({});
+    expect(await ownDistrictStamp()).toEqual({ orgId: 'orono' });
+    authMock.currentUser = userWith({ orgId: 'lakeview' });
+    expect(await ownDistrictStamp()).toEqual({ orgId: 'lakeview' });
   });
 });

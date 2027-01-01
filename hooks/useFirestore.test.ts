@@ -186,6 +186,19 @@ describe('useFirestore – share Connections', () => {
     expect(snap).not.toHaveProperty('shareConnections');
   });
 
+  it('keeps the share’s district stamp off the board', async () => {
+    (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      {
+        exists: () => true,
+        id: 'share-1',
+        data: () => ({ name: 'B', widgets: [], orgId: 'orono' }),
+      }
+    );
+    const { result } = renderHook(() => useFirestore('user-1'));
+    const snap = await result.current.loadSharedDashboard('share-1');
+    expect(snap).not.toHaveProperty('orgId');
+  });
+
   it('drops malformed Connections a collaborator wrote', async () => {
     (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
       {

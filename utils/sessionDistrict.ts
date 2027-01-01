@@ -1,4 +1,5 @@
 import { auth } from '@/config/firebase';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 export async function sessionDistrictStamp(): Promise<{ orgId?: string }> {
   try {
@@ -12,6 +13,10 @@ export async function sessionDistrictStamp(): Promise<{ orgId?: string }> {
   } catch {
     return {};
   }
+}
+
+export async function ownDistrictStamp(): Promise<{ orgId: string }> {
+  return { orgId: (await sessionDistrictStamp()).orgId ?? OPERATOR_ORG_ID };
 }
 
 export async function uploadDistrictMetadata(
