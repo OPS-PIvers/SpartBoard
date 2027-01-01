@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, SearchX, Users, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import type { ClassRoster, StudentOverride, StudentTargetRef } from '@/types';
 import {
@@ -29,7 +30,6 @@ import {
 } from '@/utils/rosterDefaultOverrides';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
-import { IconButton } from '@/components/common/IconButton';
 
 const MODAL_LABEL_ID = 'assign-student-picker-title';
 
@@ -233,25 +233,20 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
   };
 
   const customHeader = (
-    <div className="flex items-center justify-between gap-4 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
-      <div className="flex items-center gap-2 min-w-0">
-        <Users className="w-4 h-4 text-white/80 shrink-0" aria-hidden="true" />
-        <h3
-          id={MODAL_LABEL_ID}
-          className="font-black text-lg text-white truncate"
-        >
-          {t('assignStudentPicker.title', { defaultValue: 'Choose students' })}
-        </h3>
-      </div>
-      <IconButton
-        icon={<X className="w-4 h-4" />}
-        label={t('common.close', { defaultValue: 'Close' })}
-        variant="on-dark"
-        size="xs"
-        onClick={onClose}
-        {...tourAttr('assign-students-legacy.close')}
-      />
-    </div>
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <Users className="h-5 w-5" aria-hidden="true" />
+        </div>
+      }
+      titleId={MODAL_LABEL_ID}
+      title={t('assignStudentPicker.title', {
+        defaultValue: 'Choose students',
+      })}
+      onClose={onClose}
+      closeLabel={t('common.close', { defaultValue: 'Close' })}
+      closeAttrs={tourAttr('assign-students-legacy.close')}
+    />
   );
 
   const footer = (
@@ -385,8 +380,8 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
         </div>
       )}
 
-      <div className="flex" style={{ height: 380 }}>
-        <div className="w-56 shrink-0 border-r border-slate-100 overflow-y-auto custom-scrollbar py-2">
+      <div className="flex max-sm:flex-col" style={{ height: 380 }}>
+        <div className="w-56 shrink-0 border-r border-slate-100 overflow-y-auto custom-scrollbar py-2 max-sm:w-full max-sm:max-h-36 max-sm:border-r-0 max-sm:border-b">
           {rosters.map((roster, rowIndex) => (
             <div key={roster.id}>
               <button
@@ -486,7 +481,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
           )}
         </div>
 
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
           <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100 shrink-0">
             <SearchField
               value={search}
