@@ -10,51 +10,77 @@ vi.mock('./firebaseAdmin', () => ({
   }),
 }));
 
-import { countPublicView, runCountDelta } from './tourCounts';
+import { countPublicView, countRun, type CountedRun } from './tourCounts';
 
+const HOUR = 60 * 60 * 1000;
+const NOW = 100 * HOUR;
 const run = (startedAt: number, done = false) => ({ startedAt, done });
+const counted = (startedAt: number, done = false, at = NOW): CountedRun => ({
+  startedAt,
+  done,
+  at,
+});
 
-describe('runCountDelta', () => {
+describe('countRun', () => {
   it('counts a first run as a play', () => {
-    expect(runCountDelta(undefined, run(1))).toEqual({ plays: 1, finished: 0 });
-  });
-  it('counts nothing for a mid-run save of the same run', () => {
-    expect(runCountDelta(run(1), run(1))).toEqual({ plays: 0, finished: 0 });
+    expect(countRun(null, undefined, run(1), NOW)).toEqual({
+      plays: 1,
+      finished: 0,
+      counted: [counted(1)],
+    });
   });
   it('counts a finish once', () => {
-    expect(runCountDelta(run(1), run(1, true))).toEqual({
+    expect(countRun([counted(1)], run(1), run(1, true), NOW)).toEqual({
       plays: 0,
       finished: 1,
+      counted: [counted(1, true)],
     });
-    expect(runCountDelta(run(1, true), run(1, true))).toEqual({
-      plays: 0,
-      finished: 0,
-    });
-  });
-  it('counts a new run that replaces a finished one as a play', () => {
-    expect(runCountDelta(run(1, true), run(2))).toEqual({
-      plays: 1,
-      finished: 0,
-    });
+    expect(countRun([counted(1, true)], run(1), run(1, true), NOW)).toBeNull();
   });
   it('counts a run saved finished on its first write as a play and a finish', () => {
-    expect(runCountDelta(run(1), run(2, true))).toEqual({
+    expect(countRun([counted(1)], run(1), run(2, true), NOW)).toMatchObject({
       plays: 1,
       finished: 1,
     });
   });
-  it('counts nothing for a run older than the stored one', () => {
-    expect(runCountDelta(run(5, true), run(2, true))).toEqual({
+  it('counts each of two runs that overwrite each other once', () => {
+    const both = [counted(1), counted(2)];
+    expect(countRun(both, run(1), run(2), NOW)).toBeNull();
+    expect(countRun(both, run(2), run(1), NOW)).toBeNull();
+    expect(countRun(both, run(2), run(1, true), NOW)).toMatchObject({
       plays: 0,
+      finished: 1,
+    });
+  });
+  it('takes a run saved before this record existed as counted', () => {
+    expect(countRun(null, run(1), run(1), NOW)).toBeNull();
+    expect(countRun(null, run(1), run(1, true), NOW)).toMatchObject({
+      plays: 0,
+      finished: 1,
+    });
+    expect(countRun(null, run(1, true), run(2), NOW)).toMatchObject({
+      plays: 1,
       finished: 0,
+    });
+  });
+  it('counts ten plays a day from one person, and more the next day', () => {
+    const full = Array.from({ length: 10 }, (_, i) => counted(i + 1));
+    expect(countRun(full, run(10), run(99, true), NOW)).toBeNull();
+    const later = countRun(full, run(10), run(99), NOW + 24 * HOUR);
+    expect(later?.plays).toBe(1);
+    expect(later?.counted).toHaveLength(10);
+    expect(later?.counted[0].startedAt).toBe(2);
+  });
+  it('still counts the finish of a play counted before the limit', () => {
+    const full = Array.from({ length: 10 }, (_, i) => counted(i + 1));
+    expect(countRun(full, run(10), run(10, true), NOW)).toMatchObject({
+      plays: 0,
+      finished: 1,
     });
   });
   it('counts nothing for a delete or a malformed run', () => {
-    expect(runCountDelta(run(1), undefined)).toEqual({ plays: 0, finished: 0 });
-    expect(runCountDelta(undefined, { startedAt: 'x' })).toEqual({
-      plays: 0,
-      finished: 0,
-    });
+    expect(countRun(null, run(1), undefined, NOW)).toBeNull();
+    expect(countRun(null, undefined, { startedAt: 'x' }, NOW)).toBeNull();
   });
 });
 

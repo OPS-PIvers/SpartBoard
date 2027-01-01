@@ -4,30 +4,101 @@ import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { safeErr } from './safeLog';
 import { GL_TOURS_COLLECTION } from './glTours';
+import { COUNT_SHARDS, countShardId } from './shared/tour/tourCountDocs';
 import { healthChanged, refreshTourHealth } from './webTourHealthSummary';
 
-export const TOUR_COUNTS_PATH = (setId: string) =>
-  `${GL_TOURS_COLLECTION}/${setId}/stats/counts`;
+const pickCountsPath = (setId: string) =>
+  `${GL_TOURS_COLLECTION}/${setId}/stats/${countShardId(Math.floor(Math.random() * COUNT_SHARDS))}`;
+
+export const COUNTED_RUNS_PATH = (setId: string, uid: string) =>
+  `${GL_TOURS_COLLECTION}/${setId}/counted/${uid}`;
+
+export const MAX_COUNTED_PLAYS_PER_DAY = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type RunLike = { startedAt?: unknown; done?: unknown } | undefined;
 
-export function runCountDelta(
+export interface CountedRun {
+  startedAt: number;
+  done: boolean;
+  at: number;
+}
+
+export interface RunCount {
+  plays: number;
+  finished: number;
+  counted: CountedRun[];
+}
+
+const startOf = (run: RunLike): number | null =>
+  Number.isInteger(run?.startedAt) ? (run?.startedAt as number) : null;
+
+export function countRun(
+  stored: readonly CountedRun[] | null,
+  before: RunLike,
+  after: RunLike,
+  now: number
+): RunCount | null {
+  const startedAt = startOf(after);
+  if (startedAt === null) return null;
+  const done = after?.done === true;
+  const earlier = startOf(before);
+  const alreadyCounted =
+    earlier === null
+      ? []
+      : [{ startedAt: earlier, done: before?.done === true, at: now }];
+  const counted = stored ?? alreadyCounted;
+  const known = counted.find((run) => run.startedAt === startedAt);
+  if (known) {
+    if (!done || known.done) return null;
+    return {
+      plays: 0,
+      finished: 1,
+      counted: counted.map((run) =>
+        run === known ? { ...run, done: true } : run
+      ),
+    };
+  }
+  const today = counted.filter((run) => run.at > now - DAY_MS);
+  if (today.length >= MAX_COUNTED_PLAYS_PER_DAY) return null;
+  return {
+    plays: 1,
+    finished: done ? 1 : 0,
+    counted: [
+      ...counted.slice(1 - MAX_COUNTED_PLAYS_PER_DAY),
+      { startedAt, done, at: now },
+    ],
+  };
+}
+
+const mayCount = (before: RunLike, after: RunLike): boolean =>
+  startOf(after) !== null &&
+  (startOf(before) !== startOf(after) || before?.done !== after?.done);
+
+async function saveRunCount(
+  db: admin.firestore.Firestore,
+  setId: string,
+  uid: string,
   before: RunLike,
   after: RunLike
-): { plays: number; finished: number } {
-  if (!after || !Number.isInteger(after.startedAt))
-    return { plays: 0, finished: 0 };
-  const sameRun = !!before && before.startedAt === after.startedAt;
-  const older =
-    !!before &&
-    Number.isInteger(before.startedAt) &&
-    (after.startedAt as number) < (before.startedAt as number);
-  if (older) return { plays: 0, finished: 0 };
-  return {
-    plays: sameRun ? 0 : 1,
-    finished:
-      after.done === true && !(sameRun && before?.done === true) ? 1 : 0,
-  };
+): Promise<void> {
+  const countedRef = db.doc(COUNTED_RUNS_PATH(setId, uid));
+  const countsRef = db.doc(pickCountsPath(setId));
+  await db.runTransaction(async (tx) => {
+    const stored = (await tx.get(countedRef)).data() as
+      { runs: CountedRun[] } | undefined;
+    const count = countRun(stored?.runs ?? null, before, after, Date.now());
+    if (!count) return;
+    tx.set(countedRef, { runs: count.counted });
+    tx.set(
+      countsRef,
+      {
+        ...(count.plays ? { plays: inc(count.plays) } : {}),
+        ...(count.finished ? { finished: inc(count.finished) } : {}),
+      },
+      { merge: true }
+    );
+  });
 }
 
 const COUNT_WAIT_MS = 1500;
@@ -43,20 +114,9 @@ export const tourRunCounter = onDocumentWritten(
   async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
-    const { setId } = event.params;
-    const delta = runCountDelta(before, after);
-    if (delta.plays || delta.finished) {
-      await admin
-        .firestore()
-        .doc(TOUR_COUNTS_PATH(setId))
-        .set(
-          {
-            ...(delta.plays ? { plays: inc(delta.plays) } : {}),
-            ...(delta.finished ? { finished: inc(delta.finished) } : {}),
-          },
-          { merge: true }
-        );
-    }
+    const { setId, uid } = event.params;
+    if (mayCount(before, after))
+      await saveRunCount(admin.firestore(), setId, uid, before, after);
     if (!healthChanged(before, after)) return;
     try {
       await refreshTourHealth(admin.firestore(), setId);
@@ -75,7 +135,7 @@ export async function countPublicView(
 ): Promise<void> {
   try {
     const write = db
-      .doc(TOUR_COUNTS_PATH(setId))
+      .doc(pickCountsPath(setId))
       .set({ linkViews: inc(1) }, { merge: true });
     write.catch(() => undefined);
     let timer: ReturnType<typeof setTimeout> | undefined;
