@@ -10,6 +10,7 @@ import { withServerTurnIn } from './quizTurnIn';
 import { toMillis } from './gradebook/gradeRowMath';
 import { runOwnTimeChecks, settleBeforeTurnIn } from './quizOwnTimesSettle';
 import { safeErr } from './safeLog';
+import { withQuizStudentTimes } from './quizStudentTimes';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -554,7 +555,8 @@ export async function turnInMarker(
   serverClosedAt: number = now
 ): Promise<{ outcome: TurnInOutcome; turnedIn: number; recheckAt?: number }> {
   const sessionRef = db.collection(SESSIONS[m.kind]).doc(m.sessionId);
-  const session = (await sessionRef.get()).data();
+  const stored = (await sessionRef.get()).data();
+  const session = stored && (await withQuizStudentTimes(sessionRef, stored));
   const assignmentRef =
     m.kind === 'videoActivity' && m.scope === 'run' && session
       ? vaAssignmentRef(db, session, m.sessionId)
@@ -572,12 +574,18 @@ export async function turnInMarker(
   const results = await Promise.allSettled(
     docs.map((d) =>
       db.runTransaction(async (tx) => {
-        const parent = (await tx.get(sessionRef)).data();
+        const run = (await tx.get(sessionRef)).data();
         const a = assignmentRef
           ? (await tx.get(assignmentRef)).data()
           : undefined;
-        if (!parent || !stillClosed(m, parent, a)) return false;
+        if (!run || !stillClosed(m, run, a)) return false;
         const fresh = (await tx.get(d.ref)).data();
+        const parent = await withQuizStudentTimes(
+          sessionRef,
+          run,
+          tx,
+          uidOf(fresh ?? {}, d.id)
+        );
         if (!fresh || !picked(m, parent, fresh, d.id, now)) return false;
         const stamp =
           honoursPasses(m) &&
@@ -599,7 +607,10 @@ export async function turnInMarker(
     (r) => r.status === 'fulfilled' && r.value
   ).length;
   if (!honoursPasses(m)) return { outcome: 'done', turnedIn };
-  const fresh = (await sessionRef.get()).data() ?? session;
+  const latest = (await sessionRef.get()).data();
+  const fresh = latest
+    ? await withQuizStudentTimes(sessionRef, latest)
+    : session;
   const freshAssignment = assignmentRef
     ? (await assignmentRef.get()).data()
     : undefined;

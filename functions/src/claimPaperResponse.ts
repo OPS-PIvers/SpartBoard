@@ -18,6 +18,8 @@ import {
 } from './studentIdentity';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { stringsIn } from './utils/guards';
+import { setStudentTimeDocs } from './quizStudentTimes';
+import { readsStudentTimeDocs } from './shared/studentTimeDocs';
 
 const CLOSE_GRACE_MS = 120000;
 
@@ -326,7 +328,14 @@ export async function handleReleasePaperResponse(
       const live: Record<string, unknown> = liveSession.data() ?? {};
       const access = live.studentAccess;
       const oldUid: unknown = row.studentUid;
-      if (
+      const removed = admin.firestore.FieldValue.delete();
+      const clearDoc = (uid: string) =>
+        setStudentTimeDocs(tx, sessionRef, {
+          [uid]: { studentAccess: removed, studentAccessFrom: removed },
+        });
+      if (typeof oldUid === 'string' && readsStudentTimeDocs(live))
+        clearDoc(oldUid);
+      else if (
         typeof oldUid === 'string' &&
         access !== null &&
         typeof access === 'object' &&
@@ -345,6 +354,7 @@ export async function handleReleasePaperResponse(
         } else {
           tx.update(sessionRef, { studentAccess: rest });
         }
+        clearDoc(oldUid);
       }
     }
     return { released: true } as const;

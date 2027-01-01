@@ -7,7 +7,6 @@ import {
   within,
   waitFor,
 } from '@testing-library/react';
-import { updateDoc } from 'firebase/firestore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   ClassRoster,
@@ -1071,15 +1070,13 @@ describe('Unlock attempt after the close', () => {
     label: 'Period 1',
   });
   const passWrites = () =>
-    vi
-      .mocked(updateDoc)
-      .mock.calls.filter((call) =>
-        call.some(
-          (arg) =>
-            (arg as { segments?: string[] } | null)?.segments?.[0] ===
-            'studentAccess'
-        )
-      );
+    leaderboardBatch.update.mock.calls.filter((call) =>
+      call.some(
+        (arg) =>
+          (arg as { segments?: string[] } | null)?.segments?.[0] ===
+          'studentAccess'
+      )
+    );
 
   async function unlock(session: Partial<QuizSession>): Promise<void> {
     const onUnlockStudent = vi.fn().mockResolvedValue(undefined);
@@ -1105,7 +1102,7 @@ describe('Unlock attempt after the close', () => {
     );
   }
 
-  beforeEach(() => vi.mocked(updateDoc).mockClear());
+  beforeEach(() => leaderboardBatch.update.mockClear());
 
   it('lets the student in when their class closed yesterday', async () => {
     await unlock({

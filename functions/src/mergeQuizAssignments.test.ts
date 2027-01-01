@@ -2,10 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', async () => {
   const { STUB_FIELD_DELETE } = await import('./testing/stubFirestore');
+  const { FieldPath } = await import('firebase-admin/firestore');
   return {
     apps: [{ name: '[DEFAULT]' }],
     initializeApp: vi.fn(),
     firestore: Object.assign(vi.fn(), {
+      FieldPath,
       FieldValue: {
         serverTimestamp: vi.fn(),
         delete: () => STUB_FIELD_DELETE,
@@ -442,6 +444,65 @@ describe('applyMerge', () => {
     expect(
       stub.get('users/t1/quiz_assignments/a1')?.ownTimesByStudentUid
     ).toEqual(kept);
+  });
+
+  it('brings over the time a student already had with the result it keeps', async () => {
+    const data = seed();
+    data['quiz_sessions/a1'].studentWorked = {
+      u2: [{ from: T, to: T + 5 }],
+      u3: [{ from: T, to: T + 5 }],
+    };
+    Object.assign(data['quiz_sessions/a2'], {
+      studentWorked: {
+        u2: [{ from: T + 20, to: T + 25 }],
+        u3: [{ from: T + 20, to: T + 25 }],
+      },
+      studentLetIn: { u3: { at: T + 30, until: T + 40 } },
+      studentAccess: { u3: T + 40 },
+    });
+    const { deps, stub } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    const u3 = [
+      { from: T + 20, to: T + 25 },
+      { from: T + 30, to: T + 40 },
+    ];
+    const session = stub.get('quiz_sessions/a1');
+    expect(session?.studentWorked).toEqual({
+      u2: [{ from: T, to: T + 5 }],
+      u3,
+    });
+    expect(session?.studentLetIn).toEqual({
+      u3: { at: T + 30, until: T + 40 },
+    });
+    expect(stub.get('quiz_sessions/a1/student_times/u3')).toMatchObject({
+      studentWorked: { u3 },
+      studentLetIn: { u3: { at: T + 30, until: T + 40 } },
+    });
+  });
+
+  it('puts no times on a session that hides them', async () => {
+    const data = seed();
+    data['quiz_sessions/a1'].studentTimesHidden = true;
+    Object.assign(data['quiz_sessions/a2'], {
+      studentWorked: { u3: [{ from: T, to: T + 5 }] },
+      studentOwnTimes: { u3: { openAt: T } },
+    });
+    const { deps, stub } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    for (const field of ['studentWorked', 'studentOwnTimes'])
+      expect(stub.get('quiz_sessions/a1')).not.toHaveProperty(field);
+    expect(stub.get('quiz_sessions/a1/student_times/u3')).toMatchObject({
+      studentWorked: { u3: [{ from: T, to: T + 5 }] },
+      studentOwnTimes: { u3: { openAt: T } },
+    });
   });
 
   it('keeps the target result and its pointer when the teacher picks it', async () => {

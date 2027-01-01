@@ -264,7 +264,9 @@ export async function handleDrawQuizBankQuestions(
     )
   )
     throw new HttpsError('permission-denied', 'This quiz is not for you.');
-  const session = await withQuizSessionContent(sessionRef, sessionDoc);
+  const session = await withQuizSessionContent(sessionRef, sessionDoc, {
+    uid: callerUid,
+  });
   const slots = parseBankSlots(session.bankSlots);
   if (slots.length === 0)
     throw new HttpsError(

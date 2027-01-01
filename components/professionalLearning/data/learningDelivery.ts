@@ -295,7 +295,9 @@ export async function publishPartSessions(
   return res.data.created;
 }
 
-export async function loadModuleReport(moduleId: string): Promise<ModuleReport> {
+export async function loadModuleReport(
+  moduleId: string
+): Promise<ModuleReport> {
   const call = httpsCallable<{ moduleId: string }, unknown>(
     functions,
     'plModuleReportV1'

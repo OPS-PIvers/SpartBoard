@@ -466,9 +466,11 @@ service cloud.firestore {
     }
     // The one class-or-pass check for working: the class is open, or a Let in now pass is running.
     // A student paused alone (pausedStudents) works for 15 s more, so the page's last save lands.
-    function mayWork(s, u, c) {
+    function mayWork(s, u, c) { return mayWorkT(s, s, u, c); }
+    // t holds this student's times: the session, or their own quiz_sessions/{id}/student_times doc.
+    function mayWorkT(s, t, u, c) {
       return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
-             (studentLetInU(s, u) || (ownOpenOk(s, u) && periodOpen(s, c)));
+             (studentLetInU(t, u) || (ownOpenOk(t, u) && periodOpen(s, c)));
     }
     // A student's own Opens (Modifications; setAssignmentTargetsV1 writes it) replaces the class's: a later one keeps them out of an open class.
     function ownOpenOk(s, u) {
@@ -3582,6 +3584,12 @@ service cloud.firestore {
       function sessionTeacherUid() {
         return sessionData().teacherUid;
       }
+      // Where student u's pass and own times are (docs/adr/0049): their own doc once the session hides them, and the session
+      // when that doc is missing, so nobody is locked out.
+      function timesOf(s, u) {
+        return s.get('studentTimesHidden', false) == true && dbExists4('quiz_sessions', sessionId, 'student_times', u)
+          ? dbGet4('quiz_sessions', sessionId, 'student_times', u).data : s;
+      }
       // A served-subset pointer counts only when this session's teacher wrote it for this session.
       // One list compare, and a missing pointer/field errors (denies): the response update rule
       // sits at Firestore's 1,000-expression limit.
@@ -3847,10 +3855,10 @@ service cloud.firestore {
           // Block submissions on view-only sessions (mode is frozen at creation)
           sessionMode() == 'submissions' &&
           // Block joins after the assignment's close time (M17) or the run's end, unless the teacher let this student in.
-          (runOpen(sessionData()) || runPassOpen(sessionData(), u)) &&
+          (runOpen(sessionData()) || (sessionData().get('status', '') != 'ended' && studentLetInU(timesOf(sessionData(), u), u))) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(sessionData()) &&
-          periodJoinOk(sessionData(), incoming()) && notAbsent(sessionData(), u) && claimClassOk(incoming()) &&
+          periodJoinOk(sessionData(), incoming()) && (sessionData().get('absentUntil', {}).get(u, 0) <= request.time.toMillis() || studentLetInU(timesOf(sessionData(), u), u)) && claimClassOk(incoming()) &&
           staffJoinOk(sessionData(), incoming()) &&
           joinKeyOk(sessionData(), responseKey, u) &&
           startOk(sessionData(), incoming().studentUid) &&
@@ -3866,6 +3874,7 @@ service cloud.firestore {
           // shorthands: off (raw forms on every clause a retake or an answer runs: this function sits near the 1,000-expression limit)
           // Read once: the cap check and statusMoveOk both use it.
           let lim = s.get('attemptLimit', null);
+          let t = timesOf(s, u);
           let e = resource.data;
           let d = request.resource.data;
           let from = e.get('status', '');
@@ -3876,7 +3885,7 @@ service cloud.firestore {
            passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
            // The teacher branch below is unaffected — grading continues after close.
-           (runOpen(s) || runPassOpen(s, u) ||
+           (runOpen(s) || (s.get('status', '') != 'ended' && studentLetInU(t, u)) ||
             k.hasOnly(['resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt']) ||
             e.get('unlocked', false) == true) &&
            // Pause is enforced here for every session, and per period where set.
@@ -3886,9 +3895,9 @@ service cloud.firestore {
              e.get('supportRun', {}).get('pausedAt', null) == null &&
              // studentUid is pinUid() here and cheaper: a PIN token's pinUid() costs more expressions.
              // The pass comes first: a student with one skips the class check.
-             ((s.get('studentAccess', {}).get(e.studentUid, 0) > request.time.toMillis() &&
-               s.get('studentAccessFrom', {}).get(e.studentUid, 0) <= request.time.toMillis() + 120000) ||
-              (s.get(['studentOwnTimes', e.studentUid, 'openAt'], 0) <= request.time.toMillis() + 120000 &&
+             ((t.get('studentAccess', {}).get(e.studentUid, 0) > request.time.toMillis() &&
+               t.get('studentAccessFrom', {}).get(e.studentUid, 0) <= request.time.toMillis() + 120000) ||
+              (t.get(['studentOwnTimes', e.studentUid, 'openAt'], 0) <= request.time.toMillis() + 120000 &&
                periodOpen(s, e.get('classId', null))))) ||
             frozenWriteOk(s, e.get('classId', null))) &&
            d.studentUid == e.studentUid &&
@@ -4136,19 +4145,21 @@ service cloud.firestore {
       // attemptScores: per-attempt scores beside the response, since students can read their response before release.
       // live: leaderboard names, kept off the any-reader session doc; a reader must be seated on their own response here.
       // grades: teacher-written grades (GRADEBOOK D37); the owning student reads one only once results are published.
+      // student_times: one student's pass, own times and worked windows (docs/adr/0049); that student and the staff above read it.
       match /{coll}/{docId} {
-        allow read: if coll in ['attemptScores', 'live', 'grades'] && signedIn() && qkReadOk(coll, pinUid(), sessionData());
+        allow read: if coll in ['attemptScores', 'live', 'grades', 'student_times'] && signedIn() && qkReadOk(coll, pinUid(), sessionData());
         function qkReadOk(c, u, s) {
           return liveU(s.teacherUid, u) || docSiteAdmin(s) || isSubMonitor(s, u) ||
+          (c == 'student_times' && docId == u) ||
           (c == 'live' &&
            dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u) ||
           (c == 'grades' && gradeMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, 'studentUid', u, s));
         }
-        // Only the session teacher writes live; the teacher or a site admin writes grades, in these keys only.
-        allow write: if coll in ['live', 'grades'] && signedIn() && qkWriteOk(coll, pinUid(), sessionData());
+        // Only the session teacher writes live and student_times; the teacher or a site admin writes grades, in these keys only.
+        allow write: if coll in ['live', 'grades', 'student_times'] && signedIn() && qkWriteOk(coll, pinUid(), sessionData());
         function qkWriteOk(c, u, s) {
           return (liveU(s.teacherUid, u) || (c == 'grades' && docSiteAdmin(s))) &&
-          (c == 'live' || request.resource == null ||
+          (c in ['live', 'student_times'] || request.resource == null ||
            incoming().keys().hasOnly(['score', 'scorePoints', 'isCorrect', 'grading', 'comments', 'attempt', 'updatedAt']));
         }
       }
@@ -4165,7 +4176,7 @@ service cloud.firestore {
           ((qcoll == 'content' || myLevelOk(u, docId == 'level1' ? 1 : 2)) &&
            (sessionData().status == 'ended' ||
             (qcoll == 'modified' && sessionData().get('questionsInContent', false) != true) ||
-            (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u))) ||
+            (pwOk(sessionData(), u) && mayWorkT(sessionData(), timesOf(sessionData(), u), u, seatedClassId('quiz_sessions', sessionId, u))) ||
             qcReviewOk(dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data, sessionData())));
         }
         // The teacher's pointer gives this student level n, or the server stamped it on their response (students can't write either).
