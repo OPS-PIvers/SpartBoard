@@ -1,7 +1,12 @@
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
-import { canHaveOwnTimes, hasOwnTimesMark, passMoves } from './quizOwnTimes';
+import {
+  canHaveOwnTimes,
+  hasOwnTimesMark,
+  hasTakenOwnTimes,
+  passMoves,
+} from './quizOwnTimes';
 import { settleOwnTimes } from './quizOwnTimesSettle';
 
 type Doc = Record<string, unknown>;
@@ -23,10 +28,12 @@ export async function handleQuizClassChange(
   sessionId: string,
   before: Doc | undefined,
   after: Doc | undefined,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  changedAt = now()
 ): Promise<void> {
   if (!canHaveOwnTimes(after)) return;
-  if (!hasOwnTimesMark(before) && !hasOwnTimesMark(after)) return;
+  if (![before, after].some((s) => hasOwnTimesMark(s) || hasTakenOwnTimes(s)))
+    return;
   if (
     WATCHED.every(
       (f) =>
@@ -34,7 +41,7 @@ export async function handleQuizClassChange(
     )
   )
     return;
-  await settleOwnTimes(db, sessionId, now, passMoves(before, after));
+  await settleOwnTimes(db, sessionId, now, passMoves(before, after, changedAt));
 }
 
 export const quizOwnTimesSession = onDocumentUpdated(
@@ -50,7 +57,9 @@ export const quizOwnTimesSession = onDocumentUpdated(
       admin.firestore(),
       event.params.sessionId,
       event.data?.before.data(),
-      event.data?.after.data()
+      event.data?.after.data(),
+      Date.now,
+      Date.parse(event.time)
     );
   }
 );

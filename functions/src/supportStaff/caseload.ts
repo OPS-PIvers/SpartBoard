@@ -101,6 +101,7 @@ export const SESSION_FIELDS = [
   'studentOwnTimes',
   'ownTimesTaken',
   'studentLetIn',
+  'studentWorked',
   'pausedStudents',
   'absentUntil',
   'studentWindows',
@@ -903,6 +904,7 @@ const PER_STUDENT_MAPS = [
   'studentOwnTimes',
   'ownTimesTaken',
   'studentLetIn',
+  'studentWorked',
   'absentUntil',
   'pausedStudents',
 ] as const;

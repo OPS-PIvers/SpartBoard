@@ -1,6 +1,11 @@
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { toMillis } from './gradebook/gradeRowMath';
+import {
+  studentPassWindows,
+  unionSpans,
+  type TimeSpan,
+} from './shared/passWindows';
 import { isForeignPointer } from './shared/pointerOwnership';
 import { pendingArtifactsWithoutArchive } from './pendingTakes';
 
@@ -96,56 +101,13 @@ function openPauseMs(session: Doc, startedAt: number, at: number): number {
   return Math.max(0, at - Math.max(pausedAt, startedAt));
 }
 
-type Span = { from: number; to: number };
-
-export function studentPassWindows(session: Doc, uid: unknown): Span[] {
-  if (typeof uid !== 'string') return [];
-  const letIn = (session.studentLetIn as Record<string, Doc> | undefined)?.[
-    uid
-  ];
-  const pass = studentPassWindow(session, uid);
-  const at = Number(letIn?.at);
-  const done = Number(letIn?.done);
-  return mergeSpans([
-    ...(pass ? [pass] : []),
-    ...(done > at ? [{ from: at, to: done }] : []),
-  ]);
-}
-
-function mergeSpans(spans: readonly Span[]): Span[] {
-  const merged: Span[] = [];
-  for (const s of [...spans].sort((a, b) => a.from - b.from)) {
-    const last = merged[merged.length - 1];
-    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
-    else merged.push({ ...s });
-  }
-  return merged;
-}
-
-const outside = (spans: readonly Span[], w: Span): Span[] =>
+const outside = (spans: readonly TimeSpan[], w: TimeSpan): TimeSpan[] =>
   spans
     .flatMap((s) => [
       { from: s.from, to: Math.min(s.to, w.from) },
       { from: Math.max(s.from, w.to), to: s.to },
     ])
     .filter((x) => x.to > x.from);
-
-export function studentPassWindow(session: Doc, uid: unknown): Span | null {
-  if (typeof uid !== 'string') return null;
-  const until = (session.studentAccess as Doc | undefined)?.[uid];
-  if (typeof until !== 'number') return null;
-  const from = (session.studentAccessFrom as Doc | undefined)?.[uid];
-  const letIn = (session.studentLetIn as Record<string, Doc> | undefined)?.[
-    uid
-  ];
-  const start =
-    typeof from === 'number'
-      ? from
-      : letIn && letIn.until === until && typeof letIn.at === 'number'
-        ? letIn.at
-        : null;
-  return start !== null && until > start ? { from: start, to: until } : null;
-}
 
 export function withClassPauses(
   session: Doc,
@@ -158,7 +120,7 @@ export function withClassPauses(
       ? pa[classId]
       : undefined;
   if (!row || typeof row !== 'object') return session;
-  const spanList = (v: unknown): Span[] =>
+  const spanList = (v: unknown): TimeSpan[] =>
     (Array.isArray(v) ? v : [])
       .map((s) => ({
         from: Number((s as Doc)?.from),
@@ -180,7 +142,7 @@ export function withClassPauses(
     if (w.from > rowOpen) rowSpans.push({ from: rowOpen, to: w.from });
     rowOpen = w.to <= pass.now ? w.to : null;
   }
-  const merged = mergeSpans([...spanList(session.pauseSpans), ...rowSpans]);
+  const merged = unionSpans([...spanList(session.pauseSpans), ...rowSpans]);
   const opens = [
     openStart(session.pauseSpans, session.pausedAt),
     rowOpen,

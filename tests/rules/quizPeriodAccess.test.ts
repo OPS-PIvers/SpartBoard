@@ -737,6 +737,47 @@ describe('answer writes on a per-period session', () => {
     await assertSucceeds(writeAnswer());
   });
 
+  it('keeps a student with a later Closes working and submitting past their class close', async () => {
+    const finish = () => ({
+      status: 'completed',
+      submittedAt: Date.now(),
+      completedAttempts: increment(1),
+    });
+    const own = {
+      studentOwnTimes: { [STUDENT_UID]: { withClass: true } },
+      studentAccess: { [STUDENT_UID]: FUTURE },
+      studentAccessFrom: { [STUDENT_UID]: PAST },
+    };
+    await seedResponse(S, OTHER_UID, {
+      studentUid: OTHER_UID,
+      classId: CLASS_A,
+      status: 'in-progress',
+    });
+    const classmate = doc(
+      asStudent(OTHER_UID),
+      `quiz_sessions/${S}/responses/${OTHER_UID}`
+    );
+    await withPeriod({ closeAt: PAST }, own);
+    await assertSucceeds(writeAnswer());
+    await assertSucceeds(updateDoc(resp(), finish()));
+    await assertFails(
+      updateDoc(classmate, { answers: [answer], status: 'in-progress' })
+    );
+    await assertFails(updateDoc(classmate, finish()));
+  });
+
+  it('keeps a student with a later Closes out until their class opens', async () => {
+    const own = {
+      studentOwnTimes: { [STUDENT_UID]: { withClass: true } },
+      studentAccess: { [STUDENT_UID]: FUTURE + 1 },
+      studentAccessFrom: { [STUDENT_UID]: FUTURE },
+    };
+    await withPeriod({ openAt: FUTURE - 1, closeAt: FUTURE }, own);
+    await assertFails(writeAnswer());
+    await withPeriod({ closeAt: FUTURE }, own);
+    await assertSucceeds(writeAnswer());
+  });
+
   it('refuses answers on a response with no period', async () => {
     await withPeriod({});
     await seedResponse(S, STUDENT_UID, {

@@ -1,5 +1,5 @@
 import * as admin from './firebaseAdmin';
-import type { OwnTimesChanges } from './quizOwnTimes';
+import { ownTimesMark, type OwnTimesChanges } from './quizOwnTimes';
 
 const RESPONSE_IN_LIMIT = 30;
 
@@ -15,10 +15,16 @@ export async function writePassChanges(
     taken,
     records,
     letInsDone,
+    worked,
   }: Omit<OwnTimesChanges, 'checkAt'>
 ): Promise<void> {
   const changed =
-    passes.size + opens.size + taken.size + records.size + letInsDone.size;
+    passes.size +
+    opens.size +
+    taken.size +
+    records.size +
+    letInsDone.size +
+    worked.size;
   if (changed === 0 && hold === undefined) return;
   const endedReopens = [...passes]
     .filter(
@@ -44,11 +50,12 @@ export async function writePassChanges(
   const studentOwnTimes: Record<string, unknown> = {};
   const ownTimesTaken: Record<string, unknown> = {};
   const studentLetIn: Record<string, unknown> = {};
+  const studentWorked: Record<string, unknown> = {};
   const ownTimesByStudentUid: Record<string, unknown> = {};
   const sessionFields: admin.firestore.FieldPath[] = [];
   const assignmentFields: admin.firestore.FieldPath[] = [];
   for (const [uid, openAt] of opens) {
-    studentOwnTimes[uid] = openAt === null ? del : { openAt };
+    studentOwnTimes[uid] = openAt === null ? del : ownTimesMark(openAt);
     sessionFields.push(new FieldPath('studentOwnTimes', uid));
   }
   for (const [uid, openAt] of taken) {
@@ -66,6 +73,10 @@ export async function writePassChanges(
   for (const [uid, done] of letInsDone) {
     studentLetIn[uid] = { done };
     sessionFields.push(new FieldPath('studentLetIn', uid, 'done'));
+  }
+  for (const [uid, spans] of worked) {
+    studentWorked[uid] = spans;
+    sessionFields.push(new FieldPath('studentWorked', uid));
   }
   for (const [uid, record] of records) {
     ownTimesByStudentUid[uid] = record ?? del;
@@ -91,6 +102,7 @@ export async function writePassChanges(
         ...(opens.size > 0 ? { studentOwnTimes } : {}),
         ...(taken.size > 0 ? { ownTimesTaken } : {}),
         ...(letInsDone.size > 0 ? { studentLetIn } : {}),
+        ...(worked.size > 0 ? { studentWorked } : {}),
         ...shared,
       },
       { mergeFields: sessionFields }

@@ -80,6 +80,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { MonitorShell as QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/monitor/MonitorShell';
+import { timeFields } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import { QuestionDetail } from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
 
 function fakeTimestamp(ms: number): import('firebase/firestore').Timestamp {
@@ -173,6 +174,7 @@ function makeRoster(name: string): ClassRoster {
 const noopAsync = () => Promise.resolve();
 
 interface RenderOpts {
+  overridesByStudentUid?: Record<string, { closeAt?: number }> | null;
   session?: Partial<QuizSession>;
   config?: Partial<QuizConfig>;
   responses?: QuizResponse[];
@@ -211,6 +213,7 @@ function renderMonitor(opts: RenderOpts = {}) {
       hideLiveScoreboard={opts.hideLiveScoreboard}
       rosterTargets={{}}
       onReleasePaperRow={opts.onReleasePaperRow}
+      overridesByStudentUid={opts.overridesByStudentUid}
       onUnlockStudent={opts.onUnlockStudent}
     />,
     opts.features || opts.userUid
@@ -697,6 +700,155 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       return offered;
     });
     expect(letIn.filter(Boolean)).toHaveLength(1);
+  });
+
+  it.each([
+    ['offers', {}, 60, 1],
+    ['hides, while a Let in runs,', { 'u-1': 1 }, 60, 0],
+    ['hides, without a saved Closes,', {}, null, 0],
+    ['hides, when the Closes is over,', {}, -5, 0],
+  ])(
+    '%s Remove schedule for a later Closes with no pass yet',
+    (
+      _label,
+      letIn: Record<string, number>,
+      saved: number | null,
+      offered: number
+    ) => {
+      const until = Date.now() + 60 * 60_000;
+      renderMonitor({
+        session: {
+          sessionMode: 'student',
+          periodAccess: {
+            'cl-1': {
+              state: 'open',
+              openAt: null,
+              closeAt: null,
+              bellPeriodId: null,
+              verified: true,
+              label: 'Period 1',
+            },
+          },
+          studentOwnTimes: { 'u-1': { withClass: true } },
+          studentAccess: Object.fromEntries(
+            Object.keys(letIn).map((u) => [u, until])
+          ),
+        },
+        responses: [
+          makeResponse({
+            pin: '1111',
+            studentUid: 'u-1',
+            classPeriod: 'Period 1',
+            classId: 'cl-1',
+            status: 'joined',
+            answers: [],
+          }),
+        ],
+        config: { monitorBoardView: false },
+        overridesByStudentUid:
+          saved === null
+            ? null
+            : { 'u-1': { closeAt: Date.now() + saved * 60_000 } },
+      });
+      openBucket(/Not started/);
+      fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Schedule for later' })
+      );
+      expect(
+        screen.queryAllByRole('button', { name: 'Remove schedule' })
+      ).toHaveLength(offered);
+    }
+  );
+
+  it('shows a monitor time after the class when a later Closes is saved', () => {
+    const closeAt = Date.now() + 60_000;
+    renderMonitor({
+      session: {
+        sessionMode: 'student',
+        periodAccess: {
+          'cl-1': {
+            state: 'open',
+            openAt: null,
+            closeAt,
+            bellPeriodId: null,
+            verified: true,
+            label: 'Period 1',
+          },
+        },
+        studentOwnTimes: { 'u-1': { withClass: true } },
+        studentAccess: { 'u-1': closeAt + 6 * 3_600_000 },
+        studentAccessFrom: { 'u-1': closeAt + 5 * 3_600_000 },
+      },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          studentUid: 'u-1',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          status: 'joined',
+          answers: [],
+        }),
+      ],
+      config: { monitorBoardView: false },
+      overridesByStudentUid: { 'u-1': { closeAt: closeAt + 3_600_000 } },
+    });
+    openBucket(/Not started/);
+    expect(document.querySelector('.lucide-calendar-clock')).not.toBeNull();
+  });
+
+  it('offers Remove schedule for a later Closes without marking the row', () => {
+    const closeAt = Date.now() + 60_000;
+    const openedAt = Date.now() - 45 * 60_000;
+    renderMonitor({
+      session: {
+        sessionMode: 'student',
+        periodAccess: {
+          'cl-1': {
+            state: 'open',
+            openAt: null,
+            closeAt,
+            openedAt,
+            bellPeriodId: null,
+            verified: true,
+            label: 'Period 1',
+          },
+        },
+        studentOwnTimes: { 'u-1': { withClass: true } },
+        studentAccess: { 'u-1': closeAt + 60_000 },
+        studentAccessFrom: { 'u-1': closeAt },
+      },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          studentUid: 'u-1',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          status: 'joined',
+          answers: [],
+        }),
+      ],
+      config: { monitorBoardView: false },
+      overridesByStudentUid: { 'u-1': { closeAt: closeAt + 60_000 } },
+    });
+    openBucket(/Not started/);
+    expect(document.querySelector('.lucide-calendar-clock')).toBeNull();
+    const opened = Date.now();
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Schedule for later' })
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remove schedule' })
+    ).toBeInTheDocument();
+    const shown = (label: string) =>
+      screen.getByLabelText<HTMLInputElement>(label).value;
+    const own = timeFields(closeAt + 60_000);
+    expect(shown('Closes time')).toBe(own.time);
+    expect([timeFields(opened), timeFields(Date.now())]).toContainEqual({
+      day: shown('Opens'),
+      time: shown('Opens time'),
+    });
   });
 
   describe('Let student rejoin', () => {
