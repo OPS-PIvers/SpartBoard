@@ -1,4 +1,4 @@
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState } from 'react';
 import { BarChart3, Inbox } from 'lucide-react';
 import type { MiniAppBestAttempt, MiniAppSession } from '@/types';
@@ -341,9 +341,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             {error}
           </p>
         ) : loading || namesLoading ? (
-          <div className="h-full flex items-center justify-center text-brand-blue-primary">
-            <Spinner size="md" />
-          </div>
+          <WidgetSkeleton />
         ) : screen === 'questions' ? (
           <ItemResultsList
             items={questionStats.map(({ q, number, answered }) => ({
@@ -390,8 +388,8 @@ export const MiniAppSubmissionsMonitor: React.FC<{
           <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
             {classRow}
             {cantFilter ? null : membersLoading ? (
-              <div className="flex justify-center text-brand-blue-primary">
-                <Spinner size="md" />
+              <div style={{ height: 'min(160px, 40cqmin)' }}>
+                <WidgetSkeleton />
               </div>
             ) : (
               <>
