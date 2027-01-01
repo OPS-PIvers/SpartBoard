@@ -307,7 +307,6 @@
       "connect": "Verbinden",
       "disconnect": "Trennen",
       "myBuildings": "Mein(e) Gebäude",
-      "noBuildingSelected": "Inhalte für alle Gebäude werden angezeigt.",
       "interfacePreferences": "Oberflächeneinstellungen",
       "disableCloseWarning": "Schließwarnung deaktivieren",
       "quickAccessWidgets": "Schnellzugriff-Widgets",
@@ -3862,7 +3861,6 @@
       "title": "Profil",
       "gradesTaught": "Unterrichtete Klassenstufen",
       "resetGrades": "Auf Gebäudestandard zurücksetzen",
-      "noGrades": "Alle Klassenstufen werden angezeigt.",
       "subjectsTaught": "Unterrichtete Fachbereiche (optional)"
     },
     "previews": {

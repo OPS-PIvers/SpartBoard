@@ -77,6 +77,6 @@ Done in AB-788 and AB-806. A new row uses `components/common/rowOpen.ts`: the op
 
 ## Findings: extra text
 
-Internal ids under widget names in Admin Settings, "Showing content for all buildings." and "Showing all grades." in Profile, "Welcome! Board created", "Not started" beside "0 of 7 parts done" in a module, "please" in 26 English strings, and tinted icon tiles on every menu and library row.
+"Welcome! Board created", "please" in English strings outside `locales/en.json`, and tinted icon tiles on every menu and library row.
 
-Done: zero counts in the main menu.
+Done: zero counts in the main menu, internal ids under widget names in Admin Settings, the two Profile lines, "Not started" on a module overview, "please" in `locales/en.json`.

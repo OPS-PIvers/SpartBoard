@@ -115,7 +115,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
       {error ? (
         <div className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
           {t('plcDashboard.trash.loadError', {
-            defaultValue: "Couldn't load Trash. Please try again.",
+            defaultValue: "Couldn't load Trash. Try again.",
           })}
         </div>
       ) : items.length === 0 ? (

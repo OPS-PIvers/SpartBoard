@@ -307,7 +307,6 @@
       "connect": "Conectar",
       "disconnect": "Desconectar",
       "myBuildings": "Mi(s) Edificio(s)",
-      "noBuildingSelected": "Se muestra contenido de todos los edificios.",
       "interfacePreferences": "Preferencias de Interfaz",
       "disableCloseWarning": "Desactivar Aviso de Cierre",
       "quickAccessWidgets": "Widgets de Acceso Rápido",
@@ -3864,7 +3863,6 @@
       "title": "Perfil",
       "gradesTaught": "Grados que enseñas",
       "resetGrades": "Restablecer al valor del edificio",
-      "noGrades": "Se muestran todos los grados.",
       "subjectsTaught": "Áreas de contenido que enseñas (opcional)"
     },
     "previews": {

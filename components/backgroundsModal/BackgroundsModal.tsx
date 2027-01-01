@@ -174,7 +174,7 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
     toggleFavoriteBackground(id).catch(() => {
       addToast(
         t('backgrounds.favoriteSaveFailed', {
-          defaultValue: 'Could not save favorite. Please try again.',
+          defaultValue: 'Could not save favorite. Try again.',
         }),
         'error'
       );

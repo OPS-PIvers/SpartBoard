@@ -116,9 +116,6 @@ export const WidgetPermissionCardBody: React.FC<
                 </Fact>
               )}
             </span>
-            <span className="block text-xxs text-slate-500 truncate">
-              {tool.type}
-            </span>
           </span>
           <ChevronDown
             className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}

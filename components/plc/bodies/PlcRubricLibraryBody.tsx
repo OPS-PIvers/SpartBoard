@@ -240,7 +240,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
           className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
         >
           {t('plcDashboard.rubricLibrary.loadError', {
-            defaultValue: "Couldn't load shared rubrics. Please try again.",
+            defaultValue: "Couldn't load shared rubrics. Try again.",
           })}
         </div>
       ) : plcRubrics.length === 0 ? (

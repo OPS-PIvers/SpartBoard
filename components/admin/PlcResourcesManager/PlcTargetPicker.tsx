@@ -98,7 +98,7 @@ export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
           ) : error ? (
             <p className="text-xs text-brand-red-primary" role="alert">
               {t('plcDashboard.resources.loadPlcsError', {
-                defaultValue: "Couldn't load PLCs. Please try again.",
+                defaultValue: "Couldn't load PLCs. Try again.",
               })}
             </p>
           ) : plcs.length === 0 ? (
