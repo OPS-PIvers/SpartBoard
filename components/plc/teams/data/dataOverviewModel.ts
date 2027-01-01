@@ -1,4 +1,3 @@
-
 import type {
   LearningTarget,
   PlcAggregateTargetRow,
@@ -320,12 +319,26 @@ export function lowestTargetId(
   return lowest?.targetId ?? null;
 }
 
-export interface TagQuestion { questionId: string; text: string; targetId: string | null }
+export interface TagQuestion {
+  questionId: string;
+  text: string;
+  targetId: string | null;
+  targetIds: string[];
+}
 
 export interface TagQuestionSet {
   assessmentId: string;
   title: string;
+  quizGroupId: string | null;
   questions: TagQuestion[];
+}
+
+function quizGroupIdOf(
+  assessments: readonly PlcCommonAssessment[],
+  assessmentId: string
+): string | null {
+  const assessment = assessments.find((a) => a.id === assessmentId);
+  return assessment?.kind === 'quiz' ? assessment.syncGroupId : null;
 }
 
 export function buildTagQuestionSets(
@@ -336,20 +349,22 @@ export function buildTagQuestionSets(
   return [...buildTeamTrend(aggregates, assessments)].reverse().flatMap((p) => {
     const aggregate = byId.get(p.assessmentId);
     if (!aggregate || aggregate.perQuestion.length === 0) return [];
-    const tagOf = new Map<string, string>();
+    const tagsOf = new Map<string, string[]>();
     for (const row of tagRows(aggregate)) {
       for (const q of row.questionIds) {
-        if (!tagOf.has(q)) tagOf.set(q, row.targetId);
+        tagsOf.set(q, [...(tagsOf.get(q) ?? []), row.targetId]);
       }
     }
     return [
       {
         assessmentId: p.assessmentId,
         title: p.title,
+        quizGroupId: quizGroupIdOf(assessments, p.assessmentId),
         questions: aggregate.perQuestion.map((q) => ({
           questionId: q.questionId,
           text: q.text,
-          targetId: tagOf.get(q.questionId) ?? null,
+          targetId: tagsOf.get(q.questionId)?.[0] ?? null,
+          targetIds: tagsOf.get(q.questionId) ?? [],
         })),
       },
     ];

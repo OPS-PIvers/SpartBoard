@@ -873,13 +873,26 @@ service cloud.firestore {
         }
       }
       // A member of the Synced or View-Only share this board hosts reads its pages and objects.
-      // The share ends when its doc is deleted; writes stay owner-only.
+      // The share ends when its doc is deleted.
       match /drawings/{widgetId}/pages/{rest=**} {
         allow read: if drawShareOk();
         function drawShareOk() {
           let s = dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data;
           return s.originalAuthor == userId && s.hostDashboardId == dashboardId &&
             s.intendedMode in ['synced', 'view-only'] && authUid() in s.participants;
+        }
+      }
+      // A Synced collaborator writes only the objects they drew; one with no author is the host's.
+      match /drawings/{widgetId}/pages/{pageId}/objects/{objectId} {
+        allow write: if drawAuthorOk(authUid());
+        function drawAuthorOk(u) {
+          return (noDoc() || existing().authorUid == u) &&
+            (request.method == 'delete' || incoming().authorUid == u) &&
+            drawCollabOk(dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data, u) && isDistrictStaff();
+        }
+        function drawCollabOk(s, u) {
+          return s.originalAuthor == userId && s.hostDashboardId == dashboardId &&
+            s.intendedMode == 'synced' && s.participants[u].role == 'collaborator';
         }
       }
     }
@@ -2152,10 +2165,23 @@ service cloud.firestore {
                          'originalAuthor', 'sharedAt', 'orgId'
                        ])
                     && myDistrictDoc(incoming())
-                    && incoming().library in ['quiz', 'miniApp']
+                    && incoming().library in ['quiz', 'miniApp', 'videoActivity', 'flashcards']
                     && isStr('title')
                     && isList('folders') && incoming().folders.size() <= 100
                     && isList('items') && incoming().items.size() <= 300
+                    && isInt('sharedAt');
+    }
+
+    // Shared library items - a copy of one video activity or flashcard set that a
+    // colleague imports from the link. Staff only and by known id, like shared_mini_apps.
+    match /shared_library_items/{shareId} {
+      allow create: if staffSignedIn()
+                    && myOrigAuthor()
+                    && newKeys().hasOnly(['library', 'title', 'content', 'originalAuthor', 'sharedAt', 'orgId'])
+                    && myDistrictDoc(incoming())
+                    && incoming().library in ['videoActivity', 'flashcards']
+                    && isStr('title')
+                    && isMap('content')
                     && isInt('sharedAt');
     }
 
@@ -2259,8 +2285,8 @@ service cloud.firestore {
         myDistrictDoc(incoming()) &&
         isStr('title') &&
         isStr('prompt') &&
-        incoming().mode in ['text', 'photo'] &&
-        incoming().identificationMode in ['anonymous', 'name', 'pin', 'name-pin'] &&
+        incoming().get('mode', 'text') in ['text', 'photo'] &&
+        incoming().get('identificationMode', 'pin') in ['anonymous', 'name', 'pin', 'name-pin'] &&
         isBool('allowComments') &&
         isBool('allowCommentResponses') &&
         isBool('allowLikes') &&
@@ -2381,7 +2407,7 @@ service cloud.firestore {
         'translations', 'bankSlots', 'order', 'sections', 'districtItemId', 'orgId'
       ]);
     }
-    // A District library canonical is written only by a site admin; `member` (participant or owner) counts only on unmarked docs (M27).
+    // A District library canonical is written only by a site admin or its district's domain admin (AB-927); `member` (participant or owner) counts only on unmarked docs (M27).
     // Synced quiz and video groups: a participant writes when they are district staff or an admin,
     // or when the group is only theirs (an outside teacher's own share), never in a staff group.
     function syncWriter(p, u) {
@@ -2398,11 +2424,12 @@ service cloud.firestore {
       return u in get(/databases/$(database)/documents/plcs/$(id)).data.memberUids && notDeactivated();
     }
     function districtOr(member) {
-      return existing().get('districtItemId', '') == '' ? member : isSiteAdmin();
+      return existing().get('districtItemId', '') == '' ? member : dlContentAdmin(existing());
     }
     function districtMarkOk() {
-      return !('districtItemId' in incoming()) || (isStr('districtItemId') && isSiteAdmin());
+      return !('districtItemId' in incoming()) || (isStr('districtItemId') && dlContentAdmin(incoming()));
     }
+    function dlContentAdmin(d) { return docSiteAdmin(d) || dlDistrictAdmin(d.get('orgId', 'orono')); }
     function districtMarkKept() {
       return incoming().get('districtItemId', '') == existing().get('districtItemId', '');
     }
@@ -2515,7 +2542,7 @@ service cloud.firestore {
       return newKeys().hasOnly([
         'id', 'ownerUid', 'plcIds', 'version', 'title', 'questions', 'stimuli', 'targets',
         'language', 'questionCount', 'targetIds', 'targetCounts', 'createdAt', 'updatedAt',
-        'districtItemId'
+        'districtItemId', 'orgId'
       ]);
     }
 
@@ -2524,10 +2551,11 @@ service cloud.firestore {
     // editor republishes on every save); the owner, its PLC, verified staff and admins
     // get by id (handed out via plcs/{plcId}/question_banks headers).
     // No participants/join function - members never co-edit.
+    // A bank's district is its orgId (none = Orono), fixed at create; staff and admins of another district never read it (AB-927).
     match /synced_question_banks/{groupId} {
-      allow get: if staffSignedIn() && (noDoc() || sbankGetOk(authUid()) || isAdmin());
+      allow get: if staffSignedIn() && (noDoc() || sbankGetOk(authUid()) || docAdmin(existing()));
       function sbankGetOk(u) {
-        return existing().get('ownerUid', '') == u || isDistrictStaff() ||
+        return existing().get('ownerUid', '') == u || docStaff(existing()) ||
                syncedBankPlcReader(existing().get('plcIds', []), u);
       }
 
@@ -2535,6 +2563,7 @@ service cloud.firestore {
       allow create: if staffSignedIn()
         && syncedBankKeysOk()
         && incoming().id == groupId
+        && myDistrictDoc(incoming())
         && sbankOwnerOk(authUid())
         && incoming().version == 1
         && isList('plcIds')
@@ -2557,6 +2586,7 @@ service cloud.firestore {
         && districtMarkKept()
         && syncedBankKeysOk()
         && sameId()
+        && orgKept(existing())
         && unchanged('ownerUid')
         && incoming().version == existing().version + 1
         && isList('plcIds')
@@ -2612,9 +2642,18 @@ service cloud.firestore {
     }
     // A site admin, or the domain admin of district o, who has no /admins doc and manages only their own district's library (AB-915).
     function dlAdmin(o) { return docSiteAdmin({'orgId': o}) || dlDistrictAdmin(o); }
+    // As isDomainAdmin(o), written out for compile time with one member read.
+    // shorthands: off
     function dlDistrictAdmin(o) {
-      return o != 'orono' && tok().get('orgId', '') == o && tok().get('unlicensed', false) != true && isDomainAdmin(o);
+      let t = request.auth.token;
+      return o != 'orono' && t.get('orgId', '') == o && t.get('unlicensed', false) != true &&
+             t.get('email_verified', false) == true && viewAsAdminOk() &&
+             dlAdminMember(get(/databases/$(database)/documents/organizations/$(o)/members/$(t.email.lower())).data);
     }
+    function dlAdminMember(m) {
+      return m.get('roleId', '') == 'domain_admin' && m.get('status', 'active') in ['active', 'invited'];
+    }
+    // shorthands: on
     // Building and grade picks are the teacher's profile; no grades picked falls back to the buildings that teach the grade.
     function dlProfileMatch(d, p) {
       let b = p.get('selectedBuildings', []);
@@ -2638,7 +2677,8 @@ service cloud.firestore {
       // No nested ternaries in these rules: the rules engine throws on one instead of denying.
       allow create, update: if dlAdmin(incoming().get('orgId', 'orono')) && dlWriteOk();
       function dlWriteOk() {
-        return (noDoc() || orgKept(existing()))
+        // Another district's item ids start with its orgId, so two districts can upload the same package (AB-927).
+        return ((noDoc() && incoming().get('orgId', 'orono') in ['orono', itemId.split('__')[0]]) || orgKept(existing()))
         && dlItemKeysOk()
         && incoming().id == itemId
         && myUpdatedBy()
@@ -6608,10 +6648,10 @@ service cloud.firestore {
     // Anything not matched here is denied by default.
     // One rule for the subcollections listed: Google's compiler expands every copy of a rule separately.
     match /{coll}/{collDocId} {
-      allow delete: if coll in ['shared_assignments', 'shared_folders', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
+      allow delete: if coll in ['shared_assignments', 'shared_folders', 'shared_library_items', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin());
       // Share docs carry answer keys: district staff, the author or an admin read them by id.
-      allow get: if coll in ['shared_assignments', 'shared_folders', 'shared_mini_apps', 'shared_quizzes', 'shared_video_activity_assignments'] && (signedIn() &&
+      allow get: if coll in ['shared_assignments', 'shared_folders', 'shared_library_items', 'shared_mini_apps', 'shared_quizzes', 'shared_video_activity_assignments'] && (signedIn() &&
         (docStaff(cur()) || authorOrAdmin()));
       allow delete: if coll in ['gradebook_columns', 'gradebook_marks'] && (liveStaffSignedIn() && gbOwned());
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));

@@ -68,6 +68,7 @@ export interface StimulusReadAloud {
   status: ReadAloudStatus;
   highlighted: boolean;
   chunkIndex: number | null;
+  hidePane?: boolean;
   onPlay: () => void;
   onStop: () => void;
 }
@@ -1274,7 +1275,7 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
         body
       )}
       {readerAvailable && readerOn && <LineReader hostRef={hostRef} />}
-      {readAloud && readAloud.status !== 'idle' && (
+      {readAloud && readAloud.status !== 'idle' && !readAloud.hidePane && (
         <StimulusReadAloudPane
           readAloud={readAloud}
           light={light}

@@ -149,6 +149,7 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
     'failed-precondition',
     'That file couldn’t be uploaded. Try again.',
   ],
+  'ratings-required': ['invalid-argument', 'Rate every statement first.'],
   'already-completed': [
     'failed-precondition',
     'This module is already completed.',
@@ -425,7 +426,8 @@ export async function recordPart(
   partId: string,
   text: string,
   code = '',
-  file: PlUpload | null = null
+  file: PlUpload | null = null,
+  ratings: unknown = null
 ): Promise<RecordOutcome> {
   const { email } = who;
   const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
@@ -492,7 +494,7 @@ export async function recordPart(
     const next = completePart(
       module,
       prior,
-      { moduleId, partId, text, file, assignmentId },
+      { moduleId, partId, text, file, ratings, assignmentId },
       now,
       result
     );
@@ -644,7 +646,8 @@ export const plProgressV1 = onCall(
       partId,
       str(data.text, 20000),
       str(data.code, 40),
-      readUpload(data.file)
+      readUpload(data.file),
+      data.ratings
     );
     if (!outcome.ok)
       throw new HttpsError(outcome.code, outcome.message, outcome.details);

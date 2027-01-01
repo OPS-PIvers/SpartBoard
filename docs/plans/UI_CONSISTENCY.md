@@ -27,7 +27,7 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 | 1    | Quick fixes: hidden page loader, Enter on library rows, loading buttons, messages over the settings panel, menu closing behind its dialogs, left borders                                                                        | done                        |
 | 2    | Guards                                                                                                                                                                                                                          | done                        |
 | 3    | Badges                                                                                                                                                                                                                          | AB-787                      |
-| 4    | Rows                                                                                                                                                                                                                            | AB-806                      |
+| 4    | Rows                                                                                                                                                                                                                            | done                        |
 | 5    | Layout shift                                                                                                                                                                                                                    | AB-789                      |
 | 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams, Web tours, Student Supports, Professional Learning, Gradebook, Analysis, Teams and Library are built behind `page-frame` (PT-611). Other loading spinners to go | AB-790                      |
 | 7    | Dialogs                                                                                                                                                                                                                         | AB-791                      |
@@ -52,11 +52,7 @@ Copy the plain colored words in `AssignedRow` and the gray subtitle on Rubrics r
 
 ## Findings: rows
 
-Copy `plc/assessments/PlcAssessmentList.tsx`: a real button with `after:absolute after:inset-0`, other controls at `relative z-10`. Keep each tour anchor on the button it is on. AB-788 did `AssignmentArchiveCard` (new `onOpen`), `RosterRow` (new `onOpen`, used by the Quiz and Writing monitors) and the keyboard open on `LibraryItemCard` outside a sortable list. The rest is AB-806.
-
-- `MiniAppSubmissionsMonitor.tsx`, `CaseloadWorkView.tsx`: only the name or arrow expands.
-- `layout/sidebar/SidebarClassRow.tsx`: only the pencil opens the class.
-- `plc/tabs/PlcAssignmentIndexRow.tsx`, `plc/teams/data/DataOverviewSections.tsx`, `tours/web/WebTourList.tsx`, `ProjectsManager.tsx` runs, `ManageModules.tsx`, `CompletedList.tsx`, `StudentCards.tsx`.
+Done in AB-788 and AB-806. A new row uses `components/common/rowOpen.ts`: the open button takes `ROW_OPEN_STRETCH` and the other controls sit at `z-10`. A table row uses `openOnRowClick`. The Quiz and Writing monitor rows still open from the student name only.
 
 ## Findings: layout shift
 

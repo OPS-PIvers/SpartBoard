@@ -81,6 +81,7 @@ import {
   BookOpenText,
   FileInput,
   LayoutTemplate,
+  Trash2,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -379,6 +380,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz read-aloud (text-to-speech)',
     icon: Volume2,
     description: 'Reads quiz questions aloud to signed-in students.',
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -635,6 +637,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'plc-tag-questions': {
+    label: 'Tag questions in Learning targets',
+    icon: Target,
+    description:
+      'Set learning targets for quiz questions in the group Learning targets window.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'plc-docs-toolbar': {
     label: 'Google Docs toolbar in group docs',
     icon: StickyNote,
@@ -794,6 +807,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'paper-teammate-copy-bubbles': {
+    label: 'Bubble rows for blanks on teammate copies',
+    icon: CircleDot,
+    description:
+      'Paper copies printed for a PLC teammate use bubble rows for drop-down and word bank blanks.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'rubric-ai-import': {
     label: 'Import rubrics with AI',
     icon: Sparkles,
@@ -839,6 +863,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     previewWidgets: ['miniApp'],
     description:
       'Boards link to library Mini Apps instead of copying them. Each board holds more.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'mini-app-delete-attempt': {
+    label: 'Delete attempt for Mini Apps',
+    icon: Trash2,
+    previewWidgets: ['miniApp'],
+    description:
+      "Teachers delete one of a student's Mini App attempts from the monitor.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1401,6 +1437,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'drawing-shared-canvas': {
+    label: 'Drawing: one canvas on Synced boards',
+    icon: PenLine,
+    description:
+      'Collaborators on a Synced board draw on the host’s canvas. Clear All only clears what that collaborator drew.',
+    previewWidgets: ['drawing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'flashcards-speak': {
     label: 'Flashcards: Speak',
     icon: Mic,
@@ -1412,6 +1460,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: false,
     missingDocPublic: false,
     failClosedForAdmins: true,
+  },
+  'library-copy-links': {
+    label: 'Share links: Video Activity and Flashcards',
+    icon: Link2,
+    description:
+      'Teachers copy a link to a video activity, a flashcard set or a folder of them. A colleague who opens the link adds a copy to their library.',
+    previewWidgets: ['video-activity', 'flashcards'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
   },
   'flashcard-matching': {
     label: 'Flashcards: Matching',
@@ -2057,6 +2117,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'writing-doc-export': {
+    label: 'Export Writing to Google Docs',
+    icon: FileText,
+    description:
+      "Teachers export one student's or a class's submitted writing to Google Docs from the Writing results page.",
+    previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'widget-face-edit': {
     label: 'Edit content on widgets',
     icon: PenLine,
@@ -2225,6 +2297,7 @@ export const WIDGET_DEFAULT_ACCESS_LEVEL: Partial<
   writing: 'admin',
   agenda: 'admin',
   'ai-responsible-use': 'admin',
+  'ai-responsible-use-card': 'admin',
 };
 
 export const getWidgetDefaultAccessLevel = (

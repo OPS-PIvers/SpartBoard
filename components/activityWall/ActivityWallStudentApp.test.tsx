@@ -362,6 +362,59 @@ describe('ActivityWallStudentApp', () => {
       });
     });
 
+    it('asks for a name when only a PIN was stored and the wall now shows names', async () => {
+      localStorage.setItem(
+        `activity_wall_identity:${SESSION_ID}`,
+        JSON.stringify({ name: '', pin: '42' })
+      );
+      signIn({ uid: 'anon-1', isAnonymous: true });
+      wireSnapshots(
+        buildSession({
+          identificationMode: undefined,
+          allowGuests: true,
+          showNames: true,
+        })
+      );
+
+      render(<ActivityWallStudentApp />);
+
+      expect(await screen.findByLabelText(/your name/i)).toBeInTheDocument();
+    });
+
+    it('keeps a guest draft open when the teacher turns names on, then asks', async () => {
+      const user = userEvent.setup();
+      signIn({ uid: 'anon-1', isAnonymous: true });
+      const open = buildSession({
+        identificationMode: undefined,
+        allowGuests: true,
+      });
+      wireSnapshots(open);
+      render(<ActivityWallStudentApp />);
+      await openSheetViaButton(user);
+      await user.type(screen.getByLabelText(/your response/i), 'My draft');
+
+      const sessionCall = mockOnSnapshot.mock.calls.find(
+        (call) => (call[0] as SnapshotTarget).kind === 'doc'
+      );
+      act(() => {
+        (sessionCall?.[1] as (snap: unknown) => void)({
+          id: SESSION_ID,
+          exists: () => true,
+          data: () => ({ ...open, showNames: true }),
+        });
+      });
+
+      expect(screen.getByLabelText(/your response/i)).toHaveValue('My draft');
+      submitSheet();
+      await waitFor(() =>
+        expect(mockSetDoc).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ content: 'My draft' })
+        )
+      );
+      expect(await screen.findByLabelText(/your name/i)).toBeInTheDocument();
+    });
+
     it('skips identification for a stored identity and for SSO students', async () => {
       localStorage.setItem(
         `activity_wall_identity:${SESSION_ID}`,

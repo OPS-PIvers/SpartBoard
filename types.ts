@@ -1255,6 +1255,20 @@ export interface AiResponsibleUseConfig {
   activityLabel?: string;
   featuredQuestionId?: string | null;
   questionPhaseFilter?: string | null;
+  customTerms?: AiTerm[];
+  customQuestions?: AiCustomQuestion[];
+  rotateQuestions?: boolean;
+  rotateIntervalSec?: number;
+}
+
+export interface AiCustomQuestion extends AiQuestion {
+  phaseId: string;
+}
+
+export interface AiResponsibleUseCardConfig {
+  kind: 'term' | 'question';
+  refId: string;
+  snapshot?: { title: string; body: string; color: string };
 }
 
 export interface AiLevelContent {
@@ -1703,9 +1717,9 @@ export interface ActivityWallMapCenter {
 export interface ActivityWallSettings {
   title: string;
   prompt: string;
-  mode: ActivityWallMode;
+  mode?: ActivityWallMode;
   moderationEnabled: boolean;
-  identificationMode: ActivityWallIdentificationMode;
+  identificationMode?: ActivityWallIdentificationMode;
   /**
    * @deprecated Phase 3D single-class targeting. Prefer `classIds` (Phase 5A).
    * Retained so legacy entries created before multi-class support continue to
@@ -2769,6 +2783,7 @@ export interface MiniAppSubmission extends StaffResponseFields {
   studentUid: string;
   payload: Record<string, unknown>;
   attemptCount?: number;
+  deletedAttempts?: number[];
   best?: MiniAppBestAttempt | null;
   lastSubmittedAt?: number;
 }
@@ -3249,6 +3264,7 @@ export interface QuizQuestion {
   districtItemId?: string;
   recording?: RecordingConfig;
   targets?: QuestionTargetTag[];
+  targetsEdited?: boolean;
 }
 
 export type StandardSubject =
@@ -3362,6 +3378,7 @@ export interface SyncedQuestionBank extends Omit<QuestionBankData, 'source'> {
   targetIds: string[];
   targetCounts: Record<string, number>;
   districtItemId?: string;
+  orgId?: string;
 }
 
 export interface PlcQuestionBankEntry extends PlcSyncedLibraryEntry {
@@ -7163,7 +7180,8 @@ export type WidgetConfig =
   | FocusConfig
   | WritingConfig
   | AgendaConfig
-  | AiResponsibleUseConfig;
+  | AiResponsibleUseConfig
+  | AiResponsibleUseCardConfig;
 
 export type ConfigForWidget<T extends WidgetType> = T extends 'url'
   ? UrlWidgetConfig
@@ -7309,7 +7327,9 @@ export type ConfigForWidget<T extends WidgetType> = T extends 'url'
                                                                                                                                               ? AgendaConfig
                                                                                                                                               : T extends 'ai-responsible-use'
                                                                                                                                                 ? AiResponsibleUseConfig
-                                                                                                                                                : never;
+                                                                                                                                                : T extends 'ai-responsible-use-card'
+                                                                                                                                                  ? AiResponsibleUseCardConfig
+                                                                                                                                                  : never;
 
 export interface WidgetComponentProps {
   widget: WidgetData;
@@ -7518,7 +7538,7 @@ export interface Dashboard {
   linkedShareRole?: DashboardShareRole;
   linkedShareHostName?: string;
   linkedShareHostUid?: string;
-  linkedShareHostDashboardId?: string;
+  linkedShareHostDashboardId?: string | null;
   linkedShareEnded?: boolean;
   annotationOverlay?: {
     objects: DrawableObject[];

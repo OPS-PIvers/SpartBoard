@@ -15,6 +15,7 @@ export type SynthesizeQuizAudioRequest =
       part: QuizReadAloudPart;
       locale?: string;
     }
+  | { mode: 'writing'; sessionId: string; part: QuizReadAloudPart }
   | { mode: 'preview'; language: string; voice?: string }
   | {
       mode: 'studentView';

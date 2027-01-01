@@ -1,8 +1,9 @@
 import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Keyboard, LibraryBig, X } from 'lucide-react';
+import { ExternalLink, Keyboard, LibraryBig } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { HelpShortcutsTab } from './HelpShortcutsTab';
 import { HelpGuidesTab } from './HelpGuidesTab';
 import { setLastHelpTab, type HelpTab } from './helpCenterState';
@@ -12,7 +13,6 @@ import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { SearchField } from '@/components/common/SearchField';
 import { useTourAuthor } from '@/components/tours/web/useTourAuthor';
-import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 
 interface HelpCenterModalProps {
@@ -82,32 +82,29 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
   }
 
   const header = (
-    <div
-      data-help-modal=""
-      className="flex items-center gap-3 px-5 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl"
-    >
-      <h2 className="font-black text-lg text-white shrink-0">
-        {t('helpCenter.title')}
-      </h2>
-      <SearchField
-        inputRef={searchRef}
-        value={query}
-        onChange={setQuery}
-        placeholder={t('helpCenter.search')}
-        anchor={tourAttr('help-center.search')}
-        className="flex-1 min-w-0 max-w-md"
+    <div data-help-modal="" className="shrink-0">
+      <ModalHeader
+        title={
+          <div className="flex items-center gap-3">
+            <h2 className="font-black text-lg text-white shrink-0">
+              {t('helpCenter.title')}
+            </h2>
+            <SearchField
+              inputRef={searchRef}
+              value={query}
+              onChange={setQuery}
+              placeholder={t('helpCenter.search')}
+              anchor={tourAttr('help-center.search')}
+              className="flex-1 min-w-0 max-w-md"
+            />
+          </div>
+        }
+        className="max-sm:px-4 max-sm:gap-1"
+        actions={<WebToursLink />}
+        onClose={onClose}
+        closeLabel={t('helpCenter.close')}
+        closeAttrs={tourAttr('help-center.close')}
       />
-      <div className="ml-auto flex shrink-0 items-center gap-1">
-        <WebToursLink />
-        <IconButton
-          icon={<X size={20} />}
-          label={t('helpCenter.close')}
-          variant="on-dark"
-          size="xs"
-          onClick={onClose}
-          {...tourAttr('help-center.close')}
-        />
-      </div>
     </div>
   );
 

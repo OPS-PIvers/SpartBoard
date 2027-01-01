@@ -8,8 +8,9 @@ import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import {
   normalizeActivityWallSession,
   normalizeActivityWallSubmission,
+  type NormalizedActivityWallSession,
 } from '@/utils/activityWallNormalize';
-import type { ActivityWallSession, ActivityWallSubmission } from '@/types';
+import type { ActivityWallSubmission } from '@/types';
 
 export function getSessionIdFromPath(pathname: string): string | null {
   const match = pathname.match(/^\/activity-wall\/([^/?#]+)\/?$/);
@@ -29,7 +30,7 @@ export type ActivityWallStudentSessionState =
   | { kind: 'redirecting' }
   | {
       kind: 'ready';
-      session: ActivityWallSession;
+      session: NormalizedActivityWallSession;
       uid: string;
       isGuest: boolean;
       isStudent: boolean;
@@ -77,7 +78,9 @@ export function useActivityWallStudentSession(
   sessionId: string | null
 ): ActivityWallStudentSessionState {
   const { user } = useGuestFirebaseUser('ActivityWallStudentApp');
-  const [session, setSession] = useState<ActivityWallSession | null>(null);
+  const [session, setSession] = useState<NormalizedActivityWallSession | null>(
+    null
+  );
   const [sessionMissing, setSessionMissing] = useState(false);
   const [claims, setClaims] = useState<{
     uid: string;

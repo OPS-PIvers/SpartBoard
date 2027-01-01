@@ -70,4 +70,5 @@ export type WidgetType =
   | 'focus'
   | 'writing'
   | 'agenda'
-  | 'ai-responsible-use';
+  | 'ai-responsible-use'
+  | 'ai-responsible-use-card';

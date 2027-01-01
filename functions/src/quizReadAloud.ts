@@ -1283,10 +1283,9 @@ function inSessionClass(
   return classIds.some((c) => ids.has(c));
 }
 
-async function synthesizeStimulusChunks(
+export async function synthesizeTextChunks(
   deps: ReadAloudDeps,
   input: {
-    stimulusId: string;
     text: string;
     language: string;
     teacherUid: string;
@@ -1294,8 +1293,6 @@ async function synthesizeStimulusChunks(
   }
 ): Promise<{
   paths: string[];
-  keys: string[];
-  files: Record<string, string>;
   chars: number;
   cached: boolean;
   hits: number;
@@ -1307,27 +1304,36 @@ async function synthesizeStimulusChunks(
       'No read-aloud text for this stimulus.'
     );
   const paths: string[] = [];
-  const keys: string[] = [];
-  const files: Record<string, string> = {};
   let chars = 0;
   let cached = true;
   let hits = 0;
-  for (const [i, chunk] of chunks.entries()) {
+  for (const chunk of chunks) {
     const result = await synthesizePart(deps, {
       subParts: [{ text: chunk }],
       language: input.language,
       teacherUid: input.teacherUid,
       settings: input.settings,
     });
-    const key = stimulusChunkKey(input.stimulusId, i);
-    keys.push(key);
-    files[key] = result.path;
     paths.push(result.path);
     chars += result.chars;
     if (result.cached) hits += 1;
     else cached = false;
   }
-  return { paths, keys, files, chars, cached, hits };
+  return { paths, chars, cached, hits };
+}
+
+async function synthesizeStimulusChunks(
+  deps: ReadAloudDeps,
+  input: Parameters<typeof synthesizeTextChunks>[1] & { stimulusId: string }
+) {
+  const out = await synthesizeTextChunks(deps, input);
+  const keys = out.paths.map((_path, i) =>
+    stimulusChunkKey(input.stimulusId, i)
+  );
+  const files: Record<string, string> = Object.fromEntries(
+    keys.map((key, i) => [key, out.paths[i]])
+  );
+  return { ...out, keys, files };
 }
 
 async function synthesizeForStudentView(
@@ -1806,6 +1812,17 @@ export const synthesizeQuizAudioV1 = onCall(
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
+    const classIds = nonEmptyStringsIn(request.auth.token.classIds);
+    const studentRole = request.auth.token.studentRole === true;
+    if ((request.data as { mode?: unknown } | null)?.mode === 'writing') {
+      const { synthesizeWritingAudio } = await import('./writingReadAloud');
+      const { writingCallerFrom } = await import('./writingResponses');
+      return synthesizeWritingAudio(
+        request.data,
+        writingCallerFrom(request.auth),
+        buildDefaultDeps()
+      );
+    }
     const parsed = parseSynthesizeRequest(request.data);
     if (parsed.mode === 'preview' || parsed.mode === 'studentView')
       await assertAiTeacherCaller(admin.firestore(), request.auth.token);
@@ -1814,8 +1831,8 @@ export const synthesizeQuizAudioV1 = onCall(
       {
         uid: request.auth.uid,
         email: request.auth.token.email ?? null,
-        studentRole: request.auth.token.studentRole === true,
-        classIds: nonEmptyStringsIn(request.auth.token.classIds),
+        studentRole,
+        classIds,
       },
       buildDefaultDeps()
     );

@@ -228,12 +228,18 @@ describe('handleSubmitMiniAppResult grading and attempts', () => {
     const docs: Record<string, Doc> = {
       [SESSION]: session(),
       [`${SESSION}/private/key`]: KEY,
-      [SUMMARY]: { attemptCount: 1, resultsOverride: hidden, stale: true },
+      [SUMMARY]: {
+        attemptCount: 1,
+        deletedAttempts: [1],
+        resultsOverride: hidden,
+        stale: true,
+      },
     };
     await submit(docs, result('B', true));
     expect(docs[SUMMARY]).toMatchObject({
       attemptCount: 2,
       resultsOverride: hidden,
+      deletedAttempts: [1],
     });
     expect(docs[SUMMARY]).not.toHaveProperty('stale');
   });

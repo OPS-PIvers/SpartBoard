@@ -12,7 +12,6 @@ import {
   Share2,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import type {
   Rubric,
@@ -22,7 +21,7 @@ import type {
   WrittenAnswerRubricScore,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
-import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButton';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import {
   OverflowMenu,
   type OverflowMenuItem,
@@ -694,225 +693,216 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       tourFieldAttr('quiz-rubric.builder-library-row', 'quiz', path),
   };
   const header = (
-    <div
-      className={`mb-4 flex shrink-0 items-start gap-2 bg-brand-blue-primary px-4 py-2.5 text-white sm:gap-3 sm:px-6 ${fullscreen || asPage ? '' : 'rounded-t-2xl'}`}
-    >
-      {asPage && (
-        <IconButton
-          icon={<ArrowLeft className="h-5 w-5" aria-hidden />}
-          label={asPage.backLabel}
-          variant="on-dark"
-          size="sm"
-          shape="square"
-          className="-ml-1.5 mt-0.5 shrink-0"
-          onClick={() => void leavePage()}
-          {...tourTypeAttr('quiz-grading.rubric-table-back', 'quiz')}
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-        <div
-          className={`flex min-w-0 items-center gap-2 ${editing ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
-        >
-          {picker ? (
-            <div
-              ref={titleFieldRef}
-              className="flex min-w-0 flex-1 items-center rounded-md border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-white/70"
-            >
-              {titleTyping ? (
-                titleInput
-              ) : (
-                <>
-                  {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
-                  <button
-                    type="button"
-                    data-click-outside-ignore="true"
-                    onClick={() => setPickerOpen((o) => !o)}
-                    aria-hidden
-                    tabIndex={-1}
-                    className="min-w-0 truncate py-1.5 pl-2 text-left text-base font-bold text-slate-900"
-                  >
-                    {shown.title}
-                  </button>
-                  <IconButton
-                    icon={<Pencil className="h-4 w-4" aria-hidden />}
-                    label="Rename rubric"
-                    variant="muted"
-                    size="xs"
-                    onClick={() => setRenaming(true)}
-                    {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
-                    className="ml-1"
-                  />
-                  {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
-                  <button
-                    type="button"
-                    data-click-outside-ignore="true"
-                    onClick={() => setPickerOpen((o) => !o)}
-                    aria-hidden
-                    tabIndex={-1}
-                    className="flex-1 self-stretch"
-                  />
-                </>
-              )}
-              <OverflowMenu
-                items={picker}
-                ariaLabel="Select a rubric"
-                triggerTitle="Select a rubric"
-                triggerIcon={ChevronDown}
-                triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
-                open={pickerOpen}
-                onOpenChange={setPickerOpen}
-                fieldRef={titleFieldRef}
-                placement="bottom-start"
-                destructiveLast={false}
-                {...pickerAnchors}
-              />
-            </div>
-          ) : editing ? (
-            titleInput
-          ) : (
-            <h3 className="min-w-0 break-words text-lg font-bold text-white">
-              {shown.title}
-            </h3>
-          )}
-          {onSave && !editing && !initialEditing && (
-            <button
-              type="button"
-              onClick={startEditing}
-              {...tourTypeAttr('quiz-grading.rubric-table-edit', 'quiz')}
-              className={headerButton}
-            >
-              <Pencil className="h-4 w-4" aria-hidden />
-              Edit
-            </button>
-          )}
-        </div>
-        {(levelEdits || (!actionRow && (canPrint || !guideEditing))) && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-2">
-            {levelEdits && (
-              <div className="mr-2">
-                <RubricTemplateSwitch
-                  guide={isScoringGuide(shown)}
-                  onSwitch={(toGuide) => void switchTemplate(toGuide)}
-                  anchor={tourTypeAttr(
-                    'quiz-grading.rubric-table-template',
-                    'quiz'
-                  )}
+    <ModalHeader
+      square={fullscreen || Boolean(asPage)}
+      className="mb-4 items-start! gap-1! px-4! sm:gap-3! sm:px-6!"
+      leading={
+        asPage && (
+          <IconButton
+            icon={<ArrowLeft className="h-5 w-5" aria-hidden />}
+            label={asPage.backLabel}
+            variant="on-dark"
+            size="sm"
+            shape="square"
+            className="-ml-1.5 mt-0.5 shrink-0"
+            onClick={() => void leavePage()}
+            {...tourTypeAttr('quiz-grading.rubric-table-back', 'quiz')}
+          />
+        )
+      }
+      title={
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <div
+            className={`flex min-w-0 items-center gap-2 ${editing ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
+          >
+            {picker ? (
+              <div
+                ref={titleFieldRef}
+                className="flex min-w-0 flex-1 items-center rounded-md border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-white/70"
+              >
+                {titleTyping ? (
+                  titleInput
+                ) : (
+                  <>
+                    {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
+                    <button
+                      type="button"
+                      data-click-outside-ignore="true"
+                      onClick={() => setPickerOpen((o) => !o)}
+                      aria-hidden
+                      tabIndex={-1}
+                      className="min-w-0 truncate py-1.5 pl-2 text-left text-base font-bold text-slate-900"
+                    >
+                      {shown.title}
+                    </button>
+                    <IconButton
+                      icon={<Pencil className="h-4 w-4" aria-hidden />}
+                      label="Rename rubric"
+                      variant="muted"
+                      size="xs"
+                      onClick={() => setRenaming(true)}
+                      {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
+                      className="ml-1"
+                    />
+                    {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
+                    <button
+                      type="button"
+                      data-click-outside-ignore="true"
+                      onClick={() => setPickerOpen((o) => !o)}
+                      aria-hidden
+                      tabIndex={-1}
+                      className="flex-1 self-stretch"
+                    />
+                  </>
+                )}
+                <OverflowMenu
+                  items={picker}
+                  ariaLabel="Select a rubric"
+                  triggerTitle="Select a rubric"
+                  triggerIcon={ChevronDown}
+                  triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+                  open={pickerOpen}
+                  onOpenChange={setPickerOpen}
+                  fieldRef={titleFieldRef}
+                  placement="bottom-start"
+                  destructiveLast={false}
+                  {...pickerAnchors}
                 />
               </div>
+            ) : editing ? (
+              titleInput
+            ) : (
+              <h3 className="min-w-0 break-words text-lg font-bold text-white">
+                {shown.title}
+              </h3>
             )}
-            {canPrint && !actionRow && (
+            {onSave && !editing && !initialEditing && (
               <button
                 type="button"
-                onClick={runPrint}
-                aria-label="Print"
-                title="Print"
-                {...tourTypeAttr('quiz-grading.rubric-table-print', 'quiz')}
+                onClick={startEditing}
+                {...tourTypeAttr('quiz-grading.rubric-table-edit', 'quiz')}
                 className={headerButton}
               >
-                <Printer className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">Print</span>
-              </button>
-            )}
-            {!guideEditing && !actionRow && (
-              <button
-                type="button"
-                onClick={onOrderChange}
-                {...tourTypeAttr('quiz-grading.rubric-table-order', 'quiz')}
-                title={orderLabel}
-                aria-label={`Level order: ${order === 'high-first' ? 'Highest' : 'Lowest'} first. Switch to ${order === 'high-first' ? 'lowest' : 'highest'} first`}
-                className={headerButton}
-              >
-                <ArrowLeftRight className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">{orderLabel}</span>
+                <Pencil className="h-4 w-4" aria-hidden />
+                Edit
               </button>
             )}
           </div>
-        )}
-        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm text-white">
-          {scored.length > 0 && !editing ? (
-            <span className="font-semibold">
-              {forStudent ? 'Rubric score' : 'This student'} {earned} /{' '}
-              {rubricMaxPoints(rubric)}
-              {rubricConverts(rubric) &&
-                ` · Score ${formatScore(rubricScoreToScore(rubric, earned))} / ${rubricTotalPoints(rubric)}`}
-            </span>
-          ) : editing && canSetTotal ? (
-            <>
-              <label htmlFor="rubric-total-points" className="font-semibold">
-                Total points
-              </label>
-              <input
-                id="rubric-total-points"
-                type="number"
-                min={1}
-                step={1}
-                inputMode="numeric"
-                value={shown.totalPoints ?? ''}
-                placeholder={String(rubricMaxPoints(shown))}
-                onChange={(e) => {
-                  const n = Math.round(Number(e.target.value));
-                  setDraft((d) => {
-                    if (!d) return d;
-                    const { totalPoints: _total, ...rest } = d;
-                    return e.target.value.trim() !== '' && n >= 1
-                      ? { ...rest, totalPoints: n }
-                      : rest;
-                  });
-                }}
-                {...tourFieldAttr(
-                  'quiz-grading.rubric-table-field',
-                  'quiz',
-                  'total-points'
-                )}
-                className={`${fieldCore} w-20 py-1.5 focus:ring-white/70`}
-              />
-              {shown.totalPoints !== undefined && (
+          {(levelEdits || (!actionRow && (canPrint || !guideEditing))) && (
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-2">
+              {levelEdits && (
+                <div className="mr-2">
+                  <RubricTemplateSwitch
+                    guide={isScoringGuide(shown)}
+                    onSwitch={(toGuide) => void switchTemplate(toGuide)}
+                    anchor={tourTypeAttr(
+                      'quiz-grading.rubric-table-template',
+                      'quiz'
+                    )}
+                  />
+                </div>
+              )}
+              {canPrint && !actionRow && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={runPrint}
+                  aria-label="Print"
+                  title="Print"
+                  {...tourTypeAttr('quiz-grading.rubric-table-print', 'quiz')}
+                  className={headerButton}
+                >
+                  <Printer className="h-4 w-4" aria-hidden />
+                  <span className="hidden sm:inline">Print</span>
+                </button>
+              )}
+              {!guideEditing && !actionRow && (
+                <button
+                  type="button"
+                  onClick={onOrderChange}
+                  {...tourTypeAttr('quiz-grading.rubric-table-order', 'quiz')}
+                  title={orderLabel}
+                  aria-label={`Level order: ${order === 'high-first' ? 'Highest' : 'Lowest'} first. Switch to ${order === 'high-first' ? 'lowest' : 'highest'} first`}
+                  className={headerButton}
+                >
+                  <ArrowLeftRight className="h-4 w-4" aria-hidden />
+                  <span className="hidden sm:inline">{orderLabel}</span>
+                </button>
+              )}
+            </div>
+          )}
+          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm text-white">
+            {scored.length > 0 && !editing ? (
+              <span className="font-semibold">
+                {forStudent ? 'Rubric score' : 'This student'} {earned} /{' '}
+                {rubricMaxPoints(rubric)}
+                {rubricConverts(rubric) &&
+                  ` · Score ${formatScore(rubricScoreToScore(rubric, earned))} / ${rubricTotalPoints(rubric)}`}
+              </span>
+            ) : editing && canSetTotal ? (
+              <>
+                <label htmlFor="rubric-total-points" className="font-semibold">
+                  Total points
+                </label>
+                <input
+                  id="rubric-total-points"
+                  type="number"
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  value={shown.totalPoints ?? ''}
+                  placeholder={String(rubricMaxPoints(shown))}
+                  onChange={(e) => {
+                    const n = Math.round(Number(e.target.value));
                     setDraft((d) => {
                       if (!d) return d;
                       const { totalPoints: _total, ...rest } = d;
-                      return rest;
-                    })
-                  }
+                      return e.target.value.trim() !== '' && n >= 1
+                        ? { ...rest, totalPoints: n }
+                        : rest;
+                    });
+                  }}
                   {...tourFieldAttr(
                     'quiz-grading.rubric-table-field',
                     'quiz',
-                    'use-rubric-total'
+                    'total-points'
                   )}
-                  className="rounded-md px-2 py-1 font-semibold text-white underline transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
-                >
-                  {`Use rubric total (${rubricMaxPoints(shown)})`}
-                </button>
-              )}
-            </>
-          ) : (
-            <span>
-              <span className="font-semibold">Total points</span>{' '}
-              {rubricTotalPoints(shown)}
-            </span>
-          )}
+                  className={`${fieldCore} w-20 py-1.5 focus:ring-white/70`}
+                />
+                {shown.totalPoints !== undefined && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((d) => {
+                        if (!d) return d;
+                        const { totalPoints: _total, ...rest } = d;
+                        return rest;
+                      })
+                    }
+                    {...tourFieldAttr(
+                      'quiz-grading.rubric-table-field',
+                      'quiz',
+                      'use-rubric-total'
+                    )}
+                    className="rounded-md px-2 py-1 font-semibold text-white underline transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    {`Use rubric total (${rubricMaxPoints(shown)})`}
+                  </button>
+                )}
+              </>
+            ) : (
+              <span>
+                <span className="font-semibold">Total points</span>{' '}
+                {rubricTotalPoints(shown)}
+              </span>
+            )}
+          </div>
         </div>
-      </div>
-      {!asPage && (
-        <div className="flex shrink-0 items-center gap-1">
-          <FullscreenToggleButton
-            fullscreen={fullscreen}
-            onToggle={() => setFullscreen(!fullscreen)}
-            onAccent
-          />
-          <IconButton
-            icon={<X size={20} />}
-            label="Close"
-            variant="on-dark"
-            size="xs"
-            onClick={onClose}
-            {...tourTypeAttr('quiz-grading.rubric-table-x', 'quiz')}
-          />
-        </div>
-      )}
-    </div>
+      }
+      fullscreen={fullscreen}
+      onFullscreenToggle={asPage ? undefined : () => setFullscreen(!fullscreen)}
+      onClose={asPage ? undefined : onClose}
+      closeAttrs={tourTypeAttr('quiz-grading.rubric-table-x', 'quiz')}
+    />
   );
 
   const footer = controlled ? (

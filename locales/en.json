@@ -1267,7 +1267,21 @@
     "agenda": {},
     "ai-responsible-use": {
       "activityLabel": "Activity",
-      "activityPlaceholder": "Persuasive essay draft"
+      "activityPlaceholder": "Persuasive essay draft",
+      "customTerms": "Your terms",
+      "addTerm": "Add term",
+      "term": "Term",
+      "definition": "Definition",
+      "customQuestions": "Your questions",
+      "addQuestion": "Add question",
+      "phase": "Phase",
+      "question": "Question",
+      "rotateInterval": "Rotate questions every",
+      "rotate30s": "30 seconds",
+      "rotate1m": "1 minute",
+      "rotate2m": "2 minutes",
+      "rotate5m": "5 minutes",
+      "rotate10m": "10 minutes"
     },
     "qr": {
       "destinationUrl": "Destination URL",
@@ -4008,6 +4022,7 @@
     "languageTagLabel": "Language tag",
     "languageOther": "Other…",
     "readQuestion": "Read question",
+    "readWritingPrompt": "Read prompt",
     "readPrompt": "Read question aloud",
     "readChoice": "Read choice {{n}} aloud",
     "readItem": "Read item aloud",

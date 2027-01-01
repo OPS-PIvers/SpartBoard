@@ -100,7 +100,10 @@ export const ProblemsSection: React.FC<{ signals: AppSignalState }> = ({
       >
         {searches.length === 0 ? (
           <div className="px-4 pb-4 sm:px-5">
-            <EmptyNote>Every search found something.</EmptyNote>
+            <EmptyNote>
+              No searches to list. Only searches made by two or more people are
+              listed.
+            </EmptyNote>
           </div>
         ) : (
           <table className="w-full">

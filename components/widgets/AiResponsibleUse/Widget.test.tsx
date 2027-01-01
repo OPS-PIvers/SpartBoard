@@ -4,6 +4,7 @@ import { AiResponsibleUseWidget } from './Widget';
 import type { AiResponsibleUseConfig, WidgetData } from '@/types';
 
 const mockUpdateWidget = vi.fn();
+const mockAddWidget = vi.fn();
 
 const auth = vi.hoisted(() => ({
   featurePermissions: [] as unknown[],
@@ -15,7 +16,10 @@ vi.mock('@/context/useAuth', () => ({
 }));
 
 vi.mock('@/context/dashboardCanvasStore', () => ({
-  useDashboardActions: () => ({ updateWidget: mockUpdateWidget }),
+  useDashboardActions: () => ({
+    updateWidget: mockUpdateWidget,
+    addWidget: mockAddWidget,
+  }),
 }));
 
 const makeWidget = (config: AiResponsibleUseConfig = {}): WidgetData => ({
@@ -133,5 +137,87 @@ describe('AiResponsibleUseWidget', () => {
       screen.getByRole('button', { name: 'Stop showing this question' })
     );
     expect(lastConfig().featuredQuestionId).toBeNull();
+  });
+
+  it('shows teacher terms and questions marked as theirs', () => {
+    renderWidget({
+      view: 'terms',
+      customTerms: [
+        { id: 'mine', term: 'Hallucination', definition: 'Made up' },
+        { id: 'blank', term: ' ', definition: 'Ignored' },
+      ],
+    });
+    expect(screen.getByText('Hallucination')).toBeInTheDocument();
+    expect(screen.getAllByText('Yours')).toHaveLength(1);
+  });
+
+  it('pins an opened term to the board', () => {
+    renderWidget({ view: 'terms' });
+    fireEvent.click(screen.getByRole('button', { name: 'Prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pin to board' }));
+    const [type, overrides] = mockAddWidget.mock.calls[0] as [
+      string,
+      { config: { kind: string; refId: string } },
+    ];
+    expect(type).toBe('ai-responsible-use-card');
+    expect(overrides.config.kind).toBe('term');
+    expect(overrides.config.refId).toBe('prompt');
+  });
+
+  it('pins a teacher question with its text', () => {
+    const { container } = renderWidget({
+      view: 'questions',
+      customQuestions: [{ id: 'mine', phaseId: 'reflection', text: 'Why AI?' }],
+    });
+    fireEvent.click(
+      container.querySelector(
+        '[data-tour="ai-responsible-use.pin-question"][data-tour-field="mine"]'
+      ) as Element
+    );
+    const card = mockAddWidget.mock.calls[0][1] as {
+      config: { snapshot: { body: string } };
+    };
+    expect(card.config.snapshot.body).toBe('Why AI?');
+  });
+
+  it('rotates to the next question on the interval', () => {
+    vi.useFakeTimers();
+    renderWidget({
+      view: 'questions',
+      rotateQuestions: true,
+      rotateIntervalSec: 30,
+      featuredQuestionId: 'intent-1',
+    });
+    vi.advanceTimersByTime(29_000);
+    expect(mockUpdateWidget).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000);
+    expect(mockUpdateWidget).toHaveBeenCalledTimes(1);
+    expect(mockUpdateWidget).toHaveBeenCalledWith(
+      'ai-1',
+      { config: { featuredQuestionId: 'intent-2' } },
+      { skipHistory: true }
+    );
+    vi.useRealTimers();
+  });
+
+  it('turns rotation off when the large question is closed', () => {
+    renderWidget({
+      view: 'questions',
+      rotateQuestions: true,
+      featuredQuestionId: 'intent-1',
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop showing this question' })
+    );
+    expect(lastConfig().rotateQuestions).toBe(false);
+  });
+
+  it('moves the large question into a newly picked phase', () => {
+    renderWidget({ view: 'questions', featuredQuestionId: 'intent-2' });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Phase' }), {
+      target: { value: 'reflection' },
+    });
+    expect(lastConfig().questionPhaseFilter).toBe('reflection');
+    expect(lastConfig().featuredQuestionId).toBe('reflection-1');
   });
 });

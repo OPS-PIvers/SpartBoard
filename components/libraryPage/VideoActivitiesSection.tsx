@@ -19,6 +19,7 @@ import { useLibraryDuplicate } from '@/components/common/library/useLibraryDupli
 import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getVideoActivityBehavior } from '@/utils/videoActivityBehavior';
 import { logError } from '@/utils/logError';
+import { videoActivityCopyLink } from '@/utils/libraryCopyLink';
 import { VideoActivityManager } from '@/components/widgets/VideoActivityWidget/components/VideoActivityManager';
 import { VideoActivityLivePlayer } from '@/components/widgets/VideoActivityWidget/components/VideoActivityLivePlayer';
 import { markVideoRunClosed } from '@/components/widgets/VideoActivityWidget/videoActivityLifecycle';
@@ -259,6 +260,11 @@ export const VideoActivitiesSection: React.FC<{
               error={error}
               onReorderActivities={uid ? library.reorderActivities : undefined}
               onNew={() => setOpen({ kind: 'new', activity: blankActivity() })}
+              copyLink={
+                uid && canAccessFeature('library-copy-links')
+                  ? videoActivityCopyLink(uid, loadActivityData, addToast)
+                  : undefined
+              }
               onImport={() => setOpen({ kind: 'import' })}
               onEdit={(meta) => void edit(meta)}
               onDelete={activityDelete.deleteOne}

@@ -13,6 +13,7 @@ import type { GuidedLearningMediaKind } from '@/utils/guidedLearningMedia';
 import { canCaptureDisplay, grabFrame } from '../utils/displayCapture';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -250,33 +251,31 @@ export const ScreenCaptureModal: React.FC<Props> = ({
       className="bg-white rounded-2xl shadow-2xl overflow-hidden [&>div]:flex [&>div]:flex-col"
     >
       <div className="flex flex-col min-h-0">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200">
-          <div className="min-w-0">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <ModalHeader
+          leading={
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
               {mode === 'snap' ? (
-                <Camera className="w-4 h-4 text-brand-blue-primary" />
+                <Camera className="h-5 w-5" />
               ) : mode === 'record' ? (
-                <Circle className="w-4 h-4 text-brand-red-primary" />
+                <Circle className="h-5 w-5" />
               ) : (
-                <Film className="w-4 h-4 text-brand-blue-primary" />
+                <Film className="h-5 w-5" />
               )}
-              {MODE_TITLES[mode]}
-            </h3>
-            <p className="text-xs text-slate-500 mt-1 leading-snug">
-              {MODE_HINTS[mode]}
-            </p>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label="Close capture"
-            size="sm"
-            shape="square"
-            className="shrink-0"
-            onClick={finish}
-            {...tourAttr('modal.close')}
-          />
-        </div>
+            </div>
+          }
+          title={MODE_TITLES[mode]}
+          subtitle={MODE_HINTS[mode]}
+          actions={
+            <IconButton
+              icon={<X size={20} />}
+              label="Close capture"
+              variant="on-dark"
+              size="sm"
+              onClick={finish}
+              {...tourAttr('modal.close')}
+            />
+          }
+        />
 
         {/* Preview area */}
         <div className="relative bg-slate-900 aspect-video shrink min-h-0">

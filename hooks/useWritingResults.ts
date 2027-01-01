@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+} from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
@@ -180,6 +186,18 @@ export async function fetchWritingDrafts(
     })
   );
   return new Map(entries);
+}
+
+export async function fetchWritingDraftHtml(
+  sessionId: string,
+  studentUid: string,
+  draftId: string
+): Promise<string> {
+  const snap = await getDoc(
+    doc(db, SESSIONS, sessionId, 'responses', studentUid, 'drafts', draftId)
+  );
+  if (!snap.exists()) throw new Error('This draft is gone.');
+  return (snap.data() as WritingDraft).html;
 }
 
 export interface SaveWritingFeedbackInput {

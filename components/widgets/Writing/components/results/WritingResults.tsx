@@ -18,6 +18,8 @@ import {
 } from '@/utils/writingGrading';
 import { useResultsSheetExport } from '@/hooks/useResultsSheetExport';
 import { exportWritingResults } from '@/utils/writingResultsExport';
+import { useWritingDocExport } from '@/hooks/useWritingDocExport';
+import { writingDocStudents } from '@/utils/writingDocExport';
 import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { WritingResultsView } from './WritingResultsView';
@@ -132,6 +134,12 @@ export const WritingResults: React.FC<{
     'WritingResults.export'
   );
 
+  const docs = useWritingDocExport(
+    sessionId,
+    title,
+    writingDocStudents(allRows)
+  );
+
   const perStudent = canAccessFeature('writing-student-results');
   const resultsActions = useMemo<StudentResultsActions | undefined>(
     () =>
@@ -239,6 +247,7 @@ export const WritingResults: React.FC<{
         onBack={onBack}
         onGrade={setGrading}
         sheet={sheet}
+        docs={canAccessFeature('writing-doc-export') ? docs : undefined}
         canExport={responses.length > 0}
         classControls={
           classKeys.length > 1 ? (

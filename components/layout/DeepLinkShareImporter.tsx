@@ -29,11 +29,17 @@ import {
   importSharedMiniApp,
   SHARED_MINI_APPS_COLLECTION,
 } from '@/utils/miniAppShare';
+import {
+  importSharedFlashcardSet,
+  importSharedVideoActivity,
+  SHARED_LIBRARY_ITEMS_COLLECTION,
+} from '@/utils/libraryItemShare';
 import type { LibraryShareLink } from '@/utils/shareRoutes';
 import {
   importFolderLink,
   readFolderLink,
   SHARED_FOLDERS_COLLECTION,
+  type FolderLinkLibrary,
 } from '@/components/common/library/folderLink';
 import type { BankContent } from '@/utils/questionBanks';
 import type { AssignmentSharePreview } from '@/hooks/quizAssignments/types';
@@ -172,23 +178,24 @@ export const DeepLinkShareImporter: React.FC = () => {
     [activeDashboard, updateWidget, addWidget, bringToFront]
   );
 
-  const openMiniAppWidget = React.useCallback(() => {
-    const appWidget = activeDashboard?.widgets.find(
-      (w) => w.type === 'miniApp'
-    );
-    if (!appWidget) {
-      addWidget('miniApp');
-      return;
-    }
-    if (appWidget.minimized) updateWidget(appWidget.id, { minimized: false });
-    bringToFront(appWidget.id);
-  }, [activeDashboard, updateWidget, addWidget, bringToFront]);
+  const openLibraryWidget = React.useCallback(
+    (type: 'miniApp' | 'flashcards') => {
+      const widget = activeDashboard?.widgets.find((w) => w.type === type);
+      if (!widget) {
+        addWidget(type);
+        return;
+      }
+      if (widget.minimized) updateWidget(widget.id, { minimized: false });
+      bringToFront(widget.id);
+    },
+    [activeDashboard, updateWidget, addWidget, bringToFront]
+  );
 
   const openWidgetToTabRef = React.useRef(openWidgetToTab);
-  const openMiniAppRef = React.useRef(openMiniAppWidget);
+  const openLibraryRef = React.useRef(openLibraryWidget);
   useLayoutEffect(() => {
     openWidgetToTabRef.current = openWidgetToTab;
-    openMiniAppRef.current = openMiniAppWidget;
+    openLibraryRef.current = openLibraryWidget;
   });
 
   const runQuizImport = React.useCallback(
@@ -245,7 +252,7 @@ export const DeepLinkShareImporter: React.FC = () => {
       void importSharedMiniApp(user.uid, shareId)
         .then((app) => {
           addToast(`"${app.title}" added to your library`, 'success');
-          openMiniAppRef.current();
+          openLibraryRef.current('miniApp');
         })
         .catch((err: unknown) => {
           logError('DeepLinkShareImporter.importSharedMiniApp', err, {
@@ -263,6 +270,46 @@ export const DeepLinkShareImporter: React.FC = () => {
     [user, addToast]
   );
 
+  const openLibraryItems = React.useCallback((library: FolderLinkLibrary) => {
+    if (library === 'quiz') openWidgetToTabRef.current('quiz', 'library');
+    else if (library === 'videoActivity')
+      openWidgetToTabRef.current('video-activity', 'library');
+    else openLibraryRef.current(library);
+  }, []);
+
+  const runItemImport = React.useCallback(
+    (
+      library: 'videoActivity' | 'flashcards',
+      kindLabel: string,
+      shareId: string
+    ) => {
+      if (!user) return;
+      const imported =
+        library === 'videoActivity'
+          ? importSharedVideoActivity(shareId, saveVideoActivity)
+          : importSharedFlashcardSet(user.uid, shareId);
+      void imported
+        .then(({ title }) => {
+          addToast(`"${title}" added to your library`, 'success');
+          openLibraryItems(library);
+        })
+        .catch((err: unknown) => {
+          logError('DeepLinkShareImporter.importSharedItem', err, {
+            library,
+            shareId,
+          });
+          const msg = errorText(err);
+          addToast(
+            msg
+              ? `Failed to import shared ${kindLabel}: ${msg}`
+              : `Failed to import shared ${kindLabel}.`,
+            'error'
+          );
+        });
+    },
+    [user, saveVideoActivity, addToast, openLibraryItems]
+  );
+
   const runFolderImport = React.useCallback(
     (shareId: string) => {
       if (!user) return;
@@ -270,14 +317,21 @@ export const DeepLinkShareImporter: React.FC = () => {
       void readFolderLink(shareId)
         .then(async (shared) => {
           const savedBanks = new Map<string, BankContent>();
-          const importOne =
-            shared.library === 'quiz'
-              ? (id: string) => importSharedQuiz(id, saveBank, savedBanks)
-              : async (id: string) => (await importSharedMiniApp(uid, id)).id;
+          const importers: Record<
+            FolderLinkLibrary,
+            (id: string) => Promise<string>
+          > = {
+            quiz: (id) => importSharedQuiz(id, saveBank, savedBanks),
+            miniApp: async (id) => (await importSharedMiniApp(uid, id)).id,
+            videoActivity: async (id) =>
+              (await importSharedVideoActivity(id, saveVideoActivity)).id,
+            flashcards: async (id) =>
+              (await importSharedFlashcardSet(uid, id)).id,
+          };
           const { added, failed } = await importFolderLink(
             uid,
             shared,
-            importOne
+            importers[shared.library]
           );
           const total = added + failed.length;
           if (failed.length > 0) {
@@ -291,9 +345,7 @@ export const DeepLinkShareImporter: React.FC = () => {
               'success'
             );
           }
-          if (shared.library === 'quiz')
-            openWidgetToTabRef.current('quiz', 'library');
-          else openMiniAppRef.current();
+          openLibraryItems(shared.library);
         })
         .catch((err: unknown) => {
           logError('DeepLinkShareImporter.importFolderLink', err, { shareId });
@@ -306,7 +358,14 @@ export const DeepLinkShareImporter: React.FC = () => {
           );
         });
     },
-    [user, importSharedQuiz, saveBank, addToast]
+    [
+      user,
+      importSharedQuiz,
+      saveBank,
+      saveVideoActivity,
+      addToast,
+      openLibraryItems,
+    ]
   );
 
   const livePlcLinkage = React.useCallback(
@@ -560,6 +619,22 @@ export const DeepLinkShareImporter: React.FC = () => {
       case 'miniApp':
         requestConfirm('mini app', SHARED_MINI_APPS_COLLECTION, shareId, () =>
           runMiniAppImport(shareId)
+        );
+        return;
+      case 'videoActivityCopy':
+        requestConfirm(
+          'video activity',
+          SHARED_LIBRARY_ITEMS_COLLECTION,
+          shareId,
+          () => runItemImport('videoActivity', 'video activity', shareId)
+        );
+        return;
+      case 'flashcards':
+        requestConfirm(
+          'flashcard set',
+          SHARED_LIBRARY_ITEMS_COLLECTION,
+          shareId,
+          () => runItemImport('flashcards', 'flashcard set', shareId)
         );
         return;
       case 'folder':

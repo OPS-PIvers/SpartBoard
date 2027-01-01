@@ -9,6 +9,12 @@ import {
 import { db } from '@/config/firebase';
 import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { DISTRICT_LIBRARY_INDEX_COLLECTION } from '@/utils/districtLibraryPublish';
+import type {
+  DistrictPackageContents,
+  DistrictPackageEntryFile,
+  DistrictPackageQuizFile,
+} from '@/utils/districtLibraryPackage';
+import type { ReadDistrictPackage } from '@/utils/districtLibraryPackageReader';
 
 type DistrictStamp = { orgId?: string };
 
@@ -16,6 +22,41 @@ export const districtIndexDocId = (
   base: string,
   { orgId }: DistrictStamp
 ): string => (orgId ? `${base}__${orgId}` : base);
+
+export function districtPackageContents(
+  contents: DistrictPackageContents,
+  { orgId }: DistrictStamp
+): DistrictPackageContents {
+  if (!orgId) return contents;
+  const { manifest, files } = contents;
+  const itemId = (id: string) => `${orgId}__${id}`;
+  const scopedFile = (file: DistrictPackageEntryFile) => {
+    const { bankSlots }: Partial<DistrictPackageQuizFile> = file;
+    return {
+      ...file,
+      id: itemId(file.id),
+      ...(bankSlots && {
+        bankSlots: bankSlots.map((s) => ({ ...s, bankId: itemId(s.bankId) })),
+      }),
+    };
+  };
+  return {
+    manifest: {
+      ...manifest,
+      entries: manifest.entries.map((e) => ({ ...e, id: itemId(e.id) })),
+    },
+    files: Object.fromEntries(
+      Object.entries(files).map(([id, file]) => [itemId(id), scopedFile(file)])
+    ),
+  };
+}
+
+export const packageForMyDistrict = async (
+  pkg: ReadDistrictPackage
+): Promise<ReadDistrictPackage> => ({
+  ...pkg,
+  contents: districtPackageContents(pkg.contents, await sessionDistrictStamp()),
+});
 
 const districtIndexRef = (
   base: string,

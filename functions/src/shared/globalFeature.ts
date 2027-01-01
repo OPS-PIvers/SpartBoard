@@ -79,6 +79,7 @@ export type GlobalFeature =
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
   | 'paper-rubric-pages'
+  | 'paper-teammate-copy-bubbles'
   /** Lunch Count reports sent by the server instead of the browser. */
   | 'lunch-count-server-send'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
@@ -141,6 +142,7 @@ export type GlobalFeature =
   | 'plc-meeting-ai-notes'
   /** Group Notes & Docs: embedded Google Docs keep Google's menus and toolbar. */
   | 'plc-docs-toolbar'
+  | 'plc-tag-questions'
   /** Team action items sync to the assignee's Google Tasks (docs/plans/shipped/GOOGLE_TASKS_ACTION_ITEMS.md). */
   | 'google-tasks-sync'
   /** AI coach that checks a draft team goal against the district rubric (docs/plans/shipped/TEAMS_REDESIGN.md T22). */
@@ -164,6 +166,7 @@ export type GlobalFeature =
   | 'document-camera-pro'
   /** Drawing zoom and pan, highlighter, laser pointer, sticky notes, shape polish and copy/paste (pro-grade-2/WHITEBOARD_PLAN.md). */
   | 'whiteboard-pro'
+  | 'drawing-shared-canvas'
   /** Flashcards Speak study mode (docs/multilingual-pronunciation-engine.md F15). Fail-closed for admins too. */
   | 'flashcards-speak'
   /** Teachers add their own YouTube songs to the Music widget's station list. */
@@ -198,6 +201,7 @@ export type GlobalFeature =
   | 'import-notebook'
   | 'import-video-activity'
   | 'import-mini-app'
+  | 'mini-app-delete-attempt'
   | 'import-pdf'
   | 'import-sticker'
   | 'import-embed'
@@ -240,6 +244,7 @@ export type GlobalFeature =
   /** Writing results: show or hide one student's score and feedback apart from Return. */
   | 'writing-student-results'
   | 'writing-rubric-edit'
+  | 'writing-doc-export'
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
@@ -256,4 +261,5 @@ export type GlobalFeature =
   | 'schoology-unopened-scores'
   | 'quiz-skip-students'
   | 'flashcard-matching'
+  | 'library-copy-links'
   | 'starter-board';

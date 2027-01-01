@@ -426,9 +426,10 @@ describe('each district has its own District library (AB-915)', () => {
     const uid = `sd-${d}-admin`;
 
     it(`${d}'s domain admin creates, edits and deletes ${d}'s item`, async () => {
-      const ref = doc(mine(), 'district_library/sd-new');
+      const id = d === 'orono' ? 'sd-new' : `${d}__sd-new`;
+      const ref = doc(mine(), `district_library/${id}`);
       await assertSucceeds(getDoc(ref));
-      await assertSucceeds(setDoc(ref, libraryItem('sd-new', uid, d)));
+      await assertSucceeds(setDoc(ref, libraryItem(id, uid, d)));
       await assertSucceeds(updateDoc(ref, { title: 'New', updatedBy: uid }));
       await assertSucceeds(deleteDoc(ref));
     });

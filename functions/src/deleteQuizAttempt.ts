@@ -4,7 +4,14 @@ import * as logger from 'firebase-functions/logger';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isVerifiedSiteSuperAdmin } from './authz';
+import {
+  assertAttemptOwner,
+  assertAttemptStaff,
+  deleteAttemptCaller,
+  parseDeleteAttemptInput,
+  type DeleteAttemptCaller,
+  type DeleteAttemptResult,
+} from './attemptDeleteAccess';
 import {
   GRADE_INDEX,
   isGradeIndexEnabled,
@@ -17,24 +24,11 @@ import {
   QUIZ_ATTEMPT_SCORES_COLLECTION,
   restorePatch,
 } from './quizAttemptHistory';
-import { isShortId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
 
-const MAX_ATTEMPT = 1000;
-
-export interface DeleteAttemptCaller {
-  uid: string;
-  email: string;
-  emailVerified: boolean;
-  anonymous: boolean;
-  studentRole: boolean;
-}
-
-export interface DeleteAttemptResult {
-  current: number;
-}
+export type { DeleteAttemptCaller };
 
 const count = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
@@ -49,39 +43,18 @@ export async function handleDeleteQuizAttempt(
   caller: DeleteAttemptCaller | null,
   raw: unknown
 ): Promise<DeleteAttemptResult> {
-  if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
-  if (caller.anonymous || caller.studentRole)
-    throw new HttpsError('permission-denied', 'Teachers only.');
-  const data = (raw ?? {}) as Doc;
-  const { sessionId, responseKey, attempt } = data;
-  if (
-    !isShortId(sessionId) ||
-    !isShortId(responseKey) ||
-    typeof attempt !== 'number' ||
-    !Number.isInteger(attempt) ||
-    attempt < 1 ||
-    attempt > MAX_ATTEMPT
-  )
-    throw new HttpsError(
-      'invalid-argument',
-      'sessionId, responseKey and attempt are required.'
-    );
+  assertAttemptStaff(caller);
+  const { sessionId, responseKey, attempt } = parseDeleteAttemptInput(raw);
 
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
   const session = (await sessionRef.get()).data();
   if (!session) throw new HttpsError('not-found', 'Quiz not found.');
-  const owner = session.teacherUid === caller.uid;
-  if (
-    !owner &&
-    !(await isVerifiedSiteSuperAdmin(db, {
-      email: caller.email,
-      email_verified: caller.emailVerified,
-    }))
-  )
-    throw new HttpsError(
-      'permission-denied',
-      'Only the teacher who owns this quiz can delete an attempt.'
-    );
+  const owner = await assertAttemptOwner(
+    db,
+    caller,
+    session.teacherUid,
+    'quiz'
+  );
 
   const liveRef = sessionRef.collection('responses').doc(responseKey);
   const listRef = sessionRef
@@ -197,16 +170,10 @@ export const deleteQuizAttemptV1 = onCall(
   { memory: '256MiB', invoker: 'public', cors: ALLOWED_ORIGINS },
   async (request) => {
     await assertViewAsAllowed(request);
-    const auth = request.auth;
-    const caller = auth
-      ? {
-          uid: auth.uid,
-          email: typeof auth.token.email === 'string' ? auth.token.email : '',
-          emailVerified: auth.token.email_verified === true,
-          anonymous: auth.token.firebase?.sign_in_provider === 'anonymous',
-          studentRole: auth.token.studentRole === true,
-        }
-      : null;
-    return handleDeleteQuizAttempt(admin.firestore(), caller, request.data);
+    return handleDeleteQuizAttempt(
+      admin.firestore(),
+      deleteAttemptCaller(request.auth),
+      request.data
+    );
   }
 );

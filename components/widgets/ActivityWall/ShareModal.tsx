@@ -195,8 +195,6 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
         originalAuthor: teacherUid,
         title: entry.title,
         prompt: entry.prompt,
-        mode: entry.mode,
-        identificationMode: entry.identificationMode,
         allowComments,
         allowCommentResponses:
           (allowComments && entry.allowCommentResponses) ?? false,

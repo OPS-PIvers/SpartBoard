@@ -1,5 +1,12 @@
 export type LibraryShareKind =
-  'quiz' | 'assignment' | 'videoActivity' | 'rubric' | 'miniApp' | 'folder';
+  | 'quiz'
+  | 'assignment'
+  | 'videoActivity'
+  | 'videoActivityCopy'
+  | 'flashcards'
+  | 'rubric'
+  | 'miniApp'
+  | 'folder';
 
 export interface LibraryShareLink {
   kind: LibraryShareKind;
@@ -10,6 +17,8 @@ export const LIBRARY_SHARE_PREFIXES: Record<LibraryShareKind, string> = {
   quiz: '/share/quiz/',
   assignment: '/share/assignment/',
   videoActivity: '/share/video-activity/',
+  videoActivityCopy: '/share/video/',
+  flashcards: '/share/flashcards/',
   rubric: '/share/rubric/',
   miniApp: '/share/mini-app/',
   folder: '/share/folder/',

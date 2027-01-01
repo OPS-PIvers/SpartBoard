@@ -144,6 +144,37 @@ describe('resolveGroupQuestions', () => {
   });
 });
 
+describe('resolveGroupQuestions edited targets', () => {
+  const tag = (id: string) => ({ id, kind: 'plc', label: id });
+  const frozen = [{ id: 'q1', targets: [tag('old')] }];
+  const published = [{ ...publicQuestions[0], targets: [tag('public')] }];
+  const targetIds = (synced: Record<string, unknown>) =>
+    resolveGroupQuestions(
+      { questions: [{ id: 'q1', type: 'MC', text: 'Q', ...synced }] },
+      published,
+      frozen
+    )[0].targets.map((t) => t.id);
+
+  it('keeps only the new target after a retag', () => {
+    expect(targetIds({ targets: [tag('new')], targetsEdited: true })).toEqual([
+      'new',
+    ]);
+  });
+
+  it('keeps no target after the targets are cleared', () => {
+    expect(targetIds({ targetsEdited: true })).toEqual([]);
+  });
+
+  it('unions every source for a question never edited there', () => {
+    expect(targetIds({})).toEqual(['public', 'old']);
+    expect(targetIds({ targets: [tag('new')] })).toEqual([
+      'new',
+      'public',
+      'old',
+    ]);
+  });
+});
+
 describe('alignSessionQuestions', () => {
   it('aligns by id when session ids are a subset of the group', () => {
     const a = alignSessionQuestions(['q1', 'q2', 'q3'], ['q2', 'q1']);

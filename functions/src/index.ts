@@ -237,6 +237,7 @@ export {
 export { submitMiniAppResultV1 } from './miniAppResults';
 export { publishMiniAppScoresV1 } from './miniAppPublish';
 export { setMiniAppStudentResultsV1 } from './miniAppStudentResults';
+export { deleteMiniAppAttemptV1 } from './deleteMiniAppAttempt';
 export { resolveFlashcardFlagV1 } from './flashcardFlags';
 export { rescoreFlashcardCheckV1 } from './flashcardRescore';
 
@@ -318,6 +319,7 @@ export {
   markPlcAssessmentDirtyOnFlashcardSession,
   markPlcAssessmentDirtyOnFlashcardProgress,
   markPlcAssessmentDirtyOnFlashcardSet,
+  markPlcAssessmentDirtyOnSyncedQuiz,
 } from './markPlcAssessmentDirty';
 export { recomputePlcAssessments } from './recomputePlcAssessments';
 

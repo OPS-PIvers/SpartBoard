@@ -65,7 +65,7 @@ import {
   ToggleChip,
   type RosterMenuItem,
 } from './RosterParts';
-import { deleteAttemptMenuItem } from './deleteAttemptMenu';
+import { deleteAttemptMenuItem, savedAttempts } from './deleteAttemptMenu';
 import {
   classPauses,
   resolveAttemptDeadline,
@@ -341,7 +341,7 @@ const RowMenu: React.FC<{
   const attempts = monitorAttemptCount(r);
   const deleteAttempt = onDeleteAttempt
     ? deleteAttemptMenuItem(
-        attempts,
+        savedAttempts(attempts),
         tourTypeAttr('quiz-monitor.student-delete-attempt', 'quiz'),
         tourTypeAttr('quiz-monitor.student-delete-attempt-pick', 'quiz'),
         (n) => onDeleteAttempt(student.key, n, attempts)

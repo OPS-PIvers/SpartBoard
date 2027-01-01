@@ -5,6 +5,7 @@ import type {
   ActivityWallLibraryEntry,
   ActivityWallMode,
   ActivityWallSession,
+  ActivityWallSettings,
   ActivityWallSubmission,
 } from '@/types';
 import { ACTIVITY_WALL_DEFAULT_APPEARANCE } from '@/types';
@@ -16,6 +17,9 @@ type ActivityWallAllowedTypes = {
   file: boolean;
   video: boolean;
 };
+
+export type NormalizedActivityWallSession = ActivityWallSession &
+  Required<Pick<ActivityWallSession, 'mode' | 'identificationMode'>>;
 
 const DEFAULT_ALLOWED_TYPES: ActivityWallAllowedTypes = {
   photo: false,
@@ -42,6 +46,32 @@ const modeFromLayout = (
 const identificationModeFromShowNames = (
   showNames: boolean | undefined
 ): ActivityWallIdentificationMode => (showNames ? 'name' : 'anonymous');
+
+export const overridingWallModes = (
+  wall: Pick<
+    ActivityWallSettings,
+    'mode' | 'identificationMode' | 'layout' | 'showNames'
+  >
+): Pick<ActivityWallSettings, 'mode' | 'identificationMode'> => ({
+  ...(wall.mode && wall.mode !== modeFromLayout(wall.layout)
+    ? { mode: wall.mode }
+    : {}),
+  ...(wall.identificationMode &&
+  wall.identificationMode !== identificationModeFromShowNames(wall.showNames)
+    ? { identificationMode: wall.identificationMode }
+    : {}),
+});
+
+export const withoutWallModes = <T extends ActivityWallSettings>(
+  wall: T
+): Omit<T, 'mode' | 'identificationMode'> => {
+  const {
+    mode: _mode,
+    identificationMode: _identificationMode,
+    ...rest
+  } = wall;
+  return rest;
+};
 
 const allowedTypesFromLegacyMode = (
   mode: ActivityWallMode
@@ -138,7 +168,7 @@ export function normalizeActivityWallSubmission(
 export function normalizeActivityWallSession(
   docId: string,
   data: Partial<ActivityWallSession>
-): ActivityWallSession {
+): NormalizedActivityWallSession {
   const {
     id: storedId,
     activityId,
@@ -210,9 +240,7 @@ export function buildDefaultWall(
     id: crypto.randomUUID(),
     title: '',
     prompt: '',
-    mode,
     moderationEnabled: defaults.moderationEnabled ?? false,
-    identificationMode,
     createdAt: now,
     updatedAt: now,
     layout: 'wall',
@@ -255,11 +283,18 @@ export function mirrorSessionFromEntry(
 ): ActivityWallSession {
   const allowGuests =
     entry.allowGuests ??
-    allowGuestsFromLegacyIdentificationMode(entry.identificationMode);
+    allowGuestsFromLegacyIdentificationMode(
+      entry.identificationMode ?? 'anonymous'
+    );
   const layout: ActivityWallLayout =
-    entry.layout ?? layoutFromLegacyMode(entry.mode);
+    entry.layout ?? layoutFromLegacyMode(entry.mode ?? 'text');
   const appearance: ActivityWallAppearance =
     entry.appearance ?? ACTIVITY_WALL_DEFAULT_APPEARANCE;
+  const showNames =
+    entry.showNames ??
+    showNamesFromLegacyIdentificationMode(
+      entry.identificationMode ?? 'anonymous'
+    );
 
   const session: ActivityWallSession = {
     id: `${uid}_${entry.id}`,
@@ -267,17 +302,15 @@ export function mirrorSessionFromEntry(
     teacherUid: uid,
     title: entry.title,
     prompt: entry.prompt,
-    mode: entry.mode,
     moderationEnabled: entry.moderationEnabled,
-    identificationMode: entry.identificationMode,
+    ...overridingWallModes({ ...entry, layout, showNames }),
     updatedAt: Date.now(),
     layout,
-    allowedTypes: entry.allowedTypes ?? allowedTypesFromLegacyMode(entry.mode),
+    allowedTypes:
+      entry.allowedTypes ?? allowedTypesFromLegacyMode(entry.mode ?? 'text'),
     appearance,
     allowGuests,
-    showNames:
-      entry.showNames ??
-      showNamesFromLegacyIdentificationMode(entry.identificationMode),
+    showNames,
     maxPostsPerStudent: entry.maxPostsPerStudent ?? 0,
     allowStudentEdit: entry.allowStudentEdit ?? false,
     allowStudentDelete: entry.allowStudentDelete ?? false,

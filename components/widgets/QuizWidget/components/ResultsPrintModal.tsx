@@ -3,7 +3,7 @@ import { SettingsRow } from '@/components/common/SettingsRow';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { AlertTriangle, Printer, X } from 'lucide-react';
+import { AlertTriangle, Printer } from 'lucide-react';
 import type { ModifiedSource } from '@/utils/quizCalcResponse';
 import type {
   ClassRoster,
@@ -17,6 +17,7 @@ import type {
   WrittenReturnMode,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useCourses } from '@/hooks/useCourses';
 import { useResultsPrintChoice } from '@/hooks/useResultsPrintChoice';
 import type { Course } from '@/functions/src/shared/course';
@@ -76,7 +77,6 @@ import {
   type StudentReportTarget,
 } from '@/utils/quizStudentReportPrint';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 
 export interface ResultsPrintModalProps {
   quiz: QuizData;
@@ -1122,29 +1122,17 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       maxWidth="max-w-5xl"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
+        <ModalHeader
+          leading={
+            <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
               <Printer className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">Print results</h2>
-              <p className="mt-0.5 max-w-md truncate text-xs text-white/80">
-                {quiz.title}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="h-5 w-5" />}
-            label="Close"
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0"
-            onClick={onClose}
-            {...tourTypeAttr('quiz-print.results-close', 'quiz')}
-          />
-        </div>
+          }
+          title="Print results"
+          subtitle={<p className="truncate max-w-md">{quiz.title}</p>}
+          onClose={onClose}
+          closeAttrs={tourTypeAttr('quiz-print.results-close', 'quiz')}
+        />
       }
       footer={
         <div className="flex items-center justify-between gap-3">
