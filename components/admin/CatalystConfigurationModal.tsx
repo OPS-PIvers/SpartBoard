@@ -7,7 +7,6 @@ import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useId, useState, useEffect, useCallback, useRef } from 'react';
 import {
-  X,
   Save,
   Plus,
   Trash2,
@@ -35,6 +34,7 @@ import { useDialog } from '@/context/useDialog';
 import { isSafeIconUrl } from '@/components/widgets/Catalyst/catalystHelpers';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { SearchField } from '@/components/common/SearchField';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -418,14 +418,13 @@ export const CatalystConfigurationModal: React.FC<
       dismissible={false}
       className="overflow-hidden rounded-2xl bg-white shadow-2xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-        <div className="flex items-center gap-3">
-          {view === 'set-editor' && (
+      <ModalHeader
+        leading={
+          view === 'set-editor' ? (
             <IconButton
               icon={<ChevronLeft className="w-5 h-5" />}
               label="Back"
-              variant="muted"
+              variant="on-dark"
               size="sm"
               shape="square"
               {...tourFieldAttr(
@@ -438,12 +437,11 @@ export const CatalystConfigurationModal: React.FC<
                 revokePreview();
               }}
             />
-          )}
-          {view === 'routine-editor' && (
+          ) : view === 'routine-editor' ? (
             <IconButton
               icon={<ChevronLeft className="w-5 h-5" />}
               label="Back"
-              variant="muted"
+              variant="on-dark"
               size="sm"
               shape="square"
               {...tourFieldAttr(
@@ -456,25 +454,24 @@ export const CatalystConfigurationModal: React.FC<
                 revokePreview();
               }}
             />
-          )}
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-indigo-600" />
-            <h2 className="text-lg font-bold text-slate-800">
-              {view === 'sets-list' && 'Catalyst Sets'}
-              {view === 'set-editor' && 'Edit Set'}
-              {view === 'routine-editor' &&
-                (routineEditor.id ? 'Edit Routine' : 'New Routine')}
-            </h2>
-          </div>
-        </div>
-        <IconButton
-          icon={<X className="w-5 h-5" />}
-          label="Close"
-          shape="square"
-          {...tourTypeAttr('admin.widget-config.close', 'catalyst')}
-          onClick={onClose}
-        />
-      </div>
+          ) : (
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <Zap className="h-5 w-5" />
+            </div>
+          )
+        }
+        title={
+          view === 'sets-list'
+            ? 'Catalyst Sets'
+            : view === 'set-editor'
+              ? 'Edit Set'
+              : routineEditor.id
+                ? 'Edit Routine'
+                : 'New Routine'
+        }
+        onClose={onClose}
+        closeAttrs={tourTypeAttr('admin.widget-config.close', 'catalyst')}
+      />
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">

@@ -5,6 +5,7 @@ import { ChevronLeft, ClipboardList, X } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useServerNow } from '@/hooks/useServerNow';
 import { summarizePeriods } from '@/utils/periodAccess';
 import { AssignmentDetailPane } from './AssignmentDetailPane';
@@ -338,31 +339,26 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
       className="md:h-[85vh] md:max-h-[720px] bg-white md:rounded-2xl shadow-2xl overflow-hidden"
     >
       <div className="flex h-full min-h-0 flex-col">
-        <div className="h-14 md:h-16 px-4 flex items-center justify-between border-b border-slate-200 shrink-0 bg-white">
-          <div className="flex items-center gap-2 min-w-0">
-            <ClipboardList
-              className="w-4 h-4 text-slate-400 shrink-0"
-              aria-hidden="true"
+        <ModalHeader
+          className="max-md:rounded-none"
+          leading={
+            <ClipboardList className="h-5 w-5 shrink-0" aria-hidden="true" />
+          }
+          title={t('assignmentsHub.title', { defaultValue: 'Assignments' })}
+          titleId="assignments-hub-title"
+          actions={
+            <IconButton
+              icon={<X size={20} />}
+              label={t('assignmentsHub.close', {
+                defaultValue: 'Close assignments',
+              })}
+              variant="on-dark"
+              size="sm"
+              onClick={onClose}
+              {...tourAttr('assignments-hub.close')}
             />
-            <h2
-              id="assignments-hub-title"
-              className="text-lg font-bold text-slate-800 truncate"
-            >
-              {t('assignmentsHub.title', { defaultValue: 'Assignments' })}
-            </h2>
-          </div>
-          <IconButton
-            icon={<X className="w-6 h-6 md:w-5 md:h-5" />}
-            label={t('assignmentsHub.close', {
-              defaultValue: 'Close assignments',
-            })}
-            variant="muted"
-            shape="square"
-            className="md:p-1.5 shrink-0"
-            onClick={onClose}
-            {...tourAttr('assignments-hub.close')}
-          />
-        </div>
+          }
+        />
 
         <div className="flex-1 flex overflow-hidden">
           {/* Left: filters + list */}

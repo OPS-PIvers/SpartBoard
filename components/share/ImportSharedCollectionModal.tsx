@@ -6,6 +6,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type { SharedCollection } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 
 interface ImportSharedCollectionModalProps {
   shareId: string;
@@ -74,21 +75,17 @@ export const ImportSharedCollectionModal: FC<
       className="bg-white rounded-2xl shadow-2xl overflow-hidden"
     >
       <div>
-        <div className="p-5 border-b border-slate-100 flex items-center gap-2">
-          <Folder
-            className="w-5 h-5 shrink-0"
-            style={
-              meta?.collection.color
-                ? { color: meta.collection.color }
-                : undefined
-            }
-          />
-          <h2 id={headingId} className="text-lg font-bold text-slate-800">
-            {t('importSharedCollection.title', {
-              defaultValue: 'Import shared folder',
-            })}
-          </h2>
-        </div>
+        <ModalHeader
+          leading={
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <Folder className="h-5 w-5" />
+            </div>
+          }
+          title={t('importSharedCollection.title', {
+            defaultValue: 'Import shared folder',
+          })}
+          titleId={headingId}
+        />
         <div className="p-5 space-y-3">
           {state.kind === 'loading' && (
             <p className="text-sm text-slate-500">

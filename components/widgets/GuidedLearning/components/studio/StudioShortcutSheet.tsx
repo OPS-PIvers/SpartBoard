@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { modShortcutLabel } from './useStudioShortcuts';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
@@ -103,22 +104,21 @@ export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
         }}
         className="flex max-h-[90vh] flex-col overflow-hidden focus:outline-hidden"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
-          <h2
-            id="gl-studio-shortcuts-title"
-            className="text-base font-black text-slate-800"
-          >
-            {t('glStudio.shortcutsTitle')}
-          </h2>
-          <IconButton
-            icon={<X className="h-4 w-4" aria-hidden="true" />}
-            label={t('glStudio.shortcutsClose')}
-            variant="muted"
-            shape="square"
-            onClick={onClose}
-            {...tourAttr('modal.close')}
-          />
-        </div>
+        <ModalHeader
+          className="rounded-t-none!"
+          title={t('glStudio.shortcutsTitle')}
+          titleId="gl-studio-shortcuts-title"
+          actions={
+            <IconButton
+              icon={<X size={20} aria-hidden="true" />}
+              label={t('glStudio.shortcutsClose')}
+              variant="on-dark"
+              size="sm"
+              onClick={onClose}
+              {...tourAttr('modal.close')}
+            />
+          }
+        />
         <div className="grid gap-6 overflow-y-auto px-5 py-4 custom-scrollbar md:grid-cols-2">
           {groups.map((group) => (
             <section
