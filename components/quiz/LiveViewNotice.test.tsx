@@ -36,11 +36,11 @@ describe('LiveViewNotice', () => {
         }}
       />
     );
-    expect(screen.getByText('See me')).toBeTruthy();
+    expect(screen.getByText('Please see me')).toBeTruthy();
     act(() => {
       vi.advanceTimersByTime(NUDGE_SHOW_MS + 1);
     });
-    expect(screen.queryByText('See me')).toBeNull();
+    expect(screen.queryByText('Please see me')).toBeNull();
   });
 
   it('does not replay an old Nudge after a reload', () => {

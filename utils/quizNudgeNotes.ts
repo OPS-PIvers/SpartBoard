@@ -9,7 +9,7 @@ export const NUDGE_NOTE_IDS: readonly QuizNudgeNoteId[] = [
 ];
 
 export const NUDGE_NOTE_TEXT: Record<QuizNudgeNoteId, string> = {
-  'see-me': 'See me',
+  'see-me': 'Please see me',
   'own-work': 'Eyes on your own work',
   'keep-going': 'Keep going',
 };
