@@ -61,6 +61,7 @@ const pane = (
     tour={tour}
     onBack={vi.fn()}
     onStart={vi.fn()}
+    onStartOver={vi.fn()}
     starting={false}
     disabled={false}
     {...over}

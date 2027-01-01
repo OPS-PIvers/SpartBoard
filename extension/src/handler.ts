@@ -6,6 +6,8 @@ import {
   type ExtensionReply,
   type ExtensionUpdateStatus,
   type WebTourCheckStartMessage,
+  type WebTourOpenFailure,
+  type WebTourSavedStep,
   type WebTourStartMessage,
 } from '@/components/tours/web/extensionProtocol';
 import { isTrustedSender } from './sender';
@@ -20,7 +22,14 @@ interface HandlerDeps {
     message: WebTourStartMessage | WebTourCheckStartMessage,
     fromTabId?: number
   ) => Promise<number>;
-  openWebTour?: (setId: string) => Promise<number | null>;
+  openWebTour?: (
+    setId: string,
+    stepIndex?: number
+  ) => Promise<
+    | { ok: true; tabId: number; title: string; steps: number }
+    | { ok: false; why: WebTourOpenFailure }
+  >;
+  savedStep?: (setId: string) => Promise<WebTourSavedStep | null>;
   signIn?: (ask: boolean) => Promise<boolean>;
   checkForUpdate?: () => Promise<ExtensionUpdateStatus>;
 }
@@ -33,6 +42,7 @@ export function createExternalHandler({
   isStudentDevice,
   startWebTour,
   openWebTour,
+  savedStep,
   signIn,
   checkForUpdate,
 }: HandlerDeps) {
@@ -70,11 +80,15 @@ export function createExternalHandler({
         };
       case 'web-tour/open': {
         if (!openWebTour) return { ok: false, error: 'unsupported' };
-        const tabId = await openWebTour(parsed.message.setId);
-        return tabId === null
-          ? { ok: false, error: 'unavailable' }
-          : { ok: true, tabId };
+        const { setId, stepIndex } = parsed.message;
+        const opened = await openWebTour(setId, stepIndex);
+        return opened.ok
+          ? opened
+          : { ok: false, error: 'unavailable', why: opened.why };
       }
+      case 'web-tour/saved':
+        if (!savedStep) return { ok: false, error: 'unsupported' };
+        return { ok: true, saved: await savedStep(parsed.message.setId) };
       case 'schoology/signed-in':
       case 'schoology/connect':
         if (!signIn) return { ok: false, error: 'unsupported' };
