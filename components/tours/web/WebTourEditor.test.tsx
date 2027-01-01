@@ -709,6 +709,53 @@ describe('WebTourEditor', () => {
     expect(document.body.textContent).not.toMatch(/Jane|Smith|Grades/);
   });
 
+  it.each([
+    ['swaps in', true],
+    ['leaves out', false],
+  ])(
+    "%s an admin run's picture, depending on whether its file still loads (AB-699)",
+    async (_what, loads) => {
+      const set = tour('Biology 7');
+      const path = 'web_tour_pictures/t1/run.jpg';
+      const run: TourRun = {
+        v: 9,
+        startedAt: 3,
+        furthest: 0,
+        done: false,
+        misses: ['s1'],
+        surface: 'web',
+        weak: [],
+        admin: true,
+        fixes: { s1: { role: 'link', name: 'Biology 7', css: 'a.course' } },
+        pictures: { s1: { path, w: 4, h: 2, handBlurred: false } },
+      };
+      live.tour = { set, publishedAt: 9 };
+      live.runs = [run];
+      storage.loadWebTourPicture.mockImplementation(() =>
+        loads
+          ? Promise.resolve(new ArrayBuffer(4))
+          : Promise.reject(new Error('object-not-found'))
+      );
+      try {
+        renderEditor(set);
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Use this fix' })
+        );
+        await waitFor(() =>
+          expect(storage.saveWebTourDraft).toHaveBeenCalled()
+        );
+        const web =
+          storage.saveWebTourDraft.mock.calls.at(-1)?.[0].steps[0].web;
+        expect(web?.locator.css).toBe('a.course');
+        expect(web?.picture?.path).toBe(loads ? path : undefined);
+      } finally {
+        storage.loadWebTourPicture.mockImplementation(() =>
+          Promise.resolve(new ArrayBuffer(4))
+        );
+      }
+    }
+  );
+
   it('shows a fix from teacher runs only once two agree, and dismisses it (C16)', async () => {
     const set = tour('Biology 7');
     const run = (uid: string): TourRun => ({

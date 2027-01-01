@@ -38,7 +38,7 @@ import {
   isWebTourPicturePath,
   WEB_TOUR_PICTURES_PREFIX,
 } from './web/picturePaths';
-import { loadTourRuns, type TourRun } from './tourRuns';
+import { loadAdminTourRuns, type TourRun } from './tourRuns';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
@@ -509,7 +509,7 @@ export async function sweepWebTourPictures(
     ).forEach((p) => used.add(p));
   if (snap.exists())
     runPicturePaths(
-      await loadTourRuns(setId),
+      await loadAdminTourRuns(setId),
       snap.get('publishedAt') as unknown
     ).forEach((p) => used.add(p));
   for (const p of opts.keep ?? []) used.add(p);

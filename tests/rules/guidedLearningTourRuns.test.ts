@@ -10,7 +10,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
+  where,
 } from 'firebase/firestore';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
@@ -84,6 +86,9 @@ describe('tour runs reads', () => {
   it('lets an admin read and list runs', async () => {
     await assertSucceeds(getDoc(doc(asAdmin(), `${RUNS}/other-uid`)));
     await assertSucceeds(getDocs(collection(asAdmin(), RUNS)));
+    await assertSucceeds(
+      getDocs(query(collection(asAdmin(), RUNS), where('admin', '==', true)))
+    );
   });
 
   it('keeps runs write-only for teachers, their own included', async () => {

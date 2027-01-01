@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { ExtensionStatus, WebTourPortEvent } from './extensionClient';
+import type { TourRun } from '@/components/tours/tourRuns';
 import { WebTourHubPage } from './WebTourHubPage';
 
 interface Hoisted {
@@ -31,6 +32,8 @@ interface Hoisted {
     Mock
   >;
   upload: Mock;
+  realLog: boolean;
+  write: Mock;
   startLog: Mock;
 }
 
@@ -59,6 +62,8 @@ const h = vi.hoisted((): Hoisted => ({
   },
   startLog: vi.fn(),
   upload: vi.fn(),
+  realLog: false,
+  write: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('@/context/useAuth', () => ({ useAuth: () => h.auth }));
@@ -68,13 +73,17 @@ vi.mock('@/components/auth/SignInPage', () => ({
 vi.mock('@/components/tours/publishedTours', () => ({
   loadPublishedTour: () => Promise.resolve(h.published),
 }));
-vi.mock('@/components/tours/tourRuns', async (orig) => ({
-  ...(await orig<typeof import('@/components/tours/tourRuns')>()),
-  startTourRunLog: (...args: unknown[]) => {
-    h.startLog(...args);
-    return h.log;
-  },
-}));
+vi.mock('@/components/tours/tourRuns', async (orig) => {
+  const actual = await orig<typeof import('@/components/tours/tourRuns')>();
+  return {
+    ...actual,
+    writeTourRun: (...args: unknown[]) => h.write(...args) as unknown,
+    startTourRunLog: (...args: Parameters<typeof actual.startTourRunLog>) => {
+      h.startLog(...args);
+      return h.realLog ? actual.startTourRunLog(...args) : h.log;
+    },
+  };
+});
 vi.mock('./intakeSave', () => ({
   uploadCapturedPicture: (...args: unknown[]) => h.upload(...args) as unknown,
 }));
@@ -153,6 +162,8 @@ beforeEach(() => {
   h.open.mockReset();
   h.startLog.mockReset();
   h.upload.mockReset();
+  h.write.mockClear();
+  h.realLog = false;
   h.auth.isAdmin = false;
   Object.values(h.log).forEach((fn) => fn.mockReset());
   h.onEvent = null;
@@ -534,9 +545,53 @@ describe('WebTourHubPage', () => {
 
   it("never asks for, uploads or saves a picture on a teacher's run", async () => {
     expect(await playWithPicture(false, 24)).not.toHaveProperty('adminRun');
-    expect(h.log.suggest).toHaveBeenCalledTimes(1);
+    expect(h.log.suggest).not.toHaveBeenCalled();
     expect(h.upload).not.toHaveBeenCalled();
     expect(h.log.picture).not.toHaveBeenCalled();
+  });
+
+  it('never puts an older fix back when its picture arrives late', async () => {
+    h.realLog = true;
+    h.auth.isAdmin = true;
+    h.ping = { kind: 'ready', protocol: 24, version: '1', profile: 'staff' };
+    h.open.mockResolvedValue({ ok: false, error: 'unavailable' });
+    h.start.mockResolvedValue({ ok: true, tabId: 7 });
+    h.upload.mockResolvedValue(uploaded);
+    render(<WebTourHubPage />);
+    const start = await screen.findByRole('button', { name: /Start tour/ });
+    await act(async () => {
+      fireEvent.click(start);
+      await Promise.resolve();
+    });
+    const suggest = (css: string, picture?: typeof captured) =>
+      h.onEvent?.({
+        type: 'web-tour/suggest',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        locator: { role: 'button', css },
+        ...(picture ? { picture } : {}),
+      });
+    await act(async () => {
+      h.onEvent?.({
+        type: 'web-tour/step',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        match: 'score',
+      });
+      suggest('#older');
+      suggest('#newer');
+      suggest('#older', captured);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      h.onEvent?.({ type: 'web-tour/done', setId: 's1' });
+      await Promise.resolve();
+    });
+    const run = h.write.mock.calls.at(-1)?.[2] as TourRun;
+    expect(run.fixes?.b).toMatchObject({ css: '#newer' });
+    expect(run).not.toHaveProperty('pictures');
   });
 
   it('starts an older extension with the message it knows', async () => {

@@ -417,8 +417,11 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     const run = log.current ?? finishedLog.current;
     if (!own || !run) return;
     const fix = runFixClues(scrubLocator(event.locator), own);
-    run.suggest(event.stepId, fix);
-    if (!admin || !event.picture) return;
+    if (!event.picture) {
+      run.suggest(event.stepId, fix);
+      return;
+    }
+    if (!admin) return;
     const uploaded = await uploadCapturedPicture(event.picture, setId).catch(
       (err: unknown) => {
         logError('WebTourHubPage.fixPicture', err, { setId });

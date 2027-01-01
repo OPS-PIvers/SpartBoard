@@ -1,4 +1,12 @@
-import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+  type QuerySnapshot,
+} from 'firebase/firestore';
 import { db, isConfigured } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { GL_TOURS_COLLECTION } from './tourSnapshot';
@@ -15,13 +23,23 @@ export * from './tourRunLog';
 const runsRef = (setId: string) =>
   collection(db, GL_TOURS_COLLECTION, setId, 'runs');
 
-export async function loadTourRuns(setId: string): Promise<TourRun[]> {
-  if (!isConfigured) return [];
-  const snap = await getDocs(runsRef(setId));
-  return snap.docs.flatMap((d) => {
+const runsIn = (setId: string, snap: QuerySnapshot): TourRun[] =>
+  snap.docs.flatMap((d) => {
     const run = parseTourRun(d.data(), setId);
     return run ? [run] : [];
   });
+
+export async function loadTourRuns(setId: string): Promise<TourRun[]> {
+  if (!isConfigured) return [];
+  return runsIn(setId, await getDocs(runsRef(setId)));
+}
+
+export async function loadAdminTourRuns(setId: string): Promise<TourRun[]> {
+  if (!isConfigured) return [];
+  return runsIn(
+    setId,
+    await getDocs(query(runsRef(setId), where('admin', '==', true)))
+  );
 }
 
 export const writeTourRun = (setId: string, uid: string, run: TourRun) =>

@@ -713,6 +713,7 @@ describe('sweepWebTourPictures', () => {
     const runs = 'building_guided_learning_tours/w1/runs';
     h.docs.set(`${runs}/u1`, run);
     expect(await sweepWebTourPictures('w1', {}, NOW)).toEqual([]);
+    expect(h.queries).toEqual([{ name: runs, filters: [['admin', true]] }]);
     h.docs.set(`${runs}/u1`, { ...run, v: 4 });
     expect(await sweepWebTourPictures('w1', {}, NOW)).toEqual([
       P('orphan.png'),
