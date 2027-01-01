@@ -78,7 +78,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcAssessmentListProps {
   plc: Plc;
@@ -1187,14 +1187,14 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
 
       <div className="flex-1 min-h-0 mt-4">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-slate-500">
-            <Spinner size="ml" />
-            <span className="sr-only">
-              {t('plcDashboard.assessmentList.loading', {
-                defaultValue: 'Loading assessments…',
-              })}
-            </span>
-          </div>
+          <PageSkeleton
+            layout="list"
+            toolbar={false}
+            padded={false}
+            label={t('plcDashboard.assessmentList.loading', {
+              defaultValue: 'Loading assessments…',
+            })}
+          />
         ) : error ? (
           <div role="alert" className="text-center py-12">
             <p className="text-sm font-semibold text-slate-700">

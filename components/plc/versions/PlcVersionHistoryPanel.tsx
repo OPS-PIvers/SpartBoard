@@ -21,6 +21,7 @@ import {
 } from '@/hooks/useSyncedVideoActivityGroups';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export type PlcVersionKind = 'quiz' | 'video-activity';
 
@@ -201,17 +202,16 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
         </p>
 
         {loading ? (
-          <div
-            role="status"
-            className="flex items-center justify-center gap-2 py-10 text-slate-500"
-          >
-            <Spinner size="md" />
-            <span>
-              {t('plcDashboard.versions.loading', {
-                defaultValue: 'Loading version history…',
-              })}
-            </span>
-          </div>
+          <PageSkeleton
+            layout="list"
+            plain
+            rows={3}
+            toolbar={false}
+            padded={false}
+            label={t('plcDashboard.versions.loading', {
+              defaultValue: 'Loading version history…',
+            })}
+          />
         ) : loadError ? (
           <div className="py-8 text-center">
             <p className="text-sm text-slate-600 mb-3">

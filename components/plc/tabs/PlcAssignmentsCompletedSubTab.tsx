@@ -5,7 +5,7 @@ import { usePlcAssignmentIndex } from '@/hooks/usePlcAssignmentIndex';
 import { Plc, PlcAssignmentIndexEntry } from '@/types';
 import { PlcAssignmentIndexRow } from './PlcAssignmentIndexRow';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcAssignmentsCompletedSubTabProps {
   plc: Plc;
@@ -29,11 +29,7 @@ export const PlcAssignmentsCompletedSubTab: React.FC<
   );
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Spinner size="md" />
-      </div>
-    );
+    return <PageSkeleton layout="list" toolbar={false} padded={false} />;
   }
 
   if (visible.length === 0) {

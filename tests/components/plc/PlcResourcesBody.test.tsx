@@ -143,7 +143,9 @@ describe('PlcResourcesBody', () => {
       error: null,
     });
     render(<PlcResourcesBody plc={PLC} />);
-    expect(screen.getByText(/loading resources/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: /loading resources/i })
+    ).toBeInTheDocument();
   });
 
   it('shows an error message when loading fails', () => {

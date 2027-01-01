@@ -15,7 +15,7 @@ import {
 } from '@/hooks/usePlcSharedBoards';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcSharedBoardsBodyProps {
@@ -67,11 +67,7 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
   const { boards, loading } = usePlcSharedBoards(plc.id);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Spinner size="md" />
-      </div>
-    );
+    return <PageSkeleton layout="list" toolbar={false} padded={false} />;
   }
 
   if (boards.length === 0) {
