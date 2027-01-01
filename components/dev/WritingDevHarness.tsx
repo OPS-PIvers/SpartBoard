@@ -146,6 +146,7 @@ export const StudentPageDev: React.FC<{ showBar?: boolean }> = ({
   const [bar] = useState(
     () => showBar && !new URLSearchParams(window.location.search).has('shot')
   );
+  const [saved, setSaved] = useState<string | null>(null);
   const f = FIXTURES[state];
   const readAloud = useWritingReadAloud({
     session: { ...SESSION, id: 'writing-dev' },
@@ -186,13 +187,16 @@ export const StudentPageDev: React.FC<{ showBar?: boolean }> = ({
     onContinueHere: noop,
     onDismissUnsent: noop,
     onUnsentCopy: noop,
-    onEditorChange: noop,
+    onEditorChange: setSaved,
     allowInsert: () => false,
     onEditorCopy: noop,
     bindEditor: noop,
   };
   return (
     <div className="relative">
+      <output hidden data-testid="writing-saved">
+        {saved ?? f.html}
+      </output>
       {bar && (
         <div className="fixed bottom-3 left-1/2 z-50 flex max-w-[95vw] -translate-x-1/2 flex-wrap justify-center gap-1 rounded-xl bg-slate-900/90 p-1 text-xs font-semibold text-white shadow-lg">
           {STATES.map((s) => (
