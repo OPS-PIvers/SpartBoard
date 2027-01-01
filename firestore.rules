@@ -2396,10 +2396,10 @@ service cloud.firestore {
       return u in get(/databases/$(database)/documents/plcs/$(id)).data.memberUids && notDeactivated();
     }
     function districtOr(member) {
-      return existing().get('districtItemId', '') == '' ? member : dlContentAdmin(resource.data);
+      return existing().get('districtItemId', '') == '' ? member : dlContentAdmin(existing());
     }
     function districtMarkOk() {
-      return !('districtItemId' in incoming()) || (isStr('districtItemId') && dlContentAdmin(request.resource.data));
+      return !('districtItemId' in incoming()) || (isStr('districtItemId') && dlContentAdmin(incoming()));
     }
     function dlContentAdmin(d) { return docSiteAdmin(d) || dlDistrictAdmin(d.get('orgId', 'orono')); }
     function districtMarkKept() {
