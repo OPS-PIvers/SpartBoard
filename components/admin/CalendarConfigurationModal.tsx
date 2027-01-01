@@ -266,6 +266,8 @@ export const CalendarConfigurationModal: React.FC<
 
   const header = (
     <ModalHeader
+      square={isCalendarConnected === false}
+      className="rounded-t-2xl"
       leading={
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
           <CalendarIcon className="h-5 w-5" />
