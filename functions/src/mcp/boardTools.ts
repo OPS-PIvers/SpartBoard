@@ -196,7 +196,7 @@ const NOTES = [
 ];
 
 const AUTO_TEXT_NOTE =
-  'A note\'s text size: leave out fontSize and textSizePreset unless the teacher asks for a size. To make it fill its box, set textSizePreset to "auto".';
+  'A note\'s text size: leave out fontSize and textSizePreset unless the teacher asks for a size, and a new note fills its box. To make an older note fill its box, set textSizePreset to "auto".';
 
 const CHAINING = [
   'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in Spartboard.',
@@ -492,8 +492,16 @@ const opInput = z.discriminatedUnion('op', [
     repeat: z
       .enum(['once', 'until_done'])
       .optional()
-      .describe('until_done repeats the steps until names or items run out.'),
-    repeat_count: z.number().int().min(2).max(50).optional(),
+      .describe(
+        'Steps repeat only if one of them waits: for something to finish, such as a timer, for wait_seconds, or for next_button. Otherwise they run once. until_done repeats until the names of a randomizer set to shuffle, or the items of a checklist, run out. With neither, it repeats until the teacher presses Stop.'
+      ),
+    repeat_count: z
+      .number()
+      .int()
+      .min(2)
+      .max(50)
+      .optional()
+      .describe('How many times to run the steps, if one of them waits.'),
   }),
   z.object({
     op: z.literal('follow'),
