@@ -1025,7 +1025,11 @@ export async function prepareQuizReadAloud(
   const snap = await sessionRef.get();
   if (!snap.exists)
     throw new HttpsError('not-found', 'Quiz session not found.');
-  const session = await withQuizSessionContent(sessionRef, snap.data() ?? {});
+  const session = await withQuizSessionContent(
+    sessionRef,
+    snap.data() ?? {},
+    'nobody'
+  );
   if (session.teacherUid !== input.callerUid)
     throw new HttpsError('permission-denied', 'Not the owner of this session.');
   if (!(await deps.isFeatureGranted(input.callerUid)))
@@ -1479,7 +1483,8 @@ export async function synthesizeQuizAudio(
   const pointer = ownPointer ? (pointerSnap.data() ?? {}) : {};
   const session = await withQuizSessionContent(
     sessionRef,
-    sessionSnap.data() ?? {}
+    sessionSnap.data() ?? {},
+    { uid: caller.uid }
   );
   if (!ownPointer && !inSessionClass(session, caller.classIds))
     throw new HttpsError(

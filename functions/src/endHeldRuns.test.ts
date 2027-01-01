@@ -122,8 +122,8 @@ function fakeDb(docs: Map<string, Doc>) {
     else cur[leaf] = value;
     docs.set(path, root);
   };
-  const apply = (path: string, args: unknown[]) => {
-    if (!docs.has(path)) throw new Error(`no doc ${path}`);
+  const apply = (path: string, args: unknown[], creates = false) => {
+    if (!creates && !docs.has(path)) throw new Error(`no doc ${path}`);
     const pairs: Array<[string[], unknown]> = [];
     if (
       typeof args[0] === 'object' &&
@@ -233,7 +233,7 @@ function fakeDb(docs: Map<string, Doc>) {
         ) => void;
       }) => Promise<T>
     ): Promise<T> => {
-      const writes: Array<[string, unknown[]]> = [];
+      const writes: Array<[string, unknown[], boolean?]> = [];
       const result = await fn({
         get: (r) => {
           if ('get' in r && !('path' in r))
@@ -252,10 +252,11 @@ function fakeDb(docs: Map<string, Doc>) {
               f,
               f.segments.reduce<unknown>((o, k) => (o as Doc)[k], data),
             ]),
+            true,
           ]);
         },
       });
-      for (const [p, a] of writes) apply(p, a);
+      for (const [p, a, creates] of writes) apply(p, a, creates);
       return result;
     },
   };
@@ -322,6 +323,81 @@ describe('runEndHeldRuns: quiz', () => {
     expect(s?.passHold).toBeUndefined();
     expect(s?.studentAccess).toEqual({ x: { y: 2 } });
     expect(s?.studentAccessFrom).toEqual({});
+  });
+
+  it('records the time a reopened student already had when their pass goes', async () => {
+    const from = PAST - 600_000;
+    const docs = new Map<string, Doc>([
+      [
+        'quiz_sessions/s1',
+        heldSession({
+          reopenedFor: ['u1', 'u2'],
+          studentAccess: { u1: PAST, u2: PAST },
+          studentAccessFrom: { u1: from },
+          studentLetIn: { u2: { at: from, until: PAST } },
+        }),
+      ],
+      ['users/t1/quiz_assignments/a1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 1, failed: 0 });
+    const spans = [{ from, to: PAST }];
+    const worked = { u1: spans, u2: spans };
+    expect(docs.get('quiz_sessions/s1')).toMatchObject({
+      studentAccess: {},
+      studentWorked: worked,
+    });
+    expect(docs.get('quiz_sessions/s1/student_times/u1')).toEqual({
+      studentAccess: {},
+      studentAccessFrom: {},
+      studentWorked: { u1: spans },
+    });
+  });
+
+  it('ends a session that hides times without putting them on it', async () => {
+    const from = PAST - 600_000;
+    const docs = new Map<string, Doc>([
+      [
+        'quiz_sessions/s1',
+        {
+          status: 'active',
+          teacherUid: 't1',
+          assignmentId: 'a1',
+          periodAccess: { c1: closed },
+          studentTimesHidden: true,
+          passHold: { until: PAST },
+        },
+      ],
+      [
+        'quiz_sessions/s1/student_times/u1',
+        {
+          reopenedFor: ['u1'],
+          studentAccess: { u1: PAST },
+          studentAccessFrom: { u1: from },
+        },
+      ],
+      ['users/t1/quiz_assignments/a1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 1, failed: 0 });
+    const s = docs.get('quiz_sessions/s1');
+    expect(s?.status).toBe('ended');
+    for (const field of ['studentAccess', 'studentAccessFrom', 'studentWorked'])
+      expect(s).not.toHaveProperty(field);
+    expect(docs.get('quiz_sessions/s1/student_times/u1')).toEqual({
+      studentAccess: {},
+      studentAccessFrom: {},
+      studentWorked: { u1: [{ from, to: PAST }] },
+    });
+  });
+
+  it("waits for a pass that is only on the student's own doc once the session hides times", async () => {
+    const until = Date.now() + 3_600_000;
+    const docs = new Map<string, Doc>([
+      ['quiz_sessions/s1', heldSession({ studentTimesHidden: true })],
+      ['quiz_sessions/s1/student_times/u1', { studentAccess: { u1: until } }],
+      ['users/t1/quiz_assignments/a1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 0, waiting: 1 });
+    expect(docs.get('quiz_sessions/s1')?.passHold).toEqual({ until });
   });
 
   it('skips a bad PLC id and still ends the run', async () => {

@@ -23,6 +23,7 @@ import type { ServedModificationLevel } from '@/functions/src/shared/quizModific
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayTime } from '@/utils/formatDates';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 export interface StudentVersionEditorProps {
   isOpen: boolean;
@@ -161,7 +162,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
         onClick={() => void save()}
         disabled={busy !== null || empty || !question}
         {...tourAttr('student-version.save')}
-        icon={busy === 'save' ? <Spinner size="sm" /> : undefined}
+        isLoading={busy === 'save'}
       >
         Save
       </Button>
@@ -249,8 +250,9 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                     className="flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
                     {...tourAttr('student-version.use')}
                   >
-                    {busy === `use:${v.id}` && <Spinner size="sm" />}
-                    Use this
+                    <BusyLabel busy={busy === `use:${v.id}`}>
+                      Use this
+                    </BusyLabel>
                   </button>
                 )}
                 {(canRemoveAny || v.authorEmail === myEmail) && (

@@ -729,10 +729,7 @@ export const RecentAssessmentsView: React.FC<{
         })}
       >
         {onAll && (
-          <TextLink
-            onClick={onAll}
-            {...tourAttr('teams.data.all-assessments')}
-          >
+          <TextLink onClick={onAll} {...tourAttr('teams.data.all-assessments')}>
             {t('plcDataOverview.allAssessments', {
               defaultValue: 'All assessments',
             })}
@@ -860,4 +857,3 @@ export const MeetingStripView: React.FC<MeetingStripProps> = ({
     </div>
   );
 };
-

@@ -42,6 +42,7 @@ import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const NO_CHECKS: TurnInMap = {};
 const OPEN_MODALS = '[aria-modal="true"]:not([data-main-menu])';
@@ -270,9 +271,7 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
         onAuxClickCapture={interceptLink}
       >
         {status === 'loading' ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-50 text-slate-500">
-            <Spinner size="lg" tone="brand" />
-          </div>
+          <PageSkeleton layout="cards" className="h-full bg-slate-50" />
         ) : (
           <StudentLandingLayout
             embedded

@@ -1,3 +1,4 @@
+import { withQuizStudentTimes } from './quizStudentTimes';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -314,7 +315,11 @@ export async function handleGetMyQuizAttempts(
   const list = listSnap.data();
   const showsKey =
     visibility === 'score-responses-and-answers' &&
-    !holdsAnswers(session, response, deps.now());
+    !holdsAnswers(
+      await withQuizStudentTimes(sessionRef, session, undefined, callerUid),
+      response,
+      deps.now()
+    );
 
   const attempts = copies.map((copy): MyAttempt => {
     const n = Number(copy.n);

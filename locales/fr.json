@@ -2662,7 +2662,6 @@
     "sourceEdited": "Modifié",
     "sourceNone": "Aucun",
     "extract": "Extraire le texte",
-    "extracting": "Extraction…",
     "clear": "Effacer",
     "readingHelp": "Laisser vide pour les évaluations de lecture.",
     "needsManual": "Impossible d'extraire le texte automatiquement. Collez-le ou saisissez-le ici.",

@@ -2445,11 +2445,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       />
     ) : undefined;
 
+  const assignmentCount = (n: number) => (assignmentsLoading ? null : n);
   const tabCounts = {
-    library: quizzes.length,
-    ...(banks && !banksInLibrary ? { banks: banks.length } : {}),
-    active: assignedOn ? undefined : activeAssignments.length,
-    archive: assignedOn ? undefined : inactiveAssignments.length,
+    library: loading ? null : quizzes.length,
+    ...(banks && !banksInLibrary
+      ? { banks: banksLoading ? null : banks.length }
+      : {}),
+    active: assignedOn ? undefined : assignmentCount(activeAssignments.length),
+    archive: assignedOn
+      ? undefined
+      : assignmentCount(inactiveAssignments.length),
   };
   const tabLabels =
     isViewOnly || banksInLibrary

@@ -145,7 +145,7 @@ import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSync';
 import { useFlushPublishedScores } from '@/hooks/useFlushPublishedScores';
 import { videoActivityPublishedSource } from '@/hooks/videoActivityPublishedSync';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 async function copyUrlToClipboard(
   url: string,
@@ -728,24 +728,7 @@ const TeacherVideoActivityWidget: React.FC<{
   }
 
   if (loadingActivity || restoringSessionId) {
-    return (
-      <div
-        className="flex flex-col items-center justify-center h-full text-slate-500"
-        style={{ gap: 'min(12px, 3cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-        />
-        <span
-          style={{
-            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Loading activity…
-        </span>
-      </div>
-    );
+    return <WidgetSkeleton label="Loading activity…" />;
   }
 
   const rawView = config.view as VideoActivityView | 'editor' | undefined;

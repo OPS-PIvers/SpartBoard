@@ -14,6 +14,7 @@ import { TRUSTED_EMBED_HOSTNAMES } from './trustedHostnames';
 import type { EmbedConfig } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 interface CompatibilityResult {
   isEmbeddable: boolean;
@@ -143,7 +144,9 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
           disabled={!url || isVerifying}
           className="px-3 py-2 bg-slate-900 text-white rounded-lg text-xxs font-bold hover:bg-slate-800 disabled:bg-slate-200 transition-all flex items-center gap-2 shrink-0"
         >
-          {isVerifying ? <Spinner size="xxs" /> : label('verifyButton')}
+          <BusyLabel busy={isVerifying} spinner={<Spinner size="xxs" />}>
+            {label('verifyButton')}
+          </BusyLabel>
         </button>
         {url && (
           <a

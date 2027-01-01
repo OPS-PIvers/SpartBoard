@@ -49,6 +49,23 @@ export function studentPassWindow(
   return from !== null && until > from ? { from, to: until } : null;
 }
 
+export function letInRecord(
+  session: PassFields | null | undefined,
+  uid: string,
+  until: number,
+  now: number
+): { at: number; until: number } {
+  const prior = recordOf(entryOf(session?.studentLetIn, uid));
+  const at = num(prior.at);
+  const end = num(prior.until);
+  const running =
+    end !== null &&
+    end > now &&
+    end === num(entryOf(session?.studentAccess, uid)) &&
+    num(entryOf(session?.studentAccessFrom, uid)) === null;
+  return { at: running && at !== null ? at : now, until };
+}
+
 export function workedWindows(session: PassFields, uid: string): TimeSpan[] {
   const raw = entryOf(session.studentWorked, uid);
   return unionSpans(
@@ -58,6 +75,19 @@ export function workedWindows(session: PassFields, uid: string): TimeSpan[] {
       return from !== null && to !== null ? [{ from, to }] : [];
     })
   );
+}
+
+export function workedAfterPass(
+  session: PassFields,
+  uid: string,
+  endedAt: number
+): TimeSpan[] | null {
+  const pass = studentPassWindow(session, uid);
+  if (!pass || pass.from >= endedAt) return null;
+  return unionSpans([
+    ...workedWindows(session, uid),
+    { from: pass.from, to: Math.min(pass.to, endedAt) },
+  ]);
 }
 
 export function studentPassWindows(

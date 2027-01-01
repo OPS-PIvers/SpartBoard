@@ -107,10 +107,10 @@ export interface LibraryFilter {
 }
 
 export interface LibraryShellTabCounts {
-  library?: number;
-  banks?: number;
-  active?: number;
-  archive?: number;
+  library?: number | null;
+  banks?: number | null;
+  active?: number | null;
+  archive?: number | null;
 }
 
 export type LibraryFolderPanelSetting = 'auto' | 'full' | 'rail' | 'hidden';

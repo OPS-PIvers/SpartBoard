@@ -100,11 +100,19 @@ interface Case {
   pin: boolean;
   period: boolean;
   letIn: boolean;
+  hidden: boolean;
   timed: boolean;
   limit: boolean;
 }
 
 const bankSlots = [{ id: 'slot-1', bankId: 'bank-1', count: 120 }];
+
+const studentTimes = (c: Case) => ({
+  ...(c.period
+    ? { studentOwnTimes: { [STUDENT]: { openAt: now - 600_000 } } }
+    : {}),
+  ...(c.letIn ? { studentAccess: { [STUDENT]: now + 3_600_000 } } : {}),
+});
 
 const session = (c: Case) => ({
   teacherUid: TEACHER,
@@ -122,10 +130,9 @@ const session = (c: Case) => ({
             ? { state: 'open', closeAt: now - 600_000 }
             : { state: 'open' },
         },
-        studentOwnTimes: { [STUDENT]: { openAt: now - 600_000 } },
       }
     : {}),
-  ...(c.letIn ? { studentAccess: { [STUDENT]: now + 3_600_000 } } : {}),
+  ...(c.hidden ? { studentTimesHidden: true } : studentTimes(c)),
   ...(c.timed ? { timeLimitMinutes: 30 } : {}),
   ...(c.limit ? { attemptLimit: 3 } : {}),
 });
@@ -397,7 +404,8 @@ for (const pin of [false, true])
     for (const timed of [false, true])
       for (const limit of [false, true])
         for (const letIn of period ? [false, true] : [false])
-          cases.push({ pin, period, letIn, timed, limit });
+          for (const hidden of period ? [false, true] : [false])
+            cases.push({ pin, period, letIn, hidden, timed, limit });
 
 describe('quiz response student writes stay under the expression limit', () => {
   for (const [name, build] of Object.entries(writes)) {
@@ -412,6 +420,8 @@ describe('quiz response student writes stay under the expression limit', () => {
         });
         const [before, patch, sessionExtra] = build(c);
         await seed(QUIZ, { ...session(c), ...sessionExtra });
+        if (c.hidden)
+          await seed(`${QUIZ}/student_times/${STUDENT}`, studentTimes(c));
         await seed(RESP, response(c, before));
         const db = c.pin ? pinStudent() : ssoStudent();
         try {

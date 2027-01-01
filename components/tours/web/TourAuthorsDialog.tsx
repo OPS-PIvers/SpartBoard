@@ -15,7 +15,8 @@ import {
   watchTourAuthors,
   type TourAuthor,
 } from './tourAuthors';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export const TourAuthorsDialog: React.FC<{
   adminEmail: string;
@@ -120,8 +121,7 @@ export const TourAuthorsDialog: React.FC<{
             disabled={busy || !email.trim()}
             className={`${primaryBtn} inline-flex min-h-10 items-center gap-1.5 disabled:opacity-60`}
           >
-            {busy && <Spinner size="sm" />}
-            Add
+            <BusyLabel busy={busy}>Add</BusyLabel>
           </button>
         </form>
         {error && (
@@ -130,9 +130,13 @@ export const TourAuthorsDialog: React.FC<{
           </p>
         )}
         {authors === null ? (
-          <div className="flex justify-center py-6">
-            <Spinner size="ml" tone="muted" label="Loading" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            plain
+            padded={false}
+            toolbar={false}
+            rows={3}
+          />
         ) : authors.length === 0 ? (
           <p className="text-sm text-slate-600">No authors yet.</p>
         ) : (

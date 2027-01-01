@@ -97,6 +97,8 @@ verification/
 
 # Local data / Drive-sync artifacts — never commit (may contain student PII)
 Data/
+# Source folders named data: Prettier and Git on Windows match the line above in any case
+!components/**/data/
 .tmp.driveupload/
 # Local in-app quiz exports (".quiz.json" downloads) — quiz content, not repo source
 Quizzes/

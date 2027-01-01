@@ -12,7 +12,6 @@ import { FeatureConfigurationPanel } from './FeatureConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 interface GenericConfigurationModalProps {
   tool: ToolMetadata;
@@ -72,6 +71,7 @@ export const GenericConfigurationModal: React.FC<
           Cancel
         </button>
         <Button
+          isLoading={isSaving}
           onClick={() => {
             void onSave();
           }}
@@ -81,15 +81,7 @@ export const GenericConfigurationModal: React.FC<
           textCase="sentence"
           shape="xl"
         >
-          {isSaving ? (
-            <>
-              <Spinner size="sm" /> Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" /> Save Configuration
-            </>
-          )}
+          <Save className="w-4 h-4" /> Save Configuration
         </Button>
       </div>
     </div>

@@ -186,3 +186,23 @@ describe('isPeriodFrozen', () => {
     );
   });
 });
+
+describe('whose times withQuizSessionContent reads', () => {
+  const load = async (
+    timesOf?: Parameters<typeof withQuizSessionContent>[2]
+  ) => {
+    const all = vi.fn(() => Promise.resolve({ docs: [] }));
+    const one = vi.fn(() => Promise.resolve({ data: () => undefined }));
+    const ref = {
+      collection: () => ({ get: all, doc: () => ({ get: one }) }),
+    } as unknown as admin.firestore.DocumentReference;
+    await withQuizSessionContent(ref, { studentTimesHidden: true }, timesOf);
+    return [all.mock.calls.length, one.mock.calls.length];
+  };
+
+  it('reads every doc, one or none, as the caller asks', async () => {
+    expect(await load()).toEqual([1, 0]);
+    expect(await load({ uid: 'u1' })).toEqual([0, 1]);
+    expect(await load('nobody')).toEqual([0, 0]);
+  });
+});

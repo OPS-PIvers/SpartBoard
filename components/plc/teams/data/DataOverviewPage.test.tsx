@@ -15,9 +15,9 @@ vi.mock('@/hooks/useLearningTargets', () => ({
   usePlcLearningTargets: vi.fn(),
 }));
 vi.mock('./ManageTargetsModal', () => ({ ManageTargetsModal: () => null }));
-const mockModel = vi.hoisted(
-  (): { featured: object | null } => ({ featured: {} })
-);
+const mockModel = vi.hoisted((): { featured: object | null } => ({
+  featured: {},
+}));
 vi.mock('./useDataOverview', () => ({
   useDataOverviewModel: () => ({ model: mockModel, input: {} }),
   useMeetingStrip: () => ({ nextMeeting: null, openItems: null }),
@@ -197,9 +197,7 @@ describe('DataOverviewPage cards', () => {
 
   it('keeps every section on its own tab when PLC Home takes the cards', () => {
     render(<DataOverviewPage plc={plc} layout={offLayout} isLead />);
-    expect(viewProps.cards).toEqual(
-      TEAM_LANDING_CARD_CATALOG.dataOverview
-    );
+    expect(viewProps.cards).toEqual(TEAM_LANDING_CARD_CATALOG.dataOverview);
   });
 
   it('drops All assessments when the Assessments page is off', () => {
