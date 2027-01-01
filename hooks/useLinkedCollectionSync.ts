@@ -865,15 +865,13 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
       }
       closing.current.add(linkId);
       try {
-        if (!asHost) {
-          const boards = boardsOfLink(
-            d,
-            root,
-            linkId,
-            linksRef.current.get(linkId)
-          );
-          for (const board of boards) await d.keepDrawings(board);
-        }
+        const boards = boardsOfLink(
+          d,
+          root,
+          linkId,
+          linksRef.current.get(linkId)
+        );
+        for (const board of boards) await d.keepDrawings(board);
         try {
           await write(linkId, uid);
         } catch (err) {
