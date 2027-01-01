@@ -60,7 +60,7 @@ import {
   vaResponsePeriod,
   type VaMonitorStudent,
 } from './vaMonitorData';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { notStartedStudents } from '@/components/widgets/QuizWidget/components/monitor/notStartedRows';
 import {

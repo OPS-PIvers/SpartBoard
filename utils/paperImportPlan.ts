@@ -13,6 +13,7 @@ import {
   analyzePaperQuiz,
   isPlaceholderLetterChoices,
   matchingPairs,
+  paperGroupOrder,
   paperGroupRowOptions,
   paperGroupShape,
 } from './paperSheetPlan';
@@ -219,6 +220,7 @@ export interface SheetRowInfo {
   questionId: string;
   group?: PaperRowGroup;
   part?: number;
+  choices?: number;
   across?: true;
 }
 
@@ -234,6 +236,7 @@ export function sheetRowInfos(
           questionId: item.questionId,
           ...(item.group ? { group: item.group } : {}),
           ...(item.part !== undefined ? { part: item.part } : {}),
+          ...(item.choices ? { choices: item.choices } : {}),
           ...(item.across ? { across: true as const } : {}),
         };
       }
@@ -255,19 +258,40 @@ type GroupKey = Pick<
 > &
   Partial<Pick<QuizQuestion, 'blankType' | 'blankChoices' | 'wordBank'>>;
 
-const rowOptionsOf = (
-  question: GroupKey,
+export function printedPartChoices(
+  rows: readonly (Omit<SheetRowInfo, 'across'> & { across?: boolean })[],
+  questionId: string,
   options: readonly string[],
-  part: number
-): readonly string[] =>
-  paperGroupRowOptions(options, part, paperGroupShape(question)?.partChoices);
+  sharedMapQuestion?: GroupKey
+): number[] | undefined {
+  const printed = rows
+    .filter((r) => r.group === 'blank' && r.questionId === questionId)
+    .sort((a, b) => (a.part ?? 0) - (b.part ?? 0));
+  if (printed.length === 0 || printed[0].across) return undefined;
+  const lengths = printed.map((r) => r.choices ?? 0);
+  if (sharedMapQuestion) {
+    const own = paperGroupShape(sharedMapQuestion)?.partChoices;
+    const current = paperGroupOrder(sharedMapQuestion);
+    if (
+      own &&
+      current.length === options.length &&
+      current.every((text, i) => text === options[i])
+    )
+      return own;
+  }
+  if (lengths.length > 1 && lengths.every((n) => n === options.length))
+    return undefined;
+  const total = lengths.reduce((a, b) => a + b, 0);
+  return total === options.length ? lengths : [];
+}
 
 export function groupAnswerText(
   question: GroupKey,
   options: readonly string[],
   group: PaperRowGroup,
   rows: readonly GroupRowRead[],
-  across: boolean
+  across: boolean,
+  partChoices?: readonly number[]
 ): string {
   const byPart = [...rows].sort((a, b) => a.part - b.part);
   if (group === 'all') {
@@ -281,7 +305,8 @@ export function groupAnswerText(
     const parts = Array.from({ length: fibBlankCount(question) }, () => '');
     for (const r of byPart) {
       if (r.choice !== null && r.part < parts.length)
-        parts[r.part] = rowOptionsOf(question, options, r.part)[r.choice] ?? '';
+        parts[r.part] =
+          paperGroupRowOptions(options, r.part, partChoices)[r.choice] ?? '';
     }
     return joinBlanks(parts);
   }
@@ -323,10 +348,13 @@ export function groupRowBubbles(
   group: PaperRowGroup,
   part: number,
   across: boolean,
-  answer: string
+  answer: string,
+  partChoices?: readonly number[]
 ): number | number[] | null {
   const options =
-    group === 'blank' ? rowOptionsOf(question, allOptions, part) : allOptions;
+    group === 'blank'
+      ? paperGroupRowOptions(allOptions, part, partChoices)
+      : allOptions;
   const at = (text: string | undefined): number | null => {
     if (text === undefined) return null;
     const i = options.indexOf(text);
@@ -447,13 +475,23 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
             return [{ questionId, answer: '', unresponded: 'paper-unclear' }];
           }
           const question = questionById.get(questionId);
+          const options = printedOptionsFor(input.batch, question, questionId);
+          const partChoices = printedPartChoices(
+            infos,
+            questionId,
+            options,
+            input.batch.versions ? question : undefined
+          );
+          if (partChoices?.length === 0)
+            return [{ questionId, answer: '', unresponded: 'paper-unclear' }];
           const text = question
             ? groupAnswerText(
                 question,
-                printedOptionsFor(input.batch, question, questionId),
+                options,
                 info.group,
                 reads,
-                !!info.across
+                !!info.across,
+                partChoices
               )
             : '';
           if (text) return [{ questionId, answer: text }];

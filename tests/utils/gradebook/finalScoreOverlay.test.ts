@@ -15,7 +15,7 @@ import {
   type GradeAttempt,
   type GradebookColumnConfig,
   type GradebookMark,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 const NOW = 1_000_000;
 

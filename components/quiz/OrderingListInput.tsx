@@ -35,7 +35,6 @@ interface OrderingListInputProps {
   initialOrder: number[];
   onChange: (answer: string) => void;
   disabled?: boolean;
-  light?: boolean;
   readAloud?: ReadAloudItemControls;
   keep?: { kept: boolean };
 }
@@ -48,7 +47,6 @@ const Row: React.FC<{
   image?: string;
   pictureOnly?: boolean;
   disabled?: boolean;
-  light?: boolean;
   onMove: (dir: 'up' | 'down') => void;
   speaker: React.ReactNode;
   highlighted: boolean;
@@ -60,7 +58,6 @@ const Row: React.FC<{
   image,
   pictureOnly = false,
   disabled,
-  light,
   onMove,
   speaker,
   highlighted,
@@ -82,27 +79,21 @@ const Row: React.FC<{
   const slotPosition = t('quizStudent.ordering.position', 'position {{n}}', {
     n: position + 1,
   });
-  const arrowCls = `touch-target-expand min-w-[44px] min-h-[36px] p-1 disabled:opacity-20 transition-colors ${light ? 'text-slate-500 hover:text-slate-700' : 'text-slate-400 hover:text-white'}`;
+  const arrowCls = `touch-target-expand min-w-[44px] min-h-[36px] p-1 disabled:opacity-20 transition-colors text-slate-500 hover:text-slate-700`;
   return (
     <li
       ref={setNodeRef}
       style={style}
       className={`relative flex items-center gap-2 rounded-xl ${isDragging ? 'z-10' : ''} ${highlighted ? READ_ALOUD_HIGHLIGHT_CLASS : ''}`}
     >
-      <span
-        className={`font-black text-sm w-6 shrink-0 text-center ${light ? 'text-brand-blue-primary' : 'text-brand-blue-lighter'}`}
-      >
+      <span className="font-black text-sm w-6 shrink-0 text-center text-brand-blue-primary">
         {position + 1}.
       </span>
       <div
         className={`flex flex-1 min-w-0 items-center gap-2 rounded-xl border-2 p-1.5 text-sm font-bold transition-shadow ${
           isDragging
-            ? light
-              ? 'bg-white border-brand-blue-light shadow-lg ring-2 ring-brand-blue-light/40 text-slate-700'
-              : 'bg-slate-600 border-brand-blue-lighter shadow-lg text-white'
-            : light
-              ? 'bg-white border-slate-300 text-slate-700'
-              : 'bg-slate-700 border-slate-600 text-white'
+            ? 'bg-white border-brand-blue-light shadow-lg ring-2 ring-brand-blue-light/40 text-slate-700'
+            : 'bg-white border-slate-300 text-slate-700'
         }`}
       >
         <button
@@ -117,7 +108,7 @@ const Row: React.FC<{
             '{{label}}, {{position}}. Drag to reorder.',
             { label, position: slotPosition }
           )}
-          className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-lg touch-none select-none ${disabled ? 'cursor-default opacity-40' : 'cursor-grab active:cursor-grabbing'} ${light ? 'text-slate-400 hover:bg-slate-100 hover:text-slate-700' : 'text-slate-400 hover:bg-slate-600 hover:text-white'}`}
+          className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-lg touch-none select-none ${disabled ? 'cursor-default opacity-40' : 'cursor-grab active:cursor-grabbing'} text-slate-400 hover:bg-slate-100 hover:text-slate-700`}
         >
           <GripVertical className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -169,7 +160,6 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
   initialOrder,
   onChange,
   disabled,
-  light,
   readAloud,
   keep,
 }) => {
@@ -208,7 +198,7 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
   };
 
   return (
-    <AnswerImageReloadArea light={light === true}>
+    <AnswerImageReloadArea light>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -238,7 +228,6 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
                   pictureOnly={!!pictureName}
                   image={images?.[itemIndex]}
                   disabled={disabled}
-                  light={light}
                   onMove={(dir) => move(position, dir)}
                   speaker={
                     readAloud ? (
@@ -269,9 +258,7 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
           className={`mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-bold disabled:opacity-50 ${
             keep.kept
               ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary'
-              : light
-                ? 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
-                : 'border-slate-600 bg-slate-800 text-slate-200 hover:border-slate-500'
+              : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
           }`}
         >
           {keep.kept && (

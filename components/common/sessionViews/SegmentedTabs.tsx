@@ -9,7 +9,7 @@ export interface SegmentedTab<K extends string = string> {
     style?: React.CSSProperties;
     className?: string;
   }>;
-  count?: number;
+  count?: number | null;
 }
 
 interface SegmentedTabsProps<K extends string = string> {
@@ -100,10 +100,12 @@ export function SegmentedTabs<K extends string = string>({
               />
             )}
             {!labelsHidden && <span>{label}</span>}
-            {count != null && count > 0 && (
+            {(count === null || (count !== undefined && count > 0)) && (
               <span
                 aria-hidden="true"
                 className={`inline-flex items-center justify-center rounded-full font-bold leading-none ${
+                  count === null ? 'invisible' : ''
+                } ${
                   selected
                     ? 'bg-brand-blue-primary text-white'
                     : onDark
@@ -120,7 +122,7 @@ export function SegmentedTabs<K extends string = string>({
                     'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
-                {count}
+                {count ?? 0}
               </span>
             )}
           </button>

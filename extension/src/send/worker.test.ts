@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ImportSendRequest } from '@/utils/import/contract';
-import { DEFAULT_SEND_BLOCK_PATTERNS } from '@/utils/import/sendBlockList';
+import type { ImportSendRequest } from '@/functions/src/shared/import/contract';
+import { DEFAULT_SEND_BLOCK_PATTERNS } from '@/functions/src/shared/import/sendBlockList';
 import type { ApiResult } from '../spartboardApi';
 import {
   createSendWorker,
@@ -91,7 +91,7 @@ describe('send worker', () => {
     expect(deps.syncMenu).toHaveBeenCalledWith(true);
   });
 
-  it('does nothing for a profile that is not staff, and never asks SpartBoard', async () => {
+  it('does nothing for a profile that is not staff, and never asks Spartboard', async () => {
     const { worker, deps } = setup({ isStaff: () => Promise.resolve(false) });
     await worker.navigated(7, 0, ARTICLE);
     expect(deps.inject).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe('send worker', () => {
     expect(deps.status).toHaveBeenCalledTimes(1);
   });
 
-  it('asks again after 5 minutes when SpartBoard could not be reached', async () => {
+  it('asks again after 5 minutes when Spartboard could not be reached', async () => {
     let now = 0;
     const { worker, deps } = setup({
       statusReply: { ok: false, why: 'offline' },
@@ -183,7 +183,7 @@ describe('send worker', () => {
     expect(deps.send).not.toHaveBeenCalled();
   });
 
-  it('never shows on SpartBoard itself', async () => {
+  it('never shows on Spartboard itself', async () => {
     const { worker, deps } = setup();
     await worker.navigated(7, 0, `${ORIGIN}/`);
     expect(deps.inject).not.toHaveBeenCalled();
@@ -259,13 +259,13 @@ describe('send worker', () => {
     });
   });
 
-  it('asks SpartBoard once for many tabs loading together', async () => {
+  it('asks Spartboard once for many tabs loading together', async () => {
     const { worker, deps } = setup();
     await Promise.all([1, 2, 3].map((t) => worker.navigated(t, 0, ARTICLE)));
     expect(deps.status).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the block list when SpartBoard stops answering', async () => {
+  it('keeps the block list when Spartboard stops answering', async () => {
     let now = 0;
     let reachable = true;
     const { worker } = setup({
@@ -305,7 +305,7 @@ describe('send worker', () => {
     expect(has.deps.inject).not.toHaveBeenCalled();
   });
 
-  it('turns Send off when SpartBoard refuses, but keeps it offline', async () => {
+  it('turns Send off when Spartboard refuses, but keeps it offline', async () => {
     let now = 0;
     let why: 'offline' | 'no-access' = 'offline';
     const { worker } = setup({

@@ -13,7 +13,7 @@ import {
   restoreSketchRevision,
   sketchPicturePath,
 } from './sketchTools';
-import { parseSketch } from './sketchTypes';
+import { parseSketch } from '../shared/sketch/parse';
 
 const h = vi.hoisted(() => ({
   files: new Map<string, { bytes: Buffer; contentType: string }>(),
@@ -294,7 +294,7 @@ describe('sketch tools', () => {
         { sketch_id: 's1', pr_url: 'https://github.com/a/b/pull/1' },
       ],
     ] as const) {
-      expect((await call(name, args)).error).toMatch(/Only SpartBoard admins/);
+      expect((await call(name, args)).error).toMatch(/Only Spartboard admins/);
     }
     expect(sketchDoc().status).toBe('open');
   });
@@ -815,9 +815,9 @@ describe('sketch canvas', () => {
     const call = await connect();
     expect(
       (await call('open_sketch_canvas', { sketch_id: 's1' })).error
-    ).toMatch(/Only SpartBoard admins/);
+    ).toMatch(/Only Spartboard admins/);
     expect((await call('save_sketch_canvas', saveArgs())).error).toMatch(
-      /Only SpartBoard admins/
+      /Only Spartboard admins/
     );
     expect(sketchDoc().frames).toEqual([FRAME]);
   });
@@ -1085,7 +1085,7 @@ describe('saved components', () => {
         },
       ],
     ] as const)
-      expect((await call(name, args)).error).toMatch(/Only SpartBoard admins/);
+      expect((await call(name, args)).error).toMatch(/Only Spartboard admins/);
     expect(componentDocs()).toEqual([]);
   });
 

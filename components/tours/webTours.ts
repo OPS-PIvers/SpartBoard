@@ -5,9 +5,12 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  query,
   setDoc,
   updateDoc,
+  where,
   type DocumentData,
+  type Query,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import {
@@ -31,16 +34,23 @@ import { logError } from '@/utils/logError';
 import { buildTourContent, GL_TOURS_COLLECTION } from './tourSnapshot';
 import { webTourListing } from './webTourListing';
 import { newWebTour } from './web/recordedSteps';
+import {
+  isWebTourPicturePath,
+  WEB_TOUR_PICTURES_PREFIX,
+} from './web/picturePaths';
+import { loadAdminTourRuns, type TourRun } from './tourRuns';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
 import {
+  districtOf,
   sessionDistrictStamp,
   uploadDistrictMetadata,
 } from '@/utils/sessionDistrict';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 export const WEB_TOURS_COLLECTION = 'building_web_tours';
-export const WEB_TOUR_PICTURES_PREFIX = 'web_tour_pictures';
+export { isWebTourPicturePath, WEB_TOUR_PICTURES_PREFIX };
 export const WEB_TOUR_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 
 const PICTURE_TYPES = {
@@ -58,17 +68,6 @@ const stored = (set: GuidedLearningSet): Record<string, unknown> =>
     string,
     unknown
   >;
-
-export function isWebTourPicturePath(setId: string, path: string): boolean {
-  const prefix = `${WEB_TOUR_PICTURES_PREFIX}/${setId}/`;
-  return (
-    setId.length > 0 &&
-    !setId.includes('/') &&
-    path.startsWith(prefix) &&
-    path.length > prefix.length &&
-    !path.slice(prefix.length).includes('/')
-  );
-}
 
 type PictureShape =
   { path?: unknown; original?: { path?: unknown } | null } | null | undefined;
@@ -173,6 +172,20 @@ function changedBy(at: number): {
   };
 }
 
+type DistrictDraft = GuidedLearningSet & { orgId?: unknown };
+
+const districtId = (doc: unknown): string =>
+  districtOf(doc).orgId ?? OPERATOR_ORG_ID;
+
+const districtForSave = async (
+  set: DistrictDraft,
+  saved: { exists: boolean; orgId: unknown } | null
+): Promise<string> => {
+  if (saved?.exists) return districtId(saved);
+  if (set.orgId !== undefined) return districtId(set);
+  return districtId(await sessionDistrictStamp());
+};
+
 export class WebTourSaveConflict extends Error {}
 
 export async function saveWebTourDraft(
@@ -186,6 +199,7 @@ export async function saveWebTourDraft(
       authorUid: snap.get('authorUid') as unknown,
       authorName: snap.get('authorName') as unknown,
       updatedAt: snap.get('updatedAt') as unknown,
+      orgId: snap.get('orgId') as unknown,
     }),
     () => null
   );
@@ -197,6 +211,7 @@ export async function saveWebTourDraft(
     !isOwnWebTourStamp(set.id, storedAt)
   )
     throw new WebTourSaveConflict();
+  const orgId = await districtForSave(set, saved);
   const now = stampFor(set.id);
   const savedList = saved?.exists ? saved.list : undefined;
   const byPath = new Map<string, number>();
@@ -214,6 +229,7 @@ export async function saveWebTourDraft(
     ...(webRevisionPictures.length ? { webRevisionPictures } : {}),
     ...authorOf(set, saved),
     ...changedBy(now),
+    orgId,
     surface: 'web',
     updatedAt: now,
   };
@@ -273,23 +289,49 @@ const fromDraftDoc = (
     id: snap.id,
   });
 
-export async function listWebTourDrafts(): Promise<GuidedLearningSet[]> {
-  const snap = await getDocs(collection(db, WEB_TOURS_COLLECTION));
-  return snap.docs.map(fromDraftDoc);
+async function districtDrafts(adminDoc: AdminDocProvenance | null): Promise<{
+  drafts: Query;
+  listed: (snap: QueryDocumentSnapshot<DocumentData>) => boolean;
+}> {
+  const drafts = collection(db, WEB_TOURS_COLLECTION);
+  if (adminDoc && isGlobalAdminDoc(adminDoc))
+    return { drafts, listed: () => true };
+  const { orgId } = await sessionDistrictStamp();
+  return orgId
+    ? { drafts: query(drafts, where('orgId', '==', orgId)), listed: () => true }
+    : { drafts, listed: (snap) => !districtOf(snap.data()).orgId };
+}
+
+export async function listWebTourDrafts(
+  adminDoc: AdminDocProvenance | null
+): Promise<GuidedLearningSet[]> {
+  const { drafts, listed } = await districtDrafts(adminDoc);
+  const snap = await getDocs(drafts);
+  return snap.docs.filter(listed).map(fromDraftDoc);
 }
 
 export function watchWebTourDrafts(
+  adminDoc: AdminDocProvenance | null,
   onChange: (sets: GuidedLearningSet[]) => void,
   onError?: (err: unknown) => void
 ): () => void {
-  return onSnapshot(
-    collection(db, WEB_TOURS_COLLECTION),
-    (snap) => onChange(snap.docs.map(fromDraftDoc)),
-    (err) => {
-      logError('watchWebTourDrafts', err);
-      onError?.(err);
-    }
-  );
+  let stopped = false;
+  let stop: (() => void) | null = null;
+  void districtDrafts(adminDoc).then(({ drafts, listed }) => {
+    if (stopped) return;
+    stop = onSnapshot(
+      drafts,
+      (snap) => onChange(snap.docs.filter(listed).map(fromDraftDoc)),
+      (err) => {
+        logError('watchWebTourDrafts', err);
+        onError?.(err);
+      }
+    );
+  });
+  return () => {
+    stopped = true;
+    stop?.();
+  };
 }
 
 export async function deleteWebTourDraft(setId: string): Promise<void> {
@@ -373,9 +415,10 @@ export async function uploadWebTourPicture(
   if (!isWebTourPicturePath(setId, path)) {
     throw new Error('Invalid set id');
   }
+  const draft = await getDoc(draftRef(setId)).catch(() => null);
   await uploadBytes(ref(storage, path), bytes, {
     contentType,
-    ...(await uploadDistrictMetadata()),
+    ...(await uploadDistrictMetadata(undefined, draft?.data())),
   });
   return path;
 }
@@ -397,15 +440,15 @@ export async function publishWebTour(
   check?.(draft);
   const previous = await getDoc(snapshotRef(setId));
   if (previous.exists() && previous.get('surface') !== 'web') {
-    throw new Error('A SpartBoard tour already uses this id');
+    throw new Error('A Spartboard tour already uses this id');
   }
   const content = buildTourContent(draft);
-  const district = previous.exists()
-    ? (previous.get('orgId') as string | undefined)
-    : (await sessionDistrictStamp()).orgId;
+  const orgId = districtId(
+    previous.exists() ? { orgId: previous.get('orgId') as unknown } : draft
+  );
   const publishedAt = Date.now();
   const data = {
-    orgId: district ?? OPERATOR_ORG_ID,
+    orgId,
     set: { ...content, surface: 'web' },
     surface: 'web',
     publishedAt,
@@ -435,6 +478,15 @@ export async function publishWebTour(
   );
 }
 
+const runPicturePaths = (
+  runs: readonly TourRun[],
+  publishedAt: unknown
+): string[] =>
+  runs
+    .filter((run) => run.v === publishedAt)
+    .flatMap((run) => Object.values(run.pictures ?? {}))
+    .flatMap((p) => (p.original ? [p.path, p.original.path] : [p.path]));
+
 export const ORPHAN_GRACE_MS = 10 * 60 * 1000;
 
 export async function sweepWebTourPictures(
@@ -454,6 +506,11 @@ export async function sweepWebTourPictures(
     webTourPicturePaths(
       setId,
       snap.get('set') as { steps?: unknown } | null
+    ).forEach((p) => used.add(p));
+  if (snap.exists())
+    runPicturePaths(
+      await loadAdminTourRuns(setId),
+      snap.get('publishedAt') as unknown
     ).forEach((p) => used.add(p));
   for (const p of opts.keep ?? []) used.add(p);
   const replaced = new Set(opts.replaced ?? []);

@@ -1,4 +1,12 @@
 import type * as admin from './firebaseAdmin';
+import { withQuizStudentTimes } from './quizStudentTimes';
+import {
+  modifiedLevelDocId,
+  QUIZ_MODIFIED_COLLECTION,
+  withModifiedParts,
+  type ModifiedLevelDoc,
+  type ServedLevelledQuestion,
+} from './shared/quizModifiedLevelDocs';
 
 export const QUIZ_CONTENT_FIELDS = [
   'publicQuestions',
@@ -6,7 +14,7 @@ export const QUIZ_CONTENT_FIELDS = [
   'readAloudTextByStimulusId',
 ] as const;
 
-export async function withQuizSessionContent<T extends Record<string, unknown>>(
+async function withInlineContent<T extends Record<string, unknown>>(
   sessionRef: admin.firestore.DocumentReference,
   data: T
 ): Promise<T> {
@@ -18,6 +26,43 @@ export async function withQuizSessionContent<T extends Record<string, unknown>>(
     if (field in content) out[field] = content[field];
   }
   return out as T;
+}
+
+export async function withQuizSessionContent<T extends Record<string, unknown>>(
+  sessionRef: admin.firestore.DocumentReference,
+  session: T,
+  timesOf: 'everyone' | 'nobody' | { uid: string } = 'everyone'
+): Promise<T> {
+  const data =
+    timesOf === 'nobody'
+      ? session
+      : await withQuizStudentTimes(
+          sessionRef,
+          session,
+          undefined,
+          timesOf === 'everyone' ? undefined : timesOf.uid
+        );
+  const readLevel = async (level: 1 | 2) =>
+    (
+      await sessionRef
+        .collection(QUIZ_MODIFIED_COLLECTION)
+        .doc(modifiedLevelDocId(level))
+        .get()
+    ).data() as ModifiedLevelDoc | undefined;
+  if (data.modifiedHidden !== true) return withInlineContent(sessionRef, data);
+  const [full, level1, level2] = await Promise.all([
+    withInlineContent(sessionRef, data),
+    readLevel(1),
+    readLevel(2),
+  ]);
+  if (!Array.isArray(full.publicQuestions)) return full;
+  return {
+    ...full,
+    publicQuestions: withModifiedParts(
+      full.publicQuestions as ServedLevelledQuestion[],
+      { 1: level1, 2: level2 }
+    ),
+  };
 }
 
 export const PERIOD_WINDOW_GRACE_MS = 120_000;

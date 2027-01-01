@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { countWords } from './wordCount';
 import {
@@ -23,13 +21,7 @@ import {
   type WritingEvent,
   type WritingResponseStatus,
   type WritingTakeBackFacts,
-} from './writingResponseState';
-
-const MARKER = '// ---- shared body ----';
-const bodyOf = (path: string): string => {
-  const src = readFileSync(resolve(__dirname, path), 'utf8');
-  return src.slice(src.indexOf(MARKER));
-};
+} from '@/functions/src/shared/writingResponseState';
 
 const OPEN: WritingTakeBackFacts = {
   now: 1_000,
@@ -44,14 +36,6 @@ const ALL_EVENTS: WritingEvent[] = [
   { type: 'return' },
   { type: 'return-for-revision' },
 ];
-
-describe('writingResponseState mirror', () => {
-  it('matches functions/src/writingResponseState.ts below the marker', () => {
-    expect(bodyOf('../functions/src/writingResponseState.ts')).toBe(
-      bodyOf('./writingResponseState.ts')
-    );
-  });
-});
 
 describe('writingTransition', () => {
   it('takes back to a draft, or to revising when an earlier draft remains', () => {
@@ -291,7 +275,7 @@ describe('linear tag stripping (security #19)', () => {
       expect(countWritingWords(html), html).toBe(regexCount(html));
       expect(countWords(html), html).toBe(regexCount(html));
       expect(stripTagsOnce(html, true), html).toBe(
-        html.replace(/<[^>]*>/g, '')
+        html.split(/<[^>]*>/).join('')
       );
     }
   });

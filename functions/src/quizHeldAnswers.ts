@@ -9,8 +9,8 @@ import {
   formatCalcAnswer,
   parseCalcSpec,
   withCalcValues,
-} from './quizCalculated';
-import { servedLevelOf } from './quizModificationLevels.gen';
+} from './shared/quizCalculated';
+import { servedLevelOf } from './shared/quizModificationLevels';
 import { notScoredIds, parseChooseSections } from './quizSectionsChosen';
 import { PERIOD_WINDOW_GRACE_MS } from './quizSessionContent';
 import { safeErr } from './safeLog';
@@ -22,6 +22,7 @@ import {
   stringsIn,
 } from './utils/guards';
 import { isShortId } from './utils/ids';
+import { withQuizStudentTimes } from './quizStudentTimes';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -256,9 +257,15 @@ async function settleResponse(
 ): Promise<boolean> {
   const ref = sessionRef.collection(RESPONSES).doc(responseKey);
   return db.runTransaction(async (tx) => {
-    const session = (await tx.get(sessionRef)).data();
+    const stored = (await tx.get(sessionRef)).data();
     const response = (await tx.get(ref)).data();
-    if (!session || !response) return false;
+    if (!stored || !response) return false;
+    const session = await withQuizStudentTimes(
+      sessionRef,
+      stored,
+      tx,
+      response.studentUid
+    );
     const key = await loadPublishedKey(db, session, sessionRef.id, (r) =>
       tx.get(r)
     );
@@ -282,8 +289,9 @@ async function scheduleNextCheck(
   clock: () => number
 ): Promise<void> {
   await db.runTransaction(async (tx) => {
-    const session = (await tx.get(sessionRef)).data();
-    if (!session) return;
+    const stored = (await tx.get(sessionRef)).data();
+    if (!stored) return;
+    const session = await withQuizStudentTimes(sessionRef, stored, tx);
     const current = finiteOrNull(asRecord(session.answerHold).until);
     const next = nextRunEndAt(session, clock());
     if (current === next) return;
@@ -300,8 +308,9 @@ export async function settleSessionAnswers(
   clock: () => number = Date.now
 ): Promise<number> {
   const sessionRef = db.collection(SESSIONS).doc(sessionId);
-  const session = (await sessionRef.get()).data();
-  if (!session) return 0;
+  const stored = (await sessionRef.get()).data();
+  if (!stored) return 0;
+  const session = await withQuizStudentTimes(sessionRef, stored);
   const key = await loadPublishedKey(db, session, sessionId);
   let changed = 0;
   const failures: unknown[] = [];
@@ -398,8 +407,9 @@ export async function handleHeldAnswersResponse(
     return false;
   if (!differs(RESPONSE_FIELDS, before, after)) return false;
   const sessionRef = db.collection(SESSIONS).doc(sessionId);
-  const session = (await sessionRef.get()).data();
-  if (!session) return false;
+  const stored = (await sessionRef.get()).data();
+  if (!stored) return false;
+  const session = await withQuizStudentTimes(sessionRef, stored);
   if (
     completed &&
     session.scoreVisibility !== ANSWERS_LEVEL &&

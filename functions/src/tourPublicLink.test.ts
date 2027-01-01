@@ -908,7 +908,9 @@ describe('tourPublicStepsV1', () => {
     expect(res.headers['Access-Control-Allow-Origin']).toBeUndefined();
     expect((res.body as { title: string }).title).toBe('Post a grade');
     expect(fake.updates).toContainEqual({
-      path: `building_guided_learning_tours/${SET}/stats/counts`,
+      path: expect.stringMatching(
+        new RegExp(`^building_guided_learning_tours/${SET}/stats/counts-[0-4]$`)
+      ) as string,
       patch: { linkViews: { increment: 1 } },
     });
   });

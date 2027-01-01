@@ -10,19 +10,28 @@ import {
 } from 'lucide-react';
 import { PromptText } from '@/components/common/PromptText';
 import { StimulusTabsPanel } from '@/components/quiz/StimulusTabsPanel';
-import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
+import {
+  StimulusRenderer,
+  type StimulusReadAloud,
+} from '@/components/quiz/QuizStimulusView';
 import { WrittenResponseEditor } from '@/components/quiz/WrittenResponseEditor';
-import type { WritingAssignmentSession } from '@/types';
+import type { QuizStimulus, WritingAssignmentSession } from '@/types';
+import { ReadAloudControls } from '@/components/quiz/readAloud/ReadAloudToolbar';
+import { highlightClass } from '@/components/quiz/readAloud/readAloudHighlight';
+import type { QuizReadAloudController } from '@/components/quiz/readAloud/useQuizReadAloud';
 import type { EditorDictation } from '@/utils/speechToText/types';
 import type { UnsentWriting, WritingNotice } from '@/hooks/useWritingPiece';
 import type { WritingPageView } from '@/utils/writingStudentView';
 import { sanitizeQuizResponse } from '@/utils/security';
+import { peerPlainText } from '@/utils/writingPeerText';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { PEER_STUDENT_STRINGS } from './peerReview/peerStrings';
 import { StudentPageShell } from '../StudentPageShell';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
-import { Spinner } from '@/components/common/Spinner';
+import { useWritingTextSize } from './useWritingTextSize';
+import { WritingTextSizeButtons } from './WritingTextSize';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export type WritingShellSession = Pick<
   WritingAssignmentSession,
@@ -57,6 +66,11 @@ export interface WritingShellPiece {
   onEditorCopy: (text: string) => void;
   bindEditor: (el: HTMLElement | null) => void;
   feedback?: React.ReactNode;
+}
+
+export interface WritingShellReadAloud {
+  controller: QuizReadAloudController;
+  forStimulus: (s: QuizStimulus) => StimulusReadAloud | undefined;
 }
 
 export type WritingPeerTab = 'mine' | 'feedback' | 'partner';
@@ -187,13 +201,10 @@ const noticeText = (
   }
 };
 
-const plainOf = (html: string): string => {
-  const el = document.createElement('div');
-  el.innerHTML = sanitizeQuizResponse(html);
-  for (const block of Array.from(el.querySelectorAll('p, li, br')))
-    block.after('\n');
-  return (el.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
-};
+const plainOf = (html: string): string =>
+  peerPlainText(html)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 
 const UnsentPanel: React.FC<{
   unsent: UnsentWriting;
@@ -228,7 +239,7 @@ const UnsentPanel: React.FC<{
             {S.unsentWhy[unsent.reason ?? 'unknown']} {S.unsentCopy}
           </p>
           <div
-            className="rich-text-content max-h-48 overflow-y-auto rounded-xl border border-amber-200 bg-white px-4 py-3 pb-4 text-sm text-slate-800 select-text"
+            className="rich-text-content student-writing max-h-48 overflow-y-auto rounded-xl border border-amber-200 bg-white px-4 py-3 pb-4 text-sm text-slate-800 select-text"
             onCopy={() => onCopy(document.getSelection()?.toString() ?? '')}
             dangerouslySetInnerHTML={{
               __html: sanitizeQuizResponse(unsent.html),
@@ -306,7 +317,8 @@ export const WritingStudentShell: React.FC<{
   record?: React.ReactNode;
   liveNotice?: React.ReactNode;
   peer?: WritingShellPeer;
-}> = ({ session, piece, onDone, record, liveNotice, peer }) => {
+  readAloud?: WritingShellReadAloud;
+}> = ({ session, piece, onDone, record, liveNotice, peer, readAloud }) => {
   const view: WritingPageView = piece?.view ?? {
     mode: 'not-started',
     status: null,
@@ -319,6 +331,7 @@ export const WritingStudentShell: React.FC<{
     submitIsFinal: false,
     saveState: null,
   };
+  const textSize = useWritingTextSize();
   const statusKey = view.status ?? 'none';
   const limit = wordLimitLabel(session.minWords, session.maxWords);
   const stimuli = session.stimuli ?? [];
@@ -350,6 +363,7 @@ export const WritingStudentShell: React.FC<{
         disabled={!view.editable}
         dimWhenDisabled={false}
         light
+        headingsAndIndent
         allowInsert={piece.allowInsert}
         onCopyText={piece.onEditorCopy}
         blockContextMenu={piece.contextMenuOff}
@@ -368,12 +382,12 @@ export const WritingStudentShell: React.FC<{
 
   return (
     <StudentPageShell onDone={onDone} doneAction="back">
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto max-w-6xl space-y-5" style={textSize.style}>
         {liveNotice}
         {typeof piece?.deadlineAt === 'number' && (
           <div className="pointer-events-none sticky top-3 z-20 mb-0! flex h-0 items-start justify-end">
             <span className="-mt-[3px] inline-flex shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <QuizTimeLimitClock deadline={piece.deadlineAt} light />
+              <QuizTimeLimitClock deadline={piece.deadlineAt} />
             </span>
           </div>
         )}
@@ -399,6 +413,7 @@ export const WritingStudentShell: React.FC<{
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {record}
+            <WritingTextSizeButtons {...textSize.control} />
             <span
               className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700"
               data-testid="writing-status"
@@ -415,7 +430,20 @@ export const WritingStudentShell: React.FC<{
         )}
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-800">
-          <p className="whitespace-pre-line wrap-break-word">
+          {readAloud && (
+            <div className="-mr-2 mb-3 flex flex-wrap items-center gap-1.5 sm:mr-0 sm:gap-2">
+              <ReadAloudControls
+                controller={readAloud.controller}
+                reads="prompt"
+              />
+            </div>
+          )}
+          <p
+            className={`-mx-2 whitespace-pre-line wrap-break-word rounded-lg px-2 text-base transition-colors ${highlightClass(
+              { kind: 'question' },
+              readAloud?.controller.highlightedPart
+            )}`}
+          >
             <PromptText text={session.prompt} />
           </p>
           {session.recordingNotice && (
@@ -481,9 +509,13 @@ export const WritingStudentShell: React.FC<{
         )}
 
         {view.mode === 'loading' && (
-          <div className="flex justify-center py-10 text-slate-500">
-            <Spinner size="md" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            plain
+            rows={3}
+            toolbar={false}
+            padded={false}
+          />
         )}
 
         {piece?.notice === 'open-failed' && (
@@ -566,12 +598,18 @@ export const WritingStudentShell: React.FC<{
             }
           >
             {stimuli.length > 0 && (
-              <div className="flex max-h-[45vh] w-full shrink-0 flex-col overflow-y-auto lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem)] lg:w-[42%]">
+              <div
+                className={`flex max-h-[45vh] w-full shrink-0 flex-col overflow-y-auto lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem)] lg:w-[42%] ${readAloud ? 'p-0.5' : ''}`}
+              >
                 <StimulusTabsPanel
                   stimuli={stimuli}
-                  light
                   renderStimulus={(s) => (
-                    <StimulusRenderer stimulus={s} light fill />
+                    <StimulusRenderer
+                      stimulus={s}
+                      light
+                      fill
+                      readAloud={readAloud?.forStimulus(s)}
+                    />
                   )}
                 />
               </div>

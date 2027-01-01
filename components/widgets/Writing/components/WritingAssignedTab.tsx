@@ -9,7 +9,6 @@ import {
 } from '@/utils/assignedStatus';
 import React, {
   Suspense,
-  lazy,
   useContext,
   useEffect,
   useMemo,
@@ -73,11 +72,11 @@ import {
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
 import { useNow } from '@/hooks/useNow';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const WritingAssignmentSettings = lazy(() =>
-  import('./WritingAssignmentSettings').then((m) => ({
-    default: m.WritingAssignmentSettings,
-  }))
+const WritingAssignmentSettings = lazyNamed(
+  () => import('./WritingAssignmentSettings'),
+  'WritingAssignmentSettings'
 );
 
 export interface WritingAssignedHandlers {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   DEFAULT_QUIZ_TIME_LIMIT_MINUTES,
@@ -15,7 +16,9 @@ import type {
 export const WritingRulesStep: React.FC<{
   value: WritingRulesValue;
   onChange: (next: WritingRulesValue) => void;
-}> = ({ value, onChange }) => {
+  readAloudAvailable?: boolean;
+}> = ({ value, onChange, readAloudAvailable = false }) => {
+  const { t } = useTranslation();
   const { timeLimitOn } = useQuizRuleGates();
   const set = (patch: Partial<WritingRulesValue>) =>
     onChange({ ...value, ...patch });
@@ -62,6 +65,15 @@ export const WritingRulesStep: React.FC<{
         checked={value.spellCheck}
         onChange={(spellCheck) => set({ spellCheck })}
       />
+      {readAloudAvailable && (
+        <StepToggleRow
+          label={t('quizReadAloud.classLabel', 'Read aloud for entire class')}
+          anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'read-aloud')}
+          checked={value.readAloudAll}
+          hint={t('quizReadAloud.help', 'Signed-in students only.')}
+          onChange={(readAloudAll) => set({ readAloudAll })}
+        />
+      )}
       {timeLimitOn && (
         <StepToggleRow
           label="Time limit"

@@ -490,7 +490,7 @@ describe('pushSection: an existing column', () => {
     expect(store.records.get(CTX)?.lastPushed['su-1']).toBe('s:8|g');
   });
 
-  it('keeps the total equal to SpartBoard’s and records it', async () => {
+  it('keeps the total equal to Spartboard’s and records it', async () => {
     deps.updateLineItemMaximum = vi.fn(async () => 'updated' as const);
     await pushSection(
       deps,
@@ -632,7 +632,7 @@ describe('pushSection: an existing column', () => {
     expect(out.results.map((r) => r.ok)).toEqual([true, true]);
   });
 
-  it('clears the Missing flag SpartBoard set once a score arrives', async () => {
+  it('clears the Missing flag Spartboard set once a score arrives', async () => {
     deps.rest = makeRest({
       listColumnGrades: vi.fn(async () => [
         { enrollmentId: 'e3', grade: null, exception: 3, comment: '' },
@@ -667,7 +667,7 @@ describe('pushSection: an existing column', () => {
     ]);
   });
 
-  it('keeps Excused when the teacher changed SpartBoard’s Missing', async () => {
+  it('keeps Excused when the teacher changed Spartboard’s Missing', async () => {
     deps.rest = makeRest({
       listColumnGrades: vi.fn(async () => [
         { enrollmentId: 'e3', grade: null, exception: 1, comment: '' },
@@ -878,7 +878,7 @@ describe('pushSection: Missing', () => {
     expect(out.results[0].reason).toBe(SKIP.GRADED_THERE);
   });
 
-  it('replaces a score SpartBoard wrote when the submission is gone', async () => {
+  it('replaces a score Spartboard wrote when the submission is gone', async () => {
     store.records.set(CTX, {
       lineitemUrl: ITEM,
       columnId: '8604205395',

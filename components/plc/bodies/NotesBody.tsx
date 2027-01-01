@@ -85,7 +85,6 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { usePageFrame } from '@/hooks/usePageFrame';
 import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayTimeOrBlank } from '@/utils/formatDates';
 
@@ -142,7 +141,6 @@ const NotesBodyInner: React.FC<
   actionItemsHeading = null,
   recorder,
 }) => {
-  const framed = usePageFrame();
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
@@ -562,7 +560,7 @@ const NotesBodyInner: React.FC<
       logError('NotesBody.createNote', err, { plcId: plc.id, kind });
       addToast(
         t('plcDashboard.notes.createFailed', {
-          defaultValue: "Couldn't create that note. Please try again.",
+          defaultValue: "Couldn't create that note. Try again.",
         }),
         'error'
       );
@@ -670,16 +668,7 @@ const NotesBodyInner: React.FC<
     })),
   ].sort((a, b) => b.at - a.at);
 
-  if (loading && framed)
-    return <PageSkeleton layout="list" className="h-full" />;
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[300px] text-slate-400">
-        <Spinner size="md" />
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton layout="list" className="h-full" />;
 
   const isMeeting = selectedNote?.kind === 'meeting';
 
@@ -1126,7 +1115,7 @@ const NotesBodyInner: React.FC<
         <>
           <div className="shrink-0 flex items-center gap-2 px-4 py-3 border-b border-slate-100">
             {isMeeting && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-blue-lighter/60 text-brand-blue-primary text-xxs font-bold uppercase tracking-wider shrink-0">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 shrink-0">
                 <CalendarClock className="w-3 h-3" />
                 {t('plcDashboard.notes.meeting.label', {
                   defaultValue: 'Meeting notes',

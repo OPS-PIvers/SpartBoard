@@ -40,7 +40,7 @@ import {
   wallSubtitle,
 } from './wallLibraryShared';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
 
 const SEARCH_FIELDS = (entry: ActivityWallLibraryEntry): string[] => [
@@ -190,7 +190,6 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
     initialViewMode: config.libraryViewMode ?? 'list',
     searchFields: SEARCH_FIELDS,
     sortComparators: SORT_COMPARATORS,
-    onViewModeChange: (libraryViewMode) => onConfigChange({ libraryViewMode }),
   });
 
   const reorder = useSortableReorder<ActivityWallLibraryEntry>({
@@ -394,18 +393,8 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
     >
       {loading ? (
         <LibraryListLoading>
-          <div
-            className="flex items-center justify-center text-brand-blue-primary"
-            style={{ height: 'min(160px, 40cqmin)' }}
-          >
-            <Spinner
-              size="ml"
-              label="Loading walls"
-              style={{
-                width: 'min(24px, 6cqmin)',
-                height: 'min(24px, 6cqmin)',
-              }}
-            />
+          <div style={{ height: 'min(160px, 40cqmin)' }}>
+            <WidgetSkeleton label="Loading walls" />
           </div>
         </LibraryListLoading>
       ) : (

@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
-import { SUPPORT_RUN_MAX_MINUTES } from '@/utils/supportStaff/contract';
+import { SUPPORT_RUN_MAX_MINUTES } from '@/functions/src/shared/supportStaff';
 
 const body = {
   fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',

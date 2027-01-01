@@ -1,8 +1,6 @@
 import type { QuizSessionBankSlot } from '@/types';
 import { letterLabel } from '@/utils/letterLabel';
 
-export const DEALT_HISTORY_CAP = 150;
-
 export function isBalancedSlot(slot: QuizSessionBankSlot): boolean {
   return (
     slot.dealing === 'balanced' &&

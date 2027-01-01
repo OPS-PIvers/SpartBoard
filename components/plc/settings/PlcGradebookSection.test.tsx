@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PlcGradebookSectionView } from './PlcGradebookSection';
-import { DEFAULT_PROFICIENCY_SCALE } from '@/utils/gradebook/gradebookCore';
+import { DEFAULT_PROFICIENCY_SCALE } from '@/functions/src/shared/gradebookCore';
 import { defaultSettingsBody } from '@/utils/gradebook/settingsConfig';
 
 const base = () => ({

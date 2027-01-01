@@ -9,6 +9,10 @@ import {
 } from 'lucide-react';
 import { PlcAssignmentIndexEntry, QuizAssignmentStatus } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { formatMonthDayYear } from '@/utils/formatDates';
 
@@ -30,6 +34,9 @@ function isSafeHttpUrl(value: string): boolean {
   }
 }
 
+const ownerLabelOf = (entry: PlcAssignmentIndexEntry): string =>
+  entry.ownerName?.trim() || entry.ownerEmail || '—';
+
 export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
   entry,
   showStatusPill,
@@ -39,21 +46,23 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
   isBusy,
 }) => {
   const { t } = useTranslation();
-  const ownerLabel = entry.ownerName?.trim() || entry.ownerEmail || '—';
+  const ownerLabel = ownerLabelOf(entry);
   const safeSheetUrl = isSafeHttpUrl(entry.sheetUrl) ? entry.sheetUrl : null;
 
   const hasActions = onMonitor ?? onResults ?? onAssignToMyClasses;
 
+  const onOpen = onMonitor ?? onResults;
+
   return (
-    <div className="flex items-center gap-3 p-3 bg-white border border-slate-200 hover:border-brand-blue-light rounded-xl transition-colors">
+    <div
+      className={`${onOpen ? 'relative cursor-pointer ' : ''}flex items-center gap-3 p-3 bg-white border border-slate-200 hover:border-brand-blue-light rounded-xl transition-colors`}
+    >
       <div className="shrink-0 w-10 h-10 rounded-lg bg-brand-blue-lighter flex items-center justify-center">
         <ClipboardList className="w-4 h-4 text-brand-blue-primary" />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="text-sm font-bold text-slate-800 truncate">
-            {entry.title}
-          </div>
+          <RowTitle title={entry.title} onOpen={onOpen} />
           {showStatusPill && <StatusPill status={entry.status} />}
         </div>
         <div className="text-xxs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
@@ -69,7 +78,9 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
       </div>
 
       {/* Action buttons — vary based on ownership and available callbacks */}
-      <div className="shrink-0 flex items-center gap-1.5">
+      <div
+        className={`shrink-0 flex items-center gap-1.5 ${onOpen ? ROW_OPEN_INNER_CONTROLS : ''}`}
+      >
         {onMonitor && (
           <button
             {...tourAttr('plc-assign.row-monitor')}
@@ -175,15 +186,32 @@ export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
   );
 };
 
+const RowTitle: React.FC<{ title: string; onOpen?: () => void }> = ({
+  title,
+  onOpen,
+}) =>
+  onOpen ? (
+    // no-tour-anchor: same action as the row's Monitor or Results button, which keeps its anchor
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`min-w-0 max-w-full rounded-sm text-left text-sm font-bold text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${ROW_OPEN_STRETCH}`}
+    >
+      <span className="block truncate">{title}</span>
+    </button>
+  ) : (
+    <div className="text-sm font-bold text-slate-800 truncate">{title}</div>
+  );
+
 const StatusPill: React.FC<{ status: QuizAssignmentStatus }> = ({ status }) => {
   const { t } = useTranslation();
   if (status === 'active') {
     return (
-      <StatusBadge tone="success">
+      <span className="text-xs font-medium text-slate-500">
         {t('plcDashboard.assignmentsInProgress.statusActive', {
           defaultValue: 'Active',
         })}
-      </StatusBadge>
+      </span>
     );
   }
   if (status === 'paused') {

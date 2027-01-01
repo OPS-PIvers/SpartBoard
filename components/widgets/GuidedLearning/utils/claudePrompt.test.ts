@@ -27,7 +27,7 @@ describe('buildClaudePrompt', () => {
     expect(text).toContain('"Cell Parts" (set_id: set-1, source: mine)');
     expect(text).toContain('get_guided_learning');
     expect(text.endsWith('What I want: ')).toBe(true);
-    expect(text).not.toContain('SpartBoard-Dev');
+    expect(text).not.toContain('Spartboard-Dev');
   });
 
   it('lists a slide by number with its step ids', () => {
@@ -51,7 +51,7 @@ describe('buildClaudePrompt', () => {
 
   it('falls back to the activity for a missing step', () => {
     const text = buildClaudePrompt(set, { kind: 'step', stepId: 'zzz' });
-    expect(text).toContain("I'm working on my SpartBoard");
+    expect(text).toContain("I'm working on my Spartboard");
   });
 
   it('uses the building source and the dev connector hint', () => {
@@ -60,7 +60,7 @@ describe('buildClaudePrompt', () => {
       { kind: 'activity' },
       { dev: true }
     );
-    expect(text.startsWith('Use the SpartBoard-Dev connector.')).toBe(true);
+    expect(text.startsWith('Use the Spartboard-Dev connector.')).toBe(true);
     expect(text).toContain(
       '"Untitled activity" (set_id: set-1, source: building)'
     );
@@ -72,7 +72,7 @@ describe('buildClaudePrompt for a live tour', () => {
 
   it('points Claude at the live tour tools', () => {
     const text = buildClaudePrompt(tour, { kind: 'activity' }, { dev: true });
-    expect(text).toContain('Use the SpartBoard-Dev connector.');
+    expect(text).toContain('Use the Spartboard-Dev connector.');
     expect(text).toContain('live tour "Make a quiz" (set_id: set-1)');
     expect(text).toContain('get_live_tour');
     expect(text).not.toContain('get_guided_learning');
@@ -81,7 +81,7 @@ describe('buildClaudePrompt for a live tour', () => {
 
   it('names a step by number and id', () => {
     const text = buildClaudePrompt(tour, { kind: 'step', stepId: 'b' });
-    expect(text).toContain('step 2 ("Nucleus") of my SpartBoard live tour');
+    expect(text).toContain('step 2 ("Nucleus") of my Spartboard live tour');
     expect(text).toContain('its id, b,');
     expect(text).not.toContain('slide');
   });
@@ -96,9 +96,9 @@ describe('buildWebTourPrompt', () => {
 
   it('names the web tour tools, the set id and the dev connector', () => {
     const text = buildWebTourPrompt(web, undefined, { dev: true });
-    expect(text.split('\n')[0]).toBe('Use the SpartBoard-Dev connector.');
+    expect(text.split('\n')[0]).toBe('Use the Spartboard-Dev connector.');
     expect(text).toContain(
-      'my SpartBoard web tour "Schoology materials" (set_id: web-1)'
+      'my Spartboard web tour "Schoology materials" (set_id: web-1)'
     );
     expect(text).toContain('Fetch it first with get_web_tour.');
     expect(text).not.toContain('get_live_tour');
@@ -107,11 +107,11 @@ describe('buildWebTourPrompt', () => {
 
   it('points at one step by id, and falls back to the tour for a missing one', () => {
     const one = buildWebTourPrompt(web, 'b');
-    expect(one).toContain('step 2 of my SpartBoard web tour');
+    expect(one).toContain('step 2 of my Spartboard web tour');
     expect(one).toContain('its id, b,');
-    expect(one).not.toContain('SpartBoard-Dev');
+    expect(one).not.toContain('Spartboard-Dev');
     expect(buildWebTourPrompt(web, 'gone')).toContain(
-      "I'm working on my SpartBoard web tour"
+      "I'm working on my Spartboard web tour"
     );
   });
 });

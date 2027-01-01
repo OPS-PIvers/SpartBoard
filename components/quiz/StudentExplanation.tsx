@@ -5,19 +5,16 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StudentExplanationProps {
   entry: RevealedExplanations[string] | undefined;
-  light?: boolean;
 }
 
 export const StudentExplanation: React.FC<StudentExplanationProps> = ({
   entry,
-  light = false,
 }) => {
   const { t } = useTranslation();
   const options = Object.entries(entry?.options ?? {});
   if (!entry?.explanation && options.length === 0) return null;
-  const card = light
-    ? 'border-brand-blue-primary/20 bg-brand-blue-lighter text-slate-800'
-    : 'border-slate-600 bg-slate-800/60 text-slate-100';
+  const card =
+    'border-brand-blue-primary/20 bg-brand-blue-lighter text-slate-800';
   return (
     <div className={`rounded-lg border px-3 py-2.5 ${card}`}>
       <SectionLabel
@@ -25,7 +22,7 @@ export const StudentExplanation: React.FC<StudentExplanationProps> = ({
         size="micro"
         weight="black"
         tracking="wider"
-        tone={light ? 'brand' : 'onDarkSlate'}
+        tone="brand"
         space="xs"
       >
         {t('quizExplanations.heading', 'Explanation')}

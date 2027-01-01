@@ -1,4 +1,4 @@
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
 export const isSuperAdminActor = (
   email: string | null | undefined,
@@ -25,11 +25,26 @@ export const isOrgOnlyAdmin = (
   !!memberRoleId &&
   ORG_ADMIN_ROLE_IDS.includes(memberRoleId);
 
+export const isOtherDistrictAdmin = (
+  isAdmin: boolean | null,
+  memberRoleId: string | null | undefined,
+  memberOrgId: string | null | undefined
+): boolean =>
+  isOrgOnlyAdmin(isAdmin, memberRoleId, memberOrgId) &&
+  memberRoleId === 'domain_admin' &&
+  memberOrgId !== OPERATOR_ORG_ID;
+
 export interface AdminDocProvenance {
   source?: string;
   orgId?: string;
   roleId?: string;
 }
+
+export const isGlobalAdminDoc = (
+  adminDoc: AdminDocProvenance | null | undefined
+): boolean =>
+  adminDoc?.source !== 'organizationMembersSync' ||
+  (adminDoc.orgId === OPERATOR_ORG_ID && adminDoc.roleId === 'super_admin');
 
 export const isSiteAdminActor = (
   isAdmin: boolean | null,

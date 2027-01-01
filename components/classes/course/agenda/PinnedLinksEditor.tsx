@@ -16,7 +16,7 @@ import {
   cleanPinnedLinks,
   cleanPinnedLinkUrl,
   type CoursePinnedLink,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 
 interface PinnedLinksEditorProps {
   links: readonly CoursePinnedLink[];

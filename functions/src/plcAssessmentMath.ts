@@ -1,4 +1,4 @@
-import { scoreCategorize } from './quizCategorize';
+import { scoreCategorize } from './shared/quizCategorize';
 import { gradeVaPoints } from './videoActivityGrade';
 import {
   calcAnswerAccepted,
@@ -6,12 +6,12 @@ import {
   parseCalcSpec,
   withCalcValues,
   type CalcSpec,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import {
   calcForLevel,
   servedLevelOf,
   modifiedPartsFor,
-} from './quizModificationLevels.gen';
+} from './shared/quizModificationLevels';
 import {
   notChosenIds,
   notScoredIds,
@@ -22,11 +22,12 @@ import {
   fibExtrasParts,
   fibLenientAccepts,
   type FibExtras,
-} from './quizFibMatch';
+} from './shared/quizFibMatch';
 import { isRecord, asString } from './utils/guards';
+import type { MediaArtifact, ResponseMedia } from './quizMediaSlots';
 import { normalizeAnswerText } from './utils/normalizeAnswerText';
 
-export const AGGREGATE_SCHEMA_VERSION = 11;
+export const AGGREGATE_SCHEMA_VERSION = 12;
 
 export const SCORE_BAND_MINS = [90, 80, 60, 0] as const;
 
@@ -85,6 +86,7 @@ export interface GroupQuestion {
   orderingByPosition?: boolean;
   partGateClosed?: boolean;
   teacherScored?: boolean;
+  recording?: boolean;
   video?: boolean;
 }
 
@@ -131,7 +133,7 @@ export interface RawAnswer {
   takeIndex?: number;
   paperTranscript?: 'pending' | 'blank' | 'done' | 'image';
   paperScanId?: string;
-  artifacts?: { uploadState?: string }[];
+  artifacts?: MediaArtifact[];
 }
 
 export interface CompletedResponse {
@@ -144,6 +146,7 @@ export interface CompletedResponse {
   paperAttested?: boolean;
   manualGrades?: Record<string, ManualGrade>;
   excusedQuestionIds?: string[];
+  media?: ResponseMedia;
   countedChoices?: Record<string, string[]>;
   responseKey?: string;
   modificationLevel?: unknown;
@@ -381,6 +384,10 @@ function teacherScoredField(
     : {};
 }
 
+const recordingField = (
+  r: Record<string, unknown>
+): Pick<GroupQuestion, 'recording'> => (r.recording ? { recording: true } : {});
+
 function partFieldsOf(
   r: Record<string, unknown>
 ): Pick<GroupQuestion, 'partGroup' | 'needsPartA' | 'orderingByPosition'> {
@@ -439,6 +446,7 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
     allowPartialCredit: r.allowPartialCredit === true,
     ...partFieldsOf(r),
     ...teacherScoredField(r),
+    ...recordingField(r),
     rubricCriterionIds: parseRubricCriterionIds(r.rubricSnapshot),
     ...(r.modifiedRubricSnapshot
       ? {
@@ -501,6 +509,7 @@ export function parsePublicQuestion(raw: unknown): GroupQuestion | null {
     allowPartialCredit: false,
     rubricCriterionIds: [],
     ...teacherScoredField(r),
+    ...recordingField(r),
     targets: parseTargets(r.targets),
   };
 }
@@ -598,8 +607,11 @@ export function resolveGroupQuestions(
 ): GroupQuestion[] {
   const va = kind === 'video-activity';
   const questions = new Map<string, GroupQuestion>();
+  const targetsEdited = new Set<string>();
   if (synced && Array.isArray(synced.questions)) {
     for (const raw of synced.questions) {
+      if (isRecord(raw) && raw.targetsEdited === true)
+        targetsEdited.add(asString(raw.id));
       const parsed = parseSyncedQuestion(va ? vaQuestionRaw(raw) : raw);
       if (parsed) questions.set(parsed.id, parsed);
     }
@@ -609,7 +621,9 @@ export function resolveGroupQuestions(
     if (!parsed) continue;
     const existing = questions.get(parsed.id);
     if (existing) {
-      existing.targets = mergeTargets(existing.targets, parsed.targets);
+      if (!targetsEdited.has(parsed.id))
+        existing.targets = mergeTargets(existing.targets, parsed.targets);
+      if (parsed.recording) existing.recording = true;
     } else {
       questions.set(parsed.id, parsed);
     }
@@ -619,7 +633,8 @@ export function resolveGroupQuestions(
     if (!snapshot) continue;
     const question = questions.get(snapshot.id);
     if (question) {
-      question.targets = mergeTargets(question.targets, snapshot.targets);
+      if (!targetsEdited.has(snapshot.id))
+        question.targets = mergeTargets(question.targets, snapshot.targets);
       if (snapshot.dok && !question.dok) question.dok = snapshot.dok;
     }
   }
@@ -717,6 +732,7 @@ export interface BlankZeroContext {
   answers: readonly RawAnswer[];
   notScored: ReadonlySet<string>;
   excused: ReadonlySet<string>;
+  graded: ReadonlySet<string>;
 }
 
 export function blankZeroGrades(
@@ -734,7 +750,7 @@ export function blankZeroGrades(
     if (context.notScored.has(id) || context.excused.has(id)) continue;
     if (t.state === 'awaiting-grade' || t.state === 'no-key') continue;
     if (t.question.type === 'free-response') {
-      if (t.grade.state === 'scored') out.set(id, t.grade);
+      if (t.answer || context.graded.has(id)) out.set(id, t.grade);
       continue;
     }
     out.set(
@@ -755,6 +771,8 @@ export interface LocalGrade {
   pointsEarned: number;
   pointsMax: number;
   state: LocalGradeState;
+  excused?: true;
+  awaitsRecording?: true;
 }
 
 function multiAnswerParts(value: string): string[] {
@@ -1479,6 +1497,7 @@ export function computeAssessmentAggregate(
         sections: session.sections,
         countedChoices: r.countedChoices,
         manualGrades: r.manualGrades,
+        media: r.media,
         fibAnswersFor: (id) => servedFibAnswers(session, r.studentUid, id),
         paperAttested: r.paperAttested,
         paperWrittenQuestionIds: session.paperWrittenQuestionIds,
@@ -1511,6 +1530,7 @@ export function computeAssessmentAggregate(
         if (
           t.counted &&
           t.grade.state === 'scored' &&
+          !t.grade.excused &&
           (t.answer || t.question.teacherScored)
         )
           scoredGrades.set(t.question.id, t.grade);
@@ -1527,14 +1547,20 @@ export function computeAssessmentAggregate(
                 answers,
                 notScored: notScoredIds(session.sections),
                 excused: new Set(r.excusedQuestionIds ?? []),
+                graded: new Set(Object.keys(r.manualGrades ?? {})),
               }
             )
           : new Map<string, LocalGrade>();
       const published = asFiniteNumber(r.score);
-      const score = total.notScored
-        ? null
-        : (published ??
-          (gradable ? (max > 0 ? Math.round((earned / max) * 100) : 0) : null));
+      const score =
+        total.notScored || total.excused
+          ? null
+          : (published ??
+            (gradable
+              ? max > 0
+                ? Math.round((earned / max) * 100)
+                : 0
+              : null));
       if (score !== null) {
         scoreSum += score;
         scoreCount++;

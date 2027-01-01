@@ -25,6 +25,7 @@ import { backfillRosters, readClassPeriods } from './classLinkPeriods';
 import { buildCleanClassNames } from './classLinkClassName';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const TEST_PREFIX = 'test:';
 
@@ -276,7 +277,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
       );
       await updateRoster(mode.rosterId, {
         students: result.students,
-        ...(rosterMeta ?? {}),
+        ...rosterMeta,
       });
       if (result.addedCount === 0 && result.matchedCount === 0) {
         addToast(
@@ -371,130 +372,140 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
     >
       <p className="text-xs text-slate-500 mb-4">{subtitle}</p>
 
-      {loading && (
-        <div className="flex flex-col items-center justify-center gap-3 py-10 text-slate-400">
-          <Spinner size="lg" tone="brand" />
-          <SectionLabel as="p" tone="inherit" space="none">
-            {t('sidebar.classes.classLinkConnecting', {
-              defaultValue: 'Connecting to ClassLink…',
+      <div className="h-[60vh]">
+        {loading && (
+          <div className="flex h-full flex-col gap-3 overflow-hidden text-slate-400">
+            <SectionLabel as="p" tone="inherit" space="none">
+              {t('sidebar.classes.classLinkConnecting', {
+                defaultValue: 'Connecting to ClassLink…',
+              })}
+            </SectionLabel>
+            <PageSkeleton
+              layout="list"
+              padded={false}
+              toolbar={false}
+              label={t('sidebar.classes.classLinkConnecting', {
+                defaultValue: 'Connecting to ClassLink…',
+              })}
+            />
+          </div>
+        )}
+
+        {error && !loading && (
+          <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {!loading && !error && classes.length === 0 && (
+          <div className="py-10 text-center text-slate-500 text-sm italic">
+            {t('sidebar.classes.classLinkNoClasses', {
+              defaultValue: 'No classes found in ClassLink.',
             })}
-          </SectionLabel>
-        </div>
-      )}
+          </div>
+        )}
 
-      {error && !loading && (
-        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {!loading && !error && classes.length === 0 && (
-        <div className="py-10 text-center text-slate-500 text-sm italic">
-          {t('sidebar.classes.classLinkNoClasses', {
-            defaultValue: 'No classes found in ClassLink.',
-          })}
-        </div>
-      )}
-
-      {!loading && !error && classes.length > 0 && (
-        <ul className="max-h-[60vh] overflow-y-auto scroll-bleed pb-2">
-          {classes
-            // Test classes don't carry ClassLinkStudent records (no sourcedIds
-            // or full names), so `mergeClassLinkStudents` can't diff them
-            // against an existing roster. Hide them in merge mode.
-            .filter(
-              (cls) =>
-                !(
-                  mode.kind === 'merge' && cls.sourcedId.startsWith(TEST_PREFIX)
-                )
-            )
-            .map((cls, i) => {
-              const isTestClass = cls.sourcedId.startsWith(TEST_PREFIX);
-              const count = isTestClass
-                ? (testEmailsByClass[cls.sourcedId]?.length ?? 0)
-                : (studentsByClass[cls.sourcedId]?.length ?? 0);
-              const isPending = pendingId === cls.sourcedId;
-              return (
-                <li
-                  key={cls.sourcedId}
-                  {...tourFieldAttr(
-                    'classlink-import.class-row',
-                    'classlink-import',
-                    `row-${i + 1}`
-                  )}
-                  className="flex items-center justify-between gap-3 py-3 border-b border-slate-200 first:border-t"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start gap-1.5 min-w-0">
-                      <div className="text-sm font-bold text-slate-800 break-words min-w-0">
-                        {cleanedNames.get(cls.sourcedId) ?? cls.title}
-                      </div>
-                      {isTestClass && (
-                        <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-700 border border-amber-200">
-                          {t('sidebar.classes.testBadge', {
-                            defaultValue: 'TEST',
-                          })}
-                        </span>
-                      )}
-                    </div>
-                    {cleanedNames.has(cls.sourcedId) && (
-                      <div className="text-xs text-slate-500 break-words">
-                        {cls.title}
-                      </div>
-                    )}
-                    <SectionLabel
-                      as="div"
-                      weight="semibold"
-                      tone="faint"
-                      space="none"
-                      className="mt-0.5"
-                    >
-                      {t('sidebar.classes.studentCount', {
-                        count,
-                        defaultValue: '{{count}} Student',
-                        defaultValue_other: '{{count}} Students',
-                      })}
-                      {cls.classCode ? ` · ${cls.classCode}` : ''}
-                    </SectionLabel>
-                  </div>
-                  <Button
-                    onClick={() =>
-                      mode.kind === 'new'
-                        ? void handleImportNew(cls)
-                        : void handleMergeInto(cls)
-                    }
-                    disabled={isPending}
+        {!loading && !error && classes.length > 0 && (
+          <ul className="h-full overflow-y-auto scroll-bleed pb-2">
+            {classes
+              // Test classes don't carry ClassLinkStudent records (no sourcedIds
+              // or full names), so `mergeClassLinkStudents` can't diff them
+              // against an existing roster. Hide them in merge mode.
+              .filter(
+                (cls) =>
+                  !(
+                    mode.kind === 'merge' &&
+                    cls.sourcedId.startsWith(TEST_PREFIX)
+                  )
+              )
+              .map((cls, i) => {
+                const isTestClass = cls.sourcedId.startsWith(TEST_PREFIX);
+                const count = isTestClass
+                  ? (testEmailsByClass[cls.sourcedId]?.length ?? 0)
+                  : (studentsByClass[cls.sourcedId]?.length ?? 0);
+                const isPending = pendingId === cls.sourcedId;
+                return (
+                  <li
+                    key={cls.sourcedId}
                     {...tourFieldAttr(
-                      'classlink-import.import',
+                      'classlink-import.class-row',
                       'classlink-import',
                       `row-${i + 1}`
                     )}
-                    type="button"
-                    size="sm"
-                    shape="xl"
-                    className="shrink-0"
+                    className="flex items-center justify-between gap-3 py-3 border-b border-slate-200 first:border-t"
                   >
-                    {isPending ? (
-                      <Spinner size="xxs" />
-                    ) : mode.kind === 'new' ? (
-                      <Download className="w-3 h-3" />
-                    ) : (
-                      <RefreshCw className="w-3 h-3" />
-                    )}
-                    {mode.kind === 'new'
-                      ? t('sidebar.classes.classLinkImport', {
-                          defaultValue: 'Import',
-                        })
-                      : t('sidebar.classes.classLinkMerge', {
-                          defaultValue: 'Merge',
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start gap-1.5 min-w-0">
+                        <div className="text-sm font-bold text-slate-800 break-words min-w-0">
+                          {cleanedNames.get(cls.sourcedId) ?? cls.title}
+                        </div>
+                        {isTestClass && (
+                          <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-700 border border-amber-200">
+                            {t('sidebar.classes.testBadge', {
+                              defaultValue: 'TEST',
+                            })}
+                          </span>
+                        )}
+                      </div>
+                      {cleanedNames.has(cls.sourcedId) && (
+                        <div className="text-xs text-slate-500 break-words">
+                          {cls.title}
+                        </div>
+                      )}
+                      <SectionLabel
+                        as="div"
+                        weight="semibold"
+                        tone="faint"
+                        space="none"
+                        className="mt-0.5"
+                      >
+                        {t('sidebar.classes.studentCount', {
+                          count,
+                          defaultValue: '{{count}} Student',
+                          defaultValue_other: '{{count}} Students',
                         })}
-                  </Button>
-                </li>
-              );
-            })}
-        </ul>
-      )}
+                        {cls.classCode ? ` · ${cls.classCode}` : ''}
+                      </SectionLabel>
+                    </div>
+                    <Button
+                      onClick={() =>
+                        mode.kind === 'new'
+                          ? void handleImportNew(cls)
+                          : void handleMergeInto(cls)
+                      }
+                      disabled={isPending}
+                      {...tourFieldAttr(
+                        'classlink-import.import',
+                        'classlink-import',
+                        `row-${i + 1}`
+                      )}
+                      type="button"
+                      size="sm"
+                      shape="xl"
+                      className="shrink-0"
+                    >
+                      {isPending ? (
+                        <Spinner size="xxs" />
+                      ) : mode.kind === 'new' ? (
+                        <Download className="w-3 h-3" />
+                      ) : (
+                        <RefreshCw className="w-3 h-3" />
+                      )}
+                      {mode.kind === 'new'
+                        ? t('sidebar.classes.classLinkImport', {
+                            defaultValue: 'Import',
+                          })
+                        : t('sidebar.classes.classLinkMerge', {
+                            defaultValue: 'Merge',
+                          })}
+                    </Button>
+                  </li>
+                );
+              })}
+          </ul>
+        )}
+      </div>
     </Modal>
   );
 };

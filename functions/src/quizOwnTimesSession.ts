@@ -1,10 +1,13 @@
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
-import { settleHeldQuiz } from './endHeldRuns';
-import { allClassesClosed, type PassHold } from './heldPasses';
-import { classChangeOwnTimes } from './quizOwnTimes';
-import { writePassChanges } from './quizPassWrites';
+import {
+  canHaveOwnTimes,
+  hasOwnTimesMark,
+  hasTakenOwnTimes,
+  passMoves,
+} from './quizOwnTimes';
+import { settleOwnTimes } from './quizOwnTimesSettle';
 
 type Doc = Record<string, unknown>;
 
@@ -15,26 +18,22 @@ const WATCHED = [
   'status',
   'dueAt',
   'dueLocks',
+  'studentAccess',
+  'studentAccessFrom',
+  'studentOwnTimes',
 ] as const;
-
-const hasEntries = (raw: unknown): boolean =>
-  typeof raw === 'object' && raw !== null && Object.keys(raw).length > 0;
-
-const appliesTo = (session: Doc | undefined): session is Doc =>
-  !!session &&
-  hasEntries(session.studentOwnTimes) &&
-  hasEntries(session.periodAccess) &&
-  session.studentTimes !== true &&
-  session.status !== 'ended';
 
 export async function handleQuizClassChange(
   db: admin.firestore.Firestore,
   sessionId: string,
   before: Doc | undefined,
   after: Doc | undefined,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  changedAt = now()
 ): Promise<void> {
-  if (!appliesTo(after)) return;
+  if (!canHaveOwnTimes(after)) return;
+  if (![before, after].some((s) => hasOwnTimesMark(s) || hasTakenOwnTimes(s)))
+    return;
   if (
     WATCHED.every(
       (f) =>
@@ -42,40 +41,7 @@ export async function handleQuizClassChange(
     )
   )
     return;
-  const sessionRef = db.collection('quiz_sessions').doc(sessionId);
-  const holdIsOver = await db.runTransaction(async (tx) => {
-    const session = (await tx.get(sessionRef)).data();
-    if (!appliesTo(session)) return false;
-    const { teacherUid } = session;
-    if (typeof teacherUid !== 'string' || !teacherUid) return false;
-    const assignmentRef = db
-      .collection('users')
-      .doc(teacherUid)
-      .collection('quiz_assignments')
-      .doc(sessionId);
-    const assignment = (await tx.get(assignmentRef)).data();
-    if (!hasEntries(assignment?.ownTimesByStudentUid)) return false;
-    const { closeAt } = assignment as Doc;
-    const at = now();
-    const changes = classChangeOwnTimes({
-      session,
-      stored: assignment?.ownTimesByStudentUid as Doc,
-      runCloseAt: typeof closeAt === 'number' ? closeAt : null,
-      now: at,
-    });
-    await writePassChanges(
-      tx,
-      sessionRef,
-      assignmentRef,
-      session.reopenedFor,
-      changes
-    );
-    const hold = changes.hold ?? (session.passHold as PassHold | undefined);
-    return (
-      !!hold && hold.until <= at && allClassesClosed(session.periodAccess, at)
-    );
-  });
-  if (holdIsOver) await settleHeldQuiz(db, sessionRef);
+  await settleOwnTimes(db, sessionId, now, passMoves(before, after, changedAt));
 }
 
 export const quizOwnTimesSession = onDocumentUpdated(
@@ -91,7 +57,9 @@ export const quizOwnTimesSession = onDocumentUpdated(
       admin.firestore(),
       event.params.sessionId,
       event.data?.before.data(),
-      event.data?.after.data()
+      event.data?.after.data(),
+      Date.now,
+      Date.parse(event.time)
     );
   }
 );

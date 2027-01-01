@@ -6,11 +6,13 @@ import {
   PERIOD_WINDOW_GRACE_MS,
   withQuizSessionContent,
 } from './quizSessionContent';
+import { settleBeforeTurnIn } from './quizOwnTimesSettle';
+import { withQuizStudentTimes } from './quizStudentTimes';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
-import { handedBack, passRunning } from './studentAccess';
+import { handedBack, passRunning } from './shared/studentAccess';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
 
@@ -39,6 +41,24 @@ interface QuizResponseDoc {
   partHeld?: unknown;
   unlocked?: unknown;
   unlockKind?: unknown;
+}
+
+function hasOwnTimesMark(gate: Record<string, unknown>, uid: string): boolean {
+  const marks = gate.studentOwnTimes as Record<string, unknown> | undefined;
+  return !!uid && marks?.[uid] != null;
+}
+
+function letInBeforeOwnTimes(
+  gate: Record<string, unknown>,
+  uid: string,
+  now: number
+): boolean {
+  const from = gate.studentAccessFrom as Record<string, unknown> | undefined;
+  return (
+    hasOwnTimesMark(gate, uid) &&
+    from?.[uid] == null &&
+    passRunning(gate, uid, now)
+  );
 }
 
 function waitsForStudent(
@@ -320,36 +340,56 @@ export async function runFinalizeIdleQuizAttempts(
     dueLocks: boolean;
   }
   const sessionMetaBySid = new Map<string, CachedSession>();
-  if (sessionRefs.length > 0) {
-    const sessionDocs = await readSessionDocsWithRetry(db, sessionRefs);
-    for (const sessionDoc of sessionDocs) {
-      if (!sessionDoc.exists) continue;
-      const data = (await withQuizSessionContent(
-        sessionDoc.ref,
-        sessionDoc.data() ?? {}
-      )) as QuizSessionDoc;
-      const status = typeof data.status === 'string' ? data.status : undefined;
-      let createdAtMs: number | null = null;
-      if (
-        data.createdAt &&
-        typeof (data.createdAt as { toMillis?: () => number }).toMillis ===
-          'function'
-      ) {
-        createdAtMs = (data.createdAt as admin.firestore.Timestamp).toMillis();
-      } else if (typeof data.createdAt === 'number') {
-        createdAtMs = data.createdAt;
-      }
-      const questionIds = sessionQuestionIds(data.publicQuestions);
-      const completenessModel =
-        typeof data.completenessModel === 'number' ? data.completenessModel : 0;
-      sessionMetaBySid.set(sessionDoc.id, {
-        status,
-        createdAtMs,
-        questionIds,
-        completenessModel,
-        ...overFlags(data, now),
+  const loadMeta = async (
+    sessionDoc: admin.firestore.DocumentSnapshot
+  ): Promise<void> => {
+    sessionMetaBySid.delete(sessionDoc.id);
+    if (!sessionDoc.exists) return;
+    const data = (await withQuizSessionContent(
+      sessionDoc.ref,
+      sessionDoc.data() ?? {}
+    )) as QuizSessionDoc;
+    const status = typeof data.status === 'string' ? data.status : undefined;
+    let createdAtMs: number | null = null;
+    if (
+      data.createdAt &&
+      typeof (data.createdAt as { toMillis?: () => number }).toMillis ===
+        'function'
+    ) {
+      createdAtMs = (data.createdAt as admin.firestore.Timestamp).toMillis();
+    } else if (typeof data.createdAt === 'number') {
+      createdAtMs = data.createdAt;
+    }
+    sessionMetaBySid.set(sessionDoc.id, {
+      status,
+      createdAtMs,
+      questionIds: sessionQuestionIds(data.publicQuestions),
+      completenessModel:
+        typeof data.completenessModel === 'number' ? data.completenessModel : 0,
+      ...overFlags(data, now),
+    });
+  };
+  const settledBySid = new Map<string, boolean>();
+  const ownTimesSettled = async (sid: string): Promise<boolean> => {
+    const known = settledBySid.get(sid);
+    if (known !== undefined) return known;
+    let settled = true;
+    try {
+      await settleBeforeTurnIn(db, sid, now);
+      await loadMeta(await db.doc(`quiz_sessions/${sid}`).get());
+    } catch (err) {
+      settled = false;
+      logger.warn('[finalizeIdleQuizAttempts] own times not settled', {
+        sessionId: sid,
+        err: safeErr(err),
       });
     }
+    settledBySid.set(sid, settled);
+    return settled;
+  };
+  if (sessionRefs.length > 0) {
+    const sessionDocs = await readSessionDocsWithRetry(db, sessionRefs);
+    for (const sessionDoc of sessionDocs) await loadMeta(sessionDoc);
   }
 
   const finalizedAt = now;
@@ -370,17 +410,27 @@ export async function runFinalizeIdleQuizAttempts(
     const sid = parseQuizResponsePath(docSnap.ref.path);
     if (!sid) continue;
 
+    const snapData = docSnap.data() ?? {};
+    const gateBefore = sessionMetaBySid.get(sid)?.periodGate;
+    if (
+      gateBefore &&
+      hasOwnTimesMark(gateBefore, uidOf(snapData)) &&
+      !(await ownTimesSettled(sid))
+    ) {
+      skippedPaused++;
+      continue;
+    }
     const meta = sessionMetaBySid.get(sid);
     if (!meta) {
       skippedOrphan++;
       continue;
     }
-    const snapData = docSnap.data() ?? {};
     const heldOrFrozen =
       waitsForStudent(snapData, meta.periodGate, finalizedAt) ||
       typeof (snapData.supportRun as { pausedAt?: unknown } | undefined)
         ?.pausedAt === 'number' ||
       isPeriodFrozen(meta.periodGate, snapData, finalizedAt) ||
+      letInBeforeOwnTimes(meta.periodGate, uidOf(snapData), finalizedAt) ||
       setTimeStart(
         meta.periodGate,
         uidOf(snapData),
@@ -430,8 +480,14 @@ export async function runFinalizeIdleQuizAttempts(
           sessionPaused ||
           waitsForStudent(fresh, meta.periodGate, finalizedAt)
         ) {
-          const parent = (await tx.get(db.doc(`quiz_sessions/${sid}`))).data();
-          const flags = parent ? overFlags(parent, finalizedAt) : null;
+          const parentRef = db.doc(`quiz_sessions/${sid}`);
+          const parent = (await tx.get(parentRef)).data();
+          const flags = parent
+            ? overFlags(
+                await withQuizStudentTimes(parentRef, parent, tx, uidOf(fresh)),
+                finalizedAt
+              )
+            : null;
           if (!flags || !attemptOver(flags, fresh, finalizedAt))
             return 'raced-status' as const;
           pastDue = flags.pastClose;

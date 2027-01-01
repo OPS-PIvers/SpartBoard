@@ -11,7 +11,7 @@ import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import type { UndoEntry } from '@/components/gradebook/settings/useUndoToast';
 import type { GradebookScaleOption } from '@/hooks/useGradebookSettings';
 import { canonicalizeBuildingIds } from '@/config/buildings';
-import type { GradebookSettingsBody } from '@/utils/gradebook/gradebookCore';
+import type { GradebookSettingsBody } from '@/functions/src/shared/gradebookCore';
 import {
   cloneSettingsBody,
   defaultSettingsBody,

@@ -65,6 +65,10 @@ import {
   PREVIOUS_QUIZ_LIBRARY_SETTINGS_DOC,
   normalizePreviousQuizLibrarySettings,
 } from '@/config/previousQuizLibrary';
+import {
+  WEB_TOUR_HEALTH_EMAILS_SETTINGS_DOC,
+  normalizeWebTourHealthEmailsSettings,
+} from '@/config/webTourHealthEmails';
 
 export interface RolloutSwitch {
   docId: string;
@@ -128,7 +132,7 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     docId: CLAUDE_MANAGED_AUTH_SETTINGS_DOC,
     title: 'Claude sign-in without Connect',
     description:
-      'Staff connect Claude without the Connect step, once a SpartBoard admin sets the issuer in Organization > Overview.',
+      'Staff connect Claude without the Connect step, once a Spartboard admin sets the issuer in Organization > Overview.',
     normalize: normalizeClaudeManagedAuthSettings,
     superAdminOnly: true,
   },
@@ -216,5 +220,11 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     description:
       'Opens the earlier version of the Quiz library. Turn on only if the Quiz library stops working.',
     normalize: normalizePreviousQuizLibrarySettings,
+  },
+  {
+    docId: WEB_TOUR_HEALTH_EMAILS_SETTINGS_DOC,
+    title: 'Web tour health emails',
+    description: 'Emails tour authors when a published web tour stops working.',
+    normalize: normalizeWebTourHealthEmailsSettings,
   },
 ];

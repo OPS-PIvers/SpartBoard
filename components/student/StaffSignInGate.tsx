@@ -1,9 +1,9 @@
 import { Button } from '@/components/common/Button';
+import { LoaderMark } from '@/components/common/PageLoader';
 import React, { useState } from 'react';
 import { ShieldAlert, UsersRound } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { signInAsStaff, STAFF_EMAIL_DOMAIN } from '@/utils/staffAudience';
-import { Spinner } from '@/components/common/Spinner';
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-50 text-slate-900 flex items-center justify-center px-6 pb-16 pt-10">
@@ -11,12 +11,12 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-export const StaffChecking: React.FC<{ message?: string }> = ({
-  message = 'Checking sign-in…',
-}) => (
+export const StaffChecking: React.FC = () => (
   <Shell>
-    <Spinner size="lg" tone="muted" className="mx-auto" />
-    <p className="mt-3 text-sm text-slate-500">{message}</p>
+    <div role="status" className="flex flex-col items-center">
+      <LoaderMark />
+      <p className="mt-3 text-sm text-slate-500">Checking sign-in…</p>
+    </div>
   </Shell>
 );
 
@@ -60,6 +60,7 @@ export const StaffSignInScreen: React.FC = () => {
         {STAFF_EMAIL_DOMAIN} account.
       </p>
       <Button
+        isLoading={busy}
         type="button"
         onClick={() => void signIn()}
         disabled={busy}
@@ -67,7 +68,6 @@ export const StaffSignInScreen: React.FC = () => {
         textCase="sentence"
         className="mt-8"
       >
-        {busy && <Spinner size="sm" />}
         Sign in with Google
       </Button>
       {error && (

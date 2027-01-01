@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ExtensionProfile } from '@/components/tours/web/extensionProtocol';
+import type {
+  ExtensionProfile,
+  WebTourOpenFailure,
+} from '@/components/tours/web/extensionProtocol';
 import { createExternalHandler } from './handler';
 
 const ORIGIN = 'https://spartboard.web.app';
@@ -22,7 +25,7 @@ describe('createExternalHandler', () => {
     const { handle } = handlerWith('none');
     await expect(handle({ type: 'ping' }, top)).resolves.toEqual({
       ok: true,
-      protocol: 23,
+      protocol: 25,
       version: '0.1.0',
       profile: 'none',
     });
@@ -164,8 +167,11 @@ describe('web-tour/start', () => {
 });
 
 describe('web-tour/open (protocol 8)', () => {
-  const openWith = (profile: ExtensionProfile, result: number | null = 12) => {
-    const openWebTour = vi.fn(() => Promise.resolve(result));
+  const opened = { ok: true as const, tabId: 12, title: 'Grades', steps: 14 };
+  const openWith = (profile: ExtensionProfile, why?: WebTourOpenFailure) => {
+    const openWebTour = vi.fn(() =>
+      Promise.resolve(why ? { ok: false as const, why } : opened)
+    );
     const handle = createExternalHandler({
       origins: [ORIGIN],
       version: '0.1.13',
@@ -179,15 +185,30 @@ describe('web-tour/open (protocol 8)', () => {
     const { handle, openWebTour } = openWith('staff');
     await expect(
       handle({ type: 'web-tour/open', setId: 'set-1' }, top)
-    ).resolves.toEqual({ ok: true, tabId: 12 });
-    expect(openWebTour).toHaveBeenCalledWith('set-1');
+    ).resolves.toEqual(opened);
+    expect(openWebTour).toHaveBeenCalledWith('set-1', undefined);
   });
 
   it("says unavailable when the tour couldn't be loaded, so the page hands it over", async () => {
-    const { handle } = openWith('staff', null);
+    const { handle } = openWith('staff', 'no-access');
     await expect(
       handle({ type: 'web-tour/open', setId: 'set-1' }, top)
-    ).resolves.toEqual({ ok: false, error: 'unavailable' });
+    ).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
+      why: 'no-access',
+    });
+  });
+
+  it('opens at the step a page asks for, and refuses a step that is not one (protocol 25)', async () => {
+    const { handle, openWebTour } = openWith('staff');
+    const open = (stepIndex: unknown) =>
+      handle({ type: 'web-tour/open', setId: 'set-1', stepIndex }, top);
+    await expect(open(8)).resolves.toEqual(opened);
+    expect(openWebTour).toHaveBeenCalledWith('set-1', 8);
+    for (const bad of [-1, 1.5, 501, '8', null])
+      await expect(open(bad)).resolves.toEqual({ ok: false, error: 'invalid' });
+    expect(openWebTour).toHaveBeenCalledOnce();
   });
 
   it('refuses other profiles and malformed ids without loading anything', async () => {
@@ -201,6 +222,44 @@ describe('web-tour/open (protocol 8)', () => {
       staff.handle({ type: 'web-tour/open', setId: '../x' }, top)
     ).resolves.toEqual({ ok: false, error: 'invalid' });
     expect(staff.openWebTour).not.toHaveBeenCalled();
+  });
+});
+
+describe('web-tour/saved (protocol 25)', () => {
+  const savedWith = (profile: ExtensionProfile) => {
+    const savedStep = vi.fn((setId: string) =>
+      Promise.resolve(
+        setId === 'set-1' ? { stepIndex: 8, steps: 14, resumeAt: 6 } : null
+      )
+    );
+    const handle = createExternalHandler({
+      origins: [ORIGIN],
+      version: '0.1.107',
+      getProfile: () => Promise.resolve(profile),
+      savedStep,
+    });
+    return { handle, savedStep };
+  };
+
+  it('says where the teacher stopped, or that nothing is saved', async () => {
+    const { handle } = savedWith('staff');
+    await expect(
+      handle({ type: 'web-tour/saved', setId: 'set-1' }, top)
+    ).resolves.toEqual({
+      ok: true,
+      saved: { stepIndex: 8, steps: 14, resumeAt: 6 },
+    });
+    await expect(
+      handle({ type: 'web-tour/saved', setId: 'set-2' }, top)
+    ).resolves.toEqual({ ok: true, saved: null });
+  });
+
+  it('refuses other profiles without reading anything', async () => {
+    const { handle, savedStep } = savedWith('other');
+    await expect(
+      handle({ type: 'web-tour/saved', setId: 'set-1' }, top)
+    ).resolves.toEqual({ ok: false, error: 'refused' });
+    expect(savedStep).not.toHaveBeenCalled();
   });
 });
 

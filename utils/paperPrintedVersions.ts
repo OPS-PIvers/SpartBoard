@@ -19,7 +19,7 @@ import {
   modificationLevelOf,
   modifiedPartsFor,
   modifiedTextFor,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import {
   hiddenOptionIdsForRule,
   type ModificationGroup,
@@ -430,7 +430,7 @@ const groupWords = (
     pairs.map(([left]) => left),
     tr.matchingLeft
   );
-  const choices = rights ? { ...rights, ...(extras ?? {}) } : undefined;
+  const choices = rights ? { ...rights, ...extras } : undefined;
   return { ...(choices ? { choices } : {}), ...(terms ? { terms } : {}) };
 };
 

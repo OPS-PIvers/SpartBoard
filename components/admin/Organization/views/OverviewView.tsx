@@ -12,7 +12,7 @@ import {
   Input,
   ViewHeader,
   Btn,
-  Badge,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import { ArchiveOrgConfirm } from '@/components/admin/Organization/components/ArchiveOrgConfirm';
 import { Toggle } from '@/components/common/Toggle';
@@ -81,7 +81,7 @@ export const OverviewView: React.FC<Props> = ({
       <div
         className={`grid grid-cols-1 gap-5 ${otherDistrict ? '' : 'xl:grid-cols-[2fr_1fr]'}`}
       >
-        <Card ruled className="pt-5 p-6">
+        <Card className="pt-5 p-6">
           <div className="flex items-center gap-2 mb-4">
             <LayoutGrid size={16} className="text-brand-blue-dark" />
             <h3 className="text-sm font-bold text-slate-900">General</h3>
@@ -145,7 +145,7 @@ export const OverviewView: React.FC<Props> = ({
         </Card>
 
         {!otherDistrict && (
-          <Card ruled className="pt-5 p-6">
+          <Card className="pt-5 p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-brand-blue-dark" />
@@ -153,7 +153,7 @@ export const OverviewView: React.FC<Props> = ({
                   AI features
                 </h3>
               </div>
-              <Badge color="rose">Super admin only</Badge>
+              <PlainText className="text-xs">Super admin only</PlainText>
             </div>
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1">
@@ -203,16 +203,14 @@ export const OverviewView: React.FC<Props> = ({
 
       {!otherDistrict && (
         <div className="mt-5">
-          <Card ruled className="pt-5 p-6">
+          <Card className="pt-5 p-6">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Package size={16} className="text-brand-blue-dark" />
                 <h3 className="text-sm font-bold text-slate-900">
                   Widget access pack
                 </h3>
-                <Badge color="rose" className="ml-1">
-                  Super admin only
-                </Badge>
+                <PlainText className="ml-1 text-xs">Super admin only</PlainText>
               </div>
             </div>
             <p className="text-xs text-slate-500 mb-5">
@@ -246,7 +244,9 @@ export const OverviewView: React.FC<Props> = ({
                       >
                         {meta.label}
                       </div>
-                      {selected && <Badge color="indigo">Current plan</Badge>}
+                      {selected && (
+                        <PlainText className="text-xs">Current plan</PlainText>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 leading-relaxed min-h-[40px]">
                       {meta.blurb}
@@ -268,7 +268,7 @@ export const OverviewView: React.FC<Props> = ({
 
       {!otherDistrict && (
         <div className="mt-5">
-          <Card ruled ruledColor="red" className="pt-5 p-6">
+          <Card ruledColor="red" className="pt-5 p-6">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">

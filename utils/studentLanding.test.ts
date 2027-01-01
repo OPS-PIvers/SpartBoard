@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
+import {
+  withPointer,
+  type AssignmentSummary,
+} from '@/hooks/useStudentAssignments';
 import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
 import {
@@ -17,6 +20,7 @@ import {
   periodSquare,
   previewedWork,
   upNextRows,
+  withPassWindow,
   workAvailability,
 } from './studentLanding';
 import {
@@ -24,7 +28,7 @@ import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradebookMark,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   buildStudentGradesPreview,
   studentGradeRows,
@@ -1125,5 +1129,210 @@ describe('the teacher preview and the student page list the same work', () => {
         )
         .map((c) => [c.id, c.shown === 'missing'])
     );
+  });
+});
+
+describe('a quiz follows the session pass and own Opens', () => {
+  const HOUR = 3_600_000;
+  const OPENS = NOW + 3 * HOUR;
+  const classRow = (state: 'open' | 'closed') => ({
+    state,
+    openAt: null,
+    closeAt: null,
+    closedAt: state === 'closed' ? NOW - HOUR : null,
+    bellPeriodId: null,
+    verified: true,
+    label: 'P1',
+  });
+  const quiz = (
+    state: 'open' | 'closed',
+    gate: Partial<NonNullable<AssignmentSummary['periodGate']>>,
+    over: Partial<AssignmentSummary> = {}
+  ) =>
+    a({
+      openAt: OPENS,
+      runOpenAt: null,
+      periodGate: {
+        periodAccess: { c1: classRow(state) },
+        periodKeys: ['c1'],
+        ...gate,
+      },
+      ...over,
+    });
+  const mark = { studentOwnTimes: { u: { openAt: OPENS } } };
+  const taken = { ownTimesTaken: { u: OPENS } };
+  const shown = (row: AssignmentSummary) => {
+    const [r] = partitionLanding([row], {}, NOW, 'u').work;
+    return [
+      r.state,
+      workAvailability(r, NOW, 'u'),
+      r.assignment.openAt,
+    ] as const;
+  };
+
+  it('opens during a Let in and locks again after it', () => {
+    const letIn = (until: number) =>
+      quiz('closed', { ...mark, studentAccess: { u: until } });
+    expect(shown(letIn(NOW + HOUR))).toEqual(['open', 'open', undefined]);
+    expect(shown(letIn(NOW - 1))).toEqual(['upcoming', 'locked', OPENS]);
+  });
+
+  it('follows the class once the teacher clears the time', () => {
+    expect(shown(quiz('open', taken))).toEqual(['open', 'open', undefined]);
+    expect(shown(quiz('closed', taken))).toEqual(['open', 'locked', undefined]);
+    expect(shown(quiz('open', { ...taken, ...mark }))[2]).toBe(OPENS);
+    expect(shown(quiz('open', mark))).toEqual(['upcoming', 'locked', OPENS]);
+  });
+
+  it('shows the monitor time when it comes first', () => {
+    const gate = {
+      ...mark,
+      studentAccess: { u: NOW + 2 * HOUR },
+      studentAccessFrom: { u: NOW + HOUR },
+    };
+    expect(shown(quiz('closed', gate))[2]).toBe(NOW + HOUR);
+  });
+
+  it('waits for the whole quiz to open when only the Closes is their own', () => {
+    const gate = {
+      studentOwnTimes: { u: { withClass: true as const } },
+      studentAccess: { u: OPENS + 2 * HOUR },
+      studentAccessFrom: { u: OPENS + HOUR },
+    };
+    const row = quiz('closed', gate, { runOpenAt: OPENS });
+    expect(shown(row)).toEqual(['upcoming', 'locked', OPENS]);
+    const closed = { ...gate, studentAccessFrom: { u: NOW - HOUR } };
+    const past = quiz('closed', closed, {
+      openAt: undefined,
+      closeAt: OPENS + 2 * HOUR,
+    });
+    expect(shown(past)).toEqual(['open', 'open', undefined]);
+  });
+
+  it('keeps the opening time of the whole quiz', () => {
+    const run = quiz('open', {}, { runOpenAt: undefined });
+    expect(shown(run)).toEqual(['upcoming', 'locked', OPENS]);
+    expect(shown(quiz('open', taken, { runOpenAt: NOW + HOUR }))[2]).toBe(
+      NOW + HOUR
+    );
+  });
+
+  it('uses the close of the whole quiz once the own times are gone', () => {
+    const own = { openAt: NOW - 3 * HOUR, closeAt: NOW - HOUR };
+    const past = (
+      gate: Parameters<typeof quiz>[1],
+      over: Partial<AssignmentSummary> = {}
+    ) => {
+      const row = quiz('open', gate, {
+        ...own,
+        override: own,
+        runCloseAt: null,
+        dueAt: NOW - 2 * HOUR,
+        ...over,
+      });
+      const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'u');
+      return [...p.work, ...p.expired].map((r) => [
+        r.state,
+        r.assignment.closeAt,
+      ]);
+    };
+    const gone = { ownTimesTaken: { u: own.openAt } };
+    expect(past(gone)).toEqual([['missing-open', undefined]]);
+    expect(past(gone, { runCloseAt: NOW + HOUR })).toEqual([
+      ['missing-open', NOW + HOUR],
+    ]);
+    const kept = [['missing', own.closeAt]];
+    expect(past({})).toEqual(kept);
+    expect(past({ ownTimesTaken: { u: own.openAt - HOUR } })).toEqual(kept);
+    expect(past({ studentOwnTimes: { u: { openAt: own.openAt } } })).toEqual(
+      kept
+    );
+    expect(
+      past({
+        studentAccess: { u: own.closeAt },
+        studentAccessFrom: { u: own.openAt },
+      })
+    ).toEqual(kept);
+    expect(past({}, { override: { closeAt: own.closeAt } })).toEqual(kept);
+  });
+
+  it('drops a removed Closes that had no Opens of its own', () => {
+    const closeAt = NOW + 2 * HOUR;
+    const seen = (
+      gate: Parameters<typeof quiz>[1],
+      openAt?: number
+    ): number | undefined =>
+      withPassWindow(
+        quiz('open', gate, {
+          openAt,
+          closeAt,
+          override: { closeAt },
+          runCloseAt: NOW + HOUR,
+        }),
+        'u',
+        NOW
+      ).closeAt;
+    const gone = { ownTimesTaken: { u: 0 } };
+    expect(seen(gone)).toBe(NOW + HOUR);
+    expect(seen(gone, NOW - HOUR)).toBe(NOW + HOUR);
+    expect(seen({})).toBe(closeAt);
+    expect(seen({ ownTimesTaken: { v: 0 } })).toBe(closeAt);
+    const mark = { studentOwnTimes: { u: { withClass: true as const } } };
+    expect(seen({ ...gone, ...mark })).toBe(closeAt);
+  });
+
+  it('knows the restored close is a locked due date', () => {
+    const own = { openAt: NOW - 3 * HOUR, closeAt: NOW - HOUR };
+    const row = withPointer(
+      quiz(
+        'closed',
+        {
+          ownTimesTaken: { u: own.openAt },
+          studentAccess: { u: NOW + HOUR },
+        },
+        { openAt: undefined, closeAt: NOW - 2 * HOUR, closeIsDueLock: true }
+      ),
+      { classId: 'c1', ...own, override: own },
+      new Set(['c1'])
+    );
+    expect(withPassWindow(row, 'other', NOW)).toMatchObject({
+      closeAt: own.closeAt,
+    });
+    const after = withPassWindow(row, 'u', NOW);
+    expect(after.closeAt).toBeUndefined();
+    const ended = {
+      ...row,
+      periodGate: { ...row.periodGate, studentAccess: {} },
+    } as AssignmentSummary;
+    expect(withPassWindow(ended, 'u', NOW)).toMatchObject({
+      closeAt: NOW - 2 * HOUR,
+      closeIsDueLock: true,
+    });
+  });
+
+  it.each([
+    ['runs on student times', { studentTimes: true }],
+    ['was assigned before the marks', {}],
+    ['has no class for the student', { periodKeys: [] }],
+  ])('keeps the own times of a quiz that %s', (_, gate) => {
+    expect(shown(quiz('open', gate))).toEqual(['upcoming', 'locked', OPENS]);
+    expect(shown(quiz('closed', gate))[2]).toBe(OPENS);
+    const letIn = quiz('closed', { ...gate, studentAccess: { u: NOW + HOUR } });
+    expect(shown(letIn)).toEqual(['open', 'open', undefined]);
+    const own = { openAt: NOW - 3 * HOUR, closeAt: NOW - HOUR };
+    const over = quiz('open', gate, {
+      ...own,
+      override: own,
+      runCloseAt: null,
+    });
+    const p = partitionLanding([over], checked(over, 'not-started'), NOW, 'u');
+    expect([...p.work, ...p.expired].map((r) => r.assignment.closeAt)).toEqual([
+      own.closeAt,
+    ]);
+  });
+
+  it('leaves the other kinds as they were', () => {
+    const video = quiz('open', {}, { kind: 'video-activity' });
+    expect(shown(video)).toEqual(['upcoming', 'locked', OPENS]);
   });
 });

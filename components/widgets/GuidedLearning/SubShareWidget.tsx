@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { Compass, Lock } from 'lucide-react';
 import { db } from '@/config/firebase';
@@ -13,12 +13,12 @@ import type {
   SubShareGuidedLearningPayload,
   WidgetData,
 } from '@/types';
-import { LazySpinner } from '@/components/widgets/GuidedLearning/LazySpinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningPlayer = lazy(() =>
-  import('./components/GuidedLearningPlayer').then((m) => ({
-    default: m.GuidedLearningPlayer,
-  }))
+const GuidedLearningPlayer = lazyNamed(
+  () => import('./components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
 
 function useBuildingSet(setId: string | null | undefined, when: boolean) {
@@ -81,7 +81,7 @@ export const SubShareGuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">
-          <Suspense fallback={<LazySpinner />}>
+          <Suspense fallback={<WidgetSkeleton />}>
             <GuidedLearningPlayer
               set={set as GuidedLearningSet}
               revealAnswers

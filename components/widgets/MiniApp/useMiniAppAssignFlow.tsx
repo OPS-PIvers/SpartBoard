@@ -25,7 +25,7 @@ import {
   applyAvailability,
   type WorkKindSetting,
 } from '@/utils/assignAvailability';
-import { resolveWorkKind } from '@/utils/gradebook/gradebookCore';
+import { resolveWorkKind } from '@/functions/src/shared/gradebookCore';
 import {
   expandClassTargeting,
   EMPTY_ASSIGN_TARGETING_VALUE,

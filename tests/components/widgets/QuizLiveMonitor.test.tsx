@@ -7,7 +7,7 @@ import {
   within,
   waitFor,
 } from '@testing-library/react';
-import { updateDoc } from 'firebase/firestore';
+import { getDocsFromServer } from 'firebase/firestore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   ClassRoster,
@@ -20,6 +20,15 @@ import type {
 const addToast = vi.fn();
 const setAbsentStudents = vi.fn().mockResolvedValue(undefined);
 const showConfirm = vi.fn().mockResolvedValue(false);
+
+const deleteCall = vi.hoisted(() =>
+  vi.fn<(name: string, data: unknown) => Promise<unknown>>()
+);
+vi.mock('firebase/functions', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  httpsCallable: (_functions: unknown, name: string) => (data: unknown) =>
+    deleteCall(name, data),
+}));
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ orgId: 'test-org' }),
@@ -68,6 +77,8 @@ const leaderboardBatch = vi.hoisted(() => {
 });
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn((..._args: unknown[]) => ({ __doc: _args.slice(1) })),
+  collection: vi.fn(),
+  getDocsFromServer: vi.fn(),
   updateDoc: vi.fn().mockResolvedValue(undefined),
   deleteField: vi.fn(() => '__DELETE__'),
   writeBatch: vi.fn(() => leaderboardBatch),
@@ -80,6 +91,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { MonitorShell as QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/monitor/MonitorShell';
+import { timeFields } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import { QuestionDetail } from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
 
 function fakeTimestamp(ms: number): import('firebase/firestore').Timestamp {
@@ -173,6 +185,7 @@ function makeRoster(name: string): ClassRoster {
 const noopAsync = () => Promise.resolve();
 
 interface RenderOpts {
+  overridesByStudentUid?: Record<string, { closeAt?: number }> | null;
   session?: Partial<QuizSession>;
   config?: Partial<QuizConfig>;
   responses?: QuizResponse[];
@@ -211,6 +224,7 @@ function renderMonitor(opts: RenderOpts = {}) {
       hideLiveScoreboard={opts.hideLiveScoreboard}
       rosterTargets={{}}
       onReleasePaperRow={opts.onReleasePaperRow}
+      overridesByStudentUid={opts.overridesByStudentUid}
       onUnlockStudent={opts.onUnlockStudent}
     />,
     opts.features || opts.userUid
@@ -319,6 +333,171 @@ describe('QuizLiveMonitor roster rows', () => {
       ],
     });
     expect(screen.queryByText('Not joined')).not.toBeInTheDocument();
+  });
+});
+
+describe('QuizLiveMonitor delete attempt', () => {
+  const KEY = 'pin-Period 1-1111';
+  const student = (overrides: Partial<QuizResponse> = {}) =>
+    makeResponse({
+      pin: '1111',
+      classPeriod: 'Period 1',
+      completedAttempts: 3,
+      ...overrides,
+    });
+  const openMenu = (response: QuizResponse) => {
+    renderMonitor({
+      responses: [response],
+      session: { attemptLimit: 4 },
+      userUid: 'teacher-1',
+    });
+    openBucket(/Done/);
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+  };
+  const pick = (label: string) => {
+    fireEvent.click(screen.getByText('Delete attempt'));
+    fireEvent.click(screen.getByText(label));
+  };
+
+  const saveCopies = (copies: Record<number, number>) =>
+    vi.mocked(getDocsFromServer).mockResolvedValue({
+      docs: Object.entries(copies).map(([n, submittedAt]) => ({
+        id: n,
+        data: () => ({ n: Number(n), submittedAt }),
+      })),
+    } as never);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    saveCopies({ 1: 77, 2: 88, 3: 200 });
+    showConfirm.mockResolvedValue(true);
+    deleteCall.mockResolvedValue({ data: { current: 1 } });
+  });
+  afterEach(() => {
+    showConfirm.mockResolvedValue(false);
+  });
+
+  it('leaves out a deleted attempt and names the one that comes back', async () => {
+    saveCopies({ 1: 77, 3: 200 });
+    openMenu(student({ deletedAttempts: [2] }));
+    fireEvent.click(screen.getByText('Delete attempt'));
+    expect(screen.getByText('First attempt')).toBeInTheDocument();
+    expect(screen.queryByText('Second attempt')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Third attempt'));
+    await waitFor(() => expect(deleteCall).toHaveBeenCalled());
+    expect(showConfirm.mock.calls[0][0]).toContain(
+      'Their first attempt will come back as submitted.'
+    );
+    expect(deleteCall).toHaveBeenCalledWith('deleteQuizAttemptV1', {
+      sessionId: 'sess-1',
+      responseKey: KEY,
+      attempt: 3,
+      latest: 3,
+      submittedAt: 200,
+      backTo: 1,
+    });
+  });
+
+  it('names the saved attempt that comes back when one in between has no copy', async () => {
+    saveCopies({ 1: 77, 3: 200 });
+    openMenu(student());
+    pick('Third attempt');
+    await waitFor(() => expect(deleteCall).toHaveBeenCalled());
+    expect(showConfirm.mock.calls[0][0]).toContain(
+      'Their first attempt will come back as submitted.'
+    );
+    expect(deleteCall.mock.calls[0][1]).toMatchObject({ backTo: 1 });
+  });
+
+  it('claims no comeback number when the newest submission shares the number being deleted', async () => {
+    vi.mocked(getDocsFromServer).mockResolvedValue({
+      docs: [1, 2, 3].map((n) => ({
+        id: String(n),
+        data: () => ({ n, submittedAt: n * 10, closed: true }),
+      })),
+    } as never);
+    renderMonitor({
+      responses: [
+        student({
+          status: 'in-progress',
+          completedAttempts: 2,
+          submittedAt: null,
+        }),
+      ],
+      session: { attemptLimit: 4 },
+      userUid: 'teacher-1',
+    });
+    openBucket(/In progress/);
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    pick('Third attempt');
+    await waitFor(() => expect(deleteCall).toHaveBeenCalled());
+    expect(showConfirm.mock.calls[0][0]).toBe(
+      "This will delete the student's third attempt."
+    );
+    expect(deleteCall.mock.calls[0][1]).toMatchObject({
+      attempt: 3,
+      latest: 3,
+      submittedAt: null,
+      backTo: 3,
+    });
+  });
+
+  it('asks nothing when no earlier attempt could come back', async () => {
+    saveCopies({ 3: 200 });
+    openMenu(student());
+    pick('Third attempt');
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'This attempt is no longer saved.',
+        'error'
+      )
+    );
+    expect(showConfirm).not.toHaveBeenCalled();
+  });
+
+  it('lists every attempt on a response without the list', () => {
+    openMenu(student());
+    fireEvent.click(screen.getByText('Delete attempt'));
+    for (const label of ['First attempt', 'Second attempt', 'Third attempt'])
+      expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it('is not offered once one attempt is left', () => {
+    renderMonitor({
+      responses: [student({ deletedAttempts: [1, 2] })],
+      userUid: 'teacher-1',
+    });
+    openBucket(/Done/);
+    expect(screen.getByText('PIN 1111')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Actions for/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('sends the submit time of the saved copy for an earlier attempt', async () => {
+    openMenu(student());
+    pick('First attempt');
+    await waitFor(() => expect(deleteCall).toHaveBeenCalled());
+    expect(deleteCall.mock.calls[0][1]).toMatchObject({
+      attempt: 1,
+      latest: 3,
+      submittedAt: 77,
+      backTo: null,
+    });
+  });
+
+  it('asks nothing when the earlier attempt has no saved copy', async () => {
+    saveCopies({ 2: 88, 3: 200 });
+    openMenu(student());
+    pick('First attempt');
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'This attempt is no longer saved.',
+        'error'
+      )
+    );
+    expect(showConfirm).not.toHaveBeenCalled();
+    expect(deleteCall).not.toHaveBeenCalled();
   });
 });
 
@@ -699,6 +878,155 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(letIn.filter(Boolean)).toHaveLength(1);
   });
 
+  it.each([
+    ['offers', {}, 60, 1],
+    ['hides, while a Let in runs,', { 'u-1': 1 }, 60, 0],
+    ['hides, without a saved Closes,', {}, null, 0],
+    ['hides, when the Closes is over,', {}, -5, 0],
+  ])(
+    '%s Remove schedule for a later Closes with no pass yet',
+    (
+      _label,
+      letIn: Record<string, number>,
+      saved: number | null,
+      offered: number
+    ) => {
+      const until = Date.now() + 60 * 60_000;
+      renderMonitor({
+        session: {
+          sessionMode: 'student',
+          periodAccess: {
+            'cl-1': {
+              state: 'open',
+              openAt: null,
+              closeAt: null,
+              bellPeriodId: null,
+              verified: true,
+              label: 'Period 1',
+            },
+          },
+          studentOwnTimes: { 'u-1': { withClass: true } },
+          studentAccess: Object.fromEntries(
+            Object.keys(letIn).map((u) => [u, until])
+          ),
+        },
+        responses: [
+          makeResponse({
+            pin: '1111',
+            studentUid: 'u-1',
+            classPeriod: 'Period 1',
+            classId: 'cl-1',
+            status: 'joined',
+            answers: [],
+          }),
+        ],
+        config: { monitorBoardView: false },
+        overridesByStudentUid:
+          saved === null
+            ? null
+            : { 'u-1': { closeAt: Date.now() + saved * 60_000 } },
+      });
+      openBucket(/Not started/);
+      fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Schedule for later' })
+      );
+      expect(
+        screen.queryAllByRole('button', { name: 'Remove schedule' })
+      ).toHaveLength(offered);
+    }
+  );
+
+  it('shows a monitor time after the class when a later Closes is saved', () => {
+    const closeAt = Date.now() + 60_000;
+    renderMonitor({
+      session: {
+        sessionMode: 'student',
+        periodAccess: {
+          'cl-1': {
+            state: 'open',
+            openAt: null,
+            closeAt,
+            bellPeriodId: null,
+            verified: true,
+            label: 'Period 1',
+          },
+        },
+        studentOwnTimes: { 'u-1': { withClass: true } },
+        studentAccess: { 'u-1': closeAt + 6 * 3_600_000 },
+        studentAccessFrom: { 'u-1': closeAt + 5 * 3_600_000 },
+      },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          studentUid: 'u-1',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          status: 'joined',
+          answers: [],
+        }),
+      ],
+      config: { monitorBoardView: false },
+      overridesByStudentUid: { 'u-1': { closeAt: closeAt + 3_600_000 } },
+    });
+    openBucket(/Not started/);
+    expect(document.querySelector('.lucide-calendar-clock')).not.toBeNull();
+  });
+
+  it('offers Remove schedule for a later Closes without marking the row', () => {
+    const closeAt = Date.now() + 60_000;
+    const openedAt = Date.now() - 45 * 60_000;
+    renderMonitor({
+      session: {
+        sessionMode: 'student',
+        periodAccess: {
+          'cl-1': {
+            state: 'open',
+            openAt: null,
+            closeAt,
+            openedAt,
+            bellPeriodId: null,
+            verified: true,
+            label: 'Period 1',
+          },
+        },
+        studentOwnTimes: { 'u-1': { withClass: true } },
+        studentAccess: { 'u-1': closeAt + 60_000 },
+        studentAccessFrom: { 'u-1': closeAt },
+      },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          studentUid: 'u-1',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          status: 'joined',
+          answers: [],
+        }),
+      ],
+      config: { monitorBoardView: false },
+      overridesByStudentUid: { 'u-1': { closeAt: closeAt + 60_000 } },
+    });
+    openBucket(/Not started/);
+    expect(document.querySelector('.lucide-calendar-clock')).toBeNull();
+    const opened = Date.now();
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Schedule for later' })
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remove schedule' })
+    ).toBeInTheDocument();
+    const shown = (label: string) =>
+      screen.getByLabelText<HTMLInputElement>(label).value;
+    const own = timeFields(closeAt + 60_000);
+    expect(shown('Closes time')).toBe(own.time);
+    expect([timeFields(opened), timeFields(Date.now())]).toContainEqual({
+      day: shown('Opens'),
+      time: shown('Opens time'),
+    });
+  });
+
   describe('Let student rejoin', () => {
     const claimed = () =>
       makeResponse({
@@ -919,15 +1247,13 @@ describe('Unlock attempt after the close', () => {
     label: 'Period 1',
   });
   const passWrites = () =>
-    vi
-      .mocked(updateDoc)
-      .mock.calls.filter((call) =>
-        call.some(
-          (arg) =>
-            (arg as { segments?: string[] } | null)?.segments?.[0] ===
-            'studentAccess'
-        )
-      );
+    leaderboardBatch.update.mock.calls.filter((call) =>
+      call.some(
+        (arg) =>
+          (arg as { segments?: string[] } | null)?.segments?.[0] ===
+          'studentAccess'
+      )
+    );
 
   async function unlock(session: Partial<QuizSession>): Promise<void> {
     const onUnlockStudent = vi.fn().mockResolvedValue(undefined);
@@ -953,7 +1279,7 @@ describe('Unlock attempt after the close', () => {
     );
   }
 
-  beforeEach(() => vi.mocked(updateDoc).mockClear());
+  beforeEach(() => leaderboardBatch.update.mockClear());
 
   it('lets the student in when their class closed yesterday', async () => {
     await unlock({

@@ -1,6 +1,5 @@
 import { Button } from '@/components/common/Button';
 import React, {
-  lazy,
   Suspense,
   useCallback,
   useContext,
@@ -56,8 +55,20 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import { logError } from '@/utils/logError';
-import { attemptLabel } from './deleteAttemptMenu';
-import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
+import { earlierAttemptCopies } from '@/functions/src/shared/quizAttemptCopies';
+import { timestampMillis } from '@/utils/quizTimeLimit';
+import {
+  ATTEMPT_NOT_SAVED,
+  attemptLabel,
+  deleteAttemptDialog,
+  deleteAttemptError,
+  deleteAttemptMessage,
+} from './deleteAttemptMenu';
+import {
+  deleteQuizAttempt,
+  loadSavedQuizAttempts,
+  type ExpectedQuizAttempt,
+} from '@/utils/deleteQuizAttempt';
 import { setQuizStudentPaused } from '@/utils/quizStudentPause';
 import { getServerNow } from '@/utils/serverTime';
 import { QuizMakeUp } from '../QuizMakeUp';
@@ -150,7 +161,10 @@ import {
 import {
   dueLockAt,
   hasPeriodAccess,
-  studentSetTime,
+  isLetInPass,
+  laterClosesOf,
+  timeSetInMonitor,
+  timeUnderWay,
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
 import { QuestionResults, QuestionDetail } from './QuestionResults';
@@ -172,20 +186,14 @@ import {
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
-import type { SupportActors } from '@/utils/supportStaff/contract';
+import type { SupportActors } from '@/functions/src/shared/supportStaff';
 import { formatClockTime } from '@/utils/formatDates';
 import {
   monitorFooterButtonStyle,
   monitorFooterIcon,
   monitorFooterButton,
 } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
-
-const isMissingAttempt = (err: unknown): boolean => {
-  const code = (err as { code?: unknown } | null)?.code;
-  return (
-    code === 'functions/not-found' || code === 'functions/failed-precondition'
-  );
-};
+import { lazyNamed } from '@/utils/lazyNamed';
 
 export interface QuizLiveMonitorProps {
   widgetId?: string;
@@ -205,7 +213,11 @@ export interface QuizLiveMonitorProps {
     opts?: { takeBackWarning?: boolean }
   ) => Promise<void>;
   onReopenStudent?: (responseKey: string) => Promise<void>;
-  onDeleteAttempt?: (responseKey: string, attempt: number) => Promise<void>;
+  onDeleteAttempt?: (
+    responseKey: string,
+    attempt: number,
+    expected: ExpectedQuizAttempt
+  ) => Promise<void>;
   onPauseStudent?: (responseKey: string, paused: boolean) => Promise<void>;
   onSubmitForStudent?: (responseKey: string) => Promise<void>;
   onReleasePaperRow?: (responseKey: string) => Promise<void>;
@@ -265,8 +277,9 @@ const STATUS_RANK: Record<ClassStatus, number> = {
   closed: 4,
 };
 
-const LiveViewPanel = lazy(() =>
-  import('./LiveViewPanel').then((m) => ({ default: m.LiveViewPanel }))
+const LiveViewPanel = lazyNamed(
+  () => import('./LiveViewPanel'),
+  'LiveViewPanel'
 );
 
 const SCREEN_TITLES: Record<
@@ -436,8 +449,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     () =>
       onDeleteAttempt ??
       (isOwner
-        ? (key: string, attempt: number) =>
-            deleteQuizAttempt(session.id, key, attempt)
+        ? (key: string, attempt: number, expected: ExpectedQuizAttempt) =>
+            deleteQuizAttempt(session.id, key, attempt, expected)
         : undefined),
     [onDeleteAttempt, isOwner, session.id]
   );
@@ -511,9 +524,36 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     authContext?.canAccessFeature?.('assignment-passwords') === true &&
     session.questionsInContent === true &&
     authContext.user?.uid === session.teacherUid;
-  const [timeFor, setTimeFor] = useState<{ uid: string; name: string } | null>(
-    null
-  );
+  const [timeFor, setTimeFor] = useState<{
+    uid: string;
+    name: string;
+    at: number;
+  } | null>(null);
+  const timeForClass = timeFor
+    ? (data.allNames.find((n) => n.response.studentUid === timeFor.uid)
+        ?.response.classId ??
+      data.allNotJoined.find((s) => s.studentUid === timeFor.uid)?.periodKey)
+    : null;
+  const timeForSavedClose = timeFor
+    ? overridesByStudentUid?.[timeFor.uid]?.closeAt
+    : null;
+  const timeForSet = timeFor
+    ? (timeSetInMonitor(
+        session,
+        timeFor.uid,
+        timeForClass,
+        timeForSavedClose
+      ) ?? timeUnderWay(session, timeFor.uid, timeFor.at))
+    : null;
+  const timeForLaterCloses = timeFor
+    ? laterClosesOf(
+        session,
+        timeFor.uid,
+        timeForClass,
+        timeForSavedClose,
+        timeFor.at
+      )
+    : null;
   if (!canLiveView && liveViewKey !== null) setLiveViewKey(null);
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
@@ -1131,34 +1171,64 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   );
 
   const handleDeleteAttempt = useCallback(
-    async (key: string, attempt: number, attempts: number) => {
-      const name = attemptLabel(attempt).toLowerCase();
-      const latest = attempt === attempts;
-      const message = latest
-        ? `This will delete the student's ${name}. Their ${attemptLabel(attempt - 1).toLowerCase()} will come back as submitted. Select Reopen to let them keep working on their ${attemptLabel(attempt - 1).toLowerCase()}.`
-        : typeof session.attemptLimit === 'number' && session.attemptLimit > 0
-          ? `This will delete the student's ${name}. The deleted attempt still counts toward the attempt limit.`
-          : `This will delete the student's ${name}.`;
-      const ok = await showConfirm(message, {
-        title: `Delete ${name}?`,
-        variant: 'danger',
-        confirmLabel: 'Delete attempt',
-      });
-      if (!ok) return;
+    async (key: string, attempt: number, attempts: number[]) => {
+      const live = responses.find(
+        (r) => (r._responseKey ?? r.studentUid) === key
+      );
+      const latest = Math.max(...attempts);
       try {
-        await deleteAttempt?.(key, attempt);
+        const saved = await loadSavedQuizAttempts(session.id, key);
+        const isLatest = attempt === latest;
+        const liveSubmittedAt = timestampMillis(live?.submittedAt);
+        const back = isLatest
+          ? earlierAttemptCopies(
+              {
+                latest,
+                completed: live?.status === 'completed',
+                submittedAt: liveSubmittedAt,
+                unlocked: live?.unlocked === true,
+                unlockedAt: timestampMillis(live?.unlockedAt),
+              },
+              saved
+            )[0]
+          : undefined;
+        const target = isLatest
+          ? { submittedAt: liveSubmittedAt }
+          : saved.find((a) => a.n === attempt);
+        if (!target || (isLatest && !back)) {
+          addToast(ATTEMPT_NOT_SAVED, 'error');
+          return;
+        }
+        const message = deleteAttemptMessage({
+          attempt,
+          backTo: back && back.n < latest ? back.n : null,
+          limited:
+            !isLatest &&
+            typeof session.attemptLimit === 'number' &&
+            session.attemptLimit > 0,
+          canReopen: true,
+        });
+        const ok = await showConfirm(message, deleteAttemptDialog(attempt));
+        if (!ok) return;
+        await deleteAttempt?.(key, attempt, {
+          latest,
+          submittedAt: target.submittedAt,
+          backTo: back?.n ?? null,
+        });
         addToast(`${attemptLabel(attempt)} deleted.`, 'success');
       } catch (err) {
         logError('QuizLiveMonitor.deleteAttempt', err);
-        addToast(
-          isMissingAttempt(err)
-            ? 'This attempt is no longer saved.'
-            : 'Could not delete the attempt. Try again.',
-          'error'
-        );
+        addToast(deleteAttemptError(err), 'error');
       }
     },
-    [deleteAttempt, showConfirm, addToast, session.attemptLimit]
+    [
+      deleteAttempt,
+      responses,
+      showConfirm,
+      addToast,
+      session.id,
+      session.attemptLimit,
+    ]
   );
 
   const sessionEnded = session.status === 'ended';
@@ -1577,7 +1647,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       {timeFor && (
         <SetStudentTimeDialog
           studentName={timeFor.name}
-          current={studentSetTime(session, timeFor.uid)}
+          current={timeForSet}
+          laterCloses={timeForLaterCloses}
+          canRemove={
+            timeForSet !== null ||
+            (timeForLaterCloses !== null &&
+              !isLetInPass(
+                session.studentAccess?.[timeFor.uid],
+                session.studentAccessFrom?.[timeFor.uid]
+              ))
+          }
           dueAt={session.dueAt}
           password={
             passwordsOn && session.teacherUid
@@ -1887,7 +1966,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }
                 onSetTime={
                   canSetTime
-                    ? (uid, name) => setTimeFor({ uid, name })
+                    ? (uid, name) =>
+                        setTimeFor({ uid, name, at: getServerNow() })
                     : undefined
                 }
                 onLetInNow={
@@ -1919,6 +1999,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     : undefined
                 }
                 overridesBySourcedId={overridesBySourcedId}
+                overridesByStudentUid={overridesByStudentUid}
                 supportActors={supportActors}
                 targetRefKeyByStudentUid={data.targetRefKeyByStudentUid}
                 boardViewChip={!!assignmentSettings}

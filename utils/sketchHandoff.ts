@@ -1,9 +1,12 @@
-import type { Sketch } from '@/types/sketch';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
 import { IS_DEV_PROJECT } from '@/config/devProject';
-import { frameChangeState, frameChangesText } from '@/utils/sketchChanges';
+import {
+  frameChangeState,
+  frameChangesText,
+} from '@/functions/src/shared/sketch/changes';
 
 export const connectorName = (isDev: boolean = IS_DEV_PROJECT): string =>
-  isDev ? 'SpartBoard-Dev' : 'SpartBoard';
+  isDev ? 'Spartboard-Dev' : 'Spartboard';
 
 export function sketchHandoffLine(
   sketch: Pick<Sketch, 'id' | 'title'>,

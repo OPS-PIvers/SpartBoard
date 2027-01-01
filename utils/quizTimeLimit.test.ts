@@ -175,6 +175,28 @@ describe('attemptClockRanOut', () => {
   });
 });
 
+describe('a pass saved after a class pause', () => {
+  it('keeps the pause on the clock when the pass starts now', () => {
+    const at = (h: number, m: number) => (h * 60 + m) * 60_000;
+    const deadline = (from: number) => {
+      const session = {
+        periodAccess: {
+          c: {
+            state: 'open',
+            pauseSpans: [{ from: at(8, 20), to: at(8, 50) }],
+          },
+        },
+        studentAccess: { u: at(11, 0) },
+        studentAccessFrom: { u: from },
+      };
+      const pauses = classPauses(session, 'c', { uid: 'u', now: at(9, 0) });
+      return resolveAttemptDeadline(at(8, 5), 30, undefined, pauses.pauseSpans);
+    };
+    expect(deadline(at(9, 0))).toBe(at(9, 5));
+    expect(deadline(at(8, 0))).toBe(at(8, 35));
+  });
+});
+
 describe('classPauses', () => {
   it('joins the whole quiz pauses with the student class pauses', () => {
     const out = classPauses(
@@ -250,6 +272,58 @@ describe('classPauses', () => {
     expect(resolveAttemptDeadline(0, 30, undefined, out.pauseSpans)).toBe(
       60 * MIN
     );
+  });
+  it('counts a finished Let in as time worked once an own time follows it', () => {
+    const deadline = (
+      startedAt: number,
+      from: number,
+      until: number,
+      now: number,
+      done = 110 * MIN
+    ) =>
+      resolveAttemptDeadline(
+        startedAt,
+        30,
+        undefined,
+        classPauses(
+          {
+            status: 'active',
+            periodAccess: closedAt(10 * MIN),
+            studentAccess: { u1: until },
+            studentAccessFrom: { u1: from },
+            studentLetIn: { u1: { at: 60 * MIN, until: 110 * MIN, done } },
+          },
+          'a',
+          { uid: 'u1', now }
+        ).pauseSpans
+      );
+    expect(deadline(80 * MIN, 90 * MIN, 180 * MIN, 100 * MIN)).toBe(110 * MIN);
+    expect(deadline(90 * MIN, 300 * MIN, 360 * MIN, 305 * MIN)).toBe(310 * MIN);
+    expect(deadline(65 * MIN, 300 * MIN, 360 * MIN, 305 * MIN, 75 * MIN)).toBe(
+      320 * MIN
+    );
+  });
+  it('counts recorded time worked once, beside the pass and the Let in', () => {
+    const session = {
+      status: 'active',
+      periodAccess: closedAt(10 * MIN),
+      studentAccess: { u1: 180 * MIN },
+      studentAccessFrom: { u1: 60 * MIN },
+      studentLetIn: { u1: { at: 20 * MIN, until: 40 * MIN, done: 30 * MIN } },
+      studentWorked: {
+        u1: [
+          { from: 10 * MIN, to: 25 * MIN },
+          { from: 50 * MIN, to: 70 * MIN },
+        ],
+      },
+    };
+    const spans = (uid: string) =>
+      classPauses(session, 'a', { uid, now: 80 * MIN }).pauseSpans;
+    expect(spans('u1')).toEqual([{ from: 30 * MIN, to: 50 * MIN }]);
+    expect(resolveAttemptDeadline(5 * MIN, 60, undefined, spans('u1'))).toBe(
+      85 * MIN
+    );
+    expect(spans('u2')).toEqual([]);
   });
   it('keeps holding for a Let in with no record or a record for another pass', () => {
     for (const studentLetIn of [

@@ -3,7 +3,7 @@ import {
   calcValuesFor,
   formatCalcAnswer,
   withCalcValues,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -234,7 +234,7 @@ export async function handleCheckQuizGameAnswer(
   const [keySnap, assignmentSnap, withContent] = await Promise.all([
     assignmentRef.collection('key').doc('answers').get(),
     assignmentRef.get(),
-    withQuizSessionContent(sessionRef, session),
+    withQuizSessionContent(sessionRef, session, 'nobody'),
   ]);
   if (!keySnap.exists)
     throw new HttpsError('failed-precondition', 'This game has no answer key.');

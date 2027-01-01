@@ -2,7 +2,10 @@ import { questionPartLabels } from '@/utils/quizPartGroups';
 import { printedSelectCount } from '@/utils/quizSelectCount';
 import { notScoredQuestionIds } from './quizSectionScoring';
 import { isTeacherScored } from './quizTeacherScored';
-import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
+import {
+  categoriesOf,
+  parseCategorizeAnswer,
+} from '@/functions/src/shared/quizCategorize';
 import { flattenPassage } from './quizPassage';
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
 import { CHOICE_LETTERS } from './paperSheetLayout';

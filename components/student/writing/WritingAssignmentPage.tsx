@@ -29,6 +29,7 @@ import {
   WritingStudentShell,
   type WritingPeerTab,
 } from './WritingStudentShell';
+import { useWritingReadAloud } from './useWritingReadAloud';
 import { useWritingPeerReview } from '@/hooks/useWritingPeerReview';
 import {
   PartnerFeedbackPanel,
@@ -91,11 +92,12 @@ const WritingPiecePage: React.FC<{
     letInUntil: session.studentAccess?.[studentUid] ?? null,
     letInFrom: session.studentAccessFrom?.[studentUid] ?? null,
   };
+  const closed = writingClosed(session, pointerFacts, now);
   const piece = useWritingPiece({
     sessionId: session.id,
     studentUid,
     allowPaste: session.allowPaste === true,
-    closed: writingClosed(session, pointerFacts, now),
+    closed,
     isPaused: (own) => writingPaused(session, studentUid, own ?? classId, now),
   });
   const view = deriveWritingView({
@@ -172,6 +174,16 @@ const WritingPiecePage: React.FC<{
     [canDictate, dictateLanguage, onDictationInsert, paidAssignmentId]
   );
 
+  const readAloud = useWritingReadAloud({
+    session,
+    enabled:
+      signedIn &&
+      (session.readAloudAll === true || override?.readAloud === true) &&
+      session.status === 'active' &&
+      !closed &&
+      !piece.paused,
+  });
+
   const [peerTab, setPeerTab] = useState<WritingPeerTab>('mine');
   const peer = useWritingPeerReview({
     sessionId: session.id,
@@ -196,6 +208,7 @@ const WritingPiecePage: React.FC<{
       <WritingStudentShell
         session={session}
         onDone={onDone}
+        readAloud={readAloud}
         peer={{
           tab: shownTab,
           onTab: setPeerTab,

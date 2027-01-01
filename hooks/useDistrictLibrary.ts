@@ -15,10 +15,13 @@ import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import {
   DISTRICT_LIBRARY_COLLECTION,
-  DISTRICT_LIBRARY_INDEX_COLLECTION,
   DISTRICT_LIBRARY_INDEX_DOC,
   DISTRICT_LINKS_SUBCOLLECTION,
 } from '@/utils/districtLibraryPublish';
+import {
+  watchMyDistrictIndex,
+  watchMyDistrictItems,
+} from '@/utils/districtLibraryDistrict';
 import { indexedItemIdsFor } from '@/utils/districtLibraryTargeting';
 import type { SyncedQuestionBank } from '@/types';
 import type {
@@ -104,18 +107,18 @@ export function useDistrictLibraryForTeacher(
     return subscribeShared<DistrictLibraryIndex | null>(
       'index',
       (emit, fail) =>
-        onSnapshot(
-          doc(
-            db,
-            DISTRICT_LIBRARY_INDEX_COLLECTION,
-            DISTRICT_LIBRARY_INDEX_DOC
-          ),
-          (snap) =>
-            emit(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null),
-          (err) => {
-            logError('useDistrictLibraryForTeacher.index', err);
-            fail(null);
-          }
+        watchMyDistrictIndex(DISTRICT_LIBRARY_INDEX_DOC, (ref) =>
+          onSnapshot(
+            ref,
+            (snap) =>
+              emit(
+                snap.exists() ? (snap.data() as DistrictLibraryIndex) : null
+              ),
+            (err) => {
+              logError('useDistrictLibraryForTeacher.index', err);
+              fail(null);
+            }
+          )
         ),
       (value) => {
         setIndex(value);
@@ -129,17 +132,26 @@ export function useDistrictLibraryForTeacher(
     return subscribeShared<DistrictLibraryItem[]>(
       `named:${email}`,
       (emit, fail) =>
-        onSnapshot(
+        watchMyDistrictItems(
           query(
             collection(db, DISTRICT_LIBRARY_COLLECTION),
             where('targetEmails', 'array-contains', email),
             where('status', '==', 'published')
           ),
-          (snap) => emit(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
-          (err) => {
-            logError('useDistrictLibraryForTeacher.named', err);
-            fail();
-          }
+          (mine, isMine) =>
+            onSnapshot(
+              mine,
+              (snap) =>
+                emit(
+                  snap.docs
+                    .map((d) => d.data() as DistrictLibraryItem)
+                    .filter(isMine)
+                ),
+              (err) => {
+                logError('useDistrictLibraryForTeacher.named', err);
+                fail();
+              }
+            )
         ),
       setNamed
     );

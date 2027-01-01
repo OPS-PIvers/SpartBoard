@@ -54,7 +54,7 @@ Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions b
 
 - **F1. A next-step line.** One sentence in the editor always says what to do next and why: Record steps, Write text, Check tour, Fix step 4, Publish.
 - **F2. The Page bar is worded in full** at every moment; no state shows a control without saying what it is for.
-- **F3. A Live tour of the editor**, offered the first time an author opens it and kept in the Help Center. The editor already registers `web-tour-editor.*` anchors.
+- **F3. A Live tour of the editor**, offered the first time an author opens it and kept in the Help Center. The editor already registers `web-tour-editor.*` anchors. **Not built:** a Live tour can't play on `/web-tours` (see [F3: not built](#f3-not-built)).
 
 ### Release
 
@@ -85,17 +85,26 @@ Each is one PR into `dev-paul`.
      Changed from the decisions:
    - S3 (Resume) was left out of this slice and built straight after, at protocol 22 (`RESUME_PROTOCOL`, extension 0.1.63), when Paul asked why it had been skipped. The editor remembers the step the site tab is ready for: the one after a fix or a retake (the pick is a real click), the one after the last recorded step, or the one a cancelled run played up to. The next fix or recording resumes from there in the same page, or uses the tab as it stands when it is already at the step. A check, or anything that fails, forgets it. The Page bar offers **Start over** until the pick or recording starts, which plays from the tour's start page again.
    - S4: a step that can't be found on the way stops the run there, as a check would. The author presses it or Next and the run goes on to the step they asked for. Pick the right control there fixes that step and re-checks the tour; the original fix is asked for again afterwards.
-5. **F1, and S7's one Undo per recording.** F3 is AB-440.
+5. **F1, and S7's one Undo per recording.** F3 was not built.
 
 ## Left for later
 
 Built 2026-11-29 to 2026-11-30 in #6925 to #6930 and the PR after them. What is left is in the backlogs:
 
 - **AB-439:** the rest of S4, words for a step the check couldn't do, typing checked on framework forms, and selecting a whole recorded batch.
-- **AB-440:** F3, the Live tour of the editor.
 - **PT-347:** the Web Store upload and Paul's run on a real site. Nothing here has been tried on a real site or a signed-in staff profile; every end-to-end run used the bench build on local test pages.
 
 F1 is built as one sentence under the header that shows only when something is left to do. S7 is built except for selecting the batch: one Undo takes a whole site recording out.
+
+## F3: not built
+
+Checked on 2027-01-01. A Live tour can't play on `/web-tours`.
+
+- The runner is mounted by the board (`LiveTourHost` in `DashboardView`), the substitute portal and the student pages. The `/web-tours` route renders `WebToursGate`, which mounts none of them. Its only dashboard context holds class rosters, which is not enough for `LiveTourRunner`.
+- Run on the dummy backend: a two-step fixture tour played on the board. On `/web-tours` the same start event did nothing, although the `web-tours.new` anchor was on the page.
+- A tour can't be carried over from the board. The Help Center's Web tours links open a new tab with `noopener`, and a running tour is kept in that tab's `sessionStorage`.
+
+Building it means mounting the runner on `/web-tours` with a stand-in dashboard (as `StudentTourLayer` does), adding a control there that starts the tour, and offering it on first open. The last two are changes authors see.
 
 ## Notes
 

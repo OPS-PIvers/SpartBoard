@@ -18,7 +18,6 @@ import { isTourRunnable } from '@/components/tours/publishedTours';
 import { useWebTourSites } from '@/components/tours/web/useWebTourSites';
 import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -350,28 +349,19 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
                         </span>
                       )}
                       {item.widgetTypes.length > 0 && (
-                        <span className="mt-1.5 flex flex-wrap gap-1">
-                          {item.widgetTypes.map((type) => (
-                            <StatusBadge
-                              key={type}
-                              tone="neutral"
-                              size="xs"
-                              uppercase={false}
-                            >
-                              {widgetLabel(type)}
-                            </StatusBadge>
-                          ))}
+                        <span className="block text-xs text-slate-500 mt-0.5">
+                          {item.widgetTypes.map(widgetLabel).join(', ')}
                         </span>
                       )}
                     </span>
                     {isTour(item) && (
-                      <span className="flex items-center gap-1 px-2 py-0.5 rounded-full border border-slate-200 text-slate-700 text-[11px] font-semibold shrink-0">
+                      <span className="flex items-center gap-1 text-xs font-medium text-slate-500 shrink-0">
                         <Footprints className="w-3 h-3" aria-hidden="true" />
                         {t('helpCenter.guides.liveTourBadge')}
                       </span>
                     )}
                     {item.orgId && (
-                      <span className="px-2 py-0.5 rounded-full bg-brand-blue-primary/10 text-brand-blue-primary text-[11px] shrink-0">
+                      <span className="text-xs font-medium text-slate-500 shrink-0">
                         {organization?.shortName ??
                           organization?.name ??
                           t('helpCenter.guides.orgBadge')}

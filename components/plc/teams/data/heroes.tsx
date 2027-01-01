@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import type { Plc, PlcGoal } from '@/types';
 import { GoalEditorModal } from '@/components/plc/goals/GoalEditorModal';
@@ -161,7 +160,6 @@ export const GoalSection: React.FC<{
       {editing && (
         <GoalEditorModal
           goal={editing === 'new' ? null : editing}
-          showProgress
           nextOrder={goals.length}
           routines={routines}
           gradeLevels={gradeLevels}

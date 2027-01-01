@@ -11,6 +11,7 @@ import {
 const store = vi.hoisted(() => ({
   doc: null as Record<string, unknown> | null,
   writes: [] as Array<[string, Record<string, unknown>]>,
+  times: [] as Array<{ id: string; data: () => unknown }>,
   periodArgs: [] as unknown[],
 }));
 
@@ -32,11 +33,6 @@ vi.mock('@/hooks/usePeriodAccess', () => ({
     store.periodArgs = args;
     return periods;
   },
-  closedRow: (now: number) => ({
-    state: 'closed',
-    closedAt: now,
-    pausedAt: now,
-  }),
 }));
 vi.mock('firebase/firestore', () => {
   class FieldPath {
@@ -61,7 +57,9 @@ vi.mock('firebase/firestore', () => {
   };
   return {
     FieldPath,
+    collection: (...segs: string[]) => segs.join('/'),
     doc: (_db: unknown, ...segs: string[]) => segs.join('/'),
+    getDocs: vi.fn(() => Promise.resolve({ docs: store.times })),
     getDoc: vi.fn(() =>
       Promise.resolve({
         data: () => (store.doc ? structuredClone(store.doc) : undefined),
@@ -186,6 +184,24 @@ describe('useAssignmentClassActions', () => {
       assignmentId: 'a1',
       refreshIdle: false,
     });
+  });
+
+  it('closing a paused class keeps when its pause began', async () => {
+    const x = setup(
+      run({
+        periodAccess: {
+          c1: row({ state: 'paused', pausedAt: 5 }),
+          c2: row(),
+        },
+      }),
+      lifecycleOf()
+    );
+    await act(() => x.current.closeClass('c1'));
+    expect(store.writes).toHaveLength(2);
+    for (const [, fields] of store.writes) {
+      expect(fields['periodAccess.c1.pausedAt']).toBe(5);
+      expect(fields['periodAccess.c1.closedAt']).toBeGreaterThan(5);
+    }
   });
 
   it('turns the last class in after End when End does not turn work in', async () => {
@@ -437,6 +453,28 @@ describe('closing the last class with a later own Opens', () => {
       expect(lifecycle.end).not.toHaveBeenCalled();
     }
   );
+
+  it('names no student on a session that hides times', async () => {
+    const until = Date.now() + 3_600_000;
+    store.times = [
+      { id: 's1', data: () => ({ studentAccess: { s1: until } }) },
+    ];
+    const own = {
+      ...run({ periodAccess: { c1: row() } }),
+      studentTimesHidden: true,
+    };
+    const x = setup(own, lifecycleOf({ keepLiveForPasses: true }));
+    await act(() => x.current.closeClass('c1'));
+    store.times = [];
+    const holds = store.writes.map(([path, w]) => [path, w.passHold]);
+    expect(holds).toEqual([
+      [expect.stringMatching(/_sessions\//), { until }],
+      [
+        expect.stringMatching(/^users\//),
+        { until, students: { s1: { from: null, until } } },
+      ],
+    ]);
+  });
 });
 
 describe('useAssignmentClassActions with a server writer (Writing)', () => {

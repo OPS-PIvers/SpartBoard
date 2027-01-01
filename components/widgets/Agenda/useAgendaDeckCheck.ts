@@ -3,7 +3,7 @@ import { useAuth } from '@/context/useAuth';
 import { isAuthBypass } from '@/config/firebase';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { logError } from '@/utils/logError';
-import type { Course, SaveCourseRequest } from '@/utils/course/contract';
+import type { Course, SaveCourseRequest } from '@/functions/src/shared/course';
 import { emailDomain } from '@/utils/course/deckSharing';
 import {
   DeckDrive,

@@ -165,7 +165,7 @@ describe('GuidedLearningStudentApp — per-period access', () => {
     expect(takeSeat).toHaveBeenCalledWith(null, ['A']);
     expect(screen.queryByText('Closed')).toBeNull();
     expect(screen.queryByTestId('gl-player')).toBeNull();
-    await waitFor(() => expect(document.title).toBe('Cell parts · SpartBoard'));
+    await waitFor(() => expect(document.title).toBe('Cell parts · Spartboard'));
   });
 
   it('names the scheduled open time', async () => {

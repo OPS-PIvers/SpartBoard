@@ -2,6 +2,7 @@ import React from 'react';
 import { Route } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { PageList } from '@/components/common/PageFrame';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { usePageFrame } from '@/hooks/usePageFrame';
 import {
   LEARNER_STATE_LABELS,
@@ -9,20 +10,16 @@ import {
   type LearnerState,
 } from '@/config/professionalLearningDelivery';
 
-const STATE_TONE: Record<LearnerState, string> = {
-  'not-started': 'bg-slate-100 text-slate-700',
-  'in-progress': 'bg-blue-50 text-brand-blue-primary',
-  completed: 'bg-emerald-50 text-emerald-700',
-  overdue: 'bg-red-50 text-brand-red-primary',
-};
-
-export const StateBadge: React.FC<{ state: LearnerState }> = ({ state }) => (
-  <span
-    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_TONE[state]}`}
-  >
-    {LEARNER_STATE_LABELS[state]}
-  </span>
-);
+export const StateBadge: React.FC<{ state: LearnerState }> = ({ state }) =>
+  state === 'overdue' ? (
+    <StatusBadge tone="danger" size="xs" uppercase={false}>
+      {LEARNER_STATE_LABELS[state]}
+    </StatusBadge>
+  ) : (
+    <span className="shrink-0 text-sm text-slate-600">
+      {LEARNER_STATE_LABELS[state]}
+    </span>
+  );
 
 interface Props {
   module: { id: string; title: string; hours: number };
@@ -66,13 +63,7 @@ export const ModuleRow: React.FC<Props> = ({
             {[...facts, ...(meta ?? [])].join(' · ')}
           </span>
         </span>
-        {framed && state !== 'overdue' ? (
-          <span className="shrink-0 text-sm text-slate-600">
-            {LEARNER_STATE_LABELS[state]}
-          </span>
-        ) : (
-          <StateBadge state={state} />
-        )}
+        <StateBadge state={state} />
       </button>
     </li>
   );

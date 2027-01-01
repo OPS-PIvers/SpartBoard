@@ -4,7 +4,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { qualifyClassId } from './districtClassId';
+import { qualifyClassId } from './shared/districtClassId';
 import {
   CLASS_NOT_TAUGHT_MESSAGE,
   refusedAddedClassTargets,
@@ -240,6 +240,33 @@ export function parseWallChanges(raw: unknown): Record<string, unknown> {
   return out;
 }
 
+const NAME_MODES = ['name', 'name-pin'];
+
+export function replaceWallModes(
+  changes: Record<string, unknown>,
+  stored: Record<string, unknown>
+): Record<string, unknown> {
+  const { mode, identificationMode, ...patch } = changes;
+  const remove = admin.firestore.FieldValue.delete();
+  if (patch.showNames !== undefined || identificationMode !== undefined) {
+    patch.showNames ??= NAME_MODES.includes(identificationMode as string);
+    patch.identificationMode = remove;
+  }
+  if (patch.layout !== undefined || mode !== undefined) {
+    if (stored.layout === undefined)
+      patch.layout ??= mode === 'photo' ? 'wall' : 'wordcloud';
+    if (stored.allowedTypes === undefined && stored.mode === 'photo')
+      patch.allowedTypes ??= {
+        photo: true,
+        link: false,
+        file: false,
+        video: false,
+      };
+    patch.mode = remove;
+  }
+  return patch;
+}
+
 export function parseSharedWallEditInput(raw: unknown): SharedWallEditInput {
   const data = isRecord(raw) ? raw : {};
   return {
@@ -343,8 +370,8 @@ export async function handleSaveSharedActivityWall(
       throw new HttpsError('permission-denied', 'Wall not on this board.');
     const entry: Record<string, unknown> = entrySnap.data() ?? {};
 
-    const patch: Record<string, unknown> = { ...input.changes };
-    const sessionPatch: Record<string, unknown> = { ...input.changes };
+    const patch = replaceWallModes(input.changes, entry);
+    const sessionPatch: Record<string, unknown> = { ...patch };
     if (typeof patch.allowGuests === 'boolean')
       sessionPatch.driveVisibility = patch.allowGuests ? 'anyone' : 'domain';
     if (typeof patch.layout === 'string')

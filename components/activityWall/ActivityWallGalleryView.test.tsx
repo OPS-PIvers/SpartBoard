@@ -403,6 +403,36 @@ describe('ActivityWallGalleryView', () => {
     expect(within(card).getByLabelText('Like')).toBeDisabled();
   });
 
+  it('shows no like button or comment box until the wall settings arrive', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => buildShare({ allowLikes: true, allowComments: true }),
+    });
+
+    render(<ActivityWallGalleryView />);
+
+    await waitFor(() => expect(submissionsHandler).not.toBeNull());
+    act(() => {
+      submissionsHandler?.({ docs: [submissionDoc('a', 1000)] });
+    });
+
+    expect(await screen.findByText('1 post')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Like')).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText('Leave a comment…')
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      sessionHandler?.({
+        exists: () => true,
+        data: () => ({ layout: 'wall', showNames: true }),
+      });
+    });
+
+    expect(await screen.findByLabelText('Like')).toBeEnabled();
+    expect(screen.getByPlaceholderText('Leave a comment…')).toBeInTheDocument();
+  });
+
   it('renders the like button and comment composer inside each card for a signed-in viewer', async () => {
     mockAuth.currentUser = { uid: 'sso-viewer', isAnonymous: false };
     mockGetDoc.mockResolvedValue({

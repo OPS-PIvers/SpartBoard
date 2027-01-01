@@ -74,7 +74,7 @@ describe('ConnectPage', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
   });
 
-  it('shows the SpartBoard logo, not a generic icon', async () => {
+  it('shows the Spartboard logo, not a generic icon', async () => {
     authUser = { uid: 'u1' };
     const { container } = render(<ConnectPage />);
     await screen.findByRole('button', { name: 'Allow' });
@@ -93,7 +93,7 @@ describe('ConnectPage', () => {
     render(<ConnectPage />);
     await screen.findByRole('button', { name: 'Allow' });
     expect(
-      screen.getByText('Allow Gemini to use your SpartBoard?')
+      screen.getByText('Allow Gemini to use your Spartboard?')
     ).toBeInTheDocument();
     expect(screen.getByText('Gemini can')).toBeInTheDocument();
     expect(screen.queryByText(/Claude/)).toBeNull();

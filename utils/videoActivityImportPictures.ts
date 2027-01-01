@@ -1,5 +1,5 @@
 import type { VideoActivityData } from '@/types';
-import type { ImportVideoLesson } from '@/utils/import/contract';
+import type { ImportVideoLesson } from '@/functions/src/shared/import/contract';
 import type { RemoteImageFetcher } from '@/utils/quizDocumentImport/types';
 import type { StimulusUploader } from '@/utils/quizDocumentImport/attachImages';
 

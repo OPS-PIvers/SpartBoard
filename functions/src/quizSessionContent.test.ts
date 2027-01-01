@@ -45,6 +45,63 @@ describe('withQuizSessionContent', () => {
   });
 });
 
+describe('withQuizSessionContent with hidden modified wording', () => {
+  const refWithDocs = (docs: Record<string, Record<string, unknown>>) => {
+    const read: string[] = [];
+    const ref = {
+      collection: (name: string) => ({
+        doc: (id: string) => ({
+          get: () => {
+            read.push(`${name}/${id}`);
+            return Promise.resolve({ data: () => docs[`${name}/${id}`] });
+          },
+        }),
+      }),
+    } as unknown as admin.firestore.DocumentReference;
+    return { ref, read };
+  };
+  const levels = {
+    'modified/level1': { questions: [{ id: 'q1', modifiedText: 'Easier' }] },
+    'modified/level2': {
+      questions: [{ id: 'q1', modifiedLevel2: { text: 'Easiest' } }],
+    },
+  };
+  const joined = {
+    id: 'q1',
+    text: 'Hard',
+    modifiedText: 'Easier',
+    modifiedLevel2: { text: 'Easiest' },
+  };
+
+  it('puts both levels back on inline questions', async () => {
+    const { ref } = refWithDocs(levels);
+    const out = await withQuizSessionContent(ref, {
+      modifiedHidden: true,
+      publicQuestions: [{ id: 'q1', text: 'Hard' }],
+    });
+    expect(out.publicQuestions).toEqual([joined]);
+  });
+
+  it('puts both levels back on questions from the content doc', async () => {
+    const { ref } = refWithDocs({
+      ...levels,
+      'content/questions': { publicQuestions: [{ id: 'q1', text: 'Hard' }] },
+    });
+    const out = await withQuizSessionContent(ref, {
+      modifiedHidden: true,
+      questionsInContent: true,
+      publicQuestions: [],
+    });
+    expect(out.publicQuestions).toEqual([joined]);
+  });
+
+  it('reads no level doc for a session that still publishes the wording', async () => {
+    const { ref, read } = refWithDocs(levels);
+    await withQuizSessionContent(ref, { publicQuestions: [joined] });
+    expect(read).toEqual([]);
+  });
+});
+
 describe('isStudentPaused', () => {
   it('is true only once a pause is past the 15 s grace', () => {
     const s = { pausedStudents: { me: 100_000 } };
@@ -127,5 +184,25 @@ describe('isPeriodFrozen', () => {
     expect(setTimeStart({ studentAccess: { u: NOW + 5 } }, 'u', NOW, 10)).toBe(
       null
     );
+  });
+});
+
+describe('whose times withQuizSessionContent reads', () => {
+  const load = async (
+    timesOf?: Parameters<typeof withQuizSessionContent>[2]
+  ) => {
+    const all = vi.fn(() => Promise.resolve({ docs: [] }));
+    const one = vi.fn(() => Promise.resolve({ data: () => undefined }));
+    const ref = {
+      collection: () => ({ get: all, doc: () => ({ get: one }) }),
+    } as unknown as admin.firestore.DocumentReference;
+    await withQuizSessionContent(ref, { studentTimesHidden: true }, timesOf);
+    return [all.mock.calls.length, one.mock.calls.length];
+  };
+
+  it('reads every doc, one or none, as the caller asks', async () => {
+    expect(await load()).toEqual([1, 0]);
+    expect(await load({ uid: 'u1' })).toEqual([0, 1]);
+    expect(await load('nobody')).toEqual([0, 0]);
   });
 });

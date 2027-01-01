@@ -19,7 +19,7 @@ import {
   type TokenInfo,
 } from './extensionAuth';
 import { safeErr } from './safeLog';
-import { isAllowedLocatorCss } from './webTourLocatorCss';
+import { isAllowedLocatorCss } from './shared/tour/webTourLocatorCss';
 import { authorPassesFlag, isListedTourAuthor } from './tourAuthors';
 import {
   MAX_STEPS,
@@ -148,7 +148,7 @@ export const CROSS_SITE_PROTOCOL = 14;
 export const PICK_ANY_PROTOCOL = 16;
 
 export const NEEDS_UPDATE_MESSAGE =
-  'This tour needs a newer version of the SpartBoard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.';
+  'This tour needs a newer version of the Spartboard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.';
 
 const webSteps = (snap: StoredSnapshot): StoredStep[] =>
   playableSteps<StoredStep>(snap.set?.steps).slice(0, MAX_STEPS);
@@ -493,26 +493,31 @@ export function parseSetId(body: unknown): string {
   return setId;
 }
 
+export async function canUseWebTours(
+  db: Firestore,
+  email: string,
+  uid: string | null | undefined
+): Promise<boolean> {
+  const staff =
+    (await isDistrictStaffEmail(db, email)) || (await isLiveAdmin(db, email));
+  if (!staff) return false;
+  const { isGlobalFeatureGranted } = await import('./featureGrant');
+  return (
+    (await isGlobalFeatureGranted(
+      db,
+      WEB_TOURS_FEATURE_ID,
+      email,
+      uid ?? ''
+    )) || authorPassesFlag(db, WEB_TOURS_FEATURE_ID, email)
+  );
+}
+
 function defaultDeps(db: Firestore): ExtensionDeps {
   return {
     clientId: EXTENSION_OAUTH_CLIENTS[process.env.GCLOUD_PROJECT ?? ''] ?? '',
     tokenInfo: fetchTokenInfo,
     uidForEmail: trustedUidForEmail,
-    allowed: async (email, uid) => {
-      const staff =
-        (await isDistrictStaffEmail(db, email)) ||
-        (await isLiveAdmin(db, email));
-      if (!staff) return false;
-      const { isGlobalFeatureGranted } = await import('./featureGrant');
-      return (
-        (await isGlobalFeatureGranted(
-          db,
-          WEB_TOURS_FEATURE_ID,
-          email,
-          uid ?? ''
-        )) || authorPassesFlag(db, WEB_TOURS_FEATURE_ID, email)
-      );
-    },
+    allowed: (email, uid) => canUseWebTours(db, email, uid),
     isAdmin: async (email) =>
       (await isLiveAdmin(db, email)) || isListedTourAuthor(db, email),
   };

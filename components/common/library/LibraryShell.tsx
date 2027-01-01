@@ -60,7 +60,7 @@ interface TabDef {
   key: LibraryTab;
   label: string;
   icon: React.ComponentType<LibraryIconProps>;
-  count: number | undefined;
+  count: number | null | undefined;
 }
 
 const renderActionButton = (

@@ -1,4 +1,4 @@
-import { handedBack, UNLOCK_CLOCK_SLACK_MS } from './studentAccess';
+import { handedBack, UNLOCK_CLOCK_SLACK_MS } from './shared/studentAccess';
 
 type Doc = Record<string, unknown>;
 

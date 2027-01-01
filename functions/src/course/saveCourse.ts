@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
-import { qualifyClassId } from '../districtClassId';
+import { qualifyClassId } from '../shared/districtClassId';
 import { isOperatorEmail } from '../issuerClassId';
 import {
   CLASS_PAGES_COLLECTION,
@@ -25,7 +25,7 @@ import {
   type FamilyPage,
   type SaveCourseReply,
   type SaveCourseRequest,
-} from './shared.gen';
+} from '../shared/course';
 import { invalid } from '../utils/invalid';
 
 type Firestore = admin.firestore.Firestore;

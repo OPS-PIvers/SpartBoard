@@ -5,7 +5,7 @@ import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import type { MiniAppAssignment, MiniAppSession } from '@/types';
 import { SubmissionsModal } from './SubmissionsModal';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 export const MiniAppAssignmentMonitor: React.FC<{
   assignment: Pick<MiniAppAssignment, 'sessionId' | 'assignmentName'>;
@@ -36,8 +36,8 @@ export const MiniAppAssignmentMonitor: React.FC<{
 
   if (!session || session.id !== sessionId) {
     return (
-      <div className="absolute inset-0 z-overlay flex items-center justify-center bg-white text-brand-blue-primary">
-        <Spinner size="md" />
+      <div className="absolute inset-0 z-overlay bg-white">
+        <WidgetSkeleton />
       </div>
     );
   }

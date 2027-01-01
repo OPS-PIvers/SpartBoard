@@ -18,7 +18,7 @@ import {
 } from '@/components/import/importTargets';
 import { sourceFromInboxItem } from '@/components/import/sourceFromInbox';
 import type { PendingSource } from '@/components/import/importHandoff';
-import type { ImportInboxItem } from '@/utils/import/contract';
+import type { ImportInboxItem } from '@/functions/src/shared/import/contract';
 import {
   IMPORT_AI_TARGET_SOURCES,
   importAiAccess,

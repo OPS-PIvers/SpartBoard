@@ -51,10 +51,10 @@ import {
 } from '../PlcSharePickerModal';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcVideoActivitiesBodyProps {
@@ -651,11 +651,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     });
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Spinner size="md" />
-      </div>
-    );
+    return <PageSkeleton layout="list" toolbar={false} padded={false} />;
   }
 
   const shareCta = !canEdit ? null : (
@@ -781,12 +777,12 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                     {activity.title}
                   </div>
                   {inLibrary && (
-                    <StatusBadge tone="success">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                       <Cloud className="w-3 h-3" aria-hidden="true" />
                       {t('plcDashboard.videoActivities.inLibrary', {
                         defaultValue: 'In your library',
                       })}
-                    </StatusBadge>
+                    </span>
                   )}
                 </div>
                 <div className="text-xxs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">

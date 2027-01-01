@@ -1,4 +1,4 @@
-import type { ScaleColor } from './gradebookCore';
+import type { ScaleColor } from '@/functions/src/shared/gradebookCore';
 
 export interface ScaleColorStyle {
   bar: string;

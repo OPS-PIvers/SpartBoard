@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import {
   isOrgOnlyAdmin,
+  isOtherDistrictAdmin,
   isSiteAdminActor,
   isSuperAdminActor,
 } from './superAdmin';
@@ -76,5 +77,17 @@ describe('isSiteAdminActor', () => {
     );
     expect(isSiteAdminActor(false, null)).toBe(false);
     expect(isSiteAdminActor(null, null)).toBe(false);
+  });
+});
+
+describe('isOtherDistrictAdmin', () => {
+  it('is only a domain admin of a district other than Orono', () => {
+    expect(isOtherDistrictAdmin(false, 'domain_admin', 'lakeview')).toBe(true);
+    expect(isOtherDistrictAdmin(false, 'domain_admin', 'orono')).toBe(false);
+    expect(isOtherDistrictAdmin(false, 'building_admin', 'lakeview')).toBe(
+      false
+    );
+    expect(isOtherDistrictAdmin(null, 'domain_admin', 'lakeview')).toBe(false);
+    expect(isOtherDistrictAdmin(true, 'domain_admin', 'lakeview')).toBe(false);
   });
 });

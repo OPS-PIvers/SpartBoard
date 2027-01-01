@@ -850,6 +850,27 @@ describe('transcribeSpeech', () => {
     }
   });
 
+  it('follows the class once the teacher took the own times away', async () => {
+    const run = { kind: 'quiz', openAt: NOW - 7_200_000 };
+    const pointer = { ...OPEN_POINTER, ...run, closeAt: NOW - 3_600_000 };
+    const quiz = { status: 'active', teacherUid: 't-1' };
+    for (const [session, answer] of [
+      [
+        { ...quiz, ownTimesTaken: { 'stu-1': run.openAt } },
+        { text: 'Hello there.' },
+      ],
+      [quiz, { fallback: 'ineligible' }],
+    ]) {
+      const { deps } = setup({
+        [POINTER]: pointer,
+        'quiz_sessions/a1': session,
+      });
+      await expect(transcribeSpeech(CLIP, STUDENT, deps)).resolves.toEqual(
+        answer
+      );
+    }
+  });
+
   it('keeps serving a student the monitor let in or gave more time', async () => {
     const closed = { ...OPEN_POINTER, closeAt: NOW - 3_600_000 };
     for (const session of [

@@ -1,9 +1,9 @@
 /**
- * Web tour health backfill (docs/plans/WEB_TOUR_HEALTH_ALERTS.md H11).
+ * Web tour health backfill (docs/plans/shipped/WEB_TOUR_HEALTH_ALERTS.md H11).
  *
  * Writes `building_guided_learning_tours/{setId}/stats/health` for every
  * published web tour from the runs of its published version, with the counting
- * rule `tourRunCounter` uses (components/tours/web/webTourHealthRule.ts). Steps
+ * rule `tourRunCounter` uses (functions/src/shared/tour/webTourHealthRule.ts). Steps
  * already alerted for that version are kept. A tour whose summary is already
  * current is left alone, so a second run writes nothing.
  *
@@ -26,7 +26,7 @@ import { isDeepStrictEqual } from 'util';
 import {
   healthCountsOf,
   stepStateOf,
-} from '../components/tours/web/webTourHealthRule.ts';
+} from '../functions/src/shared/tour/webTourHealthRule.ts';
 
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 const TOURS = 'building_guided_learning_tours';

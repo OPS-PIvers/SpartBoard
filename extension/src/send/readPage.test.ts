@@ -208,7 +208,7 @@ describe('readPage', () => {
 
   it('never reads its own Send button', () => {
     show(
-      `<main><p>${LONG}</p></main><div id="spartboard-send">Send to SpartBoard</div>`
+      `<main><p>${LONG}</p></main><div id="spartboard-send">Send to Spartboard</div>`
     );
     expect(JSON.stringify(readPage(window))).not.toContain('Send to');
   });

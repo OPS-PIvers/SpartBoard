@@ -4,7 +4,7 @@ import { GraduationCap, LogOut, School } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SubsHelpButton } from './tours/SubsHelpButton';
 
@@ -36,7 +36,7 @@ export const BuildingPickerScreen: React.FC<BuildingPickerScreenProps> = ({
             <GraduationCap className="w-5 h-5 text-white" />
           </div>
           <div>
-            <div className="text-sm font-bold tracking-tight">SpartBoard</div>
+            <div className="text-sm font-bold tracking-tight">Spartboard</div>
             <div className="text-[11px] text-slate-500 -mt-0.5">
               Substitute Portal
             </div>

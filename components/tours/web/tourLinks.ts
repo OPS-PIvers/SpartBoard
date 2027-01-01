@@ -15,6 +15,11 @@ export function buildTourUrl(setId: string): string {
   return `${window.location.origin}${TOUR_PATH}${encodeURIComponent(setId)}`;
 }
 
+export function isTourUrl(url: string): boolean {
+  const id = parseTourPath(url.slice(window.location.origin.length));
+  return id !== null && url === buildTourUrl(id);
+}
+
 export function tourShortLinkCode(setId: string): string {
   return `tour-${setId.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 32);
 }
@@ -28,3 +33,4 @@ export function webTourSite(set: {
 }
 
 export const EDIT_WEB_TOUR_PARAM = 'edit-web-tour';
+export const EDIT_WEB_TOUR_STEP_PARAM = 'step';

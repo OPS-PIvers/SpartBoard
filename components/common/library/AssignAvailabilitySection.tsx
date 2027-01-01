@@ -11,12 +11,11 @@ import {
   type AvailabilityPoint,
   type AvailabilitySpec,
 } from '@/utils/assignAvailability';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import {
   TagPrompt,
   type AssignPeriodAccessContext,
 } from './AssignPeriodAccessSection';
-import { scaledFont } from './assignWindowUtils';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 type Side = 'opens' | 'closes';
@@ -28,7 +27,6 @@ export const PointField: React.FC<{
   minDay?: string;
   bellAvailable: boolean;
   onChange: (point: AvailabilityPoint) => void;
-  cqScaled?: boolean;
   wideLabel?: boolean;
   clear?: { label: string; onClear: () => void };
   fieldKey?: string;
@@ -39,7 +37,6 @@ export const PointField: React.FC<{
   minDay,
   bellAvailable,
   onChange,
-  cqScaled,
   wideLabel,
   clear,
   fieldKey = side,
@@ -55,19 +52,17 @@ export const PointField: React.FC<{
   const pickedTime = side === 'opens' ? '08:00' : '15:00';
   const timeValue =
     point.time !== 'bell' ? point.time : side === 'opens' ? '00:00' : '23:59';
-  const text = cqScaled ? '' : 'text-sm';
+  const text = 'text-sm';
   const row = (
     <div className="flex items-center gap-2">
       <label
         htmlFor={dateId}
         className={`${wideLabel ? 'w-28' : 'w-14'} shrink-0 font-semibold text-slate-700 ${text}`}
-        style={scaledFont(cqScaled, 14, 5.5)}
       >
         {label}
       </label>
       <div
         className={`flex h-8 items-stretch rounded-lg border border-slate-300 bg-white text-slate-800 focus-within:border-brand-blue-primary [@container(max-width:26rem)]:h-auto [@container(max-width:26rem)]:min-w-0 [@container(max-width:26rem)]:flex-1 [@container(max-width:26rem)]:flex-wrap ${text}`}
-        style={scaledFont(cqScaled, 14, 5.5)}
       >
         <span className="flex items-center border-r border-slate-200 pl-2.5 pr-1.5 [@container(max-width:26rem)]:h-8 [@container(max-width:26rem)]:flex-1 [@container(max-width:26rem)]:border-r-0">
           <input
@@ -170,11 +165,7 @@ export const PointField: React.FC<{
       )}
     </div>
   );
-  return cqScaled ? (
-    row
-  ) : (
-    <div className="[container-type:inline-size]">{row}</div>
-  );
+  return <div className="[container-type:inline-size]">{row}</div>;
 };
 
 export const OpenEndedField: React.FC<{
@@ -233,7 +224,6 @@ export const SpecRows: React.FC<{
   backwards: boolean;
   closed?: boolean;
   onChange: (spec: AvailabilitySpec) => void;
-  cqScaled?: boolean;
   resource?: boolean;
   noEnd?: boolean;
   hideOpens?: boolean;
@@ -247,7 +237,6 @@ export const SpecRows: React.FC<{
   backwards,
   closed,
   onChange,
-  cqScaled,
   resource,
   noEnd,
   hideOpens,
@@ -295,7 +284,6 @@ export const SpecRows: React.FC<{
                 : spec.closes;
             onChange({ opens, closes });
           }}
-          cqScaled={cqScaled}
           clear={
             opensOpenEnded
               ? {
@@ -324,7 +312,6 @@ export const SpecRows: React.FC<{
           wideLabel={resource}
           bellAvailable={bellAvailable}
           onChange={(closes) => onChange({ ...spec, closes })}
-          cqScaled={cqScaled}
           clear={
             openEnded
               ? {
@@ -336,20 +323,12 @@ export const SpecRows: React.FC<{
         />
       )}
       {backwards && !noEnd && (
-        <p
-          role="alert"
-          className={`font-medium text-brand-red-primary ${cqScaled ? '' : 'text-xs'}`}
-          style={scaledFont(cqScaled, 12, 4.5)}
-        >
+        <p role="alert" className="font-medium text-brand-red-primary text-xs">
           {t('assignAvailability.closesBeforeOpens', 'Closes before it opens.')}
         </p>
       )}
       {closed && !backwards && !noEnd && (
-        <p
-          role="alert"
-          className={`font-medium text-brand-red-primary ${cqScaled ? '' : 'text-xs'}`}
-          style={scaledFont(cqScaled, 12, 4.5)}
-        >
+        <p role="alert" className="font-medium text-brand-red-primary text-xs">
           {t('assignAvailability.alreadyClosed', 'Already closed.')}
         </p>
       )}
@@ -360,8 +339,7 @@ export const SpecRows: React.FC<{
 const WorkKindToggle: React.FC<{
   value: WorkKind;
   onChange: (next: WorkKind) => void;
-  cqScaled?: boolean;
-}> = ({ value, onChange, cqScaled }) => {
+}> = ({ value, onChange }) => {
   const { t } = useTranslation();
   const options: { id: WorkKind; label: string; hint: string }[] = [
     {
@@ -400,12 +378,11 @@ const WorkKindToggle: React.FC<{
             'assign',
             option.id
           )}
-          className={`rounded-md px-2 py-1 font-semibold ${cqScaled ? '' : 'text-xs'} ${
+          className={`rounded-md px-2 py-1 font-semibold text-xs ${
             value === option.id
               ? 'bg-white text-slate-800 shadow-xs'
               : 'text-slate-600 hover:text-slate-800'
           }`}
-          style={scaledFont(cqScaled, 12, 4.5)}
         >
           {option.label}
         </button>
@@ -421,7 +398,6 @@ export const AssignAvailabilitySection: React.FC<{
   periodAccess?: AssignPeriodAccessContext;
   eachClass?: boolean;
   sharedOpens?: boolean;
-  cqScaled?: boolean;
   noTopRule?: boolean;
   workKind?: WorkKind;
   onWorkKindChange?: (next: WorkKind, availability: AssignAvailability) => void;
@@ -432,7 +408,6 @@ export const AssignAvailabilitySection: React.FC<{
   periodAccess,
   eachClass: eachClassAllowed = true,
   sharedOpens = false,
-  cqScaled,
   noTopRule = false,
   workKind,
   onWorkKindChange,
@@ -463,10 +438,7 @@ export const AssignAvailabilitySection: React.FC<{
       className={`space-y-2.5 ${noTopRule ? '' : 'border-t border-slate-200/70 pt-3'}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span
-          className={`flex items-center gap-2 font-bold text-brand-blue-dark ${cqScaled ? '' : 'text-sm'}`}
-          style={scaledFont(cqScaled, 14, 5.5)}
-        >
+        <span className="flex items-center gap-2 font-bold text-brand-blue-dark text-sm">
           <CalendarClock className="h-4 w-4 text-brand-blue-primary" />
           {t('assignAvailability.title', 'Availability & Due Date')}
         </span>
@@ -488,8 +460,7 @@ export const AssignAvailabilitySection: React.FC<{
                     : { all: value.all, allowLate: value.allowLate }
                 )
               }
-              className={`appearance-none bg-transparent pr-4 font-semibold text-brand-blue-primary rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${cqScaled ? '' : 'text-xs'}`}
-              style={scaledFont(cqScaled, 12, 4.5)}
+              className="appearance-none bg-transparent pr-4 font-semibold text-brand-blue-primary rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary text-xs"
             >
               <option value="all">
                 {t('assignAvailability.allClasses', 'All classes')}
@@ -506,7 +477,6 @@ export const AssignAvailabilitySection: React.FC<{
       {workKind && onWorkKindChange && (
         <WorkKindToggle
           value={workKind}
-          cqScaled={cqScaled}
           onChange={(next) => {
             if (next === workKind) return;
             const { noEnd: _noEnd, ...rest } = value;
@@ -535,7 +505,6 @@ export const AssignAvailabilitySection: React.FC<{
               ),
             })
           }
-          cqScaled={cqScaled}
           resource={resource}
           noEnd
         />
@@ -543,10 +512,7 @@ export const AssignAvailabilitySection: React.FC<{
       {eachClass ? (
         rosters.map((roster) => (
           <div key={roster.id} className="space-y-2">
-            <p
-              className={`truncate font-bold text-slate-600 ${cqScaled ? '' : 'text-xs'}`}
-              style={scaledFont(cqScaled, 12, 4.5)}
-            >
+            <p className="truncate font-bold text-slate-600 text-xs">
               {roster.name}
             </p>
             <SpecRows
@@ -569,7 +535,6 @@ export const AssignAvailabilitySection: React.FC<{
                   byRoster: { ...value.byRoster, [roster.id]: spec },
                 })
               }
-              cqScaled={cqScaled}
               resource={resource}
               noEnd={noEnd}
               hideOpens={sharedOpens}
@@ -588,7 +553,6 @@ export const AssignAvailabilitySection: React.FC<{
             closesInPast(value.all, rosters, bellWindow, openedAt)
           }
           onChange={(all) => onChange({ ...value, all })}
-          cqScaled={cqScaled}
           resource={resource}
           noEnd={noEnd || closesEnded}
           onOpenEnded={
@@ -617,10 +581,7 @@ export const AssignAvailabilitySection: React.FC<{
 
       {!closesEnded && (
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span
-            className={`font-semibold text-slate-700 ${cqScaled ? '' : 'text-sm'}`}
-            style={scaledFont(cqScaled, 14, 5.5)}
-          >
+          <span className="font-semibold text-slate-700 text-sm">
             {resource
               ? t('assignAvailability.noEndDate', 'No end date')
               : t(

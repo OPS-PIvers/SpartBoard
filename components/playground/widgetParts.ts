@@ -4,7 +4,7 @@ import {
   type SavedComponent,
   type SketchFrame,
   type SketchPiece,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import { widgetWindowSize } from './sketchOps';
 import { drawsBox } from './clickTarget';
 import { pieceLabel } from './pieceStyle';

@@ -28,7 +28,7 @@ import {
   FOCUS_TTL_FIELD,
   type FocusSessionDoc,
   type FocusStudentDoc,
-} from './shared.gen';
+} from '../shared/focus/contract';
 import { PUSH_RETENTION_MS, pushSaveAction } from './push';
 import {
   FocusCallError,

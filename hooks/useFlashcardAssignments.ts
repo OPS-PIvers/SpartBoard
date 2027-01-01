@@ -37,7 +37,7 @@ import {
   periodAccessWrites,
 } from '@/utils/periodAccessWrites';
 import type { PeriodAccessWindowEdits } from '@/utils/assignAvailability';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import { endSessionPatch } from '@/utils/sessionLifecycle';
 import {
@@ -325,7 +325,7 @@ export const useFlashcardAssignments = (
           : {}),
         ...windows,
         ...perRosterDue,
-        ...(periodGate ?? {}),
+        ...periodGate,
         ...audienceSessionFields(input.audience),
       };
 

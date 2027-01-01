@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { deleteField } from 'firebase/firestore';
 import type { ActivityWallLibraryEntry } from '@/types';
 import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
 import { writeSessionMirror } from './useActivityWallSession';
@@ -31,6 +32,22 @@ const mirrored = () =>
 describe('writeSessionMirror', () => {
   beforeEach(() => {
     setDoc.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('removes old fields that repeat the new ones from the session', async () => {
+    await writeSessionMirror('owner', entry({}));
+    expect(mirrored()).toMatchObject({
+      mode: deleteField(),
+      identificationMode: deleteField(),
+    });
+  });
+
+  it('keeps an old PIN step on the session', async () => {
+    await writeSessionMirror(
+      'owner',
+      entry({ showNames: true, identificationMode: 'name-pin' })
+    );
+    expect(mirrored().identificationMode).toBe('name-pin');
   });
 
   it("clears colleagues' classes from the session when class targeting is off", async () => {

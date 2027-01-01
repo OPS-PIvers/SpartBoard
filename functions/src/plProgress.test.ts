@@ -359,6 +359,52 @@ describe('a quiz Part with a passing score', () => {
   });
 });
 
+describe('a Feedback form Part', () => {
+  const setup = () =>
+    fakeDb({
+      [`${ORG}/members/${who.email}`]: { positionId: '', buildingIds: [] },
+      'pl_modules/m1': {
+        title: 'Data privacy',
+        status: 'published',
+        catalog: true,
+        hours: 1,
+        parts: [
+          {
+            id: 'fb',
+            kind: 'feedback',
+            statements: [{ id: 's1', text: 'Useful' }],
+            requirement: { kind: 'submit' },
+          },
+        ],
+        ownerEmail: 'ann@orono.k12.mn.us',
+      },
+    });
+  const rate = (db: ReturnType<typeof setup>['db'], ratings: unknown) =>
+    recordPart(db, who, 'm1', 'fb', '', '', null, ratings);
+
+  it('saves the ratings with the progress and leaves them off the record', async () => {
+    const { db, docs } = setup();
+    expect(await rate(db, { s1: 4 })).toEqual({ ok: true, state: 'completed' });
+    expect(docs[`pl_progress/${who.email}/items/m1`].parts).toMatchObject({
+      fb: { ratings: { s1: 4 } },
+    });
+    const shared = Object.entries(docs).filter(
+      ([k]) => k.startsWith('pl_records/') || k.startsWith('pl_certificates/')
+    );
+    expect(shared).toHaveLength(2);
+    expect(JSON.stringify(shared)).not.toContain('ratings');
+  });
+
+  it('refuses a form with a statement left out', async () => {
+    const { db, docs } = setup();
+    expect(await rate(db, {})).toMatchObject({
+      ok: false,
+      message: 'Rate every statement first.',
+    });
+    expect(docs[`pl_progress/${who.email}/items/m1`]).toBeUndefined();
+  });
+});
+
 describe('an Upload Part', () => {
   const setup = (emails: string[]) =>
     fakeDb({

@@ -1665,6 +1665,25 @@ export const SETTINGS_FIELD_LIST: Readonly<
       label: 'Activity',
       kind: 'text',
     },
+    {
+      anchor: 'settings.field:ai-responsible-use#customTerms',
+      label: 'Your terms',
+      kind: 'list',
+    },
+    {
+      anchor: 'settings.field:ai-responsible-use#customQuestions',
+      label: 'Your questions',
+      kind: 'list',
+    },
+    {
+      anchor: 'settings.group:ai-responsible-use#behavior',
+      label: 'Behavior',
+    },
+    {
+      anchor: 'settings.field:ai-responsible-use#rotateIntervalSec',
+      label: 'Rotate questions every',
+      kind: 'select',
+    },
   ],
   mathTools: [
     {
@@ -1998,4 +2017,5 @@ export const SETTINGS_FIELD_LIST: Readonly<
   sticker: [],
   onboarding: [],
   'blooms-detail': [],
+  'ai-responsible-use-card': [],
 };

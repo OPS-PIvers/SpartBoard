@@ -21,7 +21,7 @@ import {
 } from '@/utils/studentLanding';
 import { StudentTargetsView } from '../grades/StudentTargetsView';
 import { DoneRow, EmptyBox, ListBox } from './LandingRows';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface LandingGradebookProps {
   grades: StudentGradesState;
@@ -77,9 +77,13 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
 
   if (grades.status === 'loading') {
     return (
-      <div className="flex min-h-[200px] items-center justify-center">
-        <Spinner size="lg" tone="brand" label="Loading grades" />
-      </div>
+      <PageSkeleton
+        layout="list"
+        toolbar={false}
+        padded={false}
+        rows={4}
+        label="Loading grades"
+      />
     );
   }
   if (grades.status === 'error') {

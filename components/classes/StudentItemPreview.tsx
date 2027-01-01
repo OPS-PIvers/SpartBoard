@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, ScrollText, X } from 'lucide-react';
 import { Z_INDEX } from '@/config/zIndex';
@@ -13,33 +13,30 @@ import { ProjectOwnGroupSteps } from '@/components/student/project/ProjectOwnGro
 import { ProjectGroupWork } from '@/components/student/project/ProjectGroupWork';
 import { ProjectRubricSheet } from '@/components/student/project/ProjectRubricSheet';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
-import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const QuizStudentView = lazy(() =>
-  import('@/components/quiz/QuizStudentView').then((m) => ({
-    default: m.QuizStudentView,
-  }))
+const QuizStudentView = lazyNamed(
+  () => import('@/components/quiz/QuizStudentView'),
+  'QuizStudentView'
 );
-const GuidedLearningPlayer = lazy(() =>
-  import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer').then(
-    (m) => ({ default: m.GuidedLearningPlayer })
-  )
+const GuidedLearningPlayer = lazyNamed(
+  () =>
+    import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
-const MiniAppTryAsStudent = lazy(() =>
-  import('@/components/widgets/MiniApp/components/MiniAppTryAsStudent').then(
-    (m) => ({ default: m.MiniAppTryAsStudent })
-  )
+const MiniAppTryAsStudent = lazyNamed(
+  () => import('@/components/widgets/MiniApp/components/MiniAppTryAsStudent'),
+  'MiniAppTryAsStudent'
 );
-const FlashcardPlayer = lazy(() =>
-  import('@/components/flashcards/FlashcardPlayer').then((m) => ({
-    default: m.FlashcardPlayer,
-  }))
+const FlashcardPlayer = lazyNamed(
+  () => import('@/components/flashcards/FlashcardPlayer'),
+  'FlashcardPlayer'
 );
-const VideoActivityPreviewPlayer = lazy(() =>
-  import('./VideoActivityPreviewPlayer').then((m) => ({
-    default: m.VideoActivityPreviewPlayer,
-  }))
+const VideoActivityPreviewPlayer = lazyNamed(
+  () => import('./VideoActivityPreviewPlayer'),
+  'VideoActivityPreviewPlayer'
 );
 
 const noWrite = (): Promise<void> => Promise.resolve();
@@ -75,7 +72,7 @@ const Frame: React.FC<{
       <div className="relative min-h-0 flex-1">
         <Suspense
           fallback={
-            <Spinner layout="block" size="lg" className="bg-slate-50" />
+            <PageSkeleton layout="cards" className="h-full bg-slate-50" />
           }
         >
           {children}

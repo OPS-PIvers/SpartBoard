@@ -51,6 +51,7 @@ import {
   openModule,
   watchPartSessions,
 } from '../data/learningDelivery';
+import { FeedbackPart } from './FeedbackPart';
 import { UploadedFile, UploadPart } from './UploadPart';
 import { failText, usePartUploads, type PartUploads } from './usePartUploads';
 import { StateBadge } from './ModuleRow';
@@ -144,6 +145,7 @@ const PartPanel: React.FC<PartProps> = ({
     part.kind === 'reflection' ||
     part.kind === 'upload' ||
     part.kind === 'event' ||
+    part.kind === 'feedback' ||
     !!activityUrl;
   const playable =
     activity && !!activityUrl && !(state === 'open' && attempts?.stuck);
@@ -177,6 +179,7 @@ const PartPanel: React.FC<PartProps> = ({
   const finish = async (reply?: {
     text?: string;
     code?: string;
+    ratings?: Record<string, number>;
   }): Promise<{ takeAgain: boolean }> => {
     setBusy(true);
     setError(null);
@@ -429,6 +432,14 @@ const PartPanel: React.FC<PartProps> = ({
               </Button>
             </div>
           </div>
+        )}
+        {state === 'open' && part.kind === 'feedback' && (
+          <FeedbackPart
+            anchorKey={key}
+            statements={part.statements ?? []}
+            busy={busy}
+            onSubmit={(ratings) => void finish({ ratings })}
+          />
         )}
         {state === 'open' && part.kind === 'upload' && (
           <UploadPart
@@ -729,7 +740,7 @@ export const ModuleParts: React.FC<
 
   const overview = (
     <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-      <StateBadge state={state} />
+      {state !== 'not-started' && <StateBadge state={state} />}
       <h2 className="max-w-3xl text-2xl font-bold text-slate-900">
         {module.title || 'Untitled module'}
       </h2>

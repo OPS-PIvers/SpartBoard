@@ -4,7 +4,7 @@ import React from 'react';
 import { CheckCircle2, MailQuestion } from 'lucide-react';
 import { httpsCallable } from 'firebase/functions';
 import { APP_NAME } from '@/config/constants';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { Spinner } from '@/components/common/Spinner';

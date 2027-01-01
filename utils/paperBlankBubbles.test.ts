@@ -122,7 +122,8 @@ describe('choice blanks as bubble rows', () => {
         { part: 1, choice: 0 },
         { part: 0, choice: 0 },
       ],
-      true
+      true,
+      [2, 3]
     );
     expect(answer).toBe(`melts${FIB_BLANK_SEP}heated`);
     expect(
@@ -134,7 +135,8 @@ describe('choice blanks as bubble rows', () => {
           { part: 0, choice: null },
           { part: 1, choice: 1 },
         ],
-        true
+        true,
+        [2, 3]
       )
     ).toBe(`${FIB_BLANK_SEP}cooled`);
     expect(
@@ -146,12 +148,12 @@ describe('choice blanks as bubble rows', () => {
         true
       )
     ).toBe('');
-    expect(groupRowBubbles(dropdown, options, 'blank', 0, true, answer)).toBe(
-      0
-    );
-    expect(groupRowBubbles(dropdown, options, 'blank', 1, true, answer)).toBe(
-      0
-    );
+    expect(
+      groupRowBubbles(dropdown, options, 'blank', 0, true, answer, [2, 3])
+    ).toBe(0);
+    expect(
+      groupRowBubbles(dropdown, options, 'blank', 1, true, answer, [2, 3])
+    ).toBe(0);
     expect(
       groupRowBubbles(dropdown, options, 'blank', 0, true, `${FIB_BLANK_SEP}x`)
     ).toBeNull();

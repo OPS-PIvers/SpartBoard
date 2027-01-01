@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import { CornerDownRight } from 'lucide-react';
-import type {
-  ActivityWallComment,
-  ActivityWallIdentificationMode,
-} from '@/types';
+import type { ActivityWallComment } from '@/types';
 import { CommentComposer } from './CommentComposer';
 import type { EngagementFlags, PostCommentInput } from './useWallEngagement';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 export interface CommentNodeProps {
   flags: EngagementFlags;
-  identificationMode: ActivityWallIdentificationMode;
-  participantLabel?: string;
+  participantLabel: string;
   showNames: boolean;
   submissionId: string;
   comment: ActivityWallComment;
@@ -22,7 +18,6 @@ export interface CommentNodeProps {
 
 export const CommentNode: React.FC<CommentNodeProps> = ({
   flags,
-  identificationMode,
   participantLabel,
   showNames,
   submissionId,
@@ -85,7 +80,6 @@ export const CommentNode: React.FC<CommentNodeProps> = ({
       {replyOpen && canReply && (
         <div className="mt-2">
           <CommentComposer
-            identificationMode={identificationMode}
             participantLabel={participantLabel}
             submissionId={submissionId}
             parentCommentId={comment.id}

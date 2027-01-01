@@ -51,7 +51,7 @@ import {
   safeBoardConfig,
   type ConversionRequest,
 } from './importConversionAi';
-import { BOARD_TEMPLATES } from './mcp/boardEngine.gen';
+import { BOARD_TEMPLATES } from './shared/boardLayout/boardTemplates';
 import { importAiAccess } from './importSettings';
 import { isGlobalFeatureGranted } from './featureGrant';
 

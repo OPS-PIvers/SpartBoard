@@ -64,7 +64,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 import { formatMonthDayYear } from '@/utils/formatDates';
 import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
@@ -303,7 +303,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     initialViewMode: config.libraryViewMode ?? 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
-    onViewModeChange: (libraryViewMode) => update({ libraryViewMode }),
   });
 
   const reorder = useSortableReorder<ProjectDefinition>({
@@ -632,6 +631,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
             : undefined
         }
         secondaryActions={secondary}
+        onClick={project ? () => onOpenBoard(project.id) : undefined}
         sortable={false}
         viewMode="list"
         tourIndex={index}
@@ -649,7 +649,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     asPage?: { backLabel: string }
   ) => (
     <ProjectEditorModal
-      isOpen
       project={project}
       rubrics={rubrics}
       folders={folderState.folders}
@@ -686,9 +685,9 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       tab={tab}
       onTabChange={setTab}
       counts={{
-        library: libraryProjects.length,
-        active: activeRuns.length,
-        archive: archiveEntries.length,
+        library: loading ? null : libraryProjects.length,
+        active: runsLoading ? null : activeRuns.length,
+        archive: runsLoading ? null : archiveEntries.length,
       }}
       visibleTabs={libraryPage ? [] : ['library', 'active', 'archive']}
       primaryAction={
@@ -947,22 +946,8 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 
 const LoadingRow: React.FC<{ label: string }> = ({ label }) => (
   <LibraryListLoading>
-    <div
-      className="flex items-center justify-center text-brand-blue-primary"
-      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-    >
-      <Spinner
-        size="ml"
-        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-      />
-      <span
-        className="font-medium"
-        style={{
-          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
-        }}
-      >
-        {label}
-      </span>
+    <div style={{ height: 'min(160px, 40cqmin)' }}>
+      <WidgetSkeleton label={label} />
     </div>
   </LibraryListLoading>
 );

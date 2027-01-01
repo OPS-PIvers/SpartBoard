@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { ClassRoster, HeldPass, PassHold } from '@/types';
+import type { ClassRoster, PassHold } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
@@ -9,6 +9,7 @@ import {
   readPasses,
   restorePasses,
   type PassDocs,
+  type PriorPass,
 } from '@/utils/heldStudentTime';
 import { MakeUpDialog } from './MakeUpDialog';
 import {
@@ -72,9 +73,7 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   close,
   onDone,
 }) => {
-  const [prior, setPrior] = useState<Record<string, HeldPass | null> | null>(
-    null
-  );
+  const [prior, setPrior] = useState<Record<string, PriorPass> | null>(null);
   const undoAfter = useRef<(() => Promise<void>) | null>(null);
   const { featurePermissions } = useAuth();
   const { addToast } = useDashboard();
@@ -163,7 +162,7 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
         const dropped = Object.fromEntries(
           Object.entries(prior ?? {}).filter(([uid]) => !(uid in times))
         );
-        let before: Record<string, HeldPass | null> | undefined;
+        let before: Record<string, PriorPass> | undefined;
         try {
           before = await readPasses(docs, [...uids, ...Object.keys(dropped)]);
           if (prior === null) await beforeSchedule?.();

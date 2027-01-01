@@ -44,6 +44,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/components/tours/webTours', () => ({
   watchWebTourDrafts: (
+    _adminDoc: unknown,
     onChange: (sets: GuidedLearningSet[]) => void,
     onError: () => void
   ) => {
@@ -95,6 +96,7 @@ vi.mock('./useCopyWebTourLink', () => ({
 }));
 vi.mock('./webTourListSources', () => ({
   watchPublishedWebTours: (
+    _adminDoc: unknown,
     onChange: (tours: ReadonlyMap<string, unknown>) => void
   ) => {
     onChange(h.published);
@@ -118,7 +120,10 @@ vi.mock('./webTourListSources', () => ({
   },
 }));
 vi.mock('@/components/tours/publicLink/publicLinkStore', () => ({
-  watchAllPublicLinks: (onChange: (records: object) => void) => {
+  watchAllPublicLinks: (
+    _adminDoc: unknown,
+    onChange: (records: object) => void
+  ) => {
     onChange({});
     return () => undefined;
   },
@@ -368,6 +373,37 @@ describe('WebToursPage', () => {
     expect(await screen.findByTestId('editor')).toHaveTextContent('a checking');
   });
 
+  it('stretches Edit over the whole row and keeps the other controls', () => {
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A')]);
+    const edit = screen.getByRole('button', { name: 'Edit Tour A' });
+    expect(edit.className).toContain('after:inset-0');
+    expect(
+      screen.getByRole('button', { name: 'Delete Tour A' }).className
+    ).toContain('z-10');
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Tour A' }));
+    expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+  });
+
+  it('opens the editor from the raised cells that keep a tooltip', async () => {
+    h.published = new Map([
+      ['a', { set: tour('a', 'Tour A'), publishedAt: 200 }],
+    ]);
+    render(<WebToursPage />);
+    showDrafts([tour('a', 'Tour A', { authorName: 'Pat Author' })]);
+    const row = screen.getByTestId('web-tour-row');
+    for (const cell of [
+      () => within(row).getByTitle('Pat Author'),
+      () =>
+        within(screen.getByTestId('web-tour-row')).getByTitle('example.com'),
+      () => screen.getByTestId('web-tour-counts'),
+    ]) {
+      fireEvent.click(cell());
+      expect(await screen.findByTestId('editor')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('close editor'));
+    }
+  });
+
   it('shares the tour URL with a toast', async () => {
     h.copy.mockResolvedValue(true);
     h.published = new Map([
@@ -612,6 +648,20 @@ describe('WebToursPage', () => {
     expect(window.location.search).toBe('');
   });
 
+  it('opens at the step named in ?step and takes both off the address', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/web-tours?edit-web-tour=abc_1&step=s-2'
+    );
+    h.load.mockResolvedValue(tour('abc_1', 'Linked'));
+    render(<WebToursPage />);
+    expect(await screen.findByTestId('editor')).toHaveTextContent(
+      'abc_1 at s-2'
+    );
+    expect(window.location.search).toBe('');
+  });
+
   it('ignores a malformed ?edit-web-tour id', () => {
     window.history.replaceState(null, '', '/web-tours?edit-web-tour=a%2Fb');
     render(<WebToursPage />);
@@ -741,5 +791,21 @@ describe('WebToursPage in the page frame', () => {
       screen.getByRole('button', { name: 'Fix issues in Tour A' })
     ).toBeVisible();
     expect(h.runs).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows Published when a tour has no summary and its runs fail to load', async () => {
+    h.published = publishedTour();
+    h.health.set('a', null);
+    h.runs.mockRejectedValue(new Error('offline'));
+    render(<WebToursPage />);
+    await act(async () => {
+      showDrafts([tour('a', 'Tour A')]);
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByRole('button', {
+        name: 'Tour A is published. Check it again',
+      })
+    ).toHaveTextContent('Published');
   });
 });

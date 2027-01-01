@@ -1,4 +1,4 @@
-import type { SketchPiece } from '@/types/sketch';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
 
 const NO_BG =
   /^bg-(transparent|none|\[(transparent|rgba\([^)]*,0\)|#0000|#00000000)\]|.*\/0)$/;

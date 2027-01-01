@@ -396,7 +396,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       'boardsModal.bulkPartialFailure',
       'Pinned {{succeeded}} board(s) — {{failed}} failed',
       'boardsModal.bulkAllFailed',
-      'No boards could be pinned — please retry'
+      'No boards could be pinned. Try again.'
     );
   }, [settleSelectedBoards, pinBoard, reportBulkResult]);
 
@@ -410,7 +410,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       'boardsModal.bulkPartialFailure',
       'Unpinned {{succeeded}} board(s) — {{failed}} failed',
       'boardsModal.bulkAllFailed',
-      'No boards could be unpinned — please retry'
+      'No boards could be unpinned. Try again.'
     );
   }, [settleSelectedBoards, unpinBoard, reportBulkResult]);
 
@@ -500,7 +500,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
         'boardsModal.bulkPartialFailure',
         'Moved {{succeeded}} board(s) — {{failed}} failed',
         'boardsModal.bulkAllFailed',
-        'No boards could be moved — please retry'
+        'No boards could be moved. Try again.'
       );
     },
     [
@@ -916,7 +916,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       {/* Mounted only while open, so a second trip through the dialog starts clean. */}
       {subShareTarget && canSubShare && (
         <ShareWithSubModal
-          isOpen
           target={subShareTarget}
           existingShares={subShares.shares}
           onClose={() => setSubShareTarget(null)}

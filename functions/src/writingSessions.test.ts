@@ -274,6 +274,12 @@ describe('sessionSettings', () => {
       tabWarningsEnabled: true,
     });
   });
+  it('keeps read aloud only when the teacher turned it on', () => {
+    expect(sessionSettings({ readAloudAll: true }).readAloudAll).toBe(true);
+    expect(sessionSettings({ readAloudAll: 'yes' })).not.toHaveProperty(
+      'readAloudAll'
+    );
+  });
   it('clamps the time limit and the away limit', () => {
     expect(
       sessionSettings({

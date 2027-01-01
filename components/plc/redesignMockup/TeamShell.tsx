@@ -37,7 +37,6 @@ export const TeamShell: React.FC<{
   banner?: React.ReactNode;
   headerPopover?: React.ReactNode;
   subHeaderPopover?: React.ReactNode;
-  fullBleed?: boolean;
   children: React.ReactNode;
 }> = ({
   team,
@@ -50,7 +49,6 @@ export const TeamShell: React.FC<{
   banner,
   headerPopover,
   subHeaderPopover,
-  fullBleed = false,
   children,
 }) => {
   const toggle = (next: Exclude<ShellOverlay, null>) =>
@@ -173,24 +171,14 @@ export const TeamShell: React.FC<{
           onSelect={(id) => onPage?.(id)}
           visibleSections={pages}
         />
-        {fullBleed ? (
-          <div
-            role="region"
-            id={`plc-panel-${activePage}`}
-            className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white"
-          >
-            {children}
-          </div>
-        ) : (
-          <div
-            role="region"
-            id={`plc-panel-${activePage}`}
-            className="min-w-0 flex-1 overflow-y-auto bg-white"
-            data-scroll-root
-          >
-            {children}
-          </div>
-        )}
+        <div
+          role="region"
+          id={`plc-panel-${activePage}`}
+          className="min-w-0 flex-1 overflow-y-auto bg-white"
+          data-scroll-root
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

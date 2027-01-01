@@ -5,7 +5,7 @@ import {
   categoriesOf,
   joinCategorizeAnswer,
   parseCategorizeAnswer,
-} from '../quizCategorize';
+} from '../shared/quizCategorize';
 import { hashQuestionForTranslation } from '../quizTranslationHash';
 import { ToolError } from './activity';
 import { standardCodes, type TargetTag } from './standards';
@@ -604,7 +604,7 @@ function applyModifiedWording(
   if (l1 === undefined && l2 === undefined) return;
   if (base.calc && (l1 || l2)) {
     throw new ToolError(
-      `Question ${n}: random-number questions get modified wording in SpartBoard, where the typed answer is set.`
+      `Question ${n}: random-number questions get modified wording in Spartboard, where the typed answer is set.`
     );
   }
   if (l1 !== undefined) {

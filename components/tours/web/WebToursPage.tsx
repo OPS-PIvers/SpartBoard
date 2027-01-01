@@ -1,5 +1,4 @@
 import React, {
-  lazy,
   Suspense,
   useContext,
   useEffect,
@@ -24,7 +23,7 @@ import {
   watchWebTourDrafts,
 } from '@/components/tours/webTours';
 import { logError } from '@/utils/logError';
-import { EDIT_WEB_TOUR_PARAM } from './tourLinks';
+import { EDIT_WEB_TOUR_PARAM, EDIT_WEB_TOUR_STEP_PARAM } from './tourLinks';
 import { WebTourList, type Notice, type TourSort } from './WebTourList';
 import { useWebTourListData, type RowFacts } from './useWebTourListData';
 import { useTourAuthor } from './useTourAuthor';
@@ -39,16 +38,15 @@ import { Button } from '@/components/common/Button';
 import { PageFrame } from '@/components/common/PageFrame';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Spinner } from '@/components/common/Spinner';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const TourAuthorsDialog = lazy(() =>
-  import('./TourAuthorsDialog').then((m) => ({
-    default: m.TourAuthorsDialog,
-  }))
+const TourAuthorsDialog = lazyNamed(
+  () => import('./TourAuthorsDialog'),
+  'TourAuthorsDialog'
 );
-const FreshserviceSettings = lazy(() =>
-  import('./FreshserviceSettings').then((m) => ({
-    default: m.FreshserviceSettings,
-  }))
+const FreshserviceSettings = lazyNamed(
+  () => import('./FreshserviceSettings'),
+  'FreshserviceSettings'
 );
 
 type Filter = 'all' | 'issues' | 'published' | 'changed' | 'draft' | 'public';
@@ -134,8 +132,9 @@ const matchesFilter = (filter: Filter, facts: RowFacts | undefined) => {
   return facts.publish === filter;
 };
 
-const WebTourEditor = lazy(() =>
-  import('./WebTourEditor').then((m) => ({ default: m.WebTourEditor }))
+const WebTourEditor = lazyNamed(
+  () => import('./WebTourEditor'),
+  'WebTourEditor'
 );
 
 const SET_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -159,30 +158,38 @@ export const WebToursPage: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [listFailed, setListFailed] = useState(false);
   const canFresh = useCanFreshserviceSettings();
-  const articles = useFreshserviceArticles(useCanFreshservice());
+  const auth = useContext(AuthContext);
+  const articles = useFreshserviceArticles(
+    useCanFreshservice(),
+    auth?.adminDoc ?? null
+  );
   const fresh: FreshFilter = articles ? view.fresh : '';
   const entries = useWebTourListData(tours, {
     author: useTourAuthor().author,
     articles,
   });
   const [freshOpen, setFreshOpen] = useState(false);
-  const auth = useContext(AuthContext);
   const adminEmail = auth?.isAdmin ? (auth.user?.email ?? null) : null;
   const [authorsOpen, setAuthorsOpen] = useState(false);
   const [linkedId] = useState(() =>
     new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_PARAM)
   );
+  const [linkedStepId] = useState(() =>
+    new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_STEP_PARAM)
+  );
 
+  const adminDoc = auth?.adminDoc ?? null;
   useEffect(() => {
     if (webToursDevSeed()) return;
     return watchWebTourDrafts(
+      adminDoc,
       (sets) => {
         setListFailed(false);
         setTours(sets);
       },
       () => setListFailed(true)
     );
-  }, []);
+  }, [adminDoc]);
 
   useEffect(
     () => () => {
@@ -265,13 +272,14 @@ export const WebToursPage: React.FC = () => {
     if (!linkedId) return;
     const url = new URL(window.location.href);
     url.searchParams.delete(EDIT_WEB_TOUR_PARAM);
+    url.searchParams.delete(EDIT_WEB_TOUR_STEP_PARAM);
     window.history.replaceState(window.history.state, '', url.toString());
     if (!SET_ID.test(linkedId)) return;
     let cancelled = false;
     loadWebTourDraft(linkedId).then(
       (set) => {
         if (cancelled) return;
-        if (set) setOpen({ set });
+        if (set) setOpen({ set, stepId: linkedStepId ?? undefined });
         else setMessage("That web tour wasn't found.");
       },
       (err: unknown) => {
@@ -282,7 +290,7 @@ export const WebToursPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [linkedId]);
+  }, [linkedId, linkedStepId]);
 
   const create = async () => {
     setCreating(true);
@@ -602,9 +610,13 @@ export const WebToursPage: React.FC = () => {
         {listFailed ? (
           loadError
         ) : tours === null ? (
-          <div className="flex justify-center py-10">
-            <Spinner size="ml" tone="muted" label="Loading web tours" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            padded={false}
+            toolbar={false}
+            searchBar
+            label="Loading web tours"
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {tours.length > 0 && (

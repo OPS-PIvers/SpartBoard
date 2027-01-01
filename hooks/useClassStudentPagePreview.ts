@@ -17,7 +17,10 @@ import {
   type KindConfig,
   type SessionKind,
 } from '@/hooks/useStudentAssignments';
-import { qualifyClassId, rawClassId } from '@/utils/districtClassId';
+import {
+  qualifyClassId,
+  rawClassId,
+} from '@/functions/src/shared/districtClassId';
 import { rawClassIdSet } from '@/utils/districtClassMatch';
 
 export type ClassPreviewStatus = 'loading' | 'ready' | 'error';

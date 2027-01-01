@@ -51,7 +51,7 @@ export const PREVIEW_SOURCE = `(function () {
       }
       attempt += 1;
       var count = result.items ? result.items.length : 0;
-      note('Preview only. In SpartBoard this sends ' + count + (count === 1 ? ' answer' : ' answers') + ' to be graded.');
+      note('Preview only. In Spartboard this sends ' + count + (count === 1 ? ' answer' : ' answers') + ' to be graded.');
       return Promise.resolve({ attempt: attempt, attemptsLeft: null });
     }
   };
@@ -60,7 +60,7 @@ export const PREVIEW_SOURCE = `(function () {
     if (!target) return;
     sent = false;
     setTimeout(function () {
-      if (!sent) note("Preview only. In SpartBoard this sends the student's work to you.");
+      if (!sent) note("Preview only. In Spartboard this sends the student's work to you.");
     }, 0);
   }, true);
   window.addEventListener('load', function () {

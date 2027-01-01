@@ -20,6 +20,7 @@ import {
 import { logError } from '@/utils/logError';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { formatMonthDayTimeOrBlank } from '@/utils/formatDates';
 
 interface PlcTrashBodyProps {
@@ -97,11 +98,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-10 text-slate-400">
-        <Spinner size="md" />
-      </div>
-    );
+    return <PageSkeleton layout="list" toolbar={false} padded={false} />;
   }
 
   return (
@@ -115,7 +112,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
       {error ? (
         <div className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
           {t('plcDashboard.trash.loadError', {
-            defaultValue: "Couldn't load Trash. Please try again.",
+            defaultValue: "Couldn't load Trash. Try again.",
           })}
         </div>
       ) : items.length === 0 ? (

@@ -8,7 +8,7 @@ import { getPlcMembers } from '@/utils/plc';
 import { rankPoolCandidates } from '@/utils/plcPooling';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface SharePlcResultsModalProps {
   plcs: Plc[];
@@ -187,13 +187,14 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
               Teammates giving the same quiz should share one pool.
             </p>
             {loading ? (
-              <div
-                className="flex items-center gap-2 text-xs text-slate-500"
-                role="status"
-              >
-                <Spinner size="xs" />
-                Loading assessments…
-              </div>
+              <PageSkeleton
+                layout="list"
+                plain
+                rows={3}
+                toolbar={false}
+                padded={false}
+                label="Loading assessments…"
+              />
             ) : (
               <div
                 className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar -mx-1 px-1 pb-1"
@@ -302,6 +303,7 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
                   Cancel
                 </Button>
                 <Button
+                  isLoading={submitting}
                   type="button"
                   onClick={() => void handleSubmit()}
                   {...tourTypeAttr('plc-results-pool.submit', 'quiz')}
@@ -309,7 +311,6 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
                   textCase="sentence"
                   size="sm"
                 >
-                  {submitting && <Spinner size="xs" />}
                   Share results
                 </Button>
               </div>

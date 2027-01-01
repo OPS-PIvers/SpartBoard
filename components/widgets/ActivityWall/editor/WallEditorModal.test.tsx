@@ -80,7 +80,6 @@ vi.mock('@/components/common/Modal', () => ({
 const renderModal = (entry: ActivityWallLibraryEntry | null = null) =>
   render(
     <WallEditorModal
-      open
       entry={entry}
       widgetId="widget-1"
       widgetType="activity-wall"
@@ -135,7 +134,7 @@ describe('WallEditorModal', () => {
     expect(screen.getByText(/keeps every existing post/i)).toBeInTheDocument();
   });
 
-  it('saves the entry with the deprecated legacy fields derived from the new ones', async () => {
+  it('saves the entry without the deprecated mode fields', async () => {
     renderModal();
     fireEvent.click(screen.getByRole('button', { name: /Word Cloud/ }));
     fireEvent.change(screen.getByLabelText('Title'), {
@@ -150,8 +149,8 @@ describe('WallEditorModal', () => {
     const saved = mockSaveActivity.mock.calls[0][0] as ActivityWallLibraryEntry;
     expect(saved.title).toBe('Exit ticket');
     expect(saved.layout).toBe('wordcloud');
-    expect(saved.mode).toBe('text');
-    expect(saved.identificationMode).toBe('anonymous');
+    expect(saved).not.toHaveProperty('mode');
+    expect(saved).not.toHaveProperty('identificationMode');
     expect(saved.classId).toBeUndefined();
   });
 

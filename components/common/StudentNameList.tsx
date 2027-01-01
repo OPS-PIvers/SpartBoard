@@ -1,5 +1,5 @@
 import React from 'react';
-import { compareNameText } from '@/utils/studentName';
+import { compareNameText } from '@/functions/src/shared/studentName';
 
 interface StudentNameListProps {
   names: readonly string[];

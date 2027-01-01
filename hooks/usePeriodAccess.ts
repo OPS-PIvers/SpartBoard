@@ -8,14 +8,18 @@ import {
   FieldPath,
   getDocs,
   query,
+  runTransaction,
   serverTimestamp,
   Timestamp,
-  updateDoc,
   where,
   writeBatch,
-  type WriteBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { letInRecord } from '@/functions/src/shared/passWindows';
+import {
+  readsStudentTimeDocs,
+  sessionPassHold,
+} from '@/functions/src/shared/studentTimeDocs';
 import { useAuth } from '@/context/useAuth';
 import type {
   ClassRoster,
@@ -29,12 +33,20 @@ import {
   resolveBellWindow,
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
-import { dueLockAt } from '@/utils/periodAccess';
+import {
+  closedRow,
+  dueLockAt,
+  isLetInPass,
+  pausedRow,
+} from '@/utils/periodAccess';
+import { isOfflineError } from '@/utils/offlineError';
 import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
+import { setStudentTimeDocs, updateStudentPass } from '@/utils/studentTimeDocs';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
 
 const IDLE_REFRESH_CUTOFF_MS = 80 * 60 * 1000;
+const SAVED_ROWS_WAIT_MS = 4_000;
 export const EXTEND_MS = 10 * 60 * 1000;
 export const LET_IN_FALLBACK_MS = 30 * 60 * 1000;
 
@@ -147,11 +159,14 @@ export function startCloseAt(
   );
 }
 
-export const closedRow = (now: number): Partial<PeriodAccess> => ({
-  state: 'closed',
-  closedAt: now,
-  pausedAt: now,
-});
+interface RowWriter {
+  update(
+    ref: DocumentReference,
+    field: FieldPath,
+    value: unknown,
+    ...rest: unknown[]
+  ): unknown;
+}
 
 interface PeriodRefs {
   session: DocumentReference;
@@ -161,7 +176,9 @@ interface PeriodRefs {
 async function endReopenFor(
   refs: PeriodRefs,
   sessionId: string,
-  uid: string
+  uid: string,
+  keepOwnTimes: boolean,
+  hidden: boolean
 ): Promise<void> {
   const snap = await getDocs(
     query(
@@ -170,17 +187,27 @@ async function endReopenFor(
     )
   );
   const batch = writeBatch(db);
-  batch.update(
-    refs.session,
-    new FieldPath('studentAccess', uid),
-    deleteField(),
-    new FieldPath('studentAccessFrom', uid),
-    deleteField(),
-    new FieldPath('studentOwnTimes', uid),
-    deleteField(),
-    new FieldPath('reopenedFor'),
-    arrayRemove(uid)
-  );
+  setStudentTimeDocs(batch, refs.session, {
+    [uid]: {
+      studentAccess: deleteField(),
+      studentAccessFrom: deleteField(),
+      ...(keepOwnTimes ? {} : { studentOwnTimes: deleteField() }),
+      reopenedFor: deleteField(),
+    },
+  });
+  if (!hidden)
+    batch.update(
+      refs.session,
+      new FieldPath('studentAccess', uid),
+      deleteField(),
+      new FieldPath('studentAccessFrom', uid),
+      deleteField(),
+      ...(keepOwnTimes
+        ? []
+        : [new FieldPath('studentOwnTimes', uid), deleteField()]),
+      new FieldPath('reopenedFor'),
+      arrayRemove(uid)
+    );
   if (refs.assignment)
     batch.update(
       refs.assignment,
@@ -235,7 +262,7 @@ export function usePeriodAccess(
   ]);
 
   const stage = useCallback(
-    (batch: WriteBatch, key: string, patch: Partial<PeriodAccess>) => {
+    (batch: RowWriter, key: string, patch: Partial<PeriodAccess>) => {
       if (!refs) return;
       const pairs = Object.entries(patch).flatMap(([field, value]) => [
         new FieldPath('periodAccess', key, field),
@@ -318,27 +345,79 @@ export function usePeriodAccess(
     [session, periodAccess, sessionCollection, refreshStaleResponses, write]
   );
 
+  const writeFresh = useCallback(
+    async (
+      keys: readonly string[],
+      patchFor: (
+        row: PeriodAccess,
+        pauseRow: PeriodAccess | undefined
+      ) => Partial<PeriodAccess> | null
+    ) => {
+      if (!refs || !periodAccess || keys.length === 0) return;
+      const rowsFrom = (saved: Record<string, PeriodAccess>) => {
+        const rows: Record<string, Partial<PeriodAccess>> = {};
+        for (const key of keys) {
+          const row = saved[key];
+          const patch = row ? patchFor(row, commit ? undefined : row) : null;
+          if (patch) rows[key] = patch;
+        }
+        return rows;
+      };
+      if (commit || !navigator.onLine) {
+        await write(rowsFrom(periodAccess));
+        return;
+      }
+      let gaveUp = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const stalled = new Promise<'stalled'>((resolve) => {
+        timer = setTimeout(() => {
+          gaveUp = true;
+          resolve('stalled');
+        }, SAVED_ROWS_WAIT_MS);
+      });
+      try {
+        const saving = runTransaction(db, async (tx) => {
+          const saved = (await tx.get(refs.session)).data() as
+            PeriodAccessSessionFields | undefined;
+          if (gaveUp) throw new Error('Queued from this tab instead');
+          const rows = rowsFrom(saved?.periodAccess ?? periodAccess);
+          for (const [key, patch] of Object.entries(rows))
+            stage(tx, key, patch);
+        });
+        if ((await Promise.race([saving, stalled])) !== 'stalled') return;
+      } catch (err) {
+        if (!isOfflineError(err)) throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+      await write(rowsFrom(periodAccess));
+    },
+    [refs, periodAccess, commit, write, stage]
+  );
+
   const pause = useCallback(
     async (keys: readonly string[]) => {
-      if (!periodAccess || keys.length === 0) return;
       const now = Date.now();
-      const rows: Record<string, Partial<PeriodAccess>> = {};
-      for (const key of keys)
-        if (periodAccess[key]) rows[key] = { state: 'paused', pausedAt: now };
-      await write(rows);
+      await writeFresh(keys, (_row, pauseRow) => pausedRow(pauseRow, now));
     },
-    [periodAccess, write]
+    [writeFresh]
   );
 
   const close = useCallback(
     async (keys: readonly string[], now = Date.now()) => {
-      if (!periodAccess || keys.length === 0) return;
-      const rows: Record<string, Partial<PeriodAccess>> = {};
-      for (const key of keys) if (periodAccess[key]) rows[key] = closedRow(now);
-      await write(rows);
+      await writeFresh(keys, (_row, pauseRow) => closedRow(pauseRow, now));
     },
-    [periodAccess, write]
+    [writeFresh]
   );
+
+  const closeAllPeriods = useCallback(async () => {
+    const now = Date.now();
+    await writeFresh(Object.keys(periodAccess ?? {}), (row, pauseRow) =>
+      row.state === 'closed' && row.closedAt != null
+        ? null
+        : closedRow(pauseRow, now)
+    );
+  }, [writeFresh, periodAccess]);
 
   const extend = useCallback(
     async (key: string, by: number | null) => {
@@ -365,11 +444,11 @@ export function usePeriodAccess(
       if (!refs || !hold || commit) return;
       const next = nextHold(hold, uid, pass, Date.now());
       const batch = writeBatch(db);
-      batch.update(refs.session, { passHold: next });
+      batch.update(refs.session, { passHold: sessionPassHold(session, next) });
       if (refs.assignment) batch.update(refs.assignment, { passHold: next });
       await batch.commit();
     },
-    [refs, session?.passHold, commit]
+    [refs, session, commit]
   );
 
   const perClassRows = useCallback(
@@ -391,29 +470,27 @@ export function usePeriodAccess(
         letInUntil(rows, rosters ?? [], featurePermissions, Date.now());
       if (commit) await commit({ studentAccess: { [uid]: until } });
       else if (sessionCollection === 'quiz_sessions') {
-        const now = getServerNow();
-        const prior = session?.studentLetIn?.[uid];
-        const running =
-          !!prior &&
-          prior.until === session?.studentAccess?.[uid] &&
-          prior.until > now &&
-          session?.studentAccessFrom?.[uid] == null;
-        await updateDoc(
+        await updateStudentPass(
           refs.session,
-          new FieldPath('studentAccess', uid),
-          until,
-          new FieldPath('studentAccessFrom', uid),
-          deleteField(),
-          new FieldPath('studentLetIn', uid),
-          { at: running && prior ? prior.at : now, until }
+          sessionCollection,
+          uid,
+          {
+            studentAccess: until,
+            studentAccessFrom: deleteField(),
+            studentLetIn: letInRecord(session, uid, until, getServerNow()),
+          },
+          session
         );
       } else
-        await updateDoc(
+        await updateStudentPass(
           refs.session,
-          new FieldPath('studentAccess', uid),
-          until,
-          new FieldPath('studentAccessFrom', uid),
-          deleteField()
+          sessionCollection,
+          uid,
+          {
+            studentAccess: until,
+            studentAccessFrom: deleteField(),
+          },
+          session
         );
       await refreshHold(uid, { from: null, until });
     },
@@ -427,9 +504,7 @@ export function usePeriodAccess(
       commit,
       refreshHold,
       sessionCollection,
-      session?.studentLetIn,
-      session?.studentAccess,
-      session?.studentAccessFrom,
+      session,
     ]
   );
 
@@ -446,23 +521,36 @@ export function usePeriodAccess(
         });
         return;
       }
+      const keepOwnTimes = isLetInPass(
+        session?.studentAccess?.[uid],
+        session?.studentAccessFrom?.[uid]
+      );
       if (
         !time &&
         sessionId &&
         sessionCollection === 'quiz_sessions' &&
         (session?.reopenedFor ?? []).includes(uid)
       )
-        await endReopenFor(refs, sessionId, uid);
+        await endReopenFor(
+          refs,
+          sessionId,
+          uid,
+          keepOwnTimes,
+          readsStudentTimeDocs(session)
+        );
       else
-        await updateDoc(
+        await updateStudentPass(
           refs.session,
-          new FieldPath('studentAccess', uid),
-          time ? time.until : deleteField(),
-          new FieldPath('studentAccessFrom', uid),
-          time ? time.from : deleteField(),
-          ...(!time && session?.studentOwnTimes?.[uid]
-            ? [new FieldPath('studentOwnTimes', uid), deleteField()]
-            : [])
+          sessionCollection,
+          uid,
+          {
+            studentAccess: time ? time.until : deleteField(),
+            studentAccessFrom: time ? time.from : deleteField(),
+            ...(!time && !keepOwnTimes && session?.studentOwnTimes?.[uid]
+              ? { studentOwnTimes: deleteField() }
+              : {}),
+          },
+          session
         );
       await refreshHold(uid, time);
     },
@@ -474,8 +562,7 @@ export function usePeriodAccess(
       refreshHold,
       sessionId,
       sessionCollection,
-      session?.reopenedFor,
-      session?.studentOwnTimes,
+      session,
     ]
   );
 
@@ -489,14 +576,7 @@ export function usePeriodAccess(
     closePeriod: (key: string, at?: number) => close([key], at),
     closePeriods: (keys: readonly string[], at?: number) => close(keys, at),
     reopenPeriod: (key: string) => start([key], true),
-    closeAllPeriods: () =>
-      close(
-        keys.filter(
-          (k) =>
-            periodAccess?.[k]?.state !== 'closed' ||
-            periodAccess[k].closedAt == null
-        )
-      ),
+    closeAllPeriods,
     letIn,
     setStudentTime,
   };

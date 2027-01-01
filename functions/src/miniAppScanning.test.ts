@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { checkMiniAppSource, miniAppSubmitCheck } from './miniAppGrading';
+import {
+  checkMiniAppSource,
+  miniAppSubmitCheck,
+} from './shared/miniAppGrading';
 import { MINI_APP_PREVIEW_SCRIPT, stripMiniAppPreview } from './miniAppPreview';
 
 const OLD_PREVIEW_TAG =
@@ -80,7 +83,7 @@ describe('mini-app source scanning', () => {
     let stripped = 0;
     for (let seed = 1; seed < 20000; seed++) {
       const html = randomSource(PREVIEW_PIECES, seed);
-      const expected = html.replace(OLD_PREVIEW_TAG, '');
+      const expected = html.split(OLD_PREVIEW_TAG).join('');
       if (expected !== html) stripped += 1;
       expect(stripMiniAppPreview(html)).toBe(expected);
     }

@@ -4,6 +4,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { useVoiceFillProgress } from './speak/speakVoiceFill';
 import {
   BookOpen,
+  Copy,
   FileUp,
   Layers,
   MonitorPlay,
@@ -25,7 +26,9 @@ import type {
   Plc,
 } from '@/types';
 import { copyEntryFolderAdapter } from '@/components/common/library/folderShare';
+import { itemFolderLink } from '@/components/common/library/folderLink';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import type { LibraryCopyLink } from '@/utils/libraryCopyLink';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { PLC_FLASHCARD_SETS } from '@/hooks/usePlcFlashcards';
 import type { UseFoldersResult } from '@/hooks/useFolders';
@@ -63,7 +66,7 @@ import { LibraryListLoading } from '@/components/common/library/LibraryListLoadi
 import { AuthContext } from '@/context/AuthContextValue';
 import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
 import { FLASHCARD_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface FlashcardLibraryProps {
   userId?: string;
@@ -103,6 +106,7 @@ interface FlashcardLibraryProps {
   ) => void | Promise<boolean>;
   onError?: (message: string) => void;
   onShareWithPlc?: (set: FlashcardSet) => void;
+  copyLink?: LibraryCopyLink<FlashcardSet>;
   folderPlcShare?: {
     plcs: Plc[];
     shareOne: (set: FlashcardSet, plc: Plc) => Promise<void>;
@@ -175,6 +179,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
   onAssignmentPublishMany,
   onError,
   onShareWithPlc,
+  copyLink,
   folderPlcShare,
   onAssignmentStopSharingWithPlc,
   onAssignmentMonitor,
@@ -291,6 +296,9 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
     folders: folders.folders,
     setFolderPlcSync: folders.setFolderPlcSync,
     adapter: folderPlcAdapter,
+    link: copyLink
+      ? itemFolderLink('flashcards', sets, copyLink.create)
+      : undefined,
   });
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status === 'active'),
@@ -384,14 +392,8 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
         onBulkPublish={onAssignmentPublishMany}
       />
     ) : assignmentsLoading ? (
-      <div
-        className="flex items-center justify-center text-slate-400"
-        style={{ padding: 'min(48px, 12cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-        />
+      <div style={{ height: 'min(160px, 40cqmin)' }}>
+        <WidgetSkeleton />
       </div>
     ) : tabAssignments.length === 0 ? (
       <ScaledEmptyState
@@ -429,7 +431,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       onMoveFolder={folders.moveFolder}
       onDeleteFolder={folders.deleteFolder}
       {...folderView}
-      onShareFolder={folderShare.onShareFolder}
+      {...folderShare.sidebarProps}
       loading={folders.loading}
       error={folders.error}
       anchors={{
@@ -575,12 +577,13 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
               }),
             ]
           : []),
-        onShareWithPlc
+        copyLink || onShareWithPlc
           ? {
               id: 'share',
               label: 'Share',
               icon: Share2,
               onClick: () => onShare(set),
+              anchor: tourTypeAttr('flashcards.card-share-menu', 'flashcards'),
               submenu: [
                 {
                   id: 'get-link',
@@ -588,12 +591,30 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
                   icon: Link2,
                   onClick: () => onShare(set),
                 },
-                {
-                  id: 'share-with-plc',
-                  label: 'Share with PLC',
-                  icon: Users2,
-                  onClick: () => onShareWithPlc(set),
-                },
+                ...(copyLink
+                  ? [
+                      {
+                        id: 'share-copy',
+                        label: 'Share a copy',
+                        icon: Copy,
+                        onClick: () => void copyLink.copy(set),
+                        anchor: tourTypeAttr(
+                          'flashcards.card-share-copy',
+                          'flashcards'
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(onShareWithPlc
+                  ? [
+                      {
+                        id: 'share-with-plc',
+                        label: 'Share with PLC',
+                        icon: Users2,
+                        onClick: () => onShareWithPlc(set),
+                      },
+                    ]
+                  : []),
               ],
             }
           : {
@@ -634,9 +655,17 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       tabLabels={{ archive: 'Completed' }}
       assignedLayout={assignedOn}
       counts={{
-        library: sets.length,
-        active: assignedOn ? undefined : activeAssignments.length,
-        archive: assignedOn ? undefined : endedAssignments.length,
+        library: loading ? null : sets.length,
+        active: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : activeAssignments.length,
+        archive: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : endedAssignments.length,
       }}
       primaryAction={
         tab === 'library'
@@ -692,27 +721,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
         assignmentsContent
       ) : loading ? (
         <LibraryListLoading>
-          <div
-            className="flex h-full flex-col items-center justify-center text-rose-600"
-            style={{ gap: 'min(10px, 2.5cqmin)' }}
-          >
-            <Spinner
-              size="ml"
-              style={{
-                width: 'min(30px, 8cqmin)',
-                height: 'min(30px, 8cqmin)',
-              }}
-            />
-            <span
-              className="font-bold"
-              style={{
-                fontSize:
-                  'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
-              }}
-            >
-              Loading flashcards…
-            </span>
-          </div>
+          <WidgetSkeleton label="Loading flashcards…" />
         </LibraryListLoading>
       ) : error ? (
         <div

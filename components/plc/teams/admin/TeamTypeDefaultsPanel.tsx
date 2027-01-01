@@ -6,7 +6,7 @@ import { logError } from '@/utils/logError';
 import type { GoalCoachCriterion, PlcGroupType, TeamTypePreset } from '@/types';
 import { TeamTypeDefaultsView } from './TeamTypeDefaultsView';
 import { saveTeamTypeDefaults } from './saveTeamTypeDefaults';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export const TeamTypeDefaultsPanel: React.FC = () => {
   const defaults = useTeamTypeDefaults();
@@ -28,9 +28,13 @@ export const TeamTypeDefaultsPanel: React.FC = () => {
 
   if (!defaults) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner size="md" tone="muted" />
-      </div>
+      <PageSkeleton
+        layout="list"
+        plain
+        rows={3}
+        toolbar={false}
+        padded={false}
+      />
     );
   }
   return <TeamTypeDefaultsView defaults={defaults} onSave={handleSave} />;

@@ -16,7 +16,7 @@ import {
   parseMiniAppResult,
   readAnswerKey,
   readManifest,
-} from '../miniAppGrading';
+} from '../shared/miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import { MINI_APP_PREVIEW_SCRIPT } from '../miniAppPreview';
 
@@ -335,7 +335,7 @@ describe('large mini-apps', () => {
     expect(docs.get('users/u1/miniapps/a1')?.html).toBe(html);
   });
 
-  it('edits an app pasted in SpartBoard past the cap as long as it does not grow', async () => {
+  it('edits an app pasted in Spartboard past the cap as long as it does not grow', async () => {
     const html = big(400_000);
     const { db, docs } = fakeDb(seed(html));
     const call = await connect(db);

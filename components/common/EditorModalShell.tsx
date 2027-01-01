@@ -119,7 +119,6 @@ interface EditorModalShellProps extends Pick<
   hideHeaderClose?: boolean;
   canClose?: () => boolean;
   bodyClassName?: string;
-  allowFullscreen?: boolean;
   allowPopOut?: boolean;
   children: React.ReactNode;
 }
@@ -150,7 +149,6 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   className = 'h-[85vh]',
   bodyClassName = 'px-6 py-5',
   saveErrorMessage = 'Could not save your changes. Please try again.',
-  allowFullscreen = true,
   allowPopOut = false,
   tourScope,
   saveAnchor,
@@ -160,7 +158,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
 }) => {
   const [fullscreen, setFullscreen] = useState(false);
   const [poppedOut, setPoppedOut] = useState(false);
-  const isFullscreen = (allowFullscreen && fullscreen) || poppedOut;
+  const isFullscreen = fullscreen || poppedOut;
   const { showConfirm, showAlert } = useDialog();
   const addToast = useContext(DashboardContext)?.addToast;
 
@@ -316,9 +314,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         }
         fullscreen={isFullscreen}
         onFullscreenToggle={
-          allowFullscreen && !asPage && !poppedOut
-            ? () => setFullscreen((v) => !v)
-            : undefined
+          !asPage && !poppedOut ? () => setFullscreen((v) => !v) : undefined
         }
         poppedOut={poppedOut}
         onPopOutToggle={
@@ -346,7 +342,6 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       subtitle,
       headerExtras,
       requestClose,
-      allowFullscreen,
       isFullscreen,
       allowPopOut,
       poppedOut,
@@ -403,7 +398,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
               shape="xl"
               onClick={() => void handleSave()}
               disabled={saveDisabled || isSaving}
-              icon={isSaving ? <Spinner size="sm" /> : undefined}
+              isLoading={isSaving}
             >
               {saveLabel}
             </Button>

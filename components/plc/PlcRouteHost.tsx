@@ -6,11 +6,10 @@ import { Users2, ArrowLeft } from 'lucide-react';
 import { usePlcs } from '@/hooks/usePlcs';
 import { useAuth } from '@/context/useAuth';
 import { PlcProvider } from '@/context/PlcContext';
-import { PlcDashboard } from './PlcDashboard';
+import { TeamDashboard } from './teams/shell/TeamDashboard';
 import { PlcIndexHub } from './PlcIndexHub';
 import { spaNavigate, type ParsedPlcPath } from '@/utils/plcPath';
 import { tourAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
 import { PageFrame } from '@/components/common/PageFrame';
 import {
   PageSkeleton,
@@ -87,12 +86,9 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
       );
     return (
       <FullScreenSurface>
-        <Spinner
-          size="xl"
-          tone="brand"
-          label={t('plcRoute.groupLoading', {
-            defaultValue: 'Loading team…',
-          })}
+        <PageSkeleton
+          toolbar={false}
+          label={t('plcRoute.groupLoading', { defaultValue: 'Loading team…' })}
         />
       </FullScreenSurface>
     );
@@ -147,7 +143,7 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
       plc={activePlc}
       activeSection={section}
     >
-      <PlcDashboard
+      <TeamDashboard
         plc={activePlc}
         activeSection={section}
         meetingId={meetingId}

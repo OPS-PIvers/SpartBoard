@@ -1,0 +1,7 @@
+- Release 2026.12.31 review (#8415), left as they are:
+  - A student tab opened before the release that submits a Flashcards Check made after it shows a load error. The submission is saved, and reloading fixes it.
+  - A teacher tab opened before the release that shows or resets one student's Check leaves that student's page as it was until they reload it (`hooks/useFlashcardResults.ts`).
+  - Checks assigned before the release keep the old behavior: the page hides the results, and the server does not.
+  - A temporary Drive failure while an earlier attempt is re-scored keeps the old score until the next grade change (`functions/src/quizDriveKey.ts`).
+  - If publishing an own shared question bank fails after a rubric edit, teammates keep the old rubric until the next edit (`hooks/bankRubricSave.ts`).
+  - A slow Analytics run saves a snapshot without its optional sections, and only the log says so (`functions/src/adminAnalyticsSnapshot.ts`).

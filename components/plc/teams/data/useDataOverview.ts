@@ -1,4 +1,3 @@
-
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Plc, PlcGoal, TeamHeroRef } from '@/types';

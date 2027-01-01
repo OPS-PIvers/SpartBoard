@@ -1,12 +1,12 @@
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
-import { Folder, Lock, X } from 'lucide-react';
+import { Folder, Lock } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import type { LibraryFolder } from '@/types';
 import { folderColorSwatch } from './folderColors';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
-import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 export type DeleteFolderChoice = 'keep' | 'delete-everything';
 
@@ -110,30 +110,20 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
   };
 
   const header = (
-    <div className="flex items-center gap-2.5 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-      <span
-        className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-amber-100 ${swatch?.icon ?? 'text-amber-700'}`}
-      >
-        <Folder className="w-5 h-5" aria-hidden="true" />
-      </span>
-      <div className="flex-1 min-w-0">
-        <h2 id={titleId} className="font-bold text-white text-base">
-          Delete “{folder.name}”?
-        </h2>
-        <p className="text-xs text-white/80">
-          {joinCounts([subfolders, items], ' · ')} inside
-        </p>
-      </div>
-      <IconButton
-        icon={<X className="w-4 h-4" />}
-        label="Close"
-        variant="on-dark"
-        size="xs"
-        className="self-start"
-        onClick={onCancel}
-        {...tourAttr('library-shell.folder-dialog-close')}
-      />
-    </div>
+    <ModalHeader
+      leading={
+        <span
+          className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-amber-100 ${swatch?.icon ?? 'text-amber-700'}`}
+        >
+          <Folder className="w-5 h-5" aria-hidden="true" />
+        </span>
+      }
+      titleId={titleId}
+      title={`Delete “${folder.name}”?`}
+      subtitle={`${joinCounts([subfolders, items], ' · ')} inside`}
+      onClose={onCancel}
+      closeAttrs={tourAttr('library-shell.folder-dialog-close')}
+    />
   );
 
   const footer = (
@@ -160,10 +150,11 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
             : 'bg-brand-blue-primary hover:bg-brand-blue-dark'
         }`}
       >
-        {busy && <Spinner size="sm" />}
-        {deleting && deletableCount > 0
-          ? `Delete ${countOf(deletableCount, noun)}`
-          : 'Delete folder'}
+        <BusyLabel busy={busy}>
+          {deleting && deletableCount > 0
+            ? `Delete ${countOf(deletableCount, noun)}`
+            : 'Delete folder'}
+        </BusyLabel>
       </button>
     </div>
   );

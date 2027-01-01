@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useBackgrounds } from '@/hooks/useBackgrounds';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
@@ -22,7 +22,6 @@ import { BackgroundsGrid } from './BackgroundsGrid';
 import { BackgroundsUploadsPanel } from './BackgroundsUploadsPanel';
 import { BackgroundsCustomColorPicker } from './BackgroundsCustomColorPicker';
 import { BackgroundsCustomGradientPicker } from './BackgroundsCustomGradientPicker';
-import { IconButton } from '@/components/common/IconButton';
 
 interface BackgroundsModalProps {
   isOpen: boolean;
@@ -175,7 +174,7 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
     toggleFavoriteBackground(id).catch(() => {
       addToast(
         t('backgrounds.favoriteSaveFailed', {
-          defaultValue: 'Could not save favorite. Please try again.',
+          defaultValue: 'Could not save favorite. Try again.',
         }),
         'error'
       );
@@ -227,22 +226,13 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
       contentClassName="px-0 pb-0 flex"
       ariaLabelledby="backgrounds-modal-title"
       customHeader={
-        <div className="flex items-center justify-between gap-3 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
-          <h3
-            id="backgrounds-modal-title"
-            className="font-black text-lg text-white"
-          >
-            {t('backgrounds.title', { defaultValue: 'Backgrounds' })}
-          </h3>
-          <IconButton
-            icon={<X size={20} />}
-            label={t('common.close', { defaultValue: 'Close' })}
-            variant="on-dark"
-            size="xs"
-            {...tourAttr('backgrounds.close')}
-            onClick={onClose}
-          />
-        </div>
+        <ModalHeader
+          titleId="backgrounds-modal-title"
+          title={t('backgrounds.title', { defaultValue: 'Backgrounds' })}
+          onClose={onClose}
+          closeLabel={t('common.close', { defaultValue: 'Close' })}
+          closeAttrs={tourAttr('backgrounds.close')}
+        />
       }
     >
       <BackgroundsLeftRail

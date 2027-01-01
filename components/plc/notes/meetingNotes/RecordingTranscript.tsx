@@ -7,7 +7,7 @@ import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 interface RecordingTranscriptProps {
   recordingId: string;
   loadTranscript: (recordingId: string) => Promise<{
@@ -63,7 +63,13 @@ export const RecordingTranscript: React.FC<RecordingTranscriptProps> = ({
               })}
             </p>
           ) : !segments ? (
-            <Spinner size="sm" tone="muted" />
+            <PageSkeleton
+              layout="list"
+              plain
+              rows={3}
+              toolbar={false}
+              padded={false}
+            />
           ) : (
             segments.map((s, i) => (
               <p

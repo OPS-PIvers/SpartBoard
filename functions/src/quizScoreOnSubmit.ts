@@ -1,7 +1,7 @@
 import {
   servedLevelOf,
   type ServedModificationLevel,
-} from './quizModificationLevels.gen';
+} from './shared/quizModificationLevels';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -14,7 +14,7 @@ import {
   type ManualGrade,
   type RawAnswer,
 } from './plcAssessmentMath';
-import { fibExtrasParts, type FibExtras } from './quizFibMatch';
+import { fibExtrasParts, type FibExtras } from './shared/quizFibMatch';
 import {
   notScoredIds,
   parseChooseSections,
@@ -23,7 +23,7 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { scoreResponseTotal } from './quizResponseTotal';
 import { parsePaperWrittenQuestionIds } from './recomputePlcAssessments';
-import { calcAttemptKey } from './quizCalculated';
+import { calcAttemptKey } from './shared/quizCalculated';
 import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,

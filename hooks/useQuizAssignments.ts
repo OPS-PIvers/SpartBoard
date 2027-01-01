@@ -88,6 +88,7 @@ import {
   QUIZ_READ_ALOUD_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
+import * as modifiedLevels from '@/hooks/quizAssignments/modifiedLevelWrites';
 import {
   normalizeQuizQuestions,
   normalizeSharedRubricSnapshots,
@@ -233,7 +234,7 @@ import {
   publishedKeyRef,
   refreshPublishedKey,
 } from './quizAssignments/publishedKey';
-import { reopenFields } from './quizAssignments/reopenFields';
+import { commitReopen } from './quizAssignments/reopenFields';
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
 import { quizGradeDoc, quizGradeRef } from './quizAssignments/gradeDocs';
 import {
@@ -701,7 +702,7 @@ export const useQuizAssignments = (
               bankSlots
             )
           : sessionQuestions.length,
-        publicQuestions: sessionPublicQuestions,
+        ...modifiedLevels.newSessionQuestionFields(sessionPublicQuestions),
         ...(hasBankSlots ? { bankSlots } : {}),
         ...(sessionSections.length > 0 ? { sections: sessionSections } : {}),
         ...(mode === 'game' && gameDurationMs ? { gameDurationMs } : {}),
@@ -872,6 +873,11 @@ export const useQuizAssignments = (
       const district = await sessionDistrictStamp();
       const commitCreate = () => {
         const batch = writeBatch(db);
+        modifiedLevels.setNewModifiedLevels(
+          batch,
+          assignmentId,
+          sessionPublicQuestions
+        );
         batch.set(
           doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
           sessionHasRecording
@@ -1094,21 +1100,11 @@ export const useQuizAssignments = (
         (await convertQuizToPerClass(userId, assignmentId, rosters, orgId));
       if (!periodAccess) throw new Error('Could not reopen for these students');
       await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
-      const fields = reopenFields(live, periodAccess, {
+      await commitReopen(userId, assignmentId, live, periodAccess, {
         uids,
         letInUids,
         until,
       });
-      const batch = writeBatch(db);
-      batch.update(
-        doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId),
-        ...fields.session
-      );
-      batch.update(
-        doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
-        ...fields.assignment
-      );
-      await batch.commit();
       await resumeAssignment(assignmentId);
     },
     [userId, resumeAssignment, setAssignmentTargets, orgId]
@@ -1155,6 +1151,10 @@ export const useQuizAssignments = (
       const sessionCodeField: unknown = sessionSnap?.data()?.code;
       const sessionCode =
         typeof sessionCodeField === 'string' ? sessionCodeField : '';
+      await modifiedLevels.removeSessionParts(
+        assignmentId,
+        sessionSnap?.data()
+      );
       if (sessionSnap?.data()?.questionsInContent === true) {
         await deleteDoc(
           doc(
@@ -1681,8 +1681,8 @@ export const useQuizAssignments = (
 
       const now = Date.now();
       const newQuiz: QuizData = {
-        ...(restored?.content ?? {}),
-        ...(canonicalFields ?? {}),
+        ...restored?.content,
+        ...canonicalFields,
         id: crypto.randomUUID(),
         title: initialTitle,
         questions: initialQuestions,
@@ -2090,6 +2090,12 @@ export const useQuizAssignments = (
         new Set(canonicalQuestions.map((q) => q.id))
       );
       const firstBatch = writeBatch(db);
+      const servedPublicQuestions = modifiedLevels.setSyncedModifiedLevels(
+        firstBatch,
+        assignmentId,
+        publicQuestions,
+        sessionData
+      );
       firstBatch.update(assignmentRef, {
         localizedFibAnswers:
           Object.keys(syncedFibAnswers).length > 0
@@ -2139,7 +2145,7 @@ export const useQuizAssignments = (
                 : {}),
             }
           : {}),
-        ...(inContent ? {} : { publicQuestions }),
+        ...(inContent ? {} : { publicQuestions: servedPublicQuestions }),
         totalQuestions: canonicalQuestions.length,
         ...(servedLocales.size > 0
           ? {
@@ -2166,7 +2172,7 @@ export const useQuizAssignments = (
       });
       if (inContent) {
         const syncedContent: QuizSessionContent = {
-          publicQuestions,
+          publicQuestions: servedPublicQuestions,
           ...(canonicalStimuli.length > 0 ? { stimuli: canonicalStimuli } : {}),
           ...(Object.keys(canonicalReadAloudText).length > 0
             ? { readAloudTextByStimulusId: canonicalReadAloudText }

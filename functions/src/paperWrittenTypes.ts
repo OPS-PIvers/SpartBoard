@@ -145,7 +145,12 @@ export interface PaperRubricPayload {
 
 export interface PaperWrittenImportResult {
   keptWritten: { seat: number; questionId: string }[];
-  keptScores?: { seat: number; questionId: string; score: number }[];
+  keptScores?: {
+    seat: number;
+    questionId: string;
+    score: number;
+    reason?: 'scaled';
+  }[];
   keptRubrics?: { seat: number; questionId: string }[];
   skippedRubrics?: { seat: number; questionId: string; criterionId: string }[];
   jobsCreated: number;
@@ -169,6 +174,7 @@ export const PAPER_HANDWRITTEN_FEATURE = 'paper-handwritten-responses';
 export const PAPER_KEPT_PAGES_FEATURE = 'paper-kept-pages';
 export const PAPER_SCORE_BUBBLES_FEATURE = 'paper-score-bubbles';
 export const PAPER_RUBRIC_PAGES_FEATURE = 'paper-rubric-pages';
+export const PAPER_COPY_BUBBLES_FEATURE = 'paper-teammate-copy-bubbles';
 export const PAPER_PAGES_STUDENT_VIEW_FEATURE = 'paper-pages-student-view';
 export const PAPER_PAGE_PREFIX = 'paper_pages';
 export const PAPER_PAGE_SCANS = 'paper_page_scans';

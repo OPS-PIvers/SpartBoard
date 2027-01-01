@@ -94,9 +94,9 @@ import { AssignmentClassNames } from '@/components/common/library/AssignmentClas
 import { ExcludedStudentCount } from '@/components/common/library/ExcludedStudentCount';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
-import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayYear } from '@/utils/formatDates';
 import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface LibraryEntry extends Pick<
   GuidedLearningSetMetadata,
@@ -757,7 +757,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       { label: MODE_LABELS[entry.mode], tone: 'info' },
     ];
     if (entry.source === 'building') {
-      badges.push({ label: 'Building', tone: 'warn' });
+      badges.push({ label: 'Building', tone: 'neutral' });
     }
     if (entry.movedToHelpCenter) {
       badges.push({ label: 'Moved to Help Center', tone: 'neutral' });
@@ -1104,7 +1104,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           ];
 
     if (a.source === 'building') {
-      badges.push({ label: 'Building', tone: 'warn' });
+      badges.push({ label: 'Building', tone: 'neutral' });
     }
     if (a.targetSkippedCount) {
       badges.push({
@@ -1195,17 +1195,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     if (loading || buildingLoading) {
       return (
         <LibraryListLoading>
-          <div
-            className="flex items-center justify-center text-slate-500"
-            style={{ height: 'min(160px, 40cqmin)' }}
-          >
-            <Spinner
-              size="ml"
-              style={{
-                width: 'min(20px, 5cqmin)',
-                height: 'min(20px, 5cqmin)',
-              }}
-            />
+          <div style={{ height: 'min(160px, 40cqmin)' }}>
+            <WidgetSkeleton />
           </div>
         </LibraryListLoading>
       );
@@ -1346,14 +1337,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const renderAssignmentTab = (mode: 'active' | 'archive') => {
     if (assignmentsLoading) {
       return (
-        <div
-          className="flex items-center justify-center text-slate-500"
-          style={{ height: 'min(160px, 40cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
+        <div style={{ height: 'min(160px, 40cqmin)' }}>
+          <WidgetSkeleton />
         </div>
       );
     }
@@ -1485,9 +1470,17 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       visibleTabs={visibleTabs}
       assignedLayout={assignedOn}
       counts={{
-        library: allEntries.length,
-        active: assignedOn ? undefined : activeAssignments.length,
-        archive: assignedOn ? undefined : archivedAssignments.length,
+        library: loading || buildingLoading ? null : allEntries.length,
+        active: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : activeAssignments.length,
+        archive: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : archivedAssignments.length,
       }}
       tabLabels={isViewOnly ? { active: 'Shared' } : undefined}
       primaryAction={tab === 'library' ? primaryAction : undefined}

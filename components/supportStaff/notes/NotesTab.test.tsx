@@ -17,7 +17,7 @@ vi.mock('@/hooks/supportStaff/useSupportNotes', () => ({
   refreshSupportNotesUnread: () => undefined,
 }));
 
-import type { SupportNotesResult } from '@/utils/supportStaff/contract';
+import type { SupportNotesResult } from '@/functions/src/shared/supportStaff';
 import type { SupportNotesSource } from '@/utils/supportStaff/notes';
 import { NotesTab, type NotesAnchors } from './NotesTab';
 

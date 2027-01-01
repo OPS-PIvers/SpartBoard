@@ -44,6 +44,7 @@ import { StudentPeriodLockedScreen } from '@/components/student/StudentPeriodScr
 import { periodLockState } from '@/components/student/periodLockState';
 import { STUDENT_TEXT_BUTTON } from '@/components/student/StudentScreenShell';
 import { hasPeriodAccess, studentPeriodKeys } from '@/utils/periodAccess';
+import { pickResponseClass } from '@/utils/responseClass';
 import {
   FC_CONTENT_DOC,
   type FlashcardSessionContent,
@@ -149,7 +150,7 @@ export const FlashcardCheckBar: React.FC<{
   const { t } = useTranslation();
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
-      {deadline !== null && <QuizTimeLimitClock deadline={deadline} light />}
+      {deadline !== null && <QuizTimeLimitClock deadline={deadline} />}
       {handOn && (
         // no-tour-anchor: student page; live tours run in the teacher app
         <button
@@ -617,12 +618,18 @@ const UntrackedPlayer: React.FC<{
 const resolveClassId = (
   session: FlashcardSession,
   pointer: StudentAssignmentPointer | null,
-  classIds: string[]
-): string =>
-  pointer?.classId ??
-  session.classIds.find((classId) => classIds.includes(classId)) ??
-  session.classId ??
-  '';
+  progress: FlashcardProgress | null,
+  classIds: string[],
+  isStaff: boolean
+): string => {
+  if (isStaff) return session.classId ?? '';
+  const preferred = [pointer?.classId, progress?.classId];
+  return (
+    pickResponseClass(session, classIds, { preferred }) ??
+    preferred.find((id) => !!id && classIds.includes(id)) ??
+    ''
+  );
+};
 
 const useCardSubset = (
   cards: FlashcardSession['cards'] | undefined,
@@ -954,7 +961,14 @@ export const FlashcardAssignmentPage: React.FC<{
           progress={progress}
           studentUid={pseudonymUid}
           classId={
-            periodKeys[0] ?? resolveClassId(session, pointer ?? null, classIds)
+            periodKeys[0] ??
+            resolveClassId(
+              session,
+              pointer ?? null,
+              progress,
+              classIds,
+              !!staff
+            )
           }
           paused={view.paused}
           pausedAlone={gateReason === 'student-paused'}

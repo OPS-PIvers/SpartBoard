@@ -95,8 +95,8 @@ import {
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { iconBtn } from '@/components/common/lightChrome';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
 import { sameClassId } from '@/utils/districtClassMatch';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 type PeriodSession = PeriodAccessSessionFields & {
   id: string;
@@ -369,7 +369,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   const handlePause = useStudentPause({
     sessionCollection: 'guided_learning_sessions',
     session: pauseSession
-      ? { ...pauseSession, ...(periodSession ?? {}), id: sessionId }
+      ? { ...pauseSession, ...periodSession, id: sessionId }
       : null,
     letIn: perPeriod ? periodActions.letIn : undefined,
     logTag: 'GuidedLearningResults',
@@ -536,11 +536,11 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       (r?.pin ? `PIN: ${r.pin}` : 'Anonymous'));
   const inPickedClass = (uid: string, r?: GuidedLearningResponse) =>
     !selectedClass ||
-    (r?.classId
-      ? r.classId === selectedClass
-      : pickedClassNames.has(uid) ||
+    r?.classId === selectedClass ||
+    (!(perPeriod && r?.classId) &&
+      (pickedClassNames.has(uid) ||
         (r?.classPeriod != null &&
-          r.classPeriod === classLabel(selectedClass)));
+          r.classPeriod === classLabel(selectedClass))));
   const monitorRows: GlRow[] = [];
   if (!viewOnly) {
     const seen = new Set<string>();
@@ -893,12 +893,8 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       )}
 
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Spinner
-            size="ml"
-            style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-            className="text-slate-500"
-          />
+        <div className="min-h-0 flex-1">
+          <WidgetSkeleton />
         </div>
       ) : (
         <div

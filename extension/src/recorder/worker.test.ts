@@ -362,7 +362,7 @@ describe('recorder worker', () => {
     });
   });
 
-  it('fixes a step SpartBoard asked about with one click, under the step id', async () => {
+  it('fixes a step Spartboard asked about with one click, under the step id', async () => {
     const { worker, send, store } = await setup();
     const handlers: Listener[] = [];
     const posted: unknown[] = [];
@@ -633,7 +633,7 @@ describe('recorder worker', () => {
     expect(captured.capture.screenshot).toBeNull();
   });
 
-  it('turns Click to blur off when SpartBoard asks to fix a step', async () => {
+  it('turns Click to blur off when Spartboard asks to fix a step', async () => {
     const { worker, send, store } = await setup();
     const handlers: Listener[] = [];
     const port = {
@@ -734,7 +734,7 @@ describe('recorder worker Page bar', () => {
     });
   });
 
-  it('records only after Pick the control, then sends the fix and goes back to SpartBoard', async () => {
+  it('records only after Pick the control, then sends the fix and goes back to Spartboard', async () => {
     panel.open = false;
     const { worker, chromeFake, store, send, panelMessages } = await setup();
     const { post, posted } = await attach(worker);
@@ -783,7 +783,7 @@ describe('recorder worker Page bar', () => {
     );
   });
 
-  it('ends the fix on Cancel, tells SpartBoard and goes back to it', async () => {
+  it('ends the fix on Cancel, tells Spartboard and goes back to it', async () => {
     const { worker, chromeFake, store, send } = await setup();
     const { post, posted } = await attach(worker);
     post(fix);
@@ -810,7 +810,7 @@ describe('recorder worker Page bar', () => {
     });
   });
 
-  it('tells SpartBoard when the page is not one it can open', async () => {
+  it('tells Spartboard when the page is not one it can open', async () => {
     const { worker, chromeFake, store } = await setup();
     const { post, posted } = await attach(worker);
     chromeFake.tabs.create.mockRejectedValueOnce(new Error('no'));
@@ -834,7 +834,7 @@ describe('recorder worker Page bar', () => {
     expect(chromeFake.tabs.create).not.toHaveBeenCalled();
   });
 
-  it('records clicks into the tour as they are made, then Done goes back to SpartBoard with the count', async () => {
+  it('records clicks into the tour as they are made, then Done goes back to Spartboard with the count', async () => {
     panel.open = false;
     const { worker, chromeFake, store, send } = await setup();
     const { post, posted } = await attach(worker);

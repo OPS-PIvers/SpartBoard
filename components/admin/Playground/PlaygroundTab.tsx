@@ -12,8 +12,12 @@ import {
   SKETCHES_COLLECTION,
   type Sketch,
   type SketchStatus,
-} from '@/types/sketch';
-import { createEmptySketch, newSketchId, parseSketch } from '@/utils/sketch';
+} from '@/functions/src/shared/sketch/types';
+import {
+  createEmptySketch,
+  newSketchId,
+  parseSketch,
+} from '@/functions/src/shared/sketch/parse';
 import { logError } from '@/utils/logError';
 import { deleteSketch } from '@/utils/deleteSketch';
 import { toStored } from '@/components/playground/useSketchEditor';

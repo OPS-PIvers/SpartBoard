@@ -326,11 +326,12 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       type="button"
       onClick={submit}
       disabled={!canSubmit}
+      isLoading={busy && !busyLabel}
       textCase="sentence"
       shape="xl"
       fullWidth
     >
-      {busy && <Spinner size="sm" />}
+      {busy && busyLabel && <Spinner size="sm" />}
       {busy && busyLabel ? busyLabel : submitLabel}
     </Button>
   );

@@ -18,21 +18,33 @@ import {
 } from '@/utils/writingGrading';
 import { useResultsSheetExport } from '@/hooks/useResultsSheetExport';
 import { exportWritingResults } from '@/utils/writingResultsExport';
+import { useWritingDocExport } from '@/hooks/useWritingDocExport';
+import { writingDocStudents } from '@/utils/writingDocExport';
 import { ClassPicker } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { WritingResultsView } from './WritingResultsView';
 import { WritingGrader } from './WritingGrader';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import type { Rubric } from '@/types';
 import {
   RUBRIC_SCORES_FAILED,
+  RubricLibraryError,
   RubricSaveCancelled,
   rubricConversionChanged,
 } from '@/utils/rubricPoints';
 import { logError } from '@/utils/logError';
-import { writingRescoreCount } from '@/utils/writingRubricEdit';
+import {
+  rememberReplacedWritingRubric,
+  saveWritingRubricToLibrary,
+} from '@/hooks/writingRubricLibrary';
+import { withRubricExamples } from '@/functions/src/shared/rubricExamples';
+import {
+  WRITING_SCORES_AND_LIBRARY_FAILED,
+  writingRescoreCount,
+  writingRubricSavedMessage,
+} from '@/utils/writingRubricEdit';
 import { confirmRubricRecalculate } from '@/components/widgets/QuizWidget/components/rubricRecalculateConfirm';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 
@@ -122,6 +134,12 @@ export const WritingResults: React.FC<{
     'WritingResults.export'
   );
 
+  const docs = useWritingDocExport(
+    sessionId,
+    title,
+    writingDocStudents(allRows)
+  );
+
   const perStudent = canAccessFeature('writing-student-results');
   const resultsActions = useMemo<StudentResultsActions | undefined>(
     () =>
@@ -168,16 +186,27 @@ export const WritingResults: React.FC<{
       throw new Error('The rubric could not be saved.', { cause: err });
     }
   };
-  const rubricBefore =
+  const rubricEdit =
     sessionGrading.mode === 'rubric' &&
     canAccessFeature('writing-rubric-edit') &&
     !!user?.uid &&
-    user.uid === session?.teacherUid &&
+    !!session &&
+    user.uid === session.teacherUid &&
     record !== undefined
-      ? sessionGrading.rubricSnapshot
+      ? {
+          uid: user.uid,
+          sessionId,
+          itemId: session.itemId,
+          rubricId: sessionGrading.rubricId,
+          before: withRubricExamples(
+            sessionGrading.rubricSnapshot,
+            record.rubricExamples
+          ),
+        }
       : null;
-  const saveRubric = rubricBefore
+  const saveRubric = rubricEdit
     ? async (rubric: Rubric) => {
+        const rubricBefore = rubricEdit.before;
         if (
           rubricConversionChanged(rubricBefore, rubric) &&
           !(await confirmRubricRecalculate(
@@ -190,9 +219,20 @@ export const WritingResults: React.FC<{
         const { scoresFailed } = await saveWritingSessionRubric(
           sessionId,
           rubric
-        );
+        ).catch((err: unknown) => {
+          rememberReplacedWritingRubric(rubricEdit);
+          throw err;
+        });
+        const { kept } = await saveWritingRubricToLibrary({
+          ...rubricEdit,
+          edited: rubric,
+        }).catch((err: unknown) => {
+          throw scoresFailed > 0 && err instanceof RubricLibraryError
+            ? new Error(WRITING_SCORES_AND_LIBRARY_FAILED)
+            : err;
+        });
         if (scoresFailed > 0) throw new Error(RUBRIC_SCORES_FAILED);
-        addToast('Rubric saved.', 'success');
+        addToast(writingRubricSavedMessage(kept), 'success');
       }
     : undefined;
 
@@ -207,6 +247,7 @@ export const WritingResults: React.FC<{
         onBack={onBack}
         onGrade={setGrading}
         sheet={sheet}
+        docs={canAccessFeature('writing-doc-export') ? docs : undefined}
         canExport={responses.length > 0}
         classControls={
           classKeys.length > 1 ? (

@@ -24,7 +24,7 @@ import { ProjectOwnGroupSteps } from './project/ProjectOwnGroupSteps';
 import { ProjectRubricSheet } from './project/ProjectRubricSheet';
 import { ProjectScoreCard } from './project/ProjectScoreCard';
 import { parseProjectRunId, projectBackHref } from './project/projectRoute';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const Centered: React.FC<{
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
@@ -153,13 +153,13 @@ export const ProjectStudentPage: React.FC = () => {
     }
     if (loading) {
       return (
-        <div className="flex justify-center py-16">
-          <Spinner
-            size="lg"
-            label="Loading this project"
-            className="text-slate-300"
-          />
-        </div>
+        <PageSkeleton
+          layout="list"
+          toolbar={false}
+          padded={false}
+          rows={4}
+          label="Loading this project"
+        />
       );
     }
     if (error || !run) {
@@ -243,13 +243,13 @@ export const ProjectStudentPage: React.FC = () => {
             <div className="flex justify-end">
               {/* no-tour-anchor: student screen; live tours walk teachers. */}
               <Button
+                isLoading={submitting}
                 type="button"
                 onClick={() => void submit()}
                 disabled={submitting}
                 textCase="sentence"
                 shape="xl"
               >
-                {submitting && <Spinner size="sm" />}
                 Submit project
               </Button>
             </div>

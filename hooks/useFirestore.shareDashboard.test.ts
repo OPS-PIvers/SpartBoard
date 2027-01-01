@@ -6,7 +6,13 @@ import type { Dashboard } from '@/types';
 import { sharedBoardBaseline } from '@/utils/sharedBoardMerge';
 
 vi.mock('firebase/firestore');
-vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  isAuthBypass: false,
+  auth: {
+    currentUser: { getIdTokenResult: () => Promise.resolve({ claims: {} }) },
+  },
+}));
 const recordPicks = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/boardItemPicks', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/boardItemPicks')>()),
@@ -58,6 +64,19 @@ describe('useFirestore – shareDashboard with a fixed share id', () => {
     const tx = mockTx(null);
     await expect(shareFixed('host')).resolves.toBe('L1_b1');
     expect(tx.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('stamps the sharer’s district, not one a copied board carries', async () => {
+    const tx = mockTx(null);
+    await renderHook(() => useFirestore('host')).result.current.shareDashboard(
+      { ...board, orgId: 'lakeview' } as Dashboard,
+      'copy',
+      'Host',
+      undefined,
+      undefined,
+      'S1'
+    );
+    expect(tx.set.mock.calls[0][1]).toMatchObject({ orgId: 'orono' });
   });
 
   it('fills a slim Mini App with its full html in the shared board', async () => {
@@ -492,6 +511,19 @@ describe('useFirestore – shares record the host’s board id', () => {
       config: { activeApp: { id, title: 'A', html: '' } },
     }) as unknown as Dashboard['widgets'][number];
 
+  it('a mirror push leaves the share’s district stamp alone', async () => {
+    await renderHook(() =>
+      useFirestore('host2')
+    ).result.current.mirrorSharedBoard('s2', {
+      ...board,
+      orgId: 'lakeview',
+    } as Dashboard);
+    const patch: unknown = (firestore.updateDoc as unknown as Fn).mock
+      .calls[0][1];
+    expect(patch).toHaveProperty('name', 'B');
+    expect(patch).not.toHaveProperty('orgId');
+  });
+
   it('a mirror push still writes when a library read rejects', async () => {
     (firestore.getDoc as unknown as Fn).mockRejectedValue(new Error('denied'));
     await renderHook(() =>
@@ -519,6 +551,7 @@ describe('useFirestore – shares record the host’s board id', () => {
     expect(id).toBe('sub1');
     const written: unknown = (firestore.addDoc as unknown as Fn).mock
       .calls[0][1];
+    expect(written).toMatchObject({ orgId: 'orono' });
     expect(
       new TextEncoder().encode(JSON.stringify(written)).length
     ).toBeLessThan(1_000_000);

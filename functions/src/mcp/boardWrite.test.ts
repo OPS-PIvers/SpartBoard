@@ -7,13 +7,10 @@ import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
 import { isGlobalFeatureGranted } from '../featureGrant';
 import { BOARD_BACKGROUNDS, restoreBoard, revisionData } from './boardWrite';
-import { DEFAULT_BOARD_BACKGROUND } from './boardBackgrounds.gen';
-import {
-  BOARD_TEMPLATES,
-  DEFAULT_SCREEN,
-  SNAP_ZONE_LAYOUTS,
-  placeInZone,
-} from './boardEngine.gen';
+import { DEFAULT_BOARD_BACKGROUND } from '../shared/backgrounds';
+import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
+import { DEFAULT_SCREEN, placeInZone } from '../shared/boardLayout/geometry';
+import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 
 vi.mock('../featureGrant', () => ({
   deriveTeacherTier: vi.fn(() => Promise.resolve('internal')),
@@ -632,7 +629,7 @@ describe('edit_board', () => {
     expect(commits).toHaveLength(0);
   });
 
-  it('retries when SpartBoard saves the board in between', async () => {
+  it('retries when Spartboard saves the board in between', async () => {
     const { db, docs, failNext } = fakeDb(seed());
     failNext.commits = 1;
     const call = await connect(db);

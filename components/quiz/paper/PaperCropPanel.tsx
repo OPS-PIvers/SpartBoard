@@ -45,6 +45,7 @@ import { handleMarkupKey } from './markup/markupKeys';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
 const FIT_IDX = ZOOM_STEPS.indexOf(1);
@@ -290,12 +291,8 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
       className="max-h-[50vh] overflow-auto rounded-sm border border-slate-200 bg-slate-100 p-3"
     >
       {(crop.kind === 'loading' || enhancing) && (
-        <div
-          role="status"
-          className="flex h-32 items-center justify-center gap-2 text-xs font-semibold text-slate-500"
-        >
-          <Spinner size="sm" />
-          {tp('loading')}
+        <div className="h-32">
+          <WidgetSkeleton label={tp('loading')} />
         </div>
       )}
       {crop.kind === 'error' && (
@@ -561,6 +558,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
           )}
           {status === 'blank' && (
             <Button
+              isLoading={busy === 'transcribe'}
               type="button"
               disabled={busy !== null}
               {...tourTypeAttr('quiz-grading.paper-transcribe-blank', 'quiz')}
@@ -571,12 +569,12 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               textCase="sentence"
               size="xs"
             >
-              {busy === 'transcribe' && <Spinner size="xs" />}
               {tp('transcribeBlank')}
             </Button>
           )}
           {newerScan && (
             <Button
+              isLoading={busy === 'newScan'}
               type="button"
               disabled={busy !== null}
               onClick={() => void applyNewScan()}
@@ -585,7 +583,6 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               textCase="sentence"
               size="xs"
             >
-              {busy === 'newScan' && <Spinner size="xs" />}
               {tp('useNewScan')}
             </Button>
           )}
@@ -620,6 +617,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
           </SectionLabel>
           <div className="flex items-center gap-2">
             <Button
+              isLoading={busy === 'save'}
               type="button"
               disabled={busy !== null || !draft.trim()}
               onClick={() => void saveEdit()}
@@ -627,7 +625,6 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               textCase="sentence"
               size="xs"
             >
-              {busy === 'save' && <Spinner size="xs" />}
               {tp('save')}
             </Button>
             <Button

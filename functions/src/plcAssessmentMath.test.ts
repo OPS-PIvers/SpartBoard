@@ -17,7 +17,7 @@ import {
   type RawAnswer,
   type SessionInput,
 } from './plcAssessmentMath';
-import { calcValuesFor, withCalcValues } from './quizCalculated';
+import { calcValuesFor, withCalcValues } from './shared/quizCalculated';
 
 const publicQuestions = [
   {
@@ -141,6 +141,37 @@ describe('resolveGroupQuestions', () => {
       [{ id: 'pool-q', targets: [sourceTarget] }]
     );
     expect(qs.find((q) => q.id === 'pool-q')?.targets).toEqual([sourceTarget]);
+  });
+});
+
+describe('resolveGroupQuestions edited targets', () => {
+  const tag = (id: string) => ({ id, kind: 'plc', label: id });
+  const frozen = [{ id: 'q1', targets: [tag('old')] }];
+  const published = [{ ...publicQuestions[0], targets: [tag('public')] }];
+  const targetIds = (synced: Record<string, unknown>) =>
+    resolveGroupQuestions(
+      { questions: [{ id: 'q1', type: 'MC', text: 'Q', ...synced }] },
+      published,
+      frozen
+    )[0].targets.map((t) => t.id);
+
+  it('keeps only the new target after a retag', () => {
+    expect(targetIds({ targets: [tag('new')], targetsEdited: true })).toEqual([
+      'new',
+    ]);
+  });
+
+  it('keeps no target after the targets are cleared', () => {
+    expect(targetIds({ targetsEdited: true })).toEqual([]);
+  });
+
+  it('unions every source for a question never edited there', () => {
+    expect(targetIds({})).toEqual(['public', 'old']);
+    expect(targetIds({ targets: [tag('new')] })).toEqual([
+      'new',
+      'public',
+      'old',
+    ]);
   });
 });
 
@@ -612,6 +643,22 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.sessionCount).toBe(1);
     expect(agg.computedFromSessionIds).toEqual(['s-a']);
     expect(agg.perTeacher.map((t) => t.teacherUid)).toEqual(['teacherA']);
+  });
+
+  it('counts a submitted blank written answer as a zero', () => {
+    const payload = computeAssessmentAggregate({
+      assessmentId: 'a1',
+      title: 'Blank',
+      kind: 'quiz',
+      groupQuestions: resolveGroupQuestions(syncedQuestions, publicQuestions),
+      sessions: [session('s1', 't1', [response([answer('q3', '')])])],
+    });
+    expect(payload.perQuestion[2]).toMatchObject({
+      answered: 1,
+      graded: 1,
+      pointsPossible: 5,
+      correctPercent: 0,
+    });
   });
 
   it('counts a submitted blank as a zero unless it is excused or unscored', () => {

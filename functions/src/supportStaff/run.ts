@@ -21,7 +21,7 @@ import {
   type SupportActors,
   type SupportRunMark,
   type SupportStaffLogAction,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import { loadStaffGrants } from './grants';
 import {
   RESPONSE_FIELDS,
@@ -52,13 +52,15 @@ import {
   PAPER_SETTINGS_PATH,
   isPaperSheetsEnabled,
 } from '../paperAnswerSheetsSettings';
+import { readsStudentTimeDocs } from '../shared/studentTimeDocs';
+import { setStudentTimeDocs, withQuizStudentTimes } from '../quizStudentTimes';
 import { quizAttemptDeadline } from '../quizTurnIn';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from '../quizFinalize';
-import { isForeignPointer } from '../pointerOwnership';
+import { isForeignPointer } from '../shared/pointerOwnership';
 import {
   WRITING_CLOSE_GRACE_MS,
   resolveWritingCloseAt,
-} from '../writingResponseState';
+} from '../shared/writingResponseState';
 import { staffRunWriting } from '../writingResponses';
 import {
   isWaitingForStart,
@@ -161,13 +163,19 @@ export async function resolveRunTarget(
   const sessionRef = db
     .collection(SESSION_COLLECTION[input.kind])
     .doc(input.sessionId);
-  const session = (await sessionRef.get()).data();
-  if (!session || session.teacherUid !== input.teacherUid) throw denied();
-  const createdAt = toMillis(session.createdAt) ?? toMillis(session.startedAt);
+  const stored = (await sessionRef.get()).data();
+  if (!stored || stored.teacherUid !== input.teacherUid) throw denied();
+  const createdAt = toMillis(stored.createdAt) ?? toMillis(stored.startedAt);
   if (createdAt !== null && createdAt < schoolYearStart(deps.now))
     throw denied();
 
   const uid = deps.studentUid(input.studentSourcedId);
+  const session = await withQuizStudentTimes(
+    sessionRef,
+    stored,
+    undefined,
+    uid
+  );
   const pointer = (
     await db
       .collection('student_assignments')
@@ -301,6 +309,7 @@ async function writeLog(
 }
 
 async function letInIfHeld(
+  db: Firestore,
   target: RunTarget,
   classId: unknown,
   now: number
@@ -308,16 +317,28 @@ async function letInIfHeld(
   if (!isPeriodFrozen(target.session, { studentUid: target.uid, classId }, now))
     return;
   const until = now + RUN_PASS_MS;
-  await target.sessionRef.set(
-    {
-      studentAccess: { [target.uid]: until },
-      studentAccessFrom: { [target.uid]: FieldValue.delete() },
-      ...(target.input.kind === 'quiz'
-        ? { studentLetIn: { [target.uid]: { at: now, until } } }
-        : {}),
-    },
-    { merge: true }
-  );
+  const batch = db.batch();
+  if (!readsStudentTimeDocs(target.session))
+    batch.set(
+      target.sessionRef,
+      {
+        studentAccess: { [target.uid]: until },
+        studentAccessFrom: { [target.uid]: FieldValue.delete() },
+        ...(target.input.kind === 'quiz'
+          ? { studentLetIn: { [target.uid]: { at: now, until } } }
+          : {}),
+      },
+      { merge: true }
+    );
+  if (target.input.kind === 'quiz')
+    setStudentTimeDocs(batch, target.sessionRef, {
+      [target.uid]: {
+        studentAccess: until,
+        studentAccessFrom: FieldValue.delete(),
+        studentLetIn: { at: now, until },
+      },
+    });
+  await batch.commit();
 }
 
 const quizResponseRef = (target: RunTarget, key: string) =>
@@ -439,7 +460,7 @@ async function reopenQuiz(
     }
     saveRecord();
   });
-  await letInIfHeld(target, found.data.classId, deps.now);
+  await letInIfHeld(db, target, found.data.classId, deps.now);
 }
 
 async function openQuizResponse(
@@ -589,7 +610,7 @@ async function runWriting(
     const r = (
       await target.sessionRef.collection('responses').doc(target.uid).get()
     ).data();
-    await letInIfHeld(target, r?.classId, now);
+    await letInIfHeld(db, target, r?.classId, now);
   }
 }
 

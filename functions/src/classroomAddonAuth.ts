@@ -774,7 +774,7 @@ export async function assertOwnGoogleToken(
   if (mismatch) {
     throw new HttpsError(
       'failed-precondition',
-      'Sign in to Google with your SpartBoard account.'
+      'Sign in to Google with your Spartboard account.'
     );
   }
 }
@@ -873,7 +873,7 @@ export const classroomAddonLoginV1 = onCall(
       console.warn('[classroomAddonLoginV1] rejected_domain');
       throw new HttpsError(
         'permission-denied',
-        'This SpartBoard is only available to schools that have signed up.'
+        'This Spartboard is only available to schools that have signed up.'
       );
     }
 
@@ -1040,7 +1040,7 @@ export const createClassroomAttachment = onCall(
     const studentViewUri = `${origin}/classroom-addon/student?${contentQuery}`;
     const teacherViewUri = `${origin}/classroom-addon/teacher?${contentQuery}`;
 
-    const title = (rawTitle || 'SpartBoard activity').slice(0, 200);
+    const title = (rawTitle || 'Spartboard activity').slice(0, 200);
 
     const coercedMaxPoints = Number(data.maxPoints);
     const suppliedMaxPoints =
@@ -1244,12 +1244,12 @@ export const assignToClassroomV1 = onCall(
         ? `${origin}/activity/${encodeURIComponent(sessionId)}`
         : `${origin}/quiz?code=${encodeURIComponent(quizCode)}`;
 
-    const title = (rawTitle || 'SpartBoard activity').slice(0, 200);
+    const title = (rawTitle || 'Spartboard activity').slice(0, 200);
     const description = (
       rawDescription ||
       (kind === 'va'
-        ? 'Open in SpartBoard to complete this video activity.'
-        : 'Open in SpartBoard to complete this quiz.')
+        ? 'Open in Spartboard to complete this video activity.'
+        : 'Open in Spartboard to complete this quiz.')
     ).slice(0, 1000);
 
     const coercedMaxPoints = Number(data.maxPoints);
@@ -1283,7 +1283,7 @@ export const assignToClassroomV1 = onCall(
     if (!sessionData || sessionData.teacherUid !== callerUid) {
       throw new HttpsError(
         'permission-denied',
-        'You can only assign a SpartBoard session that you own.'
+        'You can only assign a Spartboard session that you own.'
       );
     }
     const maxPoints = hasNothingScored(sessionData) ? 0 : suppliedMaxPoints;

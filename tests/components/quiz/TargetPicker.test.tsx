@@ -2,7 +2,10 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { StandardBenchmark } from '@/types';
-import { TargetPicker } from '@/components/quiz/targets/TargetPicker';
+import {
+  TargetPicker,
+  TargetPickerBody,
+} from '@/components/quiz/targets/TargetPicker';
 
 const authState = {
   effectiveGrades: ['9', '10', '11', '12'] as string[],
@@ -58,6 +61,17 @@ vi.mock('@/hooks/useStandardsCatalog', () => ({
 }));
 
 const sources = [
+  {
+    kind: 'plc',
+    ownerId: 'p1',
+    name: 'Math team',
+    list: {
+      targets: [
+        { id: 'lt-old', label: 'Saved target', createdAt: 1, updatedAt: 1 },
+      ],
+      updatedAt: 1,
+    },
+  },
   {
     kind: 'personal',
     name: 'My learning targets',
@@ -258,5 +272,42 @@ describe('TargetPicker', () => {
     expect(
       screen.getByRole('heading', { name: 'English Language Arts' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('TargetPickerBody draft list', () => {
+  it('offers the draft list in place of the saved team list', () => {
+    localStorage.setItem('spart.targetPicker.source', 'plc:p1');
+    render(
+      <TargetPickerBody
+        initial={[]}
+        onApply={vi.fn()}
+        onClose={vi.fn()}
+        draftList={{
+          plcId: 'p1',
+          list: {
+            targets: [
+              {
+                id: 'lt-old',
+                label: 'Saved target',
+                archived: true,
+                createdAt: 1,
+                updatedAt: 1,
+              },
+              {
+                id: 'lt-new',
+                label: 'New target',
+                createdAt: 2,
+                updatedAt: 2,
+              },
+            ],
+            updatedAt: 2,
+          },
+        }}
+      />
+    );
+    expect(screen.getByText('New target')).toBeInTheDocument();
+    expect(screen.queryByText('Saved target')).toBeNull();
+    localStorage.clear();
   });
 });

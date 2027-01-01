@@ -12,7 +12,6 @@ import {
   Pencil,
   ExternalLink,
   Save,
-  X,
 } from 'lucide-react';
 
 import { useShortLinks } from '@/hooks/useShortLinks';
@@ -26,6 +25,7 @@ import {
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { TextField } from '@/components/common/TextField';
@@ -256,30 +256,18 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
       ariaLabelledby="edit-short-link-title"
       className="rounded-2xl bg-white shadow-xl"
     >
+      <ModalHeader
+        title="Edit short link"
+        titleId="edit-short-link-title"
+        subtitle={
+          <span className="font-mono break-all">
+            {buildShortUrl(link.code)}
+          </span>
+        }
+        onClose={onClose}
+        closeAttrs={tourAttr('admin.links.modal-close')}
+      />
       <form onSubmit={handleSave} className="flex flex-col gap-4 p-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h3
-              id="edit-short-link-title"
-              className="text-lg font-bold text-slate-800"
-            >
-              Edit short link
-            </h3>
-            <p className="text-sm text-slate-500 font-mono mt-1">
-              {buildShortUrl(link.code)}
-            </p>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label="Close"
-            variant="muted"
-            size="sm"
-            shape="square"
-            {...tourAttr('admin.links.modal-close')}
-            onClick={onClose}
-          />
-        </div>
-
         <div className="flex flex-col gap-1">
           <SectionLabel
             size="xs"

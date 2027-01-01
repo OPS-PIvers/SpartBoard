@@ -1,9 +1,9 @@
 import { Button } from '@/components/common/Button';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
-  Loader2,
   MessageSquarePlus,
   Pause,
   Play,
@@ -36,7 +36,6 @@ export interface AudioAnnotatedResponseViewProps {
   authorUid: string;
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
-  disabled?: boolean;
   rubric?: Rubric;
   seekToMs?: number;
   seekNonce?: number;
@@ -56,7 +55,6 @@ export const AudioAnnotatedResponseView: React.FC<
   authorUid,
   activeId,
   onActiveIdChange,
-  disabled = false,
   rubric,
   seekToMs = 0,
   seekNonce = 0,
@@ -132,9 +130,15 @@ export const AudioAnnotatedResponseView: React.FC<
 
   if (loading) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">
-        <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
-        {t('quizMediaResponse.grading.player.loading')}
+      <div className="flex rounded-2xl border border-slate-200 bg-white px-4">
+        <PageSkeleton
+          layout="list"
+          plain
+          rows={2}
+          toolbar={false}
+          padded={false}
+          label={t('quizMediaResponse.grading.player.loading')}
+        />
       </div>
     );
   }
@@ -297,7 +301,6 @@ export const AudioAnnotatedResponseView: React.FC<
           type="button"
           onClick={addAtCursor}
           {...tourTypeAttr('quiz-grading.audio-add-comment', 'quiz')}
-          disabled={disabled}
           variant="outline"
           textCase="sentence"
           size="sm"
@@ -314,7 +317,6 @@ export const AudioAnnotatedResponseView: React.FC<
         activeId={activeId}
         onActiveIdChange={onActiveIdChange}
         onSeek={seekTo}
-        disabled={disabled}
         rubric={rubric}
       />
     </div>

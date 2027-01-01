@@ -147,6 +147,17 @@ describe('applyDocWrite', () => {
     });
   });
 
+  it('moves a response from a removed class to the class the session still has', async () => {
+    const stub = seed({
+      'quiz_sessions/qs1/responses/u1': completed({ classId: 'gone' }),
+    });
+    await recomputeSession(stub.db as unknown as Db, 'quiz', 'qs1', NOW);
+    expect(stub.get('grade_index/quiz__qs1__u1')).toMatchObject({
+      classId: 'c1',
+      state: 'scored',
+    });
+  });
+
   it('keeps a row a trigger rewrote after the recompute started', async () => {
     const stub = seed({
       'quiz_sessions/qs1/responses/u1': completed(),
@@ -1128,6 +1139,7 @@ describe('Resource sessions', () => {
     expect(
       sessionWriteMatters({ rubricRefreshedAt: 1 }, { rubricRefreshedAt: 2 })
     ).toBe(true);
+    expect(sessionWriteMatters({}, { ownTimesTaken: { u1: 1 } })).toBe(true);
   });
 });
 

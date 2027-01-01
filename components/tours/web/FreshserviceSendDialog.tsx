@@ -30,7 +30,8 @@ import {
 import { articleIssues, issueLines } from './stepsHtmlExport';
 import { webTourSequenceOf } from './tourSequence';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const NEW = 'new';
 
@@ -244,16 +245,13 @@ export const FreshserviceSendDialog: React.FC<{
             onClick={() => void send()}
             disabled={!canSend}
           >
-            {sending && <Spinner size="sm" />}
-            Send draft
+            <BusyLabel busy={sending}>Send draft</BusyLabel>
           </button>
         </div>
       }
     >
       {!catalog ? (
-        <div className="flex justify-center py-8">
-          <Spinner size="ml" tone="muted" label="Loading" />
-        </div>
+        <PageSkeleton layout="dialog" rows={3} className="pb-4" />
       ) : !catalog.ready ? (
         <p className="pb-4 text-sm text-slate-700">
           Set up FreshService first.

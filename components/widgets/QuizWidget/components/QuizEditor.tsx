@@ -129,7 +129,7 @@ import {
   compactLevel2,
   hasLevel2Version,
   hasModifiedVersion,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
   countQuestionsNeedingKey,
@@ -290,70 +290,6 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
       {/* Settings strip */}
       <div className="px-5 py-4 border-b border-slate-200 space-y-3 bg-white shrink-0 empty:hidden">
         {titleSlot}
-        {error && (
-          <div className="p-2.5 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-lg flex items-center gap-2 text-xs text-brand-red-dark font-bold">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            {error}
-          </div>
-        )}
-        {rescoredAssignmentCount > 0 && (
-          <div
-            role="status"
-            className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2 text-xs text-amber-900 font-semibold"
-          >
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
-            <span className="flex-1">
-              {rescoredAssignmentCount === 1
-                ? 'This quiz has been assigned. Editing it changes those scores. Duplicate it to make a retake.'
-                : `This quiz has ${rescoredAssignmentCount} assignments. Editing it changes their scores. Duplicate it to make a retake.`}
-            </span>
-          </div>
-        )}
-        {onAddAnswerKey && needsKeyCount > 0 && (
-          <div
-            role="status"
-            className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2 text-xs text-amber-900 font-semibold"
-          >
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
-            <span className="flex-1">
-              {needsKeyCount === 1
-                ? '1 question still needs an answer.'
-                : `${needsKeyCount} questions still need an answer.`}
-            </span>
-            <button
-              type="button"
-              onClick={onAddAnswerKey}
-              {...tourTypeAttr('quiz-editor.add-answer-key', 'quiz')}
-              className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition-colors"
-            >
-              <KeyRound className="w-3.5 h-3.5" aria-hidden />
-              Add answer key
-            </button>
-          </div>
-        )}
-        {bankNotice && (
-          <div
-            role="status"
-            className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-xs text-emerald-800 font-semibold"
-          >
-            <Library className="w-4 h-4 shrink-0" aria-hidden />
-            <span className="flex-1">{bankNotice}</span>
-            <button
-              type="button"
-              onClick={() => setBankNotice(null)}
-              aria-label="Dismiss"
-              {...tourTypeAttr('quiz-editor.bank-notice-dismiss', 'quiz')}
-              className="text-emerald-700 hover:text-emerald-900"
-            >
-              ×
-            </button>
-          </div>
-        )}
-        {/* Advisory, not validation: it never blocks a save and never shares
-            the error styling. */}
-        {mediaResponseAllowed && (
-          <QuizAuthoringAdvisory questions={questions} />
-        )}
       </div>
 
       {/* Question list */}
@@ -561,6 +497,72 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
             }}
             className="space-y-1.5"
           />
+        )}
+      </div>
+      <div className="max-h-[45%] shrink-0 space-y-2 overflow-y-auto border-t border-slate-200 bg-white px-5 py-3 custom-scrollbar empty:hidden">
+        {error && (
+          <div className="p-2.5 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-lg flex items-center gap-2 text-xs text-brand-red-dark font-bold">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            {error}
+          </div>
+        )}
+        {rescoredAssignmentCount > 0 && (
+          <div
+            role="status"
+            className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2 text-xs text-amber-900 font-semibold"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
+            <span className="flex-1">
+              {rescoredAssignmentCount === 1
+                ? 'This quiz has been assigned. Editing it changes those scores. Duplicate it to make a retake.'
+                : `This quiz has ${rescoredAssignmentCount} assignments. Editing it changes their scores. Duplicate it to make a retake.`}
+            </span>
+          </div>
+        )}
+        {onAddAnswerKey && needsKeyCount > 0 && (
+          <div
+            role="status"
+            className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2 text-xs text-amber-900 font-semibold"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
+            <span className="flex-1">
+              {needsKeyCount === 1
+                ? '1 question still needs an answer.'
+                : `${needsKeyCount} questions still need an answer.`}
+            </span>
+            <button
+              type="button"
+              onClick={onAddAnswerKey}
+              {...tourTypeAttr('quiz-editor.add-answer-key', 'quiz')}
+              className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition-colors"
+            >
+              <KeyRound className="w-3.5 h-3.5" aria-hidden />
+              Add answer key
+            </button>
+          </div>
+        )}
+        {bankNotice && (
+          <div
+            role="status"
+            className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-xs text-emerald-800 font-semibold"
+          >
+            <Library className="w-4 h-4 shrink-0" aria-hidden />
+            <span className="flex-1">{bankNotice}</span>
+            <button
+              type="button"
+              onClick={() => setBankNotice(null)}
+              aria-label="Dismiss"
+              {...tourTypeAttr('quiz-editor.bank-notice-dismiss', 'quiz')}
+              className="text-emerald-700 hover:text-emerald-900"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {/* Advisory, not validation: it never blocks a save and never shares
+            the error styling. */}
+        {mediaResponseAllowed && (
+          <QuizAuthoringAdvisory questions={questions} />
         )}
       </div>
       {bankPickerOpen && bankApi && (

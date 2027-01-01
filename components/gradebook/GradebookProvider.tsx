@@ -16,7 +16,7 @@ import {
   type GradebookMark,
   type OverallCell,
   type OverallResult,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   DEFAULT_GRADEBOOK_SORT,
   buildColumns,

@@ -3,9 +3,16 @@ import type { Dashboard } from '@/types';
 export interface DrawingSource {
   ownerUid: string | null;
   ownerDashboardId: string | null;
+  collaborates: boolean;
+  awaitingHost: boolean;
 }
 
-const OWN_SOURCE: DrawingSource = { ownerUid: null, ownerDashboardId: null };
+const OWN_SOURCE: DrawingSource = {
+  ownerUid: null,
+  ownerDashboardId: null,
+  collaborates: false,
+  awaitingHost: false,
+};
 
 export const drawingSourceFor = (
   dashboard:
@@ -17,18 +24,33 @@ export const drawingSourceFor = (
         | 'linkedShareHostDashboardId'
       >
     | null
-    | undefined
+    | undefined,
+  collaboratorsShareCanvas: boolean | 'loading'
 ): DrawingSource => {
+  const collaborates =
+    collaboratorsShareCanvas !== false &&
+    dashboard?.linkedShareRole === 'collaborator';
   if (
-    dashboard?.linkedShareRole !== 'viewer' ||
-    dashboard.linkedShareEnded ||
+    !dashboard ||
+    (dashboard.linkedShareRole !== 'viewer' && !collaborates) ||
+    dashboard.linkedShareEnded
+  ) {
+    return OWN_SOURCE;
+  }
+  if (
+    (collaborates && collaboratorsShareCanvas === 'loading') ||
     !dashboard.linkedShareHostUid ||
     !dashboard.linkedShareHostDashboardId
   ) {
-    return OWN_SOURCE;
+    const shareHasNoHostBoard = dashboard.linkedShareHostDashboardId === null;
+    return collaborates && !shareHasNoHostBoard
+      ? { ...OWN_SOURCE, collaborates, awaitingHost: true }
+      : OWN_SOURCE;
   }
   return {
     ownerUid: dashboard.linkedShareHostUid,
     ownerDashboardId: dashboard.linkedShareHostDashboardId,
+    collaborates,
+    awaitingHost: false,
   };
 };

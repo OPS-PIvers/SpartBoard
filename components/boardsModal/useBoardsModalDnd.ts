@@ -248,7 +248,7 @@ export const useBoardsModalDnd = ({
           drop.mode === 'into' && err instanceof Error
             ? err.message
             : t('boardsModal.dndFailed', {
-                defaultValue: 'Move failed — please retry',
+                defaultValue: 'Move failed. Try again.',
               });
         addToast(message, 'error');
         logError('useBoardsModalDnd.collectionDrop', err, {

@@ -40,7 +40,7 @@ import {
   resolveFinalScore,
   unopenedRow,
   type FinalScore,
-} from '../gradebookCore';
+} from '../shared/gradebookCore';
 import type { GradeKind, IndexRow } from './types';
 
 type Db = Parameters<typeof applyDocWrite>[0];
@@ -245,6 +245,40 @@ describe('work a student never opened', () => {
     expect(flagsOf(stub, 'u2')).toEqual([]);
     expect(flagsOf(stub, extended)).toEqual([]);
     expect(flagsOf(stub, 'u2', NOW + 2 * DAY)).toEqual(['missing']);
+  });
+
+  it('stops waiting once the teacher took the own times away', async () => {
+    const extended = uidOf('eli');
+    enrolled.c1 = ['u1', extended];
+    const own = { openAt: NOW - DAY, closeAt: NOW + DAY };
+    const seen = async (session: StubData, override: object = own) => {
+      const extra = {
+        'users/t1/quiz_assignments/qs1': { targetStudents: [refOf('eli')] },
+        [pointerPath(extended)]: pointer({ ...own, override }),
+      };
+      const unopened = seed(session, extra);
+      await recompute(unopened);
+      const response = `quiz_sessions/qs1/responses/${extended}`;
+      const started = seed(
+        { ...session, individualTargeting: true },
+        {
+          ...extra,
+          [response]: { studentUid: extended, classId: 'c1', status: 'joined' },
+        }
+      );
+      await recompute(started);
+      return [
+        flagsOf(unopened, extended),
+        started.get(`grade_index/quiz__qs1__${extended}`)?.extendedTo,
+      ];
+    };
+    expect(await seen({})).toEqual([[], own.closeAt]);
+    const taken = { ownTimesTaken: { [extended]: own.openAt } };
+    expect(await seen(taken)).toEqual([['missing'], undefined]);
+    const closesOnly = { closeAt: own.closeAt };
+    expect(await seen({}, closesOnly)).toEqual([[], own.closeAt]);
+    const removed = { ownTimesTaken: { [extended]: 0 } };
+    expect(await seen(removed, closesOnly)).toEqual([['missing'], undefined]);
   });
 
   it('never applies to view-only work', async () => {

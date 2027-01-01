@@ -1,3 +1,4 @@
+import { withQuizStudentTimes } from './quizStudentTimes';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -8,8 +9,9 @@ import {
   calcAttemptKey,
   formatCalcAnswer,
   withLevelCalcValues,
-} from './quizCalculated';
+} from './shared/quizCalculated';
 import { gradeGroupAnswer, trustedPaperTranscript } from './plcAssessmentMath';
+import { applyMediaSlots } from './quizMediaSlots';
 import { parseCompletedResponse } from './recomputePlcAssessments';
 import { representativeAnswers } from './quizScoreOnSubmit';
 import {
@@ -36,11 +38,14 @@ import {
   parseMark,
 } from './gradebook/gradeProjection';
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
-import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
+import {
+  resolveFinalScore,
+  type GradebookColumnConfig,
+} from './shared/gradebookCore';
 import type { IndexRow } from './gradebook/types';
 import { quizGradeRef } from './quizGradeDocs';
 import { holdsAnswers } from './quizHeldAnswers';
-import { readQuizGrade } from './readQuizGrade';
+import { readQuizGrade } from './shared/readQuizGrade';
 import { asRecord, finiteOrNull, nonEmptyStringsIn } from './utils/guards';
 import { isShortId } from './utils/ids';
 
@@ -310,7 +315,11 @@ export async function handleGetMyQuizAttempts(
   const list = listSnap.data();
   const showsKey =
     visibility === 'score-responses-and-answers' &&
-    !holdsAnswers(session, response, deps.now());
+    !holdsAnswers(
+      await withQuizStudentTimes(sessionRef, session, undefined, callerUid),
+      response,
+      deps.now()
+    );
 
   const attempts = copies.map((copy): MyAttempt => {
     const n = Number(copy.n);
@@ -362,24 +371,28 @@ export async function handleGetMyQuizAttempts(
         (!served || served.has(a.questionId));
       const g =
         q && judged
-          ? gradeGroupAnswer(
-              {
-                ...withLevelCalcValues(q, attemptKey, level),
-                ...(gates.has(q.id) ? { partGateClosed: true } : {}),
-                ...(extraPicks && q.type === 'MA'
-                  ? { extraPickScoring: true }
-                  : {}),
-              },
-              a.answer,
-              parsed.manualGrades?.[q.id],
-              q.type === 'FIB' ? fib[q.id] : undefined,
-              trustedPaperTranscript(q, parsed.paperAttested, a)
+          ? applyMediaSlots(
+              q,
+              parsed,
+              gradeGroupAnswer(
+                {
+                  ...withLevelCalcValues(q, attemptKey, level),
+                  ...(gates.has(q.id) ? { partGateClosed: true } : {}),
+                  ...(extraPicks && q.type === 'MA'
+                    ? { extraPickScoring: true }
+                    : {}),
+                },
+                a.answer,
+                parsed.manualGrades?.[q.id],
+                q.type === 'FIB' ? fib[q.id] : undefined,
+                trustedPaperTranscript(q, parsed.paperAttested, a)
+              )
             )
           : null;
       return {
         questionId: a.questionId,
         answer: a.answer,
-        ...(g?.state === 'scored'
+        ...(g?.state === 'scored' && !g.excused
           ? { isCorrect: g.isCorrect }
           : judged && typeof a.isCorrect === 'boolean'
             ? { isCorrect: a.isCorrect }

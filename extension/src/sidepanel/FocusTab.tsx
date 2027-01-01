@@ -16,8 +16,8 @@ import {
   type FocusPanelSession,
   type FocusSite,
   type FocusStartReply,
-} from '@/utils/focus/contract';
-import { parseFocusSite } from '@/utils/focus/allowlist';
+} from '@/functions/src/shared/focus/contract';
+import { parseFocusSite } from '@/functions/src/shared/focus/allowlist';
 import type { ApiFailure } from '../spartboardApi';
 import {
   minutesLeft,
@@ -42,7 +42,7 @@ export const FOCUS_FAILURE_TEXT: Record<ApiFailure, string> = {
   'not-set-up': "Focus isn't set up yet.",
   'not-found': 'That session has ended.',
   offline:
-    "Focus couldn't reach SpartBoard. Check your connection and try again.",
+    "Focus couldn't reach Spartboard. Check your connection and try again.",
   'needs-update': "Focus isn't set up yet.",
 };
 
@@ -236,7 +236,7 @@ export const FocusTab: React.FC<{
           </h2>
           {list.classes.length === 0 ? (
             <p className={chromeMuted}>
-              Add a ClassLink class in SpartBoard to focus it here.
+              Add a ClassLink class in Spartboard to focus it here.
             </p>
           ) : (
             <>
@@ -361,7 +361,7 @@ export const FocusTab: React.FC<{
             ))}
           </ul>
           <p className={`text-xs ${chromeMuted}`}>
-            Open the Focus widget in SpartBoard to see each student.
+            Open the Focus widget in Spartboard to see each student.
           </p>
         </section>
       )}

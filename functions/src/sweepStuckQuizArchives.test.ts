@@ -914,7 +914,7 @@ describe("terminal 'lost' entries (INT-A / issue #2735)", () => {
     const text = (mailWrites[0].data as { message: { text: string } }).message
       .text;
     expect(text).toContain(
-      'Reconnect Google Drive from the SpartBoard sidebar'
+      'Reconnect Google Drive from the Spartboard sidebar'
     );
     expect(text).not.toContain('Still retrying');
     await run();
@@ -1033,7 +1033,7 @@ describe('handwriting crops', () => {
       text: string;
     };
     expect(message.subject).toBe(
-      'SpartBoard: 1 paper answer could not be saved to Drive'
+      'Spartboard: 1 paper answer could not be saved to Drive'
     );
     expect(message.text).toContain('the following paper answers');
   });
@@ -1153,7 +1153,7 @@ describe('handwriting crops', () => {
       },
     ]);
     expect(email.subject).toBe(
-      'SpartBoard: 2 student responses could not be saved to Drive'
+      'Spartboard: 2 student responses could not be saved to Drive'
     );
     expect(email.text).toContain('student recordings and paper answers');
   });
@@ -1203,7 +1203,7 @@ describe('whiteboard takes', () => {
     expect(summary.stillStuck).toBe(4);
     const message = mailWrites[0]?.data.message as { subject: string };
     expect(message.subject).toBe(
-      'SpartBoard: 2 student recordings could not be saved to Drive'
+      'Spartboard: 2 student recordings could not be saved to Drive'
     );
   });
 });

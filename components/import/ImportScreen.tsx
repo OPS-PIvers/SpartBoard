@@ -12,9 +12,13 @@ import {
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { tourAttr } from '@/config/tourAnchors';
 import { TOOLS } from '@/config/tools';
-import type { ImportInboxItem, ImportTarget } from '@/utils/import/contract';
+import type {
+  ImportInboxItem,
+  ImportTarget,
+} from '@/functions/src/shared/import/contract';
 import type { PendingSource } from './importHandoff';
 import type { DroppedPage } from './fetchImportPage';
 import {
@@ -91,7 +95,7 @@ interface Row {
 const PAGE_NOTES: Partial<Record<DroppedPage['status'], string>> = {
   blocked: 'Your district doesn’t allow importing from this site.',
   'use-extension':
-    'To use what’s on this page, send it with the SpartBoard extension.',
+    'To use what’s on this page, send it with the Spartboard extension.',
 };
 
 export const ImportScreen: React.FC<ImportScreenProps> = ({
@@ -170,22 +174,12 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       customHeader={
-        <div className="flex items-center justify-between gap-4 px-6 py-4 shrink-0 bg-brand-blue-primary rounded-t-2xl">
-          <h3
-            id="import-screen-title"
-            className="font-black text-lg text-white"
-          >
-            Add to board
-          </h3>
-          <IconButton
-            icon={<X size={20} />}
-            label="Close"
-            variant="on-dark"
-            size="sm"
-            onClick={onClose}
-            {...tourAttr('import-screen.close')}
-          />
-        </div>
+        <ModalHeader
+          titleId="import-screen-title"
+          title="Add to board"
+          onClose={onClose}
+          closeAttrs={tourAttr('import-screen.close')}
+        />
       }
       maxWidth="max-w-lg"
       className="font-sans"
@@ -329,7 +323,7 @@ const SourceRow: React.FC<{
           </div>
           {targets.length === 0 && !courseFile ? (
             <p className="text-sm text-slate-600" role="status">
-              SpartBoard can’t import this yet.
+              Spartboard can’t import this yet.
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">

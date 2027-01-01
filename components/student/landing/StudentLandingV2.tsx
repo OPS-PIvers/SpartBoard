@@ -189,6 +189,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
             )}
           </>
         }
+        classTopPending={classPage.loading}
         classTop={
           classPage.agendas.length || classPage.links.length ? (
             <ClassPageAgenda view={classPage} />

@@ -17,6 +17,7 @@ import {
   LocalModal,
   ViewHeader,
   type AccentColor,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import {
   EMPTY_MEDIA_FILTERS,
@@ -48,6 +49,13 @@ const STATUS_COLOR: Record<string, AccentColor> = {
   'delete-failed': 'rose',
   unmatched: 'amber',
 };
+
+const NEEDS_ATTENTION = new Set([
+  'failed',
+  'lost',
+  'delete-failed',
+  'unmatched',
+]);
 
 export interface MediaReviewViewProps {
   rows: MediaResponseRow[];
@@ -433,25 +441,32 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
                           {row.teacherEmail || '—'}
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <Badge color="indigo">
+                          <PlainText>
                             {countLabel(row, row.takes.length)}
-                          </Badge>
+                          </PlainText>
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div className="flex flex-wrap gap-1.5">
-                            {row.takes.map((take) => (
-                              <Badge
-                                key={take.artifactId}
-                                color={
-                                  STATUS_COLOR[take.archiveStatus] ?? 'slate'
-                                }
-                              >
-                                {t(
-                                  `admin.mediaReview.status.${take.archiveStatus}`,
-                                  { defaultValue: take.archiveStatus }
-                                )}
-                              </Badge>
-                            ))}
+                            {row.takes.map((take) => {
+                              const label = t(
+                                `admin.mediaReview.status.${take.archiveStatus}`,
+                                { defaultValue: take.archiveStatus }
+                              );
+                              return NEEDS_ATTENTION.has(take.archiveStatus) ? (
+                                <Badge
+                                  key={take.artifactId}
+                                  color={
+                                    STATUS_COLOR[take.archiveStatus] ?? 'slate'
+                                  }
+                                >
+                                  {label}
+                                </Badge>
+                              ) : (
+                                <PlainText key={take.artifactId}>
+                                  {label}
+                                </PlainText>
+                              );
+                            })}
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top text-xs text-slate-600 whitespace-nowrap">

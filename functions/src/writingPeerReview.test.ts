@@ -322,7 +322,8 @@ describe('quoteInWriting', () => {
   const legacyStrip = (html: string): string =>
     html
       .replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, '\n')
-      .replace(/<[^>]*>/g, '');
+      .split(/<[^>]*>/)
+      .join('');
   const legacy = (html: string, quote: string): boolean => {
     const text = legacyStrip(html)
       .replace(/&nbsp;/g, ' ')
@@ -341,6 +342,11 @@ describe('quoteInWriting', () => {
     expect(quoteInWriting(html, 'over dogs')).toBe(true);
     expect(quoteInWriting(html, 'quick dog')).toBe(false);
     expect(quoteInWriting(html, '<b>')).toBe(false);
+  });
+
+  it('matches a quote that runs into a nested list', () => {
+    const html = '<ul><li>one<ul><li>two</li></ul></li></ul>';
+    expect(quoteInWriting(html, 'one\ntwo')).toBe(true);
   });
 
   it('agrees with the old regex version on tricky markup', () => {

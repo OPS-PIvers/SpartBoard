@@ -77,9 +77,10 @@ import {
 import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { logError } from '@/utils/logError';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import {
   SessionBadge,
+  SessionNote,
   ScorePill,
   LaunchedBySubTag,
 } from '@/components/common/sessionViews';
@@ -830,10 +831,7 @@ export const Results: React.FC<ResultsProps> = ({
                     name={`${idx + 1}. ${plainPromptText(q.text)}`}
                     wrapName
                     nameNote={
-                      <SessionBadge
-                        tone="info"
-                        label={formatTimestamp(q.timestamp)}
-                      />
+                      <SessionNote label={formatTimestamp(q.timestamp)} />
                     }
                     rowAttrs={tourFieldAttr(
                       'video-activity.results-question-row',
@@ -861,7 +859,7 @@ export const Results: React.FC<ResultsProps> = ({
                     }
                   >
                     {skipped ? (
-                      <SessionBadge tone="neutral" label="Not asked" />
+                      <SessionNote label="Not asked" />
                     ) : shortAnswer ? (
                       <Button
                         type="button"
@@ -980,10 +978,7 @@ export const Results: React.FC<ResultsProps> = ({
                               marginTop: 'min(3px, 0.8cqmin)',
                             }}
                           >
-                            <SessionBadge
-                              tone={
-                                isVaResponseCompleted(r) ? 'success' : 'warn'
-                              }
+                            <SessionNote
                               label={
                                 isVaResponseCompleted(r)
                                   ? 'Completed'

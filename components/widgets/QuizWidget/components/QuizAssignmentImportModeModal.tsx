@@ -1,9 +1,9 @@
 import React from 'react';
-import { Cloud, Copy, X } from 'lucide-react';
+import { Cloud, Copy } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { IconButton } from '@/components/common/IconButton';
 
 interface QuizAssignmentImportModeModalProps {
   quizTitle: string;
@@ -65,31 +65,22 @@ export const QuizAssignmentImportModeModal: React.FC<
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-emerald-700 text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
-              <Cloud className="w-5 h-5" />
+        <ModalHeader
+          accent="#047857"
+          leading={
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <Cloud className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">
-                Import shared assignment
-              </h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                {quizTitle}
-                {originatorName ? ` · from ${originatorName}` : ''}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label="Close"
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0"
-            onClick={onClose}
-          />
-        </div>
+          }
+          title="Import shared assignment"
+          subtitle={
+            <span className="block break-words">
+              {quizTitle}
+              {originatorName ? ` · from ${originatorName}` : ''}
+            </span>
+          }
+          onClose={onClose}
+        />
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-3">

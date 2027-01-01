@@ -2,7 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { readAnswerKey, readManifest } from './miniAppGrading';
+import { readAnswerKey, readManifest } from './shared/miniAppGrading';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isRecord, isFiniteNumber } from './utils/guards';
 import type { ServerScoreVisibility } from './quizResultsVisibilityServer';
@@ -186,6 +186,15 @@ export function buildPublishedResult(
 export const isHiddenOverride = (raw: unknown): boolean =>
   isRecord(raw) && raw.mode === 'hidden';
 
+export function latestSavedAttempt(summary: Record<string, unknown>): number {
+  const deleted = new Set<unknown>(
+    Array.isArray(summary.deletedAttempts) ? summary.deletedAttempts : []
+  );
+  let n = isFiniteNumber(summary.attemptCount) ? summary.attemptCount : 0;
+  while (n > 0 && deleted.has(n)) n -= 1;
+  return n;
+}
+
 export async function resultForSubmission(
   sub: admin.firestore.DocumentSnapshot,
   session: Record<string, unknown>,
@@ -198,9 +207,7 @@ export async function resultForSubmission(
   const attemptNo =
     best && isFiniteNumber(best.attemptNo)
       ? best.attemptNo
-      : isFiniteNumber(summary.attemptCount)
-        ? summary.attemptCount
-        : null;
+      : latestSavedAttempt(summary);
   const attemptSnap = attemptNo
     ? await sub.ref.collection('attempts').doc(String(attemptNo)).get()
     : null;

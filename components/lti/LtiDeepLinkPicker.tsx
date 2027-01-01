@@ -114,7 +114,7 @@ type Phase = 'exchanging' | 'ready' | 'error';
 type ContentKind = 'quiz' | 'va';
 
 const NO_CODE_MESSAGE =
-  'No launch code found. Add SpartBoard from inside a Schoology course.';
+  'No launch code found. Add Spartboard from inside a Schoology course.';
 
 function isFramed(): boolean {
   if (typeof window === 'undefined') return false;
@@ -358,7 +358,7 @@ const LtiDeepLinkFlow: React.FC = () => {
         const { data } = await exchange({ code });
         if (!data.isDeepLinking || !data.deepLinking?.deep_link_return_url) {
           setErrorMsg(
-            'This launch is not a deep-linking request. Add SpartBoard from ' +
+            'This launch is not a deep-linking request. Add Spartboard from ' +
               'the course materials menu.'
           );
           setPhase('error');
@@ -671,7 +671,7 @@ const LtiDeepLinkFlow: React.FC = () => {
               });
               setErrorMsg(
                 'Added for the whole class, but individual student targeting ' +
-                  'failed to save. Adjust it from the SpartBoard assignment.'
+                  'failed to save. Adjust it from the Spartboard assignment.'
               );
             }
         }
@@ -706,14 +706,14 @@ const LtiDeepLinkFlow: React.FC = () => {
     const returnUrl = deepLinking?.deep_link_return_url;
     if (!returnUrl) {
       setErrorMsg(
-        'Missing the Schoology return URL — re-open SpartBoard from the ' +
+        'Missing the Schoology return URL — re-open Spartboard from the ' +
           'course materials menu.'
       );
       return;
     }
     if (!contextId) {
       setErrorMsg(
-        'Missing course context — re-open SpartBoard from the course.'
+        'Missing course context — re-open Spartboard from the course.'
       );
       return;
     }
@@ -758,7 +758,7 @@ const LtiDeepLinkFlow: React.FC = () => {
     <AddonShell>
       <AddonHeader
         icon={ClipboardList}
-        title="Add a SpartBoard activity"
+        title="Add a Spartboard activity"
         subtitle="Scores post to the Schoology gradebook."
       />
 
@@ -777,11 +777,11 @@ const LtiDeepLinkFlow: React.FC = () => {
         <AddonCard className="p-6">
           <p className="mb-4 text-sm text-slate-500">
             {user
-              ? 'Sign in with your teacher Google account to load your SpartBoard library.'
-              : 'Sign in with your school Google account to load your SpartBoard library.'}
+              ? 'Sign in with your teacher Google account to load your Spartboard library.'
+              : 'Sign in with your school Google account to load your Spartboard library.'}
           </p>
           <AddonButton onClick={() => void signIn()} loading={busy}>
-            Sign in to SpartBoard
+            Sign in to Spartboard
           </AddonButton>
           {framed && (
             <button
@@ -860,7 +860,7 @@ const LtiDeepLinkFlow: React.FC = () => {
             )}
           </AddonCard>
 
-          {/* Per-assignment settings — parity with the normal SpartBoard assign
+          {/* Per-assignment settings — parity with the normal Spartboard assign
               flow + the Classroom add-on. Shown only once something is
               selected; all fields are optional. Class targeting is auto-derived
               from the Schoology launch context, so there's no class picker. */}

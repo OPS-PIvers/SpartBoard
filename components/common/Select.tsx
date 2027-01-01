@@ -44,7 +44,6 @@ export interface SelectProps<T extends string = string> extends NativeSelect {
   scaledFontSize?: string;
   look?: SelectLook;
   anchor?: TourAnchorAttrs;
-  onChangeEvent?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   className?: string;
   children?: React.ReactNode;
 }
@@ -125,7 +124,6 @@ const renderOption = <T extends string>(o: SelectOption<T>) => (
 export const Select = <T extends string = string>({
   value,
   onChange,
-  onChangeEvent,
   options,
   placeholder,
   label,
@@ -169,7 +167,6 @@ export const Select = <T extends string = string>({
         aria-invalid={error ? true : rest['aria-invalid']}
         aria-describedby={describedBy}
         onChange={(e) => {
-          onChangeEvent?.(e);
           onChange(e.target.value as T);
         }}
         className={selectClass(

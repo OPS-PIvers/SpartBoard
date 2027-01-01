@@ -3,10 +3,10 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { useLibraryPageChrome } from './LibraryPageChromeContext';
 
 export const LibraryListLoading: React.FC<{
-  label?: string;
   padded?: boolean;
+  label?: string;
   children: React.ReactElement;
-}> = ({ label, padded = false, children }) =>
+}> = ({ padded = false, label, children }) =>
   useLibraryPageChrome()?.framed ? (
     <PageSkeleton
       layout="list"

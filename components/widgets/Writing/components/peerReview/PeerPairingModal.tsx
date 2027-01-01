@@ -17,14 +17,13 @@ import {
 } from '@/utils/writingPeerReview';
 import { PEER_PAIRING_STRINGS } from './peerPairingStrings';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const TYPE = 'writing';
 
 const S = PEER_PAIRING_STRINGS;
 
 export interface PeerPairingModalProps {
-  isOpen: boolean;
   onClose: () => void;
   students: PeerStudent[];
   initialGroups?: PeerGroup[];
@@ -38,7 +37,6 @@ const buttonBase =
   'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
-  isOpen,
   onClose,
   students,
   initialGroups = [],
@@ -88,8 +86,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
             onClick={() => void run('end')}
             className={`${buttonBase} text-red-700 hover:bg-red-50`}
           >
-            {busy === 'end' && <Spinner size="sm" />}
-            {S.end}
+            <BusyLabel busy={busy === 'end'}>{S.end}</BusyLabel>
           </button>
         )}
         <Button
@@ -109,8 +106,9 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
           onClick={() => void run('save')}
           className={`${buttonBase} bg-yellow-800 text-white hover:bg-yellow-900`}
         >
-          {busy === 'save' && <Spinner size="sm" />}
-          {running ? S.save : S.start}
+          <BusyLabel busy={busy === 'save'}>
+            {running ? S.save : S.start}
+          </BusyLabel>
         </button>
       </div>
     </div>
@@ -118,7 +116,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title={S.title}
       accent={LIBRARY_HEADER_ACCENTS.writing}

@@ -1,4 +1,4 @@
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState } from 'react';
 import { BarChart3, Inbox } from 'lucide-react';
 import type { MiniAppBestAttempt, MiniAppSession } from '@/types';
@@ -12,7 +12,7 @@ import {
 import { EXTEND_MS, type PeriodAccessActions } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { periodKeyForRoster } from '@/utils/periodPlan';
-import { compareLastFirst } from '@/utils/studentName';
+import { compareLastFirst } from '@/functions/src/shared/studentName';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
@@ -29,8 +29,10 @@ import {
   RosterPauseButton,
   RosterDoorNote,
   RosterRow,
+  RosterRowMenu,
   StudentActionMenu,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { deleteAttemptMenuItem } from '@/components/widgets/QuizWidget/components/monitor/deleteAttemptMenu';
 import { isPausedAlone } from '@/hooks/useStudentPause';
 import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
 import { unnamedStudentNames } from '../utils/miniAppStudentNames';
@@ -55,6 +57,7 @@ export interface MonitorSubmission {
   submittedAt: number;
   payload: unknown;
   best?: MiniAppBestAttempt | null;
+  attempts?: number[];
 }
 
 export const MiniAppSubmissionsMonitor: React.FC<{
@@ -77,6 +80,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     classId: string | null
   ) => void;
   onLetIn?: (studentUid: string) => void;
+  onDeleteAttempt?: (id: string, attempt: number, attempts: number[]) => void;
 }> = ({
   session,
   assignmentName,
@@ -93,6 +97,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   uidOf = () => null,
   onPause,
   onLetIn,
+  onDeleteAttempt,
 }) => {
   const now = useServerNow(onLetIn ? 30_000 : null);
   const pauseButton = (
@@ -169,6 +174,31 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         />
       ),
     };
+  };
+  const deleteMenu = (s: MonitorSubmission, name: string, field: string) => {
+    const attempts = s.attempts ?? [];
+    const item = onDeleteAttempt
+      ? deleteAttemptMenuItem(
+          attempts,
+          tourTypeAttr('assignment-monitor.student-delete-attempt', 'miniApp'),
+          tourTypeAttr(
+            'assignment-monitor.student-delete-attempt-pick',
+            'miniApp'
+          ),
+          (n) => onDeleteAttempt(s.id, n, attempts)
+        )
+      : null;
+    return item ? (
+      <RosterRowMenu
+        ariaLabel={`Actions for ${name}`}
+        triggerAnchor={tourFieldAttr(
+          'assignment-monitor.row-actions',
+          'miniApp',
+          field
+        )}
+        items={[item]}
+      />
+    ) : null;
   };
   const { rosters } = useDashboard();
   const [selected, setSelected] = useState(initialClass ?? '');
@@ -311,9 +341,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             {error}
           </p>
         ) : loading || namesLoading ? (
-          <div className="h-full flex items-center justify-center text-brand-blue-primary">
-            <Spinner size="md" />
-          </div>
+          <WidgetSkeleton />
         ) : screen === 'questions' ? (
           <ItemResultsList
             items={questionStats.map(({ q, number, answered }) => ({
@@ -360,8 +388,8 @@ export const MiniAppSubmissionsMonitor: React.FC<{
           <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
             {classRow}
             {cantFilter ? null : membersLoading ? (
-              <div className="flex justify-center text-brand-blue-primary">
-                <Spinner size="md" />
+              <div style={{ height: 'min(160px, 40cqmin)' }}>
+                <WidgetSkeleton />
               </div>
             ) : (
               <>
@@ -468,6 +496,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                               {formatSubmittedAt(s.submittedAt)}
                             </span>
                             {pauseButton(s.id, nameOf(s.id), `row-${i + 1}`)}
+                            {deleteMenu(s, nameOf(s.id), `row-${i + 1}`)}
                           </RosterRow>
                         );
                       })

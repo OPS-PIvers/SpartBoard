@@ -6,7 +6,6 @@ import { useAuth } from '@/context/useAuth';
 import { GlobalStyleEditor } from '@/hooks/useGlobalStyleEditor';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { tourAttr } from '@/config/tourAnchors';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface DockSectionProps {
@@ -51,7 +50,9 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
           <SectionLabel as="h3" tone="faint" space="none">
             {t('sidebar.settings.dockPosition', { defaultValue: 'Position' })}
           </SectionLabel>
-          <StatusBadge tone="neutral">{accountTag}</StatusBadge>
+          <span className="text-xxs font-medium text-slate-500">
+            {accountTag}
+          </span>
         </div>
         <div
           {...tourAttr('dock.position')}
@@ -95,7 +96,9 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
             <span className="text-xxs font-mono font-bold text-brand-blue-primary">
               {Math.round(editor.dockTransparency.value * 100)}%
             </span>
-            <StatusBadge tone="neutral">{boardTag}</StatusBadge>
+            <span className="text-xxs font-medium text-slate-500">
+              {boardTag}
+            </span>
           </div>
         </div>
         <input

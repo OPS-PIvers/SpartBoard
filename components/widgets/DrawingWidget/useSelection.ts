@@ -38,6 +38,7 @@ export interface TransformState {
 
 interface UseSelectionOptions {
   objects: readonly DrawableObject[];
+  guideObjects?: readonly DrawableObject[];
   activeTool: ShapeTool;
   onTransformPreview: (next: DrawableObject) => void;
   onTransformCommit: (next: DrawableObject, before: DrawableObject) => void;
@@ -71,6 +72,7 @@ const ARROW_NUDGE_SHIFT_PX = 10;
 
 export const useSelection = ({
   objects,
+  guideObjects = objects,
   activeTool,
   onTransformPreview,
   onTransformCommit,
@@ -133,11 +135,11 @@ export const useSelection = ({
   const otherBoxes = useMemo(
     () =>
       snapping && activeTool === 'select'
-        ? objects
+        ? guideObjects
             .filter((o) => o.id !== selectedId)
             .map((o) => getBoundingBox(o))
         : [],
-    [snapping, activeTool, objects, selectedId]
+    [snapping, activeTool, guideObjects, selectedId]
   );
 
   const snapTransform = useCallback(

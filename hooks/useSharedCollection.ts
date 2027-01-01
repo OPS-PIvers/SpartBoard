@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import { ownDistrictStamp } from '@/utils/sessionDistrict';
 import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
 import {
   sanitizeBoardForRecipient,
@@ -397,9 +398,17 @@ function mergeDriveGrants(
 }
 
 export const useSharedCollection = () => {
-  const { ensureGoogleScope, googleAccessToken, refreshGoogleToken, user } =
-    useAuth();
+  const {
+    ensureGoogleScope,
+    googleAccessToken,
+    refreshGoogleToken,
+    user,
+    canAccessFeature,
+  } = useAuth();
   const hostUid = user?.uid;
+  const collaboratorsShareCanvas = !!canAccessFeature?.(
+    'drawing-shared-canvas'
+  );
 
   const bundleServices = useCallback(
     async (
@@ -522,9 +531,10 @@ export const useSharedCollection = () => {
         return shareId;
       }
 
+      const district = await ownDistrictStamp();
       const parentRef = doc(db, SHARED_COLLECTIONS_SUBPATH, shareId);
       const parentBatch = writeBatch(db);
-      parentBatch.set(parentRef, parentPayload);
+      parentBatch.set(parentRef, { ...parentPayload, ...district });
       await parentBatch.commit();
 
       await commitBoardBatches({
@@ -606,9 +616,10 @@ export const useSharedCollection = () => {
         return shareId;
       }
 
+      const district = await ownDistrictStamp();
       const parentRef = doc(db, SHARED_COLLECTIONS_SUBPATH, shareId);
       const parentBatch = writeBatch(db);
-      parentBatch.set(parentRef, parentPayload);
+      parentBatch.set(parentRef, { ...parentPayload, ...district });
       await parentBatch.commit();
 
       await commitBoardBatches({
@@ -624,6 +635,7 @@ export const useSharedCollection = () => {
         hostUid: input.hostUid,
         boards: input.boards,
         approvedCalendarIds: input.calendarIds,
+        collaboratorsShareCanvas,
         services: await bundleServices(input.boards, input.calendarIds),
       });
       await commitContentBatches({
@@ -636,7 +648,7 @@ export const useSharedCollection = () => {
 
       return shareId;
     },
-    [bundleServices]
+    [bundleServices, collaboratorsShareCanvas]
   );
 
   const updateSubstituteShare = useCallback(
@@ -754,6 +766,7 @@ export const useSharedCollection = () => {
         hostUid: current.hostUid,
         boards: input.boards,
         approvedCalendarIds: input.calendarIds,
+        collaboratorsShareCanvas,
         services: await bundleServices(input.boards, input.calendarIds),
       });
       const [existing, existingKeys] = await Promise.all([
@@ -798,7 +811,7 @@ export const useSharedCollection = () => {
       });
       await versionBatch.commit();
     },
-    [bundleServices]
+    [bundleServices, collaboratorsShareCanvas]
   );
 
   const extendSubstituteShare = useCallback(

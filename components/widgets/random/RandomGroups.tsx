@@ -22,7 +22,6 @@ interface RandomGroupsProps {
   displayResult: string | string[] | string[][] | RandomGroup[] | null;
   sharedGroups?: SharedGroup[];
   groupNamePrefix?: string;
-  editable?: boolean;
   lockedNames?: string[];
   onToggleLock?: (name: string) => void;
   onRenameGroup?: (groupId: string, newName: string) => void;
@@ -40,7 +39,6 @@ interface GroupDropZoneProps {
   headerColorClass: string;
   defaultColorClass: string;
   children: React.ReactNode;
-  editable: boolean;
   controls: GroupControls;
   onRename?: (newName: string) => void;
   onChangeColor?: (color: string | null) => void;
@@ -53,7 +51,6 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   headerColorClass,
   defaultColorClass,
   children,
-  editable,
   controls,
   onRename,
   onChangeColor,
@@ -61,7 +58,6 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   const dropId = `group:${groupId}`;
   const { isOver, setNodeRef } = useDroppable({
     id: dropId,
-    disabled: !editable,
   });
 
   const [editingName, setEditingName] = useState(false);
@@ -76,9 +72,9 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   const colorPickerRef = useRef<HTMLDivElement>(null);
   const paletteButtonRef = useRef<HTMLButtonElement>(null);
   const cancelledRef = useRef(false);
-  const renameEnabled = editable && !!onRename;
+  const renameEnabled = !!onRename;
   const clickToRename = renameEnabled && controls === 'always';
-  const colorEnabled = editable && !!onChangeColor;
+  const colorEnabled = !!onChangeColor;
   const controlClass = `shrink-0 opacity-70 hover:opacity-100 transition-opacity rounded-sm ${
     controls === 'hidden' ? 'invisible' : ''
   }`;
@@ -168,7 +164,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
 
   return (
     <div
-      ref={editable ? setNodeRef : null}
+      ref={setNodeRef}
       className={`rounded-xl flex flex-col shadow-xs min-w-0 min-h-0 border transition-colors bg-white ${
         isOver
           ? 'border-brand-blue-primary/60 ring-2 ring-brand-blue-primary/30'
@@ -378,7 +374,6 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
   displayResult,
   sharedGroups,
   groupNamePrefix = 'Group',
-  editable = false,
   lockedNames,
   onToggleLock,
   onRenameGroup,
@@ -497,62 +492,61 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
         );
         const heightCqh = Math.max(5, Math.floor(70 / rowCount));
 
-        const body =
-          editable && onToggleLock ? (
-            <div
-              className="flex-1 min-h-0 grid overflow-hidden"
-              style={{
-                gridAutoRows: 'minmax(0, 1fr)',
-                gap: 'clamp(2px, 0.8cqmin, 6px)',
-              }}
-            >
-              {groupNames.length === 0 ? (
-                <div
-                  className="self-center text-slate-400/80 italic text-center"
-                  style={{
-                    fontSize:
-                      'calc(clamp(10px, 3cqmin, 14px) * var(--widget-text-scale, 1))',
-                    padding: 'clamp(6px, 2cqmin, 14px) 0',
-                  }}
-                >
-                  Drop students here
-                </div>
-              ) : (
-                groupNames.map((name) => (
-                  <StudentChip
-                    key={name}
-                    name={name}
-                    dragId={`chip:${dropZoneId}:${name}`}
-                    sourceZoneId={dropZoneId}
-                    locked={lockedSet.has(name)}
-                    onToggleLock={onToggleLock}
-                    variant="row"
-                    fontSize={chipFontSize}
-                    label={formatName ? formatName(name) : undefined}
-                    centered
-                    spacer={chipFit.spacer}
-                  />
-                ))
-              )}
-            </div>
-          ) : (
-            <div
-              className="flex-1 min-h-0 flex flex-col justify-center overflow-hidden"
-              style={{ gap: 'clamp(3px, 1.5cqmin, 10px)' }}
-            >
-              {groupNames.map((name, ni) => (
-                <div
-                  key={ni}
-                  className="text-slate-700 font-bold whitespace-nowrap overflow-hidden text-ellipsis leading-tight"
-                  style={{
-                    fontSize: `calc(clamp(8px, min(${widthCqw}cqw, ${heightCqh}cqh), 72px) * var(--widget-text-scale, 1))`,
-                  }}
-                >
-                  {show(name)}
-                </div>
-              ))}
-            </div>
-          );
+        const body = onToggleLock ? (
+          <div
+            className="flex-1 min-h-0 grid overflow-hidden"
+            style={{
+              gridAutoRows: 'minmax(0, 1fr)',
+              gap: 'clamp(2px, 0.8cqmin, 6px)',
+            }}
+          >
+            {groupNames.length === 0 ? (
+              <div
+                className="self-center text-slate-400/80 italic text-center"
+                style={{
+                  fontSize:
+                    'calc(clamp(10px, 3cqmin, 14px) * var(--widget-text-scale, 1))',
+                  padding: 'clamp(6px, 2cqmin, 14px) 0',
+                }}
+              >
+                Drop students here
+              </div>
+            ) : (
+              groupNames.map((name) => (
+                <StudentChip
+                  key={name}
+                  name={name}
+                  dragId={`chip:${dropZoneId}:${name}`}
+                  sourceZoneId={dropZoneId}
+                  locked={lockedSet.has(name)}
+                  onToggleLock={onToggleLock}
+                  variant="row"
+                  fontSize={chipFontSize}
+                  label={formatName ? formatName(name) : undefined}
+                  centered
+                  spacer={chipFit.spacer}
+                />
+              ))
+            )}
+          </div>
+        ) : (
+          <div
+            className="flex-1 min-h-0 flex flex-col justify-center overflow-hidden"
+            style={{ gap: 'clamp(3px, 1.5cqmin, 10px)' }}
+          >
+            {groupNames.map((name, ni) => (
+              <div
+                key={ni}
+                className="text-slate-700 font-bold whitespace-nowrap overflow-hidden text-ellipsis leading-tight"
+                style={{
+                  fontSize: `calc(clamp(8px, min(${widthCqw}cqw, ${heightCqh}cqh), 72px) * var(--widget-text-scale, 1))`,
+                }}
+              >
+                {show(name)}
+              </div>
+            ))}
+          </div>
+        );
 
         return (
           <GroupDropZone
@@ -562,7 +556,6 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
             groupNumber={i + 1}
             headerColorClass={headerColorClass}
             defaultColorClass={defaultColorClass}
-            editable={editable}
             controls={groupControls}
             onRename={
               onRenameGroup && groupId

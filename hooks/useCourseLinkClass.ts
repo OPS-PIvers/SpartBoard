@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
-import { COURSE_PAGE_LINKS_COLLECTION } from '@/utils/course/contract';
+import { COURSE_PAGE_LINKS_COLLECTION } from '@/functions/src/shared/course';
 import { pickCourseLinkClass } from '@/utils/myAssignmentsPath';
 
 export type CourseLinkClass =

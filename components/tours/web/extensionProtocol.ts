@@ -1,4 +1,4 @@
-import { isAllowedLocatorCss } from './locatorCss';
+import { isAllowedLocatorCss } from '@/functions/src/shared/tour/webTourLocatorCss';
 import {
   WEB_TOUR_ATTR_KEYS,
   type WebTourAction,
@@ -13,7 +13,7 @@ import type { RecordedWebStep } from './recorderProtocol';
 
 export type SuggestPicture = NonNullable<RecordedWebStep['picture']>;
 
-export const EXTENSION_PROTOCOL_VERSION = 23;
+export const EXTENSION_PROTOCOL_VERSION = 25;
 
 export const SCORED_MATCH_PROTOCOL = 4;
 
@@ -52,6 +52,10 @@ export const PLAY_TO_PROTOCOL = 21;
 export const RESUME_PROTOCOL = 22;
 
 export const FIX_PICTURE_PROTOCOL = 23;
+
+export const ADMIN_RUN_PICTURE_PROTOCOL = 24;
+
+export const SAVED_STEP_PROTOCOL = 25;
 
 export const MAX_CHECK_VALUE = 200;
 
@@ -115,6 +119,7 @@ export interface WebTourStartTour {
   fastTo?: number;
   stopAt?: number;
   resume?: true;
+  adminRun?: true;
 }
 
 export interface PictureTarget {
@@ -142,7 +147,32 @@ export interface WebTourCheckStartMessage {
 export interface WebTourOpenMessage {
   type: 'web-tour/open';
   setId: string;
+  stepIndex?: number;
 }
+
+export interface WebTourSavedMessage {
+  type: 'web-tour/saved';
+  setId: string;
+}
+
+export interface WebTourSavedStep {
+  stepIndex: number;
+  steps: number;
+  resumeAt: number;
+}
+
+export interface WebTourSavedReply {
+  ok: true;
+  saved: WebTourSavedStep | null;
+}
+
+export type WebTourOpenFailure =
+  | 'signed-out'
+  | 'no-access'
+  | 'not-set-up'
+  | 'not-found'
+  | 'offline'
+  | 'needs-update';
 
 export interface SchoologySignInMessage {
   type: 'schoology/signed-in' | 'schoology/connect';
@@ -167,6 +197,8 @@ export interface ExtensionUpdateReply {
 export interface WebTourStartReply {
   ok: true;
   tabId: number;
+  title?: string;
+  steps?: number;
 }
 
 export const WEB_TOUR_PORT = 'web-tour';
@@ -224,6 +256,7 @@ export type ExtensionMessage =
   | WebTourStartMessage
   | WebTourCheckStartMessage
   | WebTourOpenMessage
+  | WebTourSavedMessage
   | SchoologySignInMessage
   | ExtensionUpdateMessage;
 export type ExtensionMessageType = ExtensionMessage['type'];
@@ -242,11 +275,13 @@ export type ExtensionErrorCode =
 export interface ExtensionErrorReply {
   ok: false;
   error: ExtensionErrorCode;
+  why?: WebTourOpenFailure;
 }
 
 export type ExtensionReply =
   | PingReply
   | WebTourStartReply
+  | WebTourSavedReply
   | SchoologySignInReply
   | ExtensionUpdateReply
   | ExtensionErrorReply;
@@ -254,6 +289,7 @@ export type ExtensionReply =
 interface MessageSpec {
   staffOnly: boolean;
   fields: Record<string, (value: unknown) => boolean>;
+  optional?: Record<string, (value: unknown) => boolean>;
 }
 
 const START_SPEC: MessageSpec = {
@@ -268,6 +304,11 @@ const START_SPEC: MessageSpec = {
 export const isTourSetId = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 
+const MAX_OPEN_STEP = 500;
+
+export const isTourStepIndex = (v: unknown): v is number =>
+  Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_OPEN_STEP;
+
 export const isCheckRunId = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(v);
 
@@ -278,7 +319,12 @@ const MESSAGE_SPECS: Record<ExtensionMessageType, MessageSpec> = {
     staffOnly: true,
     fields: { ...START_SPEC.fields, runId: isCheckRunId },
   },
-  'web-tour/open': { staffOnly: true, fields: { setId: isTourSetId } },
+  'web-tour/open': {
+    staffOnly: true,
+    fields: { setId: isTourSetId },
+    optional: { stepIndex: isTourStepIndex },
+  },
+  'web-tour/saved': { staffOnly: true, fields: { setId: isTourSetId } },
   'schoology/signed-in': { staffOnly: true, fields: {} },
   'schoology/connect': { staffOnly: true, fields: {} },
   'extension/update': { staffOnly: true, fields: {} },
@@ -306,13 +352,12 @@ export function parseExtensionMessage(raw: unknown): ParsedMessage {
   if (!hasSpec(raw.type)) return { kind: 'unsupported' };
   const spec = MESSAGE_SPECS[raw.type];
   const keys = Object.keys(raw).filter((key) => key !== 'type');
-  if (keys.length !== Object.keys(spec.fields).length) {
+  if (!Object.keys(spec.fields).every((key) => keys.includes(key))) {
     return { kind: 'invalid' };
   }
+  const checks = new Map(Object.entries({ ...spec.optional, ...spec.fields }));
   for (const key of keys) {
-    const check = Object.prototype.hasOwnProperty.call(spec.fields, key)
-      ? spec.fields[key]
-      : undefined;
+    const check = checks.get(key);
     if (!check?.(raw[key])) return { kind: 'invalid' };
   }
   return {
@@ -476,6 +521,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
       'fastTo',
       'stopAt',
       'resume',
+      'adminRun',
     ])
   ) {
     return null;
@@ -562,6 +608,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
   if (raw.stopAt !== undefined && !stepIndex(raw.stopAt, steps.length))
     return null;
   if (raw.resume !== undefined && raw.resume !== true) return null;
+  if (raw.adminRun !== undefined && raw.adminRun !== true) return null;
   return {
     setId,
     version,
@@ -576,6 +623,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
     ...(raw.fastTo !== undefined ? { fastTo: raw.fastTo } : {}),
     ...(raw.stopAt !== undefined ? { stopAt: raw.stopAt } : {}),
     ...(raw.resume === true ? { resume: true as const } : {}),
+    ...(raw.adminRun === true ? { adminRun: true as const } : {}),
   };
 }
 
@@ -763,7 +811,11 @@ export function progressForPage(
 ): WebTourPortPost | null {
   if (msg.type === 'web-tour/suggest') {
     if (protocol < SUGGEST_PROTOCOL) return null;
-    if (protocol >= FIX_PICTURE_PROTOCOL || !msg.picture) return msg;
+    const reads =
+      msg.runId === undefined
+        ? ADMIN_RUN_PICTURE_PROTOCOL
+        : FIX_PICTURE_PROTOCOL;
+    if (protocol >= reads || !msg.picture) return msg;
     const { picture: _picture, ...rest } = msg;
     return rest;
   }

@@ -2,7 +2,7 @@ import { SCALE_COLOR_STYLES } from '@/utils/gradebook/scaleColors';
 import {
   proficiencyLevel,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export function levelColors(scale: ProficiencyScale): string[] {
   return scale.levels.map((l) => SCALE_COLOR_STYLES[l.color].hex);

@@ -64,7 +64,7 @@ vi.mock('firebase/firestore', () => ({
   getDocs: (ref: string) => {
     if (ref.includes('/pages/page-2/objects')) {
       return Promise.resolve({
-        docs: page2Objects.map((o) => ({ data: () => o })),
+        docs: page2Objects.map((o) => ({ id: o.id, data: () => o })),
       });
     }
     return Promise.resolve({ docs: [] });

@@ -11,6 +11,7 @@ import {
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
+import { readDrawingObjects } from '@/utils/readDrawingObjects';
 import { useSubShareDrawingObjects } from './useSubShareDrawingObjects';
 import type { DrawableObject } from '@/types';
 
@@ -22,6 +23,7 @@ interface UseDrawingObjectsDocOptions {
   pageId: string | null | undefined;
   ownerUid?: string | null;
   ownerDashboardId?: string | null;
+  collaborates?: boolean;
 }
 
 interface UseDrawingObjectsDocResult {
@@ -85,17 +87,26 @@ export const useDrawingObjectsDoc = ({
   pageId,
   ownerUid,
   ownerDashboardId,
+  collaborates = false,
 }: UseDrawingObjectsDocOptions): UseDrawingObjectsDocResult => {
   const { user } = useAuth();
-  const readOnlyOwner = !!ownerUid && !!ownerDashboardId;
-  const uid = readOnlyOwner ? ownerUid : user?.uid;
-  const sourceDashboardId = readOnlyOwner ? ownerDashboardId : dashboardId;
+  const onHostCanvas = !!ownerUid && !!ownerDashboardId;
+  const readOnly = onHostCanvas && !collaborates;
+  const uid = onHostCanvas ? ownerUid : user?.uid;
+  const sourceDashboardId = onHostCanvas ? ownerDashboardId : dashboardId;
 
   const inSubShare = useSubShareDrawingObjects(widgetId, pageId);
   const inShare = inSubShare.active;
   const hasPreconditions = !!user?.uid && !!sourceDashboardId && !!pageId;
   const [objects, setObjects] = useState<DrawableObject[]>([]);
   const [loading, setLoading] = useState(hasPreconditions);
+  const canvasKey = `${uid ?? ''}/${sourceDashboardId ?? ''}`;
+  const [shownCanvas, setShownCanvas] = useState(canvasKey);
+  if (shownCanvas !== canvasKey) {
+    setShownCanvas(canvasKey);
+    setObjects([]);
+    setLoading(hasPreconditions);
+  }
 
   const subscribedKeyRef = useRef<{
     contextKey: string;
@@ -143,8 +154,7 @@ export const useDrawingObjectsDoc = ({
       const unsubscribe = onSnapshot(
         colRef,
         (snapshot) => {
-          const next = snapshot.docs.map((d) => d.data() as DrawableObject);
-          next.sort((a, b) => a.z - b.z);
+          const next = readDrawingObjects(snapshot.docs);
           newEntry.lastObjects = next;
           for (const sub of newEntry.subscribers) {
             sub.setObjects(next);
@@ -157,9 +167,9 @@ export const useDrawingObjectsDoc = ({
             widgetId,
             pageId,
           });
-          if (readOnlyOwner) newEntry.lastObjects = [];
+          if (onHostCanvas) newEntry.lastObjects = [];
           for (const sub of newEntry.subscribers) {
-            if (readOnlyOwner) sub.setObjects([]);
+            if (onHostCanvas) sub.setObjects([]);
             sub.setLoading(false);
           }
         }
@@ -200,17 +210,17 @@ export const useDrawingObjectsDoc = ({
         activeSubsByContext.delete(ctxKey);
       });
     };
-  }, [inShare, readOnlyOwner, uid, sourceDashboardId, widgetId, pageId]);
+  }, [inShare, onHostCanvas, uid, sourceDashboardId, widgetId, pageId]);
 
   const buildDocRef = useCallback(
     (objectId: string) => {
-      if (readOnlyOwner || !uid || !dashboardId || !pageId) return null;
+      if (readOnly || !uid || !sourceDashboardId || !pageId) return null;
       return doc(
         db,
         'users',
         uid,
         'dashboards',
-        dashboardId,
+        sourceDashboardId,
         'drawings',
         widgetId,
         'pages',
@@ -219,7 +229,7 @@ export const useDrawingObjectsDoc = ({
         objectId
       );
     },
-    [readOnlyOwner, uid, dashboardId, widgetId, pageId]
+    [readOnly, uid, sourceDashboardId, widgetId, pageId]
   );
 
   const addObject = useCallback(
@@ -250,7 +260,7 @@ export const useDrawingObjectsDoc = ({
   );
 
   const clear = useCallback(async () => {
-    if (readOnlyOwner || !uid || !dashboardId || !pageId) return;
+    if (readOnly || !uid || !sourceDashboardId || !pageId) return;
     const ids = objects.map((o) => o.id);
     if (ids.length === 0) return;
     for (let i = 0; i < ids.length; i += FIRESTORE_BATCH_LIMIT) {
@@ -262,7 +272,7 @@ export const useDrawingObjectsDoc = ({
           'users',
           uid,
           'dashboards',
-          dashboardId,
+          sourceDashboardId,
           'drawings',
           widgetId,
           'pages',
@@ -274,7 +284,7 @@ export const useDrawingObjectsDoc = ({
       }
       await batch.commit();
     }
-  }, [readOnlyOwner, uid, dashboardId, widgetId, pageId, objects]);
+  }, [readOnly, uid, sourceDashboardId, widgetId, pageId, objects]);
 
   if (inShare) {
     return {

@@ -1176,6 +1176,49 @@ describe('synthesizeQuizAudioV1 caller gate', () => {
     }
     expect(isGlobalFeatureGranted).not.toHaveBeenCalled();
   });
+
+  it('reads Writing to a signed-in student and refuses PIN, staff and anonymous callers', async () => {
+    const db = makeDb({
+      'writing_assignment_sessions/w1': {
+        teacherUid: TEACHER,
+        status: 'active',
+        classIds: ['c1'],
+        prompt: 'Write about one moment.',
+        readAloudAll: true,
+      },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(db);
+    vi.mocked(admin.auth).mockReturnValue({
+      getUser: () => Promise.resolve({ email: 'teacher@orono.k12.mn.us' }),
+    } as unknown as ReturnType<typeof admin.auth>);
+    vi.mocked(admin.storage).mockReturnValue({
+      bucket: () => ({
+        file: () => ({
+          exists: () => Promise.resolve([true]),
+          getMetadata: () => Promise.resolve([{ size: 10 }]),
+        }),
+      }),
+    } as unknown as ReturnType<typeof admin.storage>);
+    const call = (token: Doc) =>
+      handler({
+        auth: { uid: STUDENT, token },
+        data: { mode: 'writing', sessionId: 'w1', part: { kind: 'question' } },
+      });
+    const student = { studentRole: true, classIds: ['c1'] };
+
+    await expect(call(student)).resolves.toMatchObject({
+      mimeType: 'audio/mpeg',
+      cached: true,
+    });
+    for (const token of [
+      { ...student, pinLogin: true, pinSessionId: 'w1' },
+      { classIds: ['c1'] },
+      { ...student, firebase: { sign_in_provider: 'anonymous' } },
+    ])
+      await expect(call(token)).rejects.toMatchObject({
+        code: 'permission-denied',
+      });
+  });
 });
 
 describe('picture-only answers in read aloud', () => {

@@ -11,7 +11,7 @@ import {
   FOCUS_MAX_MINUTES,
   FOCUS_MAX_SITES,
   type FocusSite,
-} from '@/utils/focus/contract';
+} from '@/functions/src/shared/focus/contract';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { tourAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';

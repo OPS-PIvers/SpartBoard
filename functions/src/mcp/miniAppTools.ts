@@ -20,7 +20,10 @@ import {
   run,
   titleAndFolderFilter,
 } from './toolKit';
-import { checkMiniAppSource, miniAppSubmitCheck } from '../miniAppGrading';
+import {
+  checkMiniAppSource,
+  miniAppSubmitCheck,
+} from '../shared/miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import {
   MINI_APP_PREVIEW_SCRIPT,
@@ -55,7 +58,7 @@ type MiniApp = Record<string, unknown> & {
 const inDrive = (app: Record<string, unknown>): boolean =>
   !app.html && typeof app.htmlFile === 'object' && app.htmlFile !== null;
 const IN_DRIVE_ERROR =
-  'This app is over 1 MB, so its HTML is saved in Google Drive. Edit its HTML in SpartBoard. Nothing was saved.';
+  'This app is over 1 MB, so its HTML is saved in Google Drive. Edit its HTML in Spartboard. Nothing was saved.';
 
 const appPath = (uid: string, id: string) => `users/${uid}/${COLLECTION}/${id}`;
 const keyPath = (uid: string, id: string) => `users/${uid}/mini_app_keys/${id}`;
@@ -450,7 +453,7 @@ export function registerMiniAppTools(
     {
       title: 'Get the Mini App spec',
       description:
-        "Returns how to write a SpartBoard mini-app for this teacher, including how it sends results, and the script that lets the teacher try it in the chat. Read it before writing or changing an app's html.",
+        "Returns how to write a Spartboard mini-app for this teacher, including how it sends results, and the script that lets the teacher try it in the chat. Read it before writing or changing an app's html.",
       inputSchema: {},
       annotations: READ_ONLY,
     },
@@ -527,7 +530,7 @@ export function registerMiniAppTools(
         await batch.commit();
         return {
           ...summarize(app.id, app),
-          where_to_find_it: 'SpartBoard > Mini App widget > library',
+          where_to_find_it: 'Spartboard > Mini App widget > library',
           ...(results.ignored ? { note: RESULTS_OFF_NOTE } : {}),
         };
       })

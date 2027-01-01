@@ -35,6 +35,24 @@ const session = (over: StubData = {}): StubData => ({
   ...over,
 });
 
+const calcKey = {
+  questions: [
+    {
+      id: 'q1',
+      type: 'FIB',
+      text: 'Twice {a}',
+      correctAnswer: '',
+      points: 1,
+      calc: {
+        seed: 's',
+        variables: [{ name: 'a', min: 4, max: 4, decimals: 0 }],
+        formula: '2*a',
+        tolerance: { kind: 'absolute', amount: 0 },
+      },
+    },
+  ],
+};
+
 const key: StubData = {
   questions: [
     {
@@ -123,6 +141,52 @@ describe('handleGetMyQuizAttempts', () => {
     expect(attempts[0].grading).toEqual({
       q1: { pointsAwarded: 1, feedback: 'ok' },
     });
+  });
+
+  it.each([
+    [
+      'full marks across the recording and its addendum',
+      { q1: 1, add: 1 },
+      true,
+    ],
+    ['part marks', { q1: 1, add: 0 }, false],
+    ['no grade yet', {}, undefined],
+    ['an excused recording', { q1: 0, excused: true }, undefined],
+  ])('marks a recorded answer with %s', async (_name, grade, isCorrect) => {
+    const { q1, add, excused } = grade as {
+      q1?: number;
+      add?: number;
+      excused?: boolean;
+    };
+    const stub = seed({
+      'users/t1/quiz_assignments/qs1/key/answers': {
+        questions: [
+          { id: 'q1', type: 'free-response', points: 2, recording: true },
+        ],
+      },
+      [`${RESPONSE}/attempts/1`]: copy(
+        1,
+        [
+          {
+            questionId: 'q1',
+            answer: '',
+            artifacts: [{ id: 'x1', kind: 'audio', slot: 'primary' }],
+          },
+        ],
+        {
+          grading: {
+            ...(q1 === undefined
+              ? {}
+              : { q1: { pointsAwarded: q1, ...(excused ? { excused } : {}) } }),
+            ...(add === undefined
+              ? {}
+              : { 'q1::addendum': { pointsAwarded: add } }),
+          },
+        }
+      ),
+    });
+    const { attempts } = await call(stub);
+    expect(attempts[0].answers?.[0].isCorrect).toBe(isCorrect);
   });
 
   it('reads the live attempt grade from the grade doc like the old copy', async () => {
@@ -249,23 +313,6 @@ describe('handleGetMyQuizAttempts', () => {
   });
 
   it('holds calculated answers while the student can still retake', async () => {
-    const calcKey = {
-      questions: [
-        {
-          id: 'q1',
-          type: 'FIB',
-          text: 'Twice {a}',
-          correctAnswer: '',
-          points: 1,
-          calc: {
-            seed: 's',
-            variables: [{ name: 'a', min: 4, max: 4, decimals: 0 }],
-            formula: '2*a',
-            tolerance: { kind: 'absolute', amount: 0 },
-          },
-        },
-      ],
-    };
     const shown = async (over: StubData) =>
       (
         await call(
@@ -525,5 +572,38 @@ describe('Final score in getMyQuizAttemptsV1', () => {
       withPolicy('highest', { [ROW]: row({ studentUid: 'u2' }) })
     );
     expect(res.finalScore).toBeUndefined();
+  });
+});
+
+describe('answers and a pass on the student doc', () => {
+  it('holds the answers while the pass lets them try again', async () => {
+    const calcAnswers = async (over: StubData) =>
+      (
+        await call(
+          seed({
+            'quiz_sessions/qs1': session({
+              scoreVisibility: 'score-responses-and-answers',
+              status: 'active',
+              attemptLimit: 5,
+              periodAccess: {
+                c1: { state: 'closed', closedAt: T - 3_600_000 },
+              },
+              ...over,
+            }),
+            'quiz_sessions/qs1/student_times/u1': {
+              studentAccess: { u1: T + 3_600_000 },
+            },
+            [RESPONSE]: {
+              studentUid: 'u1',
+              classId: 'c1',
+              status: 'completed',
+              completedAttempts: 3,
+            },
+            'users/t1/quiz_assignments/qs1/key/answers': calcKey,
+          })
+        )
+      ).attempts[0].calcAnswers;
+    expect(await calcAnswers({})).toEqual({ q1: '8.00' });
+    expect(await calcAnswers({ studentTimesHidden: true })).toBeUndefined();
   });
 });

@@ -181,6 +181,25 @@
 .rich-text-content li {
   margin: 0.15em 0;
 }
+/* Student writing: headings, and one blockquote per indent step */
+.student-writing h2,
+.student-writing h3 {
+  margin: 0.6em 0 0.2em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.student-writing h2 {
+  font-size: 1.4em;
+}
+.student-writing h3 {
+  font-size: 1.15em;
+}
+.student-writing > :first-child {
+  margin-top: 0;
+}
+.student-writing blockquote {
+  padding-left: 2em;
+}
 /* Text widget links (widget-links): preflight leaves them looking like plain text */
 .rich-text-links a {
   cursor: pointer;

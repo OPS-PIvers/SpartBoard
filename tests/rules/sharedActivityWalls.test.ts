@@ -115,6 +115,29 @@ describe('shared_activity_walls — teacher create', () => {
     );
   });
 
+  it('teacher can create share doc without the old mode fields', async () => {
+    const {
+      mode: _mode,
+      identificationMode: _identificationMode,
+      ...payload
+    } = sharedDocPayload();
+    await assertSucceeds(
+      setDoc(doc(asTeacher(), `shared_activity_walls/${SHARE_ID}`), payload)
+    );
+  });
+
+  it.each([{ mode: 'video' }, { identificationMode: 'sso' }])(
+    'create denied with an unknown old field value %o',
+    async (bad) => {
+      await assertFails(
+        setDoc(
+          doc(asTeacher(), `shared_activity_walls/${SHARE_ID}`),
+          sharedDocPayload(bad)
+        )
+      );
+    }
+  );
+
   it('teacher can create share doc with expiresAt as int', async () => {
     await assertSucceeds(
       setDoc(

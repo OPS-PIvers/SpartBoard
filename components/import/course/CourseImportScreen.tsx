@@ -10,14 +10,14 @@ import {
   Link2,
   MessagesSquare,
   Paperclip,
-  X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { ImportWizard } from '@/components/common/library/importer';
 import type { ImportParseResult } from '@/components/common/library/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { AI_CONVERSION_LIMIT_NOTE } from '@/utils/import/aiConversion';
-import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/utils/import/contract';
+import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/functions/src/shared/import/contract';
 import {
   courseSourceKey,
   isAiTarget,
@@ -35,11 +35,11 @@ import type { CourseImportApi, ReadCourse } from './courseImportApi';
 import { readCourseExport } from './readCourse';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { hostOf } from '@/utils/hostOf';
 import { countOf } from '@/utils/countOf';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -402,20 +402,13 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   }
 
   const header = (
-    <div className="flex items-center justify-between gap-4 px-6 py-4 shrink-0 bg-brand-blue-primary rounded-t-2xl">
-      <h3 id="course-import-title" className="font-black text-lg text-white">
-        Import a Schoology course
-      </h3>
-      <IconButton
-        icon={<X size={20} />}
-        label="Close"
-        variant="on-dark"
-        size="sm"
-        onClick={close}
-        disabled={busy}
-        {...tourAttr('import-course.close')}
-      />
-    </div>
+    <ModalHeader
+      titleId="course-import-title"
+      title="Import a Schoology course"
+      onClose={close}
+      closeDisabled={busy}
+      closeAttrs={tourAttr('import-course.close')}
+    />
   );
 
   let body: React.ReactNode;
@@ -790,8 +783,9 @@ const FinishScreen: React.FC<{
             {...tourAttr('import-course.links-board')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-brand-blue-primary px-4 py-2 text-sm font-bold text-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-50"
           >
-            {linksBoard === 'making' && <Spinner size="sm" />}
-            Put these links on a new board
+            <BusyLabel busy={linksBoard === 'making'}>
+              Put these links on a new board
+            </BusyLabel>
           </button>
         )}
       </section>

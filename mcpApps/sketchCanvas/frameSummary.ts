@@ -1,4 +1,4 @@
-import type { SketchFrame } from '@/types/sketch';
+import type { SketchFrame } from '@/functions/src/shared/sketch/types';
 import { TOOLS } from '@/config/tools';
 import { findWidgetView } from '@/components/playground/workingWidget/widgetViews';
 import {

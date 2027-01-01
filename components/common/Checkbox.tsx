@@ -22,7 +22,6 @@ export interface CheckboxProps {
   testId?: string;
   title?: string;
   id?: string;
-  name?: string;
   anchor?: TourAnchorAttrs;
   fullWidth?: boolean;
   className?: string;
@@ -52,7 +51,6 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   testId,
   title,
   id,
-  name,
   anchor,
   fullWidth = false,
   className = '',
@@ -73,7 +71,6 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       {...anchor}
       ref={ref}
       id={id}
-      name={name}
       type="checkbox"
       checked={checked}
       disabled={disabled}

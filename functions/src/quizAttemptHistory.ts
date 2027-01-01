@@ -24,8 +24,9 @@ import {
   withDriveKey,
   type KeyedContext,
 } from './quizDriveKey';
+import { asRecord } from './utils/guards';
 import { savedLevel, withAttemptLevel } from './quizAttemptLevel';
-import type { ServedModificationLevel } from './quizModificationLevels.gen';
+import type { ServedModificationLevel } from './shared/quizModificationLevels';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
 import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
@@ -233,6 +234,14 @@ export function withinCopyBudget(copy: Doc, earlier: Doc[]): Doc[] {
   return fitted;
 }
 
+function droppedFromLive(live: Doc, data: Doc, n: number): boolean {
+  if (live.unlocked === true) return false;
+  const done = Number(live.completedAttempts) || (isCompleted(live) ? 1 : 0);
+  if (done >= n) return false;
+  const at = trustedTurnInMs(data, 'submittedAt');
+  return isCompleted(live) || at === null || !unlockedSince(live, at);
+}
+
 export type SaveResult = 'written' | 'newer' | 'skipped';
 
 async function saveAttempt(
@@ -279,6 +288,7 @@ async function saveAttempt(
       toMillis(live.data()?.submittedAt) !== toMillis(data.submittedAt)
     )
       return 'newer';
+    if (!close && droppedFromLive(live.data() ?? {}, data, n)) return 'newer';
     const prev: Doc | undefined = existing.data();
     if (prev?.closed === true) return 'newer';
     if (typeof prev?.eventAt === 'number' && prev.eventAt > w.eventAt)
@@ -491,6 +501,36 @@ function raiseAttempt(
   return better ? [...previous] : mergeAttempts(previous, score);
 }
 
+const keepScoredAttempt = (
+  previous: readonly IndexAttempt[],
+  score: RowScore
+): IndexAttempt[] => {
+  const at = score.submittedAt ?? 0;
+  return previous.some(
+    (a) =>
+      a.state === 'scored' &&
+      (a.n === score.attemptNumber || (at > 0 && a.at === at))
+  )
+    ? [...previous]
+    : mergeAttempts(previous, score);
+};
+
+function keepsGraderStamps(before: Doc, after: Doc): boolean {
+  const old = asRecord(before.grading);
+  const next = asRecord(after.grading);
+  return [...new Set([...Object.keys(old), ...Object.keys(next)])]
+    .filter((key) => stableStringify(old[key]) !== stableStringify(next[key]))
+    .every((key) => {
+      const { gradedAt, gradedBy } = asRecord(next[key]);
+      const was = asRecord(old[key]);
+      return (
+        gradedAt != null &&
+        gradedAt === was.gradedAt &&
+        gradedBy === was.gradedBy
+      );
+    });
+}
+
 const LEVELS: readonly ServedModificationLevel[] = [0, 1, 2];
 
 function levelUnknown(
@@ -521,7 +561,12 @@ export async function rescoreAttemptCopy(
   db: Firestore,
   ctx: SessionContext,
   indexOn: boolean,
-  target: { sessionId: string; responseKey: string; n: number },
+  target: {
+    sessionId: string;
+    responseKey: string;
+    n: number;
+    automatic: boolean;
+  },
   patchCopy?: (fresh: Doc, score: RowScore) => Doc | null,
   fallback?: KeyedContext
 ): Promise<{
@@ -606,7 +651,17 @@ export async function rescoreAttemptCopy(
     const patched = patch !== null;
     if (!list.exists) return { row: false, patched, unkeyed };
     const rescored = { ...score, attemptNumber: n };
-    const merge = patchCopy ? raiseAttempt : mergeAttempts;
+    const holdPublished =
+      target.automatic &&
+      typeof fresh.score === 'number' &&
+      !!scoring.quiz &&
+      quizQuestionScore(scoring.session, attempt, scoring.quiz, responseKey)
+        .awaitingRecordingsOnly;
+    const merge = patchCopy
+      ? raiseAttempt
+      : holdPublished
+        ? keepScoredAttempt
+        : mergeAttempts;
     const now = Date.now();
     tx.set(listRef, {
       ...list.data(),
@@ -655,7 +710,19 @@ export async function applyAttemptGradeWrite(
         unkeyed,
         stale,
         levelUnknown: noLevel,
-      } = await rescoreAttemptCopy(db, loaded, indexOn, w, undefined, fallback);
+      } = await rescoreAttemptCopy(
+        db,
+        loaded,
+        indexOn,
+        {
+          sessionId: w.sessionId,
+          responseKey: w.responseKey,
+          n: w.n,
+          automatic: keepsGraderStamps(before, after),
+        },
+        undefined,
+        fallback
+      );
       if (stale) continue;
       if (unkeyed || noLevel)
         logger.warn('quizAttemptHistory: kept an earlier score', {
@@ -721,6 +788,7 @@ const keptOnRestore = (field: string, copy: Doc): boolean =>
   (field === 'modificationLevel' && savedLevel(copy) === null);
 
 export const DISCARDED_ATTEMPTS_FIELD = 'discardedAttempts';
+export const DELETED_ATTEMPTS_FIELD = 'deletedAttempts';
 
 export function restorePatch(copy: Doc, n: number): Doc {
   const del = admin.firestore.FieldValue.delete();
@@ -809,9 +877,17 @@ export async function restoreEarlierAttempt(
     const discarded =
       count(live[DISCARDED_ATTEMPTS_FIELD]) +
       Math.max(0, count(live.completedAttempts) - keep.n);
+    const deletedBefore: unknown = live[DELETED_ATTEMPTS_FIELD];
     tx.update(liveRef, {
       ...restorePatch(keep.data, keep.n),
       [DISCARDED_ATTEMPTS_FIELD]: discarded,
+      ...(Array.isArray(deletedBefore)
+        ? {
+            [DELETED_ATTEMPTS_FIELD]: deletedBefore.filter(
+              (n) => typeof n === 'number' && n < keep.n
+            ),
+          }
+        : {}),
     });
     const now = Date.now();
     tx.set(

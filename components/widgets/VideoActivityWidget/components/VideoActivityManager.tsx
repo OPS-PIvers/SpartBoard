@@ -75,7 +75,9 @@ import {
   syncGroupFolderAdapter,
   type FolderPlcShareProp,
 } from '@/components/common/library/folderShare';
+import { itemFolderLink } from '@/components/common/library/folderLink';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import type { LibraryCopyLink } from '@/utils/libraryCopyLink';
 import {
   videoSyncOf,
   withFreshSync,
@@ -115,7 +117,7 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 export interface VideoActivityAssignExtras extends Pick<
   VideoAssignStepperResult,
@@ -148,6 +150,7 @@ export interface VideoActivityManagerProps {
   folderDeleteActions?: FolderDeleteActions;
   onDuplicate?: (activity: VideoActivityMetadata) => void | Promise<void>;
   onShareWithPlc?: (activity: VideoActivityMetadata) => void;
+  copyLink?: LibraryCopyLink<VideoActivityMetadata>;
   folderPlcShare?: FolderPlcShareProp<VideoActivityMetadata>;
   isDuplicating?: (activityId: string) => boolean;
   onResults?: (activity: VideoActivityMetadata) => void;
@@ -429,6 +432,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   folderDeleteActions,
   onDuplicate,
   onShareWithPlc,
+  copyLink,
   folderPlcShare,
   isDuplicating,
   onResults,
@@ -620,6 +624,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     folders: folderState.folders,
     setFolderPlcSync: folderState.setFolderPlcSync,
     adapter: folderPlcAdapter,
+    link: copyLink
+      ? itemFolderLink('videoActivity', activities, copyLink.create)
+      : undefined,
   });
 
   const lastAssignedAt = useMemo(
@@ -738,10 +745,13 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     [assignments]
   );
 
+  const assignmentCount = (n: number) => (assignmentsLoading ? null : n);
   const tabCounts = {
-    library: activities.length,
-    active: assignedOn ? undefined : activeAssignments.length,
-    archive: assignedOn ? undefined : inactiveAssignments.length,
+    library: loading ? null : activities.length,
+    active: assignedOn ? undefined : assignmentCount(activeAssignments.length),
+    archive: assignedOn
+      ? undefined
+      : assignmentCount(inactiveAssignments.length),
   };
 
   const handleStepperSubmit = async (
@@ -815,24 +825,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   if (loading) {
     return (
       <LibraryListLoading>
-        <div
-          className="flex items-center justify-center h-full text-brand-blue-primary"
-          style={{ gap: 'min(8px, 2cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading activities…
-          </span>
-        </div>
+        <WidgetSkeleton label="Loading activities…" />
       </LibraryListLoading>
     );
   }
@@ -843,6 +836,52 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       ...(review ? [review] : []),
       { label: `${a.questionCount} Qs`, tone: 'info' },
     ];
+  };
+
+  const shareActions = (a: VideoActivityMetadata): LibraryMenuAction[] => {
+    const withPlc: LibraryMenuAction[] = onShareWithPlc
+      ? [
+          {
+            id: 'share-with-plc',
+            label: 'Share with PLC',
+            icon: Users2,
+            onClick: () => onShareWithPlc(a),
+          },
+        ]
+      : [];
+    if (!copyLink) return withPlc;
+    const getLink = () => void copyLink.copy(a);
+    const share: LibraryMenuAction = {
+      id: 'share',
+      label: 'Share',
+      icon: Share2,
+      onClick: getLink,
+      anchor: tourTypeAttr('video-activity.card-share', 'video-activity'),
+    };
+    return withPlc.length === 0
+      ? [share]
+      : [
+          {
+            ...share,
+            anchor: tourTypeAttr(
+              'video-activity.card-share-menu',
+              'video-activity'
+            ),
+            submenu: [
+              {
+                id: 'get-link',
+                label: 'Get link',
+                icon: Link2,
+                onClick: getLink,
+                anchor: tourTypeAttr(
+                  'video-activity.card-share-link',
+                  'video-activity'
+                ),
+              },
+              ...withPlc,
+            ],
+          },
+        ];
   };
 
   const libraryEmptyState = (
@@ -958,16 +997,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                 onOpenPicker: () => setFolderPickerTarget(activity),
                 disabled: !userId,
               }),
-              ...(onShareWithPlc
-                ? [
-                    {
-                      id: 'share-with-plc',
-                      label: 'Share with PLC',
-                      icon: Users2,
-                      onClick: () => onShareWithPlc(activity),
-                    } satisfies LibraryMenuAction,
-                  ]
-                : []),
+              ...shareActions(activity),
               {
                 id: 'delete',
                 label: 'Delete',
@@ -1030,23 +1060,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   ): React.ReactElement => {
     if (assignmentsLoading) {
       return (
-        <div
-          className="flex items-center justify-center text-brand-blue-primary"
-          style={{ padding: 'min(40px, 10cqmin) 0', gap: 'min(8px, 2cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading assignments…
-          </span>
+        <div style={{ height: 'min(160px, 40cqmin)' }}>
+          <WidgetSkeleton label="Loading assignments…" />
         </div>
       );
     }
@@ -1339,7 +1354,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
-        onShareFolder={folderShare.onShareFolder}
+        {...folderShare.sidebarProps}
         enableDrop
         anchors={{
           newFolder: tourAttr('video-activity.folder-new'),

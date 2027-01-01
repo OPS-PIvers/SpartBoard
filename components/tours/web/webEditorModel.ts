@@ -41,7 +41,7 @@ export const fieldLabel = (field: ReviewField) =>
     : FIELD_LABEL[field];
 
 export const NEEDS_NEWER_EXTENSION =
-  'Needs a newer SpartBoard extension in this Chrome profile.';
+  'Needs a newer Spartboard extension in this Chrome profile.';
 
 export const ACTION_LABEL: Record<WebTourAction, string> = {
   observe: 'Look',

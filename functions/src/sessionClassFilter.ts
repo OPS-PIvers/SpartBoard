@@ -29,6 +29,7 @@ export function sessionClassPredicate(
   const removed = record(session?.removedClasses);
   const removedIds = new Set(nonEmptyStringsIn(removed.classIds));
   const removedPeriods = new Set(nonEmptyStringsIn(removed.periodNames));
+  const labeledIds = new Set(nonEmptyStringsIn(removed.labeledClassIds));
   if (!session || (removedIds.size === 0 && removedPeriods.size === 0))
     return () => true;
   const classIds = nonEmptyStringsIn(session.classIds);
@@ -54,6 +55,8 @@ export function sessionClassPredicate(
       (classId && removedIds.has(classId)) ||
       (period && removedPeriods.has(period));
     if (!named) return true;
+    const inSeveralClasses = !period && labeledIds.has(classId);
+    if (inSeveralClasses) return true;
     return (
       (!!classId && activeIds.has(classId)) ||
       (!!period && activePeriods.has(period))

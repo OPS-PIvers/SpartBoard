@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SketchPiece } from '@/types/sketch';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
 import { framesInBox, marqueePick, rectFromPoints } from './marquee';
 import type { Rect } from './sketchOps';
 

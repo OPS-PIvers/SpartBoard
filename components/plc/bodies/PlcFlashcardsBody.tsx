@@ -36,7 +36,7 @@ import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnl
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcFlashcardsBodyProps {
   plc: Plc;
@@ -385,14 +385,7 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
     });
 
   if (loading || resultsLoading) {
-    return (
-      <div
-        role="status"
-        className="flex items-center justify-center py-10 text-slate-400"
-      >
-        <Spinner size="md" />
-      </div>
-    );
+    return <PageSkeleton layout="list" toolbar={false} padded={false} />;
   }
 
   const heading = (label: string, count: number, cta?: React.ReactNode) => (

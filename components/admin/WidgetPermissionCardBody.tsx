@@ -15,7 +15,7 @@ import {
 } from '@/config/buildings';
 import {
   AccessLevelPicker,
-  Chip,
+  Fact,
 } from '@/components/admin/access/AccessFeatureRow';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { TIER_CHIP } from '@/components/admin/access/tierChip';
@@ -75,8 +75,8 @@ export const WidgetPermissionCardBody: React.FC<
     ? permission.displayName
     : tool.label;
   const panelId = `widget-row-${tool.type}`;
-  const gradeChip = isAllSelected
-    ? 'All grades'
+  const limitedGrades = isAllSelected
+    ? null
     : currentLevels.map((l) => l.toUpperCase()).join(', ') || 'No grades';
 
   return (
@@ -96,28 +96,25 @@ export const WidgetPermissionCardBody: React.FC<
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 flex-wrap">
               <span className="font-bold text-slate-800 text-sm">{name}</span>
-              <Chip>{gradeChip}</Chip>
-              {buildingChip && <Chip>{buildingChip}</Chip>}
+              {limitedGrades && <Fact>{limitedGrades}</Fact>}
+              {buildingChip && <Fact>{buildingChip}</Fact>}
               {permission.minTier && (
-                <Chip>{TIER_CHIP[permission.minTier]}</Chip>
+                <Fact>{TIER_CHIP[permission.minTier]}</Fact>
               )}
               {permission.accessLevel === 'beta' && (
-                <Chip>
+                <Fact>
                   {permission.betaUsers.length} tester
                   {permission.betaUsers.length === 1 ? '' : 's'}
-                </Chip>
+                </Fact>
               )}
               {(permission.excludedUsers?.length ?? 0) > 0 && (
-                <Chip>{permission.excludedUsers?.length} excluded</Chip>
+                <Fact>{permission.excludedUsers?.length} excluded</Fact>
               )}
               {subFeatureCount > 0 && (
-                <Chip>
+                <Fact>
                   {subFeatureCount} switch{subFeatureCount === 1 ? '' : 'es'}
-                </Chip>
+                </Fact>
               )}
-            </span>
-            <span className="block text-xxs text-slate-500 truncate">
-              {tool.type}
             </span>
           </span>
           <ChevronDown

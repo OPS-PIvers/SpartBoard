@@ -47,7 +47,7 @@ import {
   importRoute,
   importRowFeature,
 } from '@/components/import/importTargets';
-import type { ImportTarget } from '@/utils/import/contract';
+import type { ImportTarget } from '@/functions/src/shared/import/contract';
 import type { GlobalFeature, GlobalFeaturePermission } from '@/types';
 import { BetaUsersPanel } from '@/components/admin/BetaUsersPanel';
 import { AccessLevelPicker } from './AccessFeatureRow';

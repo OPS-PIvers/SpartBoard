@@ -1,3 +1,9 @@
+import { useContentGate } from '@/hooks/quizSession/useContentGate';
+import { useModifiedLevelDocs } from '@/hooks/useModifiedLevels';
+import {
+  mergeModifiedLevels,
+  readsModifiedLevels,
+} from '@/utils/quizModifiedLevels';
 import { quizResponseRef } from '@/hooks/quizSession/quizResponseRef';
 import {
   needsQuizPassword,
@@ -5,13 +11,12 @@ import {
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import { quizPinLogin } from '@/hooks/quizSession/pinLogin';
-import { contentReviewKey } from '@/utils/quizResultsVisibility';
 import {
   warningTakeBack,
   type UnlockOpts,
   type UnlockStudentAttempt,
 } from '@/utils/unlockWarning';
-import { calcAttemptKey } from '@/utils/quizCalculated';
+import { calcAttemptKey } from '@/functions/src/shared/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { districtOf } from '@/utils/sessionDistrict';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
@@ -120,7 +125,6 @@ import {
 } from '@/utils/quizSessionContent';
 import {
   hasPeriodAccess,
-  nextScheduledOpen,
   pickPeriodKey,
   studentPeriodKeys,
 } from '@/utils/periodAccess';
@@ -251,6 +255,15 @@ import {
   startLedgerRead,
   type LookedUpSession,
 } from '@/hooks/quizSession/signedInJoin';
+import {
+  readClaimClassIds,
+  responseClassForJoin,
+} from '@/hooks/quizSession/responseClass';
+import { ownSessionClasses, sessionClassLabel } from '@/utils/responseClass';
+import {
+  useAllStudentTimes,
+  useOwnStudentTimes,
+} from '@/hooks/quizSession/useStudentTimeDocs';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
@@ -315,9 +328,18 @@ export const useQuizSessionTeacher = (
       }
     );
   }, [sessionId, inContent]);
+  const { docs: modifiedLevels } = useModifiedLevelDocs(
+    readsModifiedLevels(rawSession) ? sessionId : null,
+    2
+  );
+  const timedSession = useAllStudentTimes(sessionId, rawSession);
   const session = useMemo(
-    () => mergeQuizSessionContent(rawSession, content),
-    [rawSession, content]
+    () =>
+      mergeModifiedLevels(
+        mergeQuizSessionContent(timedSession, content),
+        modifiedLevels
+      ),
+    [timedSession, content, modifiedLevels]
   );
   useBlockReload(
     session !== null &&
@@ -601,7 +623,7 @@ export const useQuizSessionTeacher = (
       ]);
       const restartClock = reopenRestartsClock(
         target,
-        rawSession ?? {},
+        timedSession ?? {},
         getServerNow(),
         multiplier
       );
@@ -642,7 +664,7 @@ export const useQuizSessionTeacher = (
       }
       await batch.commit();
     },
-    [sessionId, responses, rawSession, overridesByStudentUid]
+    [sessionId, responses, rawSession, timedSession, overridesByStudentUid]
   );
   const unlockStudentAttempt = useCallback(
     (responseKey: string, opts?: UnlockOpts) =>
@@ -924,7 +946,7 @@ export interface UseQuizSessionStudentResult {
 }
 
 export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
-  const [session, setSession] = useState<QuizSession | null>(null);
+  const [rawSession, setSession] = useState<QuizSession | null>(null);
   const [myResponse, setMyResponse] = useState<QuizResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -975,12 +997,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
   const mediaResponseEnabledRef = useRef(false);
   useLayoutEffect(() => {
-    mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
-  }, [session?.mediaResponseEnabled]);
+    mediaResponseEnabledRef.current = rawSession?.mediaResponseEnabled === true;
+  }, [rawSession?.mediaResponseEnabled]);
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
   useLayoutEffect(() => {
-    paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
-  }, [session?.paperWrittenQuestionIds]);
+    paperWrittenIdsRef.current = rawSession?.paperWrittenQuestionIds ?? [];
+  }, [rawSession?.paperWrittenQuestionIds]);
   const isPaperAnswered = useCallback(
     (existing: QuizResponse, questionId: string) =>
       !!existing.answers?.some(
@@ -1030,6 +1052,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
   const [sessionIdState, setSessionIdState] = useState<string | null>(null);
   const [periodKeys, setPeriodKeys] = useState<string[]>([]);
+  const { session, withOwnTimes } = useOwnStudentTimes(
+    sessionIdState,
+    rawSession
+  );
 
   useEffect(() => {
     if (!sessionIdState) return;
@@ -1101,39 +1127,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   }, [sessionIdState, responseKeyState]);
 
   const [content, setContent] = useState<QuizSessionContent | null>(null);
-  const [contentRetry, setContentRetry] = useState(0);
   const inContent = session?.questionsInContent === true;
-  const gateSignature = inContent
-    ? JSON.stringify([
-        periodKeys.map((k) => session?.periodAccess?.[k] ?? null),
-        auth.currentUser
-          ? (session?.studentAccess?.[auth.currentUser.uid] ?? null)
-          : null,
-        auth.currentUser
-          ? (session?.studentAccessFrom?.[auth.currentUser.uid] ?? null)
-          : null,
-        auth.currentUser
-          ? (session?.studentOwnTimes?.[auth.currentUser.uid] ?? null)
-          : null,
-        contentReviewKey(session, myResponse),
-      ])
-    : '';
-  useEffect(() => {
-    if (!inContent || !session) return;
-    const now = getServerNow();
-    const nextOpen = nextScheduledOpen(
-      session,
-      periodKeys,
-      now,
-      auth.currentUser?.uid
-    );
-    if (nextOpen == null) return;
-    const id = setTimeout(
-      () => setContentRetry((n) => n + 1),
-      Math.max(0, nextOpen - now) + 1000
-    );
-    return () => clearTimeout(id);
-  }, [inContent, session, periodKeys]);
+  const { key: contentGate, recheck: recheckContent } = useContentGate(
+    session,
+    periodKeys,
+    myResponse
+  );
   useEffect(() => {
     if (!inContent || !sessionIdState || !responseKeyState) return;
     return onSnapshot(
@@ -1153,14 +1152,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         }
       }
     );
-    // gateSignature and contentRetry re-run a denied read.
-  }, [
-    inContent,
-    sessionIdState,
-    responseKeyState,
-    gateSignature,
-    contentRetry,
-  ]);
+  }, [inContent, sessionIdState, responseKeyState, contentGate]);
   const [readAloudPaths, setReadAloudPaths] =
     useState<Partial<QuizReadAloudManifest> | null>(null);
   const hasReadAloud = inContent && !!session?.readAloud;
@@ -1184,13 +1176,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         }
       }
     );
-  }, [
-    hasReadAloud,
-    sessionIdState,
-    responseKeyState,
-    gateSignature,
-    contentRetry,
-  ]);
+  }, [hasReadAloud, sessionIdState, responseKeyState, contentGate]);
   const [boardNames, setBoardNames] = useState<{
     sessionId: string;
     names: LeaderboardNames;
@@ -1373,7 +1359,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
         const sessionDoc = joinable[0];
-        const sessionData = sessionDoc.data;
+        let sessionData = sessionDoc.data;
         const viewOnly = sessionData.mode === 'view-only';
         if (isAnonymous && !sanitizedPin && !viewOnly)
           throw new Error('PIN is required');
@@ -1458,6 +1444,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             throw new Error(NOT_IN_CLASS_MESSAGE);
           }
         }
+
+        sessionData = await withOwnTimes(
+          sessionDoc.id,
+          sessionData,
+          studentUid
+        );
 
         if (viewOnly) {
           if (needsQuizPassword(sessionData, studentUid))
@@ -1685,47 +1677,22 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (periodKey) {
           resolvedClassId = periodKey;
           resolvedPeriodName = sessionData.periodAccess?.[periodKey]?.label;
-        } else if (!isAnonymous && !classPeriod) {
-          try {
-            const tokenResult = await currentUser.getIdTokenResult();
-            const claimClassIds = tokenResult.claims?.classIds;
-            if (Array.isArray(claimClassIds)) {
-              const studentClaimSet = new Set(
-                claimClassIds.filter(
-                  (c): c is string => typeof c === 'string' && c.length > 0
-                )
-              );
-              const sessionClassIds = Array.isArray(sessionData.classIds)
-                ? sessionData.classIds.filter(
-                    (c): c is string => typeof c === 'string' && c.length > 0
-                  )
-                : [];
-              const matches = sessionClassIds.filter((c) =>
-                studentClaimSet.has(c)
-              );
-              const rosterMatches = matches.filter(
-                (c) => !c.startsWith('schoology:')
-              );
-              const preferred =
-                rosterMatches.length === 1 ? rosterMatches : matches;
-              if (preferred.length === 1) {
-                resolvedClassId = preferred[0];
-                const periodFromSession =
-                  sessionData.classPeriodByClassId?.[resolvedClassId];
-                if (
-                  typeof periodFromSession === 'string' &&
-                  periodFromSession.length > 0
-                ) {
-                  resolvedPeriodName = periodFromSession;
-                }
-              }
-            }
-          } catch (claimErr) {
-            console.warn(
-              '[useQuizSession] Failed to read SSO classIds claim:',
-              claimErr
-            );
+        } else if (!isAnonymous) {
+          const claimClassIds = await readClaimClassIds(currentUser);
+          const ownClasses = ownSessionClasses(sessionData, claimClassIds);
+          if (!classPeriod && ownClasses.length === 1) {
+            resolvedPeriodName = sessionClassLabel(sessionData, ownClasses[0]);
           }
+          resolvedClassId = existingSnap?.exists()
+            ? ownClasses[0]
+            : await responseClassForJoin({
+                session: sessionData,
+                sessionId: sessionDoc.id,
+                uid: studentUid,
+                kind: 'quiz',
+                claimClassIds,
+                classPeriod,
+              });
         }
 
         if (!existingSnap?.exists()) {
@@ -1878,7 +1845,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
         setSessionIdState(sessionDoc.id);
         setResponseKeyState(responseKey);
-        if (periodKey) setContentRetry((n) => n + 1);
+        if (periodKey) recheckContent();
         setSession(normalizeQuizSession(sessionData));
         return sessionDoc.id;
       } catch (err) {
@@ -1906,7 +1873,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setLoading(false);
       }
     },
-    [waitWhileAbsent]
+    [waitWhileAbsent, recheckContent, withOwnTimes]
   );
   useLayoutEffect(() => {
     joinAgainRef.current = joinQuizSession;

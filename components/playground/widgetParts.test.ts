@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SketchPiece } from '@/types/sketch';
-import { COMPONENT_FRAME_ID } from '@/types/sketch';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
+import { COMPONENT_FRAME_ID } from '@/functions/src/shared/sketch/types';
 import {
   findWidgetPart,
   rememberWidgetParts,

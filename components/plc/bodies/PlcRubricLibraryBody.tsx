@@ -20,7 +20,7 @@ import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnl
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcRubricLibraryBodyProps {
@@ -184,17 +184,14 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
 
   if (loading) {
     return (
-      <div
-        role="status"
-        className="flex items-center justify-center py-10 text-slate-500"
-      >
-        <Spinner size="md" />
-        <span className="sr-only">
-          {t('plcDashboard.rubricLibrary.loading', {
-            defaultValue: 'Loading rubrics…',
-          })}
-        </span>
-      </div>
+      <PageSkeleton
+        layout="list"
+        toolbar={false}
+        padded={false}
+        label={t('plcDashboard.rubricLibrary.loading', {
+          defaultValue: 'Loading rubrics…',
+        })}
+      />
     );
   }
 
@@ -240,7 +237,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
           className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
         >
           {t('plcDashboard.rubricLibrary.loadError', {
-            defaultValue: "Couldn't load shared rubrics. Please try again.",
+            defaultValue: "Couldn't load shared rubrics. Try again.",
           })}
         </div>
       ) : plcRubrics.length === 0 ? (

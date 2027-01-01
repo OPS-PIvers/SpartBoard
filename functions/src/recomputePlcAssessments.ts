@@ -1,4 +1,4 @@
-import { modificationLevelOf } from './quizModificationLevels.gen';
+import { modificationLevelOf } from './shared/quizModificationLevels';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { parseChooseSections, parseCountedChoices } from './quizSectionsChosen';
 import * as logger from 'firebase-functions/logger';
@@ -30,10 +30,15 @@ import {
 import { activePlcMemberUids } from './plcActiveMembers';
 import { syncedGroupHasParticipant } from './syncedGroupTrust';
 import { sessionClassPredicate } from './sessionClassFilter';
-import { calcAttemptKey } from './quizCalculated';
+import {
+  CLASS_LIST_SECRETS,
+  flashcardProgressInPlay,
+} from './flashcardRemovedClass';
+import { calcAttemptKey } from './shared/quizCalculated';
 import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
-import { readVideoGradeSnaps } from './readVideoActivityGrade';
+import { readVideoGradeSnaps } from './shared/readVideoActivityGrade';
 import { asString } from './utils/guards';
+import { parseMediaArtifact, parseResponseMedia } from './quizMediaSlots';
 import { isDocumentId } from './utils/ids';
 
 type Firestore = admin.firestore.Firestore;
@@ -63,15 +68,7 @@ function parseAnswer(raw: unknown): RawAnswer | null {
       ? { paperScanId: r.paperScanId }
       : {}),
     ...(Array.isArray(r.artifacts) && r.artifacts.length > 0
-      ? {
-          artifacts: r.artifacts.map((x: unknown) => {
-            const state =
-              typeof x === 'object' && x !== null
-                ? (x as { uploadState?: unknown }).uploadState
-                : undefined;
-            return typeof state === 'string' ? { uploadState: state } : {};
-          }),
-        }
+      ? { artifacts: r.artifacts.map(parseMediaArtifact) }
       : {}),
   };
 }
@@ -102,6 +99,7 @@ export function parseCompletedResponse(
       asString(raw.paperWrittenBatchId) !== '',
     manualGrades: parseManualGrades(grading),
     ...excusedField(grading),
+    media: parseResponseMedia(grading, raw.artifactArchive),
     countedChoices: parseCountedChoices(raw),
     modificationLevel: raw.modificationLevel,
   };
@@ -354,6 +352,7 @@ async function flashcardAggregateFor(
   const teacherNames = teacherNamesFromPlc(plcSnap.data());
   const activeMembers = activePlcMemberUids(plcSnap.data());
   const sessions: FlashcardCheckSessionInput[] = [];
+  let unreadClassList: Error | null = null;
   const setTargets = new Map<string, Promise<QuestionTargetSnapshot[]>>();
   const targetsOf = (teacherUid: string, setId: string) => {
     const key = `${teacherUid}/${setId}`;
@@ -381,7 +380,12 @@ async function flashcardAggregateFor(
         : Promise.resolve(null),
       targetsOf(teacherUid, asString(s.setId)),
     ]);
-    const keepClass = sessionClassPredicate(s);
+    const { progress, unread } = await flashcardProgressInPlay(
+      db,
+      s,
+      progressSnap.docs
+    );
+    unreadClassList ??= unread;
     sessions.push({
       id: sessionDoc.id,
       teacherUid,
@@ -390,11 +394,21 @@ async function flashcardAggregateFor(
       cards: parseFlashcardCheckCards(
         contentSnap ? contentSnap.data()?.cards : s.cards
       ),
-      submissions: progressSnap.docs
-        .filter((d) => keepClass(d.data()))
-        .map((d) => parseSubmittedFlashcardCheck(d.data()))
+      submissions: progress
+        .map((data) => parseSubmittedFlashcardCheck(data))
         .filter((p): p is SubmittedFlashcardCheck => p !== null),
       targets,
+    });
+  }
+  if (unreadClassList) {
+    const failures: unknown = (
+      await failureRef(db, plcId, assessmentId).get()
+    ).data()?.count;
+    if (failures !== RECOMPUTE_MAX_FAILURES - 1) throw unreadClassList;
+    logger.warn('recomputePlcAssessments: published without a class list', {
+      plcId,
+      assessmentId,
+      error: unreadClassList.message,
     });
   }
   return computeFlashcardAggregate({ assessmentId, title, sessions });
@@ -790,6 +804,7 @@ export const recomputePlcAssessments = onSchedule(
     memory: '512MiB',
     maxInstances: 1,
     timeoutSeconds: 540,
+    secrets: CLASS_LIST_SECRETS,
   },
   async () => {
     const counts = await runRecomputePlcAssessments(admin.firestore());

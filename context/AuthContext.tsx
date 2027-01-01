@@ -30,7 +30,7 @@ import { httpsCallable } from 'firebase/functions';
 import {
   packageAllowsFeature,
   packageAllowsWidget,
-} from '@/config/districtPackages';
+} from '@/functions/src/shared/districtPackages';
 import {
   districtPackageOrg,
   useDistrictPackage,
@@ -108,6 +108,7 @@ import {
   isAdminPreviewFeature,
 } from '@/config/featureDefaults';
 import { resolveWidgetAccess } from '@/utils/widgetAccess';
+import { widgetPermissionType } from '@/functions/src/shared/widgetPermissionType';
 import {
   canAccessQuizMediaResponse,
   QUIZ_MEDIA_FEATURE_ID,
@@ -142,8 +143,8 @@ import {
   withOwnGrants,
 } from '@/utils/betaAccess';
 import { isOnOwnSwitch, isOpenToOptIn } from '@/utils/previewOptIn';
-import { inRollout } from '@/utils/rolloutBucket';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { inRollout } from '@/functions/src/shared/rolloutBucket';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { normalizePenColors } from '@/utils/penColors';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
 import type { GraderMode } from '@/utils/gradeTraversal';
@@ -253,6 +254,11 @@ const MAX_SETTINGS_DRAWER_WIDTH = 560;
 const DEFAULT_SETTINGS_DRAWER_WIDTH = 400;
 const clampSettingsDrawerWidth = (n: number): number =>
   Math.min(MAX_SETTINGS_DRAWER_WIDTH, Math.max(MIN_SETTINGS_DRAWER_WIDTH, n));
+
+const oneOf = <const T extends string>(
+  value: unknown,
+  options: readonly [T, ...T[]]
+): T => options.find((option) => option === value) ?? options[0];
 
 const INACTIVITY_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000;
 const ACTIVITY_UPDATE_INTERVAL_MS = 5 * 60 * 1000;
@@ -1735,78 +1741,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
               hasSelectedBuildings
           );
 
-          if (
-            'disableCloseConfirmation' in data &&
-            typeof data.disableCloseConfirmation === 'boolean'
-          ) {
-            setDisableCloseConfirmationState(data.disableCloseConfirmation);
-          } else {
-            setDisableCloseConfirmationState(false);
-          }
-          if (
-            'remoteControlEnabled' in data &&
-            typeof data.remoteControlEnabled === 'boolean'
-          ) {
-            setRemoteControlEnabledState(data.remoteControlEnabled);
-          } else {
-            setRemoteControlEnabledState(true);
-          }
-          if (
-            'dockPosition' in data &&
-            (data.dockPosition === 'bottom' ||
-              data.dockPosition === 'left' ||
-              data.dockPosition === 'right')
-          ) {
-            setDockPositionState(data.dockPosition);
-          } else {
-            setDockPositionState('bottom');
-          }
-          if (
-            'settingsDrawerWidth' in data &&
-            typeof data.settingsDrawerWidth === 'number' &&
+          setDisableCloseConfirmationState(
+            data.disableCloseConfirmation === true
+          );
+          setRemoteControlEnabledState(data.remoteControlEnabled !== false);
+          setDockPositionState(
+            oneOf(data.dockPosition, ['bottom', 'left', 'right'])
+          );
+          setSettingsDrawerWidthState(
             Number.isFinite(data.settingsDrawerWidth)
-          ) {
-            setSettingsDrawerWidthState(
-              clampSettingsDrawerWidth(data.settingsDrawerWidth)
-            );
-          } else {
-            setSettingsDrawerWidthState(DEFAULT_SETTINGS_DRAWER_WIDTH);
-          }
-          if (
-            'quizMonitorColorsEnabled' in data &&
-            typeof data.quizMonitorColorsEnabled === 'boolean'
-          ) {
-            setQuizMonitorColorsEnabledState(data.quizMonitorColorsEnabled);
-          } else {
-            setQuizMonitorColorsEnabledState(true);
-          }
-          if (
-            'quizMonitorScoreDisplay' in data &&
-            (data.quizMonitorScoreDisplay === 'percent' ||
-              data.quizMonitorScoreDisplay === 'count' ||
-              data.quizMonitorScoreDisplay === 'hidden')
-          ) {
-            setQuizMonitorScoreDisplayState(data.quizMonitorScoreDisplay);
-          } else {
-            setQuizMonitorScoreDisplayState('percent');
-          }
-          if (
-            'quizGraderMode' in data &&
-            (data.quizGraderMode === 'question' ||
-              data.quizGraderMode === 'student')
-          ) {
-            setQuizGraderModeState(data.quizGraderMode);
-          } else {
-            setQuizGraderModeState('question');
-          }
-          if (
-            'quizGraderAutoAdvance' in data &&
-            typeof data.quizGraderAutoAdvance === 'boolean'
-          ) {
-            setQuizGraderAutoAdvanceState(data.quizGraderAutoAdvance);
-          } else {
-            setQuizGraderAutoAdvanceState(true);
-          }
+              ? clampSettingsDrawerWidth(data.settingsDrawerWidth as number)
+              : DEFAULT_SETTINGS_DRAWER_WIDTH
+          );
+          setQuizMonitorColorsEnabledState(
+            data.quizMonitorColorsEnabled !== false
+          );
+          setQuizMonitorScoreDisplayState(
+            oneOf(data.quizMonitorScoreDisplay, ['percent', 'count', 'hidden'])
+          );
+          setQuizGraderModeState(
+            oneOf(data.quizGraderMode, ['question', 'student'])
+          );
+          setQuizGraderAutoAdvanceState(data.quizGraderAutoAdvance !== false);
           setRubricLevelOrderState(
             data.rubricLevelOrder === 'low-first' ? 'low-first' : 'high-first'
           );
@@ -2358,7 +2314,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const newConfigs = {
         ...savedWidgetConfigsRef.current,
         [type]: {
-          ...(savedWidgetConfigsRef.current[type] ?? {}),
+          ...savedWidgetConfigsRef.current[type],
           ...filtered,
         },
       };
@@ -2423,7 +2379,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         const newPresets = {
           ...prev,
           [type]: {
-            ...(prev[type] ?? {}),
+            ...prev[type],
             ...preset,
           },
         };
@@ -2738,10 +2694,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!user) return false;
       if (!packageAllowsWidget(districtPackage, widgetType)) return false;
 
+      const gateType = widgetPermissionType(widgetType);
       return resolveWidgetAccess(
-        widgetType,
+        gateType,
         featurePermissions.find(
-          (p: FeaturePermission) => p.widgetType === widgetType
+          (p: FeaturePermission) => p.widgetType === gateType
         ),
         {
           isAdmin,
@@ -2866,7 +2823,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const canAccessWidget = useCallback(
     (widgetType: WidgetType): boolean =>
-      districtAllowsWidget(districtOffLists, widgetType) &&
+      districtAllowsWidget(
+        districtOffLists,
+        widgetPermissionType(widgetType)
+      ) &&
       (widgetType !== 'routineGuide' || canAccessFeature('routine-guide')) &&
       canAccessWidgetPermission(widgetType),
     [districtOffLists, canAccessFeature, canAccessWidgetPermission]

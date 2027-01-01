@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from 'react';
 import { usePlcAggregate } from '@/hooks/usePlcAggregate';
 import { usePlcAssessments } from '@/hooks/usePlcAssessments';
@@ -23,6 +22,7 @@ import {
   useMeetingStrip,
   usePlcNavigation,
 } from './useDataOverview';
+import { useQuizQuestionTags } from './useQuizQuestionTags';
 
 export const ManageTargetsForPlc: React.FC<{
   plcId: string;
@@ -35,9 +35,16 @@ export const ManageTargetsForPlc: React.FC<{
     () => buildTagQuestionSets(aggregates, assessments),
     [aggregates, assessments]
   );
+  const [pickedSetId, setPickedSetId] = useState<string | null>(null);
+  const shownSet = sets.find((s) => s.assessmentId === pickedSetId) ?? null;
+  if (!shownSet && sets[0]) setPickedSetId(sets[0].assessmentId);
+  const tagEditor = useQuizQuestionTags(plcId, shownSet?.quizGroupId ?? null);
   if (targets.loading) return null;
   return (
     <ManageTargetsModal
+      tagEditor={tagEditor}
+      selectedSetId={pickedSetId}
+      onSelectSet={setPickedSetId}
       list={targets.list}
       questionSets={sets}
       onSave={targets.save}
@@ -128,11 +135,7 @@ export default function DataOverviewPage({
         isLead={isLead}
         cards={cards}
         hero={hero}
-        goal={
-          goalLeads ? null : (
-            <GoalSection plc={plc} isLead={isLead} />
-          )
-        }
+        goal={goalLeads ? null : <GoalSection plc={plc} isLead={isLead} />}
         strip={{
           ...strip,
           onOpenNote: nav.openNotes,

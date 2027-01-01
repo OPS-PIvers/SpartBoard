@@ -96,14 +96,27 @@ type SheetState =
   | { kind: 'create'; placement: WallPlacement }
   | { kind: 'edit'; post: ActivityWallSubmission };
 
+const asksName = (mode: ActivityWallIdentificationMode): boolean =>
+  mode === 'name' || mode === 'name-pin';
+
+const asksPin = (mode: ActivityWallIdentificationMode): boolean =>
+  mode === 'pin' || mode === 'name-pin';
+
+const identityComplete = (
+  mode: ActivityWallIdentificationMode,
+  identity: Identity
+): boolean =>
+  (!asksName(mode) || identity.name !== '') &&
+  (!asksPin(mode) || identity.pin !== '');
+
 const IdentityScreen: React.FC<{
   mode: ActivityWallIdentificationMode;
   onDone: (identity: Identity) => void;
 }> = ({ mode, onDone }) => {
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
-  const askName = mode === 'name' || mode === 'name-pin';
-  const askPin = mode === 'pin' || mode === 'name-pin';
+  const askName = asksName(mode);
+  const askPin = asksPin(mode);
   const valid =
     (!askName || name.trim().length > 0) && (!askPin || pin.trim().length > 0);
 
@@ -205,7 +218,7 @@ export const ActivityWallStudentApp: React.FC = () => {
     wallClosedRef.current = readySession?.acceptingResponses === false;
   });
 
-  const [identity, setIdentity] = useState<Identity | null>(() =>
+  const [savedIdentity, setIdentity] = useState<Identity | null>(() =>
     readIdentity(sessionId)
   );
   const [imageSize, setImageSizeState] = useState<WallImageSize>(readImageSize);
@@ -257,9 +270,13 @@ export const ActivityWallStudentApp: React.FC = () => {
   const wall = state.session;
   const mode = wall.identificationMode;
   const storesPinOnly = mode === 'pin' && wall.showNames !== true;
+  const identity =
+    savedIdentity && identityComplete(mode, savedIdentity)
+      ? savedIdentity
+      : null;
   const asksIdentity = mode !== 'anonymous' && !isStudent && !storesPinOnly;
 
-  if (asksIdentity && !identity) {
+  if (asksIdentity && !identity && !sheet) {
     return (
       <WallShell
         appearance={wall.appearance}
@@ -293,7 +310,6 @@ export const ActivityWallStudentApp: React.FC = () => {
         viewerUid: uid,
         canWrite: true,
         flags: engagementFlags,
-        identificationMode: mode,
         participantLabel,
         showNames: wall.showNames ?? false,
         engagement,

@@ -3,7 +3,8 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const REGISTRY_PATH = 'config/tourAnchors.ts';
+export const REGISTRY_PATH = 'functions/src/shared/tour/tourAnchors.ts';
+const OLD_REGISTRY_PATH = 'config/tourAnchors.ts';
 export const IN_USE_PATH = 'config/tourAnchorsInUse.json';
 
 export interface InUseTour {
@@ -184,12 +185,10 @@ if (isMain) {
   }
 
   const mergeBase = git('merge-base', base, 'HEAD').trim();
-  let baseSource = '';
-  try {
-    baseSource = git('show', `${mergeBase}:${REGISTRY_PATH}`);
-  } catch {
-    // The registry did not exist at the base revision.
-  }
+  const baseSource = git(
+    'show',
+    `${mergeBase}:${git('ls-tree', '--name-only', mergeBase, REGISTRY_PATH).trim() || OLD_REGISTRY_PATH}`
+  );
   const removed = removedIds(registryIds(baseSource), head).filter(
     (id) => !inUse.has(id)
   );

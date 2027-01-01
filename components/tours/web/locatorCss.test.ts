@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isAllowedLocatorCss } from './locatorCss';
+import { isAllowedLocatorCss } from '@/functions/src/shared/tour/webTourLocatorCss';
 import { shortCssPath } from '@/extension/src/recorder/captureTarget';
 
 describe('isAllowedLocatorCss', () => {
-  it('accepts the paths the recorder writes and SpartBoard anchors', () => {
+  it('accepts the paths the recorder writes and Spartboard anchors', () => {
     for (const css of [
       'button',
       '#main-nav > a',

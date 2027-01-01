@@ -7,14 +7,14 @@ import type {
   RevealedRubrics,
   StudentOverride,
 } from '@/types';
-import type { StudentVersionServed } from '@/utils/supportStaff/contract';
+import type { StudentVersionServed } from '@/functions/src/shared/supportStaff';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { reindexChoiceArray } from './quizLocalizedArrays';
 import {
   modifiedPartsFor,
   withModificationLevel,
   type ServedModificationLevel,
-} from './quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 
 export function serveQuestionSubset(
   publicQuestions: QuizPublicQuestion[],

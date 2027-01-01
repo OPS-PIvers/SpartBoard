@@ -6,7 +6,7 @@ import {
   type CourseProficiency,
   type GradebookKind,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   AnalysisPage,
   type AnalysisProficiency,

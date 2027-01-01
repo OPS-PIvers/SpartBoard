@@ -97,7 +97,7 @@ export const ltiSignDeepLinkResponseV1 = onCall(
     const title =
       typeof data.title === 'string' && data.title.trim()
         ? data.title.trim().slice(0, 200)
-        : 'SpartBoard';
+        : 'Spartboard';
     const kind = data.kind === 'va' ? 'va' : 'quiz';
     const maxPoints =
       typeof data.maxPoints === 'number' && data.maxPoints > 0

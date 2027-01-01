@@ -20,6 +20,8 @@ import {
   sharedVisibility,
 } from '@/components/common/library/assigned/bulkPublish';
 import { flashcardClassVisibility } from '@/utils/flashcardResultsVisibility';
+import { libraryCopyLink } from '@/utils/libraryCopyLink';
+import { shareFlashcardSet } from '@/utils/libraryItemShare';
 import { logError } from '@/utils/logError';
 import { db, functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -656,6 +658,14 @@ export const useFlashcardLibraryController = ({
       void handleAssignmentDelete(a),
     onAssignmentDeleteMany: handleAssignmentDeleteMany,
     onShareWithPlc: plcSharing.enabled ? plcSharing.shareSet : undefined,
+    copyLink:
+      listenUid && canAccessFeature('library-copy-links')
+        ? libraryCopyLink<FlashcardSet>(
+            (set) => shareFlashcardSet(listenUid, set),
+            addToast,
+            'flashcardCopyLink'
+          )
+        : undefined,
     folderPlcShare: plcSharing.enabled
       ? {
           plcs: plcSharing.editablePlcs,
@@ -801,7 +811,6 @@ export const useFlashcardLibraryController = ({
       {assigningSet && (
         <FlashcardAssignStepper
           key={assigningSet.id}
-          isOpen
           set={assigningSet}
           rosters={rosters}
           initialRosterIds={withoutLiveClasses(

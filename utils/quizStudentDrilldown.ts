@@ -1,4 +1,7 @@
-import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
+import {
+  categoriesOf,
+  parseCategorizeAnswer,
+} from '@/functions/src/shared/quizCategorize';
 import { imageOnlyPictures, type AnswerPicture } from './quizAnswerImages';
 import { promptLabel } from '@/utils/quizPromptText';
 import {
@@ -50,9 +53,12 @@ import {
 import {
   modifiedPartsFor,
   modifiedTextFor,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { questionPartLabels } from '@/utils/quizPartGroups';
-import { fillCalcPrompt, formatCalcAnswer } from '@/utils/quizCalculated';
+import {
+  fillCalcPrompt,
+  formatCalcAnswer,
+} from '@/functions/src/shared/quizCalculated';
 
 export interface StudentQuestionLine {
   questionId: string;

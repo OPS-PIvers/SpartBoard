@@ -10,9 +10,11 @@ import { generateAi, type AiRequest, type AiResult } from './aiRouter';
 import { LANGUAGE_TAG_RE } from './languageTag';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isGlobalFeatureGranted } from './featureGrant';
+import { ownWindowInForce } from './shared/studentWindow';
 import { isExcludedFrom } from './permissionExclusion';
 import { SESSION_COLLECTION_BY_KIND } from './studentAssignmentTargets';
 import { invalid } from './utils/invalid';
+import { withQuizStudentTimes } from './quizStudentTimes';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -330,7 +332,12 @@ async function assigningTeacher(
     .doc(typeof sessionId === 'string' && sessionId ? sessionId : assignmentId)
     .get();
   if (!session.exists) return null;
-  const data = session.data() ?? {};
+  const data = await withQuizStudentTimes(
+    session.ref,
+    session.data() ?? {},
+    undefined,
+    uid
+  );
   if (typeof data.teacherUid === 'string' && data.teacherUid !== teacherUid)
     return null;
   if (
@@ -339,7 +346,7 @@ async function assigningTeacher(
   )
     return null;
   if (hasStudentPass(data, uid, nowMs)) return teacherUid;
-  const closeAt: unknown = pointer.closeAt;
+  const closeAt: unknown = ownWindowInForce(data, uid, pointer)?.closeAt;
   if (typeof closeAt === 'number' && nowMs >= closeAt + CLOSE_GRACE_MS)
     return null;
   return teacherUid;

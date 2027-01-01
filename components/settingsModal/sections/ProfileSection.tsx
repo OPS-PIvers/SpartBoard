@@ -116,13 +116,6 @@ export const ProfileSection: React.FC = () => {
             );
           })}
         </div>
-        {selectedBuildings.length === 0 && (
-          <p className="text-xxs text-slate-500 px-1 italic">
-            {t('sidebar.settings.noBuildingSelected', {
-              defaultValue: 'Showing content for all buildings.',
-            })}
-          </p>
-        )}
       </section>
 
       <section className="space-y-3">
@@ -173,13 +166,6 @@ export const ProfileSection: React.FC = () => {
             );
           })}
         </div>
-        {effectiveGrades.length === 0 && (
-          <p className="text-xxs text-slate-500 px-1 italic">
-            {t('settings.profile.noGrades', {
-              defaultValue: 'Showing all grades.',
-            })}
-          </p>
-        )}
       </section>
 
       <section className="space-y-3">

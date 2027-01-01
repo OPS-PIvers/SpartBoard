@@ -3,7 +3,7 @@ import type { GlobalFeature, GlobalFeaturePermission } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { rolloutSwitchKey } from '@/config/rolloutSwitches';
 import { TOOLS } from '@/config/tools';
-import { rolloutLimit } from '@/utils/rolloutBucket';
+import { rolloutLimit } from '@/functions/src/shared/rolloutBucket';
 import { AccessFeatureRow } from './AccessFeatureRow';
 import { FocusHoursRow } from './FocusHoursRow';
 import { ImportOffersSection } from './ImportOffersSection';

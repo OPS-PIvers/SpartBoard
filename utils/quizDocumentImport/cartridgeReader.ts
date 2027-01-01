@@ -11,7 +11,7 @@ import type {
 import { multiAnswerKey, type ReaderOptions } from './types';
 import { importedDropdown, type ChoiceBlankFields } from './choiceBlanks';
 import type { QuizQuestionType } from '@/types';
-import type { LmsExportFailureReason } from '@/utils/import/contract';
+import type { LmsExportFailureReason } from '@/functions/src/shared/import/contract';
 import { DocumentTooLargeError, MAX_CARTRIDGE_UNZIPPED_BYTES } from './limits';
 import { readableText } from './cartridgeHtml';
 import {

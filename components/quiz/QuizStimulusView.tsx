@@ -7,13 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   ChevronDown,
   ChevronRight,
   FileText,
-  Loader2,
   Paperclip,
   RefreshCw,
 } from 'lucide-react';
@@ -68,6 +68,7 @@ export interface StimulusReadAloud {
   status: ReadAloudStatus;
   highlighted: boolean;
   chunkIndex: number | null;
+  hidePane?: boolean;
   onPlay: () => void;
   onStop: () => void;
 }
@@ -1034,16 +1035,8 @@ const PdfStimulus: React.FC<InnerProps> = ({
         }}
       >
         {state === 'loading' && (
-          <div
-            className={`absolute inset-0 flex items-center justify-center ${mutedTextCls(light)}`}
-          >
-            <Loader2
-              className={cqScaled ? 'animate-spin' : 'w-6 h-6 animate-spin'}
-              style={
-                cqScaled ? { width: mm(24, 6), height: mm(24, 6) } : undefined
-              }
-              aria-label="Loading PDF"
-            />
+          <div className="absolute inset-0 bg-white">
+            <WidgetSkeleton label="Loading PDF" />
           </div>
         )}
         <div
@@ -1274,7 +1267,7 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
         body
       )}
       {readerAvailable && readerOn && <LineReader hostRef={hostRef} />}
-      {readAloud && readAloud.status !== 'idle' && (
+      {readAloud && readAloud.status !== 'idle' && !readAloud.hidePane && (
         <StimulusReadAloudPane
           readAloud={readAloud}
           light={light}
@@ -1287,10 +1280,9 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
 
 export const CollapsibleStimuli: React.FC<{
   stimuli: QuizStimulus[];
-  light?: boolean;
   label?: string;
   cqScaled?: boolean;
-}> = ({ stimuli, light = true, label, cqScaled }) => {
+}> = ({ stimuli, label, cqScaled }) => {
   const [open, setOpen] = useState(false);
   if (stimuli.length === 0) return null;
   return (
@@ -1299,13 +1291,7 @@ export const CollapsibleStimuli: React.FC<{
         {...tourAttr('student.quiz.sources-toggle')}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex items-center font-bold rounded-lg transition-colors ${
-          cqScaled ? '' : 'gap-1.5 text-xs px-2 py-1'
-        } ${
-          light
-            ? 'text-slate-600 hover:bg-slate-100'
-            : 'text-slate-300 hover:bg-slate-700/50'
-        }`}
+        className={`inline-flex items-center font-bold rounded-lg transition-colors ${cqScaled ? '' : 'gap-1.5 text-xs px-2 py-1'} text-slate-600 hover:bg-slate-100`}
         style={
           cqScaled
             ? {
@@ -1353,7 +1339,7 @@ export const CollapsibleStimuli: React.FC<{
             <StimulusRenderer
               key={s.id}
               stimulus={s}
-              light={light}
+              light
               enforcePlayLimit={false}
               cqScaled={cqScaled}
             />

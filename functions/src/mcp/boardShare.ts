@@ -66,7 +66,7 @@ export interface ShareState {
 }
 
 const NOT_OWNER =
-  'Another teacher owns this board and shares it with this teacher, so Claude cannot change it. Make changes in SpartBoard.';
+  'Another teacher owns this board and shares it with this teacher, so Claude cannot change it. Make changes in Spartboard.';
 
 async function shareStillLive(
   ctx: ToolContext,

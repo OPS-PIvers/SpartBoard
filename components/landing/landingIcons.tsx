@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const LANDING_ICONS_LUCIDE_VERSION = '1.96.0';
+export const LANDING_ICONS_LUCIDE_VERSION = '1.98.0';
 
 type IconNode = ReadonlyArray<
   readonly [string, Record<string, string | number>]
@@ -60,10 +60,10 @@ export const ListChecks = makeIcon('ListChecks', [
 ]);
 
 export const Users = makeIcon('Users', [
-  ['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }],
-  ['path', { d: 'M16 3.128a4 4 0 0 1 0 7.744' }],
-  ['path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87' }],
-  ['circle', { cx: '9', cy: '7', r: '4' }],
+  ['path', { d: 'M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1' }],
+  ['path', { d: 'M22 16v-1a3 3 0 0 0-3-3h-4' }],
+  ['circle', { cx: '16', cy: '5', r: '3' }],
+  ['circle', { cx: '8', cy: '11', r: '3' }],
 ]);
 
 export const ShieldCheck = makeIcon('ShieldCheck', [

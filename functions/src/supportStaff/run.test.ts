@@ -17,7 +17,13 @@ vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentDeleted: () => undefined,
 }));
 vi.mock('../functionsInit', () => ({}));
-vi.mock('../firebaseAdmin', () => ({ firestore: () => ({}) }));
+vi.mock('../firebaseAdmin', async () => {
+  const { FieldPath, FieldValue: Value } =
+    await import('firebase-admin/firestore');
+  return {
+    firestore: Object.assign(() => ({}), { FieldPath, FieldValue: Value }),
+  };
+});
 
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
@@ -32,7 +38,7 @@ import {
   SUPPORT_STAFF_RUN_FEATURE_ID,
   schoolYearOf,
   supportStaffGrantId,
-} from './shared.gen';
+} from '../shared/supportStaff';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const YEAR = schoolYearOf(NOW);
@@ -414,6 +420,26 @@ describe('quiz run actions', () => {
     );
   });
 
+  it('lets a student in on their own doc alone when the session hides times', async () => {
+    const s = seed([
+      response('s1', { status: 'completed', completedAttempts: 1, score: 80 }),
+    ]);
+    Object.assign(s['quiz_sessions/q1'], {
+      periodAccess: { [C]: { state: 'closed' } },
+      studentTimesHidden: true,
+    });
+    const stub = makeStubFirestore(s);
+    await run(stub, 'reopen', quiz('s1'));
+    const until = NOW + 30 * 60_000;
+    expect(stub.get('quiz_sessions/q1')).not.toHaveProperty('studentAccess');
+    expect(
+      stub.get(`quiz_sessions/q1/student_times/${uid('s1')}`)
+    ).toMatchObject({
+      studentAccess: { [uid('s1')]: until },
+      studentLetIn: { [uid('s1')]: { at: NOW, until } },
+    });
+  });
+
   it('reopens a submitted attempt and lets the student in when the Class is closed', async () => {
     const s = seed([
       response('s1', {
@@ -448,6 +474,9 @@ describe('quiz run actions', () => {
     });
     const session = stub.get('quiz_sessions/q1');
     expect(session?.studentAccess).toEqual({ [uid('s1')]: NOW + 30 * 60_000 });
+    expect(
+      stub.get(`quiz_sessions/q1/student_times/${uid('s1')}`)?.studentAccess
+    ).toEqual(session?.studentAccess);
     expect(session?.studentLetIn).toEqual({
       [uid('s1')]: { at: NOW, until: NOW + 30 * 60_000 },
     });

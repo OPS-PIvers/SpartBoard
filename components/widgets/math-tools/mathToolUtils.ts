@@ -139,7 +139,6 @@ export function getMathToolMeta(type: MathToolType): MathToolMeta {
 export interface ToolSubItem {
   id: string;
   label: string;
-  emoji?: string;
   description?: string;
   spawnW: number;
   spawnH: number;

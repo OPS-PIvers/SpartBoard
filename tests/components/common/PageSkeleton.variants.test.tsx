@@ -28,9 +28,9 @@ describe('PageSkeleton variants', () => {
   });
 
   it('sizes the widget version from its container', () => {
-    render(<WidgetSkeleton />);
-    const root = screen.getByRole('status', { name: 'Loading' });
-    expect(root.style.containerType).toBe('size');
-    expect(bones(root)[0].style.height).toContain('cqmin');
+    render(<WidgetSkeleton label="Loading results" />);
+    const status = screen.getByRole('status', { name: 'Loading results' });
+    expect(status.style.containerType).toBe('size');
+    expect(bones(status)).toHaveLength(4);
   });
 });

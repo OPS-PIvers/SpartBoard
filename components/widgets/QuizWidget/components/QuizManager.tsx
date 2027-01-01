@@ -8,7 +8,7 @@ import {
 import {
   hasLevel2Version,
   hasModifiedVersion,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
@@ -18,7 +18,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
+import { SUPPORT_STAFF_FEATURE_ID } from '@/functions/src/shared/supportStaff';
 import { useQuizTranslations } from '@/hooks/useQuizTranslations';
 import { useTranslation } from 'react-i18next';
 import {
@@ -194,7 +194,7 @@ import { quizExportAction } from '../useQuizExport';
 import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
 import { QUIZ_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
 import { QuizLibraryLoading } from './QuizLibraryLoading';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface QuizAssignOptions {
   plcMode: boolean;
@@ -2445,11 +2445,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       />
     ) : undefined;
 
+  const assignmentCount = (n: number) => (assignmentsLoading ? null : n);
   const tabCounts = {
-    library: quizzes.length,
-    ...(banks && !banksInLibrary ? { banks: banks.length } : {}),
-    active: assignedOn ? undefined : activeAssignments.length,
-    archive: assignedOn ? undefined : inactiveAssignments.length,
+    library: loading ? null : quizzes.length,
+    ...(banks && !banksInLibrary
+      ? { banks: banksLoading ? null : banks.length }
+      : {}),
+    active: assignedOn ? undefined : assignmentCount(activeAssignments.length),
+    archive: assignedOn
+      ? undefined
+      : assignmentCount(inactiveAssignments.length),
   };
   const tabLabels =
     isViewOnly || banksInLibrary
@@ -2907,7 +2912,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
 
       {targetsModalOpen && (
         <PersonalLearningTargetsModal
-          isOpen
           onClose={() => setTargetsModalOpen(false)}
         />
       )}
@@ -3137,21 +3141,8 @@ const AssignmentsList: React.FC<{
 }) => {
   if (loading) {
     return (
-      <div
-        className="flex flex-col items-center justify-center flex-1 text-brand-blue-primary/60"
-        style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
-        />
-        <span
-          style={{
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Loading assignments…
-        </span>
+      <div style={{ height: 'min(160px, 40cqmin)' }}>
+        <WidgetSkeleton label="Loading assignments…" />
       </div>
     );
   }

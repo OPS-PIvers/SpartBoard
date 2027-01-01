@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import { useQuiz } from '@/hooks/useQuiz';
+import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
 import { driveSnapshotRevision } from '@/utils/driveSnapshotRevision';
 import type { QuizBehaviorSettings, QuizData, QuizMetadata } from '@/types';
 
@@ -464,5 +465,26 @@ describe('a synced quiz keeps its place and settings', () => {
     const { sync: _sync, updatedAt: _at, ...kept } = arranged;
     expect(payloads.at(-1)).toMatchObject(kept);
     expect(payloads.at(-1)).not.toHaveProperty('sync');
+  });
+});
+
+describe('saveQuiz target edit marks', () => {
+  it('saves the marked questions to the teacher’s own Drive copy', async () => {
+    const marked = [{ ...QUIZ_DATA.questions[0], targetsEdited: true }];
+    (publishSyncedQuiz as unknown as Mock).mockResolvedValue({
+      version: 4,
+      questions: marked,
+    });
+    (firestore.getDoc as unknown as Mock).mockResolvedValue({
+      exists: () => true,
+      data: () => SYNCED_QUIZ_META,
+    });
+    const driveSave = vi.spyOn(MockQuizDriveService.prototype, 'saveQuiz');
+    const { result } = renderHook(() => useQuiz(UID));
+    await act(async () => {
+      await result.current.saveQuiz(QUIZ_DATA, QUIZ_META.driveFileId);
+    });
+    expect(driveSave.mock.calls[0][0].questions).toEqual(marked);
+    driveSave.mockRestore();
   });
 });

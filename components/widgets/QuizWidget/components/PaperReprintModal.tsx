@@ -20,6 +20,8 @@ import type {
   Student,
 } from '@/types';
 import { analyzePaperQuiz } from '@/utils/paperSheetPlan';
+import { printedPartChoices } from '@/utils/paperImportPlan';
+import { mcItemsOf } from '@/utils/paperPageMap';
 import { rubricOfQuestion, rubricsJobField } from '@/utils/paperRubricPage';
 import { paperGridOf } from '@/utils/paperSheetLayout';
 import { printPaperSheets } from '@/utils/paperSheetPrint';
@@ -59,7 +61,7 @@ import {
   reprintSheets,
 } from '@/utils/paperReprint';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { withPaperBlankStimuli } from '@/utils/paperBlankChoices';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -449,6 +451,11 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
                     id,
                     {
                       ...t,
+                      partChoices: printedPartChoices(
+                        (batch.pageMaps ?? []).flatMap(mcItemsOf),
+                        id,
+                        t.options
+                      ),
                       ...(tr?.text?.trim() ? { text: tr.text } : {}),
                       options: t.options.map((o) => tr?.choices?.[o] ?? o),
                       ...(t.terms

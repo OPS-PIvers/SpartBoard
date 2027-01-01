@@ -1,5 +1,4 @@
-import { withoutClaudeReview } from '@/utils/claudeReview';
-import { flashcardImageFields } from '@/utils/flashcardImageUrls';
+import { normalizeFlashcardSet } from '@/utils/normalizeFlashcardSet';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import {
   collection,
@@ -37,7 +36,7 @@ import {
   speakCardsFor,
   type FlashcardSpeakStamp,
 } from '@/components/widgets/Flashcards/utils/flashcardAssign';
-import { fitSpeakToDoc } from '@/utils/pronunciation/fitSpeakToDoc';
+import { fitSpeakToDoc } from '@/functions/src/shared/fitSpeakToDoc';
 import {
   applyVoiceResults,
   startVoiceFill,
@@ -252,34 +251,6 @@ const rewriteOpenSessions = async (
   (await rewriteOpenStudySessions(userId, set, adminConfig)) +
   (syncChecks ? await rewriteOpenCheckSessions(userId, set) : 0);
 
-const speakFitsLanguage = (
-  speak: NonNullable<FlashcardSet['cards'][number]['speak']>,
-  termLanguage: string
-): boolean => {
-  const primary = termLanguage.trim().split(/[-_]/)[0].toLowerCase();
-  return speak.refs.every((ref) => ref.dialect.split('-')[0] === primary);
-};
-
-const normalizeSet = ({ targets, ...set }: FlashcardSet): FlashcardSet => ({
-  ...withoutClaudeReview(set),
-  ...(targets && targets.length > 0 ? { targets } : {}),
-  title: set.title.trim(),
-  description: set.description?.trim() ?? '',
-  termLanguage: set.termLanguage.trim() || 'en-US',
-  definitionLanguage: set.definitionLanguage.trim() || 'en-US',
-  cards: set.cards.slice(0, 500).map((card) => ({
-    id: card.id,
-    term: card.term.slice(0, 500),
-    definition: card.definition.slice(0, 1000),
-    ...flashcardImageFields(card),
-    ...(card.speak && speakFitsLanguage(card.speak, set.termLanguage)
-      ? { speak: card.speak }
-      : {}),
-  })),
-  folderId: set.folderId ?? null,
-  updatedAt: Date.now(),
-});
-
 const toPublicSnapshot = (
   set: FlashcardSet,
   teacherUid: string,
@@ -354,7 +325,7 @@ export function useFlashcardSets(
       if (!userId) throw new Error('Sign in to save flashcard sets.');
       const normalized = fitSpeakToDoc(
         `users/${userId}/${SETS_COLLECTION}/${set.id}`,
-        normalizeSet(set)
+        normalizeFlashcardSet(set)
       );
       const adminConfig = await speakAdminConfigFor(normalized, canSpeak);
       const batch = writeBatch(db);
@@ -494,7 +465,7 @@ export function useFlashcardSets(
       const shareId = set.publicShareId ?? crypto.randomUUID();
       const normalized = fitSpeakToDoc(
         `users/${userId}/${SETS_COLLECTION}/${set.id}`,
-        normalizeSet({ ...set, publicShareId: shareId })
+        normalizeFlashcardSet({ ...set, publicShareId: shareId })
       );
       const adminConfig = await speakAdminConfigFor(normalized, canSpeak);
       const batch = writeBatch(db);

@@ -37,13 +37,16 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import { miniAppClasses, resolvableClass } from '../utils/miniAppClasses';
 import { unnamedStudentNames } from '../utils/miniAppStudentNames';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
-import { Spinner } from '@/components/common/Spinner';
+import { savedAttempts } from '@/components/widgets/QuizWidget/components/monitor/deleteAttemptMenu';
+import { useDeleteMiniAppAttempt } from '../hooks/useDeleteMiniAppAttempt';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface SubmissionRow extends StaffResponseFields {
   id: string;
   submittedAt: number;
   payload: unknown;
   attemptCount?: number;
+  deletedAttempts?: number[];
   best?: MiniAppBestAttempt | null;
   lastSubmittedAt?: number;
   resultsOverride?: QuizResultsOverride;
@@ -97,6 +100,10 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   });
   const pauseOn =
     canAccessFeature('student-let-in') && session.status !== 'ended';
+  const deleteAttempt = useDeleteMiniAppAttempt(session);
+  const canDeleteAttempt =
+    canAccessFeature('mini-app-delete-attempt') &&
+    user?.uid === session.teacherUid;
   const {
     byAssignmentPseudonym: rosterNames,
     loading: namesLoading,
@@ -179,6 +186,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
               payload: data.payload,
               attemptCount:
                 typeof data.attemptCount === 'number' ? data.attemptCount : 0,
+              deletedAttempts: data.deletedAttempts ?? [],
               best: data.best ?? null,
               lastSubmittedAt:
                 typeof data.lastSubmittedAt === 'number'
@@ -256,6 +264,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           submittedAt: s.submittedAt,
           payload: s.payload,
           best: s.best ?? null,
+          attempts: savedAttempts(s.attemptCount ?? 0, s.deletedAttempts),
         }))}
         loading={loading}
         error={error}
@@ -280,6 +289,12 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                 )
             : undefined
         }
+        onDeleteAttempt={
+          canDeleteAttempt
+            ? (id, attempt, attempts) =>
+                void deleteAttempt(id, attempt, attempts)
+            : undefined
+        }
       />
     );
   }
@@ -291,9 +306,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           {error}
         </p>
       ) : loading || (!!shownClass && classNames.loading) ? (
-        <div className="h-full flex items-center justify-center text-brand-blue-primary">
-          <Spinner size="md" />
-        </div>
+        <WidgetSkeleton />
       ) : (
         <MiniAppResultsView
           title={assignmentName}

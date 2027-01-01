@@ -83,7 +83,6 @@ import {
   selectAvatarPeople,
   selectMemberRows,
 } from './teamShellData';
-import { Spinner } from '@/components/common/Spinner';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { usePageFrame } from '@/hooks/usePageFrame';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
@@ -387,18 +386,11 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
 
   const renderBody = (): React.ReactNode => {
     if (!layoutReady) {
-      return framed ? (
-        <PageSkeleton toolbar={false} />
-      ) : (
-        <div className="flex justify-center py-16">
-          <Spinner
-            size="lg"
-            tone="brand"
-            label={t('plcRoute.groupLoading', {
-              defaultValue: 'Loading team…',
-            })}
-          />
-        </div>
+      return (
+        <PageSkeleton
+          toolbar={false}
+          label={t('plcRoute.groupLoading', { defaultValue: 'Loading team…' })}
+        />
       );
     }
     return (

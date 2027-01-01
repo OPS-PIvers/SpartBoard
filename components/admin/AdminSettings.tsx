@@ -35,6 +35,7 @@ import {
 import { useAuth } from '@/context/useAuth';
 import {
   isOrgOnlyAdmin,
+  isOtherDistrictAdmin,
   isSiteAdminActor,
   isSuperAdminActor,
 } from '@/utils/superAdmin';
@@ -71,7 +72,6 @@ import {
   DistrictWidgetsPanel,
 } from './District/DistrictSwitchesPanel';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
-import { OPERATOR_ORG_ID } from '@/config/organization';
 import { EditorTabs } from '@/components/common/EditorTabs';
 
 interface AdminSettingsProps {
@@ -362,18 +362,23 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
   const orgOnly = isOrgOnlyAdmin(isAdmin, roleId, orgId);
   const districtAdmin =
-    orgOnly &&
-    roleId === 'domain_admin' &&
-    orgId !== OPERATOR_ORG_ID &&
+    isOtherDistrictAdmin(isAdmin, roleId, orgId) &&
     canAccessFeature(DISTRICT_SETTINGS_FEATURE);
   const groups = districtAdmin
     ? [
         {
           id: 'district',
           label: 'District',
-          tabs: TABS.filter(
-            (t) => t.id === 'organization' || t.districtOnly === true
-          ),
+          tabs: [
+            ...TABS.filter(
+              (t) => t.id === 'organization' || t.districtOnly === true
+            ),
+            ...TABS.filter(
+              (t) =>
+                t.id === 'district-library' &&
+                canAccessFeature('district-library')
+            ),
+          ],
         },
       ]
     : orgOnly

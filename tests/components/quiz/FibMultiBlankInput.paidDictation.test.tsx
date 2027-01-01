@@ -46,7 +46,6 @@ const Blanks: React.FC<{
       onChange={setValue}
       onEnter={vi.fn()}
       disabled={false}
-      light
       inputClassName=""
       dictation={{
         languages: ['en'],

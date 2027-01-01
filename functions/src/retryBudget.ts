@@ -1,6 +1,6 @@
 import * as logger from 'firebase-functions/logger';
 
-const MAX_RETRY_AGE_MS = 2 * 60 * 60_000;
+export const MAX_RETRY_AGE_MS = 2 * 60 * 60_000;
 
 export async function failUnlessStale(
   time: string | undefined,

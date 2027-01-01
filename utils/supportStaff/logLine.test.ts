@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
-import { SUPPORT_RUN_ACTIONS } from './contract';
+import { SUPPORT_RUN_ACTIONS } from '@/functions/src/shared/supportStaff';
 import { supportStaffLogLine } from './logLine';
 
 const t = ((_key: string, opts: Record<string, string>) =>

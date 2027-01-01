@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { PageLoader } from '@/components/common/PageLoader';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mic, MicOff, RotateCcw } from 'lucide-react';
@@ -55,14 +56,12 @@ const errorName = (err: unknown): string =>
   err && typeof err === 'object' && 'name' in err ? String(err.name) : '';
 
 export const MicrophoneGate: React.FC<{
-  light: boolean;
   noticeRequired: boolean;
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
   onReady: () => void;
   deps?: MicrophoneGateDeps;
 }> = ({
-  light,
   noticeRequired,
   noticeAckedAt,
   onAcknowledgeNotice,
@@ -104,32 +103,20 @@ export const MicrophoneGate: React.FC<{
     }
   }, [deps, onReady]);
 
-  const page = `h-screen h-dvh overflow-y-auto ${
-    light ? 'bg-linear-to-b from-white to-slate-100' : 'bg-slate-900'
-  }`;
+  const page = `h-screen h-dvh overflow-y-auto bg-linear-to-b from-white to-slate-100`;
 
   if (noticePending) {
     return (
       <div className={page}>
         <div className="mx-auto flex min-h-full max-w-lg flex-col justify-center p-6">
-          <RecordingConsentNotice
-            light={light}
-            onAcknowledge={onAcknowledgeNotice}
-          />
+          <RecordingConsentNotice light onAcknowledge={onAcknowledgeNotice} />
         </div>
       </div>
     );
   }
 
   if (step === 'checking') {
-    return (
-      <div className={`${page} flex items-center justify-center`}>
-        <Spinner
-          size="lg"
-          className={light ? 'text-brand-blue-primary' : 'text-slate-300'}
-        />
-      </div>
-    );
+    return <PageLoader className="bg-linear-to-b from-white to-slate-100" />;
   }
 
   const failed = step === 'blocked' || step === 'no-mic';
@@ -166,23 +153,15 @@ export const MicrophoneGate: React.FC<{
         <section
           aria-labelledby="mic-gate-heading"
           aria-live="polite"
-          className={`rounded-3xl border p-6 shadow-xs backdrop-blur-xs ${
-            light
-              ? 'border-slate-200 bg-white/90'
-              : 'border-slate-700 bg-slate-800/60'
-          }`}
+          className="rounded-3xl border p-6 shadow-xs backdrop-blur-xs border-slate-200 bg-white/90"
         >
           <div className="flex items-start gap-3">
             <span
               aria-hidden
               className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
                 failed
-                  ? light
-                    ? 'bg-brand-red-primary/10 text-brand-red-primary'
-                    : 'bg-brand-red-primary/25 text-red-200'
-                  : light
-                    ? 'bg-brand-blue-primary/10 text-brand-blue-primary'
-                    : 'bg-brand-blue-light/25 text-brand-blue-lighter'
+                  ? 'bg-brand-red-primary/10 text-brand-red-primary'
+                  : 'bg-brand-blue-primary/10 text-brand-blue-primary'
               }`}
             >
               {failed ? (
@@ -194,17 +173,11 @@ export const MicrophoneGate: React.FC<{
             <div>
               <h3
                 id="mic-gate-heading"
-                className={`text-lg font-bold leading-snug ${
-                  light ? 'text-slate-900' : 'text-white'
-                }`}
+                className="text-lg font-bold leading-snug text-slate-900"
               >
                 {title}
               </h3>
-              <p
-                className={`mt-1 text-sm ${light ? 'text-slate-600' : 'text-slate-300'}`}
-              >
-                {body}
-              </p>
+              <p className="mt-1 text-sm text-slate-600">{body}</p>
             </div>
           </div>
           <Button

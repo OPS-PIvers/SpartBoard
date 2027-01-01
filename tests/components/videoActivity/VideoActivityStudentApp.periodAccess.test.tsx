@@ -161,7 +161,7 @@ describe('VideoActivityStudentApp — per-period access', () => {
     expect(screen.queryByText('Closed')).toBeNull();
     expect(screen.queryByTestId('va-player')).toBeNull();
     await waitFor(() =>
-      expect(document.title).toBe('Mitosis clip · SpartBoard')
+      expect(document.title).toBe('Mitosis clip · Spartboard')
     );
   });
 

@@ -6,7 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { classCloseAt, studentDueAt } from '@/utils/studentWindow';
+import {
+  classCloseAt,
+  studentDueAt,
+} from '@/functions/src/shared/studentWindow';
 import {
   collection,
   doc,
@@ -49,11 +52,12 @@ import { deriveRunState } from '@/utils/sessionLifecycle';
 import {
   resolveWorkKind,
   type WorkKind,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   DOC_ID_STRATEGY,
   readStudentResponseDoc,
 } from '@/utils/studentResponseDoc';
+import { useRowsWithOwnTimes } from '@/hooks/quizSession/useStudentTimeDocs';
 import { readTurnInState } from '@/utils/studentTurnIn';
 
 export type SessionKind =
@@ -83,8 +87,11 @@ export interface AssignmentSummary {
   resultsAt?: number;
   individualTargeting?: boolean;
   openAt?: number;
+  runOpenAt?: number | null;
   closeAt?: number;
+  runCloseAt?: number | null;
   closeIsDueLock?: true;
+  runCloseIsDueLock?: true;
   dueAt?: number;
   override?: StudentOverride;
   acceptingResponses?: boolean;
@@ -511,6 +518,12 @@ export function buildAssignmentSummary(
             .studentAccessFrom,
           studentOwnTimes: (record as PeriodAccessSessionFields)
             .studentOwnTimes,
+          ownTimesTaken: (record as PeriodAccessSessionFields).ownTimesTaken,
+          studentTimes: (record as PeriodAccessSessionFields).studentTimes,
+          studentTimesHidden:
+            kind === 'quiz' && record.studentTimesHidden === true
+              ? true
+              : undefined,
           absentUntil: (record as PeriodAccessSessionFields).absentUntil,
           periodKeys: studentPeriodKeys(record, [...studentClassIds]),
         }
@@ -534,7 +547,14 @@ export function withPointer(
     ...base,
     classIds,
     openAt: pointer.openAt ?? base.openAt,
+    ...(pointer.openAt == null ? {} : { runOpenAt: base.openAt ?? null }),
     closeAt: pointer.closeAt ?? base.closeAt,
+    ...(pointer.closeAt == null
+      ? {}
+      : {
+          runCloseAt: base.closeAt ?? null,
+          runCloseIsDueLock: base.closeIsDueLock,
+        }),
     closeIsDueLock: pointer.closeAt == null ? base.closeIsDueLock : undefined,
     dueAt: pointer.dueAt ?? base.dueAt,
     override: pointer.override,
@@ -1148,7 +1168,7 @@ export function useStudentAssignments({
     };
   }, [classIdsKey, districtFilter, retryNonce]);
 
-  const assignments: AssignmentSummary[] = useMemo(() => {
+  const listed: AssignmentSummary[] = useMemo(() => {
     const merged = new Map<string, AssignmentSummary>();
     for (const kind of SESSION_KINDS) {
       const activeKey = `${kind}:active`;
@@ -1208,6 +1228,8 @@ export function useStudentAssignments({
     hydratedSessions,
     studentClassIdsSet,
   ]);
+
+  const assignments = useRowsWithOwnTimes(listed, claimUid ?? null);
 
   const retry = useCallback(() => setRetryNonce((n) => n + 1), []);
 

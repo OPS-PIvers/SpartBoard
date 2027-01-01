@@ -152,6 +152,21 @@ describe('useQuestionBanks editBankQuestions', () => {
     expect(h.updateHeader).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the district a shared bank was saved with', async () => {
+    h.docs.set(META, {
+      ...h.docs.get(META),
+      sync: { groupId: 'g1', plcIds: ['p1'] },
+    });
+    h.docs.set(SYNCED, {
+      ownerUid: 't1',
+      version: 3,
+      createdAt: 1,
+      orgId: 'lakeview',
+    });
+    await render()('b1', raise);
+    expect(h.docs.get(SYNCED)).toMatchObject({ orgId: 'lakeview' });
+  });
+
   it('writes nothing when there is nothing to change', async () => {
     await render()('b1', () => null);
     expect(file()).toEqual(bankFile());

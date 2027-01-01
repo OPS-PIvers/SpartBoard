@@ -49,15 +49,15 @@ import {
   type ImportStore,
 } from './importInbox';
 import type { Importer, ImporterDeps } from './importerAccess';
+import { DEFAULT_SEND_BLOCK_PATTERNS } from './shared/import/sendBlockList';
 import {
-  DEFAULT_SEND_BLOCK_PATTERNS,
   IMPORT_INBOX_TTL_MS,
   IMPORT_MAX_BLOCKS,
   IMPORT_MAX_CARDS,
   IMPORT_MAX_FORM_ITEMS,
   IMPORT_MAX_INBOX_ITEMS,
   IMPORT_READER_FAILURE_TTL_MS,
-} from './import/shared.gen';
+} from './shared/import/contract';
 
 const CLIENT = 'client-123.apps.googleusercontent.com';
 

@@ -34,7 +34,7 @@ describe('buildPaperTestHtml', () => {
       written.indexOf('</tfoot>')
     );
     expect(footer).toContain('aria-label="SPARTRON"');
-    expect(footer).toContain('SpartBoard Responses');
+    expect(footer).toContain('Spartboard Responses');
   });
 
   it('prints only the question when its options are placeholder letters', () => {

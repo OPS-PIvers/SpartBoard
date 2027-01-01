@@ -92,7 +92,7 @@ describe('planChecks', () => {
   it('runs the rules, anchors and pin checks for their files', () => {
     const plan = names([
       'firestore.rules',
-      'config/tourSurfaces/quiz.ts',
+      'functions/src/shared/tour/tourSurfaces/quiz.ts',
       'package.json',
     ]);
     expect(plan).toEqual(
@@ -311,7 +311,7 @@ describe('GENERATORS', () => {
   it('covers every generated file that names its update switch', () => {
     const named = [...headers('functions/src'), ...headers('config')];
     const listed = new Set(GENERATORS.map((g) => g.join(' ')));
-    expect(named.length).toBeGreaterThan(10);
+    expect(named.length).toBeGreaterThan(5);
     expect(named.filter((n) => !listed.has(n))).toEqual([]);
   });
 

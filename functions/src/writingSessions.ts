@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { qualifyClassId } from './districtClassId';
+import { qualifyClassId } from './shared/districtClassId';
 import { isOperatorEmail } from './issuerClassId';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isDistrictStaffToken } from './districtStaff';
@@ -29,7 +29,7 @@ import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
 import {
   rubricExamplesByCriterion,
   stripRubricExamples,
-} from './rubricExamples';
+} from './shared/rubricExamples';
 import {
   CLASS_NOT_TAUGHT_MESSAGE,
   isLmsClassId,
@@ -182,6 +182,7 @@ export function sessionSettings(d: Data): Data {
     recordingNotice: d.recordingNotice !== false,
     studentCanViewRecord: d.studentCanViewRecord === true,
     spellCheck: d.spellCheck !== false,
+    ...(d.readAloudAll === true ? { readAloudAll: true } : {}),
     ...(minutes > 0
       ? { timeLimitMinutes: Math.min(MAX_TIME_LIMIT_MINUTES, minutes) }
       : {}),

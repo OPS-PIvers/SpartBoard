@@ -7,6 +7,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { combineDateAndTime } from '@/utils/localDate';
 import { StudentTimeRow as TimeRow } from './StudentTimeRow';
 import { useServerNow } from '@/hooks/useServerNow';
+import { getServerNow } from '@/utils/serverTime';
 import { timeFields as toFields, type StudentTime } from './studentTimeFormat';
 import {
   loadQuizPasswords,
@@ -17,6 +18,8 @@ import {
 interface SetStudentTimeDialogProps {
   studentName: string;
   current: StudentTime | null;
+  laterCloses?: { from: number | null; until: number } | null;
+  canRemove?: boolean;
   dueAt?: number | null;
   now?: number;
   onClose: () => void;
@@ -31,9 +34,15 @@ interface SetStudentTimeDialogProps {
 
 const FIVE_MIN = 5 * 60 * 1000;
 
+type TimeFields = ReturnType<typeof toFields>;
+const sameFields = (a: TimeFields, b: TimeFields): boolean =>
+  a.day === b.day && a.time === b.time;
+
 export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   studentName,
   current,
+  laterCloses = null,
+  canRemove = current !== null,
   dueAt,
   now: fixedNow,
   onClose,
@@ -68,14 +77,23 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
     savedPassword !== undefined &&
     passwordValue.trim() !== savedPassword.trim();
   const now = fixedNow ?? liveNow;
-  const [opens, setOpens] = useState(() =>
-    toFields(current?.from ?? Math.ceil(now / FIVE_MIN) * FIVE_MIN)
-  );
-  const [closes, setCloses] = useState(() =>
-    toFields(
-      current?.until ?? Math.ceil(now / FIVE_MIN) * FIVE_MIN + 60 * 60 * 1000
-    )
-  );
+  const [initial] = useState(() => {
+    const saved = current ?? laterCloses;
+    const usualStart = Math.ceil(now / FIVE_MIN) * FIVE_MIN;
+    return {
+      isSaved: saved !== null && saved.from !== null,
+      opensNow: !current && saved?.from != null && saved.from <= now,
+      opens: toFields(saved?.from ?? usualStart),
+      closes: toFields(saved?.until ?? usualStart + 60 * 60 * 1000),
+    };
+  });
+  const [typedOpens, setOpens] = useState<TimeFields | null>(null);
+  const savedOpens = initial.opensNow ? toFields(now) : initial.opens;
+  const opens = typedOpens ?? savedOpens;
+  const [closes, setCloses] = useState(initial.closes);
+  const keepsStart = sameFields(opens, savedOpens);
+  const keepsSavedTimes =
+    initial.isSaved && keepsStart && sameFields(closes, initial.closes);
   const [busy, setBusy] = useState(false);
 
   const from = combineDateAndTime(opens.day, opens.time);
@@ -91,10 +109,17 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   const late =
     !error && typeof dueAt === 'number' && until != null && until > dueAt;
 
+  const startFrom = (shown: number): number => {
+    const at = fixedNow ?? getServerNow();
+    const underWay =
+      keepsStart && current && current.from <= at && at < current.until;
+    return underWay ? current.from : Math.max(shown, at);
+  };
+
   const run = async (time: StudentTime | null) => {
     setBusy(true);
     try {
-      await onSave(time);
+      if (!time || !keepsSavedTimes) await onSave(time);
       if (password && passwordChanged) {
         try {
           await saveQuizPasswords({
@@ -127,13 +152,13 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
       contentClassName="px-6 pb-4"
       footer={
         <div className="flex flex-wrap justify-center gap-2">
-          {current && (
+          {canRemove && (
             <button
               type="button"
               onClick={() => void run(null)}
               disabled={busy}
               {...tourAttr('quiz-student-time.remove')}
-              className={`${button} text-brand-red-primary hover:bg-red-50`}
+              className={`${button} max-sm:basis-full text-brand-red-primary hover:bg-red-50`}
             >
               Remove schedule
             </button>
@@ -150,7 +175,8 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
           <Button
             type="button"
             onClick={() => {
-              if (from != null && until != null) void run({ from, until });
+              if (from != null && until != null)
+                void run({ from: startFrom(from), until });
             }}
             disabled={!!error || busy}
             {...tourAttr('quiz-student-time.save')}

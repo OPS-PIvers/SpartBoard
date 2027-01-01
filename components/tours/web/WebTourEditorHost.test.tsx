@@ -8,9 +8,12 @@ describe('WebTourEditorHost', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('forwards an old board link to the Web tours page', () => {
+  it.each([
+    ['edit-web-tour=set_1', 'edit-web-tour=set_1'],
+    ['edit-web-tour=set_1&step=s-2&x=1', 'edit-web-tour=set_1&step=s-2'],
+  ])('forwards the old board link ?%s to the Web tours page', (from, to) => {
     const replace = vi.fn();
-    window.history.replaceState(null, '', '/?edit-web-tour=set_1');
+    window.history.replaceState(null, '', `/?${from}`);
     vi.stubGlobal('location', {
       href: window.location.href,
       origin: window.location.origin,
@@ -18,7 +21,7 @@ describe('WebTourEditorHost', () => {
     });
     render(<WebTourEditorHost />);
     expect(replace).toHaveBeenCalledWith(
-      `${window.location.origin}/web-tours?edit-web-tour=set_1`
+      `${window.location.origin}/web-tours?${to}`
     );
   });
 });

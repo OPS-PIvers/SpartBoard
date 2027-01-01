@@ -413,14 +413,14 @@ describe('assertOrgMediaAdmin', () => {
     ).rejects.toThrow(/not authorized/i);
   });
 
-  it('still lets a SpartBoard admin review another district', async () => {
+  it('still lets a Spartboard admin review another district', async () => {
     db.set('admins/super@x.org', {});
     await expect(
       assertOrgMediaAdmin(asFirestore(db), 'lakeview', 'super@x.org')
     ).resolves.toBeUndefined();
   });
 
-  it('accepts a SpartBoard admin with no member doc', async () => {
+  it('accepts a Spartboard admin with no member doc', async () => {
     db.set('admins/super@x.org', {});
     await expect(
       assertOrgMediaAdmin(asFirestore(db), ORG, 'super@x.org')

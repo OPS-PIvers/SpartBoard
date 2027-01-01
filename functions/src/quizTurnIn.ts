@@ -1,8 +1,14 @@
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { toMillis } from './gradebook/gradeRowMath';
-import { isForeignPointer } from './pointerOwnership';
+import {
+  studentPassWindows,
+  unionSpans,
+  type TimeSpan,
+} from './shared/passWindows';
+import { isForeignPointer } from './shared/pointerOwnership';
 import { pendingArtifactsWithoutArchive } from './pendingTakes';
+import { withQuizStudentTimes } from './quizStudentTimes';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -96,24 +102,13 @@ function openPauseMs(session: Doc, startedAt: number, at: number): number {
   return Math.max(0, at - Math.max(pausedAt, startedAt));
 }
 
-type Span = { from: number; to: number };
-
-export function studentPassWindow(session: Doc, uid: unknown): Span | null {
-  if (typeof uid !== 'string') return null;
-  const until = (session.studentAccess as Doc | undefined)?.[uid];
-  if (typeof until !== 'number') return null;
-  const from = (session.studentAccessFrom as Doc | undefined)?.[uid];
-  const letIn = (session.studentLetIn as Record<string, Doc> | undefined)?.[
-    uid
-  ];
-  const start =
-    typeof from === 'number'
-      ? from
-      : letIn && letIn.until === until && typeof letIn.at === 'number'
-        ? letIn.at
-        : null;
-  return start !== null && until > start ? { from: start, to: until } : null;
-}
+const outside = (spans: readonly TimeSpan[], w: TimeSpan): TimeSpan[] =>
+  spans
+    .flatMap((s) => [
+      { from: s.from, to: Math.min(s.to, w.from) },
+      { from: Math.max(s.from, w.to), to: s.to },
+    ])
+    .filter((x) => x.to > x.from);
 
 export function withClassPauses(
   session: Doc,
@@ -126,7 +121,7 @@ export function withClassPauses(
       ? pa[classId]
       : undefined;
   if (!row || typeof row !== 'object') return session;
-  const spanList = (v: unknown): Span[] =>
+  const spanList = (v: unknown): TimeSpan[] =>
     (Array.isArray(v) ? v : [])
       .map((s) => ({
         from: Number((s as Doc)?.from),
@@ -138,29 +133,17 @@ export function withClassPauses(
     const lastTo = list.length ? list[list.length - 1].to : 0;
     return typeof at === 'number' && at > lastTo ? at : null;
   };
-  const w = pass ? studentPassWindow(session, pass.uid) : null;
+  const windows = pass ? studentPassWindows(session, pass.uid) : [];
   let rowOpen =
     row.state !== 'open' ? openStart(row.pauseSpans, row.pausedAt) : null;
-  const rowSpans = spanList(row.pauseSpans).flatMap((s) =>
-    w
-      ? [
-          { from: s.from, to: Math.min(s.to, w.from) },
-          { from: Math.max(s.from, w.to), to: s.to },
-        ].filter((x) => x.to > x.from)
-      : [s]
-  );
-  if (w && pass && w.from <= pass.now && rowOpen !== null && w.to > rowOpen) {
+  const rowSpans = windows.reduce(outside, spanList(row.pauseSpans));
+  for (const w of windows) {
+    if (!pass || rowOpen === null || w.from > pass.now) break;
+    if (w.to <= rowOpen) continue;
     if (w.from > rowOpen) rowSpans.push({ from: rowOpen, to: w.from });
     rowOpen = w.to <= pass.now ? w.to : null;
   }
-  const merged: Span[] = [];
-  for (const s of [...spanList(session.pauseSpans), ...rowSpans].sort(
-    (a, b) => a.from - b.from
-  )) {
-    const last = merged[merged.length - 1];
-    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
-    else merged.push({ ...s });
-  }
+  const merged = unionSpans([...spanList(session.pauseSpans), ...rowSpans]);
   const opens = [
     openStart(session.pauseSpans, session.pausedAt),
     rowOpen,
@@ -310,7 +293,15 @@ export async function stampTurnIn(
     const ref = sessionRef.collection('responses').doc(docId);
     let overTime = false;
     if (kind === 'quiz' && after.timeUp !== true) {
-      const session = (await sessionRef.get()).data();
+      const stored = (await sessionRef.get()).data();
+      const session =
+        stored &&
+        (await withQuizStudentTimes(
+          sessionRef,
+          stored,
+          undefined,
+          after.studentUid
+        ));
       overTime = !!session && (await isOverTime(db, session, after, eventAt));
     }
     const claimed = stableKey(after[CLAIMED[kind]]);

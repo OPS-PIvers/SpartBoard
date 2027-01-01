@@ -72,6 +72,7 @@ export const AssignedMergeDialog: React.FC<AssignedMergeDialogProps> = ({
       </Button>
       {ready && (
         <Button
+          isLoading={busy}
           type="button"
           onClick={onMerge}
           disabled={busy}
@@ -79,7 +80,6 @@ export const AssignedMergeDialog: React.FC<AssignedMergeDialogProps> = ({
           textCase="sentence"
           shape="xl"
         >
-          {busy && <Spinner size="sm" />}
           Merge
         </Button>
       )}

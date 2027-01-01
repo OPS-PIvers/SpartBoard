@@ -945,6 +945,64 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       await expectKept(drawn(), files(pinned));
     });
 
+    it('opens a library bank only for staff of its own district', async () => {
+      const bank = (orgId?: string) => ({
+        'synced_question_banks/g1': {
+          ownerUid: 't2',
+          plcIds: [],
+          districtItemId: 'd1',
+          ...(orgId ? { orgId } : {}),
+          ...fixedBank,
+        },
+      });
+      const lakeview = 't1@lakeview.k12.mn.us';
+      const orono = 't1@orono.k12.mn.us';
+      const teacher = (org: string, email: string, status = 'active') => ({
+        [`organizations/${org}/members/${email}`]: {
+          status,
+          roleId: 'teacher',
+        },
+      });
+      const scored = async (docs: Record<string, StubData>, email: string) =>
+        (
+          await recompute(
+            drawn(docs),
+            files(slot({ syncGroupId: 'g1', districtItemId: 'd1' })),
+            ['w1'],
+            () => Promise.resolve(email)
+          )
+        ).attempts;
+      const lakeviewStaff = teacher('lakeview', lakeview);
+      const oronoStaff = teacher('orono', orono);
+      expect(
+        await scored({ ...bank('lakeview'), ...lakeviewStaff }, lakeview)
+      ).toBe(1);
+      expect(await scored({ ...bank(), ...lakeviewStaff }, lakeview)).toBe(0);
+      expect(
+        await scored(
+          { ...bank('lakeview'), ...teacher('lakeview', lakeview, 'inactive') },
+          lakeview
+        )
+      ).toBe(0);
+      expect(await scored({ ...bank('lakeview'), ...oronoStaff }, orono)).toBe(
+        0
+      );
+      const adminDoc = (data: StubData) => ({ [`admins/${orono}`]: data });
+      const synced = (roleId: string) =>
+        adminDoc({ source: 'organizationMembersSync', orgId: 'orono', roleId });
+      for (const [admin, attempts] of [
+        [adminDoc({ addedAt: 1 }), 1],
+        [synced('super_admin'), 1],
+        [synced('domain_admin'), 0],
+        [synced('building_admin'), 0],
+      ] as const)
+        expect(
+          await scored({ ...bank('lakeview'), ...oronoStaff, ...admin }, orono)
+        ).toBe(attempts);
+      expect(await scored({ ...bank('orono'), ...oronoStaff }, orono)).toBe(1);
+      expect(await scored({ ...bank(), ...oronoStaff }, orono)).toBe(1);
+    });
+
     it('checks a shared bank by the verified email of the teacher', async () => {
       const bank = {
         'synced_question_banks/g1': {
@@ -1003,13 +1061,17 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       takeIndex: 0,
       artifacts: [{ id: 'x1', kind: 'audio', slot: 'primary', ...over }],
     });
-    const recording = (grading: StubData, answer: StubData = take()) =>
+    const recording = (
+      grading: StubData,
+      answer: StubData = take(),
+      score: number | null = null
+    ) =>
       setup(
         [
           { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
           { id: 'w1', type: 'free-response', text: 'Explain' },
         ],
-        { answers: [m1, answer], grading },
+        { answers: [m1, answer], grading, score },
         {}
       );
     const files = { file1: { questions } };
@@ -1024,7 +1086,7 @@ describe('an assignment that runs from its own copy with no stored key', () => {
     it('waits for a grade once the grade is cleared', async () => {
       const waiting = { points: null, max: 4, state: 'awaiting-grade' };
       await expectScored(recording({}), files, waiting);
-      const stub = recording({});
+      const stub = recording({}, take(), 25);
       const after = stub.get(COPY(1)) as StubData;
       await applyAttemptGradeWrite(
         stub.db as unknown as Db,
@@ -1045,6 +1107,132 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       expect(stub.get(SCORES)?.attempts).toMatchObject([waiting]);
     });
 
+    describe('a published attempt with an ungraded recording', () => {
+      const w2 = { ...written, id: 'w2', text: 'Compare' };
+      const w2Rubric = {
+        ...w2,
+        rubricSnapshot: { criteria: [{ id: 'c1' }, { id: 'c2' }] },
+      };
+      const mark = (pointsAwarded: number, gradedAt: number, over = {}) => ({
+        pointsAwarded,
+        gradedBy: 't1',
+        gradedAt,
+        ...over,
+      });
+      const held = { ...old, points: 3, max: 7 };
+      const waiting = { n: 1, points: null, max: 7, state: 'awaiting-grade' };
+      const published = (grading: StubData, w2Key: StubData = w2) =>
+        ({
+          stub: setup(
+            [
+              { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
+              { id: 'w1', type: 'free-response', text: 'Explain' },
+              { id: 'w2', type: 'free-response', text: 'Compare' },
+            ],
+            {
+              answers: [
+                m1,
+                take(),
+                { questionId: 'w2', answer: 'Both', answeredAt: T },
+              ],
+              grading,
+              score: 43,
+            },
+            {},
+            {
+              [SCORES]: {
+                sessionId: 'qs1',
+                studentUid: 'u1',
+                attempts: [held],
+              },
+            }
+          ),
+          files: { file1: { questions: [mc(), recorded, w2Key] } },
+        }) as const;
+      const write = (
+        { stub, files }: ReturnType<typeof published>,
+        before: StubData
+      ) => {
+        const after = stub.get(COPY(1)) as StubData;
+        return applyAttemptGradeWrite(
+          stub.db as unknown as Db,
+          {
+            sessionId: 'qs1',
+            responseKey: 'u1',
+            n: 1,
+            before: { ...after, grading: before },
+            after,
+          },
+          {
+            db: stub.db as unknown as Drive['db'],
+            getAccessToken: () => Promise.resolve('token'),
+            verifiedEmail: () => Promise.resolve('t1@orono.k12.mn.us'),
+            downloadDriveFile: drive(files),
+          }
+        );
+      };
+
+      it.each([
+        ['regrades', { w2: mark(2, 1) }, { w2: mark(3, 2) }],
+        ['first grades', {}, { w2: mark(3, 2) }],
+        [
+          'clears the grade of',
+          { w2: mark(2, 1), m1: mark(0, 1) },
+          { w2: mark(2, 1) },
+        ],
+      ])(
+        'waits when the teacher %s another question',
+        async (_name, before, after) => {
+          const p = published(after);
+          await write(p, before);
+          expect(p.stub.get(SCORES)?.attempts).toMatchObject([waiting]);
+        }
+      );
+
+      it('keeps the score when a rubric re-score rewrites another grade', async () => {
+        const p = published({ w2: mark(3, 1, { pointsMax: 3 }) });
+        await write(p, { w2: mark(6, 1, { pointsMax: 6 }) });
+        await expect(recompute(p.stub, p.files)).resolves.toEqual({
+          attempts: 1,
+          failures: 0,
+        });
+        expect(p.stub.get(SCORES)?.attempts).toEqual([held]);
+      });
+
+      it('waits after a re-score when a rubric is also partly filled', async () => {
+        const p = published(
+          { w2: mark(1, 1, { rubricScores: [{ criterionId: 'c1' }] }) },
+          w2Rubric
+        );
+        await recompute(p.stub, p.files);
+        expect(p.stub.get(SCORES)?.attempts).toMatchObject([waiting]);
+      });
+    });
+
+    it('keeps a published score while the recording is still ungraded', async () => {
+      const id = 'quiz__qs1__u1';
+      const other = { n: 2, at: T + 2, points: 1, max: 4, state: 'scored' };
+      const held = { ...old, points: 3 };
+      const stub = recording({}, take(), 75);
+      stub.store.set(SCORES, {
+        sessionId: 'qs1',
+        studentUid: 'u1',
+        attempts: [held, other],
+      });
+      stub.store.set('admin_settings/gradebook_index', { enabled: true });
+      stub.store.set(`${GRADE_INDEX}/${id}`, {
+        kind: 'quiz',
+        attempts: [held, other],
+      });
+      await expect(recompute(stub, files)).resolves.toEqual({
+        attempts: 1,
+        failures: 0,
+      });
+      expect(stub.get(SCORES)?.attempts).toEqual([held, other]);
+      expect(stub.get(`${GRADE_INDEX}/${id}`)?.attempts).toEqual([held, other]);
+      expect(stub.get(COPY(1))?.score).toBe(75);
+    });
+
     it('waits for a grade when the device could not record', () =>
       expectScored(
         recording(
@@ -1055,37 +1243,70 @@ describe('an assignment that runs from its own copy with no stored key', () => {
         { state: 'awaiting-grade' }
       ));
 
-    it('keeps the score for grades only the app can total', async () => {
-      const graded = { w1: { pointsAwarded: 2 } };
-      for (const stub of [
-        recording({ w1: { pointsAwarded: 0, excused: true } }),
-        recording({ ...graded, 'w1::addendum': { pointsAwarded: 1 } }),
-        recording(graded, take({ slot: 'addendum' })),
-        recording({ w1: { pointsAwarded: 2, answeredAt: T + 5 } }),
-        recording({}, take({ uploadState: 'failed' })),
-        recording(
-          {},
-          {
-            ...take(),
-            artifacts: [
-              {
-                id: 'x1',
-                kind: 'whiteboard',
-                slot: 'primary',
-                uploadState: 'failed',
-              },
-              { id: 'x2', kind: 'audio', slot: 'primary' },
-            ],
-          }
-        ),
-        recording(graded, {
-          ...take(),
-          artifacts: [],
-          unresponded: 'device-gated',
-        }),
-      ])
-        await expectKept(stub, files);
+    const graded = { w1: { pointsAwarded: 2 } };
+    const scored = (points: number, max = 4) => ({
+      points,
+      max,
+      state: 'scored',
     });
+    const waiting = { points: null, max: 4, state: 'awaiting-grade' };
+    it.each([
+      [
+        'an excused recording leaves the total',
+        { w1: { pointsAwarded: 0, excused: true } },
+        take(),
+        scored(1, 1),
+      ],
+      [
+        'a graded addendum adds its points',
+        { ...graded, 'w1::addendum': { pointsAwarded: 1 } },
+        take(),
+        scored(4),
+      ],
+      [
+        'an ungraded addendum waits',
+        graded,
+        take({ slot: 'addendum' }),
+        waiting,
+      ],
+      [
+        'a grade for an older answer waits',
+        { w1: { pointsAwarded: 2, answeredAt: T + 5 } },
+        take(),
+        waiting,
+      ],
+      [
+        'a take that never uploaded is a zero',
+        {},
+        take({ uploadState: 'failed' }),
+        scored(1),
+      ],
+      [
+        'a drawing that never uploaded is a zero with its audio',
+        {},
+        {
+          ...take(),
+          artifacts: [
+            {
+              id: 'x1',
+              kind: 'whiteboard',
+              slot: 'primary',
+              uploadState: 'failed',
+            },
+            { id: 'x2', kind: 'audio', slot: 'primary' },
+          ],
+        },
+        scored(1),
+      ],
+      [
+        'a grade with no comment for a device that could not record is a zero',
+        graded,
+        { ...take(), artifacts: [], unresponded: 'device-gated' },
+        scored(1),
+      ],
+    ])('%s', (_name, grading, answer, expected) =>
+      expectScored(recording(grading, answer), files, expected)
+    );
   });
 
   describe('calculated question for a student with a modification level', () => {

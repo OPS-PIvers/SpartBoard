@@ -13,12 +13,12 @@ import {
   readManifest,
   stripPrivateFields,
   type GradeOutcome,
-} from './miniAppGrading';
+} from './shared/miniAppGrading';
 import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isForeignPointer } from './pointerOwnership';
+import { isForeignPointer } from './shared/pointerOwnership';
 import { isRecord, isFiniteNumber } from './utils/guards';
 import { invalid } from './utils/invalid';
 
@@ -87,6 +87,33 @@ const attemptLimitOf = (session: Record<string, unknown>): number | null =>
 
 const ratio = (score: number, max: number): number =>
   max > 0 ? score / max : 0;
+
+export function bestFromAttempt(
+  attempt: Record<string, unknown>
+): Record<string, unknown> | null {
+  if (!isFiniteNumber(attempt.score) || !isFiniteNumber(attempt.maxScore))
+    return null;
+  return {
+    score: attempt.score,
+    maxScore: attempt.maxScore,
+    gradedBy: attempt.gradedBy ?? null,
+    attemptNo: attempt.attemptNo,
+    items: (Array.isArray(attempt.items) ? attempt.items : [])
+      .filter(isRecord)
+      .filter((g) => g.gradedBy !== null && g.gradedBy !== undefined)
+      .map((g) => ({ id: g.id, correct: g.correct === true, by: g.gradedBy })),
+  };
+}
+
+export const beatsAttempt = (
+  next: Record<string, unknown>,
+  prior: Record<string, unknown> | null
+): boolean =>
+  prior === null ||
+  !isFiniteNumber(prior.score) ||
+  !isFiniteNumber(prior.maxScore) ||
+  ratio(Number(next.score), Number(next.maxScore)) >
+    ratio(prior.score, prior.maxScore);
 
 export async function handleSubmitMiniAppResult(
   db: admin.firestore.Firestore,
@@ -319,28 +346,7 @@ export async function handleSubmitMiniAppResult(
           }
         : null;
     const priorBest = isRecord(summary.best) ? summary.best : null;
-    const beatsBest =
-      scored !== null &&
-      (priorBest === null ||
-        !isFiniteNumber(priorBest.score) ||
-        !isFiniteNumber(priorBest.maxScore) ||
-        ratio(scored.score, scored.maxScore) >
-          ratio(priorBest.score, priorBest.maxScore));
-    const best = beatsBest
-      ? {
-          ...scored,
-          attemptNo,
-          items: (outcome?.items ?? [])
-            .filter((g) => g.gradedBy !== null)
-            .map((g) => ({
-              id: g.id,
-              correct: g.correct === true,
-              by: g.gradedBy,
-            })),
-        }
-      : (priorBest ?? null);
-
-    tx.set(summaryRef.collection('attempts').doc(String(attemptNo)), {
+    const attempt = {
       attemptNo,
       submittedAt: nowMs,
       studentUid: caller.uid,
@@ -348,7 +354,14 @@ export async function handleSubmitMiniAppResult(
       payload,
       ...(outcome ? { items: outcome.items } : {}),
       ...(scored ?? {}),
-    });
+    };
+    const scoredBest = bestFromAttempt(attempt);
+    const best =
+      scoredBest && beatsAttempt(scoredBest, priorBest)
+        ? scoredBest
+        : priorBest;
+
+    tx.set(summaryRef.collection('attempts').doc(String(attemptNo)), attempt);
     tx.set(
       summaryRef,
       {
@@ -362,6 +375,9 @@ export async function handleSubmitMiniAppResult(
         attemptCount: attemptNo,
         best,
         lastSubmittedAt: nowMs,
+        ...(summary.deletedAttempts !== undefined
+          ? { deletedAttempts: summary.deletedAttempts }
+          : {}),
         ...(summary.resultsOverride !== undefined
           ? { resultsOverride: summary.resultsOverride }
           : {}),

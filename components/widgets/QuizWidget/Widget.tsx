@@ -62,7 +62,7 @@ import {
   moveDistrictBank,
 } from '@/hooks/useDistrictLibrary';
 import { DistrictLibraryModal } from './components/DistrictLibraryModal';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import {
   quizItemView,
   useQuizWidgetController,
@@ -290,24 +290,7 @@ const TeacherQuizWidget: React.FC<QuizWidgetControllerArgs> = ({
   }
 
   if (loadingQuizData) {
-    return (
-      <div
-        className="flex flex-col items-center justify-center h-full text-slate-500"
-        style={{ gap: 'min(12px, 3cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-        />
-        <span
-          style={{
-            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Loading quiz…
-        </span>
-      </div>
-    );
+    return <WidgetSkeleton label="Loading quiz…" />;
   }
 
   const importScreen = openImportScreen(controller);
@@ -325,12 +308,7 @@ const TeacherQuizWidget: React.FC<QuizWidgetControllerArgs> = ({
       <QuizMonitorScreen controller={controller} liveSession={liveSession} />
     );
 
-  if (previousLibrary === null)
-    return (
-      <div className="flex items-center justify-center h-full text-slate-400">
-        <Spinner size="ml" />
-      </div>
-    );
+  if (previousLibrary === null) return <WidgetSkeleton />;
 
   if (!previousLibrary)
     return (
@@ -653,7 +631,6 @@ const TeacherQuizWidget: React.FC<QuizWidgetControllerArgs> = ({
       />
       {districtLibraryOpen && user && (
         <DistrictLibraryModal
-          isOpen
           onClose={() => setDistrictLibraryOpen(false)}
           items={districtItems}
           addedQuizItemIds={
@@ -753,7 +730,6 @@ const TeacherQuizWidget: React.FC<QuizWidgetControllerArgs> = ({
       <QuizPublishDialogs controller={controller} />
       {canAssignToClassroom && assigningToClassroom && (
         <AssignToClassroomModal
-          isOpen
           onClose={() => setAssigningToClassroom(null)}
           kind="quiz"
           sessionId={assigningToClassroom.id}

@@ -112,7 +112,7 @@ export const applyGroupOverride = (
   const added = now.filter((x) => !before.some((y) => sameValue(x, y)));
   const removed = before.filter((x) => !now.some((y) => sameValue(x, y)));
   for (const id of studentIds) {
-    const own: Record<string, unknown> = { ...(result[id] ?? {}) };
+    const own: Record<string, unknown> = { ...result[id] };
     for (const key of changed) {
       if (key !== LIST_KEY) {
         own[key] = after[key];

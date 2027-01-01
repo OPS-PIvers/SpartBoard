@@ -8,7 +8,6 @@ interface StudentLeaderboardProps {
   myPin: string;
   myStudentUid?: string;
   scoreSuffix: string;
-  light?: boolean;
 }
 
 const medalByRank: Record<number, string> = {
@@ -32,13 +31,10 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({
   myPin,
   myStudentUid,
   scoreSuffix,
-  light = false,
 }) => {
   const { t } = useTranslation();
-  const panel = light
-    ? 'bg-white border border-slate-200 shadow-xs'
-    : 'bg-slate-800/70 border border-slate-700';
-  const muted = light ? 'text-slate-500' : 'text-slate-400';
+  const panel = 'bg-white border border-slate-200 shadow-xs';
+  const muted = 'text-slate-500';
 
   if (entries.length === 0) {
     return (
@@ -82,12 +78,8 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({
               <div
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${
                   isMine
-                    ? light
-                      ? 'bg-brand-blue-lighter border-brand-blue-primary/40'
-                      : 'bg-brand-blue-light/30 border-brand-blue-lighter/60'
-                    : light
-                      ? 'bg-slate-50 border-slate-200'
-                      : 'bg-slate-900/70 border-slate-700'
+                    ? 'bg-brand-blue-lighter border-brand-blue-primary/40'
+                    : 'bg-slate-50 border-slate-200'
                 }`}
               >
                 {entry.rank <= 3 ? (
@@ -97,15 +89,11 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({
                     {entry.rank}
                   </span>
                 )}
-                <span
-                  className={`flex-1 text-sm font-semibold truncate ${light ? 'text-slate-800' : 'text-white'}`}
-                >
+                <span className="flex-1 text-sm font-semibold truncate text-slate-800">
                   {entry.name ?? (entry.pin ? `PIN ${entry.pin}` : 'Student')}
                   {isMine ? ` ${t('widgets.quiz.leaderboard.youSuffix')}` : ''}
                 </span>
-                <span
-                  className={`text-sm font-black ${light ? 'text-brand-blue-primary' : 'text-amber-300'}`}
-                >
+                <span className="text-sm font-black text-brand-blue-primary">
                   {entry.score}
                   {scoreSuffix}
                 </span>

@@ -3,7 +3,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { StudentAssignmentPointer } from '@/types';
 import { logError } from '@/utils/logError';
-import { isForeignPointer } from '@/utils/pointerOwnership';
+import { isForeignPointer } from '@/functions/src/shared/pointerOwnership';
 
 export function useStudentAssignmentPointer(
   studentUid: string | null | undefined,

@@ -36,6 +36,7 @@ import { RosterGroupsPanel } from './RosterGroupsPanel';
 import { RosterAccommodationsByStudent } from './RosterAccommodationsByStudent';
 import { ALL_GROUP_STEPS, type GroupEditorSteps } from '@/utils/groupReminders';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { AutosaveIndicator } from '@/components/common/EditorModalShell';
 import { useAutosave } from '@/hooks/useAutosave';
 import { DialogContext } from '@/context/DialogContextValue';
@@ -49,7 +50,7 @@ import { stableStringify } from '@/utils/stableStringify';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { Popover } from '@/components/common/Popover';
-import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
+import type { SupportStaffListEntry } from '@/functions/src/shared/supportStaff';
 import {
   useRosterSupportContacts,
   type SupportContact,
@@ -1080,56 +1081,67 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       contentClassName="flex min-h-0"
       ariaLabel={baseTitle}
       customHeader={
-        <div className="flex h-14 shrink-0 items-center gap-2 bg-brand-blue-primary px-3 text-white md:h-16 md:px-4">
-          <IconButton
-            icon={<ArrowLeft className="h-5 w-5" aria-hidden="true" />}
-            label={t('sidebar.classes.backToClasses', {
-              defaultValue: 'Back to My Classes',
-            })}
-            variant="on-dark"
-            shape="square"
-            className="shrink-0"
-            onClick={() => void requestClose()}
-            {...tourAttr('roster-editor.back')}
-          />
-          {classMenu && classNav?.style === 'menu' ? (
-            classMenu
-          ) : (
-            <>
-              <h2
-                className={`truncate text-base font-bold md:text-lg ${showRail ? 'hidden md:block' : ''}`}
-              >
-                {baseTitle}
-              </h2>
-              {showRail && <div className="min-w-0 md:hidden">{classMenu}</div>}
-            </>
-          )}
-          <span className="flex-1" />
-          <div className="flex shrink-0 items-center">{statusSlot}</div>
-          {classActions && classActions.length > 0 && (
-            <OverflowMenu
-              items={classActions.map((item) => ({
-                ...item,
-                anchor: undefined,
-                onClick: () => void requestLeave(item.onClick),
-              }))}
-              ariaLabel={t('sidebar.classes.actionsMenuFor', {
-                defaultValue: 'Class actions for {{name}}',
-                name: name.trim() || (roster?.name ?? ''),
+        <ModalHeader
+          square
+          className="flex-nowrap!"
+          leading={
+            <IconButton
+              icon={<ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+              label={t('sidebar.classes.backToClasses', {
+                defaultValue: 'Back to My Classes',
               })}
-              triggerTitle={t('sidebar.classes.actionsMenu', {
-                defaultValue: 'Class actions',
-              })}
-              triggerAnchor={tourAttr('roster-editor.class-actions')}
-              tourId="roster-editor.class-action"
-              tourScope="roster-editor"
-              triggerClassName="shrink-0 rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
-              triggerContent={
-                <MoreVertical className="h-5 w-5" aria-hidden="true" />
-              }
+              variant="on-dark"
+              shape="square"
+              className="shrink-0"
+              onClick={() => void requestClose()}
+              {...tourAttr('roster-editor.back')}
             />
-          )}
-        </div>
+          }
+          title={
+            classMenu && classNav?.style === 'menu' ? (
+              classMenu
+            ) : (
+              <>
+                <h3
+                  className={`truncate text-lg font-black leading-snug text-white ${showRail ? 'hidden md:block' : ''}`}
+                >
+                  {baseTitle}
+                </h3>
+                {showRail && (
+                  <div className="min-w-0 md:hidden">{classMenu}</div>
+                )}
+              </>
+            )
+          }
+          actions={
+            <>
+              <div className="flex shrink-0 items-center">{statusSlot}</div>
+              {classActions && classActions.length > 0 && (
+                <OverflowMenu
+                  items={classActions.map((item) => ({
+                    ...item,
+                    anchor: undefined,
+                    onClick: () => void requestLeave(item.onClick),
+                  }))}
+                  ariaLabel={t('sidebar.classes.actionsMenuFor', {
+                    defaultValue: 'Class actions for {{name}}',
+                    name: name.trim() || (roster?.name ?? ''),
+                  })}
+                  triggerTitle={t('sidebar.classes.actionsMenu', {
+                    defaultValue: 'Class actions',
+                  })}
+                  triggerAnchor={tourAttr('roster-editor.class-actions')}
+                  tourId="roster-editor.class-action"
+                  tourScope="roster-editor"
+                  triggerClassName="shrink-0 rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+                  triggerContent={
+                    <MoreVertical className="h-5 w-5" aria-hidden="true" />
+                  }
+                />
+              )}
+            </>
+          }
+        />
       }
     >
       {showRail && roster && (

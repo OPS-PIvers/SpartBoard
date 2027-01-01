@@ -3,7 +3,7 @@ import {
   dueAtByClassIdFromRosters,
   earliestDueAt,
 } from '@/utils/perClassDueDates';
-import { studentDueAt } from '@/utils/studentWindow';
+import { studentDueAt } from '@/functions/src/shared/studentWindow';
 import type { ClassRoster } from '@/types';
 
 const roster = (id: string, extra: Partial<ClassRoster> = {}) =>

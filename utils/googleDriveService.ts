@@ -287,33 +287,29 @@ export class GoogleDriveService {
         throw new Error('Failed to update dashboard in Drive');
       }
       return fileId;
-    } else {
-      const createResponse = await this.fetchWithRetry(
-        `${DRIVE_API_URL}/files`,
-        {
-          method: 'POST',
-          headers: this.headers,
-          body: JSON.stringify(metadata),
-        }
-      );
-
-      if (!createResponse.ok) {
-        const errorBody = await createResponse.text();
-        console.error('Drive API Error (Create Metadata):', errorBody);
-        throw new Error('Failed to create dashboard metadata in Drive');
-      }
-      const file = (await createResponse.json()) as DriveFileCreateResponse;
-      this.backupClaims.set(file.id, dashboard.id);
-
-      const uploadResponse = await this.putJsonContent(file.id, fileContent);
-
-      if (!uploadResponse.ok) {
-        const errorBody = await uploadResponse.text();
-        console.error('Drive API Error (Upload Content):', errorBody);
-        throw new Error('Failed to upload dashboard content to Drive');
-      }
-      return file.id;
     }
+    const createResponse = await this.fetchWithRetry(`${DRIVE_API_URL}/files`, {
+      method: 'POST',
+      headers: this.headers,
+      body: JSON.stringify(metadata),
+    });
+
+    if (!createResponse.ok) {
+      const errorBody = await createResponse.text();
+      console.error('Drive API Error (Create Metadata):', errorBody);
+      throw new Error('Failed to create dashboard metadata in Drive');
+    }
+    const file = (await createResponse.json()) as DriveFileCreateResponse;
+    this.backupClaims.set(file.id, dashboard.id);
+
+    const uploadResponse = await this.putJsonContent(file.id, fileContent);
+
+    if (!uploadResponse.ok) {
+      const errorBody = await uploadResponse.text();
+      console.error('Drive API Error (Upload Content):', errorBody);
+      throw new Error('Failed to upload dashboard content to Drive');
+    }
+    return file.id;
   }
 
   private async findBackupOf(

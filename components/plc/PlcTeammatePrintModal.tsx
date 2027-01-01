@@ -28,7 +28,10 @@ import {
   paperTestPacketCopies,
   type PaperTestQuestion,
 } from '@/utils/paperTestPrint';
-import { PAPER_HANDWRITTEN_FEATURE } from '@/utils/paperWritten';
+import {
+  PAPER_COPY_BUBBLES_FEATURE,
+  PAPER_HANDWRITTEN_FEATURE,
+} from '@/utils/paperWritten';
 import { logError } from '@/utils/logError';
 import {
   buildPrintSelections,
@@ -40,11 +43,11 @@ import {
   type TeammatePrintRoster,
 } from '@/hooks/usePlcTeammatePrintContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const MAX_SPARES = 20;
 
@@ -237,6 +240,9 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         spareCount,
         written: writtenOn,
         groups: true,
+        ...(canAccessFeature(PAPER_COPY_BUBBLES_FEATURE)
+          ? { blanks: true }
+          : {}),
         ...(answersOnly ? { answersOnly: true } : {}),
         ...(Object.keys(writtenImages).length > 0
           ? { boxImageQuestionIds: Object.keys(writtenImages) }
@@ -414,7 +420,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {t('plcDashboard.teammatePrint.copyDeferred', {
               defaultValue:
-                'This assessment goes into {{name}}’s library the next time they open SpartBoard.',
+                'This assessment goes into {{name}}’s library the next time they open Spartboard.',
               name: context.targetName,
             })}
           </span>
@@ -617,12 +623,16 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const preview = (
     <div className="flex flex-col gap-4 py-4">
       {loading && (
-        <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
-          <Spinner size="sm" />
-          {t('plcDashboard.teammatePrint.loading', {
+        <PageSkeleton
+          layout="list"
+          plain
+          rows={3}
+          toolbar={false}
+          padded={false}
+          label={t('plcDashboard.teammatePrint.loading', {
             defaultValue: 'Loading their classes…',
           })}
-        </p>
+        />
       )}
       {error && (
         <p
@@ -802,7 +812,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {t('plcDashboard.teammatePrint.copyPending', {
               defaultValue:
-                'This assessment goes into {{name}}’s library the next time they open SpartBoard.',
+                'This assessment goes into {{name}}’s library the next time they open Spartboard.',
               name: printed.printedForTeacherName,
             })}
           </span>

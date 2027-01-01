@@ -862,6 +862,51 @@ describe('withinCopyBudget', () => {
   });
 });
 
+describe('a copy that lands after the live response moved on', () => {
+  const COPY = `${RESPONSE}/attempts/1`;
+  const late = async (live: StubData, submitted = done()) => {
+    const stub = seed({ [RESPONSE]: live });
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(reset(), submitted, T + 1)
+    );
+    return stub;
+  };
+
+  it('saves the submission of a response without an attempt count', async () => {
+    const submitted = done({ completedAttempts: undefined });
+    expect((await late(submitted, submitted)).get(COPY)?.answers).toEqual(
+      done().answers
+    );
+    const retaking = reset({ completedAttempts: undefined });
+    const stub = await late(retaking, submitted);
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(submitted, retaking, T + 2)
+    );
+    expect(stub.get(COPY)).toMatchObject({
+      closed: true,
+      answers: done().answers,
+    });
+  });
+
+  it('saves a submission that was unlocked or reopened', async () => {
+    const reopened = done({
+      status: 'in-progress',
+      completedAttempts: 0,
+      submittedAt: null,
+      unlocked: true,
+      unlockedAt: T + 50,
+    });
+    expect((await late(reopened)).has(COPY)).toBe(true);
+    expect((await late({ ...reopened, unlocked: false })).has(COPY)).toBe(true);
+  });
+
+  it('saves a submission while the next attempt is open', async () => {
+    expect((await late(reset())).has(COPY)).toBe(true);
+  });
+});
+
 describe('blank retakes', () => {
   const graded = { q1: { pointsAwarded: 2 } };
   const abandoned = [
@@ -967,6 +1012,21 @@ describe('blank retakes', () => {
     expect(stub.get(RESPONSE)).toMatchObject({
       completedAttempts: 1,
       discardedAttempts: 2,
+    });
+  });
+
+  it('keeps only the deleted attempts older than the one it puts back', async () => {
+    const stub = await retaken();
+    const blank = done({
+      completedAttempts: 2,
+      submittedAt: T + 100,
+      answers: [],
+      deletedAttempts: [1, 2],
+    });
+    await apply(stub, write(reset(), blank, T + 100));
+    expect(stub.get(RESPONSE)).toMatchObject({
+      completedAttempts: 1,
+      deletedAttempts: [],
     });
   });
 

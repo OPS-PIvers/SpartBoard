@@ -1,12 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GuidedLearningStep } from '@/types';
-import { parseTourPath, tourShortLinkCode } from './tourLinks';
+import {
+  buildTourUrl,
+  isTourUrl,
+  parseTourPath,
+  tourShortLinkCode,
+} from './tourLinks';
 import {
   canCheckWebTours,
   canPlayWebTours,
   parsePing,
   parseWebTourCheckEvent,
   parseWebTourPortEvent as parsePortEvent,
+  openWebTour,
+  savedWebTourStep,
   watchWebTour,
   watchWebTourCheck,
 } from './extensionClient';
@@ -59,6 +66,22 @@ describe('tour links', () => {
     expect(parseTourPath('/tour/')).toBeNull();
     expect(parseTourPath('/tour/a.b')).toBeNull();
     expect(parseTourPath('/help/abc')).toBeNull();
+  });
+
+  it('accepts only the address of a tour page on this site', () => {
+    const url = buildTourUrl('set-1');
+    expect(isTourUrl(url)).toBe(true);
+    for (const other of [
+      `${url}?next=https://evil.example.com`,
+      `${url}#x`,
+      `${url}/edit`,
+      buildTourUrl('from-link'),
+      `${window.location.origin}/admin`,
+      'https://evil.example.com/tour/set-1',
+      `${window.location.origin}.evil.example.com/tour/set-1`,
+      '',
+    ])
+      expect(isTourUrl(other), other).toBe(false);
   });
 
   it('makes one short code per tour, within the slug limit', () => {
@@ -459,6 +482,71 @@ describe('hub', () => {
     }
   });
 
+  it('opens a tour with the message every extension reads, and reads an old or a new answer', async () => {
+    vi.stubEnv('VITE_SPART_EXTENSION_ID', 'a'.repeat(32));
+    const sent: unknown[] = [];
+    let answer: unknown;
+    (globalThis as { chrome?: unknown }).chrome = {
+      runtime: {
+        sendMessage: (
+          _id: string,
+          message: unknown,
+          reply: (r: unknown) => void
+        ) => {
+          sent.push(message);
+          reply(answer);
+        },
+      },
+    };
+    try {
+      for (const known of [
+        { ok: true, tabId: 12 },
+        { ok: true, tabId: 12, title: 'Grades', steps: 14 },
+        { ok: false, error: 'unavailable' },
+        { ok: false, error: 'unavailable', why: 'no-access' },
+      ]) {
+        answer = known;
+        expect(await openWebTour('s')).toEqual(known);
+      }
+      answer = { ok: true, tabId: 12, title: ' ', steps: 'many' };
+      expect(await openWebTour('s')).toEqual({ ok: true, tabId: 12 });
+      answer = { ok: false, error: 'unavailable', why: 'new-reason' };
+      expect(await openWebTour('s')).toEqual({
+        ok: false,
+        error: 'unavailable',
+      });
+      expect(new Set(sent.map((m) => JSON.stringify(m)))).toEqual(
+        new Set(['{"type":"web-tour/open","setId":"s"}'])
+      );
+      sent.length = 0;
+      await openWebTour('s', 8);
+      expect(sent).toEqual([
+        { type: 'web-tour/open', setId: 's', stepIndex: 8 },
+      ]);
+
+      sent.length = 0;
+      const saved = { stepIndex: 8, steps: 14, resumeAt: 6 };
+      answer = { ok: true, saved };
+      expect(await savedWebTourStep('s', 24)).toBeNull();
+      expect(sent).toEqual([]);
+      expect(await savedWebTourStep('s', 25)).toEqual(saved);
+      expect(sent).toEqual([{ type: 'web-tour/saved', setId: 's' }]);
+      for (const none of [
+        { ok: true, saved: null },
+        { ok: false, error: 'refused' },
+        { ok: true, saved: { ...saved, resumeAt: 9 } },
+        { ok: true, saved: { ...saved, steps: 8 } },
+        null,
+      ]) {
+        answer = none;
+        expect(await savedWebTourStep('s', 25)).toBeNull();
+      }
+    } finally {
+      delete (globalThis as { chrome?: unknown }).chrome;
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('sends check results only to a page that reads protocol 6', () => {
     const step = {
       type: 'web-tour/check-step' as const,
@@ -533,7 +621,7 @@ describe('hub', () => {
       expect(parsePortEvent(bad, 's')).toBeNull();
   });
 
-  it("carries a check run's fresh picture, never a teacher run's, and only to a page that reads it (C15)", () => {
+  it('carries a fresh picture only to a page that reads it (C15)', () => {
     const picture = {
       dataUrl: 'data:image/jpeg;base64,AAAA',
       w: 400,
@@ -551,8 +639,10 @@ describe('hub', () => {
       picture,
     };
     expect(parseWebTourCheckEvent(checked, 's')).toEqual(checked);
-    const { runId: _runId, ...teacher } = checked;
-    expect(parsePortEvent(teacher, 's')).not.toHaveProperty('picture');
+    const { runId: _runId, ...adminRun } = checked;
+    expect(parsePortEvent(adminRun, 's')).toEqual(adminRun);
+    expect(progressForPage(adminRun, 24)).toEqual(adminRun);
+    expect(progressForPage(adminRun, 23)).not.toHaveProperty('picture');
     for (const bad of [
       { ...picture, dataUrl: 'data:image/png;base64,AAAA' },
       { ...picture, target: { x: 0.9, y: 0, w: 0.5, h: 1 } },

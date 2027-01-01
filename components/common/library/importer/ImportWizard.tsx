@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { AI_PROMPT_TEXTAREA_CLASS } from '@/components/common/aiPanelStyles';
 import { useFileDrop } from '@/hooks/useFileDrop';
 import { tourAttr } from '@/config/tourAnchors';
@@ -583,7 +584,7 @@ export function ImportWizard<TData>({
   const stepIndicator = (
     <ol
       aria-label="Import progress"
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       data-testid="import-wizard-steps"
     >
       {STEPS.map((s, idx) => {
@@ -620,27 +621,19 @@ export function ImportWizard<TData>({
   );
 
   const customHeader = (
-    <div className="flex items-center justify-between gap-4 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
-      <div className="flex flex-col min-w-0">
-        <h3
-          id="import-wizard-title"
-          className="font-black text-lg text-white truncate"
-        >
-          Import {adapter.widgetLabel}
-        </h3>
-        {!adapter.handOff && <div className="mt-2">{stepIndicator}</div>}
-      </div>
-      <IconButton
-        icon={<X size={20} />}
-        label="Close import wizard"
-        variant="on-dark"
-        size="sm"
-        className="shrink-0"
-        onClick={handleClose}
-        disabled={busy}
-        {...tourAttr('import-wizard.close')}
-      />
-    </div>
+    <ModalHeader
+      titleId="import-wizard-title"
+      title={`Import ${adapter.widgetLabel}`}
+      subtitle={
+        adapter.handOff ? undefined : (
+          <div className="mt-1.5">{stepIndicator}</div>
+        )
+      }
+      onClose={handleClose}
+      closeLabel="Close import wizard"
+      closeDisabled={busy}
+      closeAttrs={tourAttr('import-wizard.close')}
+    />
   );
 
   const sourceStep = (
@@ -1125,6 +1118,7 @@ export function ImportWizard<TData>({
         )}
         {step === 'confirm' && (
           <Button
+            isLoading={saving}
             type="button"
             onClick={() => void handleConfirmSave()}
             {...tourAttr('import-wizard.save')}
@@ -1132,17 +1126,8 @@ export function ImportWizard<TData>({
             textCase="sentence"
             shape="xl"
           >
-            {saving ? (
-              <>
-                <Spinner size="sm" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                Save to library
-              </>
-            )}
+            <CheckCircle2 className="w-4 h-4" />
+            Save to library
           </Button>
         )}
       </div>
@@ -1272,6 +1257,7 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
         />
         <div className="flex justify-center">
           <Button
+            isLoading={isGenerating}
             type="button"
             onClick={onGenerate}
             {...tourAttr('import-wizard.ai-generate')}
@@ -1279,13 +1265,7 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
             textCase="sentence"
             shape="xl"
           >
-            {isGenerating ? (
-              <>
-                <Spinner size="sm" /> Generating…
-              </>
-            ) : (
-              'Generate'
-            )}
+            Generate
           </Button>
         </div>
       </div>

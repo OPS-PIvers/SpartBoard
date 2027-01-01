@@ -2,6 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Check, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { functions } from '@/config/firebase';
 import type { ClassRoster } from '@/types';
 import {
@@ -17,9 +18,7 @@ import { SchoologyPasteLink } from './SchoologyPasteLink';
 import { SchoologyLinkedCourses } from './SchoologyLinkedCourses';
 import { SchoologyFindCourses } from './SchoologyFindCourses';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
-import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 
 interface LinkSchoologyModalProps {
   isOpen: boolean;
@@ -206,19 +205,15 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
   };
 
   const header = (
-    <div className="flex items-center gap-3 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
-      <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 text-white">
-        <GraduationCap size={20} />
-      </span>
-      <div className="min-w-0">
-        <SectionLabel as="p" tone="onDarkStrong" space="none">
-          Link to Schoology
-        </SectionLabel>
-        <h3 className="font-black text-base text-white truncate">
-          Link your Schoology sections to classes
-        </h3>
-      </div>
-    </div>
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <GraduationCap className="h-5 w-5" />
+        </div>
+      }
+      eyebrow={<p>Link to Schoology</p>}
+      title="Link your Schoology sections to classes"
+    />
   );
 
   const footer = (
@@ -301,7 +296,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                 All your Schoology sections are linked.
               </p>
               <p className="text-xs text-slate-500">
-                Open SpartBoard in a Schoology course once and it’ll appear here
+                Open Spartboard in a Schoology course once and it’ll appear here
                 to link.
               </p>
             </div>
@@ -351,6 +346,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                     ))}
                   </Select>
                   <Button
+                    isLoading={state === 'linking'}
                     type="button"
                     onClick={() => void handleLink(section)}
                     disabled={
@@ -366,7 +362,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                     textCase="sentence"
                     className="shrink-0"
                   >
-                    {state === 'linking' && <Spinner size="xs" />}
                     {state === 'linked' ? 'Linked' : 'Link'}
                   </Button>
                 </div>

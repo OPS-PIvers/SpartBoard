@@ -6,6 +6,7 @@ interface Store {
   updates: Array<[string, Doc]>;
   queries: unknown[];
   onQuery?: () => void;
+  failing?: string;
 }
 
 const store = vi.hoisted<Store>(() => ({ docs: {}, updates: [], queries: [] }));
@@ -27,8 +28,12 @@ vi.mock('firebase/firestore', () => {
     collection: (base: string, name: string) => `${base}/${name}`,
     where: (...args: unknown[]) => ({ where: args }),
     query: (coll: string, ...filters: unknown[]) => ({ coll, filters }),
-    getDoc: (path: string) => Promise.resolve(snap(path)),
-    getDocs: (q: { coll: string; filters: unknown[] }) => {
+    getDoc: (path: string) =>
+      path === store.failing
+        ? Promise.reject(new Error('denied'))
+        : Promise.resolve(snap(path)),
+    getDocs: (from: string | { coll: string; filters: unknown[] }) => {
+      const q = typeof from === 'string' ? { coll: from, filters: [] } : from;
       store.queries.push(q);
       store.onQuery?.();
       const prefix = `${q.coll}/`;
@@ -36,10 +41,16 @@ vi.mock('firebase/firestore', () => {
         .filter(
           (p) => p.startsWith(prefix) && !p.slice(prefix.length).includes('/')
         )
-        .filter((p) =>
-          ['joined', 'in-progress'].includes(String(store.docs[p]?.status))
+        .filter(
+          (p) =>
+            q.coll.endsWith('/student_times') ||
+            ['joined', 'in-progress'].includes(String(store.docs[p]?.status))
         )
-        .map((p) => ({ ref: p, data: () => store.docs[p] }));
+        .map((p) => ({
+          ref: p,
+          id: p.slice(prefix.length),
+          data: () => store.docs[p],
+        }));
       return Promise.resolve({ docs });
     },
     runTransaction: (
@@ -71,6 +82,7 @@ beforeEach(() => {
   store.updates = [];
   store.queries = [];
   store.onQuery = undefined;
+  store.failing = undefined;
 });
 
 describe('finalizeOpenQuizResponses', () => {
@@ -222,6 +234,104 @@ describe('finalizeClassQuizResponses', () => {
     open('reopen', { classId: 'p1', unlocked: true, unlockKind: 'reopen' });
     await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
     expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
+  });
+
+  it("goes by a student's own doc once the session hides times", async () => {
+    store.docs[S] = session(
+      { state: 'closed', closedAt: CLOSED_AT },
+      { studentTimesHidden: true, studentAccess: { ended: NOW + 1000 } }
+    );
+    store.docs[`${S}/student_times/pass`] = {
+      studentAccess: { pass: NOW + 1000 },
+    };
+    store.docs[`${S}/student_times/ended`] = {
+      studentAccess: { ended: NOW - 1 },
+    };
+    for (const id of ['pass', 'ended', 'plain']) open(id, { classId: 'p1' });
+    await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
+    expect(turnedIn()).toEqual(['ended', 'plain']);
+  });
+
+  it('leaves own times the server has not put back yet', async () => {
+    const mark = { openAt: NOW - 1000 };
+    store.docs[S] = session(
+      { state: 'closed', closedAt: CLOSED_AT },
+      {
+        studentOwnTimes: { letIn: mark, cleared: mark, over: mark },
+        studentAccess: { letIn: NOW - 1, over: NOW - 1, other: NOW - 1 },
+        studentAccessFrom: { over: NOW - 1000 },
+      }
+    );
+    for (const id of ['letIn', 'cleared', 'over', 'other'])
+      open(id, { classId: 'p1' });
+    await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
+    expect(turnedIn()).toEqual(['other', 'over']);
+  });
+
+  describe('with a Closes of their own and no Opens', () => {
+    const A = 'users/t1/quiz_assignments/s1';
+    const own = (closeAt: number, more = {}) => ({
+      closeAt,
+      classId: 'p1',
+      ...more,
+    });
+    const run = (ownTimesByStudentUid: Doc | undefined, gate: Doc = {}) => {
+      store.docs[S] = session(
+        { state: 'closed', closedAt: CLOSED_AT },
+        {
+          teacherUid: 't1',
+          studentOwnTimes: { marked: { withClass: true } },
+          ...gate,
+        }
+      );
+      if (ownTimesByStudentUid) store.docs[A] = { ownTimesByStudentUid };
+      for (const id of ['marked', 'plain']) open(id, { classId: 'p1' });
+      return finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
+    };
+
+    it('leaves a later Closes open before the pass arrives', async () => {
+      await run({ marked: own(NOW + 1000) });
+      expect(turnedIn()).toEqual(['plain']);
+    });
+
+    it('leaves it open with the pass running', async () => {
+      const pass = { from: CLOSED_AT, until: NOW + 1000 };
+      await run(
+        { marked: own(NOW + 1000, pass) },
+        {
+          studentAccess: { marked: pass.until },
+          studentAccessFrom: { marked: pass.from },
+        }
+      );
+      expect(turnedIn()).toEqual(['plain']);
+    });
+
+    it.each([
+      ['is over', own(NOW - 1000)],
+      ['was cleared in the monitor', own(NOW + 1000, { until: NOW + 1000 })],
+    ])('submits when the Closes %s', async (_n, record) => {
+      await run({ marked: record });
+      expect(turnedIn()).toEqual(['marked', 'plain']);
+    });
+
+    it('leaves it to the server when the own times cannot be read', async () => {
+      store.failing = A;
+      await run({ marked: own(NOW - 1000) });
+      expect(turnedIn()).toEqual(['plain']);
+    });
+
+    it('leaves it to the server when there is no record of the own times', async () => {
+      await run(undefined);
+      expect(turnedIn()).toEqual(['plain']);
+    });
+
+    it('checks again as it submits', async () => {
+      store.onQuery = () => {
+        store.docs[A] = { ownTimesByStudentUid: { marked: own(NOW + 1000) } };
+      };
+      await run({ marked: own(NOW - 1000) });
+      expect(turnedIn()).toEqual(['plain']);
+    });
   });
 
   it('does nothing once the class was reopened, is only Ready, or was closed again later', async () => {

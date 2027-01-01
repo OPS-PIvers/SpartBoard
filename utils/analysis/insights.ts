@@ -1,7 +1,7 @@
 import {
   proficiencyLevel,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   countedPct,
   missingColumns,
