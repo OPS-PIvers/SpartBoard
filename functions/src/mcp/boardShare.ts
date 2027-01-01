@@ -2,6 +2,7 @@ import type * as admin from '../firebaseAdmin';
 import { ToolError, type ToolContext } from './activity';
 import { boardWidgets } from './boardStore';
 import { piiKeys } from '../widgetPii';
+import { connectionsOf, withOwnRuns } from './boardConnections';
 import { isRecord, finiteOrZero } from '../utils/guards';
 
 type Doc = Record<string, unknown>;
@@ -199,12 +200,23 @@ export function withShareContent(board: Doc, share: LiveShare | null): Doc {
     finiteOrZero(board.updatedAt),
     finiteOrZero(share.data.updatedAt)
   );
+  const connections = Array.isArray(share.data.shareConnections)
+    ? share.data.shareConnections
+    : share.data.connections;
   const coEdited: Doc = {};
   for (const key of SHARED_BOARD_FIELDS)
     if (share.data[key] !== undefined) coEdited[key] = share.data[key];
   return {
     ...board,
     ...coEdited,
+    ...(Array.isArray(connections)
+      ? {
+          connections: withOwnRuns(
+            connectionsOf({ connections }),
+            connectionsOf(board)
+          ),
+        }
+      : {}),
     widgets,
     ...(str(share.data.background)
       ? { background: str(share.data.background) }
@@ -232,7 +244,12 @@ export function mirrorToShare(
   ctx: ToolContext,
   batch: WriteBatch,
   state: ShareState,
-  board: { name: string; background: string; widgets: Doc[] },
+  board: {
+    name: string;
+    background: string;
+    widgets: Doc[];
+    connections?: Doc[];
+  },
   now: number
 ): void {
   if (!state.share) return;
@@ -241,6 +258,12 @@ export function mirrorToShare(
     {
       name: board.name,
       ...(board.background ? { background: board.background } : {}),
+      ...(board.connections
+        ? {
+            connections: board.connections,
+            shareConnections: board.connections,
+          }
+        : {}),
       widgets: sharedWidgets(board.widgets),
       updatedAt: now,
       updatedBy: ctx.uid,

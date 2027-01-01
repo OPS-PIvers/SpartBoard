@@ -57,6 +57,12 @@ import {
   type EditResult,
 } from './boardWrite';
 import { finiteOrZero } from '../utils/guards';
+import {
+  MAX_CONNECTION_STEPS,
+  connectionsOut,
+  offeredActions,
+  offeredFollows,
+} from './boardConnections';
 import { DEFAULT_BOARD_BACKGROUND } from '../shared/backgrounds';
 import { templateMainZone } from '../shared/boardLayout/boardTemplates';
 
@@ -150,6 +156,24 @@ const NOTE_WRITING =
 
 const LOOKS_NOTE =
   "Background and note colors go together. Use one of `looks` unless the teacher asks for other colors: its background_id for the board and its note_color as each Text widget's bgColor.";
+
+const CONNECT_NOTE =
+  'When widgets on a board work together, offer once, in one line, to connect them, for example "Want the timer to start each time a name is picked?". Connect them with edit_board only after the teacher says yes. connect_steps runs actions in order; follow keeps one widget matching another. The teacher can change or remove a connection on the board.';
+
+const connectionsGuide = (types: readonly string[]) =>
+  types.flatMap((type) => {
+    const actions = offeredActions(type);
+    const follows = offeredFollows(type).filter((t) => types.includes(t));
+    const hasActions = Object.keys(actions).length > 0;
+    if (!hasActions && follows.length === 0) return [];
+    return [
+      {
+        type,
+        ...(hasActions ? { actions } : {}),
+        ...(follows.length > 0 ? { can_follow: follows } : {}),
+      },
+    ];
+  });
 
 export const BOARD_LOOKS = [
   {
@@ -282,7 +306,7 @@ export async function buildBoardGuide(
   const notes = [
     ...NOTES,
     ...((await canAutoSizeNotes(access)) ? [AUTO_TEXT_NOTE] : []),
-    ...(arranging ? [NOTE_WRITING, LOOKS_NOTE] : []),
+    ...(arranging ? [NOTE_WRITING, LOOKS_NOTE, CONNECT_NOTE] : []),
   ];
   return {
     steps: arranging ? ARRANGED_STEPS : GUIDE_STEPS,
@@ -306,7 +330,9 @@ export async function buildBoardGuide(
         ),
       })),
     })),
-    ...(arranging ? { looks: BOARD_LOOKS } : {}),
+    ...(arranging
+      ? { looks: BOARD_LOOKS, connections: connectionsGuide(usable) }
+      : {}),
     snap_layouts: [
       { layout_id: 'full', zones: ['full'] },
       ...SNAP_ZONE_LAYOUTS.map((l) => ({
@@ -407,6 +433,15 @@ const widgetSpec = z.object({
   library_item_id: libraryInput,
 });
 const widgetId = z.string().min(1).max(128);
+const connectionAction = z.object({
+  widget_id: widgetId,
+  action: z
+    .string()
+    .max(40)
+    .optional()
+    .describe("One of the widget's actions in get_board_guide connections."),
+});
+
 const opInput = z.discriminatedUnion('op', [
   widgetSpec.extend({ op: z.literal('add_widget') }),
   z.object({
@@ -428,6 +463,46 @@ const opInput = z.discriminatedUnion('op', [
     most_important_widget_id: widgetId
       .optional()
       .describe('This widget gets more room.'),
+  }),
+  z.object({
+    op: z.literal('connect_steps'),
+    steps: z
+      .array(
+        connectionAction.extend({
+          at_the_same_time: z.array(connectionAction).max(6).optional(),
+          then: z
+            .enum(['when_finished', 'right_away', 'next_button'])
+            .optional()
+            .describe(
+              'What starts the next step. Default when_finished: a timer ends, or the action is done.'
+            ),
+          wait_seconds: z
+            .number()
+            .int()
+            .min(1)
+            .max(3600)
+            .optional()
+            .describe(
+              'Seconds to wait before the next step, in place of then.'
+            ),
+        })
+      )
+      .min(1)
+      .max(MAX_CONNECTION_STEPS),
+    repeat: z
+      .enum(['once', 'until_done'])
+      .optional()
+      .describe('until_done repeats the steps until names or items run out.'),
+    repeat_count: z.number().int().min(2).max(50).optional(),
+  }),
+  z.object({
+    op: z.literal('follow'),
+    leader_widget_id: widgetId,
+    follower_widget_id: widgetId,
+  }),
+  z.object({
+    op: z.literal('remove_connection'),
+    connection_id: z.string().min(1).max(128),
   }),
   z.object({
     op: z.literal('apply_template'),
@@ -484,6 +559,7 @@ function pictureOf(
       ...(picture.widgets_not_listed > 0
         ? { widgets_not_listed: picture.widgets_not_listed }
         : {}),
+      ...connectionsOut(board),
       layout_check: picture.layout_check,
       where_to_find_it: where(boardName(board)),
     },
@@ -670,6 +746,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
           ...(picture.widgets_not_listed > 0
             ? { widgets_not_listed: picture.widgets_not_listed }
             : {}),
+          ...connectionsOut(board),
           layout_check: picture.layout_check,
           where_to_find_it: where(boardName(board)),
         };
@@ -770,7 +847,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     'edit_board',
     {
       title: 'Edit a board',
-      description: `Changes one of the teacher's boards with up to ${MAX_OPS_PER_CALL} changes applied together: add_widget, update_widget (settings, title or library item), move_widget (to a zone), remove_widget, arrange (place and size every widget again, if get_board_guide says Spartboard gives widgets their places), apply_template (move widgets onto a template's zones), rename and set_background. If any change is refused nothing is saved. Read get_board first for widget ids. The previous version is kept for 30 days; restore_revision undoes it. Never deletes a board.`,
+      description: `Changes one of the teacher's boards with up to ${MAX_OPS_PER_CALL} changes applied together: add_widget, update_widget (settings, title or library item), move_widget (to a zone), remove_widget, arrange (place and size every widget again, if get_board_guide says Spartboard gives widgets their places), connect_steps, follow and remove_connection (make widgets work together, only after the teacher says yes), apply_template (move widgets onto a template's zones), rename and set_background. If any change is refused nothing is saved. Read get_board first for widget ids. The previous version is kept for 30 days; restore_revision undoes it. Never deletes a board.`,
       inputSchema: {
         board_id: z.string().min(1).max(128),
         changes: z.array(opInput).min(1).max(MAX_OPS_PER_CALL),

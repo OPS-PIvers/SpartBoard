@@ -7,7 +7,7 @@ import {
   type SaveBaseline,
 } from './dashboardSaveMerge';
 import { stableStringify } from './stableStringify';
-import type { Dashboard, WidgetData } from '@/types';
+import type { Dashboard, WidgetConnection, WidgetData } from '@/types';
 
 const textOf = (w: WidgetData) => (w.config as { text: string }).text;
 
@@ -59,6 +59,51 @@ describe('mergeDashboardForSave', () => {
     expect(merged.claudeEditedAt).toBe(50);
     expect(merged.claudeAction).toBe('edited');
     expect(merged.claudeUnseen).toBe(true);
+  });
+
+  it('keeps a connection added elsewhere while this device runs another', () => {
+    const connection = (id: string, stepIndex?: number): WidgetConnection => ({
+      id,
+      kind: 'sequence',
+      steps: [],
+      repeat: 'once',
+      ...(stepIndex !== undefined && {
+        run: { deviceId: 'd', stepIndex, stepStartedAt: 1, loops: 0 },
+      }),
+    });
+    const base = board([], {
+      connections: [connection('c1', 0), connection('gone')],
+    });
+    const local = board([], {
+      connections: [connection('c1', 1), connection('gone')],
+    });
+    const server = board([], {
+      connections: [connection('c1', 0), connection('added')],
+    });
+
+    const merged = mergeDashboardForSave(local, server, baselineOf(base));
+
+    expect(merged.connections).toEqual([
+      connection('c1', 1),
+      connection('added'),
+    ]);
+  });
+
+  it('still removes a connection deleted on this device', () => {
+    const kept: WidgetConnection = {
+      id: 'f',
+      kind: 'follow',
+      leaderId: 'a',
+      followerId: 'b',
+    };
+    const base = board([], { connections: [kept] });
+    const merged = mergeDashboardForSave(
+      board([], { connections: [] }),
+      base,
+      baselineOf(base)
+    );
+
+    expect(merged.connections).toEqual([]);
   });
 
   it("keeps another device's trigger claim when this device saves a stale copy", () => {

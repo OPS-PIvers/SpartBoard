@@ -47,6 +47,14 @@ import {
   type NewPlace,
 } from './boardArrange';
 import {
+  ConnectionProblem,
+  applyConnectionOp,
+  connectionsOf,
+  withCurrentRuns,
+  withoutRuns,
+  type ConnectionOp,
+} from './boardConnections';
+import {
   LIBRARY_ITEM_KEYS,
   assertBoardId,
   boardName,
@@ -188,6 +196,7 @@ export type BoardOp =
     }
   | { op: 'remove_widget'; widget_id: string }
   | { op: 'arrange'; most_important_widget_id?: string }
+  | ConnectionOp
   | {
       op: 'apply_template';
       template_id: string;
@@ -242,6 +251,29 @@ async function openSession(
     picks: new Set(),
   };
 }
+
+async function connect(
+  session: WriteSession,
+  connections: readonly Doc[],
+  op: ConnectionOp,
+  widgets: readonly Doc[]
+): Promise<{ connections: Doc[]; change: string }> {
+  if (!(await canArrangeBoards(session.access)))
+    throw new OpProblem('connecting widgets is done in Spartboard');
+  try {
+    return applyConnectionOp(connections, op, widgets);
+  } catch (err) {
+    if (err instanceof ConnectionProblem) throw new OpProblem(err.message);
+    throw err;
+  }
+}
+
+const connectionsPatch = (next: Doc, stored: Doc): { connections?: Doc[] } => {
+  const connections = connectionsOf(next);
+  return JSON.stringify(connections) === JSON.stringify(connectionsOf(stored))
+    ? {}
+    : { connections };
+};
 
 const PLACEHOLDER: SnapZone = { id: 'arranged', x: 0, y: 0, w: 1, h: 1 };
 
@@ -755,6 +787,7 @@ async function applyOps(
   let widgets = boardWidgets(board).map((w) => ({ ...w }));
   let name = str(board.name);
   let background = str(board.background);
+  let connections = connectionsOf(board);
   let layout: string | null = null;
   const touched = new Set<string>();
   const plan: ArrangePlan = {
@@ -967,6 +1000,14 @@ async function applyOps(
           );
           break;
         }
+        case 'connect_steps':
+        case 'follow':
+        case 'remove_connection': {
+          const result = await connect(session, connections, op, widgets);
+          connections = result.connections;
+          changes.push(result.change);
+          break;
+        }
         case 'rename': {
           const next = op.name.trim();
           if (!next) throw new OpProblem('the board name is empty');
@@ -1007,7 +1048,15 @@ async function applyOps(
     );
   if (problems.length > 0) throw problemError(problems);
   return {
-    board: { ...board, name, background, widgets: withoutUndefined(widgets) },
+    board: {
+      ...board,
+      name,
+      background,
+      widgets: withoutUndefined(widgets),
+      ...(connections.length > 0 || board.connections !== undefined
+        ? { connections }
+        : {}),
+    },
     changes,
   };
 }
@@ -1216,6 +1265,7 @@ async function commitBoardAttempts(
               JSON.stringify(board[key]) !== JSON.stringify(stored[key])
           ).map((key) => [key, board[key]])
         ),
+        ...connectionsPatch(board, stored),
         widgets: board.widgets,
         updatedAt: now,
         ...stamp,
@@ -1240,6 +1290,10 @@ async function commitBoardAttempts(
               shared.share.data.widgets
             )
           : [],
+        ...connectionsPatch(
+          { connections: withoutRuns(connectionsOf(board)) },
+          { connections: withoutRuns(connectionsOf(before)) }
+        ),
       },
       now
     );
@@ -1585,6 +1639,10 @@ export async function restoreBoard(
           name: boardName(saved),
           background: str(saved.background) || DEFAULT_BOARD_BACKGROUND,
           widgets,
+          connections: withCurrentRuns(
+            connectionsOf(saved),
+            connectionsOf(before)
+          ),
         },
         changes: ['Restored the board to the saved version.'],
         notes,

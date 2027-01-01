@@ -1,9 +1,10 @@
 import { ExpectationsConfig } from '@/types';
+import { VOICE_LEVELS } from '@/functions/src/shared/connectionRoles';
 
 export const VOLUME_OPTIONS = [
   {
     id: 0,
-    label: 'Silence',
+    label: VOICE_LEVELS[0],
     sub: 'Independent',
     color: 'text-blue-600',
     bg: 'bg-blue-50',
@@ -11,7 +12,7 @@ export const VOLUME_OPTIONS = [
   },
   {
     id: 1,
-    label: 'Whisper',
+    label: VOICE_LEVELS[1],
     sub: 'Partner Talk',
     color: 'text-green-600',
     bg: 'bg-green-50',
@@ -19,7 +20,7 @@ export const VOLUME_OPTIONS = [
   },
   {
     id: 2,
-    label: 'Conversation',
+    label: VOICE_LEVELS[2],
     sub: 'Table Talk',
     color: 'text-yellow-600',
     bg: 'bg-yellow-50',
@@ -27,7 +28,7 @@ export const VOLUME_OPTIONS = [
   },
   {
     id: 3,
-    label: 'Presenter',
+    label: VOICE_LEVELS[3],
     sub: 'Speaking',
     color: 'text-orange-600',
     bg: 'bg-orange-50',
@@ -35,7 +36,7 @@ export const VOLUME_OPTIONS = [
   },
   {
     id: 4,
-    label: 'Outside',
+    label: VOICE_LEVELS[4],
     sub: 'Recess',
     color: 'text-red-600',
     bg: 'bg-red-50',
