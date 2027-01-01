@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { render, screen, fireEvent } from '@testing-library/react';
 
 import { SidebarClasses } from '@/components/layout/sidebar/SidebarClasses';
@@ -151,5 +152,66 @@ describe('SidebarClassRow class actions tooltip', () => {
         name: 'Class actions for Period 2 (not linked to ClassLink)',
       })
     ).toHaveAttribute('title', 'Class actions (not linked to ClassLink)');
+  });
+});
+
+describe('SidebarClassRow row open', () => {
+  const renderRow = () => {
+    const onEdit = vi.fn();
+    render(
+      <SidebarClassRow
+        roster={
+          { id: 'r3', name: 'Period 3', students: [] } as unknown as ClassRoster
+        }
+        classLinkEnabled={false}
+        rowKey="r3"
+        onEdit={onEdit}
+        onSyncClassLink={vi.fn()}
+        onLinkClassroom={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    return { onEdit, name: screen.getByRole('button', { name: 'Period 3' }) };
+  };
+
+  it('opens the class on a click or Enter on the row', async () => {
+    const { onEdit, name } = renderRow();
+    expect(name.className).toContain('after:inset-0');
+    await userEvent.click(name);
+    await userEvent.keyboard('{Enter}');
+    expect(onEdit).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the actions menu on its own action', () => {
+    const { onEdit } = renderRow();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Class actions for Period 3' })
+    );
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it('opens the class from the load error that keeps a tooltip', async () => {
+    const onEdit = vi.fn();
+    render(
+      <SidebarClassRow
+        roster={
+          {
+            id: 'r4',
+            name: 'Period 4',
+            students: [],
+            loadError: 'Drive is offline',
+          } as unknown as ClassRoster
+        }
+        classLinkEnabled={false}
+        rowKey="r4"
+        onEdit={onEdit}
+        onSyncClassLink={vi.fn()}
+        onLinkClassroom={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    await userEvent.click(screen.getByTitle('Drive is offline'));
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 });

@@ -132,4 +132,21 @@ describe('CompletedList', () => {
     fireEvent.click(screen.getByText('New teacher onboarding'));
     expect(onOpenPath).toHaveBeenCalledWith('path-1');
   });
+
+  it('stretches a record open button over its row and keeps the row buttons', () => {
+    const onOpen = vi.fn();
+    const withModule = {
+      ...data([record('a', 'Data privacy', 1000)]),
+      modules: new Map([['module-a', {}]]) as unknown as LearnerData['modules'],
+    };
+    render(
+      <CompletedList data={withModule} onOpen={onOpen} onOpenPath={vi.fn()} />
+    );
+    const open = screen.getByRole('button', { name: /Data privacy/ });
+    expect(open.className).toContain('after:inset-0');
+    fireEvent.click(open);
+    fireEvent.click(screen.getByRole('button', { name: /Certificate/ }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledWith('module-a');
+  });
 });

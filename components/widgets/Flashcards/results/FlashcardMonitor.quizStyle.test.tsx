@@ -280,4 +280,15 @@ describe('checkCardsDone', () => {
       })
     ).toBe(1);
   });
+
+  it('stretches the student toggle over the study row and keeps its menu', () => {
+    show({ session: session({ kind: 'study' }) });
+    fireEvent.click(bucket('In progress'));
+    const toggle = screen.getByRole('button', { name: /Cy Xu.*mastered/ });
+    expect(toggle.className).toContain('after:inset-0');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Cy Xu' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
 });

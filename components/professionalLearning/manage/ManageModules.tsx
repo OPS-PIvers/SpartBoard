@@ -27,6 +27,10 @@ import { ModuleEditor } from './ModuleEditor';
 import { ModuleReport } from './ModuleReport';
 import { EventCodes } from './EventCodes';
 import { CopyLinkButton } from './CopyLinkButton';
+import {
+  ROW_OPEN_INNER_CONTROLS,
+  ROW_OPEN_STRETCH,
+} from '@/components/common/rowOpen';
 import { matchesSearch } from '@/config/professionalLearning';
 import { ListFilterBar } from '../ListFilterBar';
 import { PathReport } from './PathReport';
@@ -331,11 +335,11 @@ export const ManageModules: React.FC<{
                 return (
                   <li
                     key={m.id}
-                    className={`flex items-center gap-3 py-3 ${framed ? 'px-3' : 'px-4'}`}
+                    className={`relative flex cursor-pointer items-center gap-3 py-3 ${framed ? 'px-3' : 'px-4'}`}
                   >
                     <button
                       type="button"
-                      className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
+                      className={`flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent] ${ROW_OPEN_STRETCH}`}
                       onClick={() => setEditing({ module: m, isNew: false })}
                       {...tourFieldAttr(
                         'learning.module-edit',
@@ -350,67 +354,69 @@ export const ManageModules: React.FC<{
                         {meta.join(' · ')}
                       </span>
                     </button>
-                    {m.status === 'published' &&
-                      m.parts.some((p) => p.kind === 'event') && (
+                    <div className={`contents ${ROW_OPEN_INNER_CONTROLS}`}>
+                      {m.status === 'published' &&
+                        m.parts.some((p) => p.kind === 'event') && (
+                          <IconButton
+                            icon={<QrCode className="h-4 w-4" />}
+                            label={`Event codes for ${m.title || 'Untitled module'}`}
+                            variant="ghost"
+                            onClick={() => setPresenting(m)}
+                            {...tourFieldAttr(
+                              'learning.module-event-codes',
+                              'learning',
+                              m.id
+                            )}
+                          />
+                        )}
+                      {m.status === 'published' && (
+                        <CopyLinkButton
+                          kind="module"
+                          id={m.id}
+                          title={m.title || 'Untitled module'}
+                          onMessage={setRemoveError}
+                        />
+                      )}
+                      {m.status === 'published' && (
                         <IconButton
-                          icon={<QrCode className="h-4 w-4" />}
-                          label={`Event codes for ${m.title || 'Untitled module'}`}
+                          icon={<BarChart3 className="h-4 w-4" />}
+                          label={`Report for ${m.title || 'Untitled module'}`}
                           variant="ghost"
-                          onClick={() => setPresenting(m)}
+                          onClick={() => setReporting(m)}
                           {...tourFieldAttr(
-                            'learning.module-event-codes',
+                            'learning.module-report',
                             'learning',
                             m.id
                           )}
                         />
                       )}
-                    {m.status === 'published' && (
-                      <CopyLinkButton
-                        kind="module"
-                        id={m.id}
-                        title={m.title || 'Untitled module'}
-                        onMessage={setRemoveError}
-                      />
-                    )}
-                    {m.status === 'published' && (
-                      <IconButton
-                        icon={<BarChart3 className="h-4 w-4" />}
-                        label={`Report for ${m.title || 'Untitled module'}`}
-                        variant="ghost"
-                        onClick={() => setReporting(m)}
-                        {...tourFieldAttr(
-                          'learning.module-report',
-                          'learning',
-                          m.id
-                        )}
-                      />
-                    )}
-                    {m.status === 'published' && (
-                      <IconButton
-                        icon={<Users className="h-4 w-4" />}
-                        label={`Assign ${m.title || 'Untitled module'}`}
-                        variant="ghost"
-                        onClick={() =>
-                          setAssigning({ item: m, kind: 'module' })
-                        }
-                        {...tourFieldAttr(
-                          'learning.module-assign',
-                          'learning',
-                          m.id
-                        )}
-                      />
-                    )}
-                    <IconButton
-                      icon={<Trash2 className="h-4 w-4" />}
-                      label={`Delete ${m.title || 'Untitled module'}`}
-                      variant="danger-hover"
-                      onClick={() => void remove(m, 'module')}
-                      {...tourFieldAttr(
-                        'learning.module-delete',
-                        'learning',
-                        m.id
+                      {m.status === 'published' && (
+                        <IconButton
+                          icon={<Users className="h-4 w-4" />}
+                          label={`Assign ${m.title || 'Untitled module'}`}
+                          variant="ghost"
+                          onClick={() =>
+                            setAssigning({ item: m, kind: 'module' })
+                          }
+                          {...tourFieldAttr(
+                            'learning.module-assign',
+                            'learning',
+                            m.id
+                          )}
+                        />
                       )}
-                    />
+                      <IconButton
+                        icon={<Trash2 className="h-4 w-4" />}
+                        label={`Delete ${m.title || 'Untitled module'}`}
+                        variant="danger-hover"
+                        onClick={() => void remove(m, 'module')}
+                        {...tourFieldAttr(
+                          'learning.module-delete',
+                          'learning',
+                          m.id
+                        )}
+                      />
+                    </div>
                   </li>
                 );
               })}
@@ -462,11 +468,11 @@ export const ManageModules: React.FC<{
                 return (
                   <li
                     key={path.id}
-                    className={`flex items-center gap-3 py-3 ${framed ? 'px-3' : 'px-4'}`}
+                    className={`relative flex cursor-pointer items-center gap-3 py-3 ${framed ? 'px-3' : 'px-4'}`}
                   >
                     <button
                       type="button"
-                      className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
+                      className={`flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent] ${ROW_OPEN_STRETCH}`}
                       onClick={() => setEditingPath({ path, isNew: false })}
                       {...tourFieldAttr(
                         'learning.path-edit',
@@ -481,53 +487,55 @@ export const ManageModules: React.FC<{
                         {meta.join(' · ')}
                       </span>
                     </button>
-                    {path.status === 'published' && (
-                      <CopyLinkButton
-                        kind="path"
-                        id={path.id}
-                        title={title}
-                        onMessage={setRemoveError}
-                      />
-                    )}
-                    {path.status === 'published' && (
-                      <IconButton
-                        icon={<BarChart3 className="h-4 w-4" />}
-                        label={`Report for ${title}`}
-                        variant="ghost"
-                        onClick={() => setReportingPath(path)}
-                        {...tourFieldAttr(
-                          'learning.path-report',
-                          'learning',
-                          path.id
-                        )}
-                      />
-                    )}
-                    {path.status === 'published' && (
-                      <IconButton
-                        icon={<Users className="h-4 w-4" />}
-                        label={`Assign ${title}`}
-                        variant="ghost"
-                        onClick={() =>
-                          setAssigning({ item: path, kind: 'path' })
-                        }
-                        {...tourFieldAttr(
-                          'learning.path-assign',
-                          'learning',
-                          path.id
-                        )}
-                      />
-                    )}
-                    <IconButton
-                      icon={<Trash2 className="h-4 w-4" />}
-                      label={`Delete ${title}`}
-                      variant="danger-hover"
-                      onClick={() => void remove(path, 'path')}
-                      {...tourFieldAttr(
-                        'learning.path-delete',
-                        'learning',
-                        path.id
+                    <div className={`contents ${ROW_OPEN_INNER_CONTROLS}`}>
+                      {path.status === 'published' && (
+                        <CopyLinkButton
+                          kind="path"
+                          id={path.id}
+                          title={title}
+                          onMessage={setRemoveError}
+                        />
                       )}
-                    />
+                      {path.status === 'published' && (
+                        <IconButton
+                          icon={<BarChart3 className="h-4 w-4" />}
+                          label={`Report for ${title}`}
+                          variant="ghost"
+                          onClick={() => setReportingPath(path)}
+                          {...tourFieldAttr(
+                            'learning.path-report',
+                            'learning',
+                            path.id
+                          )}
+                        />
+                      )}
+                      {path.status === 'published' && (
+                        <IconButton
+                          icon={<Users className="h-4 w-4" />}
+                          label={`Assign ${title}`}
+                          variant="ghost"
+                          onClick={() =>
+                            setAssigning({ item: path, kind: 'path' })
+                          }
+                          {...tourFieldAttr(
+                            'learning.path-assign',
+                            'learning',
+                            path.id
+                          )}
+                        />
+                      )}
+                      <IconButton
+                        icon={<Trash2 className="h-4 w-4" />}
+                        label={`Delete ${title}`}
+                        variant="danger-hover"
+                        onClick={() => void remove(path, 'path')}
+                        {...tourFieldAttr(
+                          'learning.path-delete',
+                          'learning',
+                          path.id
+                        )}
+                      />
+                    </div>
                   </li>
                 );
               })}
