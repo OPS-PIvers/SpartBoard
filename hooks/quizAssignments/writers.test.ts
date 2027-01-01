@@ -54,6 +54,7 @@ describe('commitQuizLifecycle and reopened students', () => {
     reopenedFor: ['u1', 'u2'],
     studentAccess: { u1: UNTIL, u2: UNTIL },
     studentAccessFrom: { u1: FROM },
+    studentLetIn: { u2: { at: FROM, until: UNTIL } },
   };
   const worked = [{ from: FROM, to: UNTIL }];
 
@@ -65,8 +66,8 @@ describe('commitQuizLifecycle and reopened students', () => {
       'studentAccessFrom.u1': 'DELETE',
       'studentWorked.u1': worked,
       'studentAccess.u2': 'DELETE',
+      'studentWorked.u2': worked,
     });
-    expect(patch).not.toHaveProperty(['studentWorked.u2']);
     expect(docs).toEqual({
       [`${S}/student_times/u1`]: {
         studentAccess: { u1: 'DELETE' },
@@ -77,6 +78,7 @@ describe('commitQuizLifecycle and reopened students', () => {
       [`${S}/student_times/u2`]: {
         studentAccess: { u2: 'DELETE' },
         studentAccessFrom: { u2: 'DELETE' },
+        studentWorked: { u2: worked },
         reopenedFor: 'DELETE',
       },
     });
@@ -104,12 +106,15 @@ describe('commitQuizLifecycle and reopened students', () => {
         },
       ],
     } as never);
-    const { docs } = await commit(
+    const { patch, docs } = await commit(
       { status: 'active', studentTimesHidden: true },
       'end'
     );
     expect(docs[`${S}/student_times/u9`]).toMatchObject({
       studentWorked: { u9: worked },
     });
+    expect(
+      Object.keys(patch).filter((k) => /^(student|reopenedFor)/.test(k))
+    ).toEqual([]);
   });
 });

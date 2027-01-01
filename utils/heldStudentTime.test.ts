@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
 const getDocMock = vi.hoisted(() => vi.fn());
+const getDocsMock = vi.hoisted(() => vi.fn());
 const writeBatchMock = vi.hoisted(() => vi.fn());
 vi.mock('firebase/firestore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('firebase/firestore')>()),
   doc: vi.fn(() => ({})),
+  collection: vi.fn(() => ({})),
   getDoc: getDocMock,
+  getDocs: getDocsMock,
   writeBatch: writeBatchMock,
   deleteField: () => ({ _delete: true }),
 }));
@@ -146,6 +149,7 @@ describe('the client batch restore path', () => {
     const update = vi.fn();
     const commit = vi.fn(() => Promise.resolve());
     const set = vi.fn();
+    getDocMock.mockResolvedValue({ data: () => undefined });
     writeBatchMock.mockReturnValue({ update, set, commit });
     await restorePasses(
       { ...clientDocs },
@@ -241,5 +245,49 @@ describe('a held quiz time and the times from Modifications', () => {
     stored({ studentOwnTimes: { u: mark } });
     const prior = await readPasses(docs, ['u']);
     expect(await written(() => restorePasses(docs, prior))).toEqual(mark);
+  });
+});
+
+describe('a session that hides student times', () => {
+  const docs = quizPassDocs('t1', 'a1');
+  const run = async (write: () => Promise<void>) => {
+    const update = vi.fn();
+    const set = vi.fn();
+    getDocMock.mockResolvedValue({
+      data: () => ({ studentTimesHidden: true }),
+    });
+    getDocsMock.mockResolvedValue({ docs: [] });
+    writeBatchMock.mockReturnValue({
+      update,
+      set,
+      commit: () => Promise.resolve(),
+    });
+    await write();
+    return {
+      updates: (update.mock.calls as unknown[][]).map((c) => c.slice(1)),
+      docs: set.mock.calls.length,
+    };
+  };
+  const time = { from: 10, until: 20 };
+  const hold = { until: 20, students: { u: time } };
+
+  it('gets only when the hold ends from a held time', async () => {
+    expect(await run(() => setHeldStudentTime(docs, null, 'u', time))).toEqual({
+      updates: [[{ passHold: { until: 20 } }], [{ passHold: hold }]],
+      docs: 1,
+    });
+  });
+
+  it('gets only when the hold ends from a Schedule, and nothing from an undo', async () => {
+    expect(
+      await run(() => scheduleStudents(docs, { u: time }, { current: null }))
+    ).toEqual({
+      updates: [[{ passHold: { until: 20 } }], [{ passHold: hold }]],
+      docs: 1,
+    });
+    expect(await run(() => restorePasses(docs, { u: null }))).toEqual({
+      updates: [],
+      docs: 1,
+    });
   });
 });

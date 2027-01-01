@@ -334,12 +334,14 @@ describe('runEndHeldRuns: quiz', () => {
           reopenedFor: ['u1', 'u2'],
           studentAccess: { u1: PAST, u2: PAST },
           studentAccessFrom: { u1: from },
+          studentLetIn: { u2: { at: from, until: PAST } },
         }),
       ],
       ['users/t1/quiz_assignments/a1', { status: 'active' }],
     ]);
     expect(await run(docs)).toMatchObject({ ended: 1, failed: 0 });
-    const worked = { u1: [{ from, to: PAST }] };
+    const spans = [{ from, to: PAST }];
+    const worked = { u1: spans, u2: spans };
     expect(docs.get('quiz_sessions/s1')).toMatchObject({
       studentAccess: {},
       studentWorked: worked,
@@ -347,7 +349,43 @@ describe('runEndHeldRuns: quiz', () => {
     expect(docs.get('quiz_sessions/s1/student_times/u1')).toEqual({
       studentAccess: {},
       studentAccessFrom: {},
-      studentWorked: worked,
+      studentWorked: { u1: spans },
+    });
+  });
+
+  it('ends a session that hides times without putting them on it', async () => {
+    const from = PAST - 600_000;
+    const docs = new Map<string, Doc>([
+      [
+        'quiz_sessions/s1',
+        {
+          status: 'active',
+          teacherUid: 't1',
+          assignmentId: 'a1',
+          periodAccess: { c1: closed },
+          studentTimesHidden: true,
+          passHold: { until: PAST },
+        },
+      ],
+      [
+        'quiz_sessions/s1/student_times/u1',
+        {
+          reopenedFor: ['u1'],
+          studentAccess: { u1: PAST },
+          studentAccessFrom: { u1: from },
+        },
+      ],
+      ['users/t1/quiz_assignments/a1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 1, failed: 0 });
+    const s = docs.get('quiz_sessions/s1');
+    expect(s?.status).toBe('ended');
+    for (const field of ['studentAccess', 'studentAccessFrom', 'studentWorked'])
+      expect(s).not.toHaveProperty(field);
+    expect(docs.get('quiz_sessions/s1/student_times/u1')).toEqual({
+      studentAccess: {},
+      studentAccessFrom: {},
+      studentWorked: { u1: [{ from, to: PAST }] },
     });
   });
 
@@ -359,10 +397,7 @@ describe('runEndHeldRuns: quiz', () => {
       ['users/t1/quiz_assignments/a1', { status: 'active' }],
     ]);
     expect(await run(docs)).toMatchObject({ ended: 0, waiting: 1 });
-    expect(docs.get('quiz_sessions/s1')).toMatchObject({
-      status: 'active',
-      passHold: { until },
-    });
+    expect(docs.get('quiz_sessions/s1')?.passHold).toEqual({ until });
   });
 
   it('skips a bad PLC id and still ends the run', async () => {

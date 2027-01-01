@@ -484,6 +484,27 @@ describe('applyMerge', () => {
     });
   });
 
+  it('puts no times on a session that hides them', async () => {
+    const data = seed();
+    data['quiz_sessions/a1'].studentTimesHidden = true;
+    Object.assign(data['quiz_sessions/a2'], {
+      studentWorked: { u3: [{ from: T, to: T + 5 }] },
+      studentOwnTimes: { u3: { openAt: T } },
+    });
+    const { deps, stub } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    for (const field of ['studentWorked', 'studentOwnTimes'])
+      expect(stub.get('quiz_sessions/a1')).not.toHaveProperty(field);
+    expect(stub.get('quiz_sessions/a1/student_times/u3')).toMatchObject({
+      studentWorked: { u3: [{ from: T, to: T + 5 }] },
+      studentOwnTimes: { u3: { openAt: T } },
+    });
+  });
+
   it('keeps the target result and its pointer when the teacher picks it', async () => {
     const data = seed();
     data['student_assignments/u2/items/a1'] = {

@@ -420,6 +420,26 @@ describe('quiz run actions', () => {
     );
   });
 
+  it('lets a student in on their own doc alone when the session hides times', async () => {
+    const s = seed([
+      response('s1', { status: 'completed', completedAttempts: 1, score: 80 }),
+    ]);
+    Object.assign(s['quiz_sessions/q1'], {
+      periodAccess: { [C]: { state: 'closed' } },
+      studentTimesHidden: true,
+    });
+    const stub = makeStubFirestore(s);
+    await run(stub, 'reopen', quiz('s1'));
+    const until = NOW + 30 * 60_000;
+    expect(stub.get('quiz_sessions/q1')).not.toHaveProperty('studentAccess');
+    expect(
+      stub.get(`quiz_sessions/q1/student_times/${uid('s1')}`)
+    ).toMatchObject({
+      studentAccess: { [uid('s1')]: until },
+      studentLetIn: { [uid('s1')]: { at: NOW, until } },
+    });
+  });
+
   it('reopens a submitted attempt and lets the student in when the Class is closed', async () => {
     const s = seed([
       response('s1', {

@@ -9,6 +9,7 @@ import {
 } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
+  FieldPath,
   getDocs,
   runTransaction,
   updateDoc,
@@ -400,6 +401,36 @@ describe('usePeriodAccess', () => {
       },
     });
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes a quiz that hides student times on the docs alone', async () => {
+    (getDocs as Mock).mockResolvedValue({ docs: [] });
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        {
+          ...session,
+          studentTimesHidden: true,
+          reopenedFor: ['u2'],
+          passHold: { until: 1, students: {} },
+        },
+        collections,
+        rosters
+      )
+    );
+    await act(async () => {
+      await result.current.letIn('u1', at(9, 0));
+      await result.current.setStudentTime('u2', null);
+    });
+    expect(
+      (update.mock.calls as unknown[][])
+        .filter(([r]) => r === 'quiz_sessions/s1')
+        .map(([, patch]) => patch)
+    ).toEqual([
+      { passHold: { until: at(9, 0) } },
+      { passHold: { until: at(8, 30) } },
+    ]);
+    expect(timesDoc('u1')).toBeDefined();
+    expect(timesDoc('u2')).toBeDefined();
   });
 
   it('writes no student doc outside quiz sessions', async () => {
