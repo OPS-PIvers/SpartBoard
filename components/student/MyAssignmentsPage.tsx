@@ -28,7 +28,7 @@ import { StudentPageShell } from './StudentPageShell';
 import {
   useStudentFeatureOpen,
   useStudentGradebookEnabled,
-} from '@/hooks/useStudentGrades';
+} from '@/hooks/useStudentFeatureOpen';
 import {
   myAssignmentsPath,
   parseMyAssignmentsPath,

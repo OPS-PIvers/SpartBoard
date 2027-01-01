@@ -158,7 +158,7 @@ export const WritingLiveViewPanel: React.FC<{
               </div>
               {html ? (
                 <div
-                  className="mt-4 text-base leading-relaxed text-slate-900 [&_p]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+                  className="student-writing mt-4 text-base leading-relaxed text-slate-900 [&_p]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
                   dangerouslySetInnerHTML={{ __html: html }}
                 />
               ) : (

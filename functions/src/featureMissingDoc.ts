@@ -69,6 +69,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'noise-meter-pro',
   'document-camera-pro',
   'whiteboard-pro',
+  'drawing-shared-canvas',
   'music-my-songs',
   'focus-sessions',
   'input-signals',
@@ -132,6 +133,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'prompt-live-italic',
   'schoology-unopened-scores',
   'flashcard-matching',
+  'library-copy-links',
   'starter-board',
 ];
 

@@ -181,8 +181,6 @@ export const WallGalleryScene: React.FC = () => {
     originalAuthor: HARNESS_UID,
     title: entry.title,
     prompt: entry.prompt,
-    mode: entry.mode,
-    identificationMode: entry.identificationMode,
     allowComments: true,
     allowCommentResponses: true,
     allowLikes: true,

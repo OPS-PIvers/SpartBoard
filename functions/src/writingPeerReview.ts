@@ -63,7 +63,7 @@ const isInt = (v: unknown): v is number =>
 
 const squash = (t: string) => t.replace(/\s+/g, ' ').trim();
 
-const LINE_TAG_START = /^<(?:br|\/p|\/div|\/li|\/h[1-6])\b/i;
+const LINE_TAG_START = /^<(?:br|[uo]l|\/p|\/div|\/li|\/h[1-6])\b/i;
 
 function replaceLineTags(html: string): string {
   let out = '';

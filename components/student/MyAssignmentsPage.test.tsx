@@ -54,9 +54,11 @@ const classReads: { grades: string | null; page: string | null } = {
   grades: null,
   page: null,
 };
-vi.mock('@/hooks/useStudentGrades', () => ({
+vi.mock('@/hooks/useStudentFeatureOpen', () => ({
   useStudentGradebookEnabled: () => false,
   useStudentFeatureOpen: () => false,
+}));
+vi.mock('@/hooks/useStudentGrades', () => ({
   useStudentGrades: (_uid: string, classId: string | null) => {
     classReads.grades = classId;
     return { status: 'loading' };
