@@ -987,6 +987,18 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       expect(await scored({ ...bank('lakeview'), ...oronoStaff }, orono)).toBe(
         0
       );
+      const adminDoc = (data: StubData) => ({ [`admins/${orono}`]: data });
+      const synced = (roleId: string) =>
+        adminDoc({ source: 'organizationMembersSync', orgId: 'orono', roleId });
+      for (const [admin, attempts] of [
+        [adminDoc({ addedAt: 1 }), 1],
+        [synced('super_admin'), 1],
+        [synced('domain_admin'), 0],
+        [synced('building_admin'), 0],
+      ] as const)
+        expect(
+          await scored({ ...bank('lakeview'), ...oronoStaff, ...admin }, orono)
+        ).toBe(attempts);
       expect(await scored({ ...bank('orono'), ...oronoStaff }, orono)).toBe(1);
       expect(await scored({ ...bank(), ...oronoStaff }, orono)).toBe(1);
     });

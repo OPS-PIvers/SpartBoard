@@ -269,6 +269,24 @@ describe('a bank a teacher shares stays in its district', () => {
     );
   });
 
+  it('opens to a super admin of any district, never a synced Orono domain admin', async () => {
+    await seed({
+      [`admins/super@${DOMAIN.orono}`]: {
+        source: 'organizationMembersSync',
+        orgId: 'orono',
+        roleId: 'super_admin',
+      },
+      [`admins/handmade@${DOMAIN.orono}`]: { addedAt: 1 },
+      'synced_question_banks/b1': bank('b1', uidOf('lakeview', 'teacher'), {
+        orgId: 'lakeview',
+      }),
+    });
+    const path = 'synced_question_banks/b1';
+    for (const role of ['super', 'handmade'])
+      await assertSucceeds(getDoc(doc(as('orono', role), path)));
+    await assertFails(getDoc(doc(as('orono', 'admin'), path)));
+  });
+
   it('opens to a member of a group it is shared with in any district', async () => {
     await seed({
       'plcs/p1': { memberUids: [uidOf('lakeview', 'teacher')] },

@@ -90,6 +90,11 @@ async function readDriveJson(
 const DISTRICT_EMAIL = /^[^@/]+@orono\.k12\.mn\.us$/;
 const PLCS_CHECKED_BY_RULES = 3;
 
+const isGlobalAdminDoc = (data: Doc | undefined): boolean =>
+  !!data &&
+  (data.source !== 'organizationMembersSync' ||
+    (data.roleId === 'super_admin' && data.orgId === OPERATOR_ORG_ID));
+
 async function canOpenSharedBank(
   drive: AnswerKeyReader,
   teacherUid: string,
@@ -119,7 +124,11 @@ async function canOpenSharedBank(
     )
       return false;
     if (member) {
-      if (isStaffMemberData(member.data())) return true;
+      if (
+        isStaffMemberData(member.data()) ||
+        isGlobalAdminDoc(siteAdmin.data())
+      )
+        return true;
     } else {
       if (
         DISTRICT_EMAIL.test(email) &&
