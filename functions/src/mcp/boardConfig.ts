@@ -243,11 +243,7 @@ const fixedNoteSize = (claude: Doc, config: Doc): Doc =>
     : config;
 
 const noteTextLayer = (claude: Doc, sources: WidgetConfigSources): Doc =>
-  sources.autoNoteText &&
-  newNoteUsesAutoText(
-    [sources.buildingDefaults, sources.savedAppearance],
-    claude
-  )
+  sources.autoNoteText && newNoteUsesAutoText([], claude)
     ? { ...claude, textSizePreset: AUTO_TEXT_SIZE }
     : claude;
 

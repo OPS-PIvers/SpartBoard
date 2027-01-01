@@ -196,7 +196,7 @@ const NOTES = [
 ];
 
 const AUTO_TEXT_NOTE =
-  'A note\'s text size: leave out fontSize and textSizePreset unless the teacher asks for a size. To make it fill its box, set textSizePreset to "auto".';
+  'A note\'s text size: leave out fontSize and textSizePreset unless the teacher asks for a size, and a new note fills its box. To make an older note fill its box, set textSizePreset to "auto".';
 
 const CHAINING = [
   'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in Spartboard.',

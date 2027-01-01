@@ -529,6 +529,19 @@ describe('auto text size on notes', () => {
     });
   });
 
+  it('fills the box even when the building or teacher saved a size', () => {
+    const built = buildWidgetConfig(
+      'text',
+      { content: 'Hi' },
+      {
+        autoNoteText: true,
+        buildingDefaults: { fontSize: 32 },
+        savedAppearance: { fontSize: 18, textSizePreset: 'small' },
+      }
+    );
+    expect(built).toMatchObject({ config: { textSizePreset: 'auto' } });
+  });
+
   it('keeps a size the teacher asked for', () => {
     expect(build({ content: 'Hi', fontSize: 48 }).textSizePreset).toBe(
       undefined
