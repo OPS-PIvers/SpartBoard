@@ -118,6 +118,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'paper-reword-sync',
   'paper-rubric-pages',
   'paper-score-bubbles',
+  'paper-teammate-copy-bubbles',
   'paper-written-hybrid',
   'personal-spotify',
   'pl-reminder-emails',

@@ -79,6 +79,7 @@ export type GlobalFeature =
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
   | 'paper-rubric-pages'
+  | 'paper-teammate-copy-bubbles'
   /** Lunch Count reports sent by the server instead of the browser. */
   | 'lunch-count-server-send'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
