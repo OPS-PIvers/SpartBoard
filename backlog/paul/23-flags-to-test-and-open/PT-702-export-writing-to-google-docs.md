@@ -1,0 +1,1 @@
+| PT-702 | Export Writing to Google Docs (`writing-doc-export`) | Open Results on a Writing assignment with submitted work. Export one student, then the class. Check the Docs open from your Drive, keep the headings and indents, and are shared with nobody. | "Export Writing to Google Docs is Public: retire `writing-doc-export` and write the release note." |
