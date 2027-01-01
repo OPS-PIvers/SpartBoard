@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { openedTour } from './openTour';
+import { openedTour, resumedStart } from './openTour';
+import { openingUrl } from './controller';
 
 const reply = (over: Record<string, unknown> = {}) => ({
   setId: 'set1',
@@ -160,5 +161,67 @@ describe('openedTour', () => {
     expect(
       openedTour('set1', reply({ steps: [{ id: 'm0', message: true }] }))
     ).toBeNull();
+  });
+});
+
+describe('resumedStart', () => {
+  const A = 'https://app.example.com/a';
+  const B = 'https://app.example.com/b/*';
+  const target = (id: string, urlPattern: string) => ({
+    id,
+    web: { urlPattern, action: 'click', locator: { role: 'link', name: id } },
+  });
+  const startOf = (over: Record<string, unknown> = {}) => {
+    const opened = openedTour(
+      'set1',
+      reply({
+        pictures: {},
+        steps: [
+          target('s1', A),
+          target('s2', B),
+          { id: 'm', label: 'Next part', message: true },
+          target('s3', B),
+          target('s4', B),
+          { id: 'end', label: 'All set', message: true },
+        ],
+        ...over,
+      })
+    );
+    if (!opened) throw new Error('fixture');
+    return opened.start;
+  };
+
+  it('starts at the exact step in place when the tab is on its page', () => {
+    const url = 'https://app.example.com/b/42';
+    const { start, inPlace } = resumedStart(startOf(), 4, url);
+    expect(inPlace).toBe(true);
+    expect(start.stepIndex).toBe(4);
+    expect(openingUrl(start)).toBe(url);
+  });
+
+  it("backs up to the first step of that page's run anywhere else, from the start page", () => {
+    for (const url of [undefined, 'https://app.example.com/a']) {
+      const { start, inPlace } = resumedStart(startOf(), 4, url);
+      expect(inPlace).toBe(false);
+      expect(start.stepIndex).toBe(1);
+      expect(openingUrl(start)).toBe(startOf().tour.startUrl);
+    }
+  });
+
+  it("opens the first step's own page when it has one", () => {
+    const openUrl = 'https://app.example.com/b/new';
+    const start = startOf({ openUrls: { s2: openUrl } });
+    expect(openingUrl(resumedStart(start, 4, undefined).start)).toBe(openUrl);
+  });
+
+  it('counts a last Message step as on the page before it', () => {
+    const url = 'https://app.example.com/b/42';
+    expect(resumedStart(startOf(), 5, url).start.stepIndex).toBe(5);
+    expect(resumedStart(startOf(), 5, undefined).start.stepIndex).toBe(1);
+  });
+
+  it('never goes past the last step', () => {
+    const url = 'https://app.example.com/b/42';
+    expect(resumedStart(startOf(), 400, url).start.stepIndex).toBe(5);
   });
 });

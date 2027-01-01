@@ -9,11 +9,19 @@ import {
 } from '@/components/common/lightChrome';
 import {
   pageHost,
+  TOUR_LIST_KEY,
   toursForPanel,
   type ListedTour,
   type TourListReply,
+  type TourSavedReply,
   type TourStartReply,
 } from '../tourList';
+import {
+  landingIndex,
+  RESUME_PREFIX,
+  RUN_PREFIX,
+  type SavedPosition,
+} from '../playback/savedPosition';
 import { webToursUrl } from '../appOrigin';
 import { FAILURE_TEXT } from './failureText';
 import { FailureActions } from './FailureActions';
@@ -49,14 +57,47 @@ export function useActiveTab(): chrome.tabs.Tab | null {
   return tab;
 }
 
+const movesPosition = (key: string) =>
+  key === TOUR_LIST_KEY ||
+  key.startsWith(RESUME_PREFIX) ||
+  key.startsWith(RUN_PREFIX);
+
+function useSavedPositions(): Record<string, SavedPosition> {
+  const [saved, setSaved] = useState<Record<string, SavedPosition>>({});
+  useEffect(() => {
+    let newest = 0;
+    const read = () => {
+      const mine = ++newest;
+      void send<TourSavedReply>({ type: 'tours/saved' }).then(
+        (r) => {
+          if (mine === newest) setSaved(r?.ok ? r.saved : {});
+        },
+        () => undefined
+      );
+    };
+    read();
+    const onChanged = (changes: Record<string, unknown>) => {
+      if (Object.keys(changes).some(movesPosition)) read();
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+    return () => {
+      newest = -1;
+      chrome.storage.onChanged.removeListener(onChanged);
+    };
+  }, []);
+  return saved;
+}
+
 const TourRow: React.FC<{
   tour: ListedTour;
+  saved?: SavedPosition;
+  resumeAt?: number;
   showHost: boolean;
   busy: boolean;
   disabled: boolean;
   onStart: () => void;
   onView: () => void;
-}> = ({ tour, showHost, busy, disabled, onStart, onView }) => {
+}> = ({ tour, saved, resumeAt, showHost, busy, disabled, onStart, onView }) => {
   const title = tour.title || 'Untitled tour';
   return (
     <li className="flex items-center gap-3 py-2">
@@ -68,20 +109,27 @@ const TourRow: React.FC<{
         onClick={onView}
       >
         <span className="block font-semibold wrap-anywhere">{title}</span>
-        <span className={`block truncate text-xs ${chromeMuted}`}>
+        <span
+          className={`block text-xs ${saved ? 'wrap-anywhere' : 'truncate'} ${chromeMuted}`}
+        >
           {showHost ? `${tour.host} · ` : ''}
           {tour.steps === 1 ? '1 step' : `${tour.steps} steps`}
+          {saved ? ` · Stopped at step ${saved.index + 1}` : ''}
         </span>
       </button>
       <button
         type="button"
         className={`${primaryBtn} inline-flex shrink-0 items-center gap-1.5 ${disabledLook}`}
         disabled={disabled}
-        aria-label={`Start ${title}`}
+        aria-label={
+          resumeAt === undefined
+            ? `Start ${title}`
+            : `Resume ${title} at step ${resumeAt + 1}`
+        }
         onClick={onStart}
       >
         <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-        {busy ? 'Starting...' : 'Start'}
+        {busy ? 'Starting...' : resumeAt === undefined ? 'Start' : 'Resume'}
       </button>
     </li>
   );
@@ -108,6 +156,7 @@ export const ToursTab: React.FC<{
   onView: (setId: string | null) => void;
 }> = ({ reply, onRetry, viewing, onView }) => {
   const tab = useActiveTab();
+  const positions = useSavedPositions();
   const [query, setQuery] = useState('');
   const [starting, setStarting] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -131,7 +180,12 @@ export const ToursTab: React.FC<{
   const host = pageHost(tab?.url);
   const { here, others } = toursForPanel(reply.list.tours, host, query);
 
-  const start = async (setId: string) => {
+  const resumeAt = (setId: string) => {
+    const saved = positions[setId];
+    return saved ? landingIndex(saved, tab?.url) : undefined;
+  };
+
+  const start = async (setId: string, stepIndex?: number) => {
     setStarting(setId);
     setError('');
     try {
@@ -139,6 +193,7 @@ export const ToursTab: React.FC<{
         type: 'tours/start',
         setId,
         tabId: tab?.id ?? null,
+        ...(stepIndex !== undefined ? { stepIndex } : {}),
       });
       if (!out.ok) setError(FAILURE_TEXT[out.why]);
     } catch {
@@ -162,7 +217,9 @@ export const ToursTab: React.FC<{
         <TourStepsPane
           tour={viewed}
           onBack={() => onView(null)}
-          onStart={() => void start(viewed.id)}
+          onStart={() => void start(viewed.id, positions[viewed.id]?.index)}
+          onStartOver={() => void start(viewed.id)}
+          resumeAt={resumeAt(viewed.id)}
           starting={starting === viewed.id}
           disabled={starting !== null}
           admin={reply.list.admin}
@@ -177,10 +234,12 @@ export const ToursTab: React.FC<{
         <TourRow
           key={t.id}
           tour={t}
+          saved={positions[t.id]}
+          resumeAt={resumeAt(t.id)}
           showHost={showHost}
           busy={starting === t.id}
           disabled={starting !== null}
-          onStart={() => void start(t.id)}
+          onStart={() => void start(t.id, positions[t.id]?.index)}
           onView={() => onView(t.id)}
         />
       ))}
