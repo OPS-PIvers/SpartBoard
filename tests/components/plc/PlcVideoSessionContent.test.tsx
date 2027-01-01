@@ -141,7 +141,9 @@ describe('PlcVideoSessionContent state machine', () => {
 
     renderSubject();
 
-    expect(screen.getByText(/Loading/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: /Loading/i })
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('live-monitor')).not.toBeInTheDocument();
   });
 

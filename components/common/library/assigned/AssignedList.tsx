@@ -1,4 +1,5 @@
 import React, { useContext, useId, useMemo, useRef, useState } from 'react';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { FilterSelect } from './AssignedFilterSelect';
 import { AssignedFocusClassContext } from './assignedFilterContext';
 import {
@@ -43,7 +44,7 @@ import {
 import { LibrarySelectToggle } from '../LibrarySelectToggle';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 export interface AssignedListItem {
   id: string;
@@ -453,22 +454,11 @@ export function AssignedList<T extends AssignedListItem>({
 
   if (loading && items.length === 0) {
     return (
-      <div
-        className="flex flex-1 flex-col items-center justify-center text-brand-blue-primary/60"
-        style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
-        />
-        <span
-          style={{
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Loading assignments…
-        </span>
-      </div>
+      <LibraryListLoading label="Loading assignments…">
+        <div style={{ height: 'min(160px, 40cqmin)' }}>
+          <WidgetSkeleton label="Loading assignments…" />
+        </div>
+      </LibraryListLoading>
     );
   }
 

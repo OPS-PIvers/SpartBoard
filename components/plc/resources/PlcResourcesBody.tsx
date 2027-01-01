@@ -25,6 +25,7 @@ import type { PlcSectionId } from '@/components/plc/sections';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcResourcesBodyProps {
   plc: Plc;
@@ -176,14 +177,14 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-40 text-slate-500">
-        <Spinner size="md" className="mr-2" />
-        <span className="text-sm">
-          {t('plcDashboard.resources.loading', {
-            defaultValue: 'Loading resources…',
-          })}
-        </span>
-      </div>
+      <PageSkeleton
+        layout="list"
+        toolbar={false}
+        padded={false}
+        label={t('plcDashboard.resources.loading', {
+          defaultValue: 'Loading resources…',
+        })}
+      />
     );
   }
 

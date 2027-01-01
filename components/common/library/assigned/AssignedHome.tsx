@@ -1,9 +1,10 @@
 import React, { useContext, useState } from 'react';
+import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
 import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SearchField } from '@/components/common/SearchField';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import { AuthContext } from '@/context/AuthContextValue';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
@@ -72,13 +73,11 @@ export function AssignedHome<R extends HomeTabRow>({
 
   if (loading && rows.length === 0)
     return (
-      <div className="flex flex-1 items-center justify-center text-brand-blue-primary/60">
-        <Spinner
-          size="ml"
-          label="Loading"
-          style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
-        />
-      </div>
+      <LibraryListLoading>
+        <div style={{ height: 'min(160px, 40cqmin)' }}>
+          <WidgetSkeleton />
+        </div>
+      </LibraryListLoading>
     );
   if (rows.length === 0)
     return (

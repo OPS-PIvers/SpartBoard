@@ -9,7 +9,7 @@ import {
   type GetPaperPageRequest,
   type GetPaperPageResponse,
 } from '@/utils/paperWritten';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const callStudentPaperPage: GetPaperPageCall = async (req) => {
   const call = httpsCallable<GetPaperPageRequest, GetPaperPageResponse>(
@@ -129,12 +129,8 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
               className={`mx-auto w-full max-w-xl overflow-hidden rounded-lg border ${frame}`}
             >
               {state.kind === 'loading' && (
-                <div
-                  role="status"
-                  className={`flex aspect-[8.5/11] items-center justify-center gap-2 text-xs font-semibold ${muted}`}
-                >
-                  <Spinner size="sm" />
-                  {tp('sheetLoading')}
+                <div className="aspect-[8.5/11]">
+                  <WidgetSkeleton label={tp('sheetLoading')} />
                 </div>
               )}
               {state.kind === 'error' && (

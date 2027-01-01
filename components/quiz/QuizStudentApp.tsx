@@ -486,6 +486,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { staysPastClose } from '@/utils/quizTeacherSubmit';
 import { closeWithPass } from '@/utils/periodAccess';
 import { ownWindowInForce } from '@/functions/src/shared/studentWindow';
@@ -5427,9 +5428,9 @@ export const ActiveQuiz: React.FC<{
                           <React.Suspense
                             fallback={
                               <div
-                                className={`h-48 border rounded-2xl flex items-center justify-center ${editorFallbackCls}`}
+                                className={`h-48 border rounded-2xl flex overflow-hidden p-4 ${editorFallbackCls}`}
                               >
-                                <Spinner size="md" className="text-slate-500" />
+                                <PageSkeleton layout="dialog" rows={2} />
                               </div>
                             }
                           >

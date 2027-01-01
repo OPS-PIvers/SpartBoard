@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { PageLoader } from '@/components/common/PageLoader';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mic, MicOff, RotateCcw } from 'lucide-react';
@@ -115,11 +116,7 @@ export const MicrophoneGate: React.FC<{
   }
 
   if (step === 'checking') {
-    return (
-      <div className={`${page} flex items-center justify-center`}>
-        <Spinner size="lg" className="text-brand-blue-primary" />
-      </div>
-    );
+    return <PageLoader className="bg-linear-to-b from-white to-slate-100" />;
   }
 
   const failed = step === 'blocked' || step === 'no-mic';

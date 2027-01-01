@@ -47,7 +47,7 @@ import { lastFirst } from '@/functions/src/shared/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const MAX_SPARES = 20;
 
@@ -623,12 +623,16 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const preview = (
     <div className="flex flex-col gap-4 py-4">
       {loading && (
-        <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
-          <Spinner size="sm" />
-          {t('plcDashboard.teammatePrint.loading', {
+        <PageSkeleton
+          layout="list"
+          plain
+          rows={3}
+          toolbar={false}
+          padded={false}
+          label={t('plcDashboard.teammatePrint.loading', {
             defaultValue: 'Loading their classes…',
           })}
-        </p>
+        />
       )}
       {error && (
         <p

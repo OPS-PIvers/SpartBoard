@@ -54,6 +54,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { formatMonthDayYear } from '@/utils/formatDates';
 
 interface PlcVideoActivitiesBodyProps {
@@ -650,11 +651,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     });
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Spinner size="md" />
-      </div>
-    );
+    return <PageSkeleton layout="list" toolbar={false} padded={false} />;
   }
 
   const shareCta = !canEdit ? null : (
