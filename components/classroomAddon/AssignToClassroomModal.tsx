@@ -246,7 +246,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
           <GraduationCap className="h-5 w-5" />
         </div>
       }
-      eyebrow="Assign to Google Classroom"
+      eyebrow={<p>Assign to Google Classroom</p>}
       title={title}
     />
   );

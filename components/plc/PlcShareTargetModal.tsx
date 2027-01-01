@@ -140,6 +140,39 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
       })}
       maxWidth="max-w-md"
       contentClassName=""
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            {...tourAttr('plc-share.cancel')}
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            variant="quiet"
+            textCase="sentence"
+            size="sm"
+          >
+            {t('plcDashboard.shareTargetModal.cancel', {
+              defaultValue: 'Cancel',
+            })}
+          </Button>
+          {canShare && (
+            <Button
+              isLoading={submitting}
+              {...tourAttr('plc-share.submit')}
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={!canSubmit}
+              title={outward.lockedTitle}
+              textCase="sentence"
+              size="sm"
+            >
+              {t('plcDashboard.shareTargetModal.submit', {
+                defaultValue: 'Share',
+              })}
+            </Button>
+          )}
+        </div>
+      }
       customHeader={
         <ModalHeader
           leading={
@@ -160,7 +193,7 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
         />
       }
     >
-      <div className="px-5 pb-5 pt-4 space-y-4">
+      <div className="px-5 py-4 space-y-4">
         {plcs.length === 0 && (
           <p className="text-sm text-slate-600">
             {t('plcDashboard.shareTargetModal.noTeams', {
@@ -267,38 +300,6 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
             {error}
           </div>
         )}
-
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <Button
-            {...tourAttr('plc-share.cancel')}
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            variant="quiet"
-            textCase="sentence"
-            size="sm"
-          >
-            {t('plcDashboard.shareTargetModal.cancel', {
-              defaultValue: 'Cancel',
-            })}
-          </Button>
-          {canShare && (
-            <Button
-              isLoading={submitting}
-              {...tourAttr('plc-share.submit')}
-              type="button"
-              onClick={() => void handleSubmit()}
-              disabled={!canSubmit}
-              title={outward.lockedTitle}
-              textCase="sentence"
-              size="sm"
-            >
-              {t('plcDashboard.shareTargetModal.submit', {
-                defaultValue: 'Share',
-              })}
-            </Button>
-          )}
-        </div>
       </div>
     </Modal>
   );

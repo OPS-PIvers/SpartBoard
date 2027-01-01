@@ -103,6 +103,32 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
       ariaLabel={`Show results to ${targetLabel}`}
       maxWidth="max-w-md"
       contentClassName=""
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            {...(anchors?.cancel ??
+              tourTypeAttr('quiz-results.show-results-cancel', 'quiz'))}
+            variant="outline"
+            textCase="sentence"
+          >
+            Cancel
+          </Button>
+          <Button
+            isLoading={submitting}
+            type="button"
+            onClick={() => void handleConfirm()}
+            disabled={submitting}
+            {...(anchors?.confirm ??
+              tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
+            textCase="sentence"
+          >
+            Show results
+          </Button>
+        </div>
+      }
       customHeader={
         <ModalHeader
           leading={
@@ -118,7 +144,7 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         />
       }
     >
-      <div className="px-5 pb-5 pt-4 space-y-4">
+      <div className="px-5 py-4 space-y-4">
         <fieldset className="space-y-2">
           <SectionLabel as="legend" size="xs" tracking="wide" space="xs">
             What they see
@@ -206,31 +232,6 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         <p className="text-xs text-slate-500">
           Grades are not sent to Google Classroom or Schoology.
         </p>
-
-        <div className="flex justify-end gap-2 pt-1">
-          <Button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            {...(anchors?.cancel ??
-              tourTypeAttr('quiz-results.show-results-cancel', 'quiz'))}
-            variant="outline"
-            textCase="sentence"
-          >
-            Cancel
-          </Button>
-          <Button
-            isLoading={submitting}
-            type="button"
-            onClick={() => void handleConfirm()}
-            disabled={submitting}
-            {...(anchors?.confirm ??
-              tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
-            textCase="sentence"
-          >
-            Show results
-          </Button>
-        </div>
       </div>
     </Modal>
   );

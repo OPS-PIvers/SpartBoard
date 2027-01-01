@@ -211,7 +211,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
           <GraduationCap className="h-5 w-5" />
         </div>
       }
-      eyebrow="Link to Schoology"
+      eyebrow={<p>Link to Schoology</p>}
       title="Link your Schoology sections to classes"
     />
   );

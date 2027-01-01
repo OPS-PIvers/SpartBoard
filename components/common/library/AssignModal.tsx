@@ -68,7 +68,7 @@ export function AssignModal<TOptions>({
 
   const customHeader = (
     <ModalHeader
-      eyebrow={eyebrow}
+      eyebrow={eyebrow && <p>{eyebrow}</p>}
       titleId={MODAL_LABEL_ID}
       title={itemTitle}
       actions={

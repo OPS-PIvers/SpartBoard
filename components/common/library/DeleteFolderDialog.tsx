@@ -4,6 +4,7 @@ import { Folder, Lock } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import type { LibraryFolder } from '@/types';
+import { folderColorSwatch } from './folderColors';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { BusyLabel } from '@/components/common/BusyLabel';
 
@@ -59,6 +60,7 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
   const items = itemCount > 0 ? countOf(itemCount, noun) : '';
   const deletableCount = Math.max(0, itemCount - blockedCount);
   const deleting = choice === 'delete-everything';
+  const swatch = folderColorSwatch(folder.color);
 
   const confirm = async (): Promise<void> => {
     setBusy(true);
@@ -110,9 +112,11 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
   const header = (
     <ModalHeader
       leading={
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
-          <Folder className="h-5 w-5" aria-hidden="true" />
-        </div>
+        <span
+          className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-amber-100 ${swatch?.icon ?? 'text-amber-700'}`}
+        >
+          <Folder className="w-5 h-5" aria-hidden="true" />
+        </span>
       }
       titleId={titleId}
       title={`Delete “${folder.name}”?`}
