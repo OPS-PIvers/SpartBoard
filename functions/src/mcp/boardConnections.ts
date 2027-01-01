@@ -37,6 +37,26 @@ export const connectionsOf = (board: Doc): Doc[] =>
     ? board.connections.filter(isRecord).filter((c) => !!str(c.id))
     : [];
 
+const recordsIn = (value: unknown): Doc[] =>
+  Array.isArray(value) ? value.filter(isRecord) : [];
+
+const widgetsIn = (connection: Doc): string[] =>
+  connection.kind === 'follow'
+    ? [str(connection.leaderId), str(connection.followerId)]
+    : recordsIn(connection.steps)
+        .flatMap((step) => recordsIn(step.actions))
+        .map((action) => str(action.widgetId));
+
+const working = (
+  connections: readonly Doc[],
+  widgets: readonly Doc[]
+): Doc[] => {
+  const here = new Set(widgets.map((w) => str(w.id)));
+  return connections.filter(
+    (c) => new Set(widgetsIn(c).filter((id) => here.has(id))).size >= 2
+  );
+};
+
 export const withoutRuns = (connections: readonly Doc[]): Doc[] =>
   connections.map((c) => {
     const out = { ...c };
@@ -107,13 +127,13 @@ const stepsOf = (step: StepInput, find: (id: string) => Doc): Doc[] => {
     id: randomUUID(),
     actions: together.map((s) => actionFor(find(s.widget_id), s.action)),
   };
+  if (step.then === 'right_away') main.advance = 'now';
+  if (step.then === 'next_button') main.advance = 'next';
   if (step.wait_seconds)
     return [
       main,
       { id: randomUUID(), actions: [], waitSeconds: step.wait_seconds },
     ];
-  if (step.then === 'right_away') main.advance = 'now';
-  if (step.then === 'next_button') main.advance = 'next';
   return [main];
 };
 
@@ -205,7 +225,7 @@ export const applyConnectionOp = (
           (id) => str(byId.get(id)?.type)
         )
       : [...connections, sequenceOf(op, find)];
-  if (next.length > MAX_CONNECTIONS)
+  if (working(next, widgets).length > MAX_CONNECTIONS)
     throw new ConnectionProblem(
       `a board holds ${MAX_CONNECTIONS} connections at most`
     );
@@ -239,7 +259,8 @@ const repeatOut = (connection: Doc): Doc =>
     : { repeat: connection.repeat === 'until-done' ? 'until_done' : 'once' };
 
 export const connectionsOut = (board: Doc): { connections?: Doc[] } => {
-  const all = connectionsOf(board).slice(0, MAX_CONNECTIONS);
+  const widgets = recordsIn(board.widgets);
+  const all = working(connectionsOf(board), widgets).slice(0, MAX_CONNECTIONS);
   if (all.length === 0) return {};
   return {
     connections: all.map((c) =>

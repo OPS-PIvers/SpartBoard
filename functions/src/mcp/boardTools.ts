@@ -483,7 +483,7 @@ const opInput = z.discriminatedUnion('op', [
             .max(3600)
             .optional()
             .describe(
-              'Seconds to wait before the next step, in place of then.'
+              'Seconds to wait before the next step, counted after then.'
             ),
         })
       )

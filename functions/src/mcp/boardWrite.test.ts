@@ -2083,6 +2083,29 @@ describe('connections', () => {
     ]);
   });
 
+  it('waits after the chosen advance, and hides what a removal breaks', async () => {
+    const fake = fakeDb(seed());
+    const out = await edit(fake, [
+      {
+        op: 'connect_steps',
+        steps: [
+          { widget_id: 'w1', then: 'right_away', wait_seconds: 5 },
+          { widget_id: 'w2' },
+        ],
+      },
+    ]);
+    expect(out.connections).toHaveLength(1);
+    expect(saved(fake.docs)?.[0].steps).toMatchObject([
+      { advance: 'now' },
+      { waitSeconds: 5 },
+      {},
+    ]);
+    const after = await edit(fake, [{ op: 'remove_widget', widget_id: 'w2' }]);
+    expect(after.error).toBeUndefined();
+    expect(after).not.toHaveProperty('connections');
+    expect(saved(fake.docs)).toHaveLength(1);
+  });
+
   it('keeps a connection running through a restore', async () => {
     const s = seed();
     const running = {
@@ -2090,7 +2113,15 @@ describe('connections', () => {
       kind: 'sequence',
       repeat: 'count',
       repeatCount: 5,
-      steps: [{ id: 's', actions: [{ widgetId: 'w1', action: 'pause' }] }],
+      steps: [
+        {
+          id: 's',
+          actions: [
+            { widgetId: 'w1', action: 'pause' },
+            { widgetId: 'w2', action: 'next' },
+          ],
+        },
+      ],
       run: { deviceId: 'd', stepIndex: 0, stepStartedAt: 1, loops: 0 },
     };
     s[BOARD] = { ...s[BOARD], connections: [running] };
