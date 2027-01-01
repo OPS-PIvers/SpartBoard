@@ -10,10 +10,19 @@ interface Entry {
   caret: Caret | null;
   kind: string;
   at: number;
+  burstFrom: number;
+  typedTo: string | null;
+}
+
+export interface WritingInput {
+  inputType: string;
+  data: string | null;
 }
 
 const MAX_ENTRIES = 200;
+const MAX_CHARS = 2_000_000;
 const SAME_TYPING_MS = 1000;
+const MAX_BURST_MS = 5000;
 const MERGED_KINDS = new Set([
   'insertText',
   'insertCompositionText',
@@ -70,6 +79,27 @@ function placeCaret(root: HTMLElement, caret: Caret | null): void {
   sel?.addRange(range);
 }
 
+const CARET_ROOM_PX = 16;
+
+function showCaret(root: HTMLElement): void {
+  const sel = document.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const caret = sel.getRangeAt(0).cloneRange();
+  caret.collapse(false);
+  const line =
+    caret.endContainer instanceof Element
+      ? caret.endContainer
+      : caret.endContainer.parentElement;
+  const own = [...caret.getClientRects()].at(0);
+  const box = own ?? line?.getBoundingClientRect();
+  if (!box || line === root) return;
+  const view = root.getBoundingClientRect();
+  const above = box.top - CARET_ROOM_PX - view.top;
+  const below = box.bottom + CARET_ROOM_PX - view.bottom;
+  if (above < 0) root.scrollTop += above;
+  else if (below > 0) root.scrollTop += below;
+}
+
 export type HistoryStep = 'historyUndo' | 'historyRedo';
 
 export function historyStepOf(e: {
@@ -85,13 +115,34 @@ export function historyStepOf(e: {
   return key === 'y' && e.ctrlKey ? 'historyRedo' : null;
 }
 
+const caretKey = (caret: Caret | null): string | null =>
+  caret && caret.start.join() === caret.end.join() ? caret.end.join() : null;
+
+const isOneKey = ({ inputType, data }: WritingInput): boolean =>
+  MERGED_KINDS.has(inputType) &&
+  (inputType !== 'insertText' || [...(data ?? '')].length === 1);
+
+function trimmed(entries: Entry[]): Entry[] {
+  let chars = 0;
+  let from = entries.length;
+  while (from > 0 && entries.length - from < MAX_ENTRIES) {
+    chars += entries[from - 1].html.length;
+    if (chars > MAX_CHARS && entries.length - from >= 2) break;
+    from -= 1;
+  }
+  return entries.slice(from);
+}
+
 export class WritingHistory {
   private entries: Entry[] = [];
   private index = -1;
   private stepped = false;
+  private caretBefore: Caret | null = null;
 
   reset(html: string): void {
-    this.entries = [{ html, caret: null, kind: 'start', at: 0 }];
+    this.entries = [
+      { html, caret: null, kind: 'start', at: 0, burstFrom: 0, typedTo: null },
+    ];
     this.index = 0;
   }
 
@@ -101,19 +152,43 @@ export class WritingHistory {
     if (entry && caret) entry.caret = caret;
   }
 
-  record(root: HTMLElement, html: string, kind: string, now: number): void {
+  beforeInput(root: HTMLElement): void {
+    this.caretBefore = readCaret(root);
+  }
+
+  record(
+    root: HTMLElement,
+    html: string,
+    input: WritingInput | null,
+    now: number
+  ): void {
+    const before = this.caretBefore;
+    this.caretBefore = null;
     const last = this.entries[this.index] as Entry | undefined;
     if (last?.html === html) return;
-    const entry = { html, caret: readCaret(root), kind, at: now };
+    const caret = readCaret(root);
+    const typed = input !== null && before !== null && isOneKey(input);
+    const kind = input?.inputType ?? 'format';
     const merge =
+      typed &&
       !this.stepped &&
       last?.kind === kind &&
-      MERGED_KINDS.has(kind) &&
-      now - last.at < SAME_TYPING_MS;
-    this.entries = [
+      last.typedTo !== null &&
+      last.typedTo === caretKey(before) &&
+      now - last.at < SAME_TYPING_MS &&
+      now - last.burstFrom < MAX_BURST_MS;
+    const entry: Entry = {
+      html,
+      caret,
+      kind,
+      at: now,
+      burstFrom: merge ? last.burstFrom : now,
+      typedTo: typed ? caretKey(caret) : null,
+    };
+    this.entries = trimmed([
       ...this.entries.slice(0, merge ? this.index : this.index + 1),
       entry,
-    ].slice(-MAX_ENTRIES);
+    ]);
     this.index = this.entries.length - 1;
     this.stepped = false;
   }
@@ -130,6 +205,7 @@ export class WritingHistory {
     this.stepped = true;
     draw(entry.html);
     placeCaret(root, entry.caret);
+    showCaret(root);
     return true;
   }
 }

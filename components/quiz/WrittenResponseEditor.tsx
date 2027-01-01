@@ -301,7 +301,7 @@ const WrittenResponseEditorInner: React.FC<
     history?.record(
       editorRef.current,
       clean,
-      e?.nativeEvent.inputType ?? 'format',
+      e?.nativeEvent ?? null,
       Date.now()
     );
     onChange(clean);
@@ -324,7 +324,10 @@ const WrittenResponseEditorInner: React.FC<
   };
 
   const onHistoryInput = useEffectEvent((e: InputEvent) => {
-    if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return;
+    if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') {
+      if (editorRef.current) history?.beforeInput(editorRef.current);
+      return;
+    }
     e.preventDefault();
     stepHistory(e.inputType);
   });

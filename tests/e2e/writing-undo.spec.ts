@@ -64,4 +64,56 @@ test.describe('undo in the Writing editor', () => {
     await page.keyboard.press('ControlOrMeta+z');
     await expectWriting(page, TWO);
   });
+
+  test('typing over selected words can be undone', async ({ page }) => {
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('x');
+    await expect(editorOf(page)).toHaveText('x');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expectWriting(page, TWO);
+
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type(' again');
+    await page.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
+    await page.keyboard.type('now');
+    await expectWriting(page, '<p>first line</p><p>second line now</p>');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expectWriting(page, '<p>first line</p><p>second line again</p>');
+  });
+
+  test('moving the caret or pasting starts a new undo step', async ({
+    page,
+  }) => {
+    await page.keyboard.type(' end');
+    await page.keyboard.press('Home');
+    await page.keyboard.type('A');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expectWriting(page, '<p>first line</p><p>second line end</p>');
+
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    await page.evaluate(() =>
+      document.execCommand('insertText', false, ' pasted')
+    );
+    await page.keyboard.type('!');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expectWriting(
+      page,
+      '<p>first line</p><p>second line end typed pasted</p>'
+    );
+    await page.keyboard.press('ControlOrMeta+z');
+    await expectWriting(page, '<p>first line</p><p>second line end typed</p>');
+  });
+
+  test('undo brings the changed line into view', async ({ page }) => {
+    for (let i = 0; i < 30; i++) await page.keyboard.press('Enter');
+    await page.keyboard.type('last');
+    await editorOf(page).evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect
+      .poll(() => editorOf(page).evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(100);
+  });
 });

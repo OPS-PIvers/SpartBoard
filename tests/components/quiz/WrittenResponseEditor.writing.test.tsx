@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, createEvent } from '@testing-library/react';
 import { WrittenResponseEditor } from '@/components/quiz/WrittenResponseEditor';
 
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+
 const editor = () => screen.getByRole('textbox', { name: /your response/i });
 
 const pasteEvent = (text: string) => {
