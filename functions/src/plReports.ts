@@ -26,10 +26,12 @@ import { isPathData, readPath, type WalkLearnerFacts } from './plPathLogic';
 import {
   REPORTED_KINDS,
   assignedPeople,
+  feedbackAverages,
   moduleCounts,
   pathCounts,
   type PlModuleCounts,
   type PlPathReport,
+  type PlStatementAverage,
 } from './plReportLogic';
 import {
   MIN_RESPONSES,
@@ -50,6 +52,7 @@ export interface PlPartResults {
   average: number | null;
   bands: { label: string; count: number }[];
   questions: { number: number; text: string; percentCorrect: number | null }[];
+  statements?: PlStatementAverage[];
 }
 
 export interface PlModuleReport extends PlModuleCounts {
@@ -203,11 +206,24 @@ export async function buildModuleReport(
   const titles = new Map(
     list(moduleData.parts).map((p) => [text(rec(p).id), text(rec(p).title)])
   );
-  const scored = (module?.parts ?? []).filter(
-    (p) => REPORTED_KINDS.includes(p.kind) && entries[p.id]
+  const reported = (module?.parts ?? []).filter(
+    (p) =>
+      p.kind === 'feedback' ||
+      (REPORTED_KINDS.includes(p.kind) && entries[p.id])
   );
   const parts = await Promise.all(
-    scored.map(async (p) => {
+    reported.map(async (p): Promise<PlPartResults> => {
+      if (p.kind === 'feedback') {
+        return {
+          partId: p.id,
+          title: titles.get(p.id) ?? '',
+          kind: p.kind,
+          average: null,
+          bands: [],
+          questions: [],
+          ...feedbackAverages(p, progress.values(), MIN_RESPONSES),
+        };
+      }
       const summary = await partSummary(
         db,
         moduleId,

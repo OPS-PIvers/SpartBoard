@@ -165,6 +165,91 @@ describe('buildModuleReport', () => {
   });
 });
 
+describe('a Feedback form Part on the module report', () => {
+  const moduleData = {
+    status: 'published',
+    version: 1,
+    parts: [
+      {
+        id: 'fb',
+        kind: 'feedback',
+        title: 'Your feedback',
+        statements: [
+          { id: 's1', text: 'Useful' },
+          { id: 's2', text: 'Well paced' },
+        ],
+        requirement: { kind: 'submit' },
+      },
+    ],
+  };
+  const reportFor = async (answers: Record<string, number>[]) => {
+    const { buildModuleReport } = await import('./plReports');
+    const docs: Docs = {};
+    answers.forEach((ratings, i) => {
+      docs[`pl_progress/p${i}@x.org/items/m1`] = {
+        moduleId: 'm1',
+        state: 'completed',
+        parts: { fb: { at: 1, ratings } },
+      };
+    });
+    docs['pl_progress/none@x.org/items/m1'] = {
+      moduleId: 'm1',
+      state: 'in-progress',
+      parts: {},
+    };
+    return buildModuleReport(fakeDb(docs) as never, 'm1', moduleData);
+  };
+
+  it('shows one average per statement and nothing about a person', async () => {
+    const report = await reportFor([
+      { s1: 5, s2: 3 },
+      { s1: 4, s2: 3 },
+      { s1: 4, s2: 3 },
+      { s1: 5, s2: 3 },
+      { s1: 4, s2: 4 },
+    ]);
+    expect(report.parts).toEqual([
+      {
+        partId: 'fb',
+        title: 'Your feedback',
+        kind: 'feedback',
+        hidden: false,
+        finished: 5,
+        average: null,
+        bands: [],
+        questions: [],
+        statements: [
+          { text: 'Useful', average: 4.4 },
+          { text: 'Well paced', average: 3.2 },
+        ],
+      },
+    ]);
+    expect(JSON.stringify(report)).not.toContain('@x.org');
+  });
+
+  it('hides the averages until 5 people answer', async () => {
+    const report = await reportFor(
+      Array.from({ length: 4 }, () => ({ s1: 1, s2: 1 }))
+    );
+    expect(report.parts[0]).toMatchObject({
+      hidden: true,
+      finished: 0,
+      statements: [],
+    });
+  });
+
+  it('hides a newer statement that fewer than 5 people rated', async () => {
+    const report = await reportFor([
+      { s1: 5, s2: 1 },
+      ...Array.from({ length: 4 }, () => ({ s1: 5 })),
+    ]);
+    expect(report.parts[0].statements).toEqual([
+      { text: 'Useful', average: 5 },
+      { text: 'Well paced', average: null },
+    ]);
+  });
+});
+
 describe('buildPathReport', () => {
   const AUTHOR = { email: 'a@x.org', role: 'author' as const };
   const completed = (moduleId: string, score?: number) => ({

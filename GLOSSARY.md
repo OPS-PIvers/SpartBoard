@@ -265,12 +265,16 @@ A short, ordered set of Parts that a staff member takes from start to finish, wi
 _Avoid_: course, lesson, unit, training (for the object)
 
 **Part**:
-One piece of a Module: an activity from the Library (Guided Learning, Video Activity, Quiz, Writing, Mini App), an Event, a link, an upload or a reflection.
+One piece of a Module: an activity from the Library (Guided Learning, Video Activity, Quiz, Writing, Mini App), an Event, a link, an upload, a reflection or a Feedback form.
 _Avoid_: step (that is a Sequence or tour step), item, task (that is Mentoring's), lesson
 
 **Event**:
 A Part that happens live, in person or on a video call, where staff enter a check-in code at the start and a check-out code at the end.
 _Avoid_: session (that is avoided for assigned work), meeting, workshop, class
+
+**Feedback form**:
+A Part where staff rate statements from 1 (Strongly disagree) to 5 (Strongly agree). Reports show averages only.
+_Avoid_: survey, evaluation, questionnaire
 
 **Requirement**:
 What a Part asks before the staff member moves on: must view, must submit, or must score at least a set percent. Missing one means doing that Part again.
