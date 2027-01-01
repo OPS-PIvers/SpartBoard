@@ -55,6 +55,12 @@ const withLink: Snap = {
   ],
 };
 
+const withAgenda: Snap = {
+  docs: [
+    { id: 't1', data: () => ({ agenda: { fileId: 'deck_1234567890' } }) },
+  ],
+};
+
 const Page = () => {
   const classPage = useClassPageAgendas('c1');
   return (
@@ -105,8 +111,14 @@ describe('the class view while the class page loads', () => {
     render(<Page />);
     expect(row()).not.toBeNull();
     expect(skeleton()).toBeNull();
-    answer(withLink);
+    answer(withAgenda);
     expect(localStorage.getItem(STORED)).toBe('1');
+  });
+
+  it('holds no agenda space for a class with only links', () => {
+    render(<Page />);
+    answer(withLink);
+    expect(localStorage.getItem(STORED)).toBe('0');
   });
 
   it('holds the space for a class that had a class page', () => {

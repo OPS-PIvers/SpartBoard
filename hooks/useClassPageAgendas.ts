@@ -83,8 +83,8 @@ const CLASS_PAGE_WAIT_MS = 1500;
 const seenKey = (classId: string) => `spartboard.classPageSeen.${classId}`;
 
 const rememberClassPage = (classId: string, copies: ClassPageCopyRow[]) => {
-  const { agendas, links } = classPageView(copies);
-  writeStored(seenKey(classId), agendas.length || links.length ? '1' : '0');
+  const { agendas } = classPageView(copies);
+  writeStored(seenKey(classId), agendas.length ? '1' : '0');
 };
 
 export function useClassPageAgendas(
