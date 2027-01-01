@@ -108,12 +108,12 @@ describe('FadingToolbar', () => {
     expect(io.observed.size).toBe(1);
   });
 
-  it('comes back on a tap and fades again after four idle seconds', () => {
+  it('comes back on a tap and fades again after eight idle seconds', () => {
     render(ui());
     cover('a');
     tapTab();
     expect(isAway()).toBe(false);
-    wait(3900);
+    wait(7900);
     expect(isAway()).toBe(false);
     wait(200);
     expect(isAway()).toBe(true);
@@ -123,11 +123,11 @@ describe('FadingToolbar', () => {
     render(ui());
     cover('a');
     tapTab();
-    wait(3000);
+    wait(7000);
     fireEvent.pointerDown(screen.getByText('Open Menu'), {
       pointerType: 'touch',
     });
-    wait(3000);
+    wait(7000);
     expect(isAway()).toBe(false);
     wait(1100);
     expect(isAway()).toBe(true);
@@ -152,6 +152,19 @@ describe('FadingToolbar', () => {
     expect(isAway()).toBe(true);
   });
 
+  it('leaves no invisible tap blocker once the toolbar is back', () => {
+    render(ui());
+    cover('a');
+    const edgeTab = tab();
+    expect(edgeTab).toHaveClass('pointer-events-auto');
+    tapTab();
+    expect(edgeTab).toHaveClass('pointer-events-none');
+    wait(8100);
+    fireEvent.pointerEnter(edgeTab, mouse);
+    expect(isAway()).toBe(false);
+    expect(edgeTab).toHaveClass('pointer-events-auto');
+  });
+
   it('shows itself when a faded button takes keyboard focus', () => {
     render(ui());
     cover('a');
@@ -162,7 +175,7 @@ describe('FadingToolbar', () => {
     wait(10000);
     expect(isAway()).toBe(false);
     act(() => menu.blur());
-    wait(4100);
+    wait(8100);
     expect(isAway()).toBe(true);
   });
 
