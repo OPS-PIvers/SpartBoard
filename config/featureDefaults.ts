@@ -2093,6 +2093,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'writing-doc-export': {
+    label: 'Export Writing to Google Docs',
+    icon: FileText,
+    description:
+      "Teachers export one student's or a class's submitted writing to Google Docs from the Writing results page.",
+    previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'widget-face-edit': {
     label: 'Edit content on widgets',
     icon: PenLine,

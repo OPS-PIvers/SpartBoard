@@ -3,8 +3,10 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BarChart3,
+  ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Pencil,
   RotateCcw,
   Undo2,
@@ -39,7 +41,12 @@ import {
   type StudentResultsActions,
 } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { Checkbox } from '@/components/common/Checkbox';
-import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
+import {
+  OverflowMenu,
+  type OverflowMenuItem,
+} from '@/components/common/OverflowMenu';
+import type { WritingDocExport } from '@/hooks/useWritingDocExport';
+import { writingDocStudents } from '@/utils/writingDocExport';
 import type { QuizResponse, Toast, WritingGrade } from '@/types';
 import { useServerNow } from '@/hooks/useServerNow';
 import { logError } from '@/utils/logError';
@@ -69,6 +76,7 @@ export interface WritingResultsViewProps {
   onBack: () => void;
   onGrade: (studentUid: string) => void;
   sheet?: ResultsSheetExport;
+  docs?: WritingDocExport;
   canExport?: boolean;
   classControls?: React.ReactNode;
   resultsActions?: StudentResultsActions;
@@ -133,6 +141,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   onBack,
   onGrade,
   sheet,
+  docs,
   canExport = false,
   classControls,
   resultsActions,
@@ -249,6 +258,32 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
       setReturning(null);
     }
   };
+  const exportDocs = docs?.available ? docs : undefined;
+  const docStudents = writingDocStudents(rows);
+  const docItems = (r: WritingResultRow): OverflowMenuItem[] =>
+    exportDocs && isGradable(r)
+      ? [
+          {
+            id: 'export-doc',
+            label: 'Export to Docs',
+            icon: FileText,
+            loading: exportDocs.exporting,
+            disabled: exportDocs.locked,
+            title: exportDocs.lockedTitle,
+            disabledReason: exportDocs.lockedTitle,
+            onClick: () => void exportDocs.run(writingDocStudents([r])),
+          },
+        ]
+      : [];
+  const failedNames = (exportDocs?.failed ?? []).map((f) => {
+    const row = rows.find((r) => r.studentUid === f.studentUid);
+    return row ? shownName(row) : hideNames ? 'Student' : f.name;
+  });
+  const docsBusyOffHome = !!exportDocs?.exporting && screen !== 'home';
+  const hasDocProblem = Boolean(exportDocs?.error) || failedNames.length > 0;
+  const showDocStatus =
+    !!exportDocs &&
+    [docsBusyOffHome, exportDocs.link, hasDocProblem].some(Boolean);
   const returnItems = (r: WritingResultRow): OverflowMenuItem[] => {
     const status = r.response?.status;
     if (!onReturn || !status || !isGradable(r)) return [];
@@ -572,7 +607,21 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                         dialogAnchors={SHOW_DIALOG_ANCHORS}
                         levels={WRITING_RESULTS_LEVELS}
                         allowProtection={false}
-                        extraItems={returnItems(r)}
+                        extraItems={[...returnItems(r), ...docItems(r)]}
+                      />
+                    )}
+                    {!resultsActions && docItems(r).length > 0 && (
+                      <OverflowMenu
+                        items={docItems(r)}
+                        ariaLabel={`Options for ${shownName(r)}`}
+                        triggerClassName="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
+                        triggerAnchor={tourFieldAttr(
+                          'writing-results.student-menu',
+                          'writing',
+                          row
+                        )}
+                        tourId="writing-results.student-menu-item"
+                        tourScope="writing"
                       />
                     )}
                   </div>
@@ -583,9 +632,70 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
         </div>
       )}
 
+      {showDocStatus && !loading && !error && (
+        <div
+          className="flex shrink-0 flex-wrap items-center border-t border-brand-gray-lightest font-sans font-semibold"
+          style={{
+            gap: 'min(8px, 2cqmin)',
+            padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
+            fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          {docsBusyOffHome && (
+            <p
+              role="status"
+              className="flex items-center text-brand-gray-primary"
+              style={{ gap: 'min(6px, 1.5cqmin)' }}
+            >
+              <Spinner style={monitorFooterIcon} />
+              Exporting
+            </p>
+          )}
+          {hasDocProblem && (
+            <div
+              role="alert"
+              className="max-h-24 flex-1 overflow-y-auto text-brand-red-primary custom-scrollbar"
+              style={{ minWidth: 'min(200px, 60cqmin)' }}
+            >
+              {exportDocs.error && <p>{exportDocs.error}</p>}
+              {failedNames.length > 0 && (
+                <p data-pii>Not exported: {failedNames.join('; ')}</p>
+              )}
+            </div>
+          )}
+          {failedNames.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void exportDocs.retry()}
+              disabled={exportDocs.exporting || exportDocs.locked}
+              title={exportDocs.lockedTitle}
+              {...tourTypeAttr('writing-results.retry-docs', 'writing')}
+              className={footerButtonClass}
+              style={monitorFooterButtonStyle}
+            >
+              <RotateCcw aria-hidden style={monitorFooterIcon} />
+              Try again
+            </button>
+          )}
+          {exportDocs.link && (
+            <a
+              href={exportDocs.link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              {...tourTypeAttr('writing-results.open-docs', 'writing')}
+              className={`ml-auto ${footerButtonClass}`}
+              style={monitorFooterButtonStyle}
+            >
+              <ExternalLink aria-hidden style={monitorFooterIcon} />
+              {exportDocs.link.kind === 'doc' ? 'Open Doc' : 'Open folder'}
+            </a>
+          )}
+        </div>
+      )}
+
       {screen === 'home' && !loading && !error && rows.length > 0 && (
         <div
-          className="flex shrink-0 items-center border-t border-brand-gray-lightest"
+          className="flex shrink-0 flex-wrap items-center border-t border-brand-gray-lightest"
           style={{
             gap: 'min(8px, 2cqmin)',
             padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
@@ -602,11 +712,33 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             <Pencil aria-hidden style={monitorFooterIcon} />
             Grade
           </button>
-          {sheet && (
-            <div
-              className="ml-auto flex min-w-0 items-center"
-              style={{ gap: 'min(8px, 2cqmin)' }}
-            >
+          <div
+            className="ml-auto flex min-w-0 flex-wrap items-center justify-end"
+            style={{ gap: 'min(8px, 2cqmin)' }}
+          >
+            {exportDocs && (
+              <button
+                type="button"
+                onClick={() => void exportDocs.run(docStudents)}
+                disabled={
+                  docStudents.length === 0 ||
+                  exportDocs.exporting ||
+                  exportDocs.locked
+                }
+                title={exportDocs.lockedTitle}
+                {...tourTypeAttr('writing-results.export-docs', 'writing')}
+                className={footerButtonClass}
+                style={monitorFooterButtonStyle}
+              >
+                {exportDocs.exporting ? (
+                  <Spinner style={monitorFooterIcon} />
+                ) : (
+                  <FileText aria-hidden style={monitorFooterIcon} />
+                )}
+                Export to Docs
+              </button>
+            )}
+            {sheet && (
               <ResultsSheetButton
                 sheet={sheet}
                 disabled={!canExport}
@@ -619,8 +751,8 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                 style={monitorFooterButtonStyle}
                 iconStyle={monitorFooterIcon}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -202,6 +202,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'whiteboard-pro',
   'widget-face-edit',
   'widget-links',
+  'writing-doc-export',
   'writing-peer-review',
   'writing-rubric-edit',
   'writing-student-results',

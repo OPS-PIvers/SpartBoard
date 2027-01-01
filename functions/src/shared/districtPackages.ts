@@ -203,6 +203,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'writing-peer-review': 'full',
   'writing-student-results': 'full',
   'writing-rubric-edit': 'full',
+  'writing-doc-export': 'full',
   'focus-sessions': 'full',
   'input-signals': 'full',
   'managed-profile-check': 'full',
