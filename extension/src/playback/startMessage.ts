@@ -20,6 +20,7 @@ export interface ParsedStart {
   stopAt?: number;
   resume?: boolean;
   adminRun?: true;
+  openAt?: string;
 }
 
 export function toPlayback(

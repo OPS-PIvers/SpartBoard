@@ -211,6 +211,8 @@ export const Sidebar: React.FC = () => {
     closeAnnotation,
     isActiveBoardReadOnly,
   } = useDashboard();
+  const quickAccessCount =
+    activeDashboard?.settings?.quickAccessWidgets?.length ?? 0;
 
   const plcsEnabled = isOpen && !isExternalUser;
   const plcsHook = usePlcs({ enabled: plcsEnabled });
@@ -821,11 +823,11 @@ export const Sidebar: React.FC = () => {
                       defaultValue: 'Quick Access',
                     })}
                     trailing={
-                      <StatusBadge tone="warn" uppercase={false}>
-                        {activeDashboard?.settings?.quickAccessWidgets
-                          ?.length ?? 0}
-                        /2
-                      </StatusBadge>
+                      quickAccessCount > 0 && (
+                        <StatusBadge tone="warn" uppercase={false}>
+                          {quickAccessCount}/2
+                        </StatusBadge>
+                      )
                     }
                   />
                 </div>

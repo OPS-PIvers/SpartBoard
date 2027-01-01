@@ -40,7 +40,7 @@ export const SidebarNavRow: React.FC<SidebarNavRowProps> = ({
       )}
     </span>
     <span className="grow text-[13px]">{label}</span>
-    {badge !== undefined && (
+    {badge !== undefined && badge !== 0 && (
       <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
         {badge}
       </span>

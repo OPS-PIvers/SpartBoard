@@ -29,6 +29,8 @@ import { PEER_STUDENT_STRINGS } from './peerReview/peerStrings';
 import { StudentPageShell } from '../StudentPageShell';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
+import { useWritingTextSize } from './useWritingTextSize';
+import { WritingTextSizeButtons } from './WritingTextSize';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export type WritingShellSession = Pick<
@@ -329,6 +331,7 @@ export const WritingStudentShell: React.FC<{
     submitIsFinal: false,
     saveState: null,
   };
+  const textSize = useWritingTextSize();
   const statusKey = view.status ?? 'none';
   const limit = wordLimitLabel(session.minWords, session.maxWords);
   const stimuli = session.stimuli ?? [];
@@ -379,7 +382,7 @@ export const WritingStudentShell: React.FC<{
 
   return (
     <StudentPageShell onDone={onDone} doneAction="back">
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto max-w-6xl space-y-5" style={textSize.style}>
         {liveNotice}
         {typeof piece?.deadlineAt === 'number' && (
           <div className="pointer-events-none sticky top-3 z-20 mb-0! flex h-0 items-start justify-end">
@@ -410,6 +413,7 @@ export const WritingStudentShell: React.FC<{
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {record}
+            <WritingTextSizeButtons {...textSize.control} />
             <span
               className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700"
               data-testid="writing-status"
@@ -435,7 +439,7 @@ export const WritingStudentShell: React.FC<{
             </div>
           )}
           <p
-            className={`-mx-2 whitespace-pre-line wrap-break-word rounded-lg px-2 transition-colors ${highlightClass(
+            className={`-mx-2 whitespace-pre-line wrap-break-word rounded-lg px-2 text-base transition-colors ${highlightClass(
               { kind: 'question' },
               readAloud?.controller.highlightedPart
             )}`}

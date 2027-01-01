@@ -87,6 +87,7 @@ export interface TourRunLog {
   picture: (stepId: string, key: string, picture: WebTourPicture) => void;
   end: (patch: Pick<TourRun, 'done'> & Pick<Partial<TourRun>, 'exit'>) => void;
   flush: () => void;
+  current: () => TourRun;
 }
 
 const adminFields = (
@@ -223,5 +224,6 @@ export function startTourRunLog(
       flush();
     },
     flush,
+    current: () => run,
   };
 }

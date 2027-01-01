@@ -53,6 +53,38 @@ describe('parseExtensionMessage', () => {
   });
 });
 
+describe('pages and extensions at different versions (protocol 25)', () => {
+  it('still accepts the web-tour/open every older page sends', () => {
+    const message = { type: 'web-tour/open', setId: 'set1' };
+    expect(parseExtensionMessage(message)).toEqual({
+      kind: 'ok',
+      message,
+      staffOnly: true,
+    });
+  });
+
+  it('accepts a step on web-tour/open, and nothing else extra', () => {
+    const open = { type: 'web-tour/open', setId: 'set1' };
+    expect(parseExtensionMessage({ ...open, stepIndex: 8 }).kind).toBe('ok');
+    expect(parseExtensionMessage({ ...open, stepIndex: 501 }).kind).toBe(
+      'invalid'
+    );
+    expect(parseExtensionMessage({ ...open, step: 8 }).kind).toBe('invalid');
+    expect(
+      parseExtensionMessage({ type: 'web-tour/open', stepIndex: 8 }).kind
+    ).toBe('invalid');
+  });
+
+  it('accepts web-tour/saved for staff only', () => {
+    expect(
+      parseExtensionMessage({ type: 'web-tour/saved', setId: 'set1' })
+    ).toMatchObject({ kind: 'ok', staffOnly: true });
+    expect(parseExtensionMessage({ type: 'web-tour/saved' }).kind).toBe(
+      'invalid'
+    );
+  });
+});
+
 describe('isOpenableUrl', () => {
   it('accepts plain https URLs', () => {
     expect(isOpenableUrl('https://app.schoology.com/home')).toBe(true);

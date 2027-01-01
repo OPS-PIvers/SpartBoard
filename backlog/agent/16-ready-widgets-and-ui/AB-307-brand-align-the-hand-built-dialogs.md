@@ -1,7 +1,6 @@
 - **AB-307 Brand-align the hand-built dialogs** (M). Put each dialog's header on `components/common/ModalHeader.tsx`. A first slice moved 15 teacher dialogs off hand-copied brand headers. No teacher dialog with a plain white header was left on its own `fixed inset-0` shell outside full pages. Screenshot each whole dialog before and after. Left:
-  - White header bars on `Modal variant="bare"` surfaces: `SettingsModal`, `AssignmentsHubModal`, `GradebookSettingsModal`, `PlcAddDocModal`, `ScreenCaptureModal`, `StudioShortcutSheet`. Leave `SaveToBankModal`, `BankPickerModal` and `TargetPicker` to AB-791.
+  - White header bars on `Modal variant="bare"` surfaces: `SettingsModal`, `GradebookSettingsModal`. Leave `SaveToBankModal`, `BankPickerModal` and `TargetPicker` to AB-791.
   - Dark `DialogContainer` alert, confirm and prompt.
   - White overlays drawn inside a widget: SmartNotebook `LinkTargetPicker` and `PageEditorOverlay`, `GuidedLearningAIGenerator`.
-  - Hand-copied brand headers: `DeleteFolderDialog`, `ImportWizard`, `LinkSchoologyModal`, `AssignToClassroomModal`, `ShowResultsDialog`, `PlcShareTargetModal`, `AssignModal`, `AssignStudentPicker`, `ImportScreen`, `CourseImportScreen`, `LayoutEditorView`, mentoring `WorkspaceModals`, `RubricTableModal`.
-  - Admin config modals that hand-copy the brand header: `GenericConfigurationModal`, `SpecialistScheduleConfigurationModal`, `StarterPackConfigurationModal`, `MusicLibraryModal`, `CalendarConfigurationModal`, `BloomsTaxonomyConfigurationModal`, `QuizConfigurationModal`.
+  - Hand-copied brand headers: `DeleteFolderDialog`, `ImportWizard`, `LinkSchoologyModal`, `AssignToClassroomModal`, `ShowResultsDialog`, `PlcShareTargetModal`, `AssignModal`, `AssignStudentPicker`, `ImportScreen`, `CourseImportScreen`.
   - `plc/redesignMockup/LayoutEditorModal` renders only in the dev harness.
