@@ -945,6 +945,64 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       await expectKept(drawn(), files(pinned));
     });
 
+    it('opens a library bank only for staff of its own district', async () => {
+      const bank = (orgId?: string) => ({
+        'synced_question_banks/g1': {
+          ownerUid: 't2',
+          plcIds: [],
+          districtItemId: 'd1',
+          ...(orgId ? { orgId } : {}),
+          ...fixedBank,
+        },
+      });
+      const lakeview = 't1@lakeview.k12.mn.us';
+      const orono = 't1@orono.k12.mn.us';
+      const teacher = (org: string, email: string, status = 'active') => ({
+        [`organizations/${org}/members/${email}`]: {
+          status,
+          roleId: 'teacher',
+        },
+      });
+      const scored = async (docs: Record<string, StubData>, email: string) =>
+        (
+          await recompute(
+            drawn(docs),
+            files(slot({ syncGroupId: 'g1', districtItemId: 'd1' })),
+            ['w1'],
+            () => Promise.resolve(email)
+          )
+        ).attempts;
+      const lakeviewStaff = teacher('lakeview', lakeview);
+      const oronoStaff = teacher('orono', orono);
+      expect(
+        await scored({ ...bank('lakeview'), ...lakeviewStaff }, lakeview)
+      ).toBe(1);
+      expect(await scored({ ...bank(), ...lakeviewStaff }, lakeview)).toBe(0);
+      expect(
+        await scored(
+          { ...bank('lakeview'), ...teacher('lakeview', lakeview, 'inactive') },
+          lakeview
+        )
+      ).toBe(0);
+      expect(await scored({ ...bank('lakeview'), ...oronoStaff }, orono)).toBe(
+        0
+      );
+      const adminDoc = (data: StubData) => ({ [`admins/${orono}`]: data });
+      const synced = (roleId: string) =>
+        adminDoc({ source: 'organizationMembersSync', orgId: 'orono', roleId });
+      for (const [admin, attempts] of [
+        [adminDoc({ addedAt: 1 }), 1],
+        [synced('super_admin'), 1],
+        [synced('domain_admin'), 0],
+        [synced('building_admin'), 0],
+      ] as const)
+        expect(
+          await scored({ ...bank('lakeview'), ...oronoStaff, ...admin }, orono)
+        ).toBe(attempts);
+      expect(await scored({ ...bank('orono'), ...oronoStaff }, orono)).toBe(1);
+      expect(await scored({ ...bank(), ...oronoStaff }, orono)).toBe(1);
+    });
+
     it('checks a shared bank by the verified email of the teacher', async () => {
       const bank = {
         'synced_question_banks/g1': {

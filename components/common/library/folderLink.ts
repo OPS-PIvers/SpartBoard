@@ -11,12 +11,18 @@ export const SHARED_FOLDERS_COLLECTION = 'shared_folders';
 export const FOLDER_LINK_MAX_ITEMS = 300;
 export const FOLDER_LINK_MAX_FOLDERS = 100;
 
-export type FolderLinkLibrary = 'quiz' | 'miniApp';
+export type FolderLinkLibrary =
+  'quiz' | 'miniApp' | 'videoActivity' | 'flashcards';
 
 const FOLDER_WIDGET: Record<FolderLinkLibrary, LibraryFolderWidget> = {
   quiz: 'quiz',
   miniApp: 'miniapp',
+  videoActivity: 'video_activity',
+  flashcards: 'flashcards',
 };
+
+const isFolderLinkLibrary = (value: unknown): value is FolderLinkLibrary =>
+  typeof value === 'string' && Object.hasOwn(FOLDER_WIDGET, value);
 
 export interface SharedFolderNode {
   id: string;
@@ -52,6 +58,29 @@ export function shareIdFromUrl(url: string): string {
   );
   if (!link) throw new Error('The share link is not valid.');
   return link.shareId;
+}
+
+export function itemFolderLink<
+  T extends { id: string; title: string; folderId?: string | null },
+>(
+  library: FolderLinkLibrary,
+  items: readonly T[],
+  createLink: (item: T) => Promise<string>
+): FolderLinkAdapter {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return {
+    library,
+    items: items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      folderId: item.folderId ?? null,
+    })),
+    shareOne: async (id) => {
+      const item = byId.get(id);
+      if (!item) throw new Error('Item not found.');
+      return shareIdFromUrl(await createLink(item));
+    },
+  };
 }
 
 export function folderSubtree(
@@ -137,7 +166,7 @@ export async function readFolderLink(shareId: string): Promise<SharedFolder> {
   if (!snap.exists()) throw new Error('Shared folder not found.');
   const data = snap.data() as Partial<SharedFolder>;
   if (
-    (data.library !== 'quiz' && data.library !== 'miniApp') ||
+    !isFolderLinkLibrary(data.library) ||
     typeof data.title !== 'string' ||
     !Array.isArray(data.folders) ||
     !Array.isArray(data.items)

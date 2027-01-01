@@ -107,6 +107,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'student-discourse': 'basic',
   'dice-modes': 'basic',
   'widget-face-edit': 'basic',
+  'library-copy-links': 'basic',
   'widget-links': 'basic',
   'page-frame': 'basic',
   'prompt-live-italic': 'basic',
