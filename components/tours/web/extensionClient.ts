@@ -4,6 +4,7 @@ import {
   isCheckRunId,
   OPEN_PROTOCOL,
   parseWebTourLocator,
+  SAVED_STEP_PROTOCOL,
   SCHOOLOGY_CONNECT_PROTOCOL,
   SCORED_MATCH_PROTOCOL,
   WEB_TOUR_PORT,
@@ -11,7 +12,9 @@ import {
   type ExtensionProfile,
   type ExtensionUpdateStatus,
   type WebTourCheckProgress,
+  type WebTourOpenFailure,
   type WebTourProgressMessage,
+  type WebTourSavedStep,
   type WebTourStartTour,
   type WebTourSuggestPost,
 } from './extensionProtocol';
@@ -162,18 +165,73 @@ export const canOpenWebTours = (status: ExtensionStatus): boolean =>
   status.kind === 'ready' &&
   status.protocol >= OPEN_PROTOCOL;
 
-export async function openWebTour(setId: string): Promise<StartResult> {
-  const reply = await send({ type: 'web-tour/open', setId }, 60_000);
-  if (isRecord(reply) && reply.ok === true && Number.isInteger(reply.tabId)) {
-    return { ok: true, tabId: reply.tabId as number };
+export interface OpenedWebTour {
+  title?: string;
+  steps?: number;
+}
+
+export type OpenResult =
+  | ({ ok: true; tabId: number } & OpenedWebTour)
+  | { ok: false; error: string; why?: WebTourOpenFailure };
+
+const OPEN_FAILURES: readonly WebTourOpenFailure[] = [
+  'signed-out',
+  'no-access',
+  'not-set-up',
+  'not-found',
+  'offline',
+  'needs-update',
+];
+
+const isCount = (v: unknown): v is number =>
+  Number.isInteger(v) && (v as number) >= 0;
+
+export async function openWebTour(
+  setId: string,
+  stepIndex?: number
+): Promise<OpenResult> {
+  const reply = await send(
+    {
+      type: 'web-tour/open',
+      setId,
+      ...(stepIndex === undefined ? {} : { stepIndex }),
+    },
+    60_000
+  );
+  if (!isRecord(reply)) return { ok: false, error: 'no-reply' };
+  const { tabId, title, steps, error } = reply;
+  if (reply.ok === true && Number.isInteger(tabId)) {
+    return {
+      ok: true,
+      tabId: tabId as number,
+      ...(typeof title === 'string' && title.trim() ? { title } : {}),
+      ...(isCount(steps) && steps > 0 ? { steps } : {}),
+    };
   }
+  const why = OPEN_FAILURES.find((w) => w === reply.why);
   return {
     ok: false,
-    error:
-      isRecord(reply) && typeof reply.error === 'string'
-        ? reply.error
-        : 'no-reply',
+    error: typeof error === 'string' ? error : 'no-reply',
+    ...(why ? { why } : {}),
   };
+}
+
+export async function savedWebTourStep(
+  setId: string,
+  extensionProtocol: number
+): Promise<WebTourSavedStep | null> {
+  if (extensionProtocol < SAVED_STEP_PROTOCOL) return null;
+  const reply = await send({ type: 'web-tour/saved', setId }, 5_000);
+  if (!isRecord(reply) || reply.ok !== true || !isRecord(reply.saved))
+    return null;
+  const { stepIndex, steps, resumeAt } = reply.saved;
+  return isCount(stepIndex) &&
+    isCount(steps) &&
+    isCount(resumeAt) &&
+    stepIndex < steps &&
+    resumeAt <= stepIndex
+    ? { stepIndex, steps, resumeAt }
+    : null;
 }
 
 export async function updateExtension(): Promise<ExtensionUpdateStatus | null> {

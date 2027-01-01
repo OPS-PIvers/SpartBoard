@@ -26,6 +26,8 @@ interface Hoisted {
   ping: ExtensionStatus;
   start: Mock<(...args: unknown[]) => Promise<unknown>>;
   open: Mock<(...args: unknown[]) => Promise<unknown>>;
+  saved: Mock<(...args: unknown[]) => Promise<unknown>>;
+  update: Mock<() => Promise<unknown>>;
   onEvent: ((e: WebTourPortEvent) => void) | null;
   onGone: (() => void) | null;
   watches: number;
@@ -52,6 +54,8 @@ const h = vi.hoisted((): Hoisted => ({
   ping: { kind: 'none' },
   start: vi.fn(),
   open: vi.fn(),
+  saved: vi.fn(),
+  update: vi.fn(),
   onEvent: null,
   onGone: null,
   watches: 0,
@@ -116,6 +120,8 @@ vi.mock('./extensionClient', async (orig) => ({
   pingExtension: () => Promise.resolve(h.ping),
   startWebTour: (...args: unknown[]) => h.start(...args),
   openWebTour: (...args: unknown[]) => h.open(...args),
+  savedWebTourStep: (...args: unknown[]) => h.saved(...args),
+  updateExtension: () => h.update(),
   watchWebTour: (
     _id: string,
     onEvent: (e: WebTourPortEvent) => void,
@@ -170,6 +176,8 @@ beforeEach(() => {
   h.ping = { kind: 'none' };
   h.start.mockReset();
   h.open.mockReset();
+  h.saved.mockReset().mockResolvedValue(null);
+  h.update.mockReset();
   h.startLog.mockReset();
   h.upload.mockReset();
   h.write.mockClear();
@@ -398,6 +406,165 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     render(<WebTourHubPage />);
     expect(await screen.findByText('Post a Schoology update')).toBeTruthy();
     expect(h.open).not.toHaveBeenCalled();
+  });
+});
+
+describe('WebTourHubPage with an extension that keeps the step (protocol 25)', () => {
+  const saved = { stepIndex: 8, steps: 14, resumeAt: 6 };
+  const opened = { ok: true, tabId: 7, title: 'Post grades', steps: 14 };
+  const refused = (why: string) => ({ ok: false, error: 'unavailable', why });
+  const heading = () => screen.getByRole('heading').textContent;
+  const post = (event: WebTourPortEvent) =>
+    act(async () => {
+      h.onEvent?.(event);
+      await Promise.resolve();
+    });
+  const press = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name }));
+      await Promise.resolve();
+    });
+  const step: WebTourPortEvent = {
+    type: 'web-tour/step',
+    setId: 's1',
+    stepIndex: 6,
+    stepId: 's',
+    match: 'role',
+  };
+
+  beforeEach(() => {
+    h.auth.user = null;
+    h.ping = {
+      kind: 'ready',
+      protocol: 25,
+      version: '0.1.107',
+      profile: 'staff',
+    };
+    h.open.mockResolvedValue(opened);
+  });
+
+  it('opens the tour when no step is saved, and shows its title and step count', async () => {
+    render(<WebTourHubPage />);
+    await screen.findByText('Your tour is open in the other tab');
+    expect(h.saved).toHaveBeenCalledWith('s1', 25);
+    expect(h.open.mock.calls).toEqual([['s1']]);
+    expect(heading()).toBe('Post grades');
+    await waitFor(() => expect(document.title).toBe('Post grades'));
+    await post(step);
+    expect(screen.getByText('Step 7 of 14')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull();
+  });
+
+  it('opens nothing while a step is saved, then resumes with that step', async () => {
+    h.saved.mockResolvedValue(saved);
+    render(<WebTourHubPage />);
+    await screen.findByRole('button', { name: 'Resume at step 7' });
+    expect(heading()).toBe('Step 9 of 14');
+    expect(h.open).not.toHaveBeenCalled();
+    await press('Resume at step 7');
+    expect(h.open.mock.calls).toEqual([['s1', 8]]);
+    expect(screen.getByText('Your tour is open in the other tab')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull();
+  });
+
+  it('starts over from step 1 without the saved step', async () => {
+    h.saved.mockResolvedValue(saved);
+    render(<WebTourHubPage />);
+    await screen.findByRole('button', { name: 'Resume at step 7' });
+    await press('Start over');
+    expect(h.open.mock.calls).toEqual([['s1', undefined]]);
+  });
+
+  it('follows a tour that is still playing after a reload', async () => {
+    h.saved.mockResolvedValue(saved);
+    render(<WebTourHubPage />);
+    await screen.findByRole('button', { name: 'Resume at step 7' });
+    await post(step);
+    expect(heading()).toBe('Your tour is open in the other tab');
+    expect(screen.getByText('Step 7 of 14')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull();
+  });
+
+  it.each(['web-tour/closed', 'web-tour/exit'] as const)(
+    'offers Resume after %s, and not once the tour is finished',
+    async (type) => {
+      h.saved.mockResolvedValueOnce(null).mockResolvedValue(saved);
+      render(<WebTourHubPage />);
+      await screen.findByText('Your tour is open in the other tab');
+      await post(step);
+      await post({ type, setId: 's1', stepIndex: 8 });
+      expect(
+        screen.getByRole('button', { name: 'Resume at step 7' })
+      ).toBeTruthy();
+      expect(screen.getByText('Step 9 of 14')).toBeTruthy();
+      await post({ type: 'web-tour/done', setId: 's1' });
+      expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull();
+    }
+  );
+
+  it('keeps Resume when resuming fails without a reason', async () => {
+    h.saved.mockResolvedValue(saved);
+    h.open.mockResolvedValue({ ok: false, error: 'no-reply' });
+    render(<WebTourHubPage />);
+    await screen.findByRole('button', { name: 'Resume at step 7' });
+    await press('Resume at step 7');
+    expect(
+      screen.getByText("The tour couldn't start. Try again.")
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Resume at step 7' })
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ['not-found', "This tour isn't available"],
+    ['no-access', "Web tours aren't available for your account yet."],
+    [
+      'signed-out',
+      'Sign in to Chrome with your Orono account to play this tour.',
+    ],
+    ['not-set-up', "Web tours aren't set up yet."],
+    ['offline', "The tour couldn't open. Check your connection and try again."],
+  ])('says why a tour was refused: %s', async (why, text) => {
+    h.open.mockResolvedValue(refused(why));
+    render(<WebTourHubPage />);
+    expect((await screen.findByRole('heading')).textContent).toBe(text);
+    expect(!!screen.queryByRole('button', { name: 'Try again' })).toBe(
+      why === 'offline'
+    );
+    expect(screen.queryByText('sign in')).toBeNull();
+  });
+
+  it('tries the same step again after losing the connection', async () => {
+    h.saved.mockResolvedValue(saved);
+    h.open.mockResolvedValueOnce(refused('offline'));
+    render(<WebTourHubPage />);
+    await screen.findByRole('button', { name: 'Resume at step 7' });
+    await press('Resume at step 7');
+    await press('Try again');
+    expect(h.open.mock.calls).toEqual([
+      ['s1', 8],
+      ['s1', 8],
+    ]);
+    expect(heading()).toBe('Post grades');
+  });
+
+  it('offers the update a tour needs, then checks the extension again', async () => {
+    h.open.mockResolvedValueOnce(refused('needs-update'));
+    h.update.mockResolvedValue('available');
+    render(<WebTourHubPage />);
+    const update = await screen.findByRole('button', { name: 'Update now' });
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.click(update);
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(h.open).toHaveBeenCalledTimes(2));
+    expect(heading()).toBe('Post grades');
   });
 });
 
