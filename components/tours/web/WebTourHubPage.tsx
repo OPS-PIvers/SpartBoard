@@ -1,6 +1,5 @@
 import { Button } from '@/components/common/Button';
 import React, {
-  lazy,
   Suspense,
   useEffect,
   useEffectEvent,
@@ -33,6 +32,7 @@ import {
   type WebTourPortEvent,
 } from './extensionClient';
 import {
+  ADMIN_RUN_PICTURE_PROTOCOL,
   CONDITIONS_PROTOCOL,
   OPEN_URL_PROTOCOL,
   PICK_ANY_PROTOCOL,
@@ -55,7 +55,8 @@ import type { ExtensionUpdateStatus } from './extensionProtocol';
 import { FROM_PUBLIC_LINK_PATH, parseTourPath, START_PARAM } from './tourLinks';
 import { setIdForPublicLink } from './publicLinkStart';
 import { scrubLocator } from './recordedSteps';
-import { runFixClues } from './fixClues';
+import { fixKey, runFixClues } from './fixClues';
+import { uploadCapturedPicture } from './intakeSave';
 import { StepsView } from '@/components/tours/steps/StepsView';
 import { StepsWalkthrough } from '@/components/tours/steps/StepsWalkthrough';
 import {
@@ -67,11 +68,11 @@ import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { PageLoader } from '@/components/common/PageLoader';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const SignInPage = lazy(() =>
-  import('@/components/auth/SignInPage').then((m) => ({
-    default: m.SignInPage,
-  }))
+const SignInPage = lazyNamed(
+  () => import('@/components/auth/SignInPage'),
+  'SignInPage'
 );
 
 interface HubTour {
@@ -91,7 +92,7 @@ const savedRunKey = (setId: string, uid: string) =>
 function readSavedRun(setId: string, uid: string, v: number): TourRun | null {
   try {
     const raw = window.sessionStorage.getItem(savedRunKey(setId, uid));
-    const run = raw ? parseTourRun(JSON.parse(raw)) : null;
+    const run = raw ? parseTourRun(JSON.parse(raw), setId) : null;
     return run && run.v === v && !run.done && run.exit === undefined
       ? run
       : null;
@@ -380,6 +381,7 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
   const [startFailed, setStartFailed] = useState(false);
   const exitAt = useRef<number | null>(null);
   const log = useRef<TourRunLog | null>(null);
+  const finishedLog = useRef<TourRunLog | null>(null);
   const startedHere = useRef(false);
 
   useEffect(() => {
@@ -445,15 +447,32 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     [tour, pictureUrls, pictures]
   );
 
+  const onSuggest = async (
+    event: Extract<WebTourPortEvent, { type: 'web-tour/suggest' }>
+  ) => {
+    const own = tour?.steps[event.stepIndex]?.web?.locator;
+    const run = log.current ?? finishedLog.current;
+    if (!own || !run) return;
+    const fix = runFixClues(scrubLocator(event.locator), own);
+    if (!event.picture) {
+      run.suggest(event.stepId, fix);
+      return;
+    }
+    if (!admin) return;
+    const uploaded = await uploadCapturedPicture(event.picture, setId).catch(
+      (err: unknown) => {
+        logError('WebTourHubPage.fixPicture', err, { setId });
+        return undefined;
+      }
+    );
+    if (!uploaded || (log.current ?? finishedLog.current) !== run) return;
+    run.picture(event.stepId, fixKey(fix), { ...uploaded, handBlurred: false });
+  };
+
   const onPortEvent = (event: WebTourPortEvent): boolean => {
     if (!tour || !eventFitsTour(event, tour.steps)) return false;
     if (event.type === 'web-tour/suggest') {
-      const own = tour.steps[event.stepIndex]?.web?.locator;
-      if (own)
-        log.current?.suggest(
-          event.stepId,
-          runFixClues(scrubLocator(event.locator), own)
-        );
+      void onSuggest(event);
       return true;
     }
     setPlay((prev) => reducePlay(prev, event));
@@ -477,6 +496,7 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     } else if (event.type === 'web-tour/done') {
       exitAt.current = null;
       run.end({ done: true });
+      finishedLog.current = run;
       log.current = null;
     } else {
       if (event.type === 'web-tour/exit') exitAt.current = event.stepIndex;
@@ -534,6 +554,7 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
       log.current.end({ done: false, exit: Math.max(furthest, 0) });
       log.current = null;
     }
+    finishedLog.current = null;
     exitAt.current = null;
     startedHere.current = true;
     setWatchEpoch((n) => n + 1);
@@ -548,7 +569,13 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
       extensionProtocol >= OPEN_URL_PROTOCOL,
       extensionProtocol >= PICK_ANY_PROTOCOL
     );
-    const result = await startWebTour(handoff, url, stepIndex);
+    const result = await startWebTour(
+      admin && extensionProtocol >= ADMIN_RUN_PICTURE_PROTOCOL
+        ? { ...handoff, adminRun: true }
+        : handoff,
+      url,
+      stepIndex
+    );
     if (!result.ok) {
       setStartFailed(true);
       setPlay((prev) =>

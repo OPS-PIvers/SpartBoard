@@ -1,4 +1,7 @@
-import type { ImportBlock, ImportInboxItem } from '@/utils/import/contract';
+import type {
+  ImportBlock,
+  ImportInboxItem,
+} from '@/functions/src/shared/import/contract';
 import type { PendingSource } from './importHandoff';
 
 const blockText = (block: ImportBlock): string =>

@@ -94,13 +94,13 @@ export const ReferenceEmbedStep: React.FC<ReferenceEmbedStepProps> = ({
     <div className="flex flex-col items-center gap-3 px-6 py-6 text-center">
       <MonitorX className="w-8 h-8 text-slate-400" aria-hidden="true" />
       <h3 className="text-base font-bold text-slate-800">
-        This page can&apos;t show inside SpartBoard
+        This page can&apos;t show inside Spartboard
       </h3>
       <p className="max-w-sm text-sm leading-relaxed text-slate-600">
         {verdict.cause === 'blocked' &&
           `${hostOf(url)} blocks other sites from showing its pages. An Embed would stay blank.`}
         {verdict.cause === 'insecure' &&
-          'This page uses an older, unsecured address. Browsers won’t show it inside SpartBoard.'}
+          'This page uses an older, unsecured address. Browsers won’t show it inside Spartboard.'}
         {verdict.cause === 'invalid' && 'This doesn’t look like a web address.'}
         {verdict.cause === 'policy' &&
           'Your building has turned off showing web pages in an Embed.'}

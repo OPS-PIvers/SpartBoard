@@ -69,8 +69,8 @@ vi.mock('@/context/PlcContext', () => ({
   },
 }));
 
-vi.mock('@/components/plc/PlcDashboard', () => ({
-  PlcDashboard: ({
+vi.mock('@/components/plc/teams/shell/TeamDashboard', () => ({
+  TeamDashboard: ({
     plc,
     activeSection,
     onClose,
@@ -161,7 +161,7 @@ describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wirin
     mockUsePlcs.mockReturnValue({ plcs: [fakePlc], loading: false });
   });
 
-  it('renders the deep-linked section through PlcProvider + PlcDashboard', () => {
+  it('renders the deep-linked section through PlcProvider + TeamDashboard', () => {
     render(<PlcRouteHost parsed={parsed({ section: 'settings' })} />);
 
     expect(screen.getByTestId('section-settings')).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import type { QuizResponse, QuizResponseAnswer } from '@/types';
 import { hasReachedTabWarningThreshold } from '@/utils/tabWarningThreshold';
-import { handedBack } from '@/utils/studentAccess';
+import { handedBack } from '@/functions/src/shared/studentAccess';
 import { getServerNow } from '@/utils/serverTime';
 
 export function canTeacherSubmit(

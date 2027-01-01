@@ -1,6 +1,5 @@
 import React, {
   Suspense,
-  lazy,
   useCallback,
   useContext,
   useMemo,
@@ -70,7 +69,7 @@ import {
   studentRowAction,
   type StudentRowAction,
 } from '@/utils/studentRowAction';
-import { rawClassId } from '@/utils/districtClassId';
+import { rawClassId } from '@/functions/src/shared/districtClassId';
 import { rawClassIdSet } from '@/utils/districtClassMatch';
 import { hasPeriodAccess } from '@/utils/periodAccess';
 import {
@@ -90,13 +89,13 @@ import { Spinner } from '@/components/common/Spinner';
 import {
   namedSupportMark,
   type SupportActors,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const WatchPanel = lazy(() =>
-  import('./WritingLiveViewPanel').then((m) => ({
-    default: m.WritingLiveViewPanel,
-  }))
+const WatchPanel = lazyNamed(
+  () => import('./WritingLiveViewPanel'),
+  'WritingLiveViewPanel'
 );
 
 const TYPE = 'writing';
@@ -334,7 +333,6 @@ export const WritingMonitor: React.FC<{
       />
       {peerOpen && session && (
         <PeerPairingModal
-          isOpen
           onClose={() => setPeerOpen(false)}
           students={peerStudents}
           initialGroups={peerGroups}

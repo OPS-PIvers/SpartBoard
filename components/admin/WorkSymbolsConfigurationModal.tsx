@@ -20,7 +20,6 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface WorkSymbolsConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission: FeaturePermission;
   onSave: (updates: Partial<FeaturePermission>) => void | Promise<void>;
@@ -41,7 +40,7 @@ const normalizeConfig = (raw: unknown): WorkSymbolsGlobalConfig => {
 
 export const WorkSymbolsConfigurationModal: React.FC<
   WorkSymbolsConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const BUILDINGS = useAdminBuildings();
   const { addToast } = useDashboard();
   const [globalConfig, setGlobalConfig] = useState<WorkSymbolsGlobalConfig>(
@@ -154,8 +153,6 @@ export const WorkSymbolsConfigurationModal: React.FC<
     uploadedThisSessionRef.current.clear();
     onClose();
   };
-
-  if (!isOpen) return null;
 
   return (
     <Modal

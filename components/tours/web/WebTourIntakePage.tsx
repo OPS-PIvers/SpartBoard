@@ -1,5 +1,4 @@
 import React, {
-  lazy,
   Suspense,
   useEffect,
   useEffectEvent,
@@ -24,11 +23,11 @@ import {
 import { useTourAuthor } from './useTourAuthor';
 import { PageLoading } from '@/components/layout/PageLoading';
 import type { ChromePort } from '@/components/tours/web/useWebTourRecorder';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const SignInPage = lazy(() =>
-  import('@/components/auth/SignInPage').then((m) => ({
-    default: m.SignInPage,
-  }))
+const SignInPage = lazyNamed(
+  () => import('@/components/auth/SignInPage'),
+  'SignInPage'
 );
 
 const connectExtension = (): ChromePort | null => {
@@ -68,6 +67,7 @@ export const WebTourIntakePage: React.FC = () => {
 };
 
 const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
+  const { adminDoc } = useAuth();
   const port = useRef<ChromePort | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const created = useRef(new Map<string, string>());
@@ -91,7 +91,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
       try {
         post({
           type: 'intake/ready',
-          drafts: await intakeDrafts(),
+          drafts: await intakeDrafts(adminDoc ?? null),
           protocol: EXTENSION_PROTOCOL_VERSION,
         });
       } catch (err) {
@@ -169,7 +169,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
     );
   if (phase === 'loading') return <PageLoading />;
   const text = noExtension
-    ? 'Open this page from the SpartBoard extension.'
+    ? 'Open this page from the Spartboard extension.'
     : phase === 'denied'
       ? "This account can't save web tours."
       : status === 'saving'

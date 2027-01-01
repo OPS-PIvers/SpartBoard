@@ -7,7 +7,6 @@ import {
   STUDENT_INPUT,
   STUDENT_PRIMARY_BUTTON,
   StudentScreenError,
-  StudentScreenEyebrow,
   StudentScreenLogo,
   StudentScreenShell,
   StudentScreenTitle,
@@ -15,8 +14,6 @@ import {
 import { Spinner } from '@/components/common/Spinner';
 
 interface StudentPinJoinCardProps {
-  eyebrow?: string;
-  submitLabel?: string;
   title: string;
   intro: string;
   code?: {
@@ -33,12 +30,10 @@ interface StudentPinJoinCardProps {
   submitTourId?: TourAnchorId;
   busy: boolean;
   error?: string | null;
-  footer?: React.ReactNode;
   preview?: boolean;
 }
 
 export const StudentPinJoinCard: React.FC<StudentPinJoinCardProps> = ({
-  eyebrow,
   title,
   intro,
   code,
@@ -50,9 +45,7 @@ export const StudentPinJoinCard: React.FC<StudentPinJoinCardProps> = ({
   submitTourId,
   busy,
   error = null,
-  footer,
   preview = false,
-  submitLabel,
 }) => {
   const { t } = useTranslation();
   const codeId = useId();
@@ -61,7 +54,6 @@ export const StudentPinJoinCard: React.FC<StudentPinJoinCardProps> = ({
   return (
     <StudentScreenShell banner={preview ? <TeacherPreviewBanner /> : undefined}>
       <StudentScreenLogo />
-      {eyebrow && <StudentScreenEyebrow>{eyebrow}</StudentScreenEyebrow>}
       <StudentScreenTitle>{title}</StudentScreenTitle>
       <p className="mt-2 text-sm text-slate-600">{intro}</p>
       <StudentScreenError message={error} />
@@ -121,13 +113,12 @@ export const StudentPinJoinCard: React.FC<StudentPinJoinCardProps> = ({
             <Spinner size="sm" />
           ) : (
             <>
-              {submitLabel ?? t('quizStudent.join.join')}
+              {t('quizStudent.join.join')}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </>
           )}
         </button>
       </form>
-      {footer}
     </StudentScreenShell>
   );
 };

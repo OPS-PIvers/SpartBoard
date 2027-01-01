@@ -5,7 +5,7 @@ import {
   DEFAULT_GRADEBOOK_SETTINGS,
   DEFAULT_PROFICIENCY_SCALE,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { GradebookSource } from '@/hooks/useGradebookSource';
 import { GradebookProvider } from '@/components/gradebook/GradebookProvider';
 import { GradebookAnalysis } from './GradebookAnalysis';

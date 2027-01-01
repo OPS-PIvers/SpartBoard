@@ -1,5 +1,5 @@
 import { DEFAULT_CLASSLINK_ORG_ID as OPERATOR_ORG_ID } from './classlinkShared';
-import { qualifyClassId, rawClassId } from './districtClassId';
+import { qualifyClassId, rawClassId } from './shared/districtClassId';
 
 export const STUDENT_CLAIMS_MAX_BYTES = 1000;
 

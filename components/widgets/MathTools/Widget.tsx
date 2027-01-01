@@ -394,17 +394,6 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                             aspectRatio: '1',
                           }}
                         >
-                          {item.emoji && (
-                            <span
-                              style={{
-                                fontSize:
-                                  'calc(min(20px, 7cqmin) * var(--widget-text-scale, 1))',
-                                lineHeight: 1,
-                              }}
-                            >
-                              {item.emoji}
-                            </span>
-                          )}
                           <span className="text-center leading-tight">
                             {item.label}
                           </span>

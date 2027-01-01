@@ -15,6 +15,7 @@ import {
   waitForPendingWrites,
   writeBatch,
 } from 'firebase/firestore';
+import { isOfflineError } from '@/utils/offlineError';
 import { db, isAuthBypass, isEmulatorBackend } from '@/config/firebase';
 import { BoardSaveError } from '@/utils/boardSaveError';
 import { assertViewAsCanWrite, isViewAsTab } from '@/utils/viewAsTab';
@@ -315,13 +316,6 @@ const normalizeServerBoard = (board: Dashboard): Dashboard => {
     withCollections.viewportHeight
   );
   return { ...withCollections, widgets };
-};
-
-const OFFLINE_ERROR_CODES = new Set(['unavailable', 'deadline-exceeded']);
-
-const isOfflineError = (err: unknown): boolean => {
-  const code = (err as { code?: unknown } | null)?.code;
-  return typeof code === 'string' && OFFLINE_ERROR_CODES.has(code);
 };
 
 interface DeferredSave {

@@ -38,7 +38,7 @@ import { toPublicStep } from '@/utils/guidedLearningPublicStep';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { assertGuidedLearningDocFits } from '@/utils/firestoreDocSize';
 import { wellFormedGlResponse } from '@/utils/guidedLearningResponseShape';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import { useSandboxedGuidedLearningSession } from './useTourSandboxed';
 
 const GL_SESSIONS_COLLECTION = 'guided_learning_sessions';

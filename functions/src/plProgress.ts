@@ -23,6 +23,7 @@ import {
   currentCycle,
   dueCompletion,
   heldUntil,
+  isHeld,
   openedCycle,
   readProgress,
   completionDocs,
@@ -313,6 +314,56 @@ function writeProgress(
   tx.set(ref, { ...next, recordId: recordRef.id });
 }
 
+function settleHold(
+  db: admin.firestore.Firestore,
+  tx: admin.firestore.Transaction,
+  ref: admin.firestore.DocumentReference,
+  target: { module: PlModule; moduleData: unknown },
+  current: PlProgress | null,
+  now: number,
+  who: PlLearner
+): PlProgress | null {
+  const due = dueCompletion(target.module, current, now);
+  if (due) {
+    writeProgress(db, tx, ref, target.moduleData, due, who);
+    return due;
+  }
+  const moved = heldUntil(target.module, current, now);
+  if (moved) tx.set(ref, moved);
+  return moved;
+}
+
+export async function settleHeldModule(
+  db: admin.firestore.Firestore,
+  who: PlLearner,
+  moduleId: string
+): Promise<PlProgress | null> {
+  const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
+  const module = isPathData(moduleData) ? null : readModule(moduleData);
+  if (module?.status !== 'published') return null;
+  const scope = await learnerScope(db, who.email, moduleId, module);
+  if (!scope) return null;
+  const ref = db.doc(`pl_progress/${who.email}/items/${moduleId}`);
+  const settled = await db.runTransaction(async (tx) => {
+    const current = readProgress((await tx.get(ref)).data());
+    return isHeld(current)
+      ? settleHold(
+          db,
+          tx,
+          ref,
+          { module, moduleData },
+          current,
+          Date.now(),
+          who
+        )
+      : null;
+  });
+  if (settled?.state === 'completed') {
+    await completePathsWith(db, who, moduleId);
+  }
+  return settled;
+}
+
 export async function openModule(
   db: admin.firestore.Firestore,
   who: PlLearner,
@@ -336,15 +387,21 @@ export async function openModule(
     const stored = (await tx.get(ref)).data();
     const now = Date.now();
     const current = currentCycle(readProgress(stored), scope.repeats, now);
-    const due = dueCompletion(module, current, now);
-    if (due) {
-      writeProgress(db, tx, ref, moduleData, due, who);
-      return { opened: false, finished: true, state: due.state };
-    }
-    const moved = heldUntil(module, current, now);
-    if (moved) {
-      tx.set(ref, moved);
-      return { opened: false, finished: false, state: moved.state };
+    const settled = settleHold(
+      db,
+      tx,
+      ref,
+      { module, moduleData },
+      current,
+      now,
+      who
+    );
+    if (settled) {
+      return {
+        opened: false,
+        finished: settled.state === 'completed',
+        state: settled.state,
+      };
     }
     const next = openedCycle(module, stored, scope.repeats, now, {
       moduleId,

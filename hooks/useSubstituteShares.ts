@@ -279,67 +279,35 @@ export function useSubstituteCollectionBoard(
     if (!shareId || !boardId) return;
     let cancelled = false;
     const requestKey = `${shareId}::${boardId}::${attempt}`;
+    const fail = (error: string) =>
+      setSnapshot({
+        key: requestKey,
+        share: null,
+        navSource: null,
+        contentVersion: null,
+        error,
+      });
 
     void (async () => {
       try {
         const parentRef = doc(db, 'shared_collections', shareId);
         const parentSnap = await getDoc(parentRef);
         if (cancelled) return;
-        if (!parentSnap.exists()) {
-          setSnapshot({
-            key: requestKey,
-            share: null,
-            navSource: null,
-            contentVersion: null,
-            error: 'This folder could not be found.',
-          });
-          return;
-        }
+        if (!parentSnap.exists())
+          return fail('This folder could not be found.');
         const parent = parentSnap.data() as SharedCollection;
-        if (parent.intendedMode !== 'substitute') {
-          setSnapshot({
-            key: requestKey,
-            share: null,
-            navSource: null,
-            contentVersion: null,
-            error: 'Not a substitute folder share.',
-          });
-          return;
-        }
-        if (!parent.expiresAt || parent.expiresAt <= Date.now()) {
-          setSnapshot({
-            key: requestKey,
-            share: null,
-            navSource: null,
-            contentVersion: null,
-            error: 'This share has expired.',
-          });
-          return;
-        }
-        if (!parent.boardIds.includes(boardId)) {
-          setSnapshot({
-            key: requestKey,
-            share: null,
-            navSource: null,
-            contentVersion: null,
-            error: 'This board is not part of the shared folder.',
-          });
-          return;
-        }
+        if (parent.intendedMode !== 'substitute')
+          return fail('Not a substitute folder share.');
+        if (!parent.expiresAt || parent.expiresAt <= Date.now())
+          return fail('This share has expired.');
+        if (!parent.boardIds.includes(boardId))
+          return fail('This board is not part of the shared folder.');
         if (
           !parent.buildingId ||
           canonicalBuildingId(parent.buildingId) !==
             canonicalBuildingId(expectedBuildingId)
-        ) {
-          setSnapshot({
-            key: requestKey,
-            share: null,
-            navSource: null,
-            contentVersion: null,
-            error: 'This share is not available in your building.',
-          });
-          return;
-        }
+        )
+          return fail('This share is not available in your building.');
 
         const boardRef = doc(
           db,
@@ -350,16 +318,8 @@ export function useSubstituteCollectionBoard(
         );
         const boardSnap = await getDoc(boardRef);
         if (cancelled) return;
-        if (!boardSnap.exists()) {
-          setSnapshot({
-            key: requestKey,
-            share: null,
-            navSource: null,
-            contentVersion: null,
-            error: 'This board could not be found in the folder.',
-          });
-          return;
-        }
+        if (!boardSnap.exists())
+          return fail('This board could not be found in the folder.');
         const boardData = boardSnap.data() as SharedCollectionBoardDoc;
         const board = boardData.dashboard;
         const widgets = Array.isArray(board.widgets) ? board.widgets : [];
@@ -405,15 +365,9 @@ export function useSubstituteCollectionBoard(
           boardId,
         });
         if (!cancelled) {
-          setSnapshot({
-            key: requestKey,
-            share: null,
-            navSource: null,
-            contentVersion: null,
-            error: friendlySubShareError(
-              err as { code?: string; message?: string }
-            ),
-          });
+          fail(
+            friendlySubShareError(err as { code?: string; message?: string })
+          );
         }
       }
     })();

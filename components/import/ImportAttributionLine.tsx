@@ -1,6 +1,6 @@
 import React from 'react';
-import type { ImportAttribution } from '@/utils/import/contract';
-import { GENERIC_PLATFORM } from '@/utils/import/contract';
+import type { ImportAttribution } from '@/functions/src/shared/import/contract';
+import { GENERIC_PLATFORM } from '@/functions/src/shared/import/contract';
 
 const PLATFORM_NAMES: Readonly<Record<string, string>> = {
   schoology: 'Schoology',
@@ -22,8 +22,7 @@ const safeUrl = (url: string): URL | null => {
 export const ImportAttributionLine: React.FC<{
   attribution: ImportAttribution;
   className?: string;
-  style?: React.CSSProperties;
-}> = ({ attribution, className, style }) => {
+}> = ({ attribution, className }) => {
   const url = safeUrl(attribution.sourceUrl);
   const site =
     (attribution.platform && attribution.platform !== GENERIC_PLATFORM
@@ -33,7 +32,7 @@ export const ImportAttributionLine: React.FC<{
   const title = attribution.sourceTitle.trim();
   const text = `Imported from ${site}${title ? ` · ${title}` : ''}`;
   return (
-    <p className={`truncate ${className ?? ''}`} style={style} title={text}>
+    <p className={`truncate ${className ?? ''}`} title={text}>
       {url ? (
         <a
           href={url.toString()}

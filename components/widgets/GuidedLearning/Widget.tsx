@@ -13,7 +13,6 @@ import React, {
   useMemo,
   useRef,
   useEffectEvent,
-  lazy,
   Suspense,
 } from 'react';
 import { deleteDoc, doc } from 'firebase/firestore';
@@ -91,7 +90,7 @@ import {
 } from '@/components/import/importHandoff';
 import { createGuidedLearningImportAdapter } from './adapters/guidedLearningImportAdapter';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
-import { UNIVERSAL_IMPORT_FEATURE } from '@/utils/import/contract';
+import { UNIVERSAL_IMPORT_FEATURE } from '@/functions/src/shared/import/contract';
 import { readPageSource } from '@/utils/import/pageImages';
 import { ImportedPagesPreview } from '@/components/common/ImportedPagesPreview';
 import {
@@ -113,31 +112,27 @@ import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 import { LazySpinner } from '@/components/widgets/GuidedLearning/LazySpinner';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningManager = lazy(() =>
-  import('./components/GuidedLearningManager').then((m) => ({
-    default: m.GuidedLearningManager,
-  }))
+const GuidedLearningManager = lazyNamed(
+  () => import('./components/GuidedLearningManager'),
+  'GuidedLearningManager'
 );
-const GuidedLearningStudio = lazy(() =>
-  import('./components/studio/GuidedLearningStudio').then((m) => ({
-    default: m.GuidedLearningStudio,
-  }))
+const GuidedLearningStudio = lazyNamed(
+  () => import('./components/studio/GuidedLearningStudio'),
+  'GuidedLearningStudio'
 );
-const GuidedLearningPlayer = lazy(() =>
-  import('./components/GuidedLearningPlayer').then((m) => ({
-    default: m.GuidedLearningPlayer,
-  }))
+const GuidedLearningPlayer = lazyNamed(
+  () => import('./components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
-const GuidedLearningResults = lazy(() =>
-  import('./components/GuidedLearningResults').then((m) => ({
-    default: m.GuidedLearningResults,
-  }))
+const GuidedLearningResults = lazyNamed(
+  () => import('./components/GuidedLearningResults'),
+  'GuidedLearningResults'
 );
-const GuidedLearningAIGenerator = lazy(() =>
-  import('./components/GuidedLearningAIGenerator').then((m) => ({
-    default: m.GuidedLearningAIGenerator,
-  }))
+const GuidedLearningAIGenerator = lazyNamed(
+  () => import('./components/GuidedLearningAIGenerator'),
+  'GuidedLearningAIGenerator'
 );
 
 const HELP_MOVE_TOAST: Record<MoveOutcome, string> = {
@@ -336,7 +331,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     },
     rememberRosters: (setId, rosterIds) => {
       const nextMap: Record<string, string[]> = {
-        ...(config.lastRosterIdsBySetId ?? {}),
+        ...config.lastRosterIdsBySetId,
       };
       if (rosterIds.length > 0) nextMap[setId] = rosterIds;
       else delete nextMap[setId];

@@ -266,7 +266,7 @@ export async function exchangeAssertion(
   }
   const user = await deps.getUserByEmail(email);
   if (!user || !user.emailVerified || user.student) {
-    throw deny('No SpartBoard teacher account for this email');
+    throw deny('No Spartboard teacher account for this email');
   }
   const eligibility = await checkEligibility(db, user.uid, email);
   if (!eligibility.ok || eligibility.orgId !== orgId) {

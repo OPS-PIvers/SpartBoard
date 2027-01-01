@@ -25,7 +25,7 @@ import {
   modificationLevelFields,
   modificationLevelOf,
   type ServedModificationLevel,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import type { WhiteboardTake } from '@/hooks/useWhiteboardRecording';
 import { nextTakeIndex } from '@/utils/answerTakeOrdering';
 import {

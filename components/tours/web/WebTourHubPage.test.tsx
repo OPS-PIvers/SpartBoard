@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { ExtensionStatus, WebTourPortEvent } from './extensionClient';
+import type { TourRun } from '@/components/tours/tourRuns';
 import { WebTourHubPage } from './WebTourHubPage';
 
 interface Hoisted {
@@ -28,7 +29,13 @@ interface Hoisted {
   onEvent: ((e: WebTourPortEvent) => void) | null;
   onGone: (() => void) | null;
   watches: number;
-  log: Record<'update' | 'match' | 'miss' | 'suggest' | 'end' | 'flush', Mock>;
+  log: Record<
+    'update' | 'match' | 'miss' | 'suggest' | 'picture' | 'end' | 'flush',
+    Mock
+  >;
+  upload: Mock;
+  realLog: boolean;
+  write: Mock;
   startLog: Mock;
 }
 
@@ -53,10 +60,14 @@ const h = vi.hoisted((): Hoisted => ({
     match: vi.fn(),
     miss: vi.fn(),
     suggest: vi.fn(),
+    picture: vi.fn(),
     end: vi.fn(),
     flush: vi.fn(),
   },
   startLog: vi.fn(),
+  upload: vi.fn(),
+  realLog: false,
+  write: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('@/context/useAuth', () => ({ useAuth: () => h.auth }));
@@ -66,12 +77,19 @@ vi.mock('@/components/auth/SignInPage', () => ({
 vi.mock('@/components/tours/publishedTours', () => ({
   loadPublishedTour: () => Promise.resolve(h.published),
 }));
-vi.mock('@/components/tours/tourRuns', async (orig) => ({
-  ...(await orig<typeof import('@/components/tours/tourRuns')>()),
-  startTourRunLog: (...args: unknown[]) => {
-    h.startLog(...args);
-    return h.log;
-  },
+vi.mock('@/components/tours/tourRuns', async (orig) => {
+  const actual = await orig<typeof import('@/components/tours/tourRuns')>();
+  return {
+    ...actual,
+    writeTourRun: (...args: unknown[]) => h.write(...args) as unknown,
+    startTourRunLog: (...args: Parameters<typeof actual.startTourRunLog>) => {
+      h.startLog(...args);
+      return h.realLog ? actual.startTourRunLog(...args) : h.log;
+    },
+  };
+});
+vi.mock('./intakeSave', () => ({
+  uploadCapturedPicture: (...args: unknown[]) => h.upload(...args) as unknown,
 }));
 vi.mock('./webTourHub', async (orig) => ({
   ...(await orig<typeof import('./webTourHub')>()),
@@ -153,6 +171,10 @@ beforeEach(() => {
   h.start.mockReset();
   h.open.mockReset();
   h.startLog.mockReset();
+  h.upload.mockReset();
+  h.write.mockClear();
+  h.realLog = false;
+  h.auth.isAdmin = false;
   Object.values(h.log).forEach((fn) => fn.mockReset());
   h.onEvent = null;
   h.onGone = null;
@@ -168,7 +190,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     profile: 'staff',
   };
 
-  it('opens the tour without asking for SpartBoard sign-in', async () => {
+  it('opens the tour without asking for Spartboard sign-in', async () => {
     h.auth.user = null;
     h.ping = staff8;
     h.open.mockResolvedValue({ ok: true, tabId: 7 });
@@ -392,7 +414,7 @@ describe('WebTourHubPage', () => {
     expect(await screen.findByText("This tour isn't available")).toBeTruthy();
   });
 
-  it('is unavailable for a SpartBoard tour or a missing one', async () => {
+  it('is unavailable for a Spartboard tour or a missing one', async () => {
     h.published = webTour('spartboard');
     const { unmount } = render(<WebTourHubPage />);
     expect(await screen.findByText("This tour isn't available")).toBeTruthy();
@@ -408,7 +430,7 @@ describe('WebTourHubPage', () => {
     expect(await screen.findByText('Post a Schoology update')).toBeTruthy();
     expect(
       await screen.findByText(
-        'Add the SpartBoard Chrome extension so this tour can point to each step on the site. For now, follow the pictures below.'
+        'Add the Spartboard Chrome extension so this tour can point to each step on the site. For now, follow the pictures below.'
       )
     ).toBeTruthy();
     expect(screen.getByText('Open the course')).toBeTruthy();
@@ -534,7 +556,7 @@ describe('WebTourHubPage', () => {
     vi.stubEnv('VITE_SPART_EXTENSION_ID', 'abcdefghijklmnopabcdefghijklmnop');
     render(<WebTourHubPage />);
     const get = await screen.findByRole('link', {
-      name: 'Get the SpartBoard extension',
+      name: 'Get the Spartboard extension',
     });
     expect(get.getAttribute('href')).toBe(
       'https://chromewebstore.google.com/detail/abcdefghijklmnopabcdefghijklmnop'
@@ -557,7 +579,7 @@ describe('WebTourHubPage', () => {
     render(<WebTourHubPage />);
     expect(
       await screen.findByText(
-        'Your SpartBoard extension needs an update to play this tour. For now, follow the pictures below.'
+        'Your Spartboard extension needs an update to play this tour. For now, follow the pictures below.'
       )
     ).toBeTruthy();
   });
@@ -636,6 +658,115 @@ describe('WebTourHubPage', () => {
     });
     expect(h.log.end).toHaveBeenCalledWith({ done: true });
     expect(screen.getByText('You finished this tour.')).toBeTruthy();
+  });
+
+  const uploaded = { path: 'web_tour_pictures/s1/x.jpg', w: 4, h: 2 };
+  const captured = {
+    dataUrl: 'data:image/jpeg;base64,AAAA',
+    w: 4,
+    h: 2,
+    target: { x: 0, y: 0, w: 1, h: 1 },
+  };
+  const playWithPicture = async (
+    isAdmin: boolean,
+    protocol: number,
+    before?: WebTourPortEvent
+  ) => {
+    h.auth.isAdmin = isAdmin;
+    h.ping = { kind: 'ready', protocol, version: '1', profile: 'staff' };
+    h.open.mockResolvedValue({ ok: false, error: 'unavailable' });
+    h.start.mockResolvedValue({ ok: true, tabId: 7 });
+    h.upload.mockResolvedValue(uploaded);
+    render(<WebTourHubPage />);
+    const start = await screen.findByRole('button', { name: /Start tour/ });
+    await act(async () => {
+      fireEvent.click(start);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      if (before) h.onEvent?.(before);
+      h.onEvent?.({
+        type: 'web-tour/suggest',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        locator: { role: 'button', css: '#post' },
+        picture: captured,
+      });
+      await Promise.resolve();
+    });
+    return h.start.mock.calls[0][0];
+  };
+
+  it("saves a fresh picture with the fix on an admin's own run (AB-699)", async () => {
+    expect(await playWithPicture(true, 24)).toMatchObject({ adminRun: true });
+    expect(h.upload).toHaveBeenCalledWith(captured, 's1');
+    await waitFor(() =>
+      expect(h.log.picture).toHaveBeenCalledWith('b', expect.any(String), {
+        ...uploaded,
+        handBlurred: false,
+      })
+    );
+  });
+
+  it('still saves the picture when the tour finished first', async () => {
+    await playWithPicture(true, 24, { type: 'web-tour/done', setId: 's1' });
+    await waitFor(() => expect(h.log.picture).toHaveBeenCalledTimes(1));
+  });
+
+  it("never asks for, uploads or saves a picture on a teacher's run", async () => {
+    expect(await playWithPicture(false, 24)).not.toHaveProperty('adminRun');
+    expect(h.log.suggest).not.toHaveBeenCalled();
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(h.log.picture).not.toHaveBeenCalled();
+  });
+
+  it('never puts an older fix back when its picture arrives late', async () => {
+    h.realLog = true;
+    h.auth.isAdmin = true;
+    h.ping = { kind: 'ready', protocol: 24, version: '1', profile: 'staff' };
+    h.open.mockResolvedValue({ ok: false, error: 'unavailable' });
+    h.start.mockResolvedValue({ ok: true, tabId: 7 });
+    h.upload.mockResolvedValue(uploaded);
+    render(<WebTourHubPage />);
+    const start = await screen.findByRole('button', { name: /Start tour/ });
+    await act(async () => {
+      fireEvent.click(start);
+      await Promise.resolve();
+    });
+    const suggest = (css: string, picture?: typeof captured) =>
+      h.onEvent?.({
+        type: 'web-tour/suggest',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        locator: { role: 'button', css },
+        ...(picture ? { picture } : {}),
+      });
+    await act(async () => {
+      h.onEvent?.({
+        type: 'web-tour/step',
+        setId: 's1',
+        stepIndex: 1,
+        stepId: 'b',
+        match: 'score',
+      });
+      suggest('#older');
+      suggest('#newer');
+      suggest('#older', captured);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      h.onEvent?.({ type: 'web-tour/done', setId: 's1' });
+      await Promise.resolve();
+    });
+    const run = h.write.mock.calls.at(-1)?.[2] as TourRun;
+    expect(run.fixes?.b).toMatchObject({ css: '#newer' });
+    expect(run).not.toHaveProperty('pictures');
+  });
+
+  it('starts an older extension with the message it knows', async () => {
+    expect(await playWithPicture(true, 23)).not.toHaveProperty('adminRun');
   });
 
   it('says so when the extension refuses the tour', async () => {

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GuidedLearningStep } from '@/types';
-import { parseTourPath, tourShortLinkCode } from './tourLinks';
+import {
+  buildTourUrl,
+  isTourUrl,
+  parseTourPath,
+  tourShortLinkCode,
+} from './tourLinks';
 import {
   canCheckWebTours,
   canPlayWebTours,
@@ -59,6 +64,22 @@ describe('tour links', () => {
     expect(parseTourPath('/tour/')).toBeNull();
     expect(parseTourPath('/tour/a.b')).toBeNull();
     expect(parseTourPath('/help/abc')).toBeNull();
+  });
+
+  it('accepts only the address of a tour page on this site', () => {
+    const url = buildTourUrl('set-1');
+    expect(isTourUrl(url)).toBe(true);
+    for (const other of [
+      `${url}?next=https://evil.example.com`,
+      `${url}#x`,
+      `${url}/edit`,
+      buildTourUrl('from-link'),
+      `${window.location.origin}/admin`,
+      'https://evil.example.com/tour/set-1',
+      `${window.location.origin}.evil.example.com/tour/set-1`,
+      '',
+    ])
+      expect(isTourUrl(other), other).toBe(false);
   });
 
   it('makes one short code per tour, within the slug limit', () => {
@@ -533,7 +554,7 @@ describe('hub', () => {
       expect(parsePortEvent(bad, 's')).toBeNull();
   });
 
-  it("carries a check run's fresh picture, never a teacher run's, and only to a page that reads it (C15)", () => {
+  it('carries a fresh picture only to a page that reads it (C15)', () => {
     const picture = {
       dataUrl: 'data:image/jpeg;base64,AAAA',
       w: 400,
@@ -551,8 +572,10 @@ describe('hub', () => {
       picture,
     };
     expect(parseWebTourCheckEvent(checked, 's')).toEqual(checked);
-    const { runId: _runId, ...teacher } = checked;
-    expect(parsePortEvent(teacher, 's')).not.toHaveProperty('picture');
+    const { runId: _runId, ...adminRun } = checked;
+    expect(parsePortEvent(adminRun, 's')).toEqual(adminRun);
+    expect(progressForPage(adminRun, 24)).toEqual(adminRun);
+    expect(progressForPage(adminRun, 23)).not.toHaveProperty('picture');
     for (const bad of [
       { ...picture, dataUrl: 'data:image/png;base64,AAAA' },
       { ...picture, target: { x: 0.9, y: 0, w: 0.5, h: 1 } },

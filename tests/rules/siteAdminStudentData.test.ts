@@ -375,13 +375,13 @@ describe.each([
 });
 
 describe.each([
-  ['hand-made admin', ADMINS.handMade],
-  ['synced super admin', ADMINS.syncedSuper],
-  ['synced domain admin', ADMINS.syncedDomain],
-])('%s on session docs', (_label, email) => {
-  it('lists, writes and resets polls and writes Next Up sessions', async () => {
+  ['hand-made admin', ADMINS.handMade, assertSucceeds],
+  ['synced super admin', ADMINS.syncedSuper, assertSucceeds],
+  ['synced domain admin', ADMINS.syncedDomain, assertFails],
+])('%s on session docs', (_label, email, listWithNoDistrict) => {
+  it('edits polls and Next Up sessions, and lists polls with no district filter only as an admin of every district', async () => {
     const db = as(email);
-    await assertSucceeds(
+    await listWithNoDistrict(
       getDocs(
         query(
           collection(db, 'poll_sessions'),
@@ -395,9 +395,9 @@ describe.each([
     );
   });
 
-  it('lists, reopens and deletes a wall share', async () => {
+  it('reopens and deletes a wall share, and lists shares with no district filter only as an admin of every district', async () => {
     const db = as(email);
-    await assertSucceeds(
+    await listWithNoDistrict(
       getDocs(
         query(
           collection(db, 'shared_activity_walls'),

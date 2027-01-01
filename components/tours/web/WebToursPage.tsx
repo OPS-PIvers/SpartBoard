@@ -1,5 +1,4 @@
 import React, {
-  lazy,
   Suspense,
   useContext,
   useEffect,
@@ -39,16 +38,15 @@ import { Button } from '@/components/common/Button';
 import { PageFrame } from '@/components/common/PageFrame';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Spinner } from '@/components/common/Spinner';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const TourAuthorsDialog = lazy(() =>
-  import('./TourAuthorsDialog').then((m) => ({
-    default: m.TourAuthorsDialog,
-  }))
+const TourAuthorsDialog = lazyNamed(
+  () => import('./TourAuthorsDialog'),
+  'TourAuthorsDialog'
 );
-const FreshserviceSettings = lazy(() =>
-  import('./FreshserviceSettings').then((m) => ({
-    default: m.FreshserviceSettings,
-  }))
+const FreshserviceSettings = lazyNamed(
+  () => import('./FreshserviceSettings'),
+  'FreshserviceSettings'
 );
 
 type Filter = 'all' | 'issues' | 'published' | 'changed' | 'draft' | 'public';
@@ -134,8 +132,9 @@ const matchesFilter = (filter: Filter, facts: RowFacts | undefined) => {
   return facts.publish === filter;
 };
 
-const WebTourEditor = lazy(() =>
-  import('./WebTourEditor').then((m) => ({ default: m.WebTourEditor }))
+const WebTourEditor = lazyNamed(
+  () => import('./WebTourEditor'),
+  'WebTourEditor'
 );
 
 const SET_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -159,14 +158,17 @@ export const WebToursPage: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [listFailed, setListFailed] = useState(false);
   const canFresh = useCanFreshserviceSettings();
-  const articles = useFreshserviceArticles(useCanFreshservice());
+  const auth = useContext(AuthContext);
+  const articles = useFreshserviceArticles(
+    useCanFreshservice(),
+    auth?.adminDoc ?? null
+  );
   const fresh: FreshFilter = articles ? view.fresh : '';
   const entries = useWebTourListData(tours, {
     author: useTourAuthor().author,
     articles,
   });
   const [freshOpen, setFreshOpen] = useState(false);
-  const auth = useContext(AuthContext);
   const adminEmail = auth?.isAdmin ? (auth.user?.email ?? null) : null;
   const [authorsOpen, setAuthorsOpen] = useState(false);
   const [linkedId] = useState(() =>
@@ -176,16 +178,18 @@ export const WebToursPage: React.FC = () => {
     new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_STEP_PARAM)
   );
 
+  const adminDoc = auth?.adminDoc ?? null;
   useEffect(() => {
     if (webToursDevSeed()) return;
     return watchWebTourDrafts(
+      adminDoc,
       (sets) => {
         setListFailed(false);
         setTours(sets);
       },
       () => setListFailed(true)
     );
-  }, []);
+  }, [adminDoc]);
 
   useEffect(
     () => () => {

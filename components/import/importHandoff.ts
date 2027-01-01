@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import type { WidgetType } from '@/types';
-import type { ImportInboxItem, ImportTarget } from '@/utils/import/contract';
+import type {
+  ImportInboxItem,
+  ImportTarget,
+} from '@/functions/src/shared/import/contract';
 import type { ConversionInput } from '@/utils/import/aiConversion';
 
 export interface PendingSource {

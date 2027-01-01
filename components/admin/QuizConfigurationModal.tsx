@@ -37,7 +37,6 @@ import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface QuizConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission: FeaturePermission;
   onSave: (
@@ -54,7 +53,6 @@ const normalizeConfig = (raw: unknown): QuizGlobalConfig => {
 };
 
 export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
-  isOpen,
   onClose,
   permission,
   onSave,
@@ -157,8 +155,6 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   const MODE_COPY: Record<QuizHandRaiseMode, { label: string; hint?: string }> =
     {
       'teacher-choice': {
@@ -242,7 +238,7 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={() => void requestClose()}
       maxWidth="max-w-5xl"
       customHeader={header}

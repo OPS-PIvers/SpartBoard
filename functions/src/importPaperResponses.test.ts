@@ -1238,7 +1238,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       )
     ).rejects.toMatchObject({
       code: 'failed-precondition',
-      message: 'Refresh SpartBoard to import this batch.',
+      message: 'Refresh Spartboard to import this batch.',
     });
     expect(committed).toEqual([]);
     expect(docs[RESP]).toBeUndefined();

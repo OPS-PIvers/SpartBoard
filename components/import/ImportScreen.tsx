@@ -14,7 +14,10 @@ import {
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { TOOLS } from '@/config/tools';
-import type { ImportInboxItem, ImportTarget } from '@/utils/import/contract';
+import type {
+  ImportInboxItem,
+  ImportTarget,
+} from '@/functions/src/shared/import/contract';
 import type { PendingSource } from './importHandoff';
 import type { DroppedPage } from './fetchImportPage';
 import {
@@ -91,7 +94,7 @@ interface Row {
 const PAGE_NOTES: Partial<Record<DroppedPage['status'], string>> = {
   blocked: 'Your district doesn’t allow importing from this site.',
   'use-extension':
-    'To use what’s on this page, send it with the SpartBoard extension.',
+    'To use what’s on this page, send it with the Spartboard extension.',
 };
 
 export const ImportScreen: React.FC<ImportScreenProps> = ({
@@ -329,7 +332,7 @@ const SourceRow: React.FC<{
           </div>
           {targets.length === 0 && !courseFile ? (
             <p className="text-sm text-slate-600" role="status">
-              SpartBoard can’t import this yet.
+              Spartboard can’t import this yet.
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">

@@ -44,6 +44,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/components/tours/webTours', () => ({
   watchWebTourDrafts: (
+    _adminDoc: unknown,
     onChange: (sets: GuidedLearningSet[]) => void,
     onError: () => void
   ) => {
@@ -119,7 +120,10 @@ vi.mock('./webTourListSources', () => ({
   },
 }));
 vi.mock('@/components/tours/publicLink/publicLinkStore', () => ({
-  watchAllPublicLinks: (onChange: (records: object) => void) => {
+  watchAllPublicLinks: (
+    _adminDoc: unknown,
+    onChange: (records: object) => void
+  ) => {
     onChange({});
     return () => undefined;
   },

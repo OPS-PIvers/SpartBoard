@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { SketchFrame } from '@/types/sketch';
+import type { SketchFrame } from '@/functions/src/shared/sketch/types';
 import type { AskedFlag } from './workingWidget/frameParams';
 
 export const frameFlagsKey = (frame: SketchFrame): string =>

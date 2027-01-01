@@ -1,5 +1,5 @@
 import type { ApiFailure } from '../spartboardApi';
-import type { ImportSendRequest } from '@/utils/import/contract';
+import type { ImportSendRequest } from '@/functions/src/shared/import/contract';
 
 export const SEND_CONTENT_FILE = 'send.js';
 export const SEND_HOST_ID = 'spartboard-send';

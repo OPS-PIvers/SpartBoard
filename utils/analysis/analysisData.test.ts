@@ -3,7 +3,7 @@ import {
   DEFAULT_PROFICIENCY_SCALE,
   type FinalScore,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   EMPTY_ANALYSIS_FILTER,
   collectTargets,

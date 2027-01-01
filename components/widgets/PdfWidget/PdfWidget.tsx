@@ -71,7 +71,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!savedStrokes || !strokeKey) return;
     const boardCopy = config.pageStrokes?.[strokeKey] ?? [];
     if (JSON.stringify(boardCopy) === JSON.stringify(savedStrokes)) return;
-    const all = { ...(config.pageStrokes ?? {}) };
+    const all = { ...config.pageStrokes };
     if (savedStrokes.length > 0) all[strokeKey] = savedStrokes;
     else delete all[strokeKey];
     if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) return;
@@ -79,7 +79,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   }, [savedStrokes, strokeKey, config.pageStrokes, updateWidget, widget.id]);
 
   const saveStrokes = (next: PdfPageStroke[]) => {
-    const all = { ...(config.pageStrokes ?? {}) };
+    const all = { ...config.pageStrokes };
     if (next.length > 0) all[strokeKey] = next;
     else delete all[strokeKey];
     updateWidget(widget.id, { config: { pageStrokes: all } });
@@ -95,7 +95,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const handleAddStroke = (stroke: PdfPageStroke) => {
     if (docPending) return false;
     const next = [...pageStrokes, stroke];
-    const all = { ...(config.pageStrokes ?? {}), [strokeKey]: next };
+    const all = { ...config.pageStrokes, [strokeKey]: next };
     if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) {
       addToast(
         'Drawing limit reached. Undo or clear some drawing to keep going.',

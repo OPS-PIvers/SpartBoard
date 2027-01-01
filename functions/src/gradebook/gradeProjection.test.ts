@@ -44,7 +44,7 @@ import {
   handleStudentDocWrite,
 } from './gradeIndexTriggers';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
-import { DEFAULT_PROFICIENCY_SCALE } from '../gradebookCore';
+import { DEFAULT_PROFICIENCY_SCALE } from '../shared/gradebookCore';
 import type { IndexRow } from './types';
 
 type Db = Parameters<typeof projectRow>[0];

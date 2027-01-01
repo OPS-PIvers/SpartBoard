@@ -10,7 +10,10 @@ import {
   resolveStudentTargetRef,
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
-import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import {
+  compareLastFirst,
+  lastFirst,
+} from '@/functions/src/shared/studentName';
 
 export interface MakeUpStudent {
   uid: string;

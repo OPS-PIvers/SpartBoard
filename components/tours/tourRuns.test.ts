@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fixKey } from './web/fixClues';
 import { parseTourRun, startTourRunLog, type TourRun } from './tourRuns';
 
 vi.mock('@/config/firebase', () => ({ db: {}, isConfigured: false }));
@@ -244,5 +245,71 @@ describe('parseTourRun web fields', () => {
         fixes: { a: { role: 'button' }, b: { evil: 1 }, c: 'x' },
       })
     ).toMatchObject({ admin: true, fixes: { a: { role: 'button' } } });
+  });
+});
+
+describe('fix pictures on a run (AB-699)', () => {
+  const fix = { role: 'button', name: 'Save' };
+  const picture = {
+    path: 'web_tour_pictures/set/a.jpg',
+    w: 4,
+    h: 2,
+    handBlurred: false,
+  };
+  const start = (admin: boolean) => {
+    const write = writer();
+    const log = startTourRunLog(
+      'set',
+      'uid',
+      { v: 3, furthest: 0, surface: 'web', admin },
+      write,
+      0
+    );
+    log.match('a', 'none');
+    log.suggest('a', fix);
+    const last = () => {
+      vi.advanceTimersByTime(0);
+      return write.mock.calls.at(-1)?.[0];
+    };
+    return { log, last };
+  };
+
+  it("keeps a picture on an admin's run and never on a teacher's", () => {
+    const own = start(true);
+    own.log.picture('a', fixKey(fix), picture);
+    expect(own.last()?.pictures).toEqual({ a: picture });
+    const teacher = start(false);
+    teacher.log.picture('a', fixKey(fix), picture);
+    expect(teacher.last()).not.toHaveProperty('pictures');
+  });
+
+  it('drops a picture whose fix changed or went away', () => {
+    const { log, last } = start(true);
+    log.picture('a', 'other', picture);
+    expect(last()).not.toHaveProperty('pictures');
+    log.picture('a', fixKey(fix), picture);
+    log.suggest('a', { text: 'Post' });
+    expect(last()).not.toHaveProperty('pictures');
+    log.picture('a', fixKey({ text: 'Post' }), picture);
+    log.match('a', 'role');
+    expect(last()).not.toHaveProperty('pictures');
+  });
+
+  it('saves a picture that finishes uploading after the run ended', () => {
+    const { log, last } = start(true);
+    log.end({ done: true });
+    log.picture('a', fixKey(fix), picture);
+    expect(last()).toMatchObject({ done: true, pictures: { a: picture } });
+  });
+
+  it("reads pictures only from an admin's run and the tour's own folder", () => {
+    const { log, last } = start(true);
+    log.picture('a', fixKey(fix), picture);
+    const saved = last();
+    expect(parseTourRun(saved, 'set')).toEqual(saved);
+    expect(parseTourRun(saved, 'other')).not.toHaveProperty('pictures');
+    expect(
+      parseTourRun({ ...saved, admin: undefined }, 'set')
+    ).not.toHaveProperty('pictures');
   });
 });

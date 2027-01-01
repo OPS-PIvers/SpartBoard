@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, isConfigured } from '@/config/firebase';
-import { BACKGROUND_GRADIENTS } from '@/config/backgrounds';
+import { BACKGROUND_GRADIENTS } from '@/functions/src/shared/backgrounds';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import type { BackgroundPreset } from '@/types';
@@ -110,7 +110,7 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
           setDistrict,
           tourAttr('admin.backgrounds.default-district'),
           'District default background',
-          'Snowy (SpartBoard default)'
+          'Snowy (Spartboard default)'
         )}
       </label>
       {buildings.map((b) => (

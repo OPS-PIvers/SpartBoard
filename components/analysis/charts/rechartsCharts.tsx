@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
+import type { ProficiencyScale } from '@/functions/src/shared/gradebookCore';
 import { histogramBins } from '@/utils/analysis/analysisData';
 import { bandFor, scaleCutoffs } from './bands';
 

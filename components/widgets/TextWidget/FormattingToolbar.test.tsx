@@ -26,10 +26,8 @@ describe('FormattingToolbar', () => {
   const mockEditorRef = {
     current: document.createElement('div'),
   } as React.RefObject<HTMLDivElement>;
-  const mockVerticalAlignChange = vi.fn();
   const mockSuppressInputRef = { current: false };
   const mockOnContentChange = vi.fn();
-  const mockOnBgColorChange = vi.fn();
   let execCommandMock: ReturnType<
     typeof vi.fn<
       (commandId: string, showUI?: boolean, value?: string) => boolean
@@ -39,12 +37,8 @@ describe('FormattingToolbar', () => {
   const defaultProps = {
     editorRef: mockEditorRef,
     configFontSize: 18,
-    verticalAlign: 'top' as const,
-    onVerticalAlignChange: mockVerticalAlignChange,
     suppressInputRef: mockSuppressInputRef,
     onContentChange: mockOnContentChange,
-    bgColor: '#fef9c3',
-    onBgColorChange: mockOnBgColorChange,
   };
 
   beforeEach(() => {
@@ -72,9 +66,6 @@ describe('FormattingToolbar', () => {
     expect(screen.getByTitle('Align Right')).toBeInTheDocument();
     expect(screen.getByTitle('Decrease Indent')).toBeInTheDocument();
     expect(screen.getByTitle('Increase Indent')).toBeInTheDocument();
-    expect(screen.getByTitle('Align Top')).toBeInTheDocument();
-    expect(screen.getByTitle('Align Middle')).toBeInTheDocument();
-    expect(screen.getByTitle('Align Bottom')).toBeInTheDocument();
   });
 
   it('calls execCommand when bold button is clicked', () => {
@@ -435,15 +426,6 @@ describe('FormattingToolbar', () => {
     });
   });
 
-  it('updates vertical alignment from toolbar buttons', () => {
-    render(<FormattingToolbar {...defaultProps} />);
-
-    fireEvent.click(screen.getByTitle('Alignment & Layout'));
-    fireEvent.click(screen.getByTitle('Align Bottom'));
-
-    expect(mockVerticalAlignChange).toHaveBeenCalledWith('bottom');
-  });
-
   it('calls execCommand when italic button is clicked', () => {
     render(<FormattingToolbar {...defaultProps} />);
     const italicButton = screen.getByTitle('Italic');
@@ -475,22 +457,8 @@ describe('FormattingToolbar', () => {
     expect(screen.getByLabelText('No highlight')).toBeInTheDocument();
   });
 
-  it('calls onBgColorChange when background color swatch is clicked', () => {
+  it('drops note background and vertical alignment because the drawer owns them', () => {
     render(<FormattingToolbar {...defaultProps} />);
-    fireEvent.click(screen.getByTitle('Colors'));
-    fireEvent.click(screen.getByLabelText('Background: Yellow'));
-    expect(mockOnBgColorChange).toHaveBeenCalledWith('#fef9c3');
-  });
-
-  it('drops note background and vertical alignment when the drawer owns them', () => {
-    const {
-      verticalAlign: _va,
-      onVerticalAlignChange: _onVa,
-      bgColor: _bg,
-      onBgColorChange: _onBg,
-      ...selectionOnly
-    } = defaultProps;
-    render(<FormattingToolbar {...selectionOnly} />);
     fireEvent.click(screen.getByTitle('Colors'));
     expect(screen.getAllByLabelText(/^Font Color: /)).toHaveLength(5);
     expect(screen.queryByLabelText('Background: Yellow')).toBeNull();

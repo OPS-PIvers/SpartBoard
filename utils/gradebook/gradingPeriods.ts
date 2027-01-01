@@ -1,4 +1,4 @@
-import type { GradingPeriodSetDoc } from './gradebookCore';
+import type { GradingPeriodSetDoc } from '@/functions/src/shared/gradebookCore';
 
 export interface GradingPeriodSet extends GradingPeriodSetDoc {
   id: string;

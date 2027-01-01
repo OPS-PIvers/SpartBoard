@@ -168,7 +168,7 @@ describe('buildPaperSheetsHtml', () => {
     for (const page of pages(html)) {
       expect(page.match(/class="foot"/g)).toHaveLength(1);
       expect(page).toContain('aria-label="SPARTRON"');
-      expect(page).toContain('SpartBoard Responses');
+      expect(page).toContain('Spartboard Responses');
     }
   });
 

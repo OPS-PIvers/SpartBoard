@@ -1,1 +1,0 @@
-export { SoundboardWidget } from './Widget';

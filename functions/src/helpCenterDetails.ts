@@ -75,7 +75,7 @@ export function parseDetailsRequest(raw: unknown): DetailsRequest {
   };
 }
 
-export const HELP_DETAILS_SYSTEM_PROMPT = `You write the Help Center card for a SpartBoard tour. SpartBoard is a classroom dashboard where teachers put widgets on a board. Teachers pick a tour by its card, which shows the title and the description.
+export const HELP_DETAILS_SYSTEM_PROMPT = `You write the Help Center card for a Spartboard tour. Spartboard is a classroom dashboard where teachers put widgets on a board. Teachers pick a tour by its card, which shows the title and the description.
 
 Rules:
 - Title: the task in the teacher's words, starting with a verb, under 60 characters. Example: "Make random groups".

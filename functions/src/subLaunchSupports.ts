@@ -7,7 +7,7 @@ import {
   supportAccommodationsId,
   type SupportAccommodationsDoc,
   type SupportStaffGrant,
-} from './supportStaff/shared.gen';
+} from './shared/supportStaff';
 import { liveGrant } from './supportStaff/grants';
 import type { ClassLive } from './supportStaff/classLive';
 import type { StudentTargetRef } from './studentTargetDirectory';

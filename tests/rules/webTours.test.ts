@@ -246,7 +246,7 @@ describe('web tour snapshots', () => {
     await assertFails(getDoc(doc(outside, `${TOURS}/_meta`)));
   });
 
-  it('denies a SpartBoard snapshot to a non-district staff account', async () => {
+  it('denies a Spartboard snapshot to a non-district staff account', async () => {
     await assertFails(
       getDoc(doc(asOutsideTeacher().firestore(), `${TOURS}/s1`))
     );
@@ -354,7 +354,7 @@ describe('tour authors', () => {
     await assertSucceeds(deleteDoc(doc(asAdmin().firestore(), `${DRAFTS}/w1`)));
   });
 
-  it('never lets an author claim a SpartBoard tour’s id for a draft (6L8Vk)', async () => {
+  it('never lets an author claim a Spartboard tour’s id for a draft (6L8Vk)', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'building_guided_learning/g1'), {
         title: 'Live draft',
@@ -433,7 +433,7 @@ describe('tour authors', () => {
     await assertFails(deleteDoc(doc(db, `${TOURS}/w1`)));
   });
 
-  it('lets an author read runs and counts of a web tour, not of a SpartBoard tour', async () => {
+  it('lets an author read runs and counts of a web tour, not of a Spartboard tour', async () => {
     const db = asAuthor().firestore();
     await assertSucceeds(getDocs(collection(db, `${TOURS}/w1/runs`)));
     await assertSucceeds(getDoc(doc(db, `${TOURS}/w1/stats/counts`)));
@@ -621,9 +621,11 @@ describe('web_tour_pictures storage', () => {
     expect(body).toContain(
       'allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();'
     );
-    expect(body).toContain('allow list, delete: if isTourAuthor();');
     expect(body).toContain(
-      'allow create: if uploadStampOk() && isTourAuthor() &&'
+      'allow delete: if fileInMyDistrict() ? isTourAuthor() : isAdmin();'
+    );
+    expect(body).toContain(
+      'allow create: if (uploadStampOk() && fileInMyDistrict() ? isTourAuthor() : isGlobalAdmin()) &&'
     );
     expect(body).not.toContain('update');
     expect(body).toContain('request.resource.size <= 5 * 1024 * 1024');

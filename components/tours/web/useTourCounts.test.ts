@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countsText, parseTourCounts } from './useTourCounts';
+import { countsText, parseTourCounts, sumTourCounts } from './useTourCounts';
 
 describe('tour counts', () => {
   it('reads a missing or malformed doc as zeros', () => {
@@ -27,5 +27,18 @@ describe('tour counts', () => {
     expect(countsText({ ...c, linkViews: 1 }, false)).toBe(
       nb('1 view · 0 finished · 1 link-only view')
     );
+  });
+});
+
+describe('sumTourCounts', () => {
+  it('shows an old count unchanged and adds newer docs to it', () => {
+    const old = { plays: 12, finished: 4, linkViews: 3 };
+    expect(sumTourCounts([])).toEqual({ plays: 0, finished: 0, linkViews: 0 });
+    expect(sumTourCounts([old])).toEqual(old);
+    expect(sumTourCounts([old, { plays: 2 }, { linkViews: 1 }])).toEqual({
+      plays: 14,
+      finished: 4,
+      linkViews: 4,
+    });
   });
 });

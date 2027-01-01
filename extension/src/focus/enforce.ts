@@ -1,5 +1,5 @@
-import { FOCUS_ALWAYS_ALLOWED_HOSTS } from '@/utils/focus/contract';
-import { matchFocusUrl } from '@/utils/focus/allowlist';
+import { FOCUS_ALWAYS_ALLOWED_HOSTS } from '@/functions/src/shared/focus/contract';
+import { matchFocusUrl } from '@/functions/src/shared/focus/allowlist';
 import {
   isBlockedTopLevel,
   isEnforcing,

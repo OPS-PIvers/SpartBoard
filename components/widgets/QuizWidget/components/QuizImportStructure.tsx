@@ -3,7 +3,10 @@ import type { QuizQuestion, QuizSection } from '@/types';
 import { MathText } from '@/components/common/MathText';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
+import {
+  categoriesOf,
+  parseCategorizeAnswer,
+} from '@/functions/src/shared/quizCategorize';
 import {
   gatePartFor,
   partGateNote,

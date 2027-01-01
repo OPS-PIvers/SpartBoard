@@ -5,7 +5,7 @@ import type { FlashcardCard, FlashcardSide } from '@/types';
 import {
   matchFlashcardAnswer,
   type FlashcardMatch,
-} from '@/utils/flashcardMatch';
+} from '@/functions/src/shared/flashcardMatch';
 import { getFlashcardAnswerCharacters } from '@/config/flashcardCharBars';
 import {
   CharacterBar,

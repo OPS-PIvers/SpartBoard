@@ -28,7 +28,7 @@ import {
   type SupportStaffListEntry,
   type SupportStaffLogEntry,
   type SupportStaffLogRow,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import { invalid } from '../utils/invalid';
 
 export interface SupportStaffCaller {
@@ -123,7 +123,7 @@ async function loadOwnedClass(
 ): Promise<OwnedClass> {
   const domain = normalizeEmailDomain(email);
   const orgId = domain ? await resolveOrgIdForDomain(db, domain) : null;
-  if (!orgId) denied('Your account is not part of a school on SpartBoard.');
+  if (!orgId) denied('Your account is not part of a school on Spartboard.');
   const snap = await db.doc(`users/${caller.uid}/rosters/${rosterId}`).get();
   if (!snap.exists) throw new HttpsError('not-found', 'That class is gone.');
   const r = snap.data() ?? {};

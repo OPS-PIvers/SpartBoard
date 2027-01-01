@@ -6,7 +6,7 @@ import {
   matchFlashcardAnswer,
   parseFlashcardAnswerVariants,
   type FlashcardMatchKind,
-} from './flashcardMatch';
+} from '@/functions/src/shared/flashcardMatch';
 
 interface MatchCase {
   name: string;
@@ -63,18 +63,6 @@ describe('flashcard answer matcher', () => {
 
   it('counts adjacent transpositions as one edit', () => {
     expect(flashcardEditDistance('friend', 'frined')).toBe(1);
-  });
-});
-
-describe('server mirror', () => {
-  it('stays byte-identical to the client matcher', () => {
-    const read = (...path: string[]) =>
-      readFileSync(resolve(process.cwd(), ...path));
-    expect(
-      read('functions', 'src', 'flashcardMatch.ts').equals(
-        read('utils', 'flashcardMatch.ts')
-      )
-    ).toBe(true);
   });
 });
 

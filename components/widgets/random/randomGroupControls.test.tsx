@@ -20,7 +20,6 @@ const show = (groupControls: GroupControls) => {
     <RandomGroups
       displayResult={[{ id: 'g1', names: ['Ann', 'Ben'] }]}
       sharedGroups={[{ id: 'g1', name: 'Owls' }]}
-      editable
       onRenameGroup={onRenameGroup}
       onToggleLock={vi.fn()}
       onChangeGroupColor={vi.fn()}

@@ -1,4 +1,4 @@
-import { studentAccess } from './studentAccess';
+import { studentAccess } from '@/functions/src/shared/studentAccess';
 export type StudentRowAction = 'unlock' | 'unsubmit' | 'reopen' | 'let-in';
 
 export const STUDENT_ROW_ACTION_LABEL: Record<StudentRowAction, string> = {

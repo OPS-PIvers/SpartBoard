@@ -5,7 +5,7 @@ import {
   type PieceName,
   type PiecePropValue,
 } from '@/config/pieceManifest';
-import type { TextPiece } from '@/types/sketch';
+import type { TextPiece } from '@/functions/src/shared/sketch/types';
 
 export const LUCIDE_ICON_NAMES = Object.keys(icons);
 

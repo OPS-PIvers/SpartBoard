@@ -20,7 +20,7 @@ import type {
   CourseAgenda,
   CourseInput,
   CoursePinnedLink,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 import { DeckAccessError, DeckDrive } from './agenda/deckDrive';
 import { AgendaDialog } from './agenda/AgendaDialog';
 import { useDeckCheck } from './agenda/useDeckCheck';

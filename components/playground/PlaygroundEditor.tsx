@@ -15,7 +15,7 @@ import type {
   SketchInstruction,
   SketchPiece,
   SketchPoint,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import {
   computeGuides,
   EMPTY_GUIDES,
@@ -89,7 +89,7 @@ import { PackedWidgetFrame } from './PackedWidgetFrame';
 import { LinkHandle, LinkLayer } from './LinkLayer';
 import type { LinkDrag, PackedNav } from './prototypeLinks';
 import type { LinkSource } from './LinkLayer';
-import { MAX_NOTE_POINTERS } from '@/utils/sketch';
+import { MAX_NOTE_POINTERS } from '@/functions/src/shared/sketch/parse';
 import { InstructionsLayer, type InstructionPart } from './InstructionsLayer';
 import {
   MIN_ARROW_LENGTH,
@@ -1704,7 +1704,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             }
           })
         );
-        return;
       }
     }
   });

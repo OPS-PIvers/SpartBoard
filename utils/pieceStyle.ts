@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { PieceStyle } from '@/types/sketch';
+import type { PieceStyle } from '@/functions/src/shared/sketch/types';
 
 const COLOR =
   /^((?:rgb|rgba|oklch|oklab|hsl|hsla|lab|lch|color)\(.*\)|#[0-9a-f]{3,8})$/i;

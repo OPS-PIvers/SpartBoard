@@ -58,7 +58,6 @@ describe('WorkSymbolsConfigurationModal — building id canonicalization', () =>
   it('shows a legacy-id-assigned building as explicitly assigned', () => {
     render(
       <WorkSymbolsConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={permission}
         onSave={vi.fn()}
@@ -79,7 +78,6 @@ describe('WorkSymbolsConfigurationModal — building id canonicalization', () =>
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(
       <WorkSymbolsConfigurationModal
-        isOpen
         onClose={vi.fn()}
         permission={permission}
         onSave={onSave}

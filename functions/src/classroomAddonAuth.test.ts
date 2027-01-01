@@ -562,7 +562,7 @@ const attachData = {
   addOnToken: 'addon-tok',
   origin: 'https://spartboard.web.app',
   quizCode: 'ABC123',
-  title: 'SpartBoard: My Quiz',
+  title: 'Spartboard: My Quiz',
 };
 
 describe('createClassroomAttachment (spike)', () => {
@@ -592,7 +592,7 @@ describe('createClassroomAttachment (spike)', () => {
     expect(body.studentViewUri.uri).toBe(
       'https://spartboard.web.app/classroom-addon/student?code=ABC123&kind=quiz'
     );
-    expect(body.title).toBe('SpartBoard: My Quiz');
+    expect(body.title).toBe('Spartboard: My Quiz');
     expect(body.studentWorkReviewUri?.uri).toBe(body.teacherViewUri.uri);
     expect(body.maxPoints).toBe(100);
   });
@@ -1796,7 +1796,7 @@ const assignQuizData = {
   kind: 'quiz',
   quizCode: 'ABC123',
   sessionId: 'S1',
-  title: 'SpartBoard: My Quiz',
+  title: 'Spartboard: My Quiz',
   maxPoints: 20,
   dueAt: Date.UTC(2026, 5, 10, 0, 0, 0),
 };
@@ -2088,7 +2088,7 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       {
         link: {
           url: 'https://spartboard.web.app/quiz?code=ABC123',
-          title: 'SpartBoard: My Quiz',
+          title: 'Spartboard: My Quiz',
         },
       },
     ]);
@@ -2138,7 +2138,7 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       {
         link: {
           url: 'https://spartboard.web.app/quiz?code=ABC123',
-          title: 'SpartBoard: My Quiz',
+          title: 'Spartboard: My Quiz',
         },
       },
     ]);

@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { useGalleryWidth, GALLERY_GAP, GALLERY_PAD } from './galleryWidth';
 import { AppWindow, Layers, Package, PanelLeftClose } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import type { SavedComponent, Sketch } from '@/types/sketch';
+import type {
+  SavedComponent,
+  Sketch,
+} from '@/functions/src/shared/sketch/types';
 import type { ComponentList } from './componentLibrary';
 import { MyComponentsGallery } from './MyComponentsGallery';
 import { WidgetPartsGallery } from './WidgetPartsGallery';

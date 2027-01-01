@@ -7,7 +7,7 @@ import {
   dropRefusedClassTargets,
   effectiveWallClassIds,
 } from '../activityWallClasses';
-import { qualifyClassId } from '../districtClassId';
+import { qualifyClassId } from '../shared/districtClassId';
 import { isOperatorEmail, requireIssuerOrg } from '../issuerClassId';
 import { isRecord, stringsIn } from '../utils/guards';
 import { refusedAddedClassTargets } from '../verifiedClassList';
@@ -530,7 +530,7 @@ export function registerWallTools(server: McpServer, ctx: ToolContext): void {
         });
         return {
           ...result,
-          where_to_find_it: 'SpartBoard > Activity Wall widget > library',
+          where_to_find_it: 'Spartboard > Activity Wall widget > library',
         };
       })
   );

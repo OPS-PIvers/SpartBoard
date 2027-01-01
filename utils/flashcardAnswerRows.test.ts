@@ -5,7 +5,7 @@ import {
   joinAnswerRows,
   splitAnswerRows,
 } from './flashcardAnswerRows';
-import { matchFlashcardAnswer } from './flashcardMatch';
+import { matchFlashcardAnswer } from '@/functions/src/shared/flashcardMatch';
 
 describe('flashcard answer rows', () => {
   it('spells out slash shorthand and semicolon lists', () => {

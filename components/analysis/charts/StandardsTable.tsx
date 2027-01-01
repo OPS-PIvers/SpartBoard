@@ -1,5 +1,8 @@
 import React from 'react';
-import { proficiencyLevel, topCutoff } from '@/utils/gradebook/gradebookCore';
+import {
+  proficiencyLevel,
+  topCutoff,
+} from '@/functions/src/shared/gradebookCore';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';

@@ -1,4 +1,4 @@
-import type { SketchInstruction } from '@/types/sketch';
+import type { SketchInstruction } from '@/functions/src/shared/sketch/types';
 import { tokenHex } from '@/config/playgroundTokens';
 
 type Pt = { x: number; y: number };

@@ -9,7 +9,10 @@ import {
   toDisplayAnswer,
 } from '@/utils/quizLocalizedAnswer';
 import { shuffleQuestionForStudent } from '@/utils/quizShuffle';
-import { categoriesOf, scoreCategorize } from '@/utils/quizCategorize';
+import {
+  categoriesOf,
+  scoreCategorize,
+} from '@/functions/src/shared/quizCategorize';
 
 const question: QuizQuestion = {
   id: 'c',

@@ -265,7 +265,6 @@ export const WritingManager: React.FC<
     initialViewMode: config.libraryViewMode ?? 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
-    onViewModeChange: (libraryViewMode) => update({ libraryViewMode }),
   });
 
   const reorder = useSortableReorder<Item>({
@@ -480,7 +479,6 @@ export const WritingManager: React.FC<
     : undefined;
   const renderEditor = (item: Item, asPage?: { backLabel: string }) => (
     <WritingEditorModal
-      isOpen
       assignment={item}
       folders={folderState.folders}
       teacherUid={userId ?? ''}
@@ -756,7 +754,6 @@ export const WritingManager: React.FC<
 
       {assigning && (
         <WritingAssignStepper
-          isOpen
           item={assigning}
           rosters={rosters}
           onClose={() => setAssigningId(null)}

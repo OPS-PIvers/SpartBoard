@@ -1,6 +1,5 @@
 import React, {
   Suspense,
-  lazy,
   useContext,
   useEffect,
   useId,
@@ -43,6 +42,7 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { stepStatusRows, type StepStatusRow } from './webTourStatus';
 import { copyText } from '@/utils/copyText';
 import { Spinner } from '@/components/common/Spinner';
+import { lazyNamed } from '@/utils/lazyNamed';
 
 const rowBtnBase = `inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold disabled:opacity-50 ${focusRing}`;
 const rowBtn = `${rowBtnBase} text-brand-blue-primary hover:bg-brand-blue-lighter`;
@@ -75,10 +75,9 @@ const ROW_GRID =
 
 export type Notice = { text: string; tone: 'success' | 'error' };
 
-const FreshserviceSendDialog = lazy(() =>
-  import('./FreshserviceSendDialog').then((m) => ({
-    default: m.FreshserviceSendDialog,
-  }))
+const FreshserviceSendDialog = lazyNamed(
+  () => import('./FreshserviceSendDialog'),
+  'FreshserviceSendDialog'
 );
 
 const stepName = (row: StepStatusRow) =>
@@ -450,7 +449,7 @@ const WebTourRow: React.FC<{
   );
   const freshMark =
     freshBadge && article?.url ? (
-      // no-tour-anchor: opens the article in FreshService, outside SpartBoard
+      // no-tour-anchor: opens the article in FreshService, outside Spartboard
       <a
         href={article.url}
         target="_blank"

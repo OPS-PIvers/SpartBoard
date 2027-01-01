@@ -10,9 +10,9 @@ import {
   vaBackfillDoc,
 } from './backfill-grade-docs.mjs';
 import { quizGradeDoc as serverQuizGradeDoc } from '@/functions/src/quizGradeDocs';
-import { readQuizGrade } from '@/functions/src/readQuizGrade';
-import { readVideoActivityGrade } from '@/functions/src/readVideoActivityGrade';
-import { readGuidedLearningGrade } from '@/functions/src/readGuidedLearningGrade';
+import { readQuizGrade } from '@/functions/src/shared/readQuizGrade';
+import { readVideoActivityGrade } from '@/functions/src/shared/readVideoActivityGrade';
+import { readGuidedLearningGrade } from '@/functions/src/shared/readGuidedLearningGrade';
 import { quizGradeDoc as clientQuizGradeDoc } from '@/hooks/quizAssignments/gradeDocs';
 import { vaGradeDoc } from '@/utils/videoActivityGradeDocs';
 import { glGradeDoc } from '@/utils/guidedLearningGradeDocs';

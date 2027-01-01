@@ -11,7 +11,7 @@ import {
   parsePaperWrittenQuestionIds,
 } from './recomputePlcAssessments';
 import { parseChooseSections } from './quizSectionsChosen';
-import { servedLevelOf } from './quizModificationLevels.gen';
+import { servedLevelOf } from './shared/quizModificationLevels';
 import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,

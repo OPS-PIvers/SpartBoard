@@ -12,7 +12,6 @@ interface ChipSelectProps {
   anchor?: TourAnchorAttrs;
   className?: string;
   style?: React.CSSProperties;
-  selectRef?: React.Ref<HTMLSelectElement>;
   dataAttrs?: Record<`data-${string}`, string>;
 }
 
@@ -27,7 +26,6 @@ export const ChipSelect: React.FC<ChipSelectProps> = ({
   anchor,
   className = '',
   style,
-  selectRef,
   dataAttrs,
 }) => (
   <span
@@ -37,7 +35,6 @@ export const ChipSelect: React.FC<ChipSelectProps> = ({
   >
     {face}
     <select
-      ref={selectRef}
       {...anchor}
       {...dataAttrs}
       value={value}

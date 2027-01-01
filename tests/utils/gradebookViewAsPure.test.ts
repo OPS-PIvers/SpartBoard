@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GuidedLearningResponse } from '@/types';
 import { guidedLearningLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { hasGradebookResultsView } from '@/utils/gradebook/resultsView';
-import { GRADEBOOK_KINDS } from '@/utils/gradebook/gradebookCore';
+import { GRADEBOOK_KINDS } from '@/functions/src/shared/gradebookCore';
 import { formatLastActive } from '@/utils/viewAsFormat';
 import {
   buildDistribution,

@@ -55,7 +55,7 @@ import {
   quizView,
   runWithPreview,
 } from './apps';
-import { MAX_CATEGORIES } from '../quizCategorize';
+import { MAX_CATEGORIES } from '../shared/quizCategorize';
 import {
   readRubric,
   rubricDoc,
@@ -337,7 +337,7 @@ const toolNames = (kind: QuizKind) =>
         create: 'create_quiz',
         update: 'update_quiz',
         idKey: 'quiz_id' as const,
-        where: 'SpartBoard > Quiz widget > library',
+        where: 'Spartboard > Quiz widget > library',
       }
     : {
         list: 'list_question_banks',
@@ -345,7 +345,7 @@ const toolNames = (kind: QuizKind) =>
         create: 'create_question_bank',
         update: 'update_question_bank',
         idKey: 'bank_id' as const,
-        where: 'SpartBoard > Quiz widget > Question banks',
+        where: 'Spartboard > Quiz widget > Question banks',
       };
 
 function assertNotSynced(kind: QuizKind, meta: Record<string, unknown>): void {
@@ -354,12 +354,12 @@ function assertNotSynced(kind: QuizKind, meta: Record<string, unknown>): void {
     meta.districtLinkedItemId !== ''
   ) {
     throw new ToolError(
-      `This ${KIND[kind].label} comes from the District library and is read-only. Make your own copy in SpartBoard to edit it.`
+      `This ${KIND[kind].label} comes from the District library and is read-only. Make your own copy in Spartboard to edit it.`
     );
   }
   if (meta.sync) {
     throw new ToolError(
-      `This ${KIND[kind].label} is shared with a PLC, so it has to be edited in SpartBoard where teammates' copies stay in sync.`
+      `This ${KIND[kind].label} is shared with a PLC, so it has to be edited in Spartboard where teammates' copies stay in sync.`
     );
   }
 }
@@ -702,7 +702,7 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
                         ? `${s.title ?? ''} (questions stay in order)`
                         : (s.title ?? '')
                   ),
-                  note: 'Sections and question order within them are managed in SpartBoard.',
+                  note: 'Sections and question order within them are managed in Spartboard.',
                 }
               : {}),
             ...(stimuli.length > 0

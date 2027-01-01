@@ -13,13 +13,12 @@ export const Scaled: React.FC<{
   css: Size;
   k: number;
   className?: string;
-  style?: React.CSSProperties;
   testId?: string;
   children: React.ReactNode;
-}> = ({ css, k, className = '', style, testId, children }) => (
+}> = ({ css, k, className = '', testId, children }) => (
   <div
     className={`absolute ${className}`}
-    style={{ width: css.w * k, height: css.h * k, ...style }}
+    style={{ width: css.w * k, height: css.h * k }}
   >
     <div
       data-testid={testId}

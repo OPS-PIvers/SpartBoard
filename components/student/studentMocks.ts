@@ -1,6 +1,9 @@
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 
+const noop = () => undefined;
+const noopAsync = () => Promise.resolve();
+
 export const mockAuth: AuthContextType = {
   user: null,
   googleAccessToken: null,
@@ -12,83 +15,55 @@ export const mockAuth: AuthContextType = {
   featurePermissionsLoaded: true,
   globalPermissions: [],
   globalPermissionsLoaded: true,
-  updateAppSettings: () => Promise.resolve(),
-  canAccessWidget: () => true, // Allow everything in student view
+  updateAppSettings: noopAsync,
+  canAccessWidget: () => true,
   canAccessFeature: (featureId) => featureId !== 'widget-face-edit',
   userTier: 'free',
   hasOrg: false,
   isExternalUser: false,
   getAssignmentMode: () => 'submissions',
   canAccessQuizMediaResponse: () => false,
-  signInWithGoogle: async () => {
-    // No-op
-  },
-  signOut: async () => {
-    // No-op
-  },
+  signInWithGoogle: noopAsync,
+  signOut: noopAsync,
   selectedBuildings: [],
   userGradeLevels: [],
-  setSelectedBuildings: async () => {
-    // No-op in student view
-  },
+  setSelectedBuildings: noopAsync,
   gradesTaught: null,
   subjectsTaught: [],
   effectiveGrades: [],
   buildingGrades: [],
-  updateTeachingProfile: async () => {
-    // No-op in student view
-  },
+  updateTeachingProfile: noopAsync,
   language: 'en',
-  setLanguage: async () => {
-    // No-op in student view
-  },
+  setLanguage: noopAsync,
   refreshGoogleToken: () => {
     return Promise.resolve(null);
   },
-  disconnectGoogleDrive: async () => {
-    // No-op in student view
-  },
-  connectGoogleDrive: async () => {
-    // No-op in student view
-  },
+  disconnectGoogleDrive: noopAsync,
+  connectGoogleDrive: noopAsync,
   offlineGrantMissing: false,
   offlineGrantPresent: false,
   captureOfflineGrant: () => Promise.resolve(false),
   ensureGoogleScope: () => Promise.resolve(null),
   savedWidgetConfigs: {},
-  saveWidgetConfig: () => {
-    // No-op
-  },
-  saveWidgetDefault: () => {
-    // No-op
-  },
+  saveWidgetConfig: noop,
+  saveWidgetDefault: noop,
   savedWidgetPresets: {},
-  saveWidgetPreset: () => {
-    // No-op
-  },
+  saveWidgetPreset: noop,
   customMaterials: [],
-  saveCustomMaterials: () => Promise.resolve(),
+  saveCustomMaterials: noopAsync,
   materialsPreferences: {},
-  saveMaterialsPreferences: () => {
-    // No-op
-  },
+  saveMaterialsPreferences: noop,
   penColors: null,
-  savePenColors: () => {
-    // No-op
-  },
+  savePenColors: noop,
   profileLoaded: true,
   setupCompleted: true,
   returningTeacherChecked: true,
-  completeSetup: async () => {
-    // No-op in student view
-  },
+  completeSetup: noopAsync,
   disableCloseConfirmation: false,
   remoteControlEnabled: true,
   dockPosition: 'bottom',
   settingsDrawerWidth: 400,
-  updateUserPreference: async () => {
-    // No-op in student view
-  },
+  updateUserPreference: noopAsync,
   quizMonitorColorsEnabled: true,
   quizMonitorScoreDisplay: 'percent',
   quizGraderMode: 'question',
@@ -99,9 +74,7 @@ export const mockAuth: AuthContextType = {
   spartyEnabled: false,
   alignmentGuidesEnabled: false,
   spellCheckEnabled: true,
-  updateAccountPreferences: async () => {
-    // No-op in student view
-  },
+  updateAccountPreferences: noopAsync,
   lastActiveCollectionId: undefined,
   lastBoardIdByCollection: undefined,
   orgId: null,
@@ -115,12 +88,8 @@ export const mockAuth: AuthContextType = {
   orgBuildingsLoaded: true,
   favoriteBackgrounds: [],
   recentBackgrounds: [],
-  toggleFavoriteBackground: async () => {
-    // No-op in student view
-  },
-  recordRecentBackground: async () => {
-    // No-op in student view
-  },
+  toggleFavoriteBackground: noopAsync,
+  recordRecentBackground: noopAsync,
 };
 
 export const mockDashboard: DashboardContextValue = {
@@ -130,13 +99,13 @@ export const mockDashboard: DashboardContextValue = {
     loading: false,
     error: null,
     createCollection: () => Promise.resolve(''),
-    renameCollection: () => Promise.resolve(),
-    moveCollection: () => Promise.resolve(),
-    deleteCollection: () => Promise.resolve(),
-    reorderSiblings: () => Promise.resolve(),
-    setCollectionMetadata: () => Promise.resolve(),
-    setCollectionLink: () => Promise.resolve(),
-    setCollectionDefaultBoard: () => Promise.resolve(),
+    renameCollection: noopAsync,
+    moveCollection: noopAsync,
+    deleteCollection: noopAsync,
+    reorderSiblings: noopAsync,
+    setCollectionMetadata: noopAsync,
+    setCollectionLink: noopAsync,
+    setCollectionDefaultBoard: noopAsync,
   },
   dashboards: [],
   activeDashboard: null,
@@ -145,162 +114,74 @@ export const mockDashboard: DashboardContextValue = {
   isSaving: false,
   saveRetrying: false,
   gradeFilter: 'all',
-  setGradeFilter: () => {
-    // No-op
-  },
-  addToast: () => {
-    // No-op
-  },
-  removeToast: () => {
-    // No-op
-  },
+  setGradeFilter: noop,
+  addToast: noop,
+  removeToast: noop,
   createNewDashboard: () => Promise.resolve(undefined),
-  deleteDashboard: async () => {
-    /* mock */
-  },
-  duplicateDashboard: async () => {
-    /* mock */
-  },
-  duplicateCollection: async () => {
-    /* mock */
-  },
-  renameDashboard: async () => {
-    /* mock */
-  },
-  loadDashboard: () => {
-    /* mock */
-  },
-  reorderDashboards: async () => {
-    // No-op
-  },
-  setDefaultDashboard: async () => {
-    // No-op
-  },
-  moveBoardToCollection: async () => {
-    // No-op
-  },
-  pinBoard: async () => {
-    // No-op
-  },
-  unpinBoard: async () => {
-    // No-op
-  },
-  markClaudeBoardSeen: async () => {
-    // No-op
-  },
-  setActiveCollectionId: () => {
-    // No-op
-  },
-  addWidget: () => {
-    // No-op
-  },
-  addWidgets: () => {
-    // No-op
-  },
-  removeWidget: () => {
-    // No-op
-  },
-  duplicateWidget: () => {
-    // No-op
-  },
-  removeWidgets: () => {
-    // No-op
-  },
-  clearAllWidgets: () => {
-    // No-op
-  },
-  undoWidgets: () => {
-    // No-op
-  },
-  redoWidgets: () => {
-    // No-op
-  },
-  recordWidgetSnapshot: () => {
-    // No-op
-  },
+  deleteDashboard: noopAsync,
+  duplicateDashboard: noopAsync,
+  duplicateCollection: noopAsync,
+  renameDashboard: noopAsync,
+  loadDashboard: noop,
+  reorderDashboards: noopAsync,
+  setDefaultDashboard: noopAsync,
+  moveBoardToCollection: noopAsync,
+  pinBoard: noopAsync,
+  unpinBoard: noopAsync,
+  markClaudeBoardSeen: noopAsync,
+  setActiveCollectionId: noop,
+  addWidget: noop,
+  addWidgets: noop,
+  removeWidget: noop,
+  duplicateWidget: noop,
+  removeWidgets: noop,
+  clearAllWidgets: noop,
+  undoWidgets: noop,
+  redoWidgets: noop,
+  recordWidgetSnapshot: noop,
   canUndo: false,
   canRedo: false,
-  updateWidget: () => {
-    // No-op. Widgets in student view are read-only or handle state internally.
-  },
-  bringToFront: () => {
-    // No-op
-  },
-  moveWidgetLayer: () => {
-    // No-op
-  },
-  minimizeAllWidgets: () => {
-    // No-op
-  },
-  restoreAllWidgets: () => {
-    // No-op
-  },
-  deleteAllWidgets: () => {
-    // No-op
-  },
-  resetWidgetSize: () => {
-    // No-op
-  },
-  setBackground: () => {
-    // No-op
-  },
-  setGlobalStyle: () => {
-    // No-op
-  },
-  updateDashboardSettings: () => {
-    // No-op
-  },
-  updateDashboard: () => {
-    // No-op
-  },
+  updateWidget: noop,
+  bringToFront: noop,
+  moveWidgetLayer: noop,
+  minimizeAllWidgets: noop,
+  restoreAllWidgets: noop,
+  deleteAllWidgets: noop,
+  resetWidgetSize: noop,
+  setBackground: noop,
+  setGlobalStyle: noop,
+  updateDashboardSettings: noop,
+  updateDashboard: noop,
   zoom: 1,
-  setZoom: () => {
-    // No-op
-  },
+  setZoom: noop,
   selectedWidgetId: null,
-  setSelectedWidgetId: () => {
-    // No-op
-  },
-  groupWidgets: () => {
-    // No-op
-  },
-  ungroupWidgets: () => {
-    // No-op
-  },
-  updateWidgets: () => {
-    // No-op
-  },
-  updateWidgetConfigsAcrossBoards: () => Promise.resolve(),
+  setSelectedWidgetId: noop,
+  groupWidgets: noop,
+  ungroupWidgets: noop,
+  updateWidgets: noop,
+  updateWidgetConfigsAcrossBoards: noopAsync,
   selectedWidgetIds: [],
-  setSelectedWidgetIds: () => {
-    // No-op
-  },
+  setSelectedWidgetIds: noop,
   groupBuildMode: false,
-  setGroupBuildMode: () => {
-    // No-op
-  },
-  clearAllStickers: () => {
-    // No-op
-  },
+  setGroupBuildMode: noop,
+  clearAllStickers: noop,
   shareCollection: () => Promise.resolve(''),
   shareLinkedCollection: () => Promise.resolve(''),
   countLinkedBoardRemovals: () => 0,
-  stopSharingCollection: () => Promise.resolve(),
-  leaveSharedCollection: () => Promise.resolve(),
+  stopSharingCollection: noopAsync,
+  leaveSharedCollection: noopAsync,
   countLinkedCollectionMoveRemovals: () => 0,
   shareSubstituteCollection: () => Promise.resolve(''),
-  updateSubstituteCollectionShare: () => Promise.resolve(),
-  extendSubstituteCollectionShare: () => Promise.resolve(),
-  endSubstituteCollectionShare: () => Promise.resolve(),
+  updateSubstituteCollectionShare: noopAsync,
+  extendSubstituteCollectionShare: noopAsync,
+  endSubstituteCollectionShare: noopAsync,
   listSubstituteCollectionShares: () => Promise.resolve([]),
   loadSharedCollection: () =>
     Promise.resolve({ ok: false as const, reason: 'not-found' as const }),
   loadSharedCollectionBoards: () => Promise.resolve([]),
   importSharedCollection: () => Promise.resolve(null),
   pendingSharedCollectionId: null,
-  clearPendingSharedCollection: () => {
-    // No-op
-  },
+  clearPendingSharedCollection: noop,
   shareDashboard: async () => {
     return Promise.reject(new Error('Sharing not implemented in student view'));
   },
@@ -311,42 +192,22 @@ export const mockDashboard: DashboardContextValue = {
     return Promise.resolve(null);
   },
   pendingShareImport: null,
-  cancelPendingShareImport: () => {
-    // No-op — student view never imports shared boards.
-  },
-  importSharedBoard: async () => {
-    // No-op
-  },
-  stopSharingDashboard: async () => {
-    // No-op
-  },
+  cancelPendingShareImport: noop,
+  importSharedBoard: noopAsync,
+  stopSharingDashboard: noopAsync,
   isActiveBoardReadOnly: false,
   drawingWidgetsMigrating: new Set<string>(),
   pendingLibraryShare: null,
-  setPendingLibraryShare: () => {
-    // No-op
-  },
-  clearPendingLibraryShare: () => {
-    // No-op
-  },
+  setPendingLibraryShare: noop,
+  clearPendingLibraryShare: noop,
   pendingAssignmentSetupId: null,
-  setPendingAssignmentSetup: () => {
-    // No-op — student view never imports assignments.
-  },
-  clearPendingAssignmentSetup: () => {
-    // No-op
-  },
+  setPendingAssignmentSetup: noop,
+  clearPendingAssignmentSetup: noop,
   pendingAssignmentEditId: null,
-  clearPendingAssignmentEdit: () => {
-    // No-op
-  },
+  clearPendingAssignmentEdit: noop,
   pendingQuizReveal: null,
-  setPendingQuizReveal: () => {
-    // No-op — student view has no PLC pages.
-  },
-  clearPendingQuizReveal: () => {
-    // No-op
-  },
+  setPendingQuizReveal: noop,
+  clearPendingQuizReveal: noop,
   rosters: [],
   viewerRosterId: null,
   addRoster: () => {
@@ -354,21 +215,11 @@ export const mockDashboard: DashboardContextValue = {
       new Error('addRoster is not implemented in student view')
     );
   },
-  updateRoster: async () => {
-    // No-op
-  },
-  deleteRoster: async () => {
-    // No-op
-  },
-  setViewerRoster: () => {
-    // No-op
-  },
-  setAbsentStudents: async () => {
-    // No-op — student view doesn't edit attendance
-  },
-  appendRosterGroups: async () => {
-    // No-op — student view never writes rosters
-  },
+  updateRoster: noopAsync,
+  deleteRoster: noopAsync,
+  setViewerRoster: noop,
+  setAbsentStudents: noopAsync,
+  appendRosterGroups: noopAsync,
   annotationActive: false,
   annotationState: {
     objects: [],
@@ -377,32 +228,16 @@ export const mockDashboard: DashboardContextValue = {
     activeTool: 'pen',
     shapeFill: false,
   },
-  openAnnotation: () => {
-    // No-op
-  },
-  closeAnnotation: () => {
-    // No-op
-  },
+  openAnnotation: noop,
+  closeAnnotation: noop,
   updateAnnotationState: () => false,
   addAnnotationObject: () => false,
-  updateAnnotationObject: () => {
-    // No-op
-  },
-  removeAnnotationObject: () => {
-    // No-op
-  },
-  undoAnnotation: () => {
-    // No-op
-  },
-  redoAnnotation: () => {
-    // No-op — students don't surface the annotation overlay.
-  },
+  updateAnnotationObject: noop,
+  removeAnnotationObject: noop,
+  undoAnnotation: noop,
+  redoAnnotation: noop,
   canUndoAnnotation: false,
   canRedoAnnotation: false,
-  clearAnnotation: () => {
-    // No-op
-  },
-  reportAnnotationCanvasSize: () => {
-    // No-op
-  },
+  clearAnnotation: noop,
+  reportAnnotationCanvasSize: noop,
 };

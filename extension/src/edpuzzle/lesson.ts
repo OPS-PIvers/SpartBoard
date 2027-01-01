@@ -11,7 +11,7 @@ import {
   type ImportVideoLeftOut,
   type ImportVideoLesson,
   type ImportVideoStop,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 
 export const EDPUZZLE_PLATFORM = 'edpuzzle';
 

@@ -19,7 +19,7 @@ import {
   webFieldStatsOf,
   type TourHealthCounts,
   type WebTourFieldStats,
-} from './webTourHealthRule';
+} from '@/functions/src/shared/tour/webTourHealthRule';
 import { stepStatusRows, tourStatus, type TourStatus } from './webTourStatus';
 import { webToursDevSeed } from './webToursDevSeed';
 import {
@@ -183,11 +183,11 @@ export function useWebTourListData(
   );
   useEffect(() => {
     if (!author) return;
-    return watchAllPublicLinks(setLinks, (err) => {
+    return watchAllPublicLinks(adminDoc, setLinks, (err) => {
       logError('webTourList public links', err);
       setLinks({});
     });
-  }, [author]);
+  }, [author, adminDoc]);
   const stats = useTourStats(
     (tours ?? []).flatMap((t) => {
       const live = published?.get(t.id);

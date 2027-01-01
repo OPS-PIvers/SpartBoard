@@ -20,7 +20,7 @@ import {
   type GradebookKind,
   type GradebookMark,
   type GradebookSettingsBody,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
 
 export interface FinalScoreOverlayTarget {

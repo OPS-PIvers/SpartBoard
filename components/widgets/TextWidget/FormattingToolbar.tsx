@@ -14,9 +14,6 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  AlignVerticalJustifyStart,
-  AlignVerticalJustifyCenter,
-  AlignVerticalJustifyEnd,
   List,
   ListOrdered,
   Indent,
@@ -33,7 +30,6 @@ import { IconButton } from '@/components/common/IconButton';
 import {
   HIGHLIGHT_COLOR_SWATCHES,
   FONT_COLOR_PRESETS,
-  NOTE_COLOR_PRESETS,
   type ColorPreset,
 } from '@/config/widgetAppearance';
 import { useDialog } from '@/context/useDialog';
@@ -53,10 +49,6 @@ interface FormattingToolbarProps {
   configFontSize: number;
   suppressInputRef: React.MutableRefObject<boolean>;
   onContentChange: () => void;
-  verticalAlign?: 'top' | 'center' | 'bottom';
-  onVerticalAlignChange?: (value: 'top' | 'center' | 'bottom') => void;
-  bgColor?: string;
-  onBgColorChange?: (color: string) => void;
   onLinkRequest?: () => void;
 }
 
@@ -434,12 +426,8 @@ function applyInlineStyleToRange(
 export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
   editorRef,
   configFontSize,
-  verticalAlign,
-  onVerticalAlignChange,
   suppressInputRef,
   onContentChange,
-  bgColor,
-  onBgColorChange,
   onLinkRequest,
 }) => {
   const { showPrompt } = useDialog();
@@ -788,19 +776,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
           close();
         }}
       />
-      {onBgColorChange && (
-        <SwatchSection
-          label="Background"
-          fieldPrefix="background"
-          swatches={NOTE_COLOR_PRESETS}
-          customLabel="Custom background color"
-          selected={bgColor}
-          onPick={(c) => {
-            onBgColorChange(c);
-            close();
-          }}
-        />
-      )}
     </>
   );
 
@@ -1081,60 +1056,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
               </div>
             </div>
 
-            {onVerticalAlignChange && (
-              <>
-                <div className="h-px bg-slate-100" />
-
-                {/* Vertical */}
-                <div>
-                  <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider px-1 mb-0.5">
-                    Vertical
-                  </div>
-                  <div className="flex gap-0.5">
-                    <button
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        onVerticalAlignChange('top');
-                        setShowAlignMenu(false);
-                      }}
-                      aria-pressed={verticalAlign === 'top'}
-                      className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'top' ? 'bg-blue-100 text-blue-600' : ''}`}
-                      title="Align Top"
-                      {...tourFieldAttr('text-toolbar.align', 'text', 'top')}
-                    >
-                      <AlignVerticalJustifyStart className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        onVerticalAlignChange('center');
-                        setShowAlignMenu(false);
-                      }}
-                      aria-pressed={verticalAlign === 'center'}
-                      className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'center' ? 'bg-blue-100 text-blue-600' : ''}`}
-                      title="Align Middle"
-                      {...tourFieldAttr('text-toolbar.align', 'text', 'middle')}
-                    >
-                      <AlignVerticalJustifyCenter className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        onVerticalAlignChange('bottom');
-                        setShowAlignMenu(false);
-                      }}
-                      aria-pressed={verticalAlign === 'bottom'}
-                      className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'bottom' ? 'bg-blue-100 text-blue-600' : ''}`}
-                      title="Align Bottom"
-                      {...tourFieldAttr('text-toolbar.align', 'text', 'bottom')}
-                    >
-                      <AlignVerticalJustifyEnd className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
             <div className="h-px bg-slate-100" />
 
             {/* Indent */}
@@ -1397,61 +1318,6 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
                   >
                     <AlignRight className="w-3.5 h-3.5 text-slate-600" />
                   </button>
-                  {onVerticalAlignChange && (
-                    <>
-                      <button
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          onVerticalAlignChange('top');
-                          setShowOverflowMenu(false);
-                        }}
-                        aria-pressed={verticalAlign === 'top'}
-                        className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'top' ? 'bg-blue-100 text-blue-600' : ''}`}
-                        title="Align Top"
-                        {...tourFieldAttr(
-                          'text-toolbar.more-item',
-                          'text',
-                          'align-top'
-                        )}
-                      >
-                        <AlignVerticalJustifyStart className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          onVerticalAlignChange('center');
-                          setShowOverflowMenu(false);
-                        }}
-                        aria-pressed={verticalAlign === 'center'}
-                        className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'center' ? 'bg-blue-100 text-blue-600' : ''}`}
-                        title="Align Middle"
-                        {...tourFieldAttr(
-                          'text-toolbar.more-item',
-                          'text',
-                          'align-middle'
-                        )}
-                      >
-                        <AlignVerticalJustifyCenter className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          onVerticalAlignChange('bottom');
-                          setShowOverflowMenu(false);
-                        }}
-                        aria-pressed={verticalAlign === 'bottom'}
-                        className={`w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition-colors ${verticalAlign === 'bottom' ? 'bg-blue-100 text-blue-600' : ''}`}
-                        title="Align Bottom"
-                        {...tourFieldAttr(
-                          'text-toolbar.more-item',
-                          'text',
-                          'align-bottom'
-                        )}
-                      >
-                        <AlignVerticalJustifyEnd className="w-3.5 h-3.5" />
-                      </button>
-                    </>
-                  )}
                   <button
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {

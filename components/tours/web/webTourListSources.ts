@@ -5,11 +5,12 @@ import {
   parsePublishedTour,
   type PublishedTour,
 } from '@/components/tours/tourSnapshot';
-import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
-import { sessionDistrictStamp } from '@/utils/sessionDistrict';
-import { parseTourCounts, type TourCounts } from './useTourCounts';
+import { listenInDistrict } from '@/components/tours/districtListen';
+import type { AdminDocProvenance } from '@/utils/superAdmin';
+import { sumTourCounts, type TourCounts } from './useTourCounts';
 import { webToursDevSeed } from './webToursDevSeed';
-import type { TourHealthCounts } from './webTourHealthRule';
+import { isCountsDocId } from '@/functions/src/shared/tour/tourCountDocs';
+import type { TourHealthCounts } from '@/functions/src/shared/tour/webTourHealthRule';
 
 export interface TourStatsSnapshot {
   counts: TourCounts | null;
@@ -54,11 +55,8 @@ export function watchPublishedWebTours(
     return () => undefined;
   }
   let confirmed = false;
-  let stopped = false;
-  let stop: (() => void) | null = null;
-  const listen = ({ orgId }: { orgId?: string }) => {
-    if (stopped) return;
-    stop = onSnapshot(
+  return listenInDistrict(adminDoc, (orgId) =>
+    onSnapshot(
       query(
         collection(db, GL_TOURS_COLLECTION),
         where('surface', '==', 'web'),
@@ -78,14 +76,8 @@ export function watchPublishedWebTours(
         );
       },
       onError
-    );
-  };
-  if (isGlobalAdminDoc(adminDoc)) listen({});
-  else void sessionDistrictStamp().then(listen);
-  return () => {
-    stopped = true;
-    stop?.();
-  };
+    )
+  );
 }
 
 export function watchTourStats(
@@ -106,11 +98,13 @@ export function watchTourStats(
     collection(db, GL_TOURS_COLLECTION, setId, 'stats'),
     { includeMetadataChanges: true },
     (snap) => {
-      const data = (id: string): unknown =>
-        snap.docs.find((d) => d.id === id)?.data();
       onChange({
-        counts: parseTourCounts(data('counts')),
-        health: parseTourHealth(data('health')),
+        counts: sumTourCounts(
+          snap.docs.filter((d) => isCountsDocId(d.id)).map((d) => d.data())
+        ),
+        health: parseTourHealth(
+          snap.docs.find((d) => d.id === 'health')?.data()
+        ),
         confirmed: !snap.metadata.fromCache,
       });
     },

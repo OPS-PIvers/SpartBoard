@@ -16,7 +16,7 @@ import { useTargetLookup } from '@/hooks/gradebook/useTargetLookup';
 import { isGradebookRoster } from '@/utils/gradebookRoster';
 import { buildGradebookPath } from '@/utils/gradebookPath';
 import { spaNavigate } from '@/utils/plcPath';
-import { DEFAULT_GRADEBOOK_SETTINGS } from '@/utils/gradebook/gradebookCore';
+import { DEFAULT_GRADEBOOK_SETTINGS } from '@/functions/src/shared/gradebookCore';
 import { collectTargets, columnAverage } from '@/utils/analysis/analysisData';
 import {
   buildAnalysisData,
@@ -41,7 +41,7 @@ import type {
   GradebookScaleChoice,
   ProficiencyMethod,
   ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { useAnalysisKinds } from './analysisKinds';
 import { DevSampleDataButton } from '@/components/layout/sidebar/DevSampleDataButton';
 import { isDevProject } from '@/components/layout/sidebar/DevSyncFromProdButton';

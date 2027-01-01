@@ -1,6 +1,9 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type { ImportBlock, ImportRubric } from './contract';
+import type {
+  ImportBlock,
+  ImportRubric,
+} from '@/functions/src/shared/import/contract';
 import type { AiRubricCriterion } from '@/utils/quizDocumentImport/types';
 import type { ImportSource } from './guessTargets';
 

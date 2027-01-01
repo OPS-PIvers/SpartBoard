@@ -6,7 +6,7 @@ import type {
   SupportStaffApproval,
   SupportStaffCaseloadClass,
   SupportStaffCaseloadRow,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 
 const ORG = 'orono-dev-harness';
 const AUTH = { orgId: ORG } as unknown as AuthContextType;

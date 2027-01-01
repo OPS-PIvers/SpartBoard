@@ -173,16 +173,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     ? Object.values(itemCounts).reduce((sum, count) => sum + count, 0)
     : 0;
 
-  const deleteImpact = useMemo(() => {
-    if (!confirmDelete) return { itemCount: 0, subfolderCount: 0 };
-    const subfolderCount = descendantFolderIds(
-      confirmDelete.id,
-      folders
-    ).length;
-    const itemCount = itemCounts?.[confirmDelete.id] ?? 0;
-    return { itemCount, subfolderCount };
-  }, [confirmDelete, folders, itemCounts]);
-
   const newFolderAnchor = sharedAnchor(
     tourAttr('library-shell.new-folder-input'),
     anchors?.newFolderInput
@@ -295,14 +285,11 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
 
   const requestDelete = (folderId: string): void => {
     const target = folders.find((f) => f.id === folderId);
-    if (!target) return;
+    if (!target || !folderDelete) return;
     const hasChildren = folders.some((f) => f.parentId === folderId);
-    const itemCount = folderDelete
-      ? folderDelete.items.filter((i) => i.folderId === folderId).length
-      : (itemCounts?.[folderId] ?? 0);
-    if (itemCount === 0 && !hasChildren) {
-      if (folderDelete) void deleteEmptyFolder(target);
-      else void (onDeleteFolder && onDeleteFolder(folderId, 'move-to-parent'));
+    const hasItems = folderDelete.items.some((i) => i.folderId === folderId);
+    if (!hasItems && !hasChildren) {
+      void deleteEmptyFolder(target);
       if (selectedFolderId === folderId) onSelectFolder(null);
       return;
     }
@@ -651,24 +638,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
           onConfirm={handleDialogConfirm}
         />
       )}
-      {confirmDelete && !folderDelete && (
-        <DeleteFolderDialog
-          folder={confirmDelete}
-          parentName={parentNameOf(confirmDelete)}
-          subfolderCount={deleteImpact.subfolderCount}
-          itemCount={deleteImpact.itemCount}
-          noun={GENERIC_ITEM_NOUN}
-          canDeleteItems={false}
-          onCancel={() => setConfirmDelete(null)}
-          onConfirm={async () => {
-            if (!onDeleteFolder) return;
-            await onDeleteFolder(confirmDelete.id, 'move-to-parent');
-            if (selectedFolderId === confirmDelete.id) onSelectFolder(null);
-            setConfirmDelete(null);
-            setCommitError(null);
-          }}
-        />
-      )}
     </div>
   );
 };
@@ -793,8 +762,6 @@ const PageNavButton: React.FC<{
     )}
   </button>
 );
-
-const GENERIC_ITEM_NOUN = { one: 'item', many: 'items' };
 
 const NEW_FOLDER_INPUT_CLASS =
   'w-full px-2 py-1.5 text-sm rounded-lg border border-brand-blue-primary/40 bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';

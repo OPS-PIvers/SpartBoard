@@ -86,6 +86,7 @@ async function main() {
       ...targets,
       '--max-warnings',
       '0',
+      '--pass-on-unpruned-suppressions',
       ...args,
     ],
     { stdio: 'inherit' }

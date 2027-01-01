@@ -1,5 +1,5 @@
 import type { WritingAssignmentSession, WritingResponse } from '@/types';
-import { studentAccess } from '@/utils/studentAccess';
+import { studentAccess } from '@/functions/src/shared/studentAccess';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitBounds } from '@/utils/wordLimit';
 import {
@@ -10,7 +10,7 @@ import {
   resolveWritingDueAt,
   takeBackBlock,
   type WritingResponseStatus,
-} from '@/utils/writingResponseState';
+} from '@/functions/src/shared/writingResponseState';
 import { saveStateOf, type WritingSaveState } from '@/utils/writingSaveFlow';
 
 export type WritingPageMode =

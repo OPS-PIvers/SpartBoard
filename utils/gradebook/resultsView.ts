@@ -1,8 +1,8 @@
 import type {
   GradebookKind,
   GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
-import { qualifyClassId } from '@/utils/districtClassId';
+} from '@/functions/src/shared/gradebookCore';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
 import { sameClassId } from '@/utils/districtClassMatch';
 import { periodKeyForRoster } from '@/utils/periodPlan';
 import type { ClassRoster } from '@/types';

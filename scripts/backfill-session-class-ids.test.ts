@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KIND_CONFIG } from '@/hooks/useStudentAssignments';
-import { qualifyClassId } from '@/utils/districtClassId';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
 import {
   classIdFitsDistrict,
   classListState,

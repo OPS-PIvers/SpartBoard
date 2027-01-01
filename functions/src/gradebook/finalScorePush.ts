@@ -9,8 +9,9 @@ import {
   type GradebookColumnConfig,
   type GradebookMark,
   type GradebookPushPlan,
-} from '../gradebookCore';
+} from '../shared/gradebookCore';
 import { sessionClassPredicate } from '../sessionClassFilter';
+import { asRecord } from '../utils/guards';
 import { refreshStudentRows } from './gradeIndex';
 import { legacyRowId } from './gradeRowMath';
 import {
@@ -60,6 +61,33 @@ const defaultDeps: FinalScorePushDeps = {
   refresh: (db, kind, sessionId) => refreshStudentRows(db, kind, sessionId),
 };
 
+async function keptByClass(
+  db: Firestore,
+  kind: 'quiz' | 'video-activity',
+  input: FinalScorePushInput,
+  row: IndexRow
+): Promise<boolean> {
+  const keepClass = sessionClassPredicate(input.session);
+  const strict = sessionClassPredicate({
+    ...input.session,
+    removedClasses: {
+      ...asRecord(input.session?.removedClasses),
+      labeledClassIds: [],
+    },
+  });
+  const classOnly = { classId: row.classId ?? undefined };
+  if (strict(classOnly)) return true;
+  if (!keepClass(classOnly) || !row.studentUid) return false;
+  const response = await db
+    .collection(GRADEBOOK_SESSION_COLLECTIONS[kind])
+    .doc(input.sessionId)
+    .collection('responses')
+    .doc(row.studentUid)
+    .get();
+  const data = response.data();
+  return !!data && keepClass(data);
+}
+
 export async function finalScorePushPlan(
   db: Firestore,
   input: FinalScorePushInput,
@@ -75,26 +103,28 @@ export async function finalScorePushPlan(
       err instanceof Error ? err.message : String(err)
     );
   }
-  const keepClass = sessionClassPredicate(input.session);
   const scope = input.scopeUids ? new Set(input.scopeUids) : null;
   const inScope = (uid: string): boolean => !scope || scope.has(uid);
   const removedUids = new Set<string>();
-  const rows = (await rowsForSession(db, input.sessionId).get()).docs
+  const ownRows = (await rowsForSession(db, input.sessionId).get()).docs
     .map((d) => d.data() as IndexRow)
-    .filter((r) => {
-      if (
-        (r.kind ?? kind) !== kind ||
-        r.ownerUid !== input.ownerUid ||
-        typeof r.studentUid !== 'string' ||
-        r.studentUid === ''
-      )
-        return false;
-      if (!keepClass({ classId: r.classId ?? undefined })) {
-        removedUids.add(r.studentUid);
-        return false;
-      }
-      return inScope(r.studentUid);
-    });
+    .filter(
+      (r) =>
+        (r.kind ?? kind) === kind &&
+        r.ownerUid === input.ownerUid &&
+        typeof r.studentUid === 'string' &&
+        r.studentUid !== ''
+    );
+  const kept = await Promise.all(
+    ownRows.map((r) => keptByClass(db, kind, input, r))
+  );
+  const rows = ownRows.filter((r, i) => {
+    if (!kept[i]) {
+      removedUids.add(r.studentUid);
+      return false;
+    }
+    return inScope(r.studentUid);
+  });
 
   const columnSnap = await db
     .collection(GRADEBOOK_COLUMNS)

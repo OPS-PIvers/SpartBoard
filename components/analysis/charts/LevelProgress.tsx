@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
+import type { ProficiencyScale } from '@/functions/src/shared/gradebookCore';
 import type { LevelSharePoint } from '@/utils/analysis/progress';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { TextLinkButton } from '@/components/common/TextLinkButton';

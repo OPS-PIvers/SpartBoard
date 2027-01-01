@@ -10,7 +10,7 @@ import {
   type GradebookColumnConfig,
   type GradebookKind,
   type GradebookTargetTag,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { GradebookColumnRef } from '@/components/gradebook/popovers/types';
 
 export type ColumnPatch = Partial<

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { Sketch, SketchFrame } from '@/types/sketch';
+import type { Sketch, SketchFrame } from '@/functions/src/shared/sketch/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { logError } from '@/utils/logError';
@@ -68,7 +68,7 @@ export const FramePackToggle: React.FC<Props> = ({
       return;
     }
     if (!canUnpack) {
-      setMessage('Open this sketch in SpartBoard to edit the widget.');
+      setMessage('Open this sketch in Spartboard to edit the widget.');
       return;
     }
     if (unpacking.has(frame.id)) return;

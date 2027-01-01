@@ -14,10 +14,10 @@ export interface BankImportRow {
 }
 
 export const EMPTY_BANK_REASON =
-  'No questions in the export. Schoology can’t export Matching, Ordering, or multi-blank questions, so rebuild them in SpartBoard.';
+  'No questions in the export. Schoology can’t export Matching, Ordering, or multi-blank questions, so rebuild them in Spartboard.';
 
 export const EMPTY_QUIZ_REASON =
-  'No questions in the export. Schoology can’t export Matching, Ordering, or multi-blank questions, so rebuild this quiz in SpartBoard.';
+  'No questions in the export. Schoology can’t export Matching, Ordering, or multi-blank questions, so rebuild this quiz in Spartboard.';
 
 export interface LibraryItemPlacement {
   title: string;

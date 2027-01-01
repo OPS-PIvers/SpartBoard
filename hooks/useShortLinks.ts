@@ -17,6 +17,7 @@ import {
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { ShortLink } from '@/types';
+import { isTourUrl } from '@/components/tours/web/tourLinks';
 import { logError } from '@/utils/logError';
 import { SHORT_LINKS_COLLECTION } from '@/utils/shortLinksApi';
 import {
@@ -87,7 +88,9 @@ export const createShortLinkAtomic = async (
   }
 };
 
-export const useCreateShortLink = (): {
+export const useCreateShortLink = ({
+  tourAuthor = false,
+}: { tourAuthor?: boolean } = {}): {
   createShortLink: (input: CreateShortLinkInput) => Promise<CreateResult>;
 } => {
   const { user, isAdmin } = useAuth();
@@ -97,7 +100,7 @@ export const useCreateShortLink = (): {
       if (!user) {
         return { ok: false, reason: 'You must be signed in.' };
       }
-      if (!isAdmin) {
+      if (!isAdmin && !(tourAuthor && isTourUrl(input.destination))) {
         return { ok: false, reason: 'Only admins can create short links.' };
       }
 
@@ -166,7 +169,7 @@ export const useCreateShortLink = (): {
         };
       }
     },
-    [user, isAdmin]
+    [user, isAdmin, tourAuthor]
   );
 
   return { createShortLink };

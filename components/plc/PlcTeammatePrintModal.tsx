@@ -40,7 +40,7 @@ import {
   type TeammatePrintRoster,
 } from '@/hooks/usePlcTeammatePrintContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { lastFirst } from '@/utils/studentName';
+import { lastFirst } from '@/functions/src/shared/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -414,7 +414,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {t('plcDashboard.teammatePrint.copyDeferred', {
               defaultValue:
-                'This assessment goes into {{name}}’s library the next time they open SpartBoard.',
+                'This assessment goes into {{name}}’s library the next time they open Spartboard.',
               name: context.targetName,
             })}
           </span>
@@ -802,7 +802,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {t('plcDashboard.teammatePrint.copyPending', {
               defaultValue:
-                'This assessment goes into {{name}}’s library the next time they open SpartBoard.',
+                'This assessment goes into {{name}}’s library the next time they open Spartboard.',
               name: printed.printedForTeacherName,
             })}
           </span>

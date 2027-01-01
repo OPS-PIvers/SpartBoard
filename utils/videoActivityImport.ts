@@ -8,7 +8,7 @@ import {
   type ImportVideoLeftOut,
   type ImportVideoLesson,
   type ImportVideoStop,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 import { normalizeClip } from './videoActivityClip';
 import {
   MAX_MULTI_PER_LIST,
@@ -41,8 +41,8 @@ const PHRASES: Record<ListedKind, (n: number) => string> = {
   question: (n) =>
     plural(
       n,
-      'question SpartBoard has no kind for',
-      'questions SpartBoard has no kind for'
+      'question Spartboard has no kind for',
+      'questions Spartboard has no kind for'
     ),
   voiceover: () => 'voiceover narration',
   feedback: () => 'answer feedback',

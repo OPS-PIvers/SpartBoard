@@ -31,13 +31,13 @@ export const ClaudeSignInCard: React.FC<Props> = ({
   const canSave = canEdit && dirty && trimmed !== '' && issuerOk;
 
   return (
-    <Card ruled className="pt-5 p-6">
+    <Card className="pt-5 p-6">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex items-center gap-2">
           <KeyRound size={16} className="text-brand-blue-dark" />
           <h3
             className="text-sm font-bold text-slate-900"
-            title="Staff in your Claude organization connect without the Connect step. The Issuer URL is in Claude's managed authorization setup for the SpartBoard connector."
+            title="Staff in your Claude organization connect without the Connect step. The Issuer URL is in Claude's managed authorization setup for the Spartboard connector."
           >
             Claude sign-in
           </h3>

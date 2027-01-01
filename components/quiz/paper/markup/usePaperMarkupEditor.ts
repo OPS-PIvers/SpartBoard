@@ -472,7 +472,6 @@ export function usePaperMarkupEditor(
           const sized = resizeBy(d, mm, viewport);
           if (JSON.stringify(sized) !== JSON.stringify(d.item))
             replaceItem(sized);
-          return;
         }
       }
     },

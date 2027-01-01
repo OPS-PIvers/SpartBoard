@@ -3,7 +3,7 @@ import {
   modifiedPartsFor,
   type LevelledQuestion,
   type ServedModificationLevel,
-} from './quizModificationLevels.gen';
+} from './shared/quizModificationLevels';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import { rubricScoreToScoreOf } from './rubricScore';
@@ -712,7 +712,7 @@ export async function handleImportPaperResponses(
   if (batchV2 && input.layoutVersion !== 2)
     throw new HttpsError(
       'failed-precondition',
-      'Refresh SpartBoard to import this batch.'
+      'Refresh Spartboard to import this batch.'
     );
   if (!batchV2 && input.layoutVersion === 2)
     invalid('This batch was not printed with a page map.');

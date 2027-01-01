@@ -1,6 +1,6 @@
 import { deleteField, FieldPath } from 'firebase/firestore';
 import type { PassHold, QuizAssignment } from '@/types';
-import { closedRow } from '@/hooks/usePeriodAccess';
+import { closedRow } from '@/utils/periodAccess';
 import { heldStudents } from '@/utils/assignedStatus';
 
 type FieldValues = [FieldPath, unknown, ...unknown[]];
@@ -17,8 +17,8 @@ export function reopenFields(
   const now = Date.now();
   const rows = Object.entries(periodAccess)
     .filter(([, row]) => row.state !== 'closed' || row.closedAt == null)
-    .flatMap(([key]) =>
-      Object.entries(closedRow(now)).flatMap(([field, value]) => [
+    .flatMap(([key, row]) =>
+      Object.entries(closedRow(row, now)).flatMap(([field, value]) => [
         new FieldPath('periodAccess', key, field),
         value,
       ])

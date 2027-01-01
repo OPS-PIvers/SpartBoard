@@ -1,14 +1,22 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { getBytes, getMetadata, ref } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
 import type { GuidedLearningSet } from '@/types';
+import { listenInDistrict } from '@/components/tours/districtListen';
+import { GL_TOURS_COLLECTION } from '@/components/tours/tourSnapshot';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { logError } from '@/utils/logError';
+import { districtOf } from '@/utils/sessionDistrict';
+import type { AdminDocProvenance } from '@/utils/superAdmin';
 import {
   PUBLIC_LINKS_DOC,
   PUBLIC_LINKS_SUBCOLLECTION,
@@ -122,6 +130,7 @@ export function watchPublicLink(
 }
 
 export function watchAllPublicLinks(
+  adminDoc: AdminDocProvenance | null,
   onChange: (records: Record<string, PublicLinkRecord>) => void,
   onError: (err: unknown) => void
 ): () => void {
@@ -140,17 +149,29 @@ export function watchAllPublicLinks(
     return () => seedAllListeners.delete(emit);
   }
   let confirmed = false;
-  return onSnapshot(
-    collection(db, PUBLIC_LINKS_DOC, PUBLIC_LINKS_SUBCOLLECTION),
-    { includeMetadataChanges: true },
-    (snap) => {
-      confirmed ||= !snap.metadata.fromCache;
-      if (confirmed)
-        onChange(records(snap.docs.map((d) => [d.id, d.data()] as const)));
-    },
-    onError
+  const links = collection(db, PUBLIC_LINKS_DOC, PUBLIC_LINKS_SUBCOLLECTION);
+  return listenInDistrict(adminDoc, (orgId) =>
+    onSnapshot(
+      orgId ? query(links, where('orgId', '==', orgId)) : links,
+      { includeMetadataChanges: true },
+      (snap) => {
+        confirmed ||= !snap.metadata.fromCache;
+        if (confirmed)
+          onChange(records(snap.docs.map((d) => [d.id, d.data()] as const)));
+      },
+      onError
+    )
   );
 }
+
+const linkDistrict = async (
+  setId: string,
+  previous: PublicLinkRecord | null
+): Promise<string> => {
+  const parent: unknown =
+    previous ?? (await getDoc(doc(db, GL_TOURS_COLLECTION, setId))).data();
+  return districtOf(parent).orgId ?? OPERATOR_ORG_ID;
+};
 
 export async function turnOnPublicLink(
   setId: string,
@@ -172,7 +193,11 @@ export async function turnOnPublicLink(
   };
   const seed = publicLinkDevSeed();
   if (seed) seedWrite(seed, setId, record);
-  else await setDoc(linkRef(setId), record);
+  else
+    await setDoc(linkRef(setId), {
+      ...record,
+      orgId: await linkDistrict(setId, confirmed.previous),
+    });
   return record;
 }
 

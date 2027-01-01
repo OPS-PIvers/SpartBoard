@@ -2,7 +2,10 @@ import type * as admin from '../firebaseAdmin';
 import { ToolError, type ToolContext } from './activity';
 import {
   SNAP_ZONE_LAYOUTS,
-  analyze,
+  type SnapZoneLayout,
+} from '../shared/boardLayout/snapZones';
+import { analyze } from '../shared/boardLayout/analyze';
+import {
   chromeBands,
   isOffCanvas,
   normalizeScreen,
@@ -11,8 +14,7 @@ import {
   type LayoutWidget,
   type Rect,
   type ScreenShape,
-  type SnapZoneLayout,
-} from './boardEngine.gen';
+} from '../shared/boardLayout/geometry';
 import { renderBoardWireframe, type WireframeImage } from './boardWireframe';
 import { renderRoomPicture, type RoomPiece } from './seatingRoomPicture';
 import { WIDGET_CATALOGUE } from './widgetCatalogue.gen';
@@ -199,7 +201,7 @@ export function inUseNote(board: Doc, now = Date.now()): string | null {
   const ago = now - updatedAt;
   if (Math.abs(ago) > IN_USE_WINDOW_MS) return null;
   const minutes = Math.max(1, Math.round(ago / 60000));
-  return `Changed in SpartBoard ${minutes} minute${minutes === 1 ? '' : 's'} ago, so it may be on screen in class. Check with the teacher before changes students would see.`;
+  return `Changed in Spartboard ${minutes} minute${minutes === 1 ? '' : 's'} ago, so it may be on screen in class. Check with the teacher before changes students would see.`;
 }
 
 export const LIBRARY_ITEM_KEYS: Readonly<

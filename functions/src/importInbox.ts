@@ -53,8 +53,6 @@ import {
   UNIVERSAL_IMPORT_FEATURE,
   IMPORT_SEND_FEATURE,
   YOUTUBE_VIDEO_ID,
-  isUrlBlocked,
-  resolveBlockPatterns,
   type ImportBlock,
   type ImportCardSet,
   type ImportDiscussion,
@@ -74,7 +72,11 @@ import {
   type ImportStatusReply,
   type ImportVideoLesson,
   type ImportVideoStop,
-} from './import/shared.gen';
+} from './shared/import/contract';
+import {
+  isUrlBlocked,
+  resolveBlockPatterns,
+} from './shared/import/sendBlockList';
 import { safeErr } from './safeLog';
 import {
   checkImporterAccess,
@@ -647,7 +649,7 @@ export async function receiveSend(
   if (!importer.uid)
     throw fail(
       403,
-      'Open SpartBoard once with this account, then send the page again.'
+      'Open Spartboard once with this account, then send the page again.'
     );
   const uid = importer.uid;
   const send = parseSendRequest(body);
@@ -685,7 +687,7 @@ export async function receiveSend(
     now
   );
   if (!placed)
-    throw fail(429, 'Import the pages already waiting in SpartBoard first.');
+    throw fail(429, 'Import the pages already waiting in Spartboard first.');
   if (readerFailure)
     await store
       .logFailure(

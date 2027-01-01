@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { GRADEBOOK_KINDS } from '@/utils/gradebook/gradebookCore';
+import { GRADEBOOK_KINDS } from '@/functions/src/shared/gradebookCore';
 import { hasGradebookResultsView } from '@/utils/gradebook/resultsView';
 import { GradebookResultsModal } from './GradebookResultsModal';
 

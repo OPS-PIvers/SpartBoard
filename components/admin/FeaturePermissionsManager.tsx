@@ -259,7 +259,7 @@ export const FeaturePermissionsManager: React.FC = () => {
     try {
       setSaving((prev) => new Set(prev).add(widgetType));
       const versionAtSave = editVersionsRef.current.get(widgetType) ?? 0;
-      const permission = { ...getPermission(widgetType), ...(updates ?? {}) };
+      const permission = { ...getPermission(widgetType), ...updates };
       if (updates) {
         setPermissions((prev) => new Map(prev).set(widgetType, permission));
         setUnsavedChanges((prev) => new Set(prev).add(widgetType));
@@ -643,14 +643,12 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       {activeModalTool?.type === 'specialist-schedule' && (
         <SpecialistScheduleConfigurationModal
-          isOpen={true}
           onClose={() => setActiveModalTool(null)}
         />
       )}
 
       {activeModalTool?.type === 'graphic-organizer' && (
         <GraphicOrganizerConfigurationModal
-          isOpen={true}
           onClose={() => setActiveModalTool(null)}
           permission={getPermission('graphic-organizer')}
           onSave={(updates) => updatePermission('graphic-organizer', updates)}
@@ -663,7 +661,6 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       {activeModalTool?.type === 'starter-pack' && (
         <StarterPackConfigurationModal
-          isOpen={true}
           onClose={() => setActiveModalTool(null)}
           permission={getPermission('starter-pack')}
           onSave={(updates) => updatePermission('starter-pack', updates)}
@@ -696,7 +693,6 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       {activeModalTool?.type === 'work-symbols' && (
         <WorkSymbolsConfigurationModal
-          isOpen={true}
           onClose={() => setActiveModalTool(null)}
           permission={getPermission('work-symbols')}
           onSave={(updates) => updatePermission('work-symbols', updates)}
@@ -705,7 +701,6 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       {activeModalTool?.type === 'blooms-taxonomy' && (
         <BloomsTaxonomyConfigurationModal
-          isOpen={true}
           onClose={() => setActiveModalTool(null)}
           permission={getPermission('blooms-taxonomy')}
           onSave={(updates) => updatePermission('blooms-taxonomy', updates)}
@@ -714,7 +709,6 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       {activeModalTool?.type === 'quiz' && (
         <QuizConfigurationModal
-          isOpen={true}
           permission={getPermission('quiz')}
           onSave={async (updates) =>
             (await savePermission('quiz', updates)) &&

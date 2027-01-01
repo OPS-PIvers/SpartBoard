@@ -21,7 +21,7 @@ import {
   type CaseloadKind,
 } from './caseload';
 import { handleRunLive } from './run';
-import { schoolYearOf, supportStaffGrantId } from './shared.gen';
+import { schoolYearOf, supportStaffGrantId } from '../shared/supportStaff';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const AT = NOW - 1000;

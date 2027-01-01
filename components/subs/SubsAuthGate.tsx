@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { GraduationCap, LogOut, ShieldAlert, UserX } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { isViewAsTab } from '@/utils/viewAsTab';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
 import { UnlicensedScreen } from '@/components/auth/UnlicensedScreen';
 import { Spinner } from '@/components/common/Spinner';
@@ -186,7 +186,7 @@ const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
         <GraduationCap className="w-5 h-5 text-white" />
       </div>
       <div>
-        <div className="text-sm font-bold tracking-tight">SpartBoard</div>
+        <div className="text-sm font-bold tracking-tight">Spartboard</div>
         <div className="text-[11px] text-slate-500 -mt-0.5">
           Substitute Portal
         </div>

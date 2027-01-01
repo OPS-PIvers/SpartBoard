@@ -72,7 +72,7 @@ describe('AllOrganizationsView', () => {
       name: 'Archive organization',
     });
     expect(dialog).toHaveTextContent(
-      "This marks Orono Public Schools inactive. When the sign-in allowlist is on, its staff can't sign in on their next visit. SpartBoard admins can still sign in. Boards are not changed."
+      "This marks Orono Public Schools inactive. When the sign-in allowlist is on, its staff can't sign in on their next visit. Spartboard admins can still sign in. Boards are not changed."
     );
     expect(dialog).not.toHaveTextContent(/frozen/);
   });

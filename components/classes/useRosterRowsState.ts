@@ -155,26 +155,25 @@ export function useRosterRowsState(roster: ClassRoster | null) {
           }))
         );
         return false;
-      } else {
-        setRows((rs) =>
-          rs.map((r) => {
-            if (r.lastName) return r;
-            if (isMergeOf(r, r.nameBeforeMerge))
-              return { ...r, ...r.nameBeforeMerge };
-            const trimmed = r.firstName.trim();
-            const lastSpace = trimmed.lastIndexOf(' ');
-            if (lastSpace > 0) {
-              return {
-                ...r,
-                firstName: trimmed.substring(0, lastSpace),
-                lastName: trimmed.substring(lastSpace + 1),
-              };
-            }
-            return r;
-          })
-        );
-        return true;
       }
+      setRows((rs) =>
+        rs.map((r) => {
+          if (r.lastName) return r;
+          if (isMergeOf(r, r.nameBeforeMerge))
+            return { ...r, ...r.nameBeforeMerge };
+          const trimmed = r.firstName.trim();
+          const lastSpace = trimmed.lastIndexOf(' ');
+          if (lastSpace > 0) {
+            return {
+              ...r,
+              firstName: trimmed.substring(0, lastSpace),
+              lastName: trimmed.substring(lastSpace + 1),
+            };
+          }
+          return r;
+        })
+      );
+      return true;
     });
   }, []);
 

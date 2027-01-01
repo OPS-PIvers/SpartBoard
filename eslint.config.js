@@ -178,6 +178,14 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['tests/**', '**/*.test.{ts,tsx}', 'components/dev/**'],
+    rules: {
+      complexity: ['error', 20],
+      'max-depth': ['error', 4],
+    },
+  },
+  {
     files: ['components/common/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: {

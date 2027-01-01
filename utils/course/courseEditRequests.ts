@@ -1,5 +1,5 @@
 import type { ClassRoster } from '@/types';
-import type { Course, SaveCourseRequest } from './contract';
+import type { Course, SaveCourseRequest } from '@/functions/src/shared/course';
 import type { CourseGroup } from './courseGroups';
 
 export function courseEditRequests(

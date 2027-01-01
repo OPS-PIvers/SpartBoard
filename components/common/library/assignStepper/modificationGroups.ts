@@ -8,7 +8,7 @@ import { toOverrideEditorQuestions } from '../toOverrideEditorQuestions';
 import {
   modificationLevelFields,
   modificationLevelOf,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';
 import type { ClassStudentRow } from '@/utils/studentTargetRef';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';
@@ -313,7 +313,7 @@ export function overrideForGroup(
   standing: StudentOverride | undefined,
   questions?: OverrideEditorQuestion[]
 ): StudentOverride {
-  const next: StudentOverride = { ...(standing ?? {}) };
+  const next: StudentOverride = { ...standing };
   if (group.time !== 'standard')
     next.timeMultiplier = moreTime(standing?.timeMultiplier, group.time);
   const standingRule = standingAnswerChoicesRule(standing);

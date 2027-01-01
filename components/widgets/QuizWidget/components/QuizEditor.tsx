@@ -129,7 +129,7 @@ import {
   compactLevel2,
   hasLevel2Version,
   hasModifiedVersion,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
   countQuestionsNeedingKey,

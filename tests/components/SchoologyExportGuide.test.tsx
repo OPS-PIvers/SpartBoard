@@ -48,14 +48,14 @@ describe('SchoologyExportGuide', () => {
     });
     render(<SchoologyExportGuide kind="banks" canSend />);
     await waitFor(() =>
-      expect(screen.getByText('Send to SpartBoard')).toBeInTheDocument()
+      expect(screen.getByText('Send to Spartboard')).toBeInTheDocument()
     );
   });
 
   it('says nothing about the Send button without the extension', async () => {
     render(<SchoologyExportGuide kind="quizzes" canSend />);
     await waitFor(() => expect(ping).toHaveBeenCalled());
-    expect(screen.queryByText('Send to SpartBoard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send to Spartboard')).not.toBeInTheDocument();
   });
 
   it('leaves out the Send button without the extension route', async () => {
@@ -68,6 +68,6 @@ describe('SchoologyExportGuide', () => {
     render(<SchoologyExportGuide kind="quizzes" canSend={false} />);
     await Promise.resolve();
     expect(ping).not.toHaveBeenCalled();
-    expect(screen.queryByText('Send to SpartBoard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send to Spartboard')).not.toBeInTheDocument();
   });
 });

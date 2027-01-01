@@ -89,5 +89,5 @@ function escapeHtml(s: string): string {
 
 export function restartPageHtml(path: string): string {
   const href = escapeHtml(path);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>SpartBoard</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;font-family:system-ui,sans-serif}a{display:inline-block;padding:12px 20px;border-radius:12px;background:#2d3f89;color:#fff;font-weight:600;text-decoration:none}</style></head><body><a href="${href}" target="_blank" rel="noopener noreferrer">Open SpartBoard</a></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Spartboard</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;font-family:system-ui,sans-serif}a{display:inline-block;padding:12px 20px;border-radius:12px;background:#2d3f89;color:#fff;font-weight:600;text-decoration:none}</style></head><body><a href="${href}" target="_blank" rel="noopener noreferrer">Open Spartboard</a></body></html>`;
 }

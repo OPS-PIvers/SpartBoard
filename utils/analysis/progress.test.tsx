@@ -4,7 +4,7 @@ import {
   DEFAULT_PROFICIENCY_SCALE,
   type FinalScore,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { LevelProgress } from '@/components/analysis/charts/LevelProgress';
 import type { AnalysisColumn, AnalysisData } from './analysisData';
 import { levelProgress } from './progress';

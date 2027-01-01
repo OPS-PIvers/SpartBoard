@@ -3,7 +3,7 @@ import { sectionOfQuestion } from '@/utils/quizSections';
 import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { resolveStimuli } from '@/utils/quizStimuli';
 import { questionForResponse } from '@/utils/quizCalcResponse';
-import { isCalcQuestion } from '@/utils/quizCalculated';
+import { isCalcQuestion } from '@/functions/src/shared/quizCalculated';
 import React from 'react';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';

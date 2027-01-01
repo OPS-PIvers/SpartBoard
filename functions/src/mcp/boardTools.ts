@@ -9,7 +9,8 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { ToolContext } from './activity';
 import { PAGE_SIZE, publicOrigin } from './config';
-import { BOARD_TEMPLATES, SNAP_ZONE_LAYOUTS } from './boardEngine.gen';
+import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
+import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 import { loadWidgetAccessContext, canUseWidget } from './boardConfig';
 import {
   LIBRARY_ITEM_KEYS,
@@ -111,7 +112,7 @@ const TEACHER_QUESTIONS = [
   'The activity and which part of the lesson the board is for.',
   'A new board or an existing one (and which).',
   "Content you shouldn't invent: links, quiz topic, timer lengths, group or station names.",
-  "The screen, if it isn't the one SpartBoard recorded (for example a 4:3 projector).",
+  "The screen, if it isn't the one Spartboard recorded (for example a 4:3 projector).",
 ];
 
 const GUIDE_STEPS = [
@@ -132,10 +133,10 @@ const NOTES = [
 ];
 
 const CHAINING = [
-  'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in SpartBoard.',
+  'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in Spartboard.',
   'Station rotation: a Stations widget with the station names, a timer set to the rotation length and Expectations for noise level.',
   'Discussion: a Text widget with the question, a name picker, and an Activity Wall made with create_activity_wall for responses.',
-  'Seating chart: to build the teacher\'s real room from a photo or a description, call save_seating_room: it saves the room to their Seating Chart, ready on every board, with no board needed. To set up a Seating widget on a board, send settings.room_layout, for example { "layout": "pods", "seats": 28 }, or settings.room_plan. Ask for widget_details of seating-chart first. The teacher seats students in SpartBoard.',
+  'Seating chart: to build the teacher\'s real room from a photo or a description, call save_seating_room: it saves the room to their Seating Chart, ready on every board, with no board needed. To set up a Seating widget on a board, send settings.room_layout, for example { "layout": "pods", "seats": 28 }, or settings.room_plan. Ask for widget_details of seating-chart first. The teacher seats students in Spartboard.',
   'Lesson slides: an Embed widget with the Google Slides link (an edit link works), with a Text widget for key points beside it.',
 ];
 
@@ -441,7 +442,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     'list_boards',
     {
       title: 'List boards',
-      description: `Lists the teacher's SpartBoard boards, most recently changed first, ${PAGE_SIZE} per page, with each board's collection and widget count. in_use means it was changed in SpartBoard in the last few minutes and may be on screen in class.`,
+      description: `Lists the teacher's Spartboard boards, most recently changed first, ${PAGE_SIZE} per page, with each board's collection and widget count. in_use means it was changed in Spartboard in the last few minutes and may be on screen in class.`,
       inputSchema: {
         search: z.string().max(100).optional().describe('Name contains.'),
         collection_id: z

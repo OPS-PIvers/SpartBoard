@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptySketch, parseSketch } from '@/utils/sketch';
-import type { Sketch, SketchFrame } from '@/types/sketch';
+import {
+  createEmptySketch,
+  parseSketch,
+} from '@/functions/src/shared/sketch/parse';
+import type { Sketch, SketchFrame } from '@/functions/src/shared/sketch/types';
 import { addFrame, addWidgetFrame, openConnectedView } from './sketchOps';
 import { contextGroups } from './contextMenuItems';
 

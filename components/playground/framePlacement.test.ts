@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SketchFrame } from '@/types/sketch';
+import type { SketchFrame } from '@/functions/src/shared/sketch/types';
 import {
   besideFrames,
   frameSpot,
@@ -7,7 +7,7 @@ import {
   labelRoom,
 } from './framePlacement';
 import { addFrame, addWidgetFrame } from './sketchOps';
-import { createEmptySketch } from '@/utils/sketch';
+import { createEmptySketch } from '@/functions/src/shared/sketch/parse';
 
 const frame = (x: number, y: number, w: number, h: number): SketchFrame =>
   ({ id: `${x},${y}`, x, y, w, h }) as SketchFrame;

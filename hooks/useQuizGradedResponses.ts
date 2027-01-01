@@ -8,7 +8,7 @@ import {
   quizGradeRef,
 } from '@/hooks/quizAssignments/gradeDocs';
 import { applyQuizGrades, type QuizGradesByKey } from '@/utils/applyQuizGrades';
-import { readQuizGrade } from '@/utils/readQuizGrade';
+import { readQuizGrade } from '@/functions/src/shared/readQuizGrade';
 import {
   resultsPublishedToStudent,
   type resolveResultsVisibility,
