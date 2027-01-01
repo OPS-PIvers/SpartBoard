@@ -116,4 +116,47 @@ test.describe('undo in the Writing editor', () => {
       .poll(() => editorOf(page).evaluate((el) => el.scrollTop))
       .toBeGreaterThan(100);
   });
+
+  test('a composed word is one undo step', async ({ page }) => {
+    const ime = await page.context().newCDPSession(page);
+    const compose = async (word: string) => {
+      for (let i = 1; i <= word.length; i++)
+        await ime.send('Input.imeSetComposition', {
+          text: word.slice(0, i),
+          selectionStart: i,
+          selectionEnd: i,
+        });
+      await ime.send('Input.insertText', { text: word });
+    };
+    await page.keyboard.type(' ');
+    await compose('hello');
+    await expect(editorOf(page)).toContainText('second line hello');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(editorOf(page)).not.toContainText('line h');
+    await expect(editorOf(page)).toContainText('second line');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(editorOf(page)).toContainText('second line hello');
+
+    await page.keyboard.press('ControlOrMeta+a');
+    await compose('bye');
+    await expect(editorOf(page)).toHaveText('bye');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(editorOf(page)).toContainText('second line hello');
+  });
+
+  test('redo returns to the edit after the caret moved away', async ({
+    page,
+  }) => {
+    for (let i = 0; i < 30; i++) await page.keyboard.press('Enter');
+    await page.keyboard.type('last');
+    await page.keyboard.press('ControlOrMeta+Home');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(editorOf(page)).not.toContainText('last');
+    await page.keyboard.press('ControlOrMeta+Home');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(editorOf(page)).toContainText('last');
+    await expect
+      .poll(() => editorOf(page).evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(100);
+  });
 });

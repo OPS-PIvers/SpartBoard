@@ -105,4 +105,49 @@ describe('undo in the Writing editor', () => {
       '<p>one</p><p>so <span data-math="x^2">x2</span></p>'
     );
   });
+
+  const compose = (word: string) => {
+    for (let i = 1; i <= word.length; i++) {
+      const data = word.slice(0, i);
+      const event = { inputType: 'insertCompositionText', data };
+      const init = { ...event, isComposing: true, bubbles: true };
+      act(() => {
+        editor().dispatchEvent(new InputEvent('beforeinput', init));
+        editor().innerHTML = `<p>${data}</p>`;
+        document
+          .getSelection()
+          ?.collapse(editor().firstChild?.firstChild ?? null, i);
+        editor().dispatchEvent(new InputEvent('input', init));
+      });
+    }
+  };
+
+  it('undoes a composed word in one step, back to what it replaced', () => {
+    render(
+      <WrittenResponseEditor {...props} value="<p>one</p>" onChange={vi.fn()} />
+    );
+    fireEvent.compositionStart(editor());
+    compose('hello');
+    fireEvent.compositionEnd(editor());
+    undoKey();
+    expect(editor().innerHTML).toBe('<p>one</p>');
+  });
+
+  it('keeps each word apart when a composition never says it ended', () => {
+    render(
+      <WrittenResponseEditor {...props} value="<p>one</p>" onChange={vi.fn()} />
+    );
+    fireEvent.compositionStart(editor());
+    compose('first');
+    fireEvent.blur(editor());
+    heading();
+    fireEvent.compositionStart(editor());
+    compose('next');
+    undoKey();
+    expect(editor().innerHTML).toBe('<h2>first</h2>');
+    undoKey();
+    expect(editor().innerHTML).toBe('<p>first</p>');
+    undoKey();
+    expect(editor().innerHTML).toBe('<p>one</p>');
+  });
 });

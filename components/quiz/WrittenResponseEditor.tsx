@@ -975,6 +975,9 @@ const WrittenResponseEditorInner: React.FC<
           }
           onInput={handleInput}
           onKeyDown={history ? handleHistoryKey : undefined}
+          onCompositionStart={() => history?.startComposition()}
+          onCompositionEnd={() => history?.endComposition()}
+          onBlur={() => history?.endComposition()}
           onClick={(e) => {
             if (!mathEnabled || !(e.target instanceof Element)) return;
             const chip = e.target.closest<HTMLElement>(`span[${MATH_ATTR}]`);

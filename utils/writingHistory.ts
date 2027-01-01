@@ -7,7 +7,9 @@ interface Caret {
 
 interface Entry {
   html: string;
-  caret: Caret | null;
+  caretBefore: Caret | null;
+  caretAfter: Caret | null;
+  composition: number | null;
   kind: string;
   at: number;
   burstFrom: number;
@@ -17,6 +19,7 @@ interface Entry {
 export interface WritingInput {
   inputType: string;
   data: string | null;
+  isComposing?: boolean;
 }
 
 const MAX_ENTRIES = 200;
@@ -25,7 +28,6 @@ const SAME_TYPING_MS = 1000;
 const MAX_BURST_MS = 5000;
 const MERGED_KINDS = new Set([
   'insertText',
-  'insertCompositionText',
   'deleteContentBackward',
   'deleteContentForward',
 ]);
@@ -133,27 +135,60 @@ function trimmed(entries: Entry[]): Entry[] {
   return entries.slice(from);
 }
 
+const newEntry = (html: string): Entry => ({
+  html,
+  caretBefore: null,
+  caretAfter: null,
+  composition: null,
+  kind: 'start',
+  at: 0,
+  burstFrom: 0,
+  typedTo: null,
+});
+
+const continuesTyping = (last: Entry, next: Entry): boolean =>
+  next.typedTo !== null &&
+  last.kind === next.kind &&
+  last.typedTo !== null &&
+  last.typedTo === caretKey(next.caretBefore) &&
+  next.at - last.at < SAME_TYPING_MS &&
+  next.at - last.burstFrom < MAX_BURST_MS;
+
+const continuesComposition = (last: Entry, next: Entry): boolean =>
+  next.composition !== null && last.composition === next.composition;
+
+const continues = (last: Entry, next: Entry): boolean =>
+  continuesComposition(last, next) || continuesTyping(last, next);
+
 export class WritingHistory {
   private entries: Entry[] = [];
   private index = -1;
   private stepped = false;
-  private caretBefore: Caret | null = null;
+  private caretNow: Caret | null = null;
+  private inputFrom: Caret | null = null;
+  private compositions = 0;
+  private composing = false;
 
   reset(html: string): void {
-    this.entries = [
-      { html, caret: null, kind: 'start', at: 0, burstFrom: 0, typedTo: null },
-    ];
+    this.entries = [newEntry(html)];
     this.index = 0;
   }
 
+  startComposition(): void {
+    this.compositions += 1;
+    this.composing = true;
+  }
+
+  endComposition(): void {
+    this.composing = false;
+  }
+
   noteCaret(root: HTMLElement): void {
-    const entry = this.entries[this.index] as Entry | undefined;
-    const caret = readCaret(root);
-    if (entry && caret) entry.caret = caret;
+    this.caretNow = readCaret(root) ?? this.caretNow;
   }
 
   beforeInput(root: HTMLElement): void {
-    this.caretBefore = readCaret(root);
+    this.inputFrom = readCaret(root);
   }
 
   record(
@@ -162,35 +197,34 @@ export class WritingHistory {
     input: WritingInput | null,
     now: number
   ): void {
-    const before = this.caretBefore;
-    this.caretBefore = null;
+    const from = input ? this.inputFrom : null;
+    this.inputFrom = null;
     const last = this.entries[this.index] as Entry | undefined;
-    if (last?.html === html) return;
+    if (!last || last.html === html) return;
     const caret = readCaret(root);
-    const typed = input !== null && before !== null && isOneKey(input);
-    const kind = input?.inputType ?? 'format';
-    const merge =
-      typed &&
-      !this.stepped &&
-      last?.kind === kind &&
-      last.typedTo !== null &&
-      last.typedTo === caretKey(before) &&
-      now - last.at < SAME_TYPING_MS &&
-      now - last.burstFrom < MAX_BURST_MS;
+    const composed = this.composing && input?.isComposing === true;
+    const typed = !composed && !!input && !!from && isOneKey(input);
     const entry: Entry = {
       html,
-      caret,
-      kind,
+      caretBefore: from ?? this.caretNow,
+      caretAfter: caret,
+      composition: composed ? this.compositions : null,
+      kind: input?.inputType ?? 'format',
       at: now,
-      burstFrom: merge ? last.burstFrom : now,
+      burstFrom: now,
       typedTo: typed ? caretKey(caret) : null,
     };
-    this.entries = trimmed([
-      ...this.entries.slice(0, merge ? this.index : this.index + 1),
-      entry,
-    ]);
+    const merge = !this.stepped && continues(last, entry);
+    if (merge) {
+      entry.caretBefore = last.caretBefore;
+      entry.burstFrom = last.burstFrom;
+    }
+    const kept = this.entries.slice(0, merge ? this.index : this.index + 1);
+    const undone = merge && kept.at(-1)?.html === html;
+    this.entries = undone ? kept : trimmed([...kept, entry]);
     this.index = this.entries.length - 1;
-    this.stepped = false;
+    this.stepped = undone;
+    this.caretNow = caret;
   }
 
   step(
@@ -198,13 +232,18 @@ export class WritingHistory {
     step: HistoryStep,
     draw: (html: string) => void
   ): boolean {
-    const to = this.index + (step === 'historyUndo' ? -1 : 1);
+    const undo = step === 'historyUndo';
+    const to = this.index + (undo ? -1 : 1);
     const entry = this.entries[to] as Entry | undefined;
     if (!entry) return false;
+    const caret = undo
+      ? this.entries[this.index].caretBefore
+      : entry.caretAfter;
     this.index = to;
     this.stepped = true;
     draw(entry.html);
-    placeCaret(root, entry.caret);
+    placeCaret(root, caret);
+    this.caretNow = caret;
     showCaret(root);
     return true;
   }

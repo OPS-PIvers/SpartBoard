@@ -17,7 +17,12 @@ const textNode = (): Text => {
 const caret = (from: number, to = from) =>
   document.getSelection()?.setBaseAndExtent(textNode(), from, textNode(), to);
 
-const input = (inputType: string, data: string | null, gap = 50) => {
+const input = (
+  inputType: string,
+  data: string | null,
+  gap = 50,
+  isComposing = false
+) => {
   history.beforeInput(root);
   const range = document.getSelection()?.getRangeAt(0) as Range;
   const from = range.startOffset;
@@ -28,7 +33,7 @@ const input = (inputType: string, data: string | null, gap = 50) => {
     node.data.slice(0, from - cut) + (data ?? '') + node.data.slice(to);
   caret(from - cut + (data ?? '').length);
   now += gap;
-  history.record(root, root.innerHTML, { inputType, data }, now);
+  history.record(root, root.innerHTML, { inputType, data, isComposing }, now);
 };
 
 const type = (text: string, gap?: number) => {
@@ -139,6 +144,73 @@ describe('WritingHistory', () => {
     type('b');
     undo();
     expect(root.textContent).toBe('onea');
+  });
+
+  it('puts the caret back at the edit on undo and redo', () => {
+    type(' two');
+    caret(0);
+    history.noteCaret(root);
+    undo();
+    expect(document.getSelection()?.focusOffset).toBe(3);
+    caret(0);
+    history.noteCaret(root);
+    redo();
+    expect(document.getSelection()?.focusOffset).toBe(7);
+    caret(0);
+    history.noteCaret(root);
+    undo();
+    expect(document.getSelection()?.focusOffset).toBe(3);
+  });
+
+  const composeKeys = (text: string) => {
+    for (const key of text) input('insertCompositionText', key, 2000, true);
+  };
+
+  it('keeps a composition apart from typing on both sides', () => {
+    type(' ');
+    history.startComposition();
+    composeKeys('hello');
+    history.endComposition();
+    type('!');
+    undo();
+    expect(root.textContent).toBe('one hello');
+    undo();
+    expect(root.textContent).toBe('one ');
+    undo();
+    expect(root.textContent).toBe('one');
+  });
+
+  it('brings back a selection that a composition replaced', () => {
+    caret(0, 3);
+    history.startComposition();
+    composeKeys('bye');
+    history.endComposition();
+    undo();
+    expect(root.textContent).toBe('one');
+  });
+
+  it('leaves no step behind for a cancelled composition', () => {
+    type('!');
+    history.startComposition();
+    composeKeys('h');
+    input('deleteContentBackward', null, 50, true);
+    history.endComposition();
+    undo();
+    expect(root.textContent).toBe('one');
+  });
+
+  it('goes back to normal steps when a composition never ends', () => {
+    history.startComposition();
+    composeKeys('ab');
+    type('c');
+    caret(0);
+    type('d');
+    undo();
+    expect(root.textContent).toBe('oneabc');
+    undo();
+    expect(root.textContent).toBe('oneab');
+    undo();
+    expect(root.textContent).toBe('one');
   });
 
   it('drops the oldest steps once the history is too big', () => {
