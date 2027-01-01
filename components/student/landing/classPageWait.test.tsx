@@ -56,9 +56,7 @@ const withLink: Snap = {
 };
 
 const withAgenda: Snap = {
-  docs: [
-    { id: 't1', data: () => ({ agenda: { fileId: 'deck_1234567890' } }) },
-  ],
+  docs: [{ id: 't1', data: () => ({ agenda: { fileId: 'deck_1234567890' } }) }],
 };
 
 const Page = () => {
