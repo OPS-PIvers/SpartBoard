@@ -61,7 +61,7 @@ function makeDeps(granted = true) {
     statFile: () => Promise.resolve(null),
     saveFile: () => Promise.resolve(),
     synthesize: ({ ssml }: { ssml: string }) => {
-      spoken.push(ssml.replace(/<[^>]+>/g, ''));
+      spoken.push(ssml.split(/<[^>]+>/).join(''));
       return Promise.resolve({ audio: Buffer.from('mp3'), timepoints: [] });
     },
     isFeatureGranted: () => Promise.resolve(granted),
