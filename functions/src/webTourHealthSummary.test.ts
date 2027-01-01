@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => {
   const docs = new Map<string, Record<string, unknown>>();
-  const state = { transactions: 0, failTransaction: false };
+  const state = { healthReads: 0, failHealth: false };
   interface Ref {
     path: string;
     set: (data: Record<string, unknown>) => Promise<void>;
@@ -48,8 +48,12 @@ const fake = vi.hoisted(() => {
     },
   });
   const tx = {
-    getAll: (target: Ref, options: { fieldMask: string[] }) =>
-      Promise.resolve([masked(target.path, options.fieldMask)]),
+    getAll: (target: Ref, options: { fieldMask: string[] }) => {
+      state.healthReads++;
+      return state.failHealth
+        ? Promise.reject(new Error('contention'))
+        : Promise.resolve([masked(target.path, options.fieldMask)]);
+    },
     get: (target: Ref | { run: () => unknown }) =>
       Promise.resolve('run' in target ? target.run() : snap(target.path)),
     set: (target: Ref, data: Record<string, unknown>) => {
@@ -59,12 +63,7 @@ const fake = vi.hoisted(() => {
   const db = {
     collection,
     doc: ref,
-    runTransaction: (fn: (t: typeof tx) => Promise<void>) => {
-      state.transactions++;
-      return state.failTransaction
-        ? Promise.reject(new Error('contention'))
-        : fn(tx);
-    },
+    runTransaction: (fn: (t: typeof tx) => Promise<void>) => fn(tx),
   };
   return { docs, state, db };
 });
@@ -88,7 +87,7 @@ const handler = tourRunCounter as unknown as Handler;
 
 const TOUR = 'building_guided_learning_tours/set-1';
 const HEALTH = `${TOUR}/stats/health`;
-const COUNTS = `${TOUR}/stats/counts`;
+const COUNTS = `${TOUR}/stats/counts-`;
 
 const published = (publishedAt: number, surface = 'web') => ({
   publishedAt,
@@ -107,9 +106,10 @@ const run = (over: Run = {}): Run => ({
   ...over,
 });
 
-const fire = (before: Run | undefined, after: Run | undefined) =>
+const fire = (uid: string, before: Run | undefined, after: Run | undefined) =>
   handler({
-    params: { setId: 'set-1' },
+    time: '2026-12-31T12:00:00.000Z',
+    params: { setId: 'set-1', uid },
     data: { before: { data: () => before }, after: { data: () => after } },
   });
 
@@ -117,15 +117,22 @@ async function write(uid: string, next: Run) {
   const path = `${TOUR}/runs/${uid}`;
   const before = fake.docs.get(path);
   fake.docs.set(path, next);
-  await fire(before, next);
+  await fire(uid, before, next);
 }
+
+const countDocs = () =>
+  [...fake.docs].filter(([key]) => key.startsWith(COUNTS)).map(([, d]) => d);
+const clearCounts = () => {
+  for (const key of [...fake.docs.keys()])
+    if (key.startsWith(COUNTS)) fake.docs.delete(key);
+};
 
 const health = () => fake.docs.get(HEALTH);
 
 beforeEach(() => {
   fake.docs.clear();
-  fake.state.transactions = 0;
-  fake.state.failTransaction = false;
+  fake.state.healthReads = 0;
+  fake.state.failHealth = false;
   fake.docs.set(TOUR, published(100));
 });
 
@@ -193,7 +200,7 @@ describe('tour health summary', () => {
   it('counts a retried event once', async () => {
     const first = run({ misses: ['s1'] });
     await write('a', first);
-    await fire(undefined, first);
+    await fire('a', undefined, first);
     expect(health()).toMatchObject({
       runs: 1,
       steps: { s1: { misses: 1, weak: 0 } },
@@ -202,23 +209,23 @@ describe('tour health summary', () => {
 
   it('reads nothing for a save that changes no count', async () => {
     await write('a', run({ misses: ['s1', 's2'] }));
-    fake.state.transactions = 0;
+    fake.state.healthReads = 0;
     await write('a', run({ furthest: 4, misses: ['s2', 's1'] }));
-    expect(fake.state.transactions).toBe(0);
+    expect(fake.state.healthReads).toBe(0);
   });
 
   it('takes a deleted run out', async () => {
     const only = run({ misses: ['s1'] });
     await write('a', only);
     fake.docs.delete(`${TOUR}/runs/a`);
-    await fire(only, undefined);
+    await fire('a', only, undefined);
     expect(health()).toMatchObject({ runs: 0, steps: {} });
   });
 
   it('writes no summary for a Spartboard tour run', async () => {
     await write('a', run({ surface: undefined, misses: ['s1'] }));
     expect(health()).toBeUndefined();
-    expect(fake.state.transactions).toBe(0);
+    expect(fake.state.healthReads).toBe(0);
   });
 
   it('writes no summary for a live tour whose run claims to be web', async () => {
@@ -234,11 +241,43 @@ describe('tour health summary', () => {
   });
 
   it('still counts the play when the summary fails', async () => {
-    fake.state.failTransaction = true;
+    fake.state.failHealth = true;
     await expect(write('a', run({ done: true }))).resolves.toBeUndefined();
-    expect(fake.docs.get(COUNTS)).toEqual({
-      plays: { inc: 1 },
-      finished: { inc: 1 },
-    });
+    expect(countDocs()).toEqual([{ plays: { inc: 1 }, finished: { inc: 1 } }]);
+  });
+});
+
+describe('tour play counts', () => {
+  it('leaves the old counts doc alone and writes a shard', async () => {
+    const old = { plays: 12, finished: 4, linkViews: 3 };
+    fake.docs.set(`${TOUR}/stats/counts`, old);
+    await write('a', run());
+    expect(fake.docs.get(`${TOUR}/stats/counts`)).toEqual(old);
+    expect(countDocs()).toEqual([{ plays: { inc: 1 } }]);
+  });
+
+  it('counts a retried event once', async () => {
+    const first = run();
+    await write('a', first);
+    clearCounts();
+    await fire('a', undefined, first);
+    expect(countDocs()).toEqual([]);
+  });
+
+  it('counts nothing for a mid-run save', async () => {
+    await write('a', run());
+    clearCounts();
+    await write('a', run({ furthest: 3 }));
+    expect(countDocs()).toEqual([]);
+  });
+
+  it('stops counting a person who keeps making up new runs', async () => {
+    for (let startedAt = 1; startedAt <= 10; startedAt++)
+      await write('a', run({ startedAt }));
+    clearCounts();
+    await write('a', run({ startedAt: 11, done: true }));
+    expect(countDocs()).toEqual([]);
+    await write('b', run());
+    expect(countDocs()).toEqual([{ plays: { inc: 1 } }]);
   });
 });
