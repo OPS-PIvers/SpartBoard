@@ -352,6 +352,7 @@ async function flashcardAggregateFor(
   const teacherNames = teacherNamesFromPlc(plcSnap.data());
   const activeMembers = activePlcMemberUids(plcSnap.data());
   const sessions: FlashcardCheckSessionInput[] = [];
+  let unreadClassList: Error | null = null;
   const setTargets = new Map<string, Promise<QuestionTargetSnapshot[]>>();
   const targetsOf = (teacherUid: string, setId: string) => {
     const key = `${teacherUid}/${setId}`;
@@ -379,7 +380,12 @@ async function flashcardAggregateFor(
         : Promise.resolve(null),
       targetsOf(teacherUid, asString(s.setId)),
     ]);
-    const progress = await flashcardProgressInPlay(db, s, progressSnap.docs);
+    const { progress, unread } = await flashcardProgressInPlay(
+      db,
+      s,
+      progressSnap.docs
+    );
+    unreadClassList ??= unread;
     sessions.push({
       id: sessionDoc.id,
       teacherUid,
@@ -392,6 +398,17 @@ async function flashcardAggregateFor(
         .map((data) => parseSubmittedFlashcardCheck(data))
         .filter((p): p is SubmittedFlashcardCheck => p !== null),
       targets,
+    });
+  }
+  if (unreadClassList) {
+    const failures: unknown = (
+      await failureRef(db, plcId, assessmentId).get()
+    ).data()?.count;
+    if (failures !== RECOMPUTE_MAX_FAILURES - 1) throw unreadClassList;
+    logger.warn('recomputePlcAssessments: published without a class list', {
+      plcId,
+      assessmentId,
+      error: unreadClassList.message,
     });
   }
   return computeFlashcardAggregate({ assessmentId, title, sessions });

@@ -1,4 +1,3 @@
-import * as logger from 'firebase-functions/logger';
 import type * as admin from './firebaseAdmin';
 import {
   CLASSLINK_CLIENT_ID,
@@ -41,20 +40,28 @@ function remainingClassIds(session: SessionClassTargets): string[] {
   ].filter((id) => !removed.has(id));
 }
 
-async function enrolledUids(
+async function classList(
   db: Firestore,
   teacherUid: string,
   classId: string
-): Promise<ReadonlySet<string>> {
+): Promise<{
+  classId: string;
+  uids: ReadonlySet<string>;
+  unread: Error | null;
+}> {
   try {
     const { sessionRowDeps } = await import('./gradebook/gradeSessionRow');
-    return (await sessionRowDeps(db).enrollment(teacherUid, classId)).uids;
+    const { uids, degraded } = await sessionRowDeps(db).enrollment(
+      teacherUid,
+      classId
+    );
+    return { classId, uids, unread: degraded };
   } catch (err) {
-    logger.warn('recomputePlcAssessments: class list not read', {
+    return {
       classId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return new Set();
+      uids: new Set(),
+      unread: err instanceof Error ? err : new Error(String(err)),
+    };
   }
 }
 
@@ -62,7 +69,10 @@ export async function flashcardProgressInPlay(
   db: Firestore,
   session: SessionClassTargets & { teacherUid?: unknown },
   docs: readonly ProgressDoc[]
-): Promise<Record<string, unknown>[]> {
+): Promise<{
+  progress: Record<string, unknown>[];
+  unread: Error | null;
+}> {
   const keepClass = sessionClassPredicate(session);
   const kept: Record<string, unknown>[] = [];
   const dropped: ProgressDoc[] = [];
@@ -71,17 +81,22 @@ export async function flashcardProgressInPlay(
     if (keepClass(data)) kept.push(data);
     else if (parseSubmittedFlashcardCheck(data)) dropped.push(doc);
   }
-  if (dropped.length === 0) return kept;
+  if (dropped.length === 0) return { progress: kept, unread: null };
   const teacherUid = asString(session.teacherUid);
   const classes = await Promise.all(
-    remainingClassIds(session).map(async (classId) => ({
-      classId,
-      uids: await enrolledUids(db, teacherUid, classId),
-    }))
+    remainingClassIds(session).map((classId) =>
+      classList(db, teacherUid, classId)
+    )
   );
+  let unmatched = false;
   for (const doc of dropped) {
     const other = classes.find(({ uids }) => uids.has(doc.id));
     if (other) kept.push({ ...doc.data(), classId: other.classId });
+    else unmatched = true;
   }
-  return kept;
+  const failed = classes.find(({ unread }) => unread);
+  return {
+    progress: kept,
+    unread: unmatched ? (failed?.unread ?? null) : null,
+  };
 }

@@ -18,6 +18,7 @@ vi.mock('firebase-functions/logger', () => ({
 }));
 
 import { __setSessionRowDeps } from './gradebook/gradeSessionRow';
+import { RosterUnavailableError } from './gradebook/rosterUnavailable';
 import {
   liveVideoResponseData,
   parseCompletedResponse,
@@ -1362,6 +1363,7 @@ describe('assignment-doc FIB translation inputs', () => {
 });
 
 describe('recomputeOnePlcAssessment for Flashcards checks', () => {
+  afterEach(() => __setSessionRowDeps(null));
   const cards = [
     { id: 'c1', term: 'perro', definition: 'dog' },
     { id: 'c2', term: 'gato', definition: 'cat' },
@@ -1559,6 +1561,10 @@ describe('recomputeOnePlcAssessment for Flashcards checks', () => {
 
   it('leaves out a class the teacher removed', async () => {
     const stub = seedFlashcards();
+    __setSessionRowDeps({
+      enrollment: () => Promise.resolve({ uids: new Set(), degraded: null }),
+      hmacSecret: () => 'secret',
+    });
     stub.store.set('flashcard_sessions/fa', {
       ...stub.get('flashcard_sessions/fa'),
       classIds: ['class-c'],
@@ -1582,20 +1588,33 @@ describe('recomputeOnePlcAssessment for Flashcards checks', () => {
       return stub;
     };
     const enrol = (
-      enrollment: (ownerUid: string, classId: string) => Promise<Set<string>>
+      enrollment: (
+        ownerUid: string,
+        classId: string
+      ) => Promise<{
+        uids: Set<string>;
+        degraded: RosterUnavailableError | null;
+      }>
     ) => {
-      const spy = vi.fn(async (ownerUid: string, classId: string) => ({
-        uids: await enrollment(ownerUid, classId),
-        degraded: null,
-      }));
+      const spy = vi.fn(enrollment);
       __setSessionRowDeps({ enrollment: spy, hmacSecret: () => 'secret' });
       return spy;
     };
-    afterEach(() => __setSessionRowDeps(null));
+    const listed = (...uids: string[]) =>
+      Promise.resolve({ uids: new Set(uids), degraded: null });
+    const outage = () =>
+      Promise.resolve({
+        uids: new Set<string>(),
+        degraded: new RosterUnavailableError(new Error('ClassLink is down')),
+      });
+    const earlier = {
+      studentCount: 3,
+      schemaVersion: AGGREGATE_SCHEMA_VERSION,
+    };
 
     it('keeps their Check and still leaves out a student only in the removed class', async () => {
       const stub = seedRemoved();
-      const spy = enrol(() => Promise.resolve(new Set(['stu-1'])));
+      const spy = enrol(() => listed('stu-1'));
       await recomputeOnePlcAssessment(
         stub.db as unknown as Db,
         'plc-1',
@@ -1613,23 +1632,63 @@ describe('recomputeOnePlcAssessment for Flashcards checks', () => {
       expect(spy.mock.calls).toEqual([['tA', 'class-c']]);
     });
 
-    it('leaves them out when the class list cannot be read', async () => {
+    it.each([
+      ['comes back degraded', outage],
+      ['rejects', () => Promise.reject(new Error('ClassLink is down'))],
+    ])('keeps the earlier result when the class list %s', async (_, lookup) => {
       const stub = seedRemoved();
-      enrol(() => Promise.reject(new Error('ClassLink is down')));
+      stub.store.set('plcs/plc-1/aggregates/set-1', earlier);
+      enrol(lookup);
+      const counts = await runRecomputePlcAssessments(stub.db as unknown as Db);
+      expect(counts).toMatchObject({ recomputed: 0, failed: 1 });
+      expect(stub.get('plcs/plc-1/aggregates/set-1')).toEqual(earlier);
+      expect(stub.get('plcs/plc-1/assessments/set-1')?.dirtyAt).toBeGreaterThan(
+        0
+      );
+    });
+
+    it('publishes without them once the retries run out', async () => {
+      const stub = seedRemoved();
+      stub.store.set('plcs/plc-1/aggregates/set-1', earlier);
+      enrol(outage);
+      const db = stub.db as unknown as Db;
+      for (let run = 1; run < RECOMPUTE_MAX_FAILURES; run++) {
+        await runRecomputePlcAssessments(db);
+      }
+      expect(stub.get('plcs/plc-1/aggregates/set-1')).toEqual(earlier);
+      const last = await runRecomputePlcAssessments(db);
+      expect(last).toMatchObject({ recomputed: 1, failed: 0 });
+      expect(stub.get('plcs/plc-1/aggregates/set-1')).toMatchObject({
+        studentCount: 1,
+      });
+      expect(stub.get('plcs/plc-1/assessments/set-1')?.dirtyAt).toBeNull();
+      expect(
+        stub.has('plc_recompute_failures/plc-1/recompute_failures/set-1')
+      ).toBe(false);
+    });
+
+    it('does not wait on a class list once the student is found', async () => {
+      const stub = seedRemoved();
+      stub.store.set('flashcard_sessions/fa', {
+        ...stub.get('flashcard_sessions/fa'),
+        classIds: ['class-c', 'class-d'],
+      });
+      enrol((_, classId) =>
+        classId === 'class-c' ? outage() : listed('stu-1', 'stu-2')
+      );
       await recomputeOnePlcAssessment(
         stub.db as unknown as Db,
         'plc-1',
         'set-1'
       );
       expect(stub.get('plcs/plc-1/aggregates/set-1')).toMatchObject({
-        studentCount: 1,
-        scoredStudentCount: 0,
+        studentCount: 3,
       });
     });
 
     it('reads no class list when no class was removed', async () => {
       const stub = seedFlashcards();
-      const spy = enrol(() => Promise.resolve(new Set<string>()));
+      const spy = enrol(() => listed());
       await recomputeOnePlcAssessment(
         stub.db as unknown as Db,
         'plc-1',
