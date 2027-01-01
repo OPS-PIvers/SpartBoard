@@ -2219,6 +2219,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'teams.targets.code': ['plc.teams.data.tag-questions'],
     'teams.targets.cutoff': ['plc.teams.data.tag-questions'],
     'teams.targets.label': ['plc.teams.data.tag-questions'],
+    'teams.targets.question': ['plc.teams.data.tag-questions'],
     'teams.targets.save': ['plc.teams.data.tag-questions'],
     'teams.targets.show-all': ['plc.teams.data.tag-questions'],
     'teams.tracker.open-submission': ['plc.teams.workspace'],

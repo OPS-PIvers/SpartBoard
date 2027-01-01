@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -71,10 +70,30 @@ const HOME_PAGES: ShellPage[] = [
 ];
 
 const HOME_TOOLS = [
-  { id: 'assessments', label: 'Assessments', icon: ClipboardList, meta: '12 assessments · 2 open' },
-  { id: 'docs', label: 'Notes & Docs', icon: FileText, meta: 'Last note Oct 2' },
-  { id: 'targets', label: 'Learning targets', icon: Target, meta: '14 targets' },
-  { id: 'resources', label: 'Resources', icon: Library, meta: '6 links · 3 boards' },
+  {
+    id: 'assessments',
+    label: 'Assessments',
+    icon: ClipboardList,
+    meta: '12 assessments · 2 open',
+  },
+  {
+    id: 'docs',
+    label: 'Notes & Docs',
+    icon: FileText,
+    meta: 'Last note Oct 2',
+  },
+  {
+    id: 'targets',
+    label: 'Learning targets',
+    icon: Target,
+    meta: '14 targets',
+  },
+  {
+    id: 'resources',
+    label: 'Resources',
+    icon: Library,
+    meta: '6 links · 3 boards',
+  },
 ];
 
 const STRIP = {
@@ -206,6 +225,7 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
   const [initial] = useState(readParams);
   const [screen, setScreen] = useState(initial.screen);
   const [page, setPage] = useState(initial.page);
+  const [targetSetId, setTargetSetId] = useState<string | null>(null);
   const [editing, setEditing] = useState<PlcGoal | 'new' | null>(
     initial.edit === 'new' ? 'new' : initial.edit === '1' ? GOAL : null
   );
@@ -335,22 +355,22 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
               onAllAssessments={() => undefined}
             />
           ) : (
-          <DataOverviewView
-            model={model}
-            isLead={lead}
-            cards={initial.cards ?? BUILT_IN_TEAM_TYPE_PRESETS.plc.cards}
-            hero={heroNode}
-            goal={goal(false)}
-            strip={{
-              nextMeeting: 'Thu, Oct 9 · 3:15 PM',
-              openItems: { total: 5, mine: 2 },
-              onOpenNote: () => undefined,
-              onViewItems: () => undefined,
-            }}
-            onManageTargets={() => setScreen('targets')}
-            onOpenAssessment={() => undefined}
-            onAllAssessments={() => undefined}
-          />
+            <DataOverviewView
+              model={model}
+              isLead={lead}
+              cards={initial.cards ?? BUILT_IN_TEAM_TYPE_PRESETS.plc.cards}
+              hero={heroNode}
+              goal={goal(false)}
+              strip={{
+                nextMeeting: 'Thu, Oct 9 · 3:15 PM',
+                openItems: { total: 5, mine: 2 },
+                onOpenNote: () => undefined,
+                onViewItems: () => undefined,
+              }}
+              onManageTargets={() => setScreen('targets')}
+              onOpenAssessment={() => undefined}
+              onAllAssessments={() => undefined}
+            />
           )}
           {editing && (
             <GoalEditorModal
@@ -366,6 +386,8 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
             <ManageTargetsModal
               list={{ targets: LEARNING_TARGETS, updatedAt: MOCK_NOW }}
               questionSets={buildTagQuestionSets(aggregates, ASSESSMENTS)}
+              selectedSetId={targetSetId}
+              onSelectSet={setTargetSetId}
               onSave={() => Promise.resolve()}
               onClose={() => setScreen('plc')}
             />

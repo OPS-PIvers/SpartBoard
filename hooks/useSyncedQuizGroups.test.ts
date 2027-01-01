@@ -167,6 +167,68 @@ function versionDocs(): Array<{ id: string; snap: SyncedQuizVersionSnapshot }> {
     }));
 }
 
+describe('publishSyncedQuiz target edits', () => {
+  const tag = (id: string) => ({ id, kind: 'plc' as const, label: id });
+  const question = (id: string, targets?: string[]) =>
+    ({
+      id,
+      type: 'MC',
+      text: id,
+      ...(targets ? { targets: targets.map(tag) } : {}),
+    }) as unknown as SyncedQuizGroup['questions'][number];
+  const publish = async (
+    before: SyncedQuizGroup['questions'],
+    after: SyncedQuizGroup['questions']
+  ) => {
+    seedGroup({ questions: before });
+    await publishSyncedQuiz(GROUP_ID, {
+      title: 'T',
+      questions: after,
+      expectedVersion: 1,
+      uid: UID,
+    });
+    return canonicalGroup().questions.map((q) => q.targetsEdited ?? false);
+  };
+
+  it('marks a question whose targets were added, swapped or cleared', async () => {
+    expect(
+      await publish(
+        [question('a'), question('b', ['x']), question('c', ['x'])],
+        [question('a', ['x']), question('b', ['y']), question('c')]
+      )
+    ).toEqual([true, true, true]);
+  });
+
+  it('leaves untouched and new questions unmarked', async () => {
+    expect(
+      await publish(
+        [question('a'), question('b', ['x', 'y'])],
+        [question('a'), question('b', ['y', 'x']), question('n', ['x'])]
+      )
+    ).toEqual([false, false, false]);
+  });
+
+  it('returns the marked questions to the saver', async () => {
+    seedGroup({ questions: [question('a')] });
+    const result = await publishSyncedQuiz(GROUP_ID, {
+      title: 'T',
+      questions: [question('a', ['x'])],
+      expectedVersion: 1,
+      uid: UID,
+    });
+    expect(result.questions).toEqual(canonicalGroup().questions);
+  });
+
+  it('keeps the mark through a later save', async () => {
+    expect(
+      await publish(
+        [{ ...question('a'), targetsEdited: true }],
+        [question('a')]
+      )
+    ).toEqual([true]);
+  });
+});
+
 describe('publishSyncedQuiz — version snapshots', () => {
   it('writes a PRE-edit snapshot keyed by the base version and bumps canonical', async () => {
     seedGroup({ version: 1, title: 'Original Title' });

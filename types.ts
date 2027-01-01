@@ -3249,6 +3249,7 @@ export interface QuizQuestion {
   districtItemId?: string;
   recording?: RecordingConfig;
   targets?: QuestionTargetTag[];
+  targetsEdited?: boolean;
 }
 
 export type StandardSubject =

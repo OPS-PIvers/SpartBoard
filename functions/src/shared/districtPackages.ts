@@ -246,6 +246,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'google-tasks-sync': 'operator',
   'import-google-forms': 'operator',
   'plc-docs-toolbar': 'operator',
+  'plc-tag-questions': 'operator',
   'schoology-quiz-import': 'operator',
   'import-schoology-course': 'operator',
   'schoology-unopened-scores': 'operator',

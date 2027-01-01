@@ -51,6 +51,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'flashcards-ai',
   'plc-meeting-ai-notes',
   'google-tasks-sync',
+  'plc-tag-questions',
   'plc-goal-coach',
   'plc-video-results',
   'embed-reload',

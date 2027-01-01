@@ -3593,6 +3593,7 @@ describe('index barrel — deployed export set', () => {
     'markPlcAssessmentDirtyOnFlashcardSession',
     'markPlcAssessmentDirtyOnFlashcardProgress',
     'markPlcAssessmentDirtyOnFlashcardSet',
+    'markPlcAssessmentDirtyOnSyncedQuiz',
     'recomputePlcAssessments',
     'pollCodePointer',
     'resolvePollCodeV1',
