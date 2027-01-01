@@ -20,6 +20,7 @@ import { db, isAuthBypass, isEmulatorBackend } from '@/config/firebase';
 import { BoardSaveError } from '@/utils/boardSaveError';
 import { assertViewAsCanWrite, isViewAsTab } from '@/utils/viewAsTab';
 import { logError } from '@/utils/logError';
+import { ownDistrictStamp } from '@/utils/sessionDistrict';
 import { callShareMembership } from '@/utils/shareMembershipClient';
 import {
   mergeDashboardForSave,
@@ -284,6 +285,7 @@ function mapSharedDocToDashboard(
     linkedCollectionId: rawLinkId,
     shareConnections: rawShareConnections,
     connections: rawConnections,
+    orgId: _orgId,
     ...rest
   } = record;
   const rawConns = Array.isArray(rawShareConnections)
@@ -423,8 +425,9 @@ const withoutLinkFields = ({
   linkedShareHostUid: _lshu,
   linkedShareHostDashboardId: _lshd,
   linkedShareEnded: _lse,
+  orgId: _orgId,
   ...data
-}: Dashboard) => data;
+}: Dashboard & { orgId?: unknown }) => data;
 
 export const useFirestore = (
   userId: string | null,
@@ -814,6 +817,7 @@ export const useFirestore = (
         participants: {},
         updatedAt: Date.now(),
         updatedBy: userId,
+        ...(await ownDistrictStamp()),
       };
       const seedPicks = async (id: string) => {
         if (!userId || intendedMode === 'copy') return;
@@ -934,6 +938,7 @@ export const useFirestore = (
         participants: {},
         updatedAt: Date.now(),
         updatedBy: userId,
+        ...(await ownDistrictStamp()),
       };
       if (params.shareId) {
         await setDoc(doc(shareRef, params.shareId), payload);

@@ -104,7 +104,13 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  isAuthBypass: false,
+  auth: {
+    currentUser: { getIdTokenResult: () => Promise.resolve({ claims: {} }) },
+  },
+}));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 const ensureGoogleScopeMock = vi.fn().mockResolvedValue(null);
@@ -212,6 +218,7 @@ describe('useSharedCollection', () => {
     };
     expect(parent.boardIds).toEqual(['b1', 'b2']);
     expect(parent.intendedMode).toBe('copy');
+    expect(parent).toMatchObject({ orgId: 'orono' });
     expect(helpers.docs.has(`shared_collections/${shareId}/boards/b1`)).toBe(
       true
     );
@@ -242,6 +249,7 @@ describe('useSharedCollection', () => {
     expect(parent.intendedMode).toBe('substitute');
     expect(parent.expiresAt).toBe(9999999999999);
     expect(parent.buildingId).toBe('middle-school');
+    expect(parent).toMatchObject({ orgId: 'orono' });
   });
 
   it('splits a folder share so no batch passes the request limit', async () => {

@@ -1,17 +1,23 @@
 import { auth } from '@/config/firebase';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
-export async function sessionDistrictStamp(): Promise<{ orgId?: string }> {
+async function readSessionClaims(): Promise<Record<string, unknown> | null> {
   try {
     const user = auth.currentUser;
-    if (typeof user?.getIdTokenResult !== 'function') return {};
-    const { claims } = await user.getIdTokenResult();
-    const orgId = claims.orgId;
-    return typeof orgId === 'string' && orgId !== '' && orgId !== 'orono'
-      ? { orgId }
-      : {};
+    if (typeof user?.getIdTokenResult !== 'function') return null;
+    return (await user.getIdTokenResult()).claims;
   } catch {
-    return {};
+    return null;
   }
+}
+
+export async function sessionDistrictStamp(): Promise<{ orgId?: string }> {
+  return districtOf(await readSessionClaims());
+}
+
+export async function ownDistrictStamp(): Promise<{ orgId?: string }> {
+  const claims = await readSessionClaims();
+  return claims ? { orgId: districtOf(claims).orgId ?? OPERATOR_ORG_ID } : {};
 }
 
 export async function uploadDistrictMetadata(

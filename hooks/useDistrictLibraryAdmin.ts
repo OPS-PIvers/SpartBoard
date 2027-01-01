@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ownDistrictStamp,
   sessionDistrictStamp,
   uploadDistrictMetadata,
 } from '@/utils/sessionDistrict';
@@ -281,7 +282,7 @@ async function ensureDraftHeader(
   entry: DistrictPackageEntry,
   uid: string
 ): Promise<{ header: DistrictLibraryItem; isNew: boolean }> {
-  const district = await sessionDistrictStamp();
+  const district = await ownDistrictStamp();
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(itemRef(entry.id));
     if (snap.exists()) {
