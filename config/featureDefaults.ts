@@ -1461,6 +1461,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
+  'library-copy-links': {
+    label: 'Share links: Video Activity and Flashcards',
+    icon: Link2,
+    description:
+      'Teachers copy a link to a video activity, a flashcard set or a folder of them. A colleague who opens the link adds a copy to their library.',
+    previewWidgets: ['video-activity', 'flashcards'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'flashcard-matching': {
     label: 'Flashcards: Matching',
     icon: Shuffle,

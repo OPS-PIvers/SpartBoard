@@ -201,6 +201,40 @@ describe('OverflowMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it.each([
+    { name: 'pulls a side menu back from the left edge', at: -28, left: '8px' },
+    { name: 'leaves a side menu that fits alone', at: 40, left: '' },
+  ])('$name', ({ at, left }) => {
+    vi.stubGlobal('innerWidth', 390);
+    const rects = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(130, 300, 180, 32));
+    const offsets = vi
+      .spyOn(HTMLElement.prototype, 'offsetLeft', 'get')
+      .mockReturnValue(at);
+    try {
+      render(
+        <OverflowMenu
+          items={[
+            {
+              label: 'Share',
+              onClick: vi.fn(),
+              submenu: [{ label: 'Get link', onClick: vi.fn() }],
+            },
+          ]}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }));
+      const side = screen.getByRole('menu', { name: 'Share' });
+      expect(side.style.left).toBe(left);
+      expect(side.style.right).toBe(left ? '' : '258px');
+    } finally {
+      rects.mockRestore();
+      offsets.mockRestore();
+    }
+  });
+
   it('closes and stops holding Escape when every item goes away', () => {
     const items = [{ label: 'Unlock attempt', onClick: vi.fn() }];
     const { rerender } = render(<OverflowMenu items={items} />);

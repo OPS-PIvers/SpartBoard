@@ -260,6 +260,7 @@ function SHARE_FIXTURES(d: District): Record<string, Record<string, unknown>> {
       [
         'shared_assignments',
         'shared_folders',
+        'shared_library_items',
         'shared_mini_apps',
         'shared_video_activity_assignments',
         'shared_rubrics',
@@ -863,6 +864,7 @@ describe('shares, sub plans and district-wide copies stay inside their district'
   const SHARES = [
     'shared_assignments',
     'shared_folders',
+    'shared_library_items',
     'shared_mini_apps',
     'shared_video_activity_assignments',
     'shared_rubrics',

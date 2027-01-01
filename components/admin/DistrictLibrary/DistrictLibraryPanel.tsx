@@ -24,7 +24,8 @@ import {
   planPackageUpload,
   type UploadProblem,
 } from '@/utils/districtLibraryPublish';
-import { isSiteAdminActor } from '@/utils/superAdmin';
+import { packageForMyDistrict } from '@/utils/districtLibraryDistrict';
+import { isOtherDistrictAdmin, isSiteAdminActor } from '@/utils/superAdmin';
 import { targetsNobody } from '@/utils/districtLibraryTargeting';
 import { canonicalBuildingId } from '@/config/buildings';
 import type { DistrictLibraryItem } from '@/types/districtLibrary';
@@ -50,13 +51,15 @@ interface PendingUpload {
 }
 
 export const DistrictLibraryPanel: React.FC = () => {
-  const { user, isAdmin, adminDoc } = useAuth();
+  const { user, isAdmin, adminDoc, roleId, orgId } = useAuth();
   const { showConfirm } = useDialog();
   const buildings = useAdminBuildings();
-  const siteAdmin = isSiteAdminActor(isAdmin, adminDoc);
-  const { items, loading, error } = useDistrictLibraryItems(siteAdmin);
-  const folders = useDistrictFolders(siteAdmin);
-  const audiences = useDistrictFolderAudiences(siteAdmin);
+  const libraryAdmin =
+    isSiteAdminActor(isAdmin, adminDoc) ||
+    isOtherDistrictAdmin(isAdmin, roleId, orgId);
+  const { items, loading, error } = useDistrictLibraryItems(libraryAdmin);
+  const folders = useDistrictFolders(libraryAdmin);
+  const audiences = useDistrictFolderAudiences(libraryAdmin);
   const [place, setPlace] = useState<AdminPlace>('all');
   const [uploadFolder, setUploadFolder] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -94,18 +97,16 @@ export const DistrictLibraryPanel: React.FC = () => {
       setProblems(result.errors);
       return;
     }
-    if (
-      onlyId &&
-      !result.pkg.contents.manifest.entries.some((e) => e.id === onlyId)
-    ) {
+    const pkg = await packageForMyDistrict(result.pkg);
+    if (onlyId && !pkg.contents.manifest.entries.some((e) => e.id === onlyId)) {
       setProblems([
         `This package does not contain "${byId.get(onlyId)?.title ?? onlyId}".`,
       ]);
       return;
     }
     try {
-      const changes = await previewPackageChanges(result.pkg, byId);
-      setPending({ fileName: file.name, pkg: result.pkg, onlyId, changes });
+      const changes = await previewPackageChanges(pkg, byId);
+      setPending({ fileName: file.name, pkg, onlyId, changes });
       setUploadFolder(place !== 'all' && place !== 'drafts' ? place : null);
     } catch (err) {
       setProblems([

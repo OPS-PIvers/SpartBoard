@@ -17,6 +17,7 @@ vi.mock('@/config/firebase', () => ({ db: {} }));
 import {
   folderSubtree,
   importFolderLink,
+  itemFolderLink,
   parentsFirst,
   publishFolderLink,
   readFolderLink,
@@ -73,6 +74,19 @@ describe('shareIdFromUrl', () => {
   it('reads the id from an item share URL', () => {
     expect(shareIdFromUrl('https://x.test/share/quiz/abc')).toBe('abc');
     expect(() => shareIdFromUrl('https://x.test/board/1')).toThrow();
+  });
+});
+
+describe('itemFolderLink', () => {
+  it('shares an item through its own copy link', async () => {
+    const link = itemFolderLink(
+      'flashcards',
+      [{ id: 'f1', title: 'Cells' }],
+      (item) => Promise.resolve(`https://x.test/share/flashcards/${item.id}-s`)
+    );
+    expect(link.items).toEqual([{ id: 'f1', title: 'Cells', folderId: null }]);
+    expect(await link.shareOne('f1', new Set())).toBe('f1-s');
+    await expect(link.shareOne('gone', new Set())).rejects.toThrow();
   });
 });
 

@@ -703,6 +703,9 @@ export const TOUR_ANCHOR_KEYS: Readonly<Record<string, readonly string[]>> = {
     'video-activity#students',
   ],
   'video-activity.results-more-item': ['video-activity#item-1'],
+  'video-activity.card-share': ['video-activity'],
+  'video-activity.card-share-menu': ['video-activity'],
+  'video-activity.card-share-link': ['video-activity'],
   'video-activity.admin-tab': [
     'video-activity#list',
     'video-activity#settings',
@@ -855,6 +858,8 @@ export const TOUR_ANCHOR_KEYS: Readonly<Record<string, readonly string[]>> = {
   'mini-app.bulk-move': ['miniApp'],
   'mini-app.bulk-delete': ['miniApp'],
   'mini-app.editor-save': ['miniApp'],
+  'flashcards.card-share-menu': ['flashcards'],
+  'flashcards.card-share-copy': ['flashcards'],
   'quiz-editor.folder': ['quiz'],
   'quiz-editor.ai-close': ['quiz'],
   'quiz-editor.ai-generate': ['quiz'],
