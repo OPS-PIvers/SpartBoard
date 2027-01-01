@@ -7,13 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   ChevronDown,
   ChevronRight,
   FileText,
-  Loader2,
   Paperclip,
   RefreshCw,
 } from 'lucide-react';
@@ -1035,16 +1035,8 @@ const PdfStimulus: React.FC<InnerProps> = ({
         }}
       >
         {state === 'loading' && (
-          <div
-            className={`absolute inset-0 flex items-center justify-center ${mutedTextCls(light)}`}
-          >
-            <Loader2
-              className={cqScaled ? 'animate-spin' : 'w-6 h-6 animate-spin'}
-              style={
-                cqScaled ? { width: mm(24, 6), height: mm(24, 6) } : undefined
-              }
-              aria-label="Loading PDF"
-            />
+          <div className="absolute inset-0 bg-white">
+            <WidgetSkeleton label="Loading PDF" />
           </div>
         )}
         <div
