@@ -1,7 +1,8 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
-import { Cloud, Eye, X } from 'lucide-react';
+import { Cloud, Eye } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useDashboard } from '@/context/useDashboard';
 import { useLinkedCollection } from '@/hooks/useLinkedCollection';
 import { useLinkedCollectionImport } from '@/hooks/useLinkedCollectionImport';
@@ -9,7 +10,6 @@ import { uniqueLinkedBoards } from '@/utils/linkedCollectionImport';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 import type { LinkedCollection, LinkedCollectionMode } from '@/types';
-import { IconButton } from '@/components/common/IconButton';
 
 interface ImportLinkedCollectionModalProps {
   linkId: string;
@@ -162,35 +162,25 @@ export const ImportLinkedCollectionModal: React.FC<
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3 min-w-0">
+        <ModalHeader
+          leading={
             <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
               <copy.Icon className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-white">
-                Import shared collection
-              </h2>
-              {link && (
-                <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                  {link.name}
-                  {link.hostName ? ` · from ${link.hostName}` : ''}
-                  {` · ${boardCount} board(s)`}
-                </p>
-              )}
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label="Close"
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0 cursor-pointer"
-            onClick={onClose}
-            {...tourAttr('import-linked-collection.close')}
-          />
-        </div>
+          }
+          title="Import shared collection"
+          subtitle={
+            link && (
+              <p className="truncate max-w-[20rem]">
+                {link.name}
+                {link.hostName ? ` · from ${link.hostName}` : ''}
+                {` · ${boardCount} board(s)`}
+              </p>
+            )
+          }
+          onClose={onClose}
+          closeAttrs={tourAttr('import-linked-collection.close')}
+        />
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-4">
