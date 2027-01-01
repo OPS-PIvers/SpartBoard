@@ -17,7 +17,7 @@ import { ImportWizard } from '@/components/common/library/importer';
 import type { ImportParseResult } from '@/components/common/library/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { AI_CONVERSION_LIMIT_NOTE } from '@/utils/import/aiConversion';
-import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/utils/import/contract';
+import { MAX_AI_CONVERSIONS_PER_IMPORT } from '@/functions/src/shared/import/contract';
 import {
   courseSourceKey,
   isAiTarget,
@@ -40,6 +40,7 @@ import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { hostOf } from '@/utils/hostOf';
 import { countOf } from '@/utils/countOf';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -790,8 +791,9 @@ const FinishScreen: React.FC<{
             {...tourAttr('import-course.links-board')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-brand-blue-primary px-4 py-2 text-sm font-bold text-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-50"
           >
-            {linksBoard === 'making' && <Spinner size="sm" />}
-            Put these links on a new board
+            <BusyLabel busy={linksBoard === 'making'}>
+              Put these links on a new board
+            </BusyLabel>
           </button>
         )}
       </section>

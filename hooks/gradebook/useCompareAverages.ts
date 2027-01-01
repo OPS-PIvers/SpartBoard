@@ -9,7 +9,7 @@ import {
   type GradebookColumnConfig,
   type GradebookSettingsBody,
   type ProficiencyScale,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import { rowLookup } from '@/utils/gradebook/gradebookModel';
 import { countedPct, mean } from '@/utils/analysis/analysisData';
 

@@ -1,6 +1,6 @@
 # AI Responsible Use Widget — Implementation Plan
 
-Status: **PR1 built** (2026-11-28, AB-44); PR1b next (§6). Planned 2026-09-25. Author: Paul Ivers + Claude (grill-me session).
+Status: **PR1 built** (2026-11-28, AB-44); PR1b partly built (§6). Planned 2026-09-25. Author: Paul Ivers + Claude (grill-me session).
 Source of truth for wording: Google Doc **"OPS Responsible AI Use Guidelines"**
 (`1RbxmwWGF7a7io-_Ufk8IYgJwHzWIoVDCek3YdA9SEA0`), tabs _AI Responsible Use Infographic_,
 _Dept. Specific AIRU Scale_, _MS Model – Three Pillars_. Plus the Key Terminology and
@@ -353,8 +353,10 @@ entry is written when the widget flag opens, without naming flags.
    header level switcher, feature and random question), the activity label setting, and a
    per-building admin panel (scale preset and policy line). The task-list data model is in
    the content module; no UI yet.
-   - **PR 1b (next):** spawned card (`ai-responsible-use-card`), question auto-rotate, per-board
-     custom terms and questions, the admin wording editors (Scale / Terms / Questions, with
+   - **PR 1b, first half (built 2026-12-31):** spawned card (`ai-responsible-use-card`, terms
+     and questions), question rotation and per-board custom terms and questions. The card stays
+     on the board when its widget is removed, and shares the widget's access setting.
+   - **PR 1b, rest (next):** the admin wording editors (Scale / Terms / Questions, with
      "Reset to district wording"), and the task-list admin tab and teacher UI behind
      `ai-use-task-list`.
 2. **PR 2: Expectations AI row** (§4.1).

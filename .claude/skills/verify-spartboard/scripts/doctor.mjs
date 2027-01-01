@@ -16,8 +16,8 @@ try {
   const title = /<title>([^<]*)/.exec(root.text)?.[1]?.trim();
   out('url', base);
   out('http /', `${root.status} title="${title ?? '?'}"`);
-  if (root.status !== 200 || title !== 'SpartBoard') {
-    console.log('FAIL: not a SpartBoard dev server on this port');
+  if (root.status !== 200 || title !== 'Spartboard') {
+    console.log('FAIL: not a Spartboard dev server on this port');
     process.exit(1);
   }
   const fb = await fetchText('/config/firebase.ts');

@@ -34,6 +34,8 @@ import {
 import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
 import { watchFrameReady } from '@/utils/learningFrameReady';
 import { preloadableLazy } from '@/utils/preloadableLazy';
+import { lazyNamed } from '@/utils/lazyNamed';
+import { devRouteFor, type DevRoute } from '@/components/dev/devRoutes';
 
 watchFrameReady();
 
@@ -47,20 +49,17 @@ const preloadTeacherApp = (isRemote: boolean): void => {
     : import('./components/layout/DashboardView')
   ).catch(() => undefined);
 };
-const ShortLinkRedirect = lazy(() =>
-  import('./components/common/ShortLinkRedirect').then((module) => ({
-    default: module.ShortLinkRedirect,
-  }))
+const ShortLinkRedirect = lazyNamed(
+  () => import('./components/common/ShortLinkRedirect'),
+  'ShortLinkRedirect'
 );
-const StudentPreviewRecorder = lazy(() =>
-  import('./components/student/tours/StudentPreviewRecorder').then((m) => ({
-    default: m.StudentPreviewRecorder,
-  }))
+const StudentPreviewRecorder = lazyNamed(
+  () => import('./components/student/tours/StudentPreviewRecorder'),
+  'StudentPreviewRecorder'
 );
-const StudentApp = lazy(() =>
-  import('./components/student/StudentApp').then((module) => ({
-    default: module.StudentApp,
-  }))
+const StudentApp = lazyNamed(
+  () => import('./components/student/StudentApp'),
+  'StudentApp'
 );
 const { Component: QuizStudentApp, preload: preloadQuizStudentApp } =
   pageOnceLoaded(
@@ -70,27 +69,21 @@ const { Component: QuizStudentApp, preload: preloadQuizStudentApp } =
       ),
     <PageLoader />
   );
-const NextUpStudentApp = lazy(() =>
-  import('./components/student/NextUpStudentApp').then((module) => ({
-    default: module.NextUpStudentApp,
-  }))
+const NextUpStudentApp = lazyNamed(
+  () => import('./components/student/NextUpStudentApp'),
+  'NextUpStudentApp'
 );
-const VideoActivityStudentApp = lazy(() =>
-  import('./components/videoActivity/VideoActivityStudentApp').then(
-    (module) => ({ default: module.VideoActivityStudentApp })
-  )
+const VideoActivityStudentApp = lazyNamed(
+  () => import('./components/videoActivity/VideoActivityStudentApp'),
+  'VideoActivityStudentApp'
 );
-const ClassroomAddonStudentSpike = lazy(() =>
-  import('./components/classroomAddon/StudentSpikeRoute').then((module) => ({
-    default: module.ClassroomAddonStudentSpike,
-  }))
+const ClassroomAddonStudentSpike = lazyNamed(
+  () => import('./components/classroomAddon/StudentSpikeRoute'),
+  'ClassroomAddonStudentSpike'
 );
-const ClassroomAddonTeacherSpike = lazy(() =>
-  import('./components/classroomAddon/TeacherDiscoveryRoute').then(
-    (module) => ({
-      default: module.ClassroomAddonTeacherSpike,
-    })
-  )
+const ClassroomAddonTeacherSpike = lazyNamed(
+  () => import('./components/classroomAddon/TeacherDiscoveryRoute'),
+  'ClassroomAddonTeacherSpike'
 );
 const ClassroomAddonTeacherReview = lazy(() =>
   Promise.all([
@@ -106,57 +99,45 @@ const ClassroomAddonTeacherReview = lazy(() =>
     })
   )
 );
-const LtiLaunchPage = lazy(() =>
-  import('@/components/lti/LtiLaunchPage').then((module) => ({
-    default: module.LtiLaunchPage,
-  }))
+const LtiLaunchPage = lazyNamed(
+  () => import('@/components/lti/LtiLaunchPage'),
+  'LtiLaunchPage'
 );
-const LtiDeepLinkPicker = lazy(() =>
-  import('@/components/lti/LtiDeepLinkPicker').then((module) => ({
-    default: module.LtiDeepLinkPicker,
-  }))
+const LtiDeepLinkPicker = lazyNamed(
+  () => import('@/components/lti/LtiDeepLinkPicker'),
+  'LtiDeepLinkPicker'
 );
-const ActivityWallStudentApp = lazy(() =>
-  import('./components/activityWall/ActivityWallStudentApp').then((module) => ({
-    default: module.ActivityWallStudentApp,
-  }))
+const ActivityWallStudentApp = lazyNamed(
+  () => import('./components/activityWall/ActivityWallStudentApp'),
+  'ActivityWallStudentApp'
 );
-const ActivityWallGalleryView = lazy(() =>
-  import('./components/activityWall/ActivityWallGalleryView').then(
-    (module) => ({
-      default: module.ActivityWallGalleryView,
-    })
-  )
+const ActivityWallGalleryView = lazyNamed(
+  () => import('./components/activityWall/ActivityWallGalleryView'),
+  'ActivityWallGalleryView'
 );
-const PollVoteApp = lazy(() =>
-  import('./components/poll/PollVoteApp').then((module) => ({
-    default: module.PollVoteApp,
-  }))
+const PollVoteApp = lazyNamed(
+  () => import('./components/poll/PollVoteApp'),
+  'PollVoteApp'
 );
-const MiniAppStudentApp = lazy(() =>
-  import('./components/miniApp/MiniAppStudentApp').then((module) => ({
-    default: module.MiniAppStudentApp,
-  }))
+const MiniAppStudentApp = lazyNamed(
+  () => import('./components/miniApp/MiniAppStudentApp'),
+  'MiniAppStudentApp'
 );
-const GuidedLearningStudentApp = lazy(() =>
-  import('./components/guidedLearning/GuidedLearningStudentApp').then(
-    (module) => ({ default: module.GuidedLearningStudentApp })
-  )
+const GuidedLearningStudentApp = lazyNamed(
+  () => import('./components/guidedLearning/GuidedLearningStudentApp'),
+  'GuidedLearningStudentApp'
 );
-const FlashcardStaffRoute = lazy(() =>
-  import('./components/flashcards/FlashcardStaffRoute').then((module) => ({
-    default: module.FlashcardStaffRoute,
-  }))
+const FlashcardStaffRoute = lazyNamed(
+  () => import('./components/flashcards/FlashcardStaffRoute'),
+  'FlashcardStaffRoute'
 );
-const FlashcardAssignmentPage = lazy(() =>
-  import('./components/flashcards/FlashcardAssignmentPage').then((module) => ({
-    default: module.FlashcardAssignmentPage,
-  }))
+const FlashcardAssignmentPage = lazyNamed(
+  () => import('./components/flashcards/FlashcardAssignmentPage'),
+  'FlashcardAssignmentPage'
 );
-const PublicFlashcardsPage = lazy(() =>
-  import('./components/flashcards/PublicFlashcardsPage').then((module) => ({
-    default: module.PublicFlashcardsPage,
-  }))
+const PublicFlashcardsPage = lazyNamed(
+  () => import('./components/flashcards/PublicFlashcardsPage'),
+  'PublicFlashcardsPage'
 );
 const { Component: StudentLoginPage, preload: preloadStudentLoginPage } =
   pageOnceLoaded(
@@ -174,334 +155,107 @@ const { Component: MyAssignmentsPage, preload: preloadMyAssignmentsPage } =
       ),
     <PageLoader />
   );
-const ProjectStudentPage = lazy(() =>
-  import('./components/student/ProjectStudentPage').then((module) => ({
-    default: module.ProjectStudentPage,
-  }))
+const ProjectStudentPage = lazyNamed(
+  () => import('./components/student/ProjectStudentPage'),
+  'ProjectStudentPage'
 );
-const AboutPage = lazy(() =>
-  import('./components/landing/AboutPage').then((module) => ({
-    default: module.AboutPage,
-  }))
+const AboutPage = lazyNamed(
+  () => import('./components/landing/AboutPage'),
+  'AboutPage'
 );
-const RequestRolloutPage = lazy(() =>
-  import('./components/landing/RequestRolloutPage').then((module) => ({
-    default: module.RequestRolloutPage,
-  }))
+const RequestRolloutPage = lazyNamed(
+  () => import('./components/landing/RequestRolloutPage'),
+  'RequestRolloutPage'
 );
-const WebTourIntakePage = lazy(() =>
-  import('./components/tours/web/WebTourIntakePage').then((module) => ({
-    default: module.WebTourIntakePage,
-  }))
+const WebTourIntakePage = lazyNamed(
+  () => import('./components/tours/web/WebTourIntakePage'),
+  'WebTourIntakePage'
 );
-const FamilyPage = lazy(() =>
-  import('./components/family/FamilyPage').then((module) => ({
-    default: module.FamilyPage,
-  }))
+const FamilyPage = lazyNamed(
+  () => import('./components/family/FamilyPage'),
+  'FamilyPage'
 );
-const PublicTourPage = lazy(() =>
-  import('./components/tours/publicLink/PublicTourPage').then((module) => ({
-    default: module.PublicTourPage,
-  }))
+const PublicTourPage = lazyNamed(
+  () => import('./components/tours/publicLink/PublicTourPage'),
+  'PublicTourPage'
 );
-const WebTourHubPage = lazy(() =>
-  import('./components/tours/web/WebTourHubPage').then((module) => ({
-    default: module.WebTourHubPage,
-  }))
+const WebTourHubPage = lazyNamed(
+  () => import('./components/tours/web/WebTourHubPage'),
+  'WebTourHubPage'
 );
-const PlaygroundGate = lazy(() =>
-  import('./components/playground/PlaygroundGate').then((module) => ({
-    default: module.PlaygroundGate,
-  }))
+const PlaygroundGate = lazyNamed(
+  () => import('./components/playground/PlaygroundGate'),
+  'PlaygroundGate'
 );
-const PlaygroundWidgetPage = lazy(() =>
-  import('./components/playground/workingWidget/PlaygroundWidgetPage').then(
-    (module) => ({ default: module.PlaygroundWidgetPage })
-  )
+const PlaygroundWidgetPage = lazyNamed(
+  () => import('./components/playground/workingWidget/PlaygroundWidgetPage'),
+  'PlaygroundWidgetPage'
 );
-const WebToursGate = lazy(() =>
-  import('./components/tours/web/WebToursGate').then((module) => ({
-    default: module.WebToursGate,
-  }))
+const WebToursGate = lazyNamed(
+  () => import('./components/tours/web/WebToursGate'),
+  'WebToursGate'
 );
-const CertificateCheckPage = lazy(() =>
-  import('./components/professionalLearning/check/CertificateCheckPage').then(
-    (module) => ({ default: module.CertificateCheckPage })
-  )
+const CertificateCheckPage = lazyNamed(
+  () => import('./components/professionalLearning/check/CertificateCheckPage'),
+  'CertificateCheckPage'
 );
-const ProfessionalLearningGate = lazy(() =>
-  import('./components/professionalLearning/ProfessionalLearningGate').then(
-    (module) => ({ default: module.ProfessionalLearningGate })
-  )
+const ProfessionalLearningGate = lazyNamed(
+  () => import('./components/professionalLearning/ProfessionalLearningGate'),
+  'ProfessionalLearningGate'
 );
-const SignInPage = lazy(() =>
-  import('./components/auth/SignInPage').then((module) => ({
-    default: module.SignInPage,
-  }))
+const SignInPage = lazyNamed(
+  () => import('./components/auth/SignInPage'),
+  'SignInPage'
 );
-const DeactivatedScreen = lazy(() =>
-  import('./components/auth/DeactivatedScreen').then((module) => ({
-    default: module.DeactivatedScreen,
-  }))
+const DeactivatedScreen = lazyNamed(
+  () => import('./components/auth/DeactivatedScreen'),
+  'DeactivatedScreen'
 );
-const UnlicensedScreen = lazy(() =>
-  import('./components/auth/UnlicensedScreen').then((module) => ({
-    default: module.UnlicensedScreen,
-  }))
+const UnlicensedScreen = lazyNamed(
+  () => import('./components/auth/UnlicensedScreen'),
+  'UnlicensedScreen'
 );
-const RoleUnconfirmedScreen = lazy(() =>
-  import('./components/auth/RoleUnconfirmedScreen').then((module) => ({
-    default: module.RoleUnconfirmedScreen,
-  }))
+const RoleUnconfirmedScreen = lazyNamed(
+  () => import('./components/auth/RoleUnconfirmedScreen'),
+  'RoleUnconfirmedScreen'
 );
-const InviteAcceptance = lazy(() =>
-  import('./components/auth/InviteAcceptance').then((module) => ({
-    default: module.InviteAcceptance,
-  }))
+const InviteAcceptance = lazyNamed(
+  () => import('./components/auth/InviteAcceptance'),
+  'InviteAcceptance'
 );
-const ClaudeConnectPage = lazy(() =>
-  import('./components/claudeConnector/ConnectPage').then((module) => ({
-    default: module.ConnectPage,
-  }))
+const ClaudeConnectPage = lazyNamed(
+  () => import('./components/claudeConnector/ConnectPage'),
+  'ConnectPage'
 );
-const ClaudePictureUploadPage = lazy(() =>
-  import('./components/claudeConnector/PictureUploadPage').then((module) => ({
-    default: module.PictureUploadPage,
-  }))
+const ClaudePictureUploadPage = lazyNamed(
+  () => import('./components/claudeConnector/PictureUploadPage'),
+  'PictureUploadPage'
 );
-const PlcInviteAcceptance = lazy(() =>
-  import('./components/auth/PlcInviteAcceptance').then((module) => ({
-    default: module.PlcInviteAcceptance,
-  }))
+const PlcInviteAcceptance = lazyNamed(
+  () => import('./components/auth/PlcInviteAcceptance'),
+  'PlcInviteAcceptance'
 );
-const SubsApp = lazy(() =>
-  import('./components/subs/SubsApp').then((module) => ({
-    default: module.SubsApp,
-  }))
+const SubsApp = lazyNamed(() => import('./components/subs/SubsApp'), 'SubsApp');
+const SpotifyCallback = lazyNamed(
+  () => import('./components/spotify/SpotifyCallback'),
+  'SpotifyCallback'
 );
-const SpotifyCallback = lazy(() =>
-  import('./components/spotify/SpotifyCallback').then((module) => ({
-    default: module.SpotifyCallback,
-  }))
+const ConverterPage = lazyNamed(
+  () => import('./components/converter/ConverterPage'),
+  'ConverterPage'
 );
-const ConverterPage = lazy(() =>
-  import('./components/converter/ConverterPage').then((module) => ({
-    default: module.ConverterPage,
-  }))
+const PrivacyPolicyPage = lazyNamed(
+  () => import('./components/legal/PrivacyPolicyPage'),
+  'PrivacyPolicyPage'
 );
-const PrivacyPolicyPage = lazy(() =>
-  import('./components/legal/PrivacyPolicyPage').then((module) => ({
-    default: module.PrivacyPolicyPage,
-  }))
+const TermsOfServicePage = lazyNamed(
+  () => import('./components/legal/TermsOfServicePage'),
+  'TermsOfServicePage'
 );
-const TermsOfServicePage = lazy(() =>
-  import('./components/legal/TermsOfServicePage').then((module) => ({
-    default: module.TermsOfServicePage,
-  }))
+const SupportPage = lazyNamed(
+  () => import('./components/legal/SupportPage'),
+  'SupportPage'
 );
-const SupportPage = lazy(() =>
-  import('./components/legal/SupportPage').then((module) => ({
-    default: module.SupportPage,
-  }))
-);
-const NotebookEditorDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/NotebookEditorDevHarness').then((module) => ({
-        default: module.NotebookEditorDevHarness,
-      }))
-    )
-  : null;
-const ClassEditorPageDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/ClassEditorPageDevHarness').then((module) => ({
-        default: module.ClassEditorPageDevHarness,
-      }))
-    )
-  : null;
-const SupportAccommodationsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SupportAccommodationsDevHarness').then(
-        (module) => ({ default: module.SupportAccommodationsDevHarness })
-      )
-    )
-  : null;
-const LibraryPageDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/LibraryPageDevHarness').then((module) => ({
-        default: module.LibraryPageDevHarness,
-      }))
-    )
-  : null;
-const LibraryDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/LibraryDevHarness').then((module) => ({
-        default: module.LibraryDevHarness,
-      }))
-    )
-  : null;
-const PlaygroundUnpackDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/PlaygroundUnpackDevHarness').then((module) => ({
-        default: module.PlaygroundUnpackDevHarness,
-      }))
-    )
-  : null;
-const GradebookDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/GradebookDevHarness').then((module) => ({
-        default: module.GradebookDevHarness,
-      }))
-    )
-  : null;
-const AnalysisDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/AnalysisDevHarness').then((module) => ({
-        default: module.AnalysisDevHarness,
-      }))
-    )
-  : null;
-const DistrictAdminDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/DistrictAdminDevHarness').then((module) => ({
-        default: module.DistrictAdminDevHarness,
-      }))
-    )
-  : null;
-const CaseloadDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/CaseloadDevHarness').then((module) => ({
-        default: module.CaseloadDevHarness,
-      }))
-    )
-  : null;
-const TeamsRedesignDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/redesignMockup/TeamsRedesignDevHarness').then(
-        (module) => ({ default: module.TeamsRedesignDevHarness })
-      )
-    )
-  : null;
-const TeamsShellDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/teams/dev/TeamsShellDevHarness').then(
-        (module) => ({ default: module.TeamsShellDevHarness })
-      )
-    )
-  : null;
-const TeamsNotesDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/teams/notes/TeamsNotesDevHarness').then(
-        (module) => ({ default: module.TeamsNotesDevHarness })
-      )
-    )
-  : null;
-const TeamsMentoringDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/teams/mentoring/dev/TeamsMentoringDevHarness').then(
-        (module) => ({ default: module.TeamsMentoringDevHarness })
-      )
-    )
-  : null;
-const TeamsB4DevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/teams/building/TeamsB4DevHarness').then(
-        (module) => ({ default: module.TeamsB4DevHarness })
-      )
-    )
-  : null;
-const TeamsPlcDataDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/teams/data/dev/TeamsPlcDataDevHarness').then(
-        (module) => ({ default: module.TeamsPlcDataDevHarness })
-      )
-    )
-  : null;
-const TeamsAdminDefaultsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/teams/admin/TeamsAdminDefaultsDevHarness').then(
-        (module) => ({ default: module.TeamsAdminDefaultsDevHarness })
-      )
-    )
-  : null;
-const MemberSuggestDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/plc/teams/dev/MemberSuggestDevHarness').then(
-        (module) => ({ default: module.MemberSuggestDevHarness })
-      )
-    )
-  : null;
-const SpartyDevGallery = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SpartyDevGallery').then((module) => ({
-        default: module.SpartyDevGallery,
-      }))
-    )
-  : null;
-const PronunciationDevHarness =
-  import.meta.env.DEV ||
-  import.meta.env.VITE_FIREBASE_PROJECT_ID === 'spartboard-dev'
-    ? lazy(() =>
-        import('./components/dev/PronunciationDevHarness').then((module) => ({
-          default: module.PronunciationDevHarness,
-        }))
-      )
-    : null;
-const webTourDevBuild =
-  import.meta.env.DEV ||
-  import.meta.env.VITE_FIREBASE_PROJECT_ID === 'spartboard-dev';
-const WebTourPlaybackDevHarness = webTourDevBuild
-  ? lazy(() =>
-      import('./components/dev/WebTourPlaybackDevHarness').then((module) => ({
-        default: module.WebTourPlaybackDevHarness,
-      }))
-    )
-  : null;
-const WebTourFixtureSite = webTourDevBuild
-  ? lazy(() =>
-      import('./components/dev/WebTourFixtureSite').then((module) => ({
-        default: module.WebTourFixtureSite,
-      }))
-    )
-  : null;
-const LibraryManagersDevHarness =
-  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
-    ? lazy(() =>
-        import('./components/dev/LibraryManagersDevHarness').then((module) => ({
-          default: module.LibraryManagersDevHarness,
-        }))
-      )
-    : null;
-const DistrictFoldersDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/DistrictFoldersDevHarness').then((module) => ({
-        default: module.DistrictFoldersDevHarness,
-      }))
-    )
-  : null;
-const SidebarListsDevHarness =
-  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
-    ? lazy(() =>
-        import('./components/dev/SidebarListsDevHarness').then((module) => ({
-          default: module.SidebarListsDevHarness,
-        }))
-      )
-    : null;
-const BoardsFoldersDevHarness =
-  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
-    ? lazy(() =>
-        import('./components/dev/BoardsFoldersDevHarness').then((module) => ({
-          default: module.BoardsFoldersDevHarness,
-        }))
-      )
-    : null;
-const WidgetGraderHarness =
-  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
-    ? lazy(() =>
-        import('./components/dev/widgetGrader/WidgetGraderHarness').then(
-          (module) => ({ default: module.WidgetGraderHarness })
-        )
-      )
-    : null;
 const {
   Component: WritingAssignmentPage,
   preload: preloadWritingAssignmentPage,
@@ -512,333 +266,6 @@ const {
     ),
   <PageLoader />
 );
-const WritingDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WritingDevHarness').then((module) => ({
-        default: module.WritingDevHarness,
-      }))
-    )
-  : null;
-const WritingPeerDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WritingPeerDevHarness').then((module) => ({
-        default: module.WritingPeerDevHarness,
-      }))
-    )
-  : null;
-const WritingGraderDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WritingGraderDevHarness').then((module) => ({
-        default: module.WritingGraderDevHarness,
-      }))
-    )
-  : null;
-const FamilyLinkDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/FamilyLinkDevHarness').then((module) => ({
-        default: module.FamilyLinkDevHarness,
-      }))
-    )
-  : null;
-const SupportStaffDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SupportStaffDevHarness').then((module) => ({
-        default: module.SupportStaffDevHarness,
-      }))
-    )
-  : null;
-const SupportStaffAdminDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SupportStaffAdminDevHarness').then((module) => ({
-        default: module.SupportStaffAdminDevHarness,
-      }))
-    )
-  : null;
-const ClassStudentPageDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/ClassStudentPageDevHarness').then((module) => ({
-        default: module.ClassStudentPageDevHarness,
-      }))
-    )
-  : null;
-const StudentScreensDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/StudentScreensDevHarness').then((m) => ({
-        default: m.StudentScreensDevHarness,
-      }))
-    )
-  : null;
-const StudentLandingDevHarness =
-  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
-    ? lazy(() =>
-        import('./components/dev/StudentLandingDevHarness').then((module) => ({
-          default: module.StudentLandingDevHarness,
-        }))
-      )
-    : null;
-const ImportConversionDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/ImportConversionDevHarness').then((module) => ({
-        default: module.ImportConversionDevHarness,
-      }))
-    )
-  : null;
-const SharedBoardItemDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SharedBoardItemDevHarness').then((module) => ({
-        default: module.SharedBoardItemDevHarness,
-      }))
-    )
-  : null;
-const SessionViewsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SessionViewsDevHarness').then((module) => ({
-        default: module.SessionViewsDevHarness,
-      }))
-    )
-  : null;
-
-const WhiteboardReplayDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WhiteboardReplayDevHarness').then((module) => ({
-        default: module.WhiteboardReplayDevHarness,
-      }))
-    )
-  : null;
-
-const PromptFormattingDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/PromptFormattingDevHarness').then((module) => ({
-        default: module.PromptFormattingDevHarness,
-      }))
-    )
-  : null;
-const StudentWindowsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/StudentWindowsDevHarness').then((module) => ({
-        default: module.StudentWindowsDevHarness,
-      }))
-    )
-  : null;
-const StudentKeyboardsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/StudentKeyboardsDevHarness').then((module) => ({
-        default: module.StudentKeyboardsDevHarness,
-      }))
-    )
-  : null;
-const WhiteboardDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WhiteboardDevHarness').then((module) => ({
-        default: module.WhiteboardDevHarness,
-      }))
-    )
-  : null;
-
-const WhiteboardCaptureDevView = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WhiteboardCaptureDevView').then((module) => ({
-        default: module.WhiteboardCaptureDevView,
-      }))
-    )
-  : null;
-
-const MediaReviewDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/MediaReviewDevHarness').then((module) => ({
-        default: module.MediaReviewDevHarness,
-      }))
-    )
-  : null;
-
-const NotebookViewsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/NotebookViewsDevHarness').then((module) => ({
-        default: module.NotebookViewsDevHarness,
-      }))
-    )
-  : null;
-
-const LiveTourViewsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/LiveTourViewsDevHarness').then((module) => ({
-        default: module.LiveTourViewsDevHarness,
-      }))
-    )
-  : null;
-
-const LiveTourFreshserviceDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/LiveTourFreshserviceDevHarness').then(
-        (module) => ({
-          default: module.LiveTourFreshserviceDevHarness,
-        })
-      )
-    )
-  : null;
-
-const TourStepsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/TourStepsDevHarness').then((module) => ({
-        default: module.TourStepsDevHarness,
-      }))
-    )
-  : null;
-
-const SharedPiecesDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SharedPiecesDevHarness').then((module) => ({
-        default: module.SharedPiecesDevHarness,
-      }))
-    )
-  : null;
-
-const SectionLabelDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SectionLabelDevHarness').then((module) => ({
-        default: module.SectionLabelDevHarness,
-      }))
-    )
-  : null;
-
-const PlaygroundEditorDevHarness =
-  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
-    ? lazy(() =>
-        import('./components/dev/PlaygroundEditorDevHarness').then(
-          (module) => ({
-            default: module.PlaygroundEditorDevHarness,
-          })
-        )
-      )
-    : null;
-
-const PlaygroundWidgetsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/PlaygroundWidgetsDevHarness').then((module) => ({
-        default: module.PlaygroundWidgetsDevHarness,
-      }))
-    )
-  : null;
-
-const WebToursDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WebToursDevHarness').then((module) => ({
-        default: module.WebToursDevHarness,
-      }))
-    )
-  : null;
-const WebTourEditorDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/WebTourEditorDevHarness').then((module) => ({
-        default: module.WebTourEditorDevHarness,
-      }))
-    )
-  : null;
-
-const QuizVersionImportDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/QuizVersionImportDevHarness').then((module) => ({
-        default: module.QuizVersionImportDevHarness,
-      }))
-    )
-  : null;
-
-const ActivityWallTimelineDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/ActivityWallTimelineDevHarness').then(
-        (module) => ({
-          default: module.ActivityWallTimelineDevHarness,
-        })
-      )
-    )
-  : null;
-
-const PaperTestDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/PaperTestDevHarness').then((module) => ({
-        default: module.PaperTestDevHarness,
-      }))
-    )
-  : null;
-const PaperScanGraderDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/PaperScanGraderDevHarness').then((module) => ({
-        default: module.PaperScanGraderDevHarness,
-      }))
-    )
-  : null;
-const PaperMarkupDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/PaperMarkupDevHarness').then((module) => ({
-        default: module.PaperMarkupDevHarness,
-      }))
-    )
-  : null;
-
-const ScanSheetPrintDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/ScanSheetPrintDevHarness').then((module) => ({
-        default: module.ScanSheetPrintDevHarness,
-      }))
-    )
-  : null;
-const AssignStepperDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/AssignStepperDevHarness').then((module) => ({
-        default: module.AssignStepperDevHarness,
-      }))
-    )
-  : null;
-
-const CheckboxSwitchSitesDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/CheckboxSwitchSitesDevHarness').then(
-        (module) => ({ default: module.CheckboxSwitchSitesDevHarness })
-      )
-    )
-  : null;
-
-const LearningModuleDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/LearningModuleDevHarness').then((module) => ({
-        default: module.LearningModuleDevHarness,
-      }))
-    )
-  : null;
-
-const SpeakPlayerDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/SpeakPlayerDevHarness').then((module) => ({
-        default: module.SpeakPlayerDevHarness,
-      }))
-    )
-  : null;
-
-const FlashcardsSpeakFlowDevHarness =
-  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
-    ? lazy(() =>
-        import('./components/dev/FlashcardsSpeakFlowDevHarness').then(
-          (module) => ({ default: module.FlashcardsSpeakFlowDevHarness })
-        )
-      )
-    : null;
-
-const FlashcardsTestNavDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/FlashcardsTestNavDevHarness').then((module) => ({
-        default: module.FlashcardsTestNavDevHarness,
-      }))
-    )
-  : null;
-
-const GlViewsDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/GlViewsDevHarness').then((module) => ({
-        default: module.GlViewsDevHarness,
-      }))
-    )
-  : null;
-
 const isQuizPath = (pathname: string) =>
   pathname === '/quiz' || pathname.startsWith('/quiz/');
 const isWritingAssignmentPath = (pathname: string) =>
@@ -976,6 +403,298 @@ const StudentPreviewApp: React.FC = () => {
   }
 };
 
+const signedInStudentPage = (
+  page: React.ReactElement,
+  {
+    before,
+    after,
+  }: { before?: React.ReactElement; after?: React.ReactElement } = {}
+) => (
+  <DialogProvider>
+    <StudentAuthProvider>
+      <RequireStudentAuth>
+        {before}
+        {whenLoaded(page)}
+        {after}
+      </RequireStudentAuth>
+    </StudentAuthProvider>
+    <DialogContainer />
+  </DialogProvider>
+);
+
+const joinPage = (page: React.ReactElement) => (
+  <DialogProvider>
+    <StudentIdleTimeoutGuard stampOnly />
+    {page}
+    <DialogContainer />
+  </DialogProvider>
+);
+
+const teacherPage = (page: React.ReactElement) => withDialogs(withAuth(page));
+
+const devPage = ({ Page, within }: DevRoute) => {
+  const page = whenLoaded(<Page />);
+  if (within === 'dialogs') return withDialogs(page);
+  return within === 'auth' ? withAuth(page) : page;
+};
+
+const searchParam = (name: string) =>
+  new URLSearchParams(window.location.search).get(name);
+
+const ConfigurationRequired = () => (
+  <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+    <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
+      <h1 className="text-2xl font-bold text-slate-800 mb-4">
+        Configuration Required
+      </h1>
+      <p className="text-slate-600 mb-6">
+        The application is missing Firebase configuration credentials. Please
+        check your environment variables or <code>.env</code> file.
+      </p>
+      <div className="bg-slate-100 p-4 rounded-lg text-left overflow-x-auto">
+        <code className="text-sm text-slate-700">
+          VITE_FIREBASE_API_KEY=...
+          <br />
+          VITE_FIREBASE_AUTH_DOMAIN=...
+          <br />
+          VITE_FIREBASE_PROJECT_ID=...
+        </code>
+      </div>
+    </div>
+  </div>
+);
+
+interface Route {
+  matches: (pathname: string) => boolean;
+  render: () => React.ReactElement;
+}
+
+const at =
+  (...paths: string[]) =>
+  (pathname: string) =>
+    paths.includes(pathname);
+const atOrSlash = (path: string) => (pathname: string) =>
+  pathname.replace(/\/+$/, '') === path;
+const under = (path: string) => (pathname: string) =>
+  pathname.startsWith(`${path}/`);
+const from = (path: string) => (pathname: string) =>
+  pathname === path || pathname.startsWith(`${path}/`);
+
+const BOARD: Route = {
+  matches: () => true,
+  render: () => teacherPage(<AuthenticatedApp />),
+};
+
+const ROUTES: readonly Route[] = [
+  { matches: from('/r'), render: () => whenLoaded(<ShortLinkRedirect />) },
+  {
+    matches: under('/activity-wall/gallery'),
+    render: () => whenLoaded(<ActivityWallGalleryView />),
+  },
+  {
+    matches: under('/flashcards/a'),
+    render: () =>
+      searchParam('staff') === '1'
+        ? withDialogs(whenLoaded(<FlashcardStaffRoute />))
+        : signedInStudentPage(<FlashcardAssignmentPage />),
+  },
+  {
+    matches: isWritingAssignmentPath,
+    render: () => signedInStudentPage(<WritingAssignmentPage />),
+  },
+  {
+    matches: under('/flashcards'),
+    render: () => whenLoaded(<PublicFlashcardsPage />),
+  },
+  {
+    matches: at('/spotify-callback'),
+    render: () => whenLoaded(<SpotifyCallback />),
+  },
+  { matches: from('/convert'), render: () => whenLoaded(<ConverterPage />) },
+  { matches: atOrSlash('/about'), render: () => whenLoaded(<AboutPage />) },
+  {
+    matches: atOrSlash('/privacy'),
+    render: () => whenLoaded(<PrivacyPolicyPage />),
+  },
+  {
+    matches: atOrSlash('/terms'),
+    render: () => whenLoaded(<TermsOfServicePage />),
+  },
+  { matches: atOrSlash('/support'), render: () => whenLoaded(<SupportPage />) },
+  {
+    matches: at('/web-tour-intake'),
+    render: () => withAuth(whenLoaded(<WebTourIntakePage />)),
+  },
+  {
+    matches: at('/playground-widget'),
+    render: () => (
+      <Suspense fallback={null}>
+        <PlaygroundWidgetPage />
+      </Suspense>
+    ),
+  },
+  {
+    matches: at('/web-tours'),
+    render: () => teacherPage(whenLoaded(<WebToursGate />)),
+  },
+  {
+    matches: from(CERTIFICATE_CHECK_PATH),
+    render: () => whenLoaded(<CertificateCheckPage />),
+  },
+  {
+    matches: at(PROFESSIONAL_LEARNING_PATH),
+    render: () =>
+      inLearningFrame() ? (
+        <EmbeddedContinue />
+      ) : (
+        teacherPage(whenLoaded(<ProfessionalLearningGate />))
+      ),
+  },
+  {
+    matches: under('/playground'),
+    render: () => withAuth(whenLoaded(<PlaygroundGate />)),
+  },
+  { matches: under('/family'), render: () => whenLoaded(<FamilyPage />) },
+  {
+    matches: at('/claude-pictures'),
+    render: () => whenLoaded(<ClaudePictureUploadPage />),
+  },
+  {
+    matches: under('/tour-steps'),
+    render: () => whenLoaded(<PublicTourPage />),
+  },
+  {
+    matches: under('/tour'),
+    render: () => teacherPage(whenLoaded(<WebTourHubPage />)),
+  },
+  {
+    matches: atOrSlash('/request'),
+    render: () => teacherPage(whenLoaded(<RequestRolloutPage />)),
+  },
+  {
+    matches: under('/miniapp'),
+    render: () => studentPage(<MiniAppStudentApp />, { offlineBanner: true }),
+  },
+  {
+    matches: (pathname) => pathname.startsWith('/classroom-addon/teacher'),
+    render: () =>
+      teacherPage(
+        whenLoaded(
+          searchParam('addOnToken') === null ? (
+            <ClassroomAddonTeacherReview />
+          ) : (
+            <ClassroomAddonTeacherSpike />
+          )
+        )
+      ),
+  },
+  {
+    matches: under('/classroom-addon'),
+    render: () => withDialogs(whenLoaded(<ClassroomAddonStudentSpike />)),
+  },
+  {
+    matches: (pathname) => pathname.startsWith('/lti/teacher'),
+    render: () =>
+      teacherPage(
+        whenLoaded(
+          searchParam('mode') === 'deeplink' ? (
+            <LtiDeepLinkPicker />
+          ) : (
+            <LtiLaunchPage />
+          )
+        )
+      ),
+  },
+  {
+    matches: under('/lti'),
+    render: () => withDialogs(whenLoaded(<LtiLaunchPage />)),
+  },
+  {
+    matches: from('/activity'),
+    render: () => studentPage(<VideoActivityStudentApp />, { tours: true }),
+  },
+  {
+    matches: from('/activity-wall'),
+    render: () =>
+      studentPage(<ActivityWallStudentApp />, {
+        offlineBanner: true,
+        tours: true,
+      }),
+  },
+  {
+    matches: from('/poll'),
+    render: () => studentPage(<PollVoteApp />, { offlineBanner: true }),
+  },
+  {
+    matches: under('/guided-learning'),
+    render: () =>
+      studentPage(<GuidedLearningStudentApp />, {
+        offlineBanner: true,
+        tours: true,
+      }),
+  },
+  {
+    matches: isStudentLoginPath,
+    render: () => withDialogs(whenLoaded(<StudentLoginPage />)),
+  },
+  {
+    matches: isMyAssignmentsPath,
+    render: () =>
+      signedInStudentPage(<MyAssignmentsPage />, {
+        after: (
+          <>
+            <StudentTours />
+            <ForceReloadWatcher />
+          </>
+        ),
+      }),
+  },
+  {
+    matches: under('/project'),
+    render: () =>
+      signedInStudentPage(<ProjectStudentPage />, {
+        before: <StudentOfflineBanner />,
+      }),
+  },
+  {
+    matches: from('/join'),
+    render: () =>
+      joinPage(<StudentProvider>{whenLoaded(<StudentApp />)}</StudentProvider>),
+  },
+  {
+    matches: from('/subs'),
+    render: () => teacherPage(whenLoaded(<SubsApp />)),
+  },
+  {
+    matches: isQuizPath,
+    render: () => studentPage(<QuizStudentApp />, { tours: true }),
+  },
+  {
+    matches: from('/nextup'),
+    render: () => joinPage(whenLoaded(<NextUpStudentApp />)),
+  },
+  {
+    matches: () => !isConfigured && !isAuthBypass,
+    render: () => <ConfigurationRequired />,
+  },
+  {
+    matches: at('/connect'),
+    render: () => withAuth(whenLoaded(<ClaudeConnectPage />)),
+  },
+  {
+    matches: under('/invite'),
+    render: () => teacherPage(whenLoaded(<InviteAcceptance />)),
+  },
+  {
+    matches: under('/plc-invite'),
+    render: () => teacherPage(whenLoaded(<PlcInviteAcceptance />)),
+  },
+  {
+    matches: from('/remote'),
+    render: () => teacherPage(<AuthenticatedApp isRemote />),
+  },
+];
+
 const App: React.FC = () => {
   if (isStudentPreviewTab) {
     return (
@@ -1023,915 +742,9 @@ const App: React.FC = () => {
   }
 
   const pathname = window.location.pathname;
-  const isMiniAppRoute = pathname.startsWith('/miniapp/');
-  const isShortLinkRoute = pathname === '/r' || pathname.startsWith('/r/');
-  const isStudentRoute = pathname === '/join' || pathname.startsWith('/join/');
-  const isQuizRoute = isQuizPath(pathname);
-  const isNextUpRoute =
-    pathname === '/nextup' || pathname.startsWith('/nextup/');
-  const isRemoteRoute =
-    pathname === '/remote' || pathname.startsWith('/remote/');
-  const isVideoActivityRoute =
-    pathname === '/activity' || pathname.startsWith('/activity/');
-  const isActivityWallGalleryRoute = pathname.startsWith(
-    '/activity-wall/gallery/'
-  );
-  const isActivityWallRoute =
-    !isActivityWallGalleryRoute &&
-    (pathname === '/activity-wall' || pathname.startsWith('/activity-wall/'));
-  const isPollVoteRoute = pathname === '/poll' || pathname.startsWith('/poll/');
-  const isFlashcardAssignmentRoute = pathname.startsWith('/flashcards/a/');
-  const isWritingAssignmentRoute = isWritingAssignmentPath(pathname);
-  const isFlashcardsRoute =
-    !isFlashcardAssignmentRoute && pathname.startsWith('/flashcards/');
-  const isInviteRoute = pathname.startsWith('/invite/');
-  const isPlcInviteRoute = pathname.startsWith('/plc-invite/');
-  const isStudentLoginRoute = isStudentLoginPath(pathname);
-  const isMyAssignmentsRoute = isMyAssignmentsPath(pathname);
-  const isProjectRoute = pathname.startsWith('/project/');
-  const isSubsRoute = pathname === '/subs' || pathname.startsWith('/subs/');
-  const isClassroomAddonRoute = pathname.startsWith('/classroom-addon/');
-
-  const isLtiRoute = pathname.startsWith('/lti/');
-
-  if (isShortLinkRoute) {
-    return whenLoaded(<ShortLinkRedirect />);
-  }
-
-  if (isActivityWallGalleryRoute) {
-    return whenLoaded(<ActivityWallGalleryView />);
-  }
-
-  if (
-    isFlashcardAssignmentRoute &&
-    new URLSearchParams(window.location.search).get('staff') === '1'
-  ) {
-    return withDialogs(whenLoaded(<FlashcardStaffRoute />));
-  }
-
-  if (isFlashcardAssignmentRoute) {
-    return (
-      <DialogProvider>
-        <StudentAuthProvider>
-          <RequireStudentAuth>
-            <Suspense fallback={<FullPageLoader />}>
-              <FlashcardAssignmentPage />
-            </Suspense>
-          </RequireStudentAuth>
-        </StudentAuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  if (isWritingAssignmentRoute) {
-    return (
-      <DialogProvider>
-        <StudentAuthProvider>
-          <RequireStudentAuth>
-            <Suspense fallback={<FullPageLoader />}>
-              <WritingAssignmentPage />
-            </Suspense>
-          </RequireStudentAuth>
-        </StudentAuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  if (WritingDevHarness && pathname === '/writing-dev') {
-    return whenLoaded(<WritingDevHarness />);
-  }
-
-  if (WritingPeerDevHarness && pathname === '/writing-peer-dev') {
-    return whenLoaded(<WritingPeerDevHarness />);
-  }
-
-  if (WritingGraderDevHarness && pathname === '/writing-grader-dev') {
-    return whenLoaded(<WritingGraderDevHarness />);
-  }
-
-  if (isFlashcardsRoute) {
-    return whenLoaded(<PublicFlashcardsPage />);
-  }
-
-  if (pathname === '/spotify-callback') {
-    return whenLoaded(<SpotifyCallback />);
-  }
-
-  if (pathname === '/convert' || pathname.startsWith('/convert/')) {
-    return whenLoaded(<ConverterPage />);
-  }
-
-  const legalPath = pathname.replace(/\/+$/, '');
-
-  if (legalPath === '/about') {
-    return whenLoaded(<AboutPage />);
-  }
-
-  if (
-    legalPath === '/privacy' ||
-    legalPath === '/terms' ||
-    legalPath === '/support'
-  ) {
-    const LegalPage =
-      legalPath === '/privacy'
-        ? PrivacyPolicyPage
-        : legalPath === '/terms'
-          ? TermsOfServicePage
-          : SupportPage;
-    return whenLoaded(<LegalPage />);
-  }
-
-  if (pathname === '/web-tour-intake') {
-    return withAuth(whenLoaded(<WebTourIntakePage />));
-  }
-
-  if (pathname === '/playground-widget') {
-    return (
-      <Suspense fallback={null}>
-        <PlaygroundWidgetPage />
-      </Suspense>
-    );
-  }
-
-  if (pathname === '/web-tours') {
-    return withDialogs(withAuth(whenLoaded(<WebToursGate />)));
-  }
-
-  if (
-    pathname === CERTIFICATE_CHECK_PATH ||
-    pathname.startsWith(`${CERTIFICATE_CHECK_PATH}/`)
-  ) {
-    return whenLoaded(<CertificateCheckPage />);
-  }
-
-  if (pathname === PROFESSIONAL_LEARNING_PATH) {
-    if (inLearningFrame()) return <EmbeddedContinue />;
-    return withDialogs(withAuth(whenLoaded(<ProfessionalLearningGate />)));
-  }
-
-  if (pathname.startsWith('/playground/')) {
-    return withAuth(whenLoaded(<PlaygroundGate />));
-  }
-
-  if (pathname.startsWith('/family/')) {
-    return whenLoaded(<FamilyPage />);
-  }
-
-  if (pathname === '/claude-pictures') {
-    return whenLoaded(<ClaudePictureUploadPage />);
-  }
-
-  if (pathname.startsWith('/tour-steps/')) {
-    return whenLoaded(<PublicTourPage />);
-  }
-
-  if (pathname.startsWith('/tour/')) {
-    return withDialogs(withAuth(whenLoaded(<WebTourHubPage />)));
-  }
-
-  if (legalPath === '/request') {
-    return withDialogs(withAuth(whenLoaded(<RequestRolloutPage />)));
-  }
-
-  if (
-    import.meta.env.DEV &&
-    NotebookEditorDevHarness &&
-    pathname === '/notebook-editor-dev'
-  ) {
-    return whenLoaded(<NotebookEditorDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    ClassEditorPageDevHarness &&
-    pathname === '/class-editor-dev'
-  ) {
-    return whenLoaded(<ClassEditorPageDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    SupportAccommodationsDevHarness &&
-    pathname === '/support-accommodations-dev'
-  ) {
-    return whenLoaded(<SupportAccommodationsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    LibraryPageDevHarness &&
-    pathname === '/library-page-dev'
-  ) {
-    return whenLoaded(<LibraryPageDevHarness />);
-  }
-
-  if (import.meta.env.DEV && LibraryDevHarness && pathname === '/library-dev') {
-    return whenLoaded(<LibraryDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    PlaygroundUnpackDevHarness &&
-    isAuthBypass &&
-    pathname === '/playground-unpack-dev'
-  ) {
-    return whenLoaded(<PlaygroundUnpackDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    AnalysisDevHarness &&
-    isAuthBypass &&
-    pathname === '/analysis-dev'
-  ) {
-    return whenLoaded(<AnalysisDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    DistrictAdminDevHarness &&
-    isAuthBypass &&
-    pathname === '/district-admin-dev'
-  ) {
-    return whenLoaded(<DistrictAdminDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    CaseloadDevHarness &&
-    isAuthBypass &&
-    pathname === '/caseload-dev'
-  ) {
-    return whenLoaded(<CaseloadDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    GradebookDevHarness &&
-    isAuthBypass &&
-    pathname === '/gradebook-dev'
-  ) {
-    return withAuth(whenLoaded(<GradebookDevHarness />));
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TeamsRedesignDevHarness &&
-    isAuthBypass &&
-    pathname === '/teams-redesign-dev'
-  ) {
-    return whenLoaded(<TeamsRedesignDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TeamsShellDevHarness &&
-    isAuthBypass &&
-    pathname === '/teams-shell-dev'
-  ) {
-    return whenLoaded(<TeamsShellDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TeamsNotesDevHarness &&
-    isAuthBypass &&
-    pathname === '/teams-notes-dev'
-  ) {
-    return whenLoaded(<TeamsNotesDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TeamsMentoringDevHarness &&
-    isAuthBypass &&
-    pathname === '/teams-mentoring-dev'
-  ) {
-    return whenLoaded(<TeamsMentoringDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TeamsPlcDataDevHarness &&
-    isAuthBypass &&
-    pathname === '/teams-plc-data-dev'
-  ) {
-    return whenLoaded(<TeamsPlcDataDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TeamsB4DevHarness &&
-    isAuthBypass &&
-    pathname === '/teams-b4-dev'
-  ) {
-    return whenLoaded(<TeamsB4DevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    MemberSuggestDevHarness &&
-    isAuthBypass &&
-    pathname === '/team-email-suggest-dev'
-  ) {
-    return whenLoaded(<MemberSuggestDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TeamsAdminDefaultsDevHarness &&
-    isAuthBypass &&
-    pathname === '/teams-admin-defaults-dev'
-  ) {
-    return whenLoaded(<TeamsAdminDefaultsDevHarness />);
-  }
-
-  if (WebTourPlaybackDevHarness && pathname === '/web-tour-playback-dev') {
-    return whenLoaded(<WebTourPlaybackDevHarness />);
-  }
-
-  if (
-    WebTourFixtureSite &&
-    (pathname === '/web-tour-fixture-dev' ||
-      pathname.startsWith('/web-tour-fixture-dev/'))
-  ) {
-    return whenLoaded(<WebTourFixtureSite />);
-  }
-
-  if (PronunciationDevHarness && pathname === '/pronunciation-dev') {
-    return whenLoaded(<PronunciationDevHarness />);
-  }
-
-  if (SpartyDevGallery && pathname === '/sparty-dev') {
-    return whenLoaded(<SpartyDevGallery />);
-  }
-
-  if (
-    LibraryManagersDevHarness &&
-    isAuthBypass &&
-    pathname === '/library-managers-dev'
-  ) {
-    return whenLoaded(<LibraryManagersDevHarness />);
-  }
-
-  if (
-    DistrictFoldersDevHarness &&
-    isAuthBypass &&
-    pathname === '/district-folders-dev'
-  ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <DialogProvider>
-          <DistrictFoldersDevHarness />
-          <DialogContainer />
-        </DialogProvider>
-      </Suspense>
-    );
-  }
-
-  if (
-    SidebarListsDevHarness &&
-    isAuthBypass &&
-    pathname === '/sidebar-lists-dev'
-  ) {
-    return whenLoaded(<SidebarListsDevHarness />);
-  }
-
-  if (
-    BoardsFoldersDevHarness &&
-    isAuthBypass &&
-    pathname === '/boards-folders-dev'
-  ) {
-    return whenLoaded(<BoardsFoldersDevHarness />);
-  }
-
-  if (
-    WidgetGraderHarness &&
-    isAuthBypass &&
-    pathname === '/widget-grader-dev'
-  ) {
-    return whenLoaded(<WidgetGraderHarness />);
-  }
-
-  if (FamilyLinkDevHarness && isAuthBypass && pathname === '/family-link-dev') {
-    return whenLoaded(<FamilyLinkDevHarness />);
-  }
-
-  if (
-    SupportStaffAdminDevHarness &&
-    isAuthBypass &&
-    pathname === '/support-staff-admin-dev'
-  ) {
-    return withDialogs(whenLoaded(<SupportStaffAdminDevHarness />));
-  }
-
-  if (
-    SupportStaffDevHarness &&
-    isAuthBypass &&
-    pathname === '/support-staff-dev'
-  ) {
-    return withDialogs(whenLoaded(<SupportStaffDevHarness />));
-  }
-
-  if (
-    ClassStudentPageDevHarness &&
-    isAuthBypass &&
-    pathname === '/class-student-page-dev'
-  ) {
-    return withDialogs(whenLoaded(<ClassStudentPageDevHarness />));
-  }
-
-  if (StudentScreensDevHarness && pathname === '/student-screens-dev') {
-    return whenLoaded(<StudentScreensDevHarness />);
-  }
-
-  if (
-    StudentLandingDevHarness &&
-    isAuthBypass &&
-    pathname === '/student-landing-dev'
-  ) {
-    return withDialogs(whenLoaded(<StudentLandingDevHarness />));
-  }
-
-  if (
-    import.meta.env.DEV &&
-    SessionViewsDevHarness &&
-    pathname === '/session-views-dev'
-  ) {
-    return whenLoaded(<SessionViewsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    ImportConversionDevHarness &&
-    pathname === '/import-conversion-dev'
-  ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <DialogProvider>
-          <ImportConversionDevHarness />
-          <DialogContainer />
-        </DialogProvider>
-      </Suspense>
-    );
-  }
-
-  if (
-    import.meta.env.DEV &&
-    SharedBoardItemDevHarness &&
-    pathname === '/shared-board-item-dev'
-  ) {
-    return whenLoaded(<SharedBoardItemDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    ActivityWallTimelineDevHarness &&
-    pathname === '/activity-wall-timeline-dev'
-  ) {
-    return whenLoaded(<ActivityWallTimelineDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    WhiteboardReplayDevHarness &&
-    pathname === '/whiteboard-replay-dev'
-  ) {
-    return whenLoaded(<WhiteboardReplayDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    PromptFormattingDevHarness &&
-    pathname === '/prompt-formatting-dev'
-  ) {
-    return whenLoaded(<PromptFormattingDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    StudentWindowsDevHarness &&
-    pathname === '/student-windows-dev'
-  ) {
-    return whenLoaded(<StudentWindowsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    StudentKeyboardsDevHarness &&
-    pathname === '/student-keyboards-dev'
-  ) {
-    return whenLoaded(<StudentKeyboardsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    WhiteboardDevHarness &&
-    pathname === '/whiteboard-dev'
-  ) {
-    return whenLoaded(<WhiteboardDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    WhiteboardCaptureDevView &&
-    pathname === '/whiteboard-capture-dev'
-  ) {
-    return whenLoaded(<WhiteboardCaptureDevView />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    MediaReviewDevHarness &&
-    pathname === '/media-review-dev'
-  ) {
-    return whenLoaded(<MediaReviewDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    NotebookViewsDevHarness &&
-    pathname === '/notebook-views-dev'
-  ) {
-    return whenLoaded(<NotebookViewsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    LiveTourViewsDevHarness &&
-    pathname === '/live-tour-views-dev'
-  ) {
-    return whenLoaded(<LiveTourViewsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    LiveTourFreshserviceDevHarness &&
-    pathname === '/live-tour-freshservice-dev'
-  ) {
-    return whenLoaded(<LiveTourFreshserviceDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    TourStepsDevHarness &&
-    pathname === '/tour-steps-dev'
-  ) {
-    return whenLoaded(<TourStepsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    SharedPiecesDevHarness &&
-    isAuthBypass &&
-    pathname === '/shared-pieces-dev'
-  ) {
-    return whenLoaded(<SharedPiecesDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    SectionLabelDevHarness &&
-    isAuthBypass &&
-    pathname === '/section-labels-dev'
-  ) {
-    return whenLoaded(<SectionLabelDevHarness />);
-  }
-
-  if (
-    PlaygroundEditorDevHarness &&
-    isAuthBypass &&
-    pathname === '/playground-editor-dev'
-  ) {
-    return whenLoaded(<PlaygroundEditorDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    PlaygroundWidgetsDevHarness &&
-    isAuthBypass &&
-    pathname === '/playground-widgets-dev'
-  ) {
-    return whenLoaded(<PlaygroundWidgetsDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    WebToursDevHarness &&
-    isAuthBypass &&
-    pathname === '/web-tours-dev'
-  ) {
-    return whenLoaded(<WebToursDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    WebTourEditorDevHarness &&
-    isAuthBypass &&
-    pathname === '/web-tour-editor-dev'
-  ) {
-    return whenLoaded(<WebTourEditorDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    QuizVersionImportDevHarness &&
-    isAuthBypass &&
-    pathname === '/quiz-import-versions-dev'
-  ) {
-    return (
-      <Suspense fallback={<FullPageLoader />}>
-        <DialogProvider>
-          <QuizVersionImportDevHarness />
-          <DialogContainer />
-        </DialogProvider>
-      </Suspense>
-    );
-  }
-
-  if (
-    import.meta.env.DEV &&
-    CheckboxSwitchSitesDevHarness &&
-    pathname === '/checkbox-switch-sites-dev'
-  ) {
-    return whenLoaded(<CheckboxSwitchSitesDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    AssignStepperDevHarness &&
-    pathname === '/assign-stepper-dev'
-  ) {
-    return whenLoaded(<AssignStepperDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    PaperTestDevHarness &&
-    pathname === '/paper-test-dev'
-  ) {
-    return whenLoaded(<PaperTestDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    PaperMarkupDevHarness &&
-    pathname === '/paper-markup-dev'
-  ) {
-    return whenLoaded(<PaperMarkupDevHarness />);
-  }
-  if (
-    import.meta.env.DEV &&
-    PaperScanGraderDevHarness &&
-    pathname === '/paper-scan-grader-dev'
-  ) {
-    return whenLoaded(<PaperScanGraderDevHarness />);
-  }
-  if (
-    import.meta.env.DEV &&
-    ScanSheetPrintDevHarness &&
-    pathname === '/scan-sheet-print-dev'
-  ) {
-    return whenLoaded(<ScanSheetPrintDevHarness />);
-  }
-
-  if (LearningModuleDevHarness && pathname === '/learning-module-dev') {
-    return whenLoaded(<LearningModuleDevHarness />);
-  }
-
-  if (SpeakPlayerDevHarness && pathname === '/speak-player-dev') {
-    return whenLoaded(<SpeakPlayerDevHarness />);
-  }
-
-  if (
-    FlashcardsSpeakFlowDevHarness &&
-    (import.meta.env.DEV || isAuthBypass) &&
-    pathname === '/flashcards-speak-dev'
-  ) {
-    return whenLoaded(<FlashcardsSpeakFlowDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    FlashcardsTestNavDevHarness &&
-    pathname === '/flashcards-test-nav-dev'
-  ) {
-    return whenLoaded(<FlashcardsTestNavDevHarness />);
-  }
-
-  if (
-    import.meta.env.DEV &&
-    GlViewsDevHarness &&
-    pathname === '/gl-views-dev'
-  ) {
-    return whenLoaded(<GlViewsDevHarness />);
-  }
-
-  if (isMiniAppRoute) {
-    return studentPage(<MiniAppStudentApp />, { offlineBanner: true });
-  }
-
-  if (isClassroomAddonRoute) {
-    const isTeacherDiscovery = pathname.startsWith('/classroom-addon/teacher');
-    if (isTeacherDiscovery) {
-      const isAttachFlow =
-        typeof window !== 'undefined' &&
-        new URLSearchParams(window.location.search).has('addOnToken');
-      return (
-        <DialogProvider>
-          <AuthProvider>
-            <Suspense fallback={<FullPageLoader />}>
-              {isAttachFlow ? (
-                <ClassroomAddonTeacherSpike />
-              ) : (
-                <ClassroomAddonTeacherReview />
-              )}
-            </Suspense>
-          </AuthProvider>
-          <DialogContainer />
-        </DialogProvider>
-      );
-    }
-    return withDialogs(whenLoaded(<ClassroomAddonStudentSpike />));
-  }
-
-  if (isLtiRoute) {
-    const isLtiTeacher = pathname.startsWith('/lti/teacher');
-    const isLtiDeepLink =
-      isLtiTeacher &&
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('mode') === 'deeplink';
-    return (
-      <DialogProvider>
-        {isLtiTeacher ? (
-          <AuthProvider>
-            <Suspense fallback={<FullPageLoader />}>
-              {isLtiDeepLink ? <LtiDeepLinkPicker /> : <LtiLaunchPage />}
-            </Suspense>
-          </AuthProvider>
-        ) : (
-          <Suspense fallback={<FullPageLoader />}>
-            <LtiLaunchPage />
-          </Suspense>
-        )}
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  if (isVideoActivityRoute) {
-    return studentPage(<VideoActivityStudentApp />, { tours: true });
-  }
-
-  if (isActivityWallRoute) {
-    return studentPage(<ActivityWallStudentApp />, {
-      offlineBanner: true,
-      tours: true,
-    });
-  }
-
-  if (isPollVoteRoute) {
-    return studentPage(<PollVoteApp />, { offlineBanner: true });
-  }
-
-  const isGuidedLearningRoute = pathname.startsWith('/guided-learning/');
-
-  if (isGuidedLearningRoute) {
-    return studentPage(<GuidedLearningStudentApp />, {
-      offlineBanner: true,
-      tours: true,
-    });
-  }
-
-  if (isStudentLoginRoute) {
-    return withDialogs(whenLoaded(<StudentLoginPage />));
-  }
-
-  if (isMyAssignmentsRoute) {
-    return (
-      <DialogProvider>
-        <StudentAuthProvider>
-          <RequireStudentAuth>
-            <Suspense fallback={<FullPageLoader />}>
-              <MyAssignmentsPage />
-            </Suspense>
-            <StudentTours />
-            <ForceReloadWatcher />
-          </RequireStudentAuth>
-        </StudentAuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  if (isProjectRoute) {
-    return (
-      <DialogProvider>
-        <StudentAuthProvider>
-          <RequireStudentAuth>
-            <StudentOfflineBanner />
-            <Suspense fallback={<FullPageLoader />}>
-              <ProjectStudentPage />
-            </Suspense>
-          </RequireStudentAuth>
-        </StudentAuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  if (isStudentRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard stampOnly />
-        <StudentProvider>
-          <Suspense fallback={<FullPageLoader />}>
-            <StudentApp />
-          </Suspense>
-        </StudentProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  if (isSubsRoute) {
-    return withDialogs(withAuth(whenLoaded(<SubsApp />)));
-  }
-
-  if (isQuizRoute) {
-    return studentPage(<QuizStudentApp />, { tours: true });
-  }
-
-  if (isNextUpRoute) {
-    return (
-      <DialogProvider>
-        <StudentIdleTimeoutGuard stampOnly />
-        <Suspense fallback={<FullPageLoader />}>
-          <NextUpStudentApp />
-        </Suspense>
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  if (!isConfigured && !isAuthBypass) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-        <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
-          <h1 className="text-2xl font-bold text-slate-800 mb-4">
-            Configuration Required
-          </h1>
-          <p className="text-slate-600 mb-6">
-            The application is missing Firebase configuration credentials.
-            Please check your environment variables or <code>.env</code> file.
-          </p>
-          <div className="bg-slate-100 p-4 rounded-lg text-left overflow-x-auto">
-            <code className="text-sm text-slate-700">
-              VITE_FIREBASE_API_KEY=...
-              <br />
-              VITE_FIREBASE_AUTH_DOMAIN=...
-              <br />
-              VITE_FIREBASE_PROJECT_ID=...
-            </code>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (pathname === '/connect') {
-    return withAuth(whenLoaded(<ClaudeConnectPage />));
-  }
-
-  if (isInviteRoute) {
-    return withDialogs(withAuth(whenLoaded(<InviteAcceptance />)));
-  }
-
-  if (isPlcInviteRoute) {
-    return withDialogs(withAuth(whenLoaded(<PlcInviteAcceptance />)));
-  }
-
-  if (isRemoteRoute) {
-    return (
-      <DialogProvider>
-        <AuthProvider>
-          <AuthenticatedApp isRemote={true} />
-        </AuthProvider>
-        <DialogContainer />
-      </DialogProvider>
-    );
-  }
-
-  return (
-    <DialogProvider>
-      <AuthProvider>
-        <AuthenticatedApp />
-      </AuthProvider>
-      <DialogContainer />
-    </DialogProvider>
-  );
+  const devRoute = devRouteFor(pathname);
+  if (devRoute) return devPage(devRoute);
+  return (ROUTES.find(({ matches }) => matches(pathname)) ?? BOARD).render();
 };
 
 export default App;

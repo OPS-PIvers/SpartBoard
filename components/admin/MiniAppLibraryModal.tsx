@@ -15,7 +15,6 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
-  X,
   Plus,
   Pencil,
   Trash2,
@@ -34,6 +33,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -205,39 +205,23 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
       dismissible={false}
       className="h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="bg-violet-100 text-violet-600 p-1.5 rounded-lg">
-            <AppWindow className="w-4 h-4" />
+      <ModalHeader
+        leading={
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+            <AppWindow className="h-5 w-5" />
           </div>
-          <div>
-            <SectionLabel
-              as="h3"
-              size="sm"
-              weight="black"
-              tone="ink"
-              space="none"
-            >
-              Global Mini App Library
-            </SectionLabel>
-            <p className="text-xxs text-slate-500 font-medium">
-              {view === 'list'
-                ? `${apps.length} app${apps.length !== 1 ? 's' : ''} published`
-                : editingId
-                  ? 'Edit app'
-                  : 'New app'}
-            </p>
-          </div>
-        </div>
-
-        <IconButton
-          icon={<X className="w-5 h-5" />}
-          label="Close"
-          {...tourAttr('admin.mini-app-library.modal-close')}
-          onClick={onClose}
-        />
-      </div>
+        }
+        title="Global Mini App Library"
+        subtitle={
+          view === 'list'
+            ? `${apps.length} app${apps.length !== 1 ? 's' : ''} published`
+            : editingId
+              ? 'Edit app'
+              : 'New app'
+        }
+        onClose={onClose}
+        closeAttrs={tourAttr('admin.mini-app-library.modal-close')}
+      />
 
       {/* Body */}
       {view === 'list' ? (

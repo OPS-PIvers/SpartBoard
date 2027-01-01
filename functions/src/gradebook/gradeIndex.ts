@@ -1,8 +1,11 @@
-import { servedLevelOf } from '../quizModificationLevels.gen';
+import { servedLevelOf } from '../shared/quizModificationLevels';
 import type * as admin from '../firebaseAdmin';
 import * as logger from 'firebase-functions/logger';
 import { withQuizSessionContent } from '../quizSessionContent';
-import { GRADEBOOK_COLLECTIONS, isResourceSession } from '../gradebookCore';
+import {
+  GRADEBOOK_COLLECTIONS,
+  isResourceSession,
+} from '../shared/gradebookCore';
 import { servedFibAnswers as servedFibAnswersByLocale } from '../quizScoreOnSubmit';
 import {
   assembleRow,
@@ -23,8 +26,8 @@ import {
   type QuizContext,
   isReviewQuiz,
 } from './gradeRowMath';
-import { ownWindowInForce } from '../studentWindow';
-import { writingGradingMax } from '../writingResponseState';
+import { ownWindowInForce } from '../shared/studentWindow';
+import { writingGradingMax } from '../shared/writingResponseState';
 import type { ClassStudents } from './projectMemberAuthority';
 import { RosterUnavailableError } from './rosterUnavailable';
 import {
@@ -44,7 +47,7 @@ import type {
   RowScore,
   SessionMeta,
 } from './types';
-import { isForeignPointer } from '../pointerOwnership';
+import { isForeignPointer } from '../shared/pointerOwnership';
 import { quizGradeRef, quizGradesOf } from '../quizGradeDocs';
 import { GRADE_READERS } from './gradeReaders';
 import { withClassRosters } from './sessionRosters';

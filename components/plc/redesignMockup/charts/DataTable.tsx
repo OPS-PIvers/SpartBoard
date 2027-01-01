@@ -1,4 +1,5 @@
 import React from 'react';
+import { openOnRowClick } from '@/components/common/rowOpen';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 export const DataTable: React.FC<{
@@ -6,7 +7,8 @@ export const DataTable: React.FC<{
   rows: React.ReactNode[][];
   caption?: string;
   align?: ('left' | 'right')[];
-}> = ({ head, rows, caption, align }) => {
+  onRowClick?: (row: number) => void;
+}> = ({ head, rows, caption, align, onRowClick }) => {
   const right = (i: number) => (align ? align[i] === 'right' : i > 0);
   return (
     <table className="w-full text-sm">
@@ -26,7 +28,13 @@ export const DataTable: React.FC<{
       </thead>
       <tbody className="divide-y divide-slate-100">
         {rows.map((row, r) => (
-          <tr key={r}>
+          <tr
+            key={r}
+            className={onRowClick ? 'cursor-pointer' : undefined}
+            onClick={
+              onRowClick ? openOnRowClick(() => onRowClick(r)) : undefined
+            }
+          >
             {row.map((cell, i) => (
               <td
                 key={i}

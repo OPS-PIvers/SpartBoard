@@ -37,7 +37,7 @@ import {
   type FetchedResponse,
   type ImportPageDeps,
 } from './importPageFetch';
-import { isUrlBlocked } from './import/shared.gen';
+import { isUrlBlocked } from './shared/import/sendBlockList';
 import { Readable } from 'stream';
 
 const html = (body: string, head = '<title>Cells</title>') =>

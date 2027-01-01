@@ -25,7 +25,7 @@ import {
   type LtiPushGradesRequest,
   LTI_PUSH_GRADES_CALL_OPTS,
 } from '@/utils/ltiGradePush';
-import { GRADEBOOK_SESSION_COLLECTIONS } from '@/utils/gradebook/gradebookCore';
+import { GRADEBOOK_SESSION_COLLECTIONS } from '@/functions/src/shared/gradebookCore';
 import {
   buildGradebookPushPlan,
   isGradebookPushKind,

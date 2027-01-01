@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fieldStatsOfHealth } from './useWebTourListData';
 import { parseTourHealth } from './webTourListSources';
-import { healthCountsOf } from './webTourHealthRule';
+import { healthCountsOf } from '@/functions/src/shared/tour/webTourHealthRule';
 import { webStepState } from './webTourHealth';
 
 const run = (misses: string[], weak: string[] = []) => ({

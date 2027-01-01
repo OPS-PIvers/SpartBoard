@@ -1,7 +1,7 @@
 import type { ClassroomAttachmentLink } from '@/types';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
-import { qualifyClassId } from '@/utils/districtClassId';
-import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
+import { qualifyClassId } from '@/functions/src/shared/districtClassId';
+import type { GradebookKind } from '@/functions/src/shared/gradebookCore';
 
 export type GradebookPushKind = Extract<
   GradebookKind,
@@ -17,7 +17,7 @@ export function isGradebookPushKind(
 export type GradebookLmsLink =
   | { lms: 'classroom'; attachments: ClassroomAttachmentLink[] }
   | { lms: 'schoology'; mode: 'launch' }
-  /** SpartBoard makes the gradebook column itself (SCHOOLOGY_TOOL_COLUMNS.md D9). */
+  /** Spartboard makes the gradebook column itself (SCHOOLOGY_TOOL_COLUMNS.md D9). */
   | { lms: 'schoology'; mode: 'tool-column'; columnExists: boolean }
   | null;
 
@@ -83,4 +83,4 @@ export {
   schoologyMaxPoints,
   type GradebookPushCell,
   type GradebookPushPlan,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';

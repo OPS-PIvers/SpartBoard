@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AArrowDown,
@@ -60,10 +60,9 @@ import {
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const SpeakMode = lazy(() =>
-  import('./SpeakMode').then((module) => ({ default: module.SpeakMode }))
-);
+const SpeakMode = lazyNamed(() => import('./SpeakMode'), 'SpeakMode');
 
 const DEFAULT_SETTINGS: FlashcardModeSettings = {
   showFirst: 'term',

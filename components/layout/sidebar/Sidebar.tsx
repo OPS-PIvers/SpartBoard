@@ -230,10 +230,8 @@ export const Sidebar: React.FC = () => {
           );
         }
       });
-    } else {
-      if (document.exitFullscreen) {
-        void document.exitFullscreen();
-      }
+    } else if (document.exitFullscreen) {
+      void document.exitFullscreen();
     }
   };
 

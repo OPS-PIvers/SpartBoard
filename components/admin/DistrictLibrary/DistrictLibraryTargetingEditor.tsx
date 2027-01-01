@@ -1,7 +1,9 @@
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 
+import { AuthContext } from '@/context/AuthContextValue';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { canonicalBuildingId, type Building } from '@/config/buildings';
 import { ALL_GRADES, gradeLabel } from '@/utils/gradeMatch';
@@ -12,7 +14,6 @@ import type {
 } from '@/types/districtLibrary';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   item: Pick<DistrictLibraryItem, 'id'> & DistrictLibraryTargeting;
@@ -30,6 +31,11 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
   onSave,
   onCancel,
 }) => {
+  const auth = useContext(AuthContext);
+  const ownDomain =
+    auth?.orgId && auth.orgId !== OPERATOR_ORG_ID
+      ? auth.user?.email?.split('@')[1]
+      : undefined;
   const [everyone, setEveryone] = useState(item.everyone);
   const [picked, setPicked] = useState<string[]>(() => [
     ...new Set(item.targetBuildings.map(canonicalBuildingId)),
@@ -133,7 +139,7 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
               value={emailText}
               onChange={setEmailText}
               rows={3}
-              placeholder="name@orono.k12.mn.us"
+              placeholder={`name@${ownDomain ?? 'orono.k12.mn.us'}`}
               anchor={tourFieldAttr(
                 'admin.district-library.teachers',
                 'admin',
@@ -156,6 +162,7 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
       )}
       <div className="flex items-center gap-2">
         <Button
+          isLoading={saving}
           type="button"
           onClick={() => void save()}
           disabled={saving || invalid.length > 0}
@@ -166,7 +173,6 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
           )}
           textCase="sentence"
         >
-          {saving && <Spinner size="sm" />}
           Save
         </Button>
         <Button

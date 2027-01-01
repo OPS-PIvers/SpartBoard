@@ -2,7 +2,14 @@ import './functionsInit';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { GoogleAuth } from 'google-auth-library';
 import * as admin from './firebaseAdmin';
-import { withDistrictCaller } from './districtScope';
+import {
+  LOOKUP_FAILED,
+  districtCallerOf,
+  resolveCallerOrgId,
+  withDistrictCaller,
+  type DistrictCaller,
+} from './districtScope';
+import { OPERATOR_ORG_ID } from './authz';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { resolveCallerIsAdmin } from './aiGeneration';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -603,7 +610,25 @@ async function loadApiKeyFromSecretManager(
   return key;
 }
 
-function defaultDeps(db: Firestore): FreshserviceDeps {
+const orgOf = (orgId: unknown): string =>
+  typeof orgId === 'string' && orgId !== '' ? orgId : OPERATOR_ORG_ID;
+
+export function defaultDeps(
+  db: Firestore,
+  caller: DistrictCaller
+): FreshserviceDeps {
+  let found: Promise<string> | null = null;
+  const callerDistrict = () =>
+    (found ??= resolveCallerOrgId(db, caller, { strict: true }).then(
+      (orgId) => {
+        if (orgId === LOOKUP_FAILED)
+          throw new HttpsError(
+            'unavailable',
+            "FreshService couldn't be reached."
+          );
+        return orgOf(orgId);
+      }
+    ));
   return {
     isAdmin: (token) => resolveCallerIsAdmin(db, token),
     isAuthor: async (token) =>
@@ -639,7 +664,8 @@ function defaultDeps(db: Firestore): FreshserviceDeps {
     loadApiKey: () => loadApiKeyFromSecretManager(Date.now()),
     publishedTitle: async (setId, kind) => {
       const snap = await db.collection(GL_TOURS_COLLECTION).doc(setId).get();
-      if (!snap.exists) return null;
+      if (!snap.exists || orgOf(snap.get('orgId')) !== (await callerDistrict()))
+        return null;
       const web = snap.get('surface') === 'web';
       if (kind === 'live' ? web || snap.get('set.mode') !== 'tour' : !web)
         return null;
@@ -649,7 +675,7 @@ function defaultDeps(db: Firestore): FreshserviceDeps {
       const d = (
         await db.collection(FRESHSERVICE_ARTICLES).doc(setId).get()
       ).data();
-      if (!d) return null;
+      if (!d || orgOf(d.orgId) !== (await callerDistrict())) return null;
       const terms = (v: unknown) =>
         Array.isArray(v)
           ? v.filter((t): t is string => typeof t === 'string')
@@ -667,7 +693,12 @@ function defaultDeps(db: Firestore): FreshserviceDeps {
       await db
         .collection(FRESHSERVICE_ARTICLES)
         .doc(setId)
-        .set({ ...record, sentBy: by, sentAt: Date.now() });
+        .set({
+          ...record,
+          orgId: await callerDistrict(),
+          sentBy: by,
+          sentAt: Date.now(),
+        });
     },
     fetch: (...args) => fetch(...args),
   };
@@ -688,7 +719,7 @@ export const freshserviceV1 = onCall(
       parseFreshserviceRequest(request.data),
       request.auth.uid,
       request.auth.token,
-      defaultDeps(admin.firestore())
+      defaultDeps(admin.firestore(), districtCallerOf(request.auth))
     );
   })
 );

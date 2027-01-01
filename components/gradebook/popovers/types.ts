@@ -3,7 +3,7 @@ import type {
   GradebookMark,
   GradebookSettingsBody,
   GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import type { GradebookColumn } from '@/utils/gradebook/gradebookModel';
 
 export interface GradebookStudentRef {

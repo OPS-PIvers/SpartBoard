@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Zap, X } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useDashboard } from '@/context/useDashboard';
 import { TOOLS } from '@/config/tools';
 import type { WidgetType, InternalToolType } from '@/types';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 
 const MAX_SLOTS = 2;
 
@@ -51,19 +51,15 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
   };
 
   const customHeader = (
-    <div className="flex items-center justify-between gap-3 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
-      <div className="flex items-center gap-2.5">
+    <ModalHeader
+      leading={
         <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
           <Zap className="w-4 h-4 text-amber-500" />
         </div>
-        <h3
-          id="quick-access-modal-title"
-          className="font-black text-lg text-white"
-        >
-          {t('quickAccess.title', { defaultValue: 'Quick Access Widgets' })}
-        </h3>
-      </div>
-      <div className="flex items-center gap-3">
+      }
+      titleId="quick-access-modal-title"
+      title={t('quickAccess.title', { defaultValue: 'Quick Access Widgets' })}
+      actions={
         <SectionLabel
           as="div"
           tone="onDarkStrong"
@@ -84,16 +80,10 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
             ))}
           </div>
         </SectionLabel>
-        <IconButton
-          icon={<X size={20} />}
-          label="Close"
-          variant="on-dark"
-          size="xs"
-          {...tourAttr('quick-access.close')}
-          onClick={onClose}
-        />
-      </div>
-    </div>
+      }
+      onClose={onClose}
+      closeAttrs={tourAttr('quick-access.close')}
+    />
   );
 
   return (

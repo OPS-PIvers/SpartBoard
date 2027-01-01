@@ -798,7 +798,7 @@ const GameQuestion: React.FC<{
           />
         </div>
       )}
-      {stimuli.length > 0 && <CollapsibleStimuli stimuli={stimuli} light />}
+      {stimuli.length > 0 && <CollapsibleStimuli stimuli={stimuli} />}
       <PassageExcerpt passageRef={question.passageRef} stimuli={stimuli} />
       {partReference}
       <PartLabel letter={partLetter} className="text-base" />
@@ -812,7 +812,7 @@ const GameQuestion: React.FC<{
       )}
       <h2 className="text-xl font-black leading-snug text-slate-900 sm:text-2xl">
         {multiBlank ? (
-          <NumberedBlanksText text={question.text} light />
+          <NumberedBlanksText text={question.text} />
         ) : (
           <PromptText text={question.text} />
         )}
@@ -955,7 +955,6 @@ const GameQuestion: React.FC<{
             onChange={onDraft}
             onEnter={() => ready && onSubmit(answer)}
             disabled={submitting}
-            light
             inputClassName="bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-brand-blue-light"
           />
         ) : (
@@ -1016,6 +1015,7 @@ const GameQuestion: React.FC<{
 
       {question.type !== 'MC' && (
         <Button
+          isLoading={submitting}
           {...tourAttr('student.quiz.game-submit')}
           type="button"
           onClick={() => onSubmit(answer || draft)}
@@ -1025,7 +1025,7 @@ const GameQuestion: React.FC<{
           shape="xl"
           fullWidth
         >
-          {submitting ? <Spinner size="md" /> : t('quizGame.submit', 'Submit')}
+          {t('quizGame.submit', 'Submit')}
         </Button>
       )}
       {question.type === 'MC' && submitting && (

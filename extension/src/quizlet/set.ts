@@ -7,7 +7,7 @@ import {
   type ImportBlock,
   type ImportCardSet,
   type ImportCardsLeftOut,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 
 export const QUIZLET_PLATFORM = 'quizlet';
 

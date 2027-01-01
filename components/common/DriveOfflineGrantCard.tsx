@@ -7,7 +7,6 @@ import { useFirstRun } from '@/hooks/useFirstRun';
 import { useTourRunning } from '@/components/tours/tourState';
 import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 const DISMISS_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 const DISMISS_STORAGE_KEY = 'spart_offline_grant_dismissed_until';
@@ -79,19 +78,20 @@ export const DriveOfflineGrantCard: React.FC = () => {
             Stay connected to Drive
           </p>
           <p className="text-xxs text-slate-500 leading-tight">
-            Approve once and SpartBoard stops asking you to reconnect.
+            Approve once and Spartboard stops asking you to reconnect.
           </p>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <Button
+            isLoading={isConnecting}
             {...tourAttr('drive.grant-approve')}
             onClick={() => void handleConnect()}
             disabled={isConnecting}
             type="button"
             size="sm"
           >
-            {isConnecting ? <Spinner size="xxs" /> : 'Approve'}
+            Approve
           </Button>
 
           <IconButton

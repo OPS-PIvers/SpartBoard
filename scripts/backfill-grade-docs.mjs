@@ -38,7 +38,7 @@ import { fileURLToPath } from 'url';
 import {
   quizGradeApplies,
   quizGradeStamp,
-} from '../functions/src/readQuizGrade.ts';
+} from '../functions/src/shared/readQuizGrade.ts';
 
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 const SESSION_PAGE = 100;
@@ -161,7 +161,7 @@ export function vaBackfillDoc(response, classVisibility, now) {
   };
 }
 
-/** functions/src/readGuidedLearningGrade.ts glSubmittedAt. */
+/** functions/src/shared/readGuidedLearningGrade.ts glSubmittedAt. */
 export function glSubmittedAt(response) {
   const completedAt = millis(response.completedAt);
   if (completedAt === null) return null;

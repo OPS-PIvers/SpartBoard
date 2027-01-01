@@ -74,6 +74,7 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
       'onboarding',
       'custom-widget',
       'blooms-detail',
+      'ai-responsible-use-card',
     ]);
     const types = Object.keys(WIDGET_DEFAULTS).filter((t) => !notInDock.has(t));
     const tools = new Set(TOOLS.map((t) => t.type as string));

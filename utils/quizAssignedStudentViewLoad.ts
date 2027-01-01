@@ -7,6 +7,7 @@ import {
   QUIZ_CONTENT_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
+import { readModifiedLevels } from '@/utils/quizModifiedLevels';
 import {
   buildAssignedStudentView,
   type AssignedStudentView,
@@ -30,5 +31,6 @@ export async function loadAssignedStudentView(
     if (!contentSnap.exists()) throw new Error('Quiz content is missing');
     content = contentSnap.data() as QuizSessionContent;
   }
-  return buildAssignedStudentView(raw, content);
+  const levels = await readModifiedLevels(sessionRef, raw, getDoc);
+  return buildAssignedStudentView(raw, content, levels);
 }

@@ -266,9 +266,9 @@ export function useQuizTranslations(
         const merged: QuizTranslation = {
           locale,
           title: data.title ?? previous?.title ?? quiz.title,
-          questions: { ...(previous?.questions ?? {}), ...data.questions },
+          questions: { ...previous?.questions, ...data.questions },
           sourceHashes: {
-            ...(previous?.sourceHashes ?? {}),
+            ...previous?.sourceHashes,
             ...data.sourceHashes,
           },
           reviewedQuestionIds: (previous?.reviewedQuestionIds ?? []).filter(

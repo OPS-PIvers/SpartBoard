@@ -11,12 +11,12 @@ import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import type { ClassRoster, PassHold, PeriodAccessSessionFields } from '@/types';
 import {
-  closedRow,
   usePeriodAccess,
   type PeriodAccessPatch,
 } from '@/hooks/usePeriodAccess';
 import { runStatus } from '@/utils/assignedStatus';
 import {
+  closedRow,
   effectivePeriodState,
   isClassClosed,
   rowsKeepingRunWindow,
@@ -432,7 +432,8 @@ export function useAssignmentClassActions(
           ([k, row]) => k === key || isClassClosed(row, now)
         );
         const last = othersClosed && !!a && !ended(a);
-        const shut = { ...rows, [key]: { ...rows[key], ...closedRow(now) } };
+        const closed = closedRow(rows[key], now);
+        const shut = { ...rows, [key]: { ...rows[key], ...closed } };
         const hold = last
           ? passesAtClose(
               s && { ...s, periodAccess: shut },
@@ -441,7 +442,7 @@ export function useAssignmentClassActions(
             )
           : null;
         const [first, firstValue, ...rest] = [
-          ...Object.entries(closedRow(now)).flatMap(([f, v]) => [
+          ...Object.entries(closed).flatMap(([f, v]) => [
             new FieldPath('periodAccess', key, f),
             v,
           ]),

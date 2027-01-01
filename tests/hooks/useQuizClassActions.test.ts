@@ -55,11 +55,6 @@ periods.closePeriods.mockImplementation(
 );
 vi.mock('@/hooks/usePeriodAccess', () => ({
   usePeriodAccess: () => periods,
-  closedRow: (now: number) => ({
-    state: 'closed',
-    closedAt: now,
-    pausedAt: now,
-  }),
 }));
 vi.mock('@/utils/quizFinalizeOpenResponses', () => ({
   END_TURN_IN_DELAY_MS: 125_000,

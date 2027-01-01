@@ -44,7 +44,10 @@ import {
   type RoomShape,
   type RoomSize,
 } from './roomModel';
-import { buildRoomLayout, type RoomLayoutRequest } from './roomLayouts';
+import {
+  buildRoomLayout,
+  type RoomLayoutRequest,
+} from '@/functions/src/shared/seatingLayouts';
 import {
   liveSeats,
   placeStudent,

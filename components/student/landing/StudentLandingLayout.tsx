@@ -46,6 +46,7 @@ export interface StudentLandingLayoutProps {
   notice?: React.ReactNode;
   embedded?: boolean;
   classTop?: React.ReactNode;
+  classTopPending?: boolean;
   /** Where published results show outside the Completed tab; absent keeps the old page. */
   results?: boolean;
 }
@@ -90,6 +91,7 @@ export const StudentLandingLayout: React.FC<StudentLandingLayoutProps> = ({
   notice,
   embedded = false,
   classTop,
+  classTopPending = false,
   results,
 }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -234,6 +236,7 @@ export const StudentLandingLayout: React.FC<StudentLandingLayoutProps> = ({
                   onLockedClick={onLockedClick}
                   onOpenGradeOnly={onOpenGradeOnly}
                   classTop={classTop}
+                  classTopPending={classTopPending}
                 />
               ) : (
                 <LandingOverview

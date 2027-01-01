@@ -40,17 +40,14 @@ export function buildImportedWall(
           .filter((s) => s.label)
       : [];
   const blank = buildDefaultWall(defaults);
-  const showNames = defaults.showNames ?? blank.showNames;
   return {
     ...blank,
     allowGuests: defaults.allowGuests ?? blank.allowGuests,
-    showNames,
+    showNames: defaults.showNames ?? blank.showNames,
     maxPostsPerStudent: defaults.maxPostsPerStudent ?? blank.maxPostsPerStudent,
     title: title.trim(),
     prompt: data.prompt.trim(),
     layout: data.layout,
-    mode: data.layout === 'wordcloud' ? 'text' : 'photo',
-    identificationMode: showNames ? 'name' : 'anonymous',
     ...(sections.length > 0 ? { sections } : {}),
   };
 }

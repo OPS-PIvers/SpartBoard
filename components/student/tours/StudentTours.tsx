@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
-import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
+import { useStudentFeatureOpen } from '@/hooks/useStudentFeatureOpen';
 import {
   useStudentTourIdentity,
   type StudentTourIdentity,

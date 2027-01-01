@@ -1,14 +1,17 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 import type {
   ScoreHistogramProps,
   ScoreTrendChartProps,
 } from './rechartsCharts';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const LazyHistogram = lazy(() =>
-  import('./rechartsCharts').then((m) => ({ default: m.ScoreHistogramImpl }))
+const LazyHistogram = lazyNamed(
+  () => import('./rechartsCharts'),
+  'ScoreHistogramImpl'
 );
-const LazyTrend = lazy(() =>
-  import('./rechartsCharts').then((m) => ({ default: m.ScoreTrendChartImpl }))
+const LazyTrend = lazyNamed(
+  () => import('./rechartsCharts'),
+  'ScoreTrendChartImpl'
 );
 
 const Placeholder: React.FC<{ height: number }> = ({ height }) => (

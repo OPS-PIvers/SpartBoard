@@ -11,7 +11,8 @@ import {
   COURSE_MAX_NAME_LENGTH,
   type CourseAgenda,
   type CoursePinnedLink,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
+import { readStored, writeStored } from '@/utils/safeStorage';
 
 export interface ClassPageCopyRow {
   teacherUid: string;
@@ -77,12 +78,20 @@ export function classPageView(
 }
 
 const EMPTY: ClassPageView = { agendas: [], links: [] };
+const CLASS_PAGE_WAIT_MS = 1500;
+
+const seenKey = (classId: string) => `spartboard.classPageSeen.${classId}`;
+
+const rememberClassPage = (classId: string, copies: ClassPageCopyRow[]) => {
+  const { agendas, links } = classPageView(copies);
+  writeStored(seenKey(classId), agendas.length || links.length ? '1' : '0');
+};
 
 export function useClassPageAgendas(
   classId: string | null,
   teacherUid?: string | null,
   orgId?: string | null
-): ClassPageView {
+): ClassPageView & { loading: boolean } {
   const districtFilter = orgId && orgId !== 'orono' ? orgId : '';
   const key =
     classId && !isAuthBypass && teacherUid !== null
@@ -123,12 +132,26 @@ export function useClassPageAgendas(
         const copies = snap.docs
           .map((d) => readClassPageCopy(d.id, d.data()))
           .filter((c): c is ClassPageCopyRow => c !== null);
+        rememberClassPage(classId, copies);
         setState({ key, copies });
       },
       onError
     );
   }, [key, classId, teacherUid, districtFilter]);
 
+  const [waitedKey, setWaitedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const id = window.setTimeout(() => setWaitedKey(key), CLASS_PAGE_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [key]);
+
   const copies = state.key === key ? state.copies : null;
-  return useMemo(() => (copies ? classPageView(copies) : EMPTY), [copies]);
+  const expected = classId !== null && readStored(seenKey(classId)) === '1';
+  const loading =
+    key !== null && copies === null && waitedKey !== key && expected;
+  return useMemo(
+    () => ({ ...(copies ? classPageView(copies) : EMPTY), loading }),
+    [copies, loading]
+  );
 }

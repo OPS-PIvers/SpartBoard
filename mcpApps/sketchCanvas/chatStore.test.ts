@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createEmptySketch } from '@/utils/sketch';
-import type { Sketch, SketchPiece } from '@/types/sketch';
+import { createEmptySketch } from '@/functions/src/shared/sketch/parse';
+import type { Sketch, SketchPiece } from '@/functions/src/shared/sketch/types';
 import type { SketchSnapshot } from '@/components/playground/useSketchEditor';
 import {
   createChatStore,

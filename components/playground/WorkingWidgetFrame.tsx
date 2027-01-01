@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { WidgetType } from '@/types';
-import type { SketchFixture, SketchPoint } from '@/types/sketch';
+import type {
+  SketchFixture,
+  SketchPoint,
+} from '@/functions/src/shared/sketch/types';
 import {
   CLICK_AT_MESSAGE,
   readClickAtResult,

@@ -11,6 +11,7 @@ import { classLinkService } from '@/utils/classlinkService';
 import {
   buildDefaultWall,
   normalizeActivityWallLibraryEntry,
+  withoutWallModes,
 } from '@/utils/activityWallNormalize';
 import { resolveActivityWallBuildingDefaults } from '../buildingDefaults';
 import type {
@@ -34,7 +35,6 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
 interface WallEditorModalProps {
-  open: boolean;
   entry: ActivityWallLibraryEntry | null;
   widgetId: string;
   widgetType: string;
@@ -49,18 +49,10 @@ interface WallEditorModalProps {
 const CHANGE_LAYOUT_WARNING =
   'Changing the layout keeps every existing post and the fields it was submitted with. Posts may land in a default spot until you move them.';
 
-const legacyFieldsFor = (
-  draft: ActivityWallLibraryEntry
-): Pick<ActivityWallLibraryEntry, 'mode' | 'identificationMode'> => ({
-  mode: draft.layout === 'wordcloud' ? 'text' : 'photo',
-  identificationMode: draft.showNames ? 'name' : 'anonymous',
-});
-
 const layoutLabel = (layout: ActivityWallLayout): string =>
   LAYOUT_OPTIONS.find((option) => option.layout === layout)?.label ?? layout;
 
 export const WallEditorModal: React.FC<WallEditorModalProps> = ({
-  open,
   entry,
   widgetId,
   widgetType,
@@ -105,7 +97,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
     };
   };
 
-  const sessionKey = `${open ? 'open' : 'closed'}:${entry?.id ?? 'new'}`;
+  const sessionKey = `open:${entry?.id ?? 'new'}`;
   const [prevKey, setPrevKey] = useState(sessionKey);
   const [draft, setDraft] = useState<ActivityWallLibraryEntry>(makeDraft);
   const [step, setStep] = useState<1 | 2>(entry ? 2 : 1);
@@ -143,7 +135,6 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
 
   const [classes, setClasses] = useState<ClassLinkClass[]>([]);
   useEffect(() => {
-    if (!open) return undefined;
     let cancelled = false;
     void (async () => {
       try {
@@ -158,9 +149,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [open]);
-
-  if (!open) return null;
+  }, []);
 
   const patch = (updates: Partial<ActivityWallLibraryEntry>) =>
     setDraft((prev) => ({ ...prev, ...updates }));
@@ -250,8 +239,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
 
     const now = Date.now();
     const next: ActivityWallLibraryEntry = {
-      ...draft,
-      ...legacyFieldsFor(draft),
+      ...withoutWallModes(draft),
       title,
       prompt,
       sections: trimmedSections,

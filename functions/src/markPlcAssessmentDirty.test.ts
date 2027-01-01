@@ -24,6 +24,7 @@ vi.mock('./recomputePlcAssessments', async (importOriginal) => ({
   recomputeOnePlcAssessment: vi.fn(() => Promise.resolve()),
 }));
 
+import * as logger from 'firebase-functions/logger';
 import { recomputeOnePlcAssessment } from './recomputePlcAssessments';
 import {
   ensureAssessment,
@@ -33,6 +34,7 @@ import {
   markPlcAssessmentDirtyOnFlashcardSet,
   markPlcAssessmentDirtyOnQuizGrade,
   markPlcAssessmentDirtyOnSession,
+  markPlcAssessmentDirtyOnSyncedQuiz,
   markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnVideoSession,
   parseLinkedFlashcardSession,
@@ -757,5 +759,86 @@ describe('video activity triggers', () => {
       responseEvent(done, { ...done, grading: { v3: { pointsAwarded: 1 } } })
     );
     expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
+  });
+});
+
+describe('shared quiz target changes', () => {
+  const onSynced = markPlcAssessmentDirtyOnSyncedQuiz as unknown as Handler;
+  const content = (targets?: string[]): StubData => ({
+    questions: [{ id: 'q1', targets: targets?.map((id) => ({ id })) }],
+  });
+  const event = (before: StubData | null, after: StubData | null) => ({
+    params: { groupId: 'grp-1' },
+    data: { before: snap(before), after: snap(after) },
+  });
+  const path = 'plcs/plc-1/assessments/grp-1';
+
+  beforeEach(() => {
+    stub.store.set('quiz_sessions/sess-1', linkedSession);
+    stub.store.set(path, {
+      id: 'grp-1',
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+  });
+
+  it('marks the assessment dirty when a question target changes', async () => {
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(NOW);
+  });
+
+  it('leaves the assessment alone when no target changed', async () => {
+    await onSynced(event(content(['t1']), content(['t1'])));
+    await onSynced(event(null, content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBeNull();
+  });
+
+  it('marks every group that ran the quiz and skips a bad group id', async () => {
+    stub.store.set('quiz_sessions/sess-2', {
+      ...linkedSession,
+      plcId: 'plc-2',
+    });
+    stub.store.set('quiz_sessions/sess-3', {
+      ...linkedSession,
+      plcId: 'a/assessments/b',
+    });
+    stub.store.set('plcs/plc-2/assessments/grp-1', {
+      id: 'grp-1',
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(NOW);
+    expect(stub.get('plcs/plc-2/assessments/grp-1')?.dirtyAt).toBe(NOW);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('marks the other groups when one group fails', async () => {
+    stub.store.set('quiz_sessions/sess-0', {
+      ...linkedSession,
+      plcId: 'plc-0',
+    });
+    const collection = stub.db.collection.bind(stub.db);
+    vi.spyOn(stub.db, 'collection').mockImplementation((name: string) => {
+      const ref = collection(name);
+      if (name !== 'plcs') return ref;
+      const docRef = ref.doc.bind(ref);
+      return {
+        ...ref,
+        doc: (id?: string) => {
+          if (id === 'plc-0') throw new Error('boom');
+          return docRef(id);
+        },
+      };
+    });
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(NOW);
+    expect(logger.error).toHaveBeenCalled();
+  });
+
+  it('keeps a mark that is already pending', async () => {
+    stub.store.set(path, { id: 'grp-1', syncGroupId: 'grp-1', dirtyAt: 5 });
+    await onSynced(event(content(), content(['t1'])));
+    expect(stub.get(path)?.dirtyAt).toBe(5);
   });
 });

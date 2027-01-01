@@ -30,7 +30,7 @@ import {
 } from '@/utils/buildAssignmentRosterRows';
 import { AssignTargetingSection } from '@/components/common/library/AssignTargetingSection';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import {
   applyWindowEdit,
   windowRowEdits,
@@ -608,7 +608,10 @@ export const AssignmentDetailPane: React.FC<{
         availabilityEachClass={false}
         scheduleHidden={perClassTimes}
         noTopRule
-        readAloudAvailable={readAloudAvailable}
+        readAloudAvailable={
+          readAloudAvailable ||
+          (row.kind === 'writing' && canAccessFeature('quiz-read-aloud'))
+        }
         speechToTextAvailable={canAccessFeature('speech-to-text')}
       />
       {!classContext && (

@@ -124,7 +124,6 @@ import type {
 import type { AssignPeriodAccessContext } from '@/components/common/library/AssignPeriodAccessSection';
 
 export interface FlashcardAssignStepperProps {
-  isOpen: boolean;
   set: FlashcardSet;
   rosters: ClassRoster[];
   initialRosterIds?: string[];
@@ -166,7 +165,6 @@ const fitCardSubsets = (
 };
 
 export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
-  isOpen,
   set,
   rosters,
   initialRosterIds = [],
@@ -279,7 +277,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const [speakAdmin, setSpeakAdmin] =
     useState<FlashcardsSpeakAdminConfig | null>(null);
   useEffect(() => {
-    if (!isOpen || !speakRulesOn) return;
+    if (!speakRulesOn) return;
     let live = true;
     void readFlashcardsSpeakAdminConfig().then((config) => {
       if (live) setSpeakAdmin(config);
@@ -287,7 +285,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     return () => {
       live = false;
     };
-  }, [isOpen, speakRulesOn]);
+  }, [speakRulesOn]);
   const [speakRules, setSpeakRules] = useState<FlashcardSpeakSettings | null>(
     null
   );
@@ -705,7 +703,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
 
   return (
     <AssignStepper
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title={title}
       topSwitch={

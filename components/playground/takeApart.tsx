@@ -7,7 +7,7 @@ import {
   type Sketch,
   type SketchFrame,
   type SketchPiece,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import { unpackWidget } from '@/utils/unpackWidget';
 import { PIECE_MANIFEST } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';

@@ -8,14 +8,14 @@ import {
   SUPPORT_STAFF_SEEN_COLLECTION,
   schoolYearOf,
   type SupportStaffGrant,
-} from './shared.gen';
+} from '../shared/supportStaff';
 import { loadStaffGrants } from './grants';
 import {
   CLASS_PAGES_COLLECTION,
   CLASS_PAGE_TEACHERS_SUBCOLLECTION,
-} from '../course/shared.gen';
-import { isForeignPointer } from '../pointerOwnership';
-import { qualifyClassId, rawClassId } from '../districtClassId';
+} from '../shared/course';
+import { isForeignPointer } from '../shared/pointerOwnership';
+import { qualifyClassId, rawClassId } from '../shared/districtClassId';
 import {
   isOperatorEmail,
   issuerOrgForEmail,
@@ -101,6 +101,7 @@ export const SESSION_FIELDS = [
   'studentOwnTimes',
   'ownTimesTaken',
   'studentLetIn',
+  'studentWorked',
   'pausedStudents',
   'absentUntil',
   'studentWindows',
@@ -903,6 +904,7 @@ const PER_STUDENT_MAPS = [
   'studentOwnTimes',
   'ownTimesTaken',
   'studentLetIn',
+  'studentWorked',
   'absentUntil',
   'pausedStudents',
 ] as const;

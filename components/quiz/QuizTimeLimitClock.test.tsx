@@ -21,11 +21,11 @@ afterEach(() => {
 describe('QuizTimeLimitClock announcements', () => {
   it('speaks once at a minute and once at ten seconds', () => {
     const deadline = Date.now() + 90_000;
-    const view = render(<QuizTimeLimitClock deadline={deadline} light />);
+    const view = render(<QuizTimeLimitClock deadline={deadline} />);
     const heard: string[] = [];
     for (let i = 0; i < 90; i++) {
       pass(1);
-      view.rerender(<QuizTimeLimitClock deadline={deadline} light />);
+      view.rerender(<QuizTimeLimitClock deadline={deadline} />);
       const line = spoken();
       if (line && line !== heard[heard.length - 1]) heard.push(line);
     }
@@ -33,7 +33,7 @@ describe('QuizTimeLimitClock announcements', () => {
   });
 
   it('stays quiet on a reload inside the last minute until ten seconds', () => {
-    render(<QuizTimeLimitClock deadline={Date.now() + 45_000} light />);
+    render(<QuizTimeLimitClock deadline={Date.now() + 45_000} />);
     expect(spoken()).toBe('');
     pass(34);
     expect(spoken()).toBe('');
@@ -43,10 +43,10 @@ describe('QuizTimeLimitClock announcements', () => {
 
   it('clears when the teacher adds time and speaks again later', () => {
     const now = Date.now();
-    const view = render(<QuizTimeLimitClock deadline={now + 61_000} light />);
+    const view = render(<QuizTimeLimitClock deadline={now + 61_000} />);
     pass(1);
     expect(spoken()).toBe('60 seconds left');
-    view.rerender(<QuizTimeLimitClock deadline={now + 121_000} light />);
+    view.rerender(<QuizTimeLimitClock deadline={now + 121_000} />);
     expect(spoken()).toBe('');
     pass(60);
     expect(spoken()).toBe('60 seconds left');

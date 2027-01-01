@@ -16,7 +16,6 @@ import {
   BarChart3,
   BookDown,
   Loader2,
-  ExternalLink,
   Copy,
   CheckSquare,
   RotateCcw,
@@ -60,10 +59,7 @@ import {
   type FolderDeleteActions,
 } from '@/components/common/library/FolderSidebar';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
-import {
-  shareIdFromUrl,
-  type FolderLinkAdapter,
-} from '@/components/common/library/folderLink';
+import { itemFolderLink } from '@/components/common/library/folderLink';
 import { shareMiniApp } from '@/utils/miniAppShare';
 import { FolderPickerPopover } from '@/components/common/library/FolderPickerPopover';
 import { buildMoveToFolderAction } from '@/components/common/library/folderMenuAction';
@@ -190,7 +186,6 @@ export interface MiniAppManagerProps {
   onArchivePublishMany?: (
     assignments: MiniAppAssignment[]
   ) => void | Promise<boolean>;
-  onArchiveOpenApp?: (assignment: MiniAppAssignment) => void;
   onArchiveMonitor?: (
     assignment: MiniAppAssignment,
     classKey?: string | null
@@ -408,7 +403,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   onArchiveDelete,
   onArchiveDeleteMany,
   onArchivePublishMany,
-  onArchiveOpenApp,
   onArchiveMonitor,
   onArchiveResults,
   assignmentClassNames,
@@ -484,23 +478,15 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     ownFolders: folderState.folders,
   });
   const { folderIdOf, move: moveSource } = sourceFolders;
-  const folderLink = useMemo<FolderLinkAdapter | undefined>(() => {
-    if (!userId) return undefined;
-    const byId = new Map(personalLibrary.map((app) => [app.id, app]));
-    return {
-      library: 'miniApp',
-      items: personalLibrary.map((app) => ({
-        id: app.id,
-        title: app.title,
-        folderId: app.folderId ?? null,
-      })),
-      shareOne: async (id) => {
-        const app = byId.get(id);
-        if (!app) throw new Error('Mini app not found.');
-        return shareIdFromUrl(await shareMiniApp(userId, app));
-      },
-    };
-  }, [userId, personalLibrary]);
+  const folderLink = useMemo(
+    () =>
+      userId
+        ? itemFolderLink('miniApp', personalLibrary, (app) =>
+            shareMiniApp(userId, app)
+          )
+        : undefined,
+    [userId, personalLibrary]
+  );
   const folderShare = useLibraryFolderShare({
     folders: folderState.folders,
     setFolderPlcSync: folderState.setFolderPlcSync,
@@ -1105,14 +1091,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       });
     }
 
-    if (onArchiveOpenApp) {
-      actions.push({
-        id: 'open',
-        label: 'Open app',
-        icon: ExternalLink,
-        onClick: () => onArchiveOpenApp(assignment),
-      });
-    }
     if (
       mode === 'active' &&
       !isViewOnly &&
@@ -1504,8 +1482,16 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       visibleTabs={visibleTabs}
       counts={{
         library: personalLibrary.length + globalLibrary.length,
-        active: assignedOn ? undefined : activeAssignments.length,
-        archive: assignedOn ? undefined : archivedAssignments.length,
+        active: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : activeAssignments.length,
+        archive: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : archivedAssignments.length,
       }}
       assignedLayout={assignedOn}
       tabLabels={{

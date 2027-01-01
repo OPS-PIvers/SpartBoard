@@ -65,7 +65,7 @@ describe('tour anchor registry', () => {
     const { missing } = findAnchorProblems(registry, collectSources());
     expect(
       missing,
-      `Registered in config/tourAnchors.ts but no longer rendered: ${missing.join(', ')}`
+      `Registered in functions/src/shared/tour/tourAnchors.ts but no longer rendered: ${missing.join(', ')}`
     ).toEqual([]);
   });
 
@@ -73,7 +73,7 @@ describe('tour anchor registry', () => {
     const { unregistered } = findAnchorProblems(registry, collectSources());
     expect(
       unregistered,
-      `Add these to config/tourAnchors.ts or remove them: ${unregistered.join('; ')}`
+      `Add these to functions/src/shared/tour/tourAnchors.ts or remove them: ${unregistered.join('; ')}`
     ).toEqual([]);
   });
 
@@ -119,6 +119,8 @@ describe('tour anchor registry', () => {
       'activity-wall.assign-student-view',
       'quiz-library.archive-share-menu',
       'quiz-library.card-share-menu',
+      'video-activity.card-share-menu',
+      'flashcards.card-share-menu',
       'quiz-library.archive-published-menu',
       'library-shell.assigned-classes',
       'library-shell.assigned-open-page',
@@ -227,7 +229,7 @@ describe('tour anchor registry', () => {
       .map(([id]) => id);
     expect(
       unflagged,
-      `Tag these \`persists\` or \`destructive\` in config/tourAnchors.ts, or add them to OPENS_ONLY if they only open a dialog or edit a draft: ${unflagged.join(', ')}`
+      `Tag these \`persists\` or \`destructive\` in functions/src/shared/tour/tourAnchors.ts, or add them to OPENS_ONLY if they only open a dialog or edit a draft: ${unflagged.join(', ')}`
     ).toEqual([]);
   });
 

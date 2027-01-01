@@ -303,7 +303,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     initialViewMode: config.libraryViewMode ?? 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
-    onViewModeChange: (libraryViewMode) => update({ libraryViewMode }),
   });
 
   const reorder = useSortableReorder<ProjectDefinition>({
@@ -632,6 +631,7 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
             : undefined
         }
         secondaryActions={secondary}
+        onClick={project ? () => onOpenBoard(project.id) : undefined}
         sortable={false}
         viewMode="list"
         tourIndex={index}
@@ -649,7 +649,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     asPage?: { backLabel: string }
   ) => (
     <ProjectEditorModal
-      isOpen
       project={project}
       rubrics={rubrics}
       folders={folderState.folders}
@@ -686,9 +685,9 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       tab={tab}
       onTabChange={setTab}
       counts={{
-        library: libraryProjects.length,
-        active: activeRuns.length,
-        archive: archiveEntries.length,
+        library: loading ? null : libraryProjects.length,
+        active: runsLoading ? null : activeRuns.length,
+        archive: runsLoading ? null : archiveEntries.length,
       }}
       visibleTabs={libraryPage ? [] : ['library', 'active', 'archive']}
       primaryAction={

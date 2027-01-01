@@ -3,7 +3,7 @@ import {
   fibExtrasParts,
   fibLenientAccepts,
   type FibExtras,
-} from './quizFibMatch';
+} from '@/functions/src/shared/quizFibMatch';
 
 export const FIB_BLANK_SEP = '\u001F';
 

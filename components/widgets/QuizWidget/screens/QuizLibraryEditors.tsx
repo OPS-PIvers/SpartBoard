@@ -84,7 +84,6 @@ export const QuizLibraryEditors: React.FC<{
     <>
       {districtLibraryOpen && user && (
         <DistrictLibraryModal
-          isOpen
           onClose={() => setDistrictLibraryOpen(false)}
           items={districtItems}
           addedQuizItemIds={
@@ -184,7 +183,6 @@ export const QuizLibraryEditors: React.FC<{
       <QuizPublishDialogs controller={controller} />
       {canAssignToClassroom && assigningToClassroom && (
         <AssignToClassroomModal
-          isOpen
           onClose={() => setAssigningToClassroom(null)}
           kind="quiz"
           sessionId={assigningToClassroom.id}

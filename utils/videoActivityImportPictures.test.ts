@@ -4,7 +4,7 @@ import {
   MAX_IMPORT_PICTURES,
   removedPictureIds,
 } from './videoActivityImportPictures';
-import type { ImportVideoLesson } from '@/utils/import/contract';
+import type { ImportVideoLesson } from '@/functions/src/shared/import/contract';
 
 const lesson = (images: string[]): ImportVideoLesson => ({
   youtubeId: 'WjqqUjDkh1c',

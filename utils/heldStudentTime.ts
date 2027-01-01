@@ -49,7 +49,7 @@ export function runPassDocs(
 export type PriorPass = {
   from: number | null;
   until: number | null;
-  ownOpenAt?: number;
+  ownTimes?: { openAt: number } | { withClass: true };
 } | null;
 
 const serverPatch = (
@@ -94,7 +94,7 @@ export function nextHold(
   pass: HeldPass | null,
   nowMs: number
 ): PassHold {
-  const students = { ...(hold?.students ?? {}) };
+  const students = { ...hold?.students };
   if (pass) students[uid] = pass;
   else delete students[uid];
   const untils = Object.values(students).map((p) => p.until);
@@ -147,6 +147,15 @@ export async function scheduleStudents(
   await writePasses(docs, times, hold);
 }
 
+function ownTimesMark(
+  mark: { openAt?: unknown; withClass?: unknown } | undefined
+): Pick<NonNullable<PriorPass>, 'ownTimes'> | null {
+  if (mark?.withClass === true) return { ownTimes: { withClass: true } };
+  return typeof mark?.openAt === 'number'
+    ? { ownTimes: { openAt: mark.openAt } }
+    : null;
+}
+
 export async function readPasses(
   docs: PassDocs,
   uids: readonly string[]
@@ -158,13 +167,12 @@ export async function readPasses(
     docs.sessionCollection === 'quiz_sessions'
       ? (snap.get('studentOwnTimes') ?? {})
       : {}
-  ) as Record<string, { openAt?: unknown } | undefined>;
+  ) as Record<string, { openAt?: unknown; withClass?: unknown } | undefined>;
   return Object.fromEntries(
     uids.map((u): [string, PriorPass] => {
       const until = access[u];
       const f = from[u];
-      const ownOpenAt = own[u]?.openAt;
-      const mark = typeof ownOpenAt === 'number' ? { ownOpenAt } : null;
+      const mark = ownTimesMark(own[u]);
       if (typeof until === 'number')
         return [u, { from: typeof f === 'number' ? f : null, until, ...mark }];
       return [u, mark && { from: null, until: null, ...mark }];
@@ -205,9 +213,9 @@ async function writePasses(
     t?.until ?? deleteField(),
     new FieldPath('studentAccessFrom', uid),
     t?.from ?? deleteField(),
-    ...(t?.ownOpenAt === undefined
+    ...(t?.ownTimes === undefined
       ? []
-      : [new FieldPath('studentOwnTimes', uid), { openAt: t.ownOpenAt }]),
+      : [new FieldPath('studentOwnTimes', uid), t.ownTimes]),
   ]);
   if (hold && next) pairs.push(new FieldPath('passHold'), next);
   const [field, value, ...rest] = pairs as [FieldPath, unknown, ...unknown[]];

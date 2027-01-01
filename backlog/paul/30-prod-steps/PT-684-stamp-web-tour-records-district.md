@@ -1,0 +1,7 @@
+- [ ] **PT-684 🤖 Mark Orono's web tour drafts, public links and article records as Orono's, on dev, then prod** (security, before a second district goes live; unblocks AB-937). Records saved before districts name no district, so the rules can't yet stop Orono admins listing another district's. `scripts/stamp-building-gl-district.mjs --web-tours` fills in `orgId: 'orono'` where it is missing. It changes nothing else, and it is safe to run again. Nobody has run it yet. Do PT-633 first. Dev first, in a cloud session in your own environment (the team environment has no Firestore):
+
+  > Run `scripts/cloud-run.sh scripts/stamp-building-gl-district.mjs --web-tours` (dev, dry run) and show me the counts. Then run `scripts/cloud-run.sh scripts/stamp-building-gl-district.mjs --web-tours --apply`, then the dry run again, and confirm all three collections report 0 with no orgId and 0 to check by hand.
+
+  Then prod. Every prod command, the dry run included, needs your typed OK in the thread naming the script and its exact arguments, and the agent shows you the dry-run output before you OK `--apply`. The commands: `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/stamp-building-gl-district.mjs --web-tours` (dry run), then `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/stamp-building-gl-district.mjs --web-tours --apply`, then the dry run again.
+
+  Prod waits until the release that includes the AB-922 PR is on spartboard.web.app and open tabs have refreshed. Afterwards, tell an agent to move AB-937 back to Ready.

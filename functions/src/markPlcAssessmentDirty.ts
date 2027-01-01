@@ -7,6 +7,8 @@ import {
   clearRecomputeFailures,
   recomputeOnePlcAssessment,
 } from './recomputePlcAssessments';
+import { CLASS_LIST_SECRETS } from './flashcardRemovedClass';
+import { CLASSLINK_FUNCTION_TIMEOUT_SECONDS } from './classlinkShared';
 import { asString } from './utils/guards';
 import { isDocId } from './utils/ids';
 import type { AssessmentKind } from './plcAssessmentMath';
@@ -350,6 +352,59 @@ export async function handleFlashcardSetWrite(
   }
 }
 
+function questionTargetsKey(raw: unknown): string {
+  const questions: unknown[] = Array.isArray(raw) ? raw : [];
+  return questions
+    .map((q) => {
+      const question = (q ?? {}) as { id?: unknown; targets?: unknown };
+      const targets: unknown[] = Array.isArray(question.targets)
+        ? question.targets
+        : [];
+      const ids = targets
+        .map((t) => asString((t as { id?: unknown } | null)?.id))
+        .sort();
+      return ids.length ? `${asString(question.id)}=${ids.join(',')}` : '';
+    })
+    .filter(Boolean)
+    .sort()
+    .join('|');
+}
+
+export async function handleSyncedQuizWrite(
+  db: Firestore,
+  groupId: string,
+  change: Change | undefined
+): Promise<void> {
+  if (!change?.before.exists || !change.after.exists) return;
+  if (
+    questionTargetsKey(change.before.data()?.questions) ===
+    questionTargetsKey(change.after.data()?.questions)
+  ) {
+    return;
+  }
+  const sessions = await db
+    .collection('quiz_sessions')
+    .where('syncGroupId', '==', groupId)
+    .select('plcId')
+    .get();
+  const plcIds = new Set(
+    sessions.docs.map((d) => asString(d.data().plcId)).filter(isDocId)
+  );
+  for (const plcId of plcIds) {
+    try {
+      const existing = await findLiveAssessment(db, plcId, groupId);
+      if (!existing) continue;
+      await setDirtyAt(db, plcId, existing.id, existing.dirtyAt, Date.now());
+    } catch (err) {
+      logger.error('markPlcAssessmentDirty: shared quiz handler failed', {
+        plcId,
+        syncGroupId: groupId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+}
+
 function pairKey(s: LinkedSession): string {
   return `${s.plcId}\0${s.syncGroupId}`;
 }
@@ -512,6 +567,8 @@ export const markPlcAssessmentDirtyOnFlashcardSession = onDocumentWritten(
     document: 'flashcard_sessions/{sessionId}',
     memory: '256MiB',
     maxInstances: 10,
+    secrets: CLASS_LIST_SECRETS,
+    timeoutSeconds: CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
   },
   async (event) => {
     await handleSessionWrite(
@@ -549,6 +606,21 @@ export const markPlcAssessmentDirtyOnFlashcardSet = onDocumentWritten(
       admin.firestore(),
       event.params.uid,
       event.params.setId,
+      event.data
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnSyncedQuiz = onDocumentWritten(
+  {
+    document: 'synced_quizzes/{groupId}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleSyncedQuizWrite(
+      admin.firestore(),
+      event.params.groupId,
       event.data
     );
   }

@@ -1,6 +1,9 @@
 import React from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { mockAuth } from '@/components/student/studentMocks';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
+import { ModuleEditor } from '@/components/professionalLearning/manage/ModuleEditor';
 import { PathEditor } from '@/components/professionalLearning/manage/PathEditor';
 import { PathReport } from '@/components/professionalLearning/manage/PathReport';
 import type {
@@ -86,6 +89,20 @@ const module: LearningModule = {
       kind: 'event',
       title: 'In-person workshop',
       prompt: 'Oct 14, 3:30 PM, Orono High School media center',
+      requirement: { kind: 'submit' },
+    },
+    {
+      id: 'feedback',
+      kind: 'feedback',
+      title: 'How was this module?',
+      statements: [
+        { id: 's1', text: 'I can use this in my work right away.' },
+        { id: 's2', text: 'The pace was right for me.' },
+        {
+          id: 's3',
+          text: 'I know who to ask when I have a question about student records.',
+        },
+      ],
       requirement: { kind: 'submit' },
     },
   ],
@@ -262,7 +279,26 @@ const loadSampleModuleReport = (): Promise<ModuleReportData> =>
     others: { finished: 4, inProgress: 2 },
     minGroup: 5,
     stuck: 2,
-    parts: [],
+    parts: [
+      {
+        partId: 'feedback',
+        title: 'How was this module?',
+        kind: 'feedback',
+        hidden: false,
+        finished: 35,
+        average: null,
+        bands: [],
+        questions: [],
+        statements: [
+          { text: 'I can use this in my work right away.', average: 4.3 },
+          { text: 'The pace was right for me.', average: 3.8 },
+          {
+            text: 'I know who to ask when I have a question about student records.',
+            average: null,
+          },
+        ],
+      },
+    ],
   });
 const loadSampleDistrictReport = (): Promise<DistrictReportData> =>
   Promise.resolve({
@@ -470,6 +506,22 @@ export const LearningModuleDevHarness: React.FC = () => {
             load={loadSampleModuleReport}
             grant={() => Promise.resolve(1)}
           />
+        </main>
+      </div>
+    );
+  }
+  if (params.get('view') === 'module-editor') {
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8">
+          <AuthContext.Provider value={mockAuth}>
+            <ModuleEditor
+              initial={module}
+              isNew={false}
+              config={{ positions: [], tags: [] }}
+              onClose={() => undefined}
+            />
+          </AuthContext.Provider>
         </main>
       </div>
     );

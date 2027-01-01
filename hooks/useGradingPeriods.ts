@@ -3,7 +3,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
-import { GRADEBOOK_COLLECTIONS } from '@/utils/gradebook/gradebookCore';
+import { GRADEBOOK_COLLECTIONS } from '@/functions/src/shared/gradebookCore';
 import {
   parsePeriodSet,
   type GradingPeriodSet,

@@ -8,7 +8,7 @@ import {
 import {
   hasLevel2Version,
   hasModifiedVersion,
-} from '@/utils/quizModificationLevels';
+} from '@/functions/src/shared/quizModificationLevels';
 import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
@@ -18,7 +18,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
+import { SUPPORT_STAFF_FEATURE_ID } from '@/functions/src/shared/supportStaff';
 import { useQuizTranslations } from '@/hooks/useQuizTranslations';
 import { useTranslation } from 'react-i18next';
 import {
@@ -2445,11 +2445,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       />
     ) : undefined;
 
+  const assignmentCount = (n: number) => (assignmentsLoading ? null : n);
   const tabCounts = {
-    library: quizzes.length,
-    ...(banks && !banksInLibrary ? { banks: banks.length } : {}),
-    active: assignedOn ? undefined : activeAssignments.length,
-    archive: assignedOn ? undefined : inactiveAssignments.length,
+    library: loading ? null : quizzes.length,
+    ...(banks && !banksInLibrary
+      ? { banks: banksLoading ? null : banks.length }
+      : {}),
+    active: assignedOn ? undefined : assignmentCount(activeAssignments.length),
+    archive: assignedOn
+      ? undefined
+      : assignmentCount(inactiveAssignments.length),
   };
   const tabLabels =
     isViewOnly || banksInLibrary
@@ -2907,7 +2912,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
 
       {targetsModalOpen && (
         <PersonalLearningTargetsModal
-          isOpen
           onClose={() => setTargetsModalOpen(false)}
         />
       )}

@@ -19,7 +19,7 @@ import { isRecord } from '../utils/guards';
 export const MAX_SAVED_ROOMS = 30;
 const UNITS_PER_FT = 40;
 const WHERE =
-  'In SpartBoard, open any Seating Chart, choose Room, then pick it under Saved rooms. A new Seating Chart starts with the newest saved room.';
+  'In Spartboard, open any Seating Chart, choose Room, then pick it under Saved rooms. A new Seating Chart starts with the newest saved room.';
 
 type Doc = Record<string, unknown>;
 

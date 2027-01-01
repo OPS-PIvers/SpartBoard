@@ -35,6 +35,7 @@ export const getTitle = (
     const cfg = widget.config as CatalystVisualConfig;
     return cfg.title ?? 'Visual Anchor';
   }
+  if (widget.type === 'ai-responsible-use-card') return 'AI Responsible Use';
   if (widget.type === 'quiz') {
     const cfg = widget.config as QuizConfig;
     return cfg.selectedQuizTitle ? `Quiz: ${cfg.selectedQuizTitle}` : 'Quiz';

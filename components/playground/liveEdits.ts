@@ -1,7 +1,7 @@
-import type { SketchPiece } from '@/types/sketch';
-import { frameRects } from '@/utils/sketchChanges';
+import type { SketchPiece } from '@/functions/src/shared/sketch/types';
+import { frameRects } from '@/functions/src/shared/sketch/changes';
 import { pieceLook } from './pieceStyle';
-import { STYLE_KEYS } from '@/utils/sketch';
+import { STYLE_KEYS } from '@/functions/src/shared/sketch/parse';
 
 export interface LiveEdit {
   id?: string;

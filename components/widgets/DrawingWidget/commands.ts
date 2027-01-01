@@ -5,20 +5,7 @@ export type DrawingCommand =
   | { kind: 'remove'; object: DrawableObject }
   | { kind: 'update'; before: DrawableObject; after: DrawableObject }
   | { kind: 'reorder'; objectId: string; fromZ: number; toZ: number }
-  /**
-   * Bulk-remove used by the Clear All action. We hold the full pre-clear
-   * snapshot so a single undo restores every object in one step (matches the
-   * design spec's "Clear All as a single bulk-remove command" decision —
-   * a deliberate behavior change from today's irreversible clear).
-   */
   | { kind: 'clear'; objects: DrawableObject[] }
-  /**
-   * Partial bulk-remove for the object and lasso eraser modes. Captures the
-   * removed objects so undo restores them as a single step (matches the
-   * Clear-All semantic but only for a subset). Distinct from `clear` so the
-   * forward apply doesn't wipe the whole page when only a few objects were
-   * targeted.
-   */
   | { kind: 'bulkRemove'; objects: DrawableObject[] };
 
 export type CommandDirection = 'forward' | 'reverse';
@@ -58,10 +45,7 @@ export const applyCommand = (
         o.id === cmd.objectId ? { ...o, z: targetZ } : o
       );
     }
-    case 'clear': {
-      if (direction === 'forward') return [];
-      return [...cmd.objects];
-    }
+    case 'clear':
     case 'bulkRemove': {
       if (direction === 'forward') {
         const removeIds = new Set(cmd.objects.map((o) => o.id));

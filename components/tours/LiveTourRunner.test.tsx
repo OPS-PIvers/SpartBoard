@@ -313,17 +313,22 @@ vi.mock('./stepSnapshot', () => ({
 }));
 
 const routes = vi.hoisted(() => new Map<string, { path: string[] }[]>());
-vi.mock('@/config/tourAnchorRoutes', async (importOriginal) => {
-  const real =
-    await importOriginal<typeof import('@/config/tourAnchorRoutes')>();
-  return {
-    ...real,
-    tourAnchorRoutes: (ref: string) =>
-      routes.get(ref) ?? real.tourAnchorRoutes(ref),
-    tourAnchorHealRoutes: (ref: string) =>
-      routes.get(ref) ?? real.tourAnchorHealRoutes(ref),
-  };
-});
+vi.mock(
+  '@/functions/src/shared/tour/tourAnchorRoutes',
+  async (importOriginal) => {
+    const real =
+      await importOriginal<
+        typeof import('@/functions/src/shared/tour/tourAnchorRoutes')
+      >();
+    return {
+      ...real,
+      tourAnchorRoutes: (ref: string) =>
+        routes.get(ref) ?? real.tourAnchorRoutes(ref),
+      tourAnchorHealRoutes: (ref: string) =>
+        routes.get(ref) ?? real.tourAnchorHealRoutes(ref),
+    };
+  }
+);
 
 vi.mock('./settingsTab', () => ({
   fieldSettingsTab: (_type: string, key: string) =>
@@ -4491,7 +4496,7 @@ describe('LiveTourRunner pacing feel', () => {
 
   it('folds the tip into a calm waiting chip, and reopens it when the control appears', async () => {
     routes.set('library.search', []);
-    await import('@/config/tourAnchorRoutes');
+    await import('@/functions/src/shared/tour/tourAnchorRoutes');
     await start(
       makeSet([
         { anchor: 'library.search', action: 'click' },
@@ -4520,7 +4525,7 @@ describe('LiveTourRunner pacing feel', () => {
 
   it('shows the step picture behind Show me where', async () => {
     routes.set('library.search', []);
-    await import('@/config/tourAnchorRoutes');
+    await import('@/functions/src/shared/tour/tourAnchorRoutes');
     await start(
       withThumbnails(
         makeSet([
@@ -4542,7 +4547,7 @@ describe('LiveTourRunner pacing feel', () => {
 
   it('rings the control on a picture that knows where it is', async () => {
     routes.set('library.search', []);
-    await import('@/config/tourAnchorRoutes');
+    await import('@/functions/src/shared/tour/tourAnchorRoutes');
     const set = withThumbnails(
       makeSet([
         { anchor: 'library.search', action: 'click' },
@@ -4584,7 +4589,7 @@ describe('LiveTourRunner pacing feel', () => {
   };
 
   it('opens a control the tour moves forward to quietly, as today, with no chip', async () => {
-    await import('@/config/tourAnchorRoutes');
+    await import('@/functions/src/shared/tour/tourAnchorRoutes');
     await start(panelTour());
     const { box, open } = withOpener();
     fireEvent.click(barButton('Next'));
@@ -4609,7 +4614,7 @@ describe('LiveTourRunner pacing feel', () => {
   });
 
   it('shows the chip with Take me back only for a control that was on screen and then went away', async () => {
-    await import('@/config/tourAnchorRoutes');
+    await import('@/functions/src/shared/tour/tourAnchorRoutes');
     await start(panelTour());
     const { box, open } = withOpener();
     act(() => {
@@ -4640,7 +4645,7 @@ describe('LiveTourRunner pacing feel', () => {
 
   it('shows the chip when the quiet self-heal could not bring the control back', async () => {
     routes.set('library.search', []);
-    await import('@/config/tourAnchorRoutes');
+    await import('@/functions/src/shared/tour/tourAnchorRoutes');
     await start(panelTour());
     fireEvent.click(barButton('Next'));
     await frames(ANCHOR_SEARCH_MS + 300);

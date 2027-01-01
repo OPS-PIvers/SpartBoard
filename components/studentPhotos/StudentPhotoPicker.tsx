@@ -23,9 +23,8 @@ export const StudentPhotoPickerProvider: React.FC<{
 
 export const StudentPhotoButton: React.FC<{
   target: StudentPhotoTarget;
-  size?: number;
   anchor?: Record<string, string>;
-}> = ({ target, size = 32, anchor }) => {
+}> = ({ target, anchor }) => {
   const api = useContext(StudentPhotoPickerContext);
   if (!api || api.photos.status === 'off') return null;
   const url = api.photos.urlFor(target.key);
@@ -40,7 +39,7 @@ export const StudentPhotoButton: React.FC<{
       onClick={(e) => api.open(target, e.currentTarget)}
       {...anchor}
       className="shrink-0 flex items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50 text-slate-400 hover:border-brand-blue-primary hover:text-brand-blue-primary transition-colors touch-target-expand"
-      style={{ width: size, height: size }}
+      style={{ width: 32, height: 32 }}
     >
       {url ? (
         <img

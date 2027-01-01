@@ -215,5 +215,5 @@ export const withTimerStartSeconds = <L extends Record<string, unknown>>(
 ): L | Record<string, unknown> | undefined => {
   const start = normalizeTimerStartSeconds(seconds);
   if (!start || layer?.mode === 'stopwatch') return layer;
-  return { ...(layer ?? {}), duration: start, elapsedTime: start };
+  return { ...layer, duration: start, elapsedTime: start };
 };

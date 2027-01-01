@@ -302,6 +302,7 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
                   Cancel
                 </Button>
                 <Button
+                  isLoading={submitting}
                   type="button"
                   onClick={() => void handleSubmit()}
                   {...tourTypeAttr('plc-results-pool.submit', 'quiz')}
@@ -309,7 +310,6 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
                   textCase="sentence"
                   size="sm"
                 >
-                  {submitting && <Spinner size="xs" />}
                   Share results
                 </Button>
               </div>

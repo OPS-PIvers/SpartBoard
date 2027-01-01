@@ -41,6 +41,7 @@ export const DEFAULT_WRITTEN_RETURN_MODE: WrittenReturnMode = 'handwriting';
 
 export const PAPER_SCORE_BUBBLES_FEATURE = 'paper-score-bubbles';
 export const PAPER_RUBRIC_PAGES_FEATURE = 'paper-rubric-pages';
+export const PAPER_COPY_BUBBLES_FEATURE = 'paper-teammate-copy-bubbles';
 export const PAPER_MAX_BOX_PAGES = 4;
 
 const BOX_PAGES: Readonly<Record<PaperBoxPages, number>> = {

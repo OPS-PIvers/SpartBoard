@@ -142,7 +142,7 @@ const entryShape = (e: PaperQuizAnalysis['entries'][number]): string =>
   e.kind === 'written'
     ? `written:${e.blanks ?? 0}:${e.style ?? 'lines'}`
     : e.group
-      ? `mc:${e.group}:${e.parts ?? 1}:${e.choices ?? 0}`
+      ? `mc:${e.group}:${e.parts ?? 1}:${e.partChoices?.join(',') ?? e.choices ?? 0}`
       : e.kind;
 
 const sameShape = (a: PaperQuizAnalysis, b: PaperQuizAnalysis): boolean =>

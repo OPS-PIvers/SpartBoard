@@ -1,13 +1,17 @@
 import type * as admin from './firebaseAdmin';
+import { widgetPermissionType } from './shared/widgetPermissionType';
 import { isLiveAdmin } from './authz';
 import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
-import { packageAllowsFeature, packageAllowsWidget } from './districtPackages';
+import {
+  packageAllowsFeature,
+  packageAllowsWidget,
+} from './shared/districtPackages';
 import { resolveCallerPackage, teacherCaller } from './districtScope';
 import { districtSettingAllows } from './districtSettings';
 import { missingDocAccess } from './featureMissingDoc';
 import { isExcludedFrom } from './permissionExclusion';
-import { inRollout } from './rolloutBucket';
+import { inRollout } from './shared/rolloutBucket';
 import { INTERNAL_TIER_DOMAINS, TIER_RANK } from './userTierServer';
 
 type Firestore = admin.firestore.Firestore;
@@ -169,19 +173,19 @@ export async function isWidgetGranted(
   const caller = teacherCaller(email, teacherUid);
   const pkg = await resolveCallerPackage(db, caller);
   if (!packageAllowsWidget(pkg, widgetType)) return false;
-  if (!(await districtSettingAllows(db, caller, 'widget', widgetType)))
+  const gateType = widgetPermissionType(widgetType);
+  if (!(await districtSettingAllows(db, caller, 'widget', gateType)))
     return false;
   const [snap, isAdmin] = await Promise.all([
-    db.collection('feature_permissions').doc(widgetType).get(),
+    db.collection('feature_permissions').doc(gateType).get(),
     email ? isLiveAdmin(db, email) : false,
   ]);
   if (!snap.exists) {
     if (isAdmin) return true;
     const { WIDGET_CONFIG_RUNTIME } =
       await import('./mcp/widgetConfigRuntime.gen');
-    if (WIDGET_CONFIG_RUNTIME.accessLevels[widgetType] === 'admin')
-      return false;
-    const minTier = WIDGET_CONFIG_RUNTIME.minTiers[widgetType];
+    if (WIDGET_CONFIG_RUNTIME.accessLevels[gateType] === 'admin') return false;
+    const minTier = WIDGET_CONFIG_RUNTIME.minTiers[gateType];
     return permissionAudienceAllows(db, { minTier }, email, teacherUid);
   }
   const data = snap.data() ?? {};

@@ -47,6 +47,7 @@ import {
 } from '../plAuthoring';
 import { stringsIn } from '../utils/guards';
 import { MAX_ATTEMPTS, MAX_WAIT_HOURS } from '../plProgressLogic';
+import { MAX_STATEMENTS, MAX_STATEMENT_TEXT } from '../shared/learningFeedback';
 
 export const LEARNING_TOOLS = [
   'list_learning_modules',
@@ -60,9 +61,9 @@ export const LEARNING_TOOLS = [
 
 const COLLECTION = 'pl_modules';
 const MAX_LIST = 200;
-const WHERE = 'SpartBoard > Professional Learning > Manage';
+const WHERE = 'Spartboard > Professional Learning > Manage';
 const CHECK =
-  'It is saved as a draft. The author checks it, publishes it and assigns it in SpartBoard.';
+  'It is saved as a draft. The author checks it, publishes it and assigns it in Spartboard.';
 const NO_FREE_RESPONSE =
   'No one grades staff answers, so a quiz or video activity made for a Part has no free_response questions unless the author asks for them.';
 
@@ -128,10 +129,10 @@ async function readEditable(
 function assertDraft(item: Loaded, word: 'module' | 'path') {
   if (item.data.staffLink === true)
     throw new ToolError(
-      'This module was made from Assign to staff. Edit it in SpartBoard.'
+      'This module was made from Assign to staff. Edit it in Spartboard.'
     );
   if (item.data.status === 'published')
-    throw new ToolError(`This ${word} is published. Edit it in SpartBoard.`);
+    throw new ToolError(`This ${word} is published. Edit it in Spartboard.`);
 }
 
 async function loadConfig(ctx: ToolContext): Promise<PlConfig> {
@@ -152,6 +153,7 @@ function partView(p: StoredPart) {
     ...(p.itemId ? { item_id: p.itemId } : {}),
     ...(p.url ? { url: p.url } : {}),
     ...(p.prompt ? { prompt: p.prompt } : {}),
+    ...(p.statements ? { statements: p.statements } : {}),
     requirement:
       p.requirement.kind === 'score'
         ? {
@@ -549,6 +551,22 @@ const partSchema = z.object({
     .describe(
       'For reflection and upload: what staff answer or upload. For event: when and where it meets.'
     ),
+  statements: z
+    .array(
+      z.object({
+        id: z
+          .string()
+          .max(60)
+          .optional()
+          .describe('Keep from get_learning_module.'),
+        text: z.string().max(MAX_STATEMENT_TEXT),
+      })
+    )
+    .max(MAX_STATEMENTS)
+    .optional()
+    .describe(
+      'For feedback: the statements staff rate from 1 (Strongly disagree) to 5 (Strongly agree). Reports show averages only.'
+    ),
   requirement: z
     .object({
       kind: z.enum(['none', 'view', 'submit', 'score']),
@@ -558,7 +576,7 @@ const partSchema = z.object({
     })
     .optional()
     .describe(
-      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection: submit. event: submit, which means attending with both codes. With score, max_attempts caps attempts (0 is unlimited) and wait_hours is the wait after a missed score.'
+      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection, feedback: submit. event: submit, which means attending with both codes. With score, max_attempts caps attempts (0 is unlimited) and wait_hours is the wait after a missed score.'
     ),
 });
 
@@ -736,7 +754,7 @@ export function registerLearningTools(
     {
       title: 'Edit a Professional Learning module',
       description:
-        'Replaces a draft module with the content sent. Send every Part to keep, with its id. Published modules are edited in SpartBoard.',
+        'Replaces a draft module with the content sent. Send every Part to keep, with its id. Published modules are edited in Spartboard.',
       inputSchema: { module_id: z.string().min(1).max(200), ...moduleSchema },
       annotations: OVERWRITES,
     },
@@ -794,7 +812,7 @@ export function registerLearningTools(
     {
       title: 'Edit a Professional Learning path',
       description:
-        'Replaces a draft path with the steps sent. Published paths are edited in SpartBoard.',
+        'Replaces a draft path with the steps sent. Published paths are edited in Spartboard.',
       inputSchema: { path_id: z.string().min(1).max(200), ...pathSchema },
       annotations: OVERWRITES,
     },

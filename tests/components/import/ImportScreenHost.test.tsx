@@ -11,7 +11,7 @@ import {
 import {
   IMPORT_INBOX_EVENT,
   type ImportInboxItem,
-} from '@/utils/import/contract';
+} from '@/functions/src/shared/import/contract';
 
 const auth = vi.hoisted(() => ({
   ensureGoogleScope: vi.fn(() => Promise.resolve<string | null>('tok')),

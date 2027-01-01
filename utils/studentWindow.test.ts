@@ -1,26 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   classCloseAt,
   hasStudentWindows,
   studentCloseAt,
   studentDueAt,
-} from './studentWindow';
-
-const MARKER = '// ---- shared body ----';
-const bodyOf = (path: string): string => {
-  const src = readFileSync(resolve(__dirname, path), 'utf8');
-  return src.slice(src.indexOf(MARKER));
-};
-
-describe('studentWindow mirror', () => {
-  it('matches functions/src/studentWindow.ts below the marker', () => {
-    expect(bodyOf('../functions/src/studentWindow.ts')).toBe(
-      bodyOf('./studentWindow.ts')
-    );
-  });
-});
+} from '@/functions/src/shared/studentWindow';
 
 describe('classCloseAt', () => {
   it('is the session close without a marker', () => {

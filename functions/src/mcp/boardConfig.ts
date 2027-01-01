@@ -1,8 +1,12 @@
 import type * as admin from '../firebaseAdmin';
+import { widgetPermissionType } from '../shared/widgetPermissionType';
 import { isLiveAdmin } from '../authz';
 import { canonicalizeBuildingIdsServer } from '../buildingIds';
 import { isExcludedFrom } from '../permissionExclusion';
-import { packageAllowsWidget, type DistrictPackage } from '../districtPackages';
+import {
+  packageAllowsWidget,
+  type DistrictPackage,
+} from '../shared/districtPackages';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
@@ -111,26 +115,30 @@ export async function canUseWidget(
     return {
       ok: false,
       reason: 'no-access',
-      message: `The "${type}" widget isn't in this district's SpartBoard package`,
+      message: `The "${type}" widget isn't in this district's Spartboard package`,
     };
+  const gateType = widgetPermissionType(type);
   const settings = await import('../districtSettings');
-  if (!(await settings.districtSettingAllows(ctx.db, caller, 'widget', type)))
+  if (
+    !(await settings.districtSettingAllows(ctx.db, caller, 'widget', gateType))
+  )
     return {
       ok: false,
       reason: 'no-access',
-      message: `The "${type}" widget is off in this district's SpartBoard settings`,
+      message: `The "${type}" widget is off in this district's Spartboard settings`,
     };
   const tier = () =>
     (cache.tier ??= ctx.email
       ? archive.deriveTeacherTier(ctx.db, ctx.email)
       : Promise.resolve('free'));
-  const perm = ctx.featurePermissions.find((p) => p.widgetType === type);
+  const perm = ctx.featurePermissions.find((p) => p.widgetType === gateType);
   if (!perm) {
     if (ctx.isAdmin) return { ok: true };
-    if (WIDGET_CONFIG_RUNTIME.accessLevels[type] === 'admin') return noAccess;
+    if (WIDGET_CONFIG_RUNTIME.accessLevels[gateType] === 'admin')
+      return noAccess;
     return archive.meetsMinTierServer(
       await tier(),
-      WIDGET_CONFIG_RUNTIME.minTiers[type]
+      WIDGET_CONFIG_RUNTIME.minTiers[gateType]
     )
       ? { ok: true }
       : noAccess;

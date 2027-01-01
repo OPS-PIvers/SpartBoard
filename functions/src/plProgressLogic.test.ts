@@ -82,6 +82,48 @@ describe('completePart', () => {
     });
   });
 
+  it('needs a 1 to 5 rating for every statement and keeps only those', () => {
+    const feedback = readModule({
+      status: 'published',
+      version: 1,
+      parts: [
+        {
+          id: 'fb',
+          kind: 'feedback',
+          statements: [
+            { id: 's1', text: 'Useful' },
+            { id: 's2', text: 'Well paced' },
+            { id: 's3', text: '  ' },
+          ],
+          requirement: { kind: 'submit' },
+        },
+      ],
+    });
+    if (!feedback) throw new Error('no module');
+    const rate = (ratings: unknown) =>
+      completePart(feedback, null, { ...input('fb'), ratings }, 5);
+    for (const bad of [
+      undefined,
+      null,
+      'x',
+      { s1: 5 },
+      { s1: 5, s2: 6 },
+      { s1: 5, s2: 0 },
+      { s1: 5, s2: 2.5 },
+      { s1: 5, s2: '4' },
+    ]) {
+      expect(rate(bad)).toBe('ratings-required');
+    }
+    const next = rate({ s1: 5, s2: 2, other: 3 });
+    expect(next).toMatchObject({
+      state: 'completed',
+      parts: { fb: { at: 5, ratings: { s1: 5, s2: 2 } } },
+    });
+    if (typeof next === 'string') throw new Error(next);
+    expect(next.parts.fb.ratings).toEqual({ s1: 5, s2: 2 });
+    expect(readProgress(next)?.parts).toEqual(next.parts);
+  });
+
   it('refuses unknown kinds, drafts and unknown Parts', () => {
     const later: PlModule = {
       ...module,

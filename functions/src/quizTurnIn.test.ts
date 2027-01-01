@@ -58,6 +58,30 @@ const turnedIn = (over: StubData = {}): StubData =>
   });
 
 describe('quizAttemptDeadline', () => {
+  it('keeps an earlier class pause when a pass starts now', () => {
+    const at = (h: number, m: number) => (h * 60 + m) * 60_000;
+    const deadline = (from: number) =>
+      quizAttemptDeadline(
+        {
+          sessionMode: 'student',
+          timeLimitMinutes: 30,
+          periodAccess: {
+            c: {
+              state: 'open',
+              pauseSpans: [{ from: at(8, 20), to: at(8, 50) }],
+            },
+          },
+          studentAccess: { u: at(11, 0) },
+          studentAccessFrom: { u: from },
+        },
+        { studentUid: 'u', classId: 'c', attemptStartedAt: at(8, 5) },
+        undefined,
+        at(9, 0)
+      );
+    expect(deadline(at(9, 0))).toBe(at(9, 5));
+    expect(deadline(at(8, 0))).toBe(at(8, 35));
+  });
+
   it("adds Support staff's added time and holds the clock while they pause", () => {
     const added = { attemptStartedAt: T, supportRun: { extraMs: 5 * MIN } };
     expect(quizAttemptDeadline(timed, added, undefined)).toBe(T + 15 * MIN);

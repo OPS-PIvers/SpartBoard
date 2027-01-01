@@ -49,11 +49,10 @@ import {
 } from '@/components/widgets/SpecialistSchedule/utils';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 import { toDateStr } from '@/components/widgets/SpecialistSchedule/toDateStr';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 interface SpecialistScheduleConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
@@ -73,7 +72,7 @@ const INTERMEDIATE_DEFAULT_OPTIONS = [
 
 export const SpecialistScheduleConfigurationModal: React.FC<
   SpecialistScheduleConfigurationModalProps
-> = ({ isOpen, onClose }) => {
+> = ({ onClose }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const [config, setConfig] = useState<SpecialistScheduleGlobalConfig>({
@@ -113,11 +112,9 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches config from Firestore when the modal opens
-      void fetchConfig();
-    }
-  }, [isOpen, fetchConfig]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches config from Firestore when the modal opens
+    void fetchConfig();
+  }, [fetchConfig]);
 
   const handleSave = async (updatedConfig?: SpecialistScheduleGlobalConfig) => {
     if (isAuthBypass || loadFailed || loading) return;
@@ -233,7 +230,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   };
 
   const updateDayName = (dayNumber: number, name: string) => {
-    const newNames = { ...(currentBuildingConfig.customDayNames ?? {}) };
+    const newNames = { ...currentBuildingConfig.customDayNames };
     newNames[dayNumber] = name;
     updateBuilding({ customDayNames: newNames });
   };
@@ -348,8 +345,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     });
   };
 
-  if (!isOpen) return null;
-
   const header = (
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
@@ -398,15 +393,9 @@ export const SpecialistScheduleConfigurationModal: React.FC<
           disabled={saving || loadFailed || loading}
           className="px-8 py-2.5 bg-teal-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-800 transition-all flex items-center gap-2 disabled:opacity-50"
         >
-          {saving ? (
-            <>
-              <Spinner size="sm" /> Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" /> Save Configuration
-            </>
-          )}
+          <BusyLabel busy={saving}>
+            <Save className="w-4 h-4" /> Save Configuration
+          </BusyLabel>
         </button>
       </div>
     </div>
@@ -414,7 +403,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       maxWidth="max-w-5xl"
       customHeader={header}

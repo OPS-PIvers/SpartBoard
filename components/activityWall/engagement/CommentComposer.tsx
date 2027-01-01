@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
-import type { ActivityWallIdentificationMode } from '@/types';
-import { buildParticipantLabel } from './participantLabel';
 import type { PostCommentInput } from './useWallEngagement';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface CommentComposerProps {
-  identificationMode: ActivityWallIdentificationMode;
-  participantLabel?: string;
+  participantLabel: string;
   submissionId: string;
   parentCommentId: string | null;
   onPostComment: (input: PostCommentInput) => Promise<void>;
@@ -16,23 +13,12 @@ export interface CommentComposerProps {
 }
 
 export const CommentComposer: React.FC<CommentComposerProps> = ({
-  identificationMode,
   participantLabel,
   submissionId,
   parentCommentId,
   onPostComment,
   onDone,
 }) => {
-  const known = typeof participantLabel === 'string';
-  const requiresName =
-    !known &&
-    (identificationMode === 'name' || identificationMode === 'name-pin');
-  const requiresPin =
-    !known &&
-    (identificationMode === 'pin' || identificationMode === 'name-pin');
-
-  const [name, setName] = useState('');
-  const [pin, setPin] = useState('');
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,14 +27,6 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({
     event.preventDefault();
     if (submitting) return;
     if (!content.trim()) return;
-    if (requiresName && !name.trim()) {
-      setError('Please enter your name.');
-      return;
-    }
-    if (requiresPin && !pin.trim()) {
-      setError('Please enter the PIN.');
-      return;
-    }
     setSubmitting(true);
     setError(null);
     try {
@@ -56,13 +34,9 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({
         submissionId,
         parentCommentId,
         content,
-        participantLabel:
-          participantLabel ??
-          buildParticipantLabel(identificationMode, name, pin),
+        participantLabel,
       });
       setContent('');
-      setName('');
-      setPin('');
       onDone?.();
     } catch (err) {
       console.error('[ActivityWallEngagement] Comment submit failed:', err);
@@ -74,16 +48,6 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({
 
   const tour = parentCommentId
     ? {
-        name: tourFieldAttr(
-          'student.activity-wall.reply-name',
-          'student-wall',
-          parentCommentId
-        ),
-        pin: tourFieldAttr(
-          'student.activity-wall.reply-pin',
-          'student-wall',
-          parentCommentId
-        ),
         text: tourFieldAttr(
           'student.activity-wall.reply-text',
           'student-wall',
@@ -96,16 +60,6 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({
         ),
       }
     : {
-        name: tourFieldAttr(
-          'student.activity-wall.comment-name',
-          'student-wall',
-          submissionId
-        ),
-        pin: tourFieldAttr(
-          'student.activity-wall.comment-pin',
-          'student-wall',
-          submissionId
-        ),
         text: tourFieldAttr(
           'student.activity-wall.comment-text',
           'student-wall',
@@ -120,30 +74,6 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({
 
   return (
     <form onSubmit={onSubmit} className="space-y-2">
-      {(requiresName || requiresPin) && (
-        <div className="grid grid-cols-2 gap-2">
-          {requiresName && (
-            <input
-              {...tour.name}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-              aria-label="Your name"
-              className="w-full rounded-md border border-white/20 bg-white/10 px-2 py-1 text-xs text-white placeholder:text-slate-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
-            />
-          )}
-          {requiresPin && (
-            <input
-              {...tour.pin}
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="PIN"
-              aria-label="PIN"
-              className="w-full rounded-md border border-white/20 bg-white/10 px-2 py-1 text-xs text-white placeholder:text-slate-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
-            />
-          )}
-        </div>
-      )}
       <div className="flex items-end gap-2">
         <textarea
           {...tour.text}

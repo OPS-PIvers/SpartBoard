@@ -50,7 +50,10 @@ vi.mock('firebase-functions/logger', () => ({
 
 import { webTourCleanup } from './webTours';
 
-type TriggerHandler = (event: { params: { setId: string } }) => Promise<void>;
+type TriggerHandler = (event: {
+  params: { setId: string };
+  data?: { get: (field: string) => unknown };
+}) => Promise<void>;
 const trigger = webTourCleanup as unknown as TriggerHandler;
 const SNAP = 'building_guided_learning_tours';
 const LINK = 'admin_settings/tour_public_links/tours';
@@ -72,14 +75,41 @@ describe('webTourCleanup', () => {
     expect(h.deleted).toEqual(['web_tour_pictures/w1/']);
   });
 
-  it('never deletes a SpartBoard snapshot that shares the id', async () => {
+  it("leaves everything when the draft was another district's than the published tour (AB-904)", async () => {
+    h.store.set(`${SNAP}/w1`, { surface: 'web', set: {} });
+    h.store.set(`${LINK}/w1`, { kind: 'web' });
+    await trigger({
+      params: { setId: 'w1' },
+      data: { get: () => 'district2' },
+    });
+    expect(h.store.has(`${SNAP}/w1`)).toBe(true);
+    expect(h.store.has(`${LINK}/w1`)).toBe(true);
+    expect(h.deleted).toEqual([]);
+  });
+
+  it("cleans up another district's own tour, and an unstamped Orono draft with a stamped tour", async () => {
+    h.store.set(`${SNAP}/d2`, { surface: 'web', orgId: 'district2' });
+    await trigger({
+      params: { setId: 'd2' },
+      data: { get: () => 'district2' },
+    });
+    h.store.set(`${SNAP}/w1`, { surface: 'web', orgId: 'orono' });
+    await trigger({ params: { setId: 'w1' }, data: { get: () => undefined } });
+    expect(h.store.size).toBe(0);
+    expect(h.deleted).toEqual([
+      'web_tour_pictures/d2/',
+      'web_tour_pictures/w1/',
+    ]);
+  });
+
+  it('never deletes a Spartboard snapshot that shares the id', async () => {
     h.store.set(`${SNAP}/s1`, { set: {} });
     await trigger({ params: { setId: 's1' } });
     expect(h.store.has(`${SNAP}/s1`)).toBe(true);
     expect(h.deleted).toEqual(['web_tour_pictures/s1/']);
   });
 
-  it('keeps a published SpartBoard tour’s link and article records at the same id', async () => {
+  it('keeps a published Spartboard tour’s link and article records at the same id', async () => {
     h.store.set(`${SNAP}/s1`, { set: {} });
     h.store.set('building_guided_learning/s1', { title: 'Live' });
     h.store.set('freshservice_articles/s1', { articleId: 7 });
@@ -90,7 +120,7 @@ describe('webTourCleanup', () => {
     expect(h.store.has(`${LINK}/s1`)).toBe(true);
   });
 
-  it('keeps an unpublished SpartBoard tour’s records at the same id', async () => {
+  it('keeps an unpublished Spartboard tour’s records at the same id', async () => {
     h.store.set('building_guided_learning/s2', { title: 'Live' });
     h.store.set('freshservice_articles/s2', { articleId: 7 });
     h.store.set(`${LINK}/s2`, { kind: 'live', off: { reason: 'unpublished' } });

@@ -19,11 +19,7 @@ import {
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { editorDomToMarkdown, markdownToEditorHtml } from './notesRichText';
-import {
-  tourAttr,
-  tourFieldAttr,
-  type TourAnchorAttrs,
-} from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { selectionInEditor } from '@/utils/editorSelection';
 
 interface PlcNoteRichEditorProps {
@@ -32,7 +28,6 @@ interface PlcNoteRichEditorProps {
   readOnly: boolean;
   showToolbar: boolean;
   toolbarEnd?: React.ReactNode;
-  bodyAnchor?: TourAnchorAttrs;
 }
 
 type TextStyle = 'h1' | 'h2' | 'p';
@@ -76,7 +71,6 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
   readOnly,
   showToolbar,
   toolbarEnd,
-  bodyAnchor,
 }) => {
   const { t } = useTranslation();
   const editorRef = useRef<HTMLDivElement>(null);
@@ -397,7 +391,6 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
         <div
           ref={editorRef}
           role="textbox"
-          {...bodyAnchor}
           aria-multiline="true"
           aria-label={t('plcDashboard.notes.rich.body', {
             defaultValue: 'Note',

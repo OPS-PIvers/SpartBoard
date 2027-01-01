@@ -79,7 +79,6 @@ export interface WhiteboardResponseCaptureProps {
   slotClosed?: boolean;
   recovery?: { store: TakeRecoveryStore; key: string };
   recorderDeps?: WhiteboardRecordingDeps;
-  commitStateOverride?: CommitState;
 }
 
 const BLANK_PAGE: WhiteboardStartingPage = { pattern: { kind: 'blank' } };
@@ -109,13 +108,11 @@ export const WhiteboardResponseCapture: React.FC<
   slotClosed = false,
   recovery,
   recorderDeps,
-  commitStateOverride,
 }) => {
   const { t } = useTranslation();
   const startingPage = config.startingPage ?? BLANK_PAGE;
   const [showNotice, setShowNotice] = useState(false);
-  const [localCommitState, setCommitState] = useState<CommitState>('idle');
-  const commitState = commitStateOverride ?? localCommitState;
+  const [commitState, setCommitState] = useState<CommitState>('idle');
   const [pictureUrl, setPictureUrl] = useState<string | null>(null);
   const [takeKey, setTakeKey] = useState(0);
   const makeLogRecorder = useCallback(

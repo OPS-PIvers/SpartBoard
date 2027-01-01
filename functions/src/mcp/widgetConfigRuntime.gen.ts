@@ -979,6 +979,14 @@ var WIDGET_DEFAULTS = {
       level: 'remember',
     },
   },
+  'ai-responsible-use-card': {
+    w: 420,
+    h: 300,
+    config: {
+      kind: 'term',
+      refId: '',
+    },
+  },
   'need-do-put-then': {
     w: 400,
     h: 460,
@@ -1573,7 +1581,7 @@ var getAdminBuildingConfig = (type, featurePermissions, selectedBuildings) => {
           out.displayCount = raw['displayCount'];
         if (raw['fontFamily'] || raw['themeColor'])
           out.styling = {
-            ...(WIDGET_DEFAULTS.nextUp.config?.styling ?? {}),
+            ...WIDGET_DEFAULTS.nextUp.config?.styling,
             ...(typeof raw['fontFamily'] === 'string'
               ? { fontFamily: raw['fontFamily'] }
               : {}),
@@ -1810,7 +1818,7 @@ var withTimerStartSeconds = (layer, seconds) => {
   const start = normalizeTimerStartSeconds(seconds);
   if (!start || layer?.mode === 'stopwatch') return layer;
   return {
-    ...(layer ?? {}),
+    ...layer,
     duration: start,
     elapsedTime: start,
   };
@@ -1855,6 +1863,7 @@ const TABLES = {
     writing: 'admin',
     agenda: 'admin',
     'ai-responsible-use': 'admin',
+    'ai-responsible-use-card': 'admin',
   },
   minTiers: { calendar: 'org' },
 };

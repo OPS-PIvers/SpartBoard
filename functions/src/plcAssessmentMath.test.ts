@@ -17,7 +17,7 @@ import {
   type RawAnswer,
   type SessionInput,
 } from './plcAssessmentMath';
-import { calcValuesFor, withCalcValues } from './quizCalculated';
+import { calcValuesFor, withCalcValues } from './shared/quizCalculated';
 
 const publicQuestions = [
   {
@@ -141,6 +141,37 @@ describe('resolveGroupQuestions', () => {
       [{ id: 'pool-q', targets: [sourceTarget] }]
     );
     expect(qs.find((q) => q.id === 'pool-q')?.targets).toEqual([sourceTarget]);
+  });
+});
+
+describe('resolveGroupQuestions edited targets', () => {
+  const tag = (id: string) => ({ id, kind: 'plc', label: id });
+  const frozen = [{ id: 'q1', targets: [tag('old')] }];
+  const published = [{ ...publicQuestions[0], targets: [tag('public')] }];
+  const targetIds = (synced: Record<string, unknown>) =>
+    resolveGroupQuestions(
+      { questions: [{ id: 'q1', type: 'MC', text: 'Q', ...synced }] },
+      published,
+      frozen
+    )[0].targets.map((t) => t.id);
+
+  it('keeps only the new target after a retag', () => {
+    expect(targetIds({ targets: [tag('new')], targetsEdited: true })).toEqual([
+      'new',
+    ]);
+  });
+
+  it('keeps no target after the targets are cleared', () => {
+    expect(targetIds({ targetsEdited: true })).toEqual([]);
+  });
+
+  it('unions every source for a question never edited there', () => {
+    expect(targetIds({})).toEqual(['public', 'old']);
+    expect(targetIds({ targets: [tag('new')] })).toEqual([
+      'new',
+      'public',
+      'old',
+    ]);
   });
 });
 

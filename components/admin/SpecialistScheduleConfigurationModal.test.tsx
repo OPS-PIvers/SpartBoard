@@ -73,7 +73,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
   it('seeds Schumann default specialist options for the canonical short building id', () => {
     mockUseAdminBuildings.mockReturnValue(building('schumann'));
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(screen.getByText('🎵 Music')).toBeInTheDocument();
     expect(screen.getByText('👟 PE')).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
   it('seeds Schumann default specialist options for the legacy long-form building id — the case a hardcoded-short-ID fix would NOT cover', () => {
     mockUseAdminBuildings.mockReturnValue(building('schumann-elementary'));
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(screen.getByText('🎵 Music')).toBeInTheDocument();
     expect(screen.queryByText('No options added.')).not.toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
   it('seeds Intermediate default specialist options for the canonical short building id', () => {
     mockUseAdminBuildings.mockReturnValue(building('intermediate'));
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(screen.getByText('🎵 Music')).toBeInTheDocument();
     expect(screen.queryByText('No options added.')).not.toBeInTheDocument();
@@ -104,7 +104,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
     mockUseAdminBuildings.mockReturnValue(
       building('orono-intermediate-school')
     );
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(screen.getByText('🎵 Music')).toBeInTheDocument();
     expect(screen.queryByText('No options added.')).not.toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
   it('does NOT seed any defaults for a building that is neither Schumann nor Intermediate', () => {
     mockUseAdminBuildings.mockReturnValue(building('some-other-building'));
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(screen.getByText('No options added.')).toBeInTheDocument();
   });
@@ -142,7 +142,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
       })
     );
 
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(await screen.findByText('🔬 Science')).toBeInTheDocument();
     expect(screen.queryByText('🎵 Music')).not.toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
     vi.mocked(getDoc).mockRejectedValue(new Error('permission-denied'));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     const save = screen.getByRole('button', { name: /Save Configuration/ });
@@ -168,7 +168,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
     mockUseAdminBuildings.mockReturnValue(building('schumann-elementary'));
     vi.mocked(getDoc).mockReturnValue(new Promise(() => undefined));
 
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     const save = screen.getByRole('button', { name: /Save Configuration/ });
     expect(save).toBeDisabled();
@@ -182,7 +182,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
     vi.mocked(getDoc).mockResolvedValue(snapshot({}));
     vi.mocked(setDoc).mockResolvedValue(undefined);
 
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
     await screen.findByText('🎵 Music');
 
     fireEvent.change(screen.getByPlaceholderText('e.g. 🎨 Art'), {
@@ -212,7 +212,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
     vi.mocked(getDoc).mockResolvedValue(snapshot({}));
     vi.mocked(setDoc).mockResolvedValue(undefined);
 
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
     await screen.findByText('🎵 Music');
     fireEvent.click(screen.getByText('Save Configuration'));
     await waitFor(() => expect(setDoc).toHaveBeenCalled());
@@ -226,7 +226,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
   it('lets the cycle length field be cleared without snapping back to 6', () => {
     mockUseAdminBuildings.mockReturnValue(building('schumann'));
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     const input = document.getElementById(
       'specialist-cycle-length'
@@ -263,7 +263,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
       })
     );
 
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     expect(await screen.findByLabelText('Number of Blocks')).toHaveValue(15);
     expect(
@@ -280,7 +280,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
   it('treats a legacy 10-length config without a mode as blocks', () => {
     mockUseAdminBuildings.mockReturnValue(building('intermediate'));
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Date Blocks' }));
     expect(screen.getByLabelText('Number of Blocks')).toHaveValue(6);
@@ -318,7 +318,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
       })
     );
 
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
     const input = await screen.findByLabelText('Number of Blocks');
     fireEvent.change(input, { target: { value: '1' } });
     fireEvent.change(input, { target: { value: '15' } });
@@ -330,7 +330,7 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
   it('resizes the block list and day-name grid when the block count changes', () => {
     mockUseAdminBuildings.mockReturnValue(building('intermediate'));
-    render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
+    render(<SpecialistScheduleConfigurationModal onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Date Blocks' }));
     fireEvent.change(screen.getByLabelText('Number of Blocks'), {

@@ -51,7 +51,7 @@ import type {
   ShapePiece,
   Sketch,
   SketchPiece,
-} from '@/types/sketch';
+} from '@/functions/src/shared/sketch/types';
 import type { Selection } from './PlaygroundEditor';
 import {
   growToFit,
@@ -77,7 +77,10 @@ import { IconSearch } from './IconSearch';
 import { withNewText } from './pieceHelpers';
 import { pieceLabel, SHAPE_LABEL } from './pieceStyle';
 import { DEFAULT_SHAPE_THICKNESS, isStrokeShape } from './shapeGeometry';
-import { SHAPE_DIRECTIONS, SHAPE_KINDS } from '@/types/sketch';
+import {
+  SHAPE_DIRECTIONS,
+  SHAPE_KINDS,
+} from '@/functions/src/shared/sketch/types';
 
 interface Props {
   sketch: Sketch;

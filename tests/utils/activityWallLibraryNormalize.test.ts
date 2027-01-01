@@ -380,7 +380,8 @@ describe('buildDefaultWall', () => {
     const result = buildDefaultWall();
     expect(result.title).toBe('');
     expect(result.prompt).toBe('');
-    expect(result.mode).toBe('text');
+    expect(result).not.toHaveProperty('mode');
+    expect(result).not.toHaveProperty('identificationMode');
     expect(result.layout).toBe('wall');
     expect(result.allowGuests).toBe(true);
     expect(result.showNames).toBe(false);
@@ -390,13 +391,13 @@ describe('buildDefaultWall', () => {
     expect(result.id.length).toBeGreaterThan(0);
   });
 
-  it('seeds mode/moderationEnabled/identificationMode from building defaults', () => {
+  it('seeds photo posts, moderation and names from building defaults', () => {
     const result = buildDefaultWall({
       mode: 'photo',
       moderationEnabled: true,
       identificationMode: 'name',
     });
-    expect(result.mode).toBe('photo');
+    expect(result.allowedTypes?.photo).toBe(true);
     expect(result.layout).toBe('wall');
 
     expect(result.moderationEnabled).toBe(true);
@@ -405,6 +406,39 @@ describe('buildDefaultWall', () => {
 });
 
 describe('mirrorSessionFromEntry', () => {
+  it('leaves out old fields that repeat the new ones', () => {
+    const session = mirrorSessionFromEntry(
+      normalizeActivityWallLibraryEntry('w1', {
+        mode: 'photo',
+        identificationMode: 'name',
+      }),
+      'u1'
+    );
+    expect(session).not.toHaveProperty('mode');
+    expect(session).not.toHaveProperty('identificationMode');
+    expect(session).toMatchObject({
+      layout: 'wall',
+      showNames: true,
+      allowedTypes: { photo: true },
+    });
+  });
+
+  it.each([
+    { showNames: true, identificationMode: 'anonymous' },
+    { showNames: false, identificationMode: 'name' },
+    { showNames: true, identificationMode: 'pin' },
+    { showNames: true, identificationMode: 'name-pin' },
+  ] as const)(
+    'opening an old wall keeps its saved step ($identificationMode, names $showNames)',
+    (saved) => {
+      const session = mirrorSessionFromEntry(
+        normalizeActivityWallLibraryEntry('w1', { layout: 'wall', ...saved }),
+        'u1'
+      );
+      expect(normalizeActivityWallSession('s1', session)).toMatchObject(saved);
+    }
+  );
+
   it('computes driveVisibility "anyone" for a guest-allowed entry', () => {
     const entry = buildDefaultWall();
     const session = mirrorSessionFromEntry(entry, 'teacher-uid');

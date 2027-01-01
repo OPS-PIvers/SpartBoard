@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CourseClassList } from './CourseClassList';
-import type { Course } from '@/utils/course/contract';
+import type { Course } from '@/functions/src/shared/course';
 
 vi.mock('./AgendaSetup', () => ({ AgendaSetup: () => <p>Agenda</p> }));
 const addToast = vi.fn();

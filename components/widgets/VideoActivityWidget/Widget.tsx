@@ -101,6 +101,7 @@ import { shareVideoActivityWithPlc } from '@/hooks/videoActivityPlcShare';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
 import { linkVideoAssignmentToPlc } from './videoAssignmentPlcLink';
 import { logError } from '@/utils/logError';
+import { videoActivityCopyLink } from '@/utils/libraryCopyLink';
 import { videoAssignmentTitles } from '@/utils/gradebook/gradebookModel';
 import {
   VideoActivityManager,
@@ -144,7 +145,7 @@ import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSync';
 import { useFlushPublishedScores } from '@/hooks/useFlushPublishedScores';
 import { videoActivityPublishedSource } from '@/hooks/videoActivityPublishedSync';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 async function copyUrlToClipboard(
   url: string,
@@ -727,24 +728,7 @@ const TeacherVideoActivityWidget: React.FC<{
   }
 
   if (loadingActivity || restoringSessionId) {
-    return (
-      <div
-        className="flex flex-col items-center justify-center h-full text-slate-500"
-        style={{ gap: 'min(12px, 3cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
-        />
-        <span
-          style={{
-            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Loading activity…
-        </span>
-      </div>
-    );
+    return <WidgetSkeleton label="Loading activity…" />;
   }
 
   const rawView = config.view as VideoActivityView | 'editor' | undefined;
@@ -1113,6 +1097,11 @@ const TeacherVideoActivityWidget: React.FC<{
           });
           setEditingMeta(null);
         }}
+        copyLink={
+          uid && canAccessFeature('library-copy-links')
+            ? videoActivityCopyLink(uid, loadActivityData, addToast)
+            : undefined
+        }
         onImport={() => setView('create')}
         onEdit={async (meta) => {
           const data = await loadActivity(meta);
@@ -1455,7 +1444,6 @@ const TeacherVideoActivityWidget: React.FC<{
       )}
       {canAssignToClassroom && assigningToClassroom && (
         <AssignToClassroomModal
-          isOpen
           onClose={() => setAssigningToClassroom(null)}
           kind="va"
           sessionId={assigningToClassroom.id}

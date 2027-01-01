@@ -5,8 +5,8 @@ import { ToolError, type ToolContext } from './activity';
 import { driveTokenFor, readDriveJson } from './drive';
 import { READ_ONLY, iso, run } from './toolKit';
 import { bucketScores } from '../plcAssessmentMath';
-import { readManifest, type ManifestQuestion } from '../miniAppGrading';
-import { calcAttemptKey } from '../quizCalculated';
+import { readManifest, type ManifestQuestion } from '../shared/miniAppGrading';
+import { calcAttemptKey } from '../shared/quizCalculated';
 import { syncedGroupHasParticipant } from '../syncedGroupTrust';
 import type {
   AggregatePayload,
@@ -283,7 +283,7 @@ export async function videoSessionSummary(
       import('../recomputePlcAssessments'),
       import('../sessionClassFilter'),
       import('../quizGradeDocs'),
-      import('../readVideoActivityGrade'),
+      import('../shared/readVideoActivityGrade'),
     ]);
   const s: Data = sessionDoc.data() ?? {};
   const [responses, keySnap, grades] = await Promise.all([

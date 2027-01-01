@@ -21,7 +21,7 @@ import {
 } from './classlinkShared';
 import { isRevokedMemberStatus } from './authz';
 import { testMemberName } from './testClassNames';
-import { rawClassId } from './districtClassId';
+import { rawClassId } from './shared/districtClassId';
 import type { ClassLinkCreds } from './classlinkCredentials';
 
 export const MAX_TARGET_REFS = 250;

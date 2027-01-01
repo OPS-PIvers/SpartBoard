@@ -13,7 +13,7 @@ import { prepareSpeakSave } from './flashcardSpeak';
 import {
   firestoreBytes,
   SPEAK_DOC_BUDGET_BYTES,
-} from '../pronunciation/fitSpeakToDoc';
+} from '../shared/fitSpeakToDoc';
 
 const mocks = vi.hoisted(() => ({
   writingOn: vi.fn(),
@@ -499,7 +499,7 @@ describe('create_flashcard_set', () => {
       title: 'Cells',
       card_count: 2,
       folder_id: null,
-      where_to_find_it: 'SpartBoard > Flashcards widget > library',
+      where_to_find_it: 'Spartboard > Flashcards widget > library',
     });
     const saved = docs.get(setPath(res.set_id as string)) as Data;
     expect(saved).toMatchObject({
@@ -1416,12 +1416,12 @@ describe('restore_revision', () => {
       set_id: id,
       title: 'Renamed',
     });
-    expect(res.error).toMatch(/changed in SpartBoard/);
+    expect(res.error).toMatch(/changed in Spartboard/);
     expect(fx.docs.has(share)).toBe(false);
     expect(fx.docs.get(setPath(id))).toMatchObject({ title: 'Mine' });
   });
 
-  it('refuses to overwrite a set changed in SpartBoard mid-save', async () => {
+  it('refuses to overwrite a set changed in Spartboard mid-save', async () => {
     let edit = false;
     const fx = fakeDb(
       {},
@@ -1448,7 +1448,7 @@ describe('restore_revision', () => {
       set_id: id,
       title: 'Claude edit',
     });
-    expect(res.error).toMatch(/changed in SpartBoard/);
+    expect(res.error).toMatch(/changed in Spartboard/);
     expect(fx.docs.get(setPath(id))).toMatchObject({ title: 'Teacher edit' });
   });
 
@@ -1522,6 +1522,7 @@ describe('hiddenToolsFor', () => {
       'get_web_tour',
       'get_web_tour_step_picture',
       'get_writing_assignment',
+      'list_app_errors',
       'list_learning_modules',
       'list_sketch_components',
       'list_sketches',

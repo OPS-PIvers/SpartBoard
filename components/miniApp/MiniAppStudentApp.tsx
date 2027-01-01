@@ -26,7 +26,7 @@ import { AssignmentExcludedNotice } from '@/components/student/AssignmentExclude
 import { logError } from '@/utils/logError';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { usePeriodGate } from '@/hooks/usePeriodGate';
-import { isForeignPointer } from '@/utils/pointerOwnership';
+import { isForeignPointer } from '@/functions/src/shared/pointerOwnership';
 import {
   MiniAppSession,
   MiniAppSubmission,
@@ -899,6 +899,7 @@ export const AppViewer: React.FC<{
           student has submitted (via app or this button). */}
       {!isViewOnly && !hasSubmitted && !paused && (
         <Button
+          isLoading={status.kind === 'submitting'}
           onClick={() => void markDone()}
           disabled={status.kind === 'submitting'}
           aria-label="Mark this assignment as done"
@@ -908,17 +909,8 @@ export const AppViewer: React.FC<{
           shape="xl"
           className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 shadow-lg select-none"
         >
-          {status.kind === 'submitting' ? (
-            <>
-              <Spinner size="xs" />
-              Saving…
-            </>
-          ) : (
-            <>
-              <Flag className="w-3.5 h-3.5 text-emerald-600" />
-              I&apos;m Done
-            </>
-          )}
+          <Flag className="w-3.5 h-3.5 text-emerald-600" />
+          I&apos;m Done
         </Button>
       )}
       {hasSubmitted && status.kind !== 'submitting' && (

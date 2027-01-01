@@ -170,7 +170,10 @@ import {
   sectionOfQuestion,
   sessionSectionsFor,
 } from '@/utils/quizSections';
-import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import {
+  compareLastFirst,
+  lastFirst,
+} from '@/functions/src/shared/studentName';
 import { printedSelectCount } from '@/utils/quizSelectCount';
 import { partLetters } from '@/utils/quizPartGroups';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
@@ -466,7 +469,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           written: writtenOn,
           fib: true,
           groups: true,
-          blanks: true,
+          blanks: !answersOnly,
           scoreBubbles,
           rubricPages,
         },
@@ -481,6 +484,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     writtenOn,
     scoreBubbles,
     rubricPages,
+    answersOnly,
     formCount,
     drawSeed,
   ]);
@@ -492,12 +496,12 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         written: writtenOn,
         fib: true,
         groups: true,
-        blanks: true,
+        blanks: !answersOnly,
         scoreBubbles,
         rubricPages,
       })
     );
-  }, [versionPlan, quiz, writtenOn, scoreBubbles, rubricPages]);
+  }, [versionPlan, quiz, writtenOn, scoreBubbles, rubricPages, answersOnly]);
   const [printing, setPrinting] = useState(false);
 
   const questionsById = useMemo(
@@ -510,9 +514,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     () => versionPlan?.stimuli ?? quiz.stimuli ?? [],
     [versionPlan, quiz.stimuli]
   );
-  const blankChoices = [...questionsById.values()].some(
-    (q) => q.type === 'FIB' && blankTypeOf(q) !== 'typed'
-  );
+  const blankChoices =
+    !answersOnly &&
+    [...questionsById.values()].some(
+      (q) => q.type === 'FIB' && blankTypeOf(q) !== 'typed'
+    );
   const testStimuli = useMemo(() => {
     if (answersOnly) return [];
     const entries = versionPlan
@@ -939,7 +945,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         label,
         source: 'image',
         driveFileId: driveFile.id,
-        ...(size ?? {}),
+        ...size,
       };
     },
     [driveService, onError]

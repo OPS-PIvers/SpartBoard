@@ -259,14 +259,10 @@ export const AnalyticsManager: React.FC = () => {
       if (selectedBuilding !== 'all') {
         if (selectedBuilding === 'none') {
           if (u.buildings.length > 0) return false;
-        } else {
-          if (
-            !u.buildings.some(
-              (b) => canonicalBuildingId(b) === selectedBuilding
-            )
-          )
-            return false;
-        }
+        } else if (
+          !u.buildings.some((b) => canonicalBuildingId(b) === selectedBuilding)
+        )
+          return false;
       }
       return true;
     });

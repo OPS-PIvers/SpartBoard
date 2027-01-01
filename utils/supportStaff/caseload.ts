@@ -22,7 +22,7 @@ import type {
   SupportRunAction,
   SupportRunKind,
   SupportStaffLogRow,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import type { SupportNotesSource } from '@/utils/supportStaff/notes';
 import { MONTH_DAY_TIME_FORMAT } from '@/utils/formatDates';
 import { MONTH_DAY_FORMAT } from '@/utils/formatDates';

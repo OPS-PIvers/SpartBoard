@@ -78,7 +78,7 @@ export const GroupMessageForm: React.FC<{
       }}
     >
       <p className="text-sm text-slate-600">
-        This message appears on their board the next time they open SpartBoard.
+        This message appears on their board the next time they open Spartboard.
       </p>
       <TextField
         label="Title"

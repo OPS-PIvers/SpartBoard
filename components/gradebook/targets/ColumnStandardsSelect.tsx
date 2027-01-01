@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
+import type { GradebookTargetTag } from '@/functions/src/shared/gradebookCore';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { useColumnTargetCatalog } from './useColumnTargetCatalog';
 
@@ -9,17 +9,13 @@ const MAX_ROWS = 60;
 const tagCode = (t: GradebookTargetTag): string => t.code ?? t.label;
 
 interface ColumnStandardsSelectProps {
-  id?: string;
   targets: GradebookTargetTag[];
   onChange: (next: GradebookTargetTag[]) => void;
-  disabled?: boolean;
 }
 
 export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
-  id,
   targets,
   onChange,
-  disabled,
 }) => {
   const { entries } = useColumnTargetCatalog();
   const tags = useMemo(() => {
@@ -32,7 +28,6 @@ export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
 
   return (
     <ChecklistSelect
-      id={id}
       label="Standards"
       options={tags.map((tag) => ({
         id: tag.id,
@@ -53,7 +48,6 @@ export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
       emptyText="None"
       noMatchesText="No matches"
       title={targets.map((t) => `${tagCode(t)} ${t.label}`).join('\n')}
-      disabled={disabled}
       className="w-full"
       anchor={tourAttr('gradebook.column.standards')}
       searchFrom={0}

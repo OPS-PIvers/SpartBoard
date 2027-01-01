@@ -12,12 +12,9 @@ import {
   zoneOf,
   IN_USE_WINDOW_MS,
 } from './boardStore';
-import {
-  BOARD_TEMPLATES,
-  DEFAULT_SCREEN,
-  SNAP_ZONE_LAYOUTS,
-  placeInZone,
-} from './boardEngine.gen';
+import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
+import { DEFAULT_SCREEN, placeInZone } from '../shared/boardLayout/geometry';
+import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 
 vi.mock('../featureGrant', () => ({
   deriveTeacherTier: vi.fn(() => Promise.resolve('internal')),
@@ -326,7 +323,7 @@ describe('get_board', () => {
     expect(asked.screen).toMatchObject({ w: 2560, h: 1080 });
   });
 
-  it('warns when the board was just changed in SpartBoard', async () => {
+  it('warns when the board was just changed in Spartboard', async () => {
     const call = await connect(fakeDb(seed()).db);
     const res = await call('get_board', { board_id: 'b2' });
     expect(String(res.in_use)).toContain('may be on screen');

@@ -66,6 +66,7 @@ import {
 } from './glStudentViewState';
 import type { StepEvent } from '@/components/widgets/GuidedLearning/types/stage';
 import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
+import { pickResponseClass } from '@/utils/responseClass';
 
 const GL_TITLED_SCREENS = new Set([
   'start',
@@ -270,6 +271,14 @@ const StudentExperience: React.FC<{
 
   const saveResponse = (completedAt: number | null): Promise<void> => {
     const trimmedPin = isStudentRole ? undefined : pin.trim() || undefined;
+    const classId =
+      periodKeys[0] ??
+      (session && !perPeriod
+        ? pickResponseClass(session, claimClassIds, {
+            classPeriod,
+            preferred: [pointer?.classId],
+          })
+        : undefined);
     const run = async () => {
       const response: GuidedLearningResponse = {
         sessionId,
@@ -280,7 +289,7 @@ const StudentExperience: React.FC<{
         completedAt,
         score: null,
         ...(classPeriod ? { classPeriod } : {}),
-        ...(periodKeys[0] ? { classId: periodKeys[0] } : {}),
+        ...(classId ? { classId } : {}),
         ...staffResponseFields(staffGate.identity),
       };
       if (responseCreatedRef.current) {

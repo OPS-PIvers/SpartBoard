@@ -328,6 +328,19 @@ describe('deriveQuizStudentScreen', () => {
     ).toBe('submitted');
   });
 
+  it('holds even a submitted or ended quiz while modified wording loads', () => {
+    expect(kindOf({ wordingPending: true })).toBe('loadingQuestions');
+    expect(
+      kindOf({ wordingPending: true, session: session({ status: 'ended' }) })
+    ).toBe('loadingQuestions');
+    expect(
+      kindOf({
+        wordingPending: true,
+        response: response({ status: 'completed' }),
+      })
+    ).toBe('loadingQuestions');
+  });
+
   it('sends a game session with a response to the game, whatever its status', () => {
     for (const status of ['active', 'paused', 'ended'] as const) {
       expect(

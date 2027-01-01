@@ -1,11 +1,11 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import { Cloud, Copy, Eye, X } from 'lucide-react';
+import { Cloud, Copy, Eye } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useDashboard } from '@/context/useDashboard';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
 import type { SharedBoardImportMode } from '@/context/DashboardContextValue';
-import { IconButton } from '@/components/common/IconButton';
 
 interface ModeOptionProps {
   mode: SharedBoardImportMode;
@@ -131,32 +131,22 @@ export const ImportShareModePicker: React.FC = () => {
         maxWidth="max-w-md"
         contentClassName=""
         customHeader={
-          <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-            <div className="flex items-start gap-3">
+          <ModalHeader
+            leading={
               <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
                 <copy.Icon className="w-5 h-5" />
               </div>
-              <div>
-                <h2 className="text-base font-bold text-white">
-                  Import shared board
-                </h2>
-                <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                  {boardName}
-                  {hostName ? ` · from ${hostName}` : ''}
-                </p>
-              </div>
-            </div>
-            <IconButton
-              icon={<X className="w-5 h-5" />}
-              label="Close"
-              variant="on-dark"
-              size="xs"
-              shape="square"
-              className="shrink-0 cursor-pointer"
-              onClick={cancelPendingShareImport}
-              {...tourAttr('share-import.close')}
-            />
-          </div>
+            }
+            title="Import shared board"
+            subtitle={
+              <p className="line-clamp-2 break-words max-w-[20rem]">
+                {boardName}
+                {hostName ? ` · from ${hostName}` : ''}
+              </p>
+            }
+            onClose={cancelPendingShareImport}
+            closeAttrs={tourAttr('share-import.close')}
+          />
         }
       >
         <div className="px-5 pb-5 pt-4 space-y-4">
@@ -213,32 +203,22 @@ export const ImportShareModePicker: React.FC = () => {
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
+        <ModalHeader
+          leading={
             <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
               <Cloud className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">
-                Import shared board
-              </h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                {boardName}
-                {hostName ? ` · from ${hostName}` : ''}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label="Close"
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0 cursor-pointer"
-            onClick={cancelPendingShareImport}
-            {...tourAttr('share-import.close')}
-          />
-        </div>
+          }
+          title="Import shared board"
+          subtitle={
+            <p className="line-clamp-2 break-words max-w-[20rem]">
+              {boardName}
+              {hostName ? ` · from ${hostName}` : ''}
+            </p>
+          }
+          onClose={cancelPendingShareImport}
+          closeAttrs={tourAttr('share-import.close')}
+        />
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-3">

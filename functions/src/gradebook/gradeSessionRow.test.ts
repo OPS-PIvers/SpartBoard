@@ -40,7 +40,7 @@ import {
   resolveFinalScore,
   unopenedRow,
   type FinalScore,
-} from '../gradebookCore';
+} from '../shared/gradebookCore';
 import type { GradeKind, IndexRow } from './types';
 
 type Db = Parameters<typeof applyDocWrite>[0];
@@ -251,10 +251,10 @@ describe('work a student never opened', () => {
     const extended = uidOf('eli');
     enrolled.c1 = ['u1', extended];
     const own = { openAt: NOW - DAY, closeAt: NOW + DAY };
-    const seen = async (session: StubData) => {
+    const seen = async (session: StubData, override: object = own) => {
       const extra = {
         'users/t1/quiz_assignments/qs1': { targetStudents: [refOf('eli')] },
-        [pointerPath(extended)]: pointer({ ...own, override: own }),
+        [pointerPath(extended)]: pointer({ ...own, override }),
       };
       const unopened = seed(session, extra);
       await recompute(unopened);
@@ -275,6 +275,10 @@ describe('work a student never opened', () => {
     expect(await seen({})).toEqual([[], own.closeAt]);
     const taken = { ownTimesTaken: { [extended]: own.openAt } };
     expect(await seen(taken)).toEqual([['missing'], undefined]);
+    const closesOnly = { closeAt: own.closeAt };
+    expect(await seen({}, closesOnly)).toEqual([[], own.closeAt]);
+    const removed = { ownTimesTaken: { [extended]: 0 } };
+    expect(await seen(removed, closesOnly)).toEqual([['missing'], undefined]);
   });
 
   it('never applies to view-only work', async () => {

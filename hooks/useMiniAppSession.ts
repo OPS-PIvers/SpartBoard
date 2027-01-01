@@ -22,7 +22,7 @@ import {
   MiniAppItem,
   MiniAppSession,
 } from '@/types';
-import type { WorkKind } from '@/utils/gradebook/gradebookCore';
+import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import { normalizeMiniAppSession } from '@/utils/miniAppNormalize';
 import {

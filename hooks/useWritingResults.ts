@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+} from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
@@ -108,41 +114,6 @@ export function useWritingRecord(
 
 export type WritingDraftWithId = WritingDraft & { id: string };
 
-export function useWritingDrafts(
-  sessionId: string | null,
-  studentUid: string | null
-): { drafts: WritingDraftWithId[]; loading: boolean } {
-  const key = sessionId && studentUid ? `${sessionId}/${studentUid}` : null;
-  const [state, setState] = useState<{
-    key: string | null;
-    drafts: WritingDraftWithId[];
-  }>({ key: null, drafts: [] });
-
-  useEffect(() => {
-    if (!sessionId || !studentUid) return undefined;
-    const k = `${sessionId}/${studentUid}`;
-    return onSnapshot(
-      collection(db, SESSIONS, sessionId, 'responses', studentUid, 'drafts'),
-      (snap) =>
-        setState({
-          key: k,
-          drafts: snap.docs.map(
-            (d) => ({ ...d.data(), id: d.id }) as WritingDraftWithId
-          ),
-        }),
-      (err) => {
-        logError('useWritingDrafts', err, { sessionId });
-        setState({ key: k, drafts: [] });
-      }
-    );
-  }, [sessionId, studentUid]);
-
-  return {
-    drafts: state.key === key ? state.drafts : [],
-    loading: key !== null && state.key !== key,
-  };
-}
-
 export function useWritingAllDrafts(
   sessionId: string | null,
   studentUids: readonly string[]
@@ -215,6 +186,18 @@ export async function fetchWritingDrafts(
     })
   );
   return new Map(entries);
+}
+
+export async function fetchWritingDraftHtml(
+  sessionId: string,
+  studentUid: string,
+  draftId: string
+): Promise<string> {
+  const snap = await getDoc(
+    doc(db, SESSIONS, sessionId, 'responses', studentUid, 'drafts', draftId)
+  );
+  if (!snap.exists()) throw new Error('This draft is gone.');
+  return (snap.data() as WritingDraft).html;
 }
 
 export interface SaveWritingFeedbackInput {

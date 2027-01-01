@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isForeignPointer } from '@/utils/pointerOwnership';
-import { isForeignPointer as serverIsForeignPointer } from '@/functions/src/pointerOwnership';
+import { isForeignPointer } from '@/functions/src/shared/pointerOwnership';
 
 describe('isForeignPointer', () => {
   const expected = { sessionId: 's1', teacherUid: 't1' };
@@ -43,19 +42,5 @@ describe('isForeignPointer', () => {
       )
     ).toBe(false);
     expect(isForeignPointer({ kind: 'quiz' }, expected)).toBe(false);
-  });
-
-  it('matches the server copy', () => {
-    const withKind = { ...expected, kind: 'writing' };
-    for (const p of [{ kind: 'quiz' }, { kind: 'writing' }]) {
-      expect(serverIsForeignPointer(p, withKind)).toBe(
-        isForeignPointer(p, withKind)
-      );
-    }
-    for (const p of [{ sessionId: 's2' }, { teacherUid: 't1' }, {}]) {
-      expect(serverIsForeignPointer(p, expected)).toBe(
-        isForeignPointer(p, expected)
-      );
-    }
   });
 });

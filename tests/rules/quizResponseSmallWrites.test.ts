@@ -84,6 +84,7 @@ const exit = { leftAt: 1, attempt: 0 };
 const smallWrites: {
   key: string;
   before?: Record<string, unknown>;
+  beforeBad?: Record<string, unknown>;
   good: unknown;
   bad: unknown;
 }[] = [
@@ -95,7 +96,8 @@ const smallWrites: {
   { key: 'recordingNoticeAckedAt', good: 1000, bad: 'now' },
   {
     key: 'resultsLockedOut',
-    before: { resultsLockedOut: true },
+    before: { resultsLockedOut: false },
+    beforeBad: { resultsLockedOut: true },
     good: true,
     bad: false,
   },
@@ -134,11 +136,12 @@ const mainWrites: Record<
 };
 
 describe("each of a quiz response's small writes is checked", () => {
-  for (const { key, before, good, bad } of smallWrites) {
+  for (const { key, before, beforeBad, good, bad } of smallWrites) {
     for (const [name, main] of Object.entries(mainWrites)) {
       it(`${key} ${name}: a valid value lands, an invalid one does not`, async () => {
-        await seed({ ...main.before, ...before });
+        await seed({ ...main.before, ...(beforeBad ?? before) });
         await assertFails(write({ ...main.patch(), [key]: bad }));
+        await seed({ ...main.before, ...before });
         await assertSucceeds(write({ ...main.patch(), [key]: good }));
       });
     }

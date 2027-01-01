@@ -328,6 +328,7 @@ export const ConnectPage: React.FC = () => {
       </div>
       <div className="flex flex-col gap-3">
         <Button /* no-tour-anchor: standalone /connect page, never on the board */
+          isLoading={busy === 'approve'}
           onClick={() => {
             void decide('approve');
           }}
@@ -338,7 +339,7 @@ export const ConnectPage: React.FC = () => {
           shape="xl"
           fullWidth
         >
-          {busy === 'approve' ? <Spinner size="md" /> : 'Allow'}
+          Allow
         </Button>
         <button /* no-tour-anchor: standalone /connect page, never on the board */
           onClick={() => {

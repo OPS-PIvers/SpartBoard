@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanClassName, linkSuggestions } from './linkSuggestions';
 import { courseGroups } from './courseGroups';
-import type { Course } from './contract';
+import type { Course } from '@/functions/src/shared/course';
 
 const r = (id: string, name: string, subject?: string, code?: string) => ({
   id,

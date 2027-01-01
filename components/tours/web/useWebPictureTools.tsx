@@ -227,7 +227,7 @@ export function useWebPictureTools(ctx: Ctx) {
         title={
           ctx.canRetake
             ? 'Take a new picture of this control on the website'
-            : 'Needs a newer SpartBoard extension in this Chrome profile.'
+            : 'Needs a newer Spartboard extension in this Chrome profile.'
         }
         onClick={() => step && ctx.retake(step, index)}
         {...tourAttr('web-tour-editor.picture-retake')}

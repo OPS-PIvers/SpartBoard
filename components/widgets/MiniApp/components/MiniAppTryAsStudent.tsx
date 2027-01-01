@@ -26,7 +26,7 @@ import {
   readManifest,
   stripPrivateFields,
   type GradeOutcome,
-} from '@/utils/miniAppGrading';
+} from '@/functions/src/shared/miniAppGrading';
 import { SubmissionDetails } from './SubmissionDetails';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
@@ -203,7 +203,7 @@ export const MiniAppTryAsStudent: React.FC<{
               <aside
                 className="flex h-44 shrink-0 flex-col border-t border-slate-200 [@container(min-width:48rem)]:h-auto [@container(min-width:48rem)]:min-h-0 [@container(min-width:48rem)]:w-[360px] [@container(min-width:48rem)]:border-l [@container(min-width:48rem)]:border-t-0"
                 style={{ containerType: 'size' }}
-                aria-label="What SpartBoard received"
+                aria-label="What Spartboard received"
               >
                 <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 pb-6">
                   {!outcome ? (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { courseEditRequests } from './courseEditRequests';
 import { courseGroups } from './courseGroups';
-import type { Course } from './contract';
+import type { Course } from '@/functions/src/shared/course';
 
 const course = (id: string, rosterIds: string[], updatedAt = 1): Course => ({
   id,

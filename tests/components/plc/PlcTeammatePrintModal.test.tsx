@@ -471,6 +471,20 @@ describe('PlcTeammatePrintModal — printing', () => {
     ).toBeNull();
   });
 
+  it.each([true, false])(
+    'asks for bubble rows on blanks only with the feature (%s)',
+    async (on) => {
+      if (on) features.add('paper-teammate-copy-bubbles');
+      open();
+      pick('Bob Teacher');
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+      await waitFor(() => expect(createBatch).toHaveBeenCalled());
+      const request = createBatch.mock.calls[0][0] as { blanks?: boolean };
+      expect(request.blanks).toBe(on ? true : undefined);
+    }
+  );
+
   it('prints the owner’s question stimuli on the test paper', async () => {
     createBatch.mockResolvedValue({
       ...PRINTED,

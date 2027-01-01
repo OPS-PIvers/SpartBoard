@@ -7,6 +7,7 @@ import {
   wallAssignmentsOf,
 } from '@/utils/activityWallAssign';
 import { logError } from '@/utils/logError';
+import { withWallRules } from './wallRules';
 import { writeSessionMirror } from './hooks/useActivityWallSession';
 import {
   ActivityWallAssignStepper,
@@ -39,11 +40,7 @@ export function useActivityWallAssignFlow({
     base: ActivityWallLibraryEntry,
     choices: WallAssignChoices
   ) => {
-    const entry: ActivityWallLibraryEntry = {
-      ...base,
-      ...choices.rules,
-      updatedAt: Date.now(),
-    };
+    const entry = withWallRules(base, choices.rules);
     try {
       await assignWall({
         uid,

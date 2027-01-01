@@ -149,21 +149,25 @@ const archives: Record<string, Doc> = {
   deleted: archived('deleted', 'd1'),
 };
 
-const cases = Object.entries(answerSets).flatMap(([a, answers]) =>
-  Object.entries(gradings).flatMap(([g, grading]) =>
-    Object.entries(archives).map(([z, artifactArchive]) => ({
-      name: `${a}, ${g}, ${z}`,
-      doc: {
-        studentUid: 's1',
-        status: 'completed',
-        completedAttempts: 1,
-        submittedAt: 5,
-        answers: [{ questionId: 'm1', answer: 'a', answeredAt: 1 }, ...answers],
-        grading,
-        artifactArchive,
-      } as Doc,
-    }))
-  )
+const cases: { name: string; doc: Doc }[] = Object.entries(answerSets).flatMap(
+  ([a, answers]) =>
+    Object.entries(gradings).flatMap(([g, grading]) =>
+      Object.entries(archives).map(([z, artifactArchive]) => ({
+        name: `${a}, ${g}, ${z}`,
+        doc: {
+          studentUid: 's1',
+          status: 'completed',
+          completedAttempts: 1,
+          submittedAt: 5,
+          answers: [
+            { questionId: 'm1', answer: 'a', answeredAt: 1 },
+            ...answers,
+          ],
+          grading,
+          artifactArchive,
+        },
+      }))
+    )
 );
 
 const APP_IGNORES_GRADE_WITHOUT_AN_ANSWER = 'no answer, ';
@@ -319,9 +323,7 @@ describe('what a recording does to the score', () => {
   it('covers every slot the app collects', () => {
     const slots = new Set(
       cases.flatMap(({ doc }) =>
-        collectMediaSlots(questions[1], doc as unknown as QuizResponse).map(
-          (s) => s.slot
-        )
+        collectMediaSlots(questions[1], doc).map((s) => s.slot)
       )
     );
     expect([...slots].sort()).toEqual(['addendum', 'primary']);

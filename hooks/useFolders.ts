@@ -5,51 +5,35 @@ import type { UseFoldersResult } from './useFolderTree';
 
 export type { DeleteFolderMode, UseFoldersResult } from './useFolderTree';
 
-export const folderCollectionName = (widget: LibraryFolderWidget): string => {
-  switch (widget) {
-    case 'quiz':
-      return 'quiz_folders';
-    case 'question_bank':
-      return 'question_bank_folders';
-    case 'video_activity':
-      return 'video_activity_folders';
-    case 'guided_learning':
-      return 'guided_learning_folders';
-    case 'miniapp':
-      return 'miniapp_folders';
-    case 'flashcards':
-      return 'flashcard_folders';
-    case 'projects':
-      return 'projects_folders';
-    case 'writing':
-      return 'writing_folders';
-    case 'activity_wall':
-      return 'activity_wall_folders';
-  }
+const FOLDER_COLLECTIONS: Record<LibraryFolderWidget, string> = {
+  quiz: 'quiz_folders',
+  question_bank: 'question_bank_folders',
+  video_activity: 'video_activity_folders',
+  guided_learning: 'guided_learning_folders',
+  miniapp: 'miniapp_folders',
+  flashcards: 'flashcard_folders',
+  projects: 'projects_folders',
+  writing: 'writing_folders',
+  activity_wall: 'activity_wall_folders',
 };
 
-export const itemCollectionName = (widget: LibraryFolderWidget): string => {
-  switch (widget) {
-    case 'quiz':
-      return 'quizzes';
-    case 'question_bank':
-      return 'question_banks';
-    case 'video_activity':
-      return 'video_activities';
-    case 'guided_learning':
-      return 'guided_learning';
-    case 'miniapp':
-      return 'miniapps';
-    case 'flashcards':
-      return 'flashcard_sets';
-    case 'projects':
-      return 'projects';
-    case 'writing':
-      return 'writing_assignments';
-    case 'activity_wall':
-      return 'activity_wall_activities';
-  }
+export const folderCollectionName = (widget: LibraryFolderWidget): string =>
+  FOLDER_COLLECTIONS[widget];
+
+const ITEM_COLLECTIONS: Record<LibraryFolderWidget, string> = {
+  quiz: 'quizzes',
+  question_bank: 'question_banks',
+  video_activity: 'video_activities',
+  guided_learning: 'guided_learning',
+  miniapp: 'miniapps',
+  flashcards: 'flashcard_sets',
+  projects: 'projects',
+  writing: 'writing_assignments',
+  activity_wall: 'activity_wall_activities',
 };
+
+export const itemCollectionName = (widget: LibraryFolderWidget): string =>
+  ITEM_COLLECTIONS[widget];
 
 export const useFolders = (
   userId: string | undefined,

@@ -3,6 +3,7 @@ export interface WritingRulesValue {
   recordingNotice: boolean;
   studentCanViewRecord: boolean;
   spellCheck: boolean;
+  readAloudAll: boolean;
   timeLimitMinutes: number | null;
 }
 
@@ -17,6 +18,7 @@ export const DEFAULT_WRITING_RULES: WritingRulesValue = {
   recordingNotice: true,
   studentCanViewRecord: false,
   spellCheck: true,
+  readAloudAll: false,
   timeLimitMinutes: null,
 };
 
@@ -30,6 +32,7 @@ export function formatWritingRulesValue(v: WritingRulesValue): string {
     v.allowPaste ? 'Paste on' : 'Paste off',
     v.spellCheck ? 'spell check on' : 'spell check off',
   ];
+  if (v.readAloudAll) parts.push('read aloud on');
   if (v.timeLimitMinutes) parts.push(`${v.timeLimitMinutes} min`);
   return parts.join(', ');
 }

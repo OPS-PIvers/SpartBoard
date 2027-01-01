@@ -3,7 +3,9 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
-  firestore: vi.fn(),
+  firestore: Object.assign(vi.fn(), {
+    FieldValue: { delete: () => 'DELETE' },
+  }),
 }));
 
 vi.mock('firebase-functions/v2/https', () => {
@@ -360,6 +362,56 @@ describe('handleSaveSharedActivityWall', () => {
       input({ changes: { layout: 'timeline' } })
     );
     expect(docs[SESSION].timelineDates).toBe(true);
+  });
+
+  it('clears an old name step when a colleague changes the names setting', async () => {
+    const docs = seed({
+      session: { identificationMode: 'name', showNames: true },
+      entry: { identificationMode: 'name', showNames: true },
+    });
+    await handleSaveSharedActivityWall(
+      makeDeps(docs),
+      caller(),
+      input({ changes: { showNames: false } })
+    );
+    for (const path of [SESSION, ENTRY])
+      expect(docs[path]).toMatchObject({
+        showNames: false,
+        identificationMode: 'DELETE',
+      });
+  });
+
+  it('keeps a saved name step through an unrelated edit', async () => {
+    const docs = seed({ session: { identificationMode: 'name-pin' } });
+    await handleSaveSharedActivityWall(
+      makeDeps(docs),
+      caller(),
+      input({ changes: { title: 'New' } })
+    );
+    expect(docs[SESSION].identificationMode).toBe('name-pin');
+  });
+
+  it('turns the old fields an older tab sends into the new ones', async () => {
+    const docs = seed({ entry: { mode: 'photo' } });
+    await handleSaveSharedActivityWall(
+      makeDeps(docs),
+      caller(),
+      input({
+        changes: {
+          layout: 'columns',
+          mode: 'photo',
+          identificationMode: 'name',
+        },
+      })
+    );
+    for (const path of [SESSION, ENTRY])
+      expect(docs[path]).toMatchObject({
+        layout: 'columns',
+        showNames: true,
+        allowedTypes: { photo: true },
+        mode: 'DELETE',
+        identificationMode: 'DELETE',
+      });
   });
 
   it('denies viewers, outsiders and non-district accounts', async () => {

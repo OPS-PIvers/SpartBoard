@@ -4,7 +4,7 @@ import { DialogProvider } from '@/context/DialogContext';
 import type { Student, StudentOverride } from '@/types';
 import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAccommodationsEditor';
 import { RosterAccommodationsByStudent } from '@/components/classes/RosterAccommodationsByStudent';
-import { mergeSupportAccommodationChanges } from '@/utils/supportStaff/contract';
+import { mergeSupportAccommodationChanges } from '@/functions/src/shared/supportStaff';
 import type {
   SaveSharedInput,
   StaffSharedSets,
@@ -73,9 +73,9 @@ const Harness: React.FC = () => {
     const stamp = { byEmail: 'casey.manager@orono.k12.mn.us', at: Date.now() };
     const apply = (cur: StaffSharedSets['wide']) => {
       const next = {
-        override: { ...(cur?.override ?? {}) } as Record<string, unknown>,
+        override: { ...cur?.override } as Record<string, unknown>,
         cleared: [...(cur?.cleared ?? [])],
-        changes: { ...(cur?.changes ?? {}) },
+        changes: { ...cur?.changes },
         carriedIn: cur?.carriedIn ?? false,
       };
       for (const [k, v] of Object.entries(input.set)) {

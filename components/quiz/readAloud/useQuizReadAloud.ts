@@ -10,6 +10,7 @@ import {
   readAloudPartKey,
   resolveReadAloudUrl,
   synthesizeQuizAudio,
+  type SynthesizeQuizAudioResult,
 } from '@/utils/quizReadAloudApi';
 import { spokenBlankChoices } from '@/utils/quizBlankTypes';
 import { serveLocalizedQuestion } from '@/utils/quizOverrideServing';
@@ -75,6 +76,8 @@ interface Args {
   locale?: string;
   promptRewritten?: boolean;
   language?: string;
+  synthesize?: (part: QuizReadAloudPart) => Promise<SynthesizeQuizAudioResult>;
+  autoReadOffered?: boolean;
 }
 
 interface Resolved {
@@ -134,6 +137,8 @@ export function useQuizReadAloud({
   locale,
   promptRewritten = false,
   language,
+  synthesize: synthesizeOwn,
+  autoReadOffered = true,
 }: Args): QuizReadAloudController {
   const [playingPart, setPlayingPart] = useState<QuizReadAloudPart | null>(
     null
@@ -209,6 +214,11 @@ export function useQuizReadAloud({
 
   const resolvePart = useCallback(
     async (qid: string, part: QuizReadAloudPart): Promise<Resolved> => {
+      if (synthesizeOwn) {
+        const own = await synthesizeOwn(part);
+        const ownPaths = own.chunks ?? [own.path];
+        return { urls: await Promise.all(ownPaths.map(urlFor)) };
+      }
       const key = readAloudPartKey(qid, part);
       if (part.kind === 'stimulus') {
         const chunkKeys = manifest?.stimulusChunks?.[part.stimulusId];
@@ -270,6 +280,7 @@ export function useQuizReadAloud({
       canonicalQuestions,
       language,
       stimulusTextById,
+      synthesizeOwn,
     ]
   );
 
@@ -478,7 +489,7 @@ export function useQuizReadAloud({
   const autoRef = useRef(auto);
   const playRef = useRef(play);
   useEffect(() => {
-    autoRef.current = auto;
+    autoRef.current = auto && autoReadOffered;
     playRef.current = play;
   });
   useEffect(() => {

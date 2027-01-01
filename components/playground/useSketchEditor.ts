@@ -17,11 +17,11 @@ import {
   SKETCH_SCHEMA_VERSION,
   type Sketch,
   type SketchPerson,
-} from '@/types/sketch';
-import { capPictures, parseSketch } from '@/utils/sketch';
+} from '@/functions/src/shared/sketch/types';
+import { capPictures, parseSketch } from '@/functions/src/shared/sketch/parse';
 import { fitWidgetFrames, piecesFingerprint } from './sketchOps';
 import { tidyUnpackedFrames } from './frameLayers';
-import { capBases, utf8Bytes } from '@/utils/sketchChanges';
+import { capBases, utf8Bytes } from '@/functions/src/shared/sketch/changes';
 
 const MAX_STORED_BYTES = 950_000;
 import { logError } from '@/utils/logError';

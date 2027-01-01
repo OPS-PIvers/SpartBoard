@@ -21,7 +21,7 @@ import {
   readSchoologyDiscussion,
   schoologyDiscussionId,
 } from '../schoology/discussion';
-import { SCHOOLOGY_PLATFORM } from '@/utils/import/contract';
+import { SCHOOLOGY_PLATFORM } from '@/functions/src/shared/import/contract';
 import {
   EDPUZZLE_PLATFORM,
   edpuzzleLessonId,
@@ -40,7 +40,7 @@ import {
   readGoogleForm,
   type FormPage,
 } from '../googleForms/form';
-import type { ImportReaderFailure } from '@/utils/import/contract';
+import type { ImportReaderFailure } from '@/functions/src/shared/import/contract';
 
 const ask = <T>(message: SendPageMessage) =>
   chrome.runtime.sendMessage<SendPageMessage, T>(message);
@@ -92,7 +92,7 @@ function sendIcon(): SVGSVGElement {
   return svg;
 }
 
-const LABEL = 'Send to SpartBoard';
+const LABEL = 'Send to Spartboard';
 
 interface Ui {
   tab: HTMLButtonElement;
@@ -172,7 +172,7 @@ function showNote(n: SendNote) {
       el('button', {
         className: 'open',
         type: 'button',
-        textContent: 'Open in SpartBoard',
+        textContent: 'Open in Spartboard',
         onclick: () => {
           note.hidden = true;
           render();

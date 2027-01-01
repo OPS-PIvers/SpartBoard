@@ -56,7 +56,6 @@ describe('makeEngagementFooter', () => {
       viewerUid: 'u',
       canWrite: true,
       flags,
-      identificationMode: 'name',
       participantLabel: 'Riley',
       showNames,
       engagement,

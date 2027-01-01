@@ -34,7 +34,6 @@ import {
 } from '@/components/activityWall/engagement';
 
 import type {
-  ActivityWallIdentificationMode,
   ActivityWallSession,
   ActivityWallSubmission,
   SharedActivityWall,
@@ -296,11 +295,6 @@ export const ActivityWallGalleryView: React.FC = () => {
       submissionsReady={submissionsReady}
       engagement={engagement}
       flags={flags}
-      identificationMode={
-        session?.identificationMode ??
-        state.share.identificationMode ??
-        'anonymous'
-      }
       driveSigninHint={driveSigninHint}
       onMediaError={handleMediaError}
     />
@@ -315,7 +309,6 @@ export interface GalleryReadyProps {
   submissionsReady: boolean;
   engagement: WallEngagement;
   flags: EngagementFlags;
-  identificationMode: ActivityWallIdentificationMode;
   driveSigninHint: boolean;
   onMediaError: (submission: ActivityWallSubmission) => void;
 }
@@ -328,7 +321,6 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
   submissionsReady,
   engagement,
   flags,
-  identificationMode,
   driveSigninHint,
   onMediaError,
 }) => {
@@ -372,20 +364,11 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
         viewerUid: viewer.uid,
         canWrite,
         flags,
-        identificationMode,
         participantLabel: tokenFirstName,
         showNames,
         engagement,
       }),
-    [
-      viewer.uid,
-      canWrite,
-      flags,
-      identificationMode,
-      tokenFirstName,
-      showNames,
-      engagement,
-    ]
+    [viewer.uid, canWrite, flags, tokenFirstName, showNames, engagement]
   );
 
   return (

@@ -14,9 +14,9 @@ import {
 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useWindowSize } from '@/hooks/useWindowSize';
-import type { Sketch } from '@/types/sketch';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
 import type { NewPiece } from './sketchOps';
-import type { SavedComponent } from '@/types/sketch';
+import type { SavedComponent } from '@/functions/src/shared/sketch/types';
 import type { ComponentList } from './componentLibrary';
 import { MyComponentsGallery } from './MyComponentsGallery';
 import type { Selection } from './PlaygroundEditor';

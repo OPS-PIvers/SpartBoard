@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { useOrgMembers } from '@/hooks/useOrgMembers';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
@@ -449,7 +449,7 @@ const PositionsSection: React.FC = () => {
               )}
               {unknown.length > 0 && (
                 <div className="mt-1">
-                  <p className="font-semibold">Not in SpartBoard yet:</p>
+                  <p className="font-semibold">Not in Spartboard yet:</p>
                   <ul className="list-inside list-disc text-slate-600">
                     {unknown.map((r) => (
                       <li key={r.email}>{r.email}</li>

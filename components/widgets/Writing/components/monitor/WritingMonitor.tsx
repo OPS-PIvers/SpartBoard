@@ -1,6 +1,5 @@
 import React, {
   Suspense,
-  lazy,
   useCallback,
   useContext,
   useMemo,
@@ -70,7 +69,7 @@ import {
   studentRowAction,
   type StudentRowAction,
 } from '@/utils/studentRowAction';
-import { rawClassId } from '@/utils/districtClassId';
+import { rawClassId } from '@/functions/src/shared/districtClassId';
 import { rawClassIdSet } from '@/utils/districtClassMatch';
 import { hasPeriodAccess } from '@/utils/periodAccess';
 import {
@@ -86,17 +85,17 @@ import { logError } from '@/utils/logError';
 import { peerStudentList, type PeerGroup } from '@/utils/writingPeerReview';
 import { PeerPairingModal } from '../peerReview/PeerPairingModal';
 import { markPreviewUsed } from '@/utils/previewUsage';
-import { Spinner } from '@/components/common/Spinner';
 import {
   namedSupportMark,
   type SupportActors,
-} from '@/utils/supportStaff/contract';
+} from '@/functions/src/shared/supportStaff';
 import { SMALL_TEXT } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const WatchPanel = lazy(() =>
-  import('./WritingLiveViewPanel').then((m) => ({
-    default: m.WritingLiveViewPanel,
-  }))
+const WatchPanel = lazyNamed(
+  () => import('./WritingLiveViewPanel'),
+  'WritingLiveViewPanel'
 );
 
 const TYPE = 'writing';
@@ -334,7 +333,6 @@ export const WritingMonitor: React.FC<{
       />
       {peerOpen && session && (
         <PeerPairingModal
-          isOpen
           onClose={() => setPeerOpen(false)}
           students={peerStudents}
           initialGroups={peerGroups}
@@ -498,13 +496,8 @@ export const WritingMonitorView: React.FC<{
   const body = (() => {
     if (loading)
       return (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner
-            size="ml"
-            label="Loading"
-            style={{ width: 'min(28px, 8cqmin)', height: 'min(28px, 8cqmin)' }}
-            className="text-brand-gray-light"
-          />
+        <div className="min-h-0 flex-1">
+          <WidgetSkeleton />
         </div>
       );
     if (missing || !session)

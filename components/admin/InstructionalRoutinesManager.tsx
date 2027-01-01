@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { X, Plus, Edit, Trash2, Sparkles } from 'lucide-react';
+import { Plus, Edit, Trash2, Sparkles } from 'lucide-react';
 import { useInstructionalRoutines } from '@/hooks/useInstructionalRoutines';
 import { LibraryManager } from '@/components/widgets/InstructionalRoutines/LibraryManager';
 import { InstructionalRoutine } from '@/config/instructionalRoutines';
@@ -10,8 +10,8 @@ import { getRoutineColorClasses } from '@/components/widgets/InstructionalRoutin
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 
 interface InstructionalRoutinesManagerProps {
   onClose: () => void;
@@ -54,17 +54,11 @@ export const InstructionalRoutinesManager: React.FC<
       captureEscape
       className="h-[80vh] overflow-hidden rounded-2xl bg-white shadow-2xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
     >
-      <div className="flex items-center justify-between p-4 border-b">
-        <SectionLabel as="h3" size="sm" weight="black" space="none">
-          Instructional Routines Library
-        </SectionLabel>
-        <IconButton
-          icon={<X size={20} />}
-          label="Close"
-          {...tourAttr('admin.routines.close')}
-          onClick={onClose}
-        />
-      </div>
+      <ModalHeader
+        title="Instructional Routines Library"
+        onClose={onClose}
+        closeAttrs={tourAttr('admin.routines.close')}
+      />
       <div className="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar">
         <div className="flex justify-end mb-6">
           <Button

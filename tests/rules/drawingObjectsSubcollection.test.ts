@@ -12,6 +12,7 @@ import {
   updateDoc,
   collection,
   doc,
+  writeBatch,
 } from 'firebase/firestore';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
@@ -324,7 +325,7 @@ describe('drawing pages on a shared board', () => {
     await expectMemberReadDenied();
   });
 
-  it('a member cannot write, update or delete the host pages or objects', async () => {
+  it('a collaborator who is not staff cannot write the host pages or objects', async () => {
     await seedShare(shareDoc());
     const db = asMember();
     await assertFails(setDoc(doc(db, pagePath(TEACHER_UID)), pageDocFields()));
@@ -332,20 +333,161 @@ describe('drawing pages on a shared board', () => {
       updateDoc(doc(db, pagePath(TEACHER_UID)), { background: 'grid' })
     );
     await assertFails(deleteDoc(doc(db, pagePath(TEACHER_UID))));
-    await assertFails(
-      setDoc(doc(db, objectPath(TEACHER_UID)), objectDocFields())
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), memberObjectPath), memberFields())
     );
-    await assertFails(
-      setDoc(doc(db, `${objectsPath}/new-object`), objectDocFields())
-    );
-    await assertFails(
-      updateDoc(doc(db, objectPath(TEACHER_UID)), { color: '#f00' })
-    );
-    await assertFails(deleteDoc(doc(db, objectPath(TEACHER_UID))));
+    await expectMemberWriteDenied();
   });
 
   it('a member cannot read the host board doc itself', async () => {
     await seedShare(shareDoc());
     await assertFails(getDoc(doc(asMember(), hostDashboardPath)));
+  });
+});
+
+const memberOrgPath = 'organizations/orono/members/member@orono.k12.mn.us';
+const memberObjectPath = `${objectsPath}/member-object`;
+const memberFields = (overrides: Record<string, unknown> = {}) => ({
+  ...objectDocFields(),
+  id: 'member-object',
+  authorUid: MEMBER_UID,
+  ...overrides,
+});
+
+const seedMember = async (
+  share: Record<string, unknown> | null = shareDoc(),
+  status = 'active'
+) => {
+  await seedShare(share);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, memberOrgPath), { status, roleId: 'teacher' });
+    await setDoc(doc(db, memberObjectPath), memberFields());
+  });
+};
+
+const expectMemberWriteDenied = async () => {
+  const db = asMember();
+  await assertFails(setDoc(doc(db, `${objectsPath}/new`), memberFields()));
+  await assertFails(updateDoc(doc(db, memberObjectPath), { color: '#f00' }));
+  await assertFails(deleteDoc(doc(db, memberObjectPath)));
+};
+
+describe('a collaborator drawing on the host canvas', () => {
+  it('adds, changes and removes their own objects', async () => {
+    await seedMember();
+    const db = asMember();
+    await assertSucceeds(setDoc(doc(db, `${objectsPath}/new`), memberFields()));
+    await assertSucceeds(
+      setDoc(doc(db, memberObjectPath), memberFields({ color: '#f00' }))
+    );
+    await assertSucceeds(deleteDoc(doc(db, memberObjectPath)));
+  });
+
+  it('clears many of their own objects in one batch', async () => {
+    await seedMember();
+    const ids = Array.from({ length: 60 }, (_, i) => `mine-${i}`);
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const seed = writeBatch(ctx.firestore());
+      for (const id of ids)
+        seed.set(
+          doc(ctx.firestore(), `${objectsPath}/${id}`),
+          memberFields({ id })
+        );
+      await seed.commit();
+    });
+    const db = asMember();
+    const batch = writeBatch(db);
+    for (const id of ids) batch.delete(doc(db, `${objectsPath}/${id}`));
+    await assertSucceeds(batch.commit());
+  });
+
+  it('may remove an object the host already cleared', async () => {
+    await seedMember();
+    await assertSucceeds(
+      deleteDoc(doc(asTeacher(), `${objectsPath}/member-object`))
+    );
+    await assertSucceeds(deleteDoc(doc(asMember(), memberObjectPath)));
+  });
+
+  it("cannot touch an object with no author, which is the host's", async () => {
+    await seedMember();
+    const db = asMember();
+    const ref = doc(db, objectPath(TEACHER_UID));
+    await assertFails(updateDoc(ref, { color: '#f00' }));
+    await assertFails(updateDoc(ref, { authorUid: MEMBER_UID }));
+    await assertFails(setDoc(ref, memberFields({ id: OBJECT_ID })));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it('cannot touch what another collaborator drew', async () => {
+    await seedMember();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), objectPath(TEACHER_UID)),
+        memberFields({ id: OBJECT_ID, authorUid: OTHER_TEACHER_UID })
+      );
+    });
+    const ref = doc(asMember(), objectPath(TEACHER_UID));
+    await assertFails(setDoc(ref, memberFields({ id: OBJECT_ID })));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it('must store themselves as the author', async () => {
+    await seedMember();
+    const db = asMember();
+    await assertFails(setDoc(doc(db, `${objectsPath}/new`), objectDocFields()));
+    await assertFails(
+      setDoc(
+        doc(db, `${objectsPath}/new`),
+        memberFields({ authorUid: TEACHER_UID })
+      )
+    );
+    await assertFails(
+      updateDoc(doc(db, memberObjectPath), { authorUid: TEACHER_UID })
+    );
+  });
+
+  it('cannot write the page itself', async () => {
+    await seedMember();
+    const db = asMember();
+    await assertFails(
+      setDoc(doc(db, pagePath(TEACHER_UID)), {
+        ...pageDocFields(),
+        authorUid: MEMBER_UID,
+      })
+    );
+    await assertFails(deleteDoc(doc(db, pagePath(TEACHER_UID))));
+  });
+
+  it('the host changes and removes what a collaborator drew', async () => {
+    await seedMember();
+    const ref = doc(asTeacher(), memberObjectPath);
+    await assertSucceeds(updateDoc(ref, { color: '#f00' }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it.each([
+    [
+      'a viewer',
+      shareDoc({ participants: { [MEMBER_UID]: { role: 'viewer' } } }),
+    ],
+    ['a removed member', shareDoc({ participants: {} })],
+    ['a View-Only share', shareDoc({ intendedMode: 'view-only' })],
+    ['a substitute share', shareDoc({ intendedMode: 'substitute' })],
+    ['a share of a different board', shareDoc({ hostDashboardId: 'other' })],
+    [
+      'a share hosted by someone else',
+      shareDoc({ originalAuthor: OTHER_TEACHER_UID }),
+    ],
+    ['an ended share', null],
+  ])('%s cannot write', async (_label, share) => {
+    await seedMember(share);
+    await expectMemberWriteDenied();
+  });
+
+  it('a deactivated collaborator cannot write', async () => {
+    await seedMember(shareDoc(), 'inactive');
+    await expectMemberWriteDenied();
   });
 });

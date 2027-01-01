@@ -11,8 +11,7 @@ import { tourAttr } from '@/config/tourAnchors';
 export const StimulusPanelDivider: React.FC<{
   pct: number;
   onChange: (pct: number) => void;
-  light: boolean;
-}> = ({ pct, onChange, light }) => {
+}> = ({ pct, onChange }) => {
   const { t } = useTranslation();
   const dragging = React.useRef(false);
 
@@ -58,11 +57,11 @@ export const StimulusPanelDivider: React.FC<{
     >
       <span
         aria-hidden
-        className={`h-full w-px transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary ${light ? 'bg-slate-300' : 'bg-slate-600'}`}
+        className="h-full w-px transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary bg-slate-300"
       />
       <span
         aria-hidden
-        className={`absolute h-14 w-1.5 rounded-full transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary group-focus-visible:ring-2 group-focus-visible:ring-brand-blue-primary/40 ${light ? 'bg-slate-400' : 'bg-slate-500'}`}
+        className="absolute h-14 w-1.5 rounded-full transition-colors group-hover:bg-brand-blue-primary group-focus-visible:bg-brand-blue-primary group-focus-visible:ring-2 group-focus-visible:ring-brand-blue-primary/40 bg-slate-400"
       />
     </div>
   );

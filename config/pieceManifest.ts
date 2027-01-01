@@ -1269,6 +1269,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   CardKeyTarget: 'Invisible keyboard button laid over a caller card.',
   SessionNote:
     'A few words of plain text inside a results row, not a layout part.',
+  BusyLabel: 'Holds a button label in place behind its spinner.',
+  SkeletonBone: 'One loading bar, composed into page skeletons.',
   PageLoader: 'Fills the whole window while a page loads.',
   LoaderMark: 'The moving mark inside PageLoader.',
   PageSkeleton: 'Fills the page area under a header while it loads.',
@@ -1355,9 +1357,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   ToastContainer: 'App-wide toast host.',
   WidgetAccentScope: 'Context wrapper, renders no box.',
   WidgetAnnotateToolbar: 'Board annotation toolbar.',
-  WidgetBackgroundSettings: 'A settings drawer section bound to widget config.',
   WidgetBuildingToggle: 'Reads the admin building config.',
-  WidgetTypographySettings: 'A settings drawer section bound to widget config.',
   WritingPlaybackBadge: 'Needs a recorded writing session.',
   WritingPlayer: 'Needs a recorded writing session.',
   WritingRecord: 'Needs a recorded writing session.',

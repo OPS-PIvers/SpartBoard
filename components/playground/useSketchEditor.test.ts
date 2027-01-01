@@ -44,7 +44,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { editorUpdate, useSketchEditor } from './useSketchEditor';
-import { createEmptySketch } from '@/utils/sketch';
+import { createEmptySketch } from '@/functions/src/shared/sketch/parse';
 
 const person = { uid: 'u1', name: 'Ada', email: 'a@example.com' };
 const stored = createEmptySketch('s1', person, 1);

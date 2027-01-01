@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ClipboardCopy } from 'lucide-react';
 import { IconButton } from '@/components/common/IconButton';
-import type { Sketch } from '@/types/sketch';
+import type { Sketch } from '@/functions/src/shared/sketch/types';
 import { sketchHandoffLine, sketchHandoffText } from '@/utils/sketchHandoff';
 import { copyText } from '@/utils/copyText';
 

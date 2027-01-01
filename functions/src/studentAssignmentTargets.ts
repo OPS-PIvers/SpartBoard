@@ -4,7 +4,7 @@ import './functionsInit';
 import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import { storedClassId, withoutDistrictPrefixes } from './issuerClassId';
-import type { StudentWindowsMarker } from './studentWindow';
+import type { StudentWindowsMarker } from './shared/studentWindow';
 import { savedOwnTimes, type OwnTimesChanges } from './quizOwnTimes';
 import { OWN_TIME_CHECKS, dueSooner } from './quizOwnTimesSettle';
 import { writePassChanges } from './quizPassWrites';
@@ -704,6 +704,7 @@ export async function writeQuizStudentPasses(
             taken: new Map(),
             records: new Map(),
             letInsDone: new Map(),
+            worked: new Map(),
             checkAt: null,
           }
         : savedOwnTimes({

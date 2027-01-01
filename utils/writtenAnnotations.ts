@@ -3,7 +3,16 @@ import type { WrittenAnswerAnnotation } from '@/types';
 import { QUOTE_ATTR, QUOTE_TEXT_ATTR, isQuoteEdited } from './quizQuotes';
 import { sanitizeQuizResponse } from './security';
 
-const BLOCK_TAGS = new Set(['P', 'LI', 'UL', 'OL', 'DIV']);
+const BLOCK_TAGS = new Set([
+  'P',
+  'LI',
+  'UL',
+  'OL',
+  'DIV',
+  'H2',
+  'H3',
+  'BLOCKQUOTE',
+]);
 
 export const htmlToPlainText = (html: string): string => {
   if (!html) return '';
@@ -84,6 +93,8 @@ const PRINT_TAGS = new Set([
   's',
   'sub',
   'sup',
+  'h2',
+  'h3',
   'blockquote',
 ]);
 
@@ -288,6 +299,9 @@ const RENDER_TAGS = new Set([
   'em',
   'u',
   'span',
+  'h2',
+  'h3',
+  'blockquote',
 ]);
 
 const segmentsToReact = (

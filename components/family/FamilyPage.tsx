@@ -11,7 +11,7 @@ import {
 import {
   FAMILY_PAGES_COLLECTION,
   type FamilyPage as FamilyPageData,
-} from '@/utils/course/contract';
+} from '@/functions/src/shared/course';
 import {
   deckEmbedUrl,
   deckOpenUrl,

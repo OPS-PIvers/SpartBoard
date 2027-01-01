@@ -16,10 +16,10 @@ import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { useFolders } from '@/hooks/useFolders';
-import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { sandboxMiniAppWrite } from '@/hooks/useTourSandboxed';
 import { isTourSandboxActive } from '@/utils/tourSandbox';
 import { logError } from '@/utils/logError';
+import { libraryCopyLink } from '@/utils/libraryCopyLink';
 import { shareMiniApp } from '@/utils/miniAppShare';
 import { isDriveHtml, loadMiniAppHtml } from '@/utils/miniAppHtmlFile';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
@@ -178,19 +178,11 @@ export function useMiniAppLibrary({
 
   const share = async (app: MiniAppItem) => {
     if (!uid) return;
-    let url: string;
-    try {
-      url = await shareMiniApp(uid, app);
-    } catch (err) {
-      logError('MiniAppWidget.handleShare', err, { appId: app.id });
-      addToast("Couldn't create a share link. Try again.", 'error');
-      return;
-    }
-    await copyLinkWithToast(url, addToast, {
-      success: 'Share link copied.',
-      failure: `Share link: ${url}`,
-      failureType: 'info',
-    });
+    await libraryCopyLink<MiniAppItem>(
+      (item) => shareMiniApp(uid, item),
+      addToast,
+      'MiniAppWidget.handleShare'
+    ).copy(app);
   };
 
   const downloadLibrary = async () => {

@@ -2,9 +2,12 @@ import { Button } from '@/components/common/Button';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import type { SavedComponent, SketchPiece } from '@/types/sketch';
-import { childPieces } from '@/utils/sketch';
-import { COMPONENT_FRAME_ID } from '@/types/sketch';
+import type {
+  SavedComponent,
+  SketchPiece,
+} from '@/functions/src/shared/sketch/types';
+import { childPieces } from '@/functions/src/shared/sketch/parse';
+import { COMPONENT_FRAME_ID } from '@/functions/src/shared/sketch/types';
 import { PieceView } from './PieceView';
 import { COMPONENT_DRAG_TYPE, componentRoots } from './savedComponents';
 import type { ComponentList } from './componentLibrary';

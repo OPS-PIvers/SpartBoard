@@ -19,7 +19,11 @@ import {
   paperGridOf,
   type PaperGrid,
 } from './paperSheetLayout';
-import { groupRowBubbles, printedChoiceOrder } from './paperImportPlan';
+import {
+  groupRowBubbles,
+  printedChoiceOrder,
+  printedPartChoices,
+} from './paperImportPlan';
 import { mcItemsOf } from './paperPageMap';
 import {
   rubricItemsOf,
@@ -171,12 +175,14 @@ function planSeatReprint(
           questionId: item.questionId,
           group: item.group,
           part: item.part ?? 0,
+          choices: item.choices,
           across: !!item.across,
         }))
     : analyzePaperQuiz(quiz).rows.map((r) => ({
         questionId: r.questionId,
         group: undefined,
         part: 0,
+        choices: undefined,
         across: false,
       }));
   const questions = new Map(quiz.questions.map((q) => [q.id, q]));
@@ -195,6 +201,12 @@ function planSeatReprint(
     unclear.push(entry?.unresponded === 'paper-unclear');
     if (row.group && question) {
       const options = choiceOrder?.[row.questionId] ?? [];
+      const partChoices = printedPartChoices(
+        rows,
+        row.questionId,
+        options,
+        batch.versions ? question : undefined
+      );
       const bubbles = (text: string) =>
         groupRowBubbles(
           question,
@@ -202,7 +214,8 @@ function planSeatReprint(
           row.group as PaperRowGroup,
           row.part,
           row.across,
-          text
+          text,
+          partChoices
         );
       const got =
         entry && !entry.unresponded ? bubbles(entry.answer ?? '') : null;
@@ -225,7 +238,7 @@ function planSeatReprint(
           : row.group === 'blank'
             ? {
                 terms: paperBlankLetters(question),
-                ...partChoicesOf(question),
+                ...(partChoices ? { partChoices } : {}),
               }
             : {}),
       };

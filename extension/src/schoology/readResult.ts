@@ -90,7 +90,7 @@ export function placeholderQuestion(
     imageIds: content.imageUrls,
     ...(points !== undefined ? { points } : {}),
     warnings: [
-      `Schoology's "${schoologyType}" question has no match in SpartBoard, so it came in as a written question. Rebuild it or delete it.`,
+      `Schoology's "${schoologyType}" question has no match in Spartboard, so it came in as a written question. Rebuild it or delete it.`,
     ],
   };
 }

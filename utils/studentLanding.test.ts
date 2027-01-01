@@ -28,7 +28,7 @@ import {
   DEFAULT_PROFICIENCY_SCALE,
   type GradebookMark,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 import {
   buildStudentGradesPreview,
   studentGradeRows,
@@ -1193,6 +1193,22 @@ describe('a quiz follows the session pass and own Opens', () => {
     expect(shown(quiz('closed', gate))[2]).toBe(NOW + HOUR);
   });
 
+  it('waits for the whole quiz to open when only the Closes is their own', () => {
+    const gate = {
+      studentOwnTimes: { u: { withClass: true as const } },
+      studentAccess: { u: OPENS + 2 * HOUR },
+      studentAccessFrom: { u: OPENS + HOUR },
+    };
+    const row = quiz('closed', gate, { runOpenAt: OPENS });
+    expect(shown(row)).toEqual(['upcoming', 'locked', OPENS]);
+    const closed = { ...gate, studentAccessFrom: { u: NOW - HOUR } };
+    const past = quiz('closed', closed, {
+      openAt: undefined,
+      closeAt: OPENS + 2 * HOUR,
+    });
+    expect(shown(past)).toEqual(['open', 'open', undefined]);
+  });
+
   it('keeps the opening time of the whole quiz', () => {
     const run = quiz('open', {}, { runOpenAt: undefined });
     expect(shown(run)).toEqual(['upcoming', 'locked', OPENS]);
@@ -1238,6 +1254,31 @@ describe('a quiz follows the session pass and own Opens', () => {
       })
     ).toEqual(kept);
     expect(past({}, { override: { closeAt: own.closeAt } })).toEqual(kept);
+  });
+
+  it('drops a removed Closes that had no Opens of its own', () => {
+    const closeAt = NOW + 2 * HOUR;
+    const seen = (
+      gate: Parameters<typeof quiz>[1],
+      openAt?: number
+    ): number | undefined =>
+      withPassWindow(
+        quiz('open', gate, {
+          openAt,
+          closeAt,
+          override: { closeAt },
+          runCloseAt: NOW + HOUR,
+        }),
+        'u',
+        NOW
+      ).closeAt;
+    const gone = { ownTimesTaken: { u: 0 } };
+    expect(seen(gone)).toBe(NOW + HOUR);
+    expect(seen(gone, NOW - HOUR)).toBe(NOW + HOUR);
+    expect(seen({})).toBe(closeAt);
+    expect(seen({ ownTimesTaken: { v: 0 } })).toBe(closeAt);
+    const mark = { studentOwnTimes: { u: { withClass: true as const } } };
+    expect(seen({ ...gone, ...mark })).toBe(closeAt);
   });
 
   it('knows the restored close is a locked due date', () => {

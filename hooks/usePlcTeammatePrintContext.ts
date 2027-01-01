@@ -73,6 +73,7 @@ export interface CreateTeammatePaperBatchRequest {
   spareCount: number;
   written?: boolean;
   groups?: boolean;
+  blanks?: boolean;
   answersOnly?: boolean;
   boxImageQuestionIds?: string[];
 }

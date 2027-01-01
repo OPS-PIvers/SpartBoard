@@ -37,7 +37,7 @@ import {
 } from '@/utils/quizDocumentImport';
 import { useImageCompression } from '@/hooks/useImageCompression';
 import { ensureFolderPath } from '@/utils/cartridgeBankImport';
-import { UNIVERSAL_IMPORT_FEATURE } from '@/utils/import/contract';
+import { UNIVERSAL_IMPORT_FEATURE } from '@/functions/src/shared/import/contract';
 import {
   hasSourceKey,
   isDuplicate,

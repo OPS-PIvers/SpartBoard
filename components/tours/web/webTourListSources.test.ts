@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { watchPublishedWebTours } from './webTourListSources';
+import { watchPublishedWebTours, watchTourStats } from './webTourListSources';
 
 const h = vi.hoisted(() => ({
   listen: vi.fn<(filters: unknown) => void>(),
+  next: vi.fn<(next: unknown) => void>(),
   district: vi.fn<() => Promise<{ orgId?: string }>>(),
 }));
 
@@ -14,8 +15,9 @@ vi.mock('firebase/firestore', () => ({
   collection: (_db: unknown, name: string) => name,
   query: (_ref: unknown, ...filters: unknown[]) => filters,
   where: (field: string, _op: string, value: string) => `${field}=${value}`,
-  onSnapshot: (filters: unknown) => {
+  onSnapshot: (filters: unknown, _options: unknown, next: unknown) => {
     h.listen(filters);
+    h.next(next);
     return () => undefined;
   },
 }));
@@ -69,5 +71,32 @@ describe('watchPublishedWebTours', () => {
     watch(synced)();
     await Promise.resolve();
     expect(h.listen).not.toHaveBeenCalled();
+  });
+});
+
+describe('watchTourStats', () => {
+  it('adds the split counts to the counts saved before the split', () => {
+    const onChange = vi.fn();
+    h.next.mockReset();
+    watchTourStats('t1', onChange, () => undefined);
+    const next = h.next.mock.calls[0][0] as (snap: unknown) => void;
+    const docs = {
+      counts: { plays: 12, finished: 4, linkViews: 3 },
+      'counts-0': { plays: 2, finished: 1 },
+      'counts-4': { linkViews: 5 },
+      health: { v: 1, runs: 99, done: 9, steps: {} },
+    };
+    next({
+      docs: Object.entries(docs).map(([id, data]) => ({
+        id,
+        data: () => data,
+      })),
+      metadata: { fromCache: false },
+    });
+    expect(onChange).toHaveBeenCalledWith({
+      counts: { plays: 14, finished: 5, linkViews: 8 },
+      health: docs.health,
+      confirmed: true,
+    });
   });
 });

@@ -3,7 +3,7 @@ import {
   MIN_CATEGORIES,
   categoriesOf,
   parseCategorizeAnswer,
-} from './quizCategorize';
+} from '@/functions/src/shared/quizCategorize';
 export const DISTRICT_PACKAGE_FORMAT = 'spartboard-package';
 export const DISTRICT_PACKAGE_VERSION = 1;
 export const DISTRICT_PACKAGE_MANIFEST_PATH = 'package.json';
@@ -517,7 +517,7 @@ export function validateDistrictPackageManifest(
   }
   if (raw.format !== DISTRICT_PACKAGE_FORMAT) {
     errors.push(
-      `This is not a SpartBoard package file (format "${String(raw.format)}").`
+      `This is not a Spartboard package file (format "${String(raw.format)}").`
     );
   }
   const version = raw.version;
@@ -525,7 +525,7 @@ export function validateDistrictPackageManifest(
     errors.push('package.json has no version.');
   } else if (version > DISTRICT_PACKAGE_VERSION) {
     errors.push(
-      `The package is version ${version}; this SpartBoard reads up to version ${DISTRICT_PACKAGE_VERSION}.`
+      `The package is version ${version}; this Spartboard reads up to version ${DISTRICT_PACKAGE_VERSION}.`
     );
   }
   if (!isNonEmptyStr(raw.title)) errors.push('package.json has no title.');

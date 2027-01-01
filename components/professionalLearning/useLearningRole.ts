@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { LearningRole } from '@/config/professionalLearning';
 import { isSiteAdminActor } from '@/utils/superAdmin';
-import { OPERATOR_ORG_ID } from '@/config/organization';
+import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { readOwnLearningRole } from './data/learningRoles';
 
 export interface LearningRoleState {

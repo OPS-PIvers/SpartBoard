@@ -1,5 +1,5 @@
-import type { FocusPushSubscription } from '@/utils/focus/contract';
-import { FOCUS_CHECK_MINUTES } from '@/utils/focus/contract';
+import type { FocusPushSubscription } from '@/functions/src/shared/focus/contract';
+import { FOCUS_CHECK_MINUTES } from '@/functions/src/shared/focus/contract';
 import type { FocusClientDeps, PushSent, ProfileRefused } from './focusClient';
 import { ownPageUrls, topFrameUrl } from './chromeEnforce';
 import {

@@ -1,4 +1,4 @@
-import { studentCloseAt } from './studentWindow';
+import { studentCloseAt } from '@/functions/src/shared/studentWindow';
 
 export type AssignmentWindowState = 'open' | 'upcoming' | 'closed';
 

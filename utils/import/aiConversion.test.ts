@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BOARD_TEMPLATES } from '@/config/boardTemplates';
+import { BOARD_TEMPLATES } from '@/functions/src/shared/boardLayout/boardTemplates';
 import type { ActivityWallLibraryEntry } from '@/types';
 import { createFlashcardImportAdapter } from '@/components/widgets/Flashcards/adapters/flashcardImportAdapter';
 import {
@@ -188,15 +188,15 @@ describe('Activity Wall conversion', () => {
       title: 'My wall',
       prompt: 'Why?',
       layout: 'columns',
-      mode: 'photo',
       showNames: true,
-      identificationMode: 'name',
       sections: [{ id: 'a', label: 'Home' }],
     });
     expect(entry).not.toHaveProperty('submissions');
+    expect(entry).not.toHaveProperty('mode');
+    expect(entry).not.toHaveProperty('identificationMode');
   });
 
-  it('drops columns on other layouts and maps word clouds to text mode', () => {
+  it('drops columns on other layouts and keeps the word cloud layout', () => {
     const wall = buildImportedWall(
       {
         title: '',
@@ -207,7 +207,7 @@ describe('Activity Wall conversion', () => {
       'T',
       {}
     );
-    expect(wall.mode).toBe('text');
+    expect(wall.layout).toBe('wordcloud');
     expect(wall.sections).toBeUndefined();
   });
 });

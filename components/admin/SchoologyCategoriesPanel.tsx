@@ -9,7 +9,6 @@ import { logError } from '@/utils/logError';
 import { DraftNumberField } from './DraftNumberField';
 
 import { AddLink } from '@/components/common/AddLink';
-import { Spinner } from '@/components/common/Spinner';
 import { INPUT_CLASS } from '@/components/admin/adminInputClass';
 const SCHOOLOGY_CATEGORIES_DOC = 'schoology_categories';
 const DEFAULT_SCHOOLOGY_CATEGORIES = [
@@ -215,13 +214,13 @@ export const SchoologyCategoriesPanel: React.FC = () => {
           {error && <p className="text-sm text-brand-red-primary">{error}</p>}
           <div className="flex items-center gap-3">
             <Button
+              isLoading={saving}
               {...tourAttr('admin.schoology.save')}
               type="button"
               disabled={!valid || saving}
               onClick={() => void save()}
               textCase="sentence"
             >
-              {saving && <Spinner size="sm" />}
               Save
             </Button>
             {saved && <span className="text-sm text-emerald-600">Saved</span>}

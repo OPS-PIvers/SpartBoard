@@ -19,7 +19,6 @@ import { SchoologyFindCourses } from './SchoologyFindCourses';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 
 interface LinkSchoologyModalProps {
   isOpen: boolean;
@@ -301,7 +300,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                 All your Schoology sections are linked.
               </p>
               <p className="text-xs text-slate-500">
-                Open SpartBoard in a Schoology course once and it’ll appear here
+                Open Spartboard in a Schoology course once and it’ll appear here
                 to link.
               </p>
             </div>
@@ -351,6 +350,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                     ))}
                   </Select>
                   <Button
+                    isLoading={state === 'linking'}
                     type="button"
                     onClick={() => void handleLink(section)}
                     disabled={
@@ -366,7 +366,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                     textCase="sentence"
                     className="shrink-0"
                   >
-                    {state === 'linking' && <Spinner size="xs" />}
                     {state === 'linked' ? 'Linked' : 'Link'}
                   </Button>
                 </div>

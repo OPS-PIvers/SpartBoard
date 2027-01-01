@@ -180,6 +180,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
               })}
             </Select>
             <Button
+              isLoading={linking}
               type="button"
               {...tourAttr('schoology-link.paste-link')}
               onClick={() => void handleLink()}
@@ -187,7 +188,6 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
               textCase="sentence"
               className="shrink-0"
             >
-              {linking && <Spinner size="xs" />}
               {preview.linkedRosterId ? 'Re-link' : 'Link'}
             </Button>
           </div>

@@ -652,7 +652,7 @@ describe('loadTour', () => {
     expect(tour.steps).toHaveLength(1);
   });
 
-  it('refuses a missing, unpublished or SpartBoard tour', async () => {
+  it('refuses a missing, unpublished or Spartboard tour', async () => {
     const read = storeOf(3);
     expect(await status(loadTour('set1', null, read))).toBe(404);
     expect(
@@ -683,6 +683,14 @@ describe('parseRun', () => {
       'admin'
     );
     expect(parseRun(run, true).admin).toBe(true);
+  });
+
+  it('never keeps a picture sent with a run (AB-699)', () => {
+    const pictures = { a: { path: 'web_tour_pictures/s1/a.jpg', w: 1, h: 1 } };
+    for (const admin of [false, true])
+      expect(parseRun({ ...run, pictures }, admin)).not.toHaveProperty(
+        'pictures'
+      );
   });
 
   it('refuses what the runs rule refuses', () => {

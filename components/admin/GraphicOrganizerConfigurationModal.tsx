@@ -1,7 +1,7 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
 import React, { useId, useState, useCallback, useMemo } from 'react';
-import { X, FileText, Save, ChevronLeft, Plus, Trash2 } from 'lucide-react';
+import { FileText, Save, ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -25,13 +25,12 @@ import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { HexColorField } from './HexColorField';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 
 interface GraphicOrganizerConfigurationModalProps {
-  isOpen: boolean;
   onClose: () => void;
   permission: FeaturePermission;
   onSave: (updates: Partial<FeaturePermission>) => void;
@@ -89,7 +88,7 @@ const normalizeConfig = (raw: unknown): GraphicOrganizerGlobalConfig => {
 
 export const GraphicOrganizerConfigurationModal: React.FC<
   GraphicOrganizerConfigurationModalProps
-> = ({ isOpen, onClose, permission, onSave }) => {
+> = ({ onClose, permission, onSave }) => {
   const fieldId = useId();
   const { addToast } = useDashboard();
   const { showConfirm } = useDialog();
@@ -101,8 +100,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
     useState<GraphicOrganizerGlobalConfig>(() =>
       normalizeConfig(permission.config)
     );
-
-  const [isSaving, setIsSaving] = useState(false);
 
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     null
@@ -125,19 +122,11 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       return;
     }
 
-    setIsSaving(true);
-    try {
-      onSave({
-        config: globalConfig as unknown as Record<string, unknown>,
-      });
-      addToast('Configuration applied locally', 'info');
-      onClose();
-    } catch (error) {
-      console.error('Error applying config:', error);
-      addToast('Error applying configuration', 'error');
-    } finally {
-      setIsSaving(false);
-    }
+    onSave({
+      config: globalConfig as unknown as Record<string, unknown>,
+    });
+    addToast('Configuration applied locally', 'info');
+    onClose();
   };
 
   const getBuildingConfig = useCallback(
@@ -293,8 +282,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
     });
   };
 
-  if (!isOpen) return null;
-
   return (
     <Modal
       isOpen
@@ -305,29 +292,20 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       dismissible={false}
       className="overflow-hidden rounded-2xl bg-white font-sans shadow-xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+      <ModalHeader
+        leading={
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
             <FileText className="h-5 w-5" />
           </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-800">
-              Organizer Administration
-            </h2>
-            <p className="text-sm font-medium text-slate-500">
-              GLOBAL SETTINGS & BUILDING DEFAULTS
-            </p>
-          </div>
-        </div>
-        <IconButton
-          icon={<X className="h-5 w-5" />}
-          label="Close"
-          shape="square"
-          onClick={onClose}
-          {...tourTypeAttr('admin.widget-config.close', 'graphic-organizer')}
-        />
-      </div>
+        }
+        title="Organizer Administration"
+        subtitle="GLOBAL SETTINGS & BUILDING DEFAULTS"
+        onClose={onClose}
+        closeAttrs={tourTypeAttr(
+          'admin.widget-config.close',
+          'graphic-organizer'
+        )}
+      />
 
       {/* Content */}
       <div className="flex flex-1 overflow-hidden">
@@ -771,15 +749,14 @@ export const GraphicOrganizerConfigurationModal: React.FC<
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
         <div className="text-sm font-bold text-slate-500">
-          {isSaving ? 'APPLYING...' : 'PENDING PARENT SAVE'}
+          PENDING PARENT SAVE
         </div>
-        <div className="flex gap-3">
+        <div className="ml-auto flex flex-wrap justify-end gap-3">
           <Button
             variant="secondary"
             onClick={onClose}
-            disabled={isSaving}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'graphic-organizer',
@@ -791,10 +768,10 @@ export const GraphicOrganizerConfigurationModal: React.FC<
           <Button
             onClick={handleSave}
             {...tourTypeAttr('admin.widget-config.save', 'graphic-organizer')}
-            disabled={isSaving || !!editingTemplateId}
+            disabled={!!editingTemplateId}
             className="gap-2"
           >
-            {isSaving ? <Spinner size="sm" /> : <Save className="h-4 w-4" />}
+            <Save className="h-4 w-4" />
             Apply Configuration
           </Button>
         </div>

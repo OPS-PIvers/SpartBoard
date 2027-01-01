@@ -472,7 +472,7 @@ describe('AssignmentDetailPane — Schoology section resolution', () => {
     });
   });
 
-  it('resolves a linked section to its SpartBoard class and lists its students', () => {
+  it('resolves a linked section to its Spartboard class and lists its students', () => {
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       rosters: [linkedRoster],
     });

@@ -15,10 +15,14 @@ import {
   ownOpenAhead,
   studentCanEnter,
   studentClassesClosed,
+  opensWithClass,
   studentSetTime,
 } from '@/utils/periodAccess';
-import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
-import { ownTimesTakenAway } from '@/utils/studentWindow';
+import {
+  studentAccess,
+  type StudentAccess,
+} from '@/functions/src/shared/studentAccess';
+import { ownTimesTakenAway } from '@/functions/src/shared/studentWindow';
 import { hasResponseDoc, readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
@@ -30,7 +34,7 @@ import {
   standingRow,
   studentTitleOf,
   type GradeIndexRow,
-} from '@/utils/gradebook/gradebookCore';
+} from '@/functions/src/shared/gradebookCore';
 
 export type LandingRowState =
   | 'live'
@@ -98,6 +102,7 @@ function withSessionOpens(
   if (a.kind !== 'quiz' || !gate || !uid) return a;
   if (a.openAt === undefined || a.openAt <= nowMs) return a;
   if (isLetIn(gate, uid, nowMs)) return { ...a, openAt: undefined };
+  if (opensWithClass(gate, uid)) return a;
   if (
     a.runOpenAt !== undefined &&
     !gate.studentOwnTimes?.[uid] &&

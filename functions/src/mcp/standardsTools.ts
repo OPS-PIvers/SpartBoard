@@ -67,7 +67,7 @@ export function gradeCovers(grade: string, asked: string): boolean {
 }
 
 export const notLoadedNote = (subject: string) =>
-  `SpartBoard has no ${subject} standards loaded yet, so none can be tagged. Tell the teacher an admin loads them in Admin Settings > Standards.`;
+  `Spartboard has no ${subject} standards loaded yet, so none can be tagged. Tell the teacher an admin loads them in Admin Settings > Standards.`;
 
 const looksLikeCode = (q: string) => /\d+(?:\.\w+){2,}/.test(q);
 
@@ -102,7 +102,7 @@ export function registerStandardsTools(
     'search_standards',
     {
       title: 'Search Minnesota standards',
-      description: `Searches the Minnesota benchmarks SpartBoard can tag, the same list as the editor's Learning Targets picker. Give a subject and grade with a few topic words, or look up one code. Returns at most ${MAX_RESULTS}; narrow the words rather than paging. Use the returned code in a question's standards.`,
+      description: `Searches the Minnesota benchmarks Spartboard can tag, the same list as the editor's Learning Targets picker. Give a subject and grade with a few topic words, or look up one code. Returns at most ${MAX_RESULTS}; narrow the words rather than paging. Use the returned code in a question's standards.`,
       inputSchema: {
         subject: z
           .enum(SUBJECTS)

@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useEffectEvent } from 'react';
+import { useCallback } from 'react';
 import { useCreateShortLink } from '@/hooks/useShortLinks';
 import { resolveShortLink } from '@/utils/shortLinksApi';
 import { buildShortUrl } from '@/utils/shortLinkValidation';
 import { logError } from '@/utils/logError';
 import { buildTourUrl, tourShortLinkCode } from './tourLinks';
+import { useTourAuthor } from './useTourAuthor';
 import { copyText } from '@/utils/copyText';
 
 export function useCopyWebTourLink(): (
   setId: string,
   title: string
 ) => Promise<boolean> {
-  const { createShortLink } = useCreateShortLink();
+  const { author } = useTourAuthor();
+  const { createShortLink } = useCreateShortLink({ tourAuthor: author });
 
   const shareUrl = useCallback(
     async (setId: string, title: string): Promise<string> => {
@@ -48,27 +50,4 @@ export function useCopyWebTourLink(): (
     },
     [shareUrl]
   );
-}
-
-export function CopyWebTourLinkTask({
-  setId,
-  title,
-  onDone,
-}: {
-  setId: string;
-  title: string;
-  onDone: (copied: boolean) => void;
-}): null {
-  const copy = useCopyWebTourLink();
-  const done = useEffectEvent(onDone);
-  useEffect(() => {
-    let cancelled = false;
-    void copy(setId, title).then((ok) => {
-      if (!cancelled) done(ok);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [copy, setId, title]);
-  return null;
 }

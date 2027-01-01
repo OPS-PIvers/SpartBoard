@@ -9,6 +9,7 @@ import {
   QRConfig,
   BloomsTaxonomyConfig,
   BloomsDetailConfig,
+  AiResponsibleUseCardConfig,
   NeedDoPutThenConfig,
   FlashcardsConfig,
   ProjectsConfig,
@@ -694,6 +695,14 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
       parentWidgetId: '',
       level: 'remember',
     } satisfies BloomsDetailConfig,
+  },
+  'ai-responsible-use-card': {
+    w: 420,
+    h: 300,
+    config: {
+      kind: 'term',
+      refId: '',
+    } satisfies AiResponsibleUseCardConfig,
   },
   'need-do-put-then': {
     w: 400,

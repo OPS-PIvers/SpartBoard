@@ -35,7 +35,6 @@ describe('GroupDropZone — rename input', () => {
       <RandomGroups
         displayResult={groups}
         sharedGroups={sharedGroups}
-        editable
         onRenameGroup={onRenameGroup}
         onToggleLock={vi.fn()}
         {...extraProps}
@@ -155,7 +154,6 @@ describe('GroupDropZone — color picker Escape', () => {
       <RandomGroups
         displayResult={groups}
         sharedGroups={sharedGroups}
-        editable
         onToggleLock={vi.fn()}
         onChangeGroupColor={onChangeGroupColor}
       />
@@ -187,7 +185,6 @@ describe('GroupDropZone — color picker Escape', () => {
         <RandomGroups
           displayResult={groups}
           sharedGroups={sharedGroups}
-          editable
           onToggleLock={vi.fn()}
           onRenameGroup={vi.fn()}
           onChangeGroupColor={vi.fn()}
@@ -218,7 +215,6 @@ describe('RandomGroups — group looks and display names', () => {
       <RandomGroups
         displayResult={groups}
         sharedGroups={[{ id: 'b', name: '', color: 'bg-pink-500' }]}
-        editable
         groupLooks
         onToggleLock={vi.fn()}
       />
@@ -230,9 +226,7 @@ describe('RandomGroups — group looks and display names', () => {
   });
 
   it('keeps "Group N" names when looks are off', () => {
-    render(
-      <RandomGroups displayResult={groups} editable onToggleLock={vi.fn()} />
-    );
+    render(<RandomGroups displayResult={groups} onToggleLock={vi.fn()} />);
     expect(screen.getByText('Group 1')).toBeInTheDocument();
   });
 
@@ -240,7 +234,6 @@ describe('RandomGroups — group looks and display names', () => {
     render(
       <RandomGroups
         displayResult={groups}
-        editable
         onToggleLock={vi.fn()}
         formatName={(n) => n.split(' ').reverse().join(', ')}
       />

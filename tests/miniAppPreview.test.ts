@@ -30,7 +30,7 @@ describe('mini-app chat preview script', () => {
       helper()?.submit({ items: [{ id: 'q1', answer: 3 }] })
     ).resolves.toMatchObject({ attempt: 1 });
     expect(note()).toBe(
-      'Preview only. In SpartBoard this sends 1 answer to be graded.'
+      'Preview only. In Spartboard this sends 1 answer to be graded.'
     );
   });
 

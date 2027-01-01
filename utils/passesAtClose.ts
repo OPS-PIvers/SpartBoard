@@ -1,12 +1,19 @@
-import type { PassHold, PeriodAccessSessionFields } from '@/types';
-import { ownOpenAhead, pendingPasses } from '@/utils/periodAccess';
+import type { PassHold } from '@/types';
+import {
+  type ClosingSession,
+  opensWithClass,
+  outlastsClassClose,
+  ownOpenAhead,
+  pendingPasses,
+} from '@/utils/periodAccess';
+import { classNeverOpened } from '@/functions/src/shared/laterCloses';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type OwnTimesByStudentUid = Record<
   string,
   {
-    openAt: number;
+    openAt?: number;
     closeAt?: number;
     classId: string;
     from?: number;
@@ -15,7 +22,7 @@ export type OwnTimesByStudentUid = Record<
 >;
 
 export function passesAtClose(
-  session: PeriodAccessSessionFields | undefined,
+  session: ClosingSession | undefined,
   ownTimes: OwnTimesByStudentUid | undefined,
   now: number
 ): PassHold | null {
@@ -27,8 +34,20 @@ export function passesAtClose(
     const slot = session.studentAccess?.[uid];
     const ours =
       slot === own.until && session.studentAccessFrom?.[uid] === own.from;
-    if (ownOpenAhead(session, uid, now) !== null) {
-      const removed = own.until !== undefined && slot === undefined;
+    const removed = own.until !== undefined && slot === undefined;
+    if (opensWithClass(session, uid)) {
+      const closeAt = own.closeAt ?? 0;
+      if (
+        closeAt > now &&
+        outlastsClassClose(session, row, closeAt) &&
+        !classNeverOpened(row, session.accessMode, now) &&
+        !removed &&
+        !students[uid]
+      )
+        students[uid] = { from: null, until: closeAt };
+    } else if (own.openAt === undefined) {
+      continue;
+    } else if (ownOpenAhead(session, uid, now) !== null) {
       if (!students[uid] && !removed)
         students[uid] = {
           from: own.openAt,

@@ -1,7 +1,7 @@
 import {
   isWritingUnlocked,
   type WritingResponseStatus,
-} from '@/utils/writingResponseState';
+} from '@/functions/src/shared/writingResponseState';
 import { diffText } from '@/utils/writingLog';
 
 export const saveKeyOf = (tabId: string, saveCount: number): string =>

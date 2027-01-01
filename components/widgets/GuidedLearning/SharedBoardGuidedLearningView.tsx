@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 
 import { useAuth } from '@/context/useAuth';
 import { useGuidedLearning } from '@/hooks/useGuidedLearning';
@@ -10,12 +10,12 @@ import {
   type SharedBoardItemDoc,
 } from '@/utils/sharedBoardItems';
 import type { GuidedLearningSet } from '@/types';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { lazyNamed } from '@/utils/lazyNamed';
 
-const GuidedLearningPlayer = lazy(() =>
-  import('./components/GuidedLearningPlayer').then((m) => ({
-    default: m.GuidedLearningPlayer,
-  }))
+const GuidedLearningPlayer = lazyNamed(
+  () => import('./components/GuidedLearningPlayer'),
+  'GuidedLearningPlayer'
 );
 
 export const SharedBoardGuidedLearningView: React.FC<{
@@ -50,20 +50,7 @@ export const SharedBoardGuidedLearningView: React.FC<{
       onCopy={copy}
       onCopied={onCopied}
     >
-      <Suspense
-        fallback={
-          <div className="flex h-full items-center justify-center">
-            <Spinner
-              size="ml"
-              tone="muted"
-              style={{
-                width: 'min(32px, 8cqmin)',
-                height: 'min(32px, 8cqmin)',
-              }}
-            />
-          </div>
-        }
-      >
+      <Suspense fallback={<WidgetSkeleton />}>
         <GuidedLearningPlayer set={set} revealAnswers />
       </Suspense>
     </SharedBoardItemPanel>

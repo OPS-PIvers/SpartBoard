@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import type { SupportStaffLogRow } from './contract';
+import type { SupportStaffLogRow } from '@/functions/src/shared/supportStaff';
 
 export interface SupportStaffLogNames {
   actor: string;
