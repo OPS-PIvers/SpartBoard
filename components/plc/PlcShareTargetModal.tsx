@@ -1,8 +1,9 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Users2, X } from 'lucide-react';
+import { Users2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { Plc } from '@/types';
 import { getPlcMembers } from '@/utils/plc';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
@@ -10,7 +11,6 @@ import { usePlcs } from '@/hooks/usePlcs';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { FolderShareMode } from '@/components/common/library/folderShare';
-import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface PlcShareFolderOptions {
@@ -142,36 +142,23 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
       maxWidth="max-w-md"
       contentClassName=""
       customHeader={
-        <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0 w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
-              <Users2 className="w-5 h-5" />
+        <ModalHeader
+          leading={
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+              <Users2 className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white">
-                {t('plcDashboard.shareTargetModal.groupTitle', {
-                  defaultValue: 'Share with team',
-                })}
-              </h2>
-              <p className="text-xs text-white/80 mt-0.5 truncate max-w-[20rem]">
-                {quizTitle}
-              </p>
-            </div>
-          </div>
-          <IconButton
-            icon={<X className="w-5 h-5" />}
-            label={t('plcDashboard.shareTargetModal.close', {
-              defaultValue: 'Close',
-            })}
-            variant="on-dark"
-            size="xs"
-            shape="square"
-            className="shrink-0"
-            {...tourAttr('plc-share.close')}
-            onClick={onClose}
-            disabled={submitting}
-          />
-        </div>
+          }
+          title={t('plcDashboard.shareTargetModal.groupTitle', {
+            defaultValue: 'Share with team',
+          })}
+          subtitle={<p className="break-words">{quizTitle}</p>}
+          onClose={onClose}
+          closeLabel={t('plcDashboard.shareTargetModal.close', {
+            defaultValue: 'Close',
+          })}
+          closeDisabled={submitting}
+          closeAttrs={tourAttr('plc-share.close')}
+        />
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-4">

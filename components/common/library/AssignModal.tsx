@@ -3,6 +3,7 @@ import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
 import { Rocket } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import type { AssignModalProps, AssignModeOption } from './types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -66,29 +67,23 @@ export function AssignModal<TOptions>({
   const confirmButtonDisabled = confirmDisabled || submitting || outward.locked;
 
   const customHeader = (
-    <div className="flex items-center justify-between gap-4 px-6 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl">
-      <div className="min-w-0">
-        <SectionLabel as="p" tone="onDarkStrong" space="none">
-          {eyebrow}
-        </SectionLabel>
-        <h3
-          id={MODAL_LABEL_ID}
-          className="font-black text-lg text-white truncate"
+    <ModalHeader
+      eyebrow={eyebrow}
+      titleId={MODAL_LABEL_ID}
+      title={itemTitle}
+      actions={
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={submitting}
+          {...tourAttr('assign-modal.cancel-header')}
+          className="text-sm font-bold text-white/80 hover:text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          aria-label="Close"
         >
-          {itemTitle}
-        </h3>
-      </div>
-      <button
-        type="button"
-        onClick={onClose}
-        disabled={submitting}
-        {...tourAttr('assign-modal.cancel-header')}
-        className="text-sm font-bold text-white/80 hover:text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        aria-label="Close"
-      >
-        Cancel
-      </button>
-    </div>
+          Cancel
+        </button>
+      }
+    />
   );
 
   const footer = (
