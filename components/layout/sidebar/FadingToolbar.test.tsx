@@ -64,7 +64,7 @@ const ui = (annotationActive = false, widgets = [widget('a'), widget('b')]) => (
 );
 
 const toolbar = () => document.querySelector('[data-floating-toolbar]');
-const isAway = () => toolbar()?.hasAttribute('inert');
+const isAway = () => toolbar()?.getAttribute('data-faded') === 'true';
 const cover = (id: string, on = true) => {
   act(() => {
     io.fire?.(id, on);
@@ -152,11 +152,18 @@ describe('FadingToolbar', () => {
     expect(isAway()).toBe(true);
   });
 
-  it('moves keyboard focus into the toolbar', () => {
+  it('shows itself when a faded button takes keyboard focus', () => {
     render(ui());
     cover('a');
-    fireEvent.click(tab(), { detail: 0 });
-    expect(screen.getByText('Open Menu')).toHaveFocus();
+    const menu = screen.getByText('Open Menu');
+    act(() => menu.focus());
+    expect(menu).toHaveFocus();
+    expect(isAway()).toBe(false);
+    wait(10000);
+    expect(isAway()).toBe(false);
+    act(() => menu.blur());
+    wait(4100);
+    expect(isAway()).toBe(true);
   });
 
   it('stays in view while annotating or during a live tour', () => {

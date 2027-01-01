@@ -3,11 +3,11 @@ import {
   useRef,
   useState,
   type FC,
+  type FocusEvent,
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import { GlassCard } from '@/components/common/GlassCard';
@@ -109,20 +109,15 @@ export const FadingToolbar: FC<ToolbarProps> = ({
   const onPointerDown = (e: ReactPointerEvent) => {
     if (e.pointerType !== 'mouse') holdFor(TAP_SHOW_MS);
   };
-  const onTabClick = (e: MouseEvent<HTMLButtonElement>) => {
-    const { nativeEvent } = e;
-    if (e.detail > 0) {
-      const byMouse =
-        nativeEvent instanceof PointerEvent &&
-        nativeEvent.pointerType === 'mouse';
-      if (byMouse) hold();
-      else holdFor(TAP_SHOW_MS);
-      return;
-    }
-    flushSync(() => holdFor(TAP_SHOW_MS));
-    rootRef.current
-      ?.querySelector<HTMLElement>('[data-floating-toolbar] button')
-      ?.focus();
+  const onFocus = (e: FocusEvent) => {
+    if (e.target.matches(':focus-visible')) holdFor(TAP_SHOW_MS);
+  };
+  const onTabClick = ({ nativeEvent }: MouseEvent) => {
+    const byMouse =
+      nativeEvent instanceof PointerEvent &&
+      nativeEvent.pointerType === 'mouse';
+    if (byMouse) hold();
+    else holdFor(TAP_SHOW_MS);
   };
 
   return (
@@ -139,15 +134,14 @@ export const FadingToolbar: FC<ToolbarProps> = ({
         type="button"
         aria-label={t('sidebar.header.showToolbar')}
         inert={!covered}
-        tabIndex={away ? 0 : -1}
-        aria-hidden={!away}
+        tabIndex={-1}
         onClick={onTabClick}
-        className={`fixed left-0 h-14 w-11 flex items-center justify-start outline-hidden group/tab [-webkit-tap-highlight-color:transparent] transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`fixed left-0 h-14 w-11 flex items-center justify-start outline-hidden [-webkit-tap-highlight-color:transparent] transition-opacity duration-200 motion-reduce:transition-none ${
           away ? 'opacity-100 delay-150' : 'opacity-0'
         } ${covered ? 'pointer-events-auto' : ''}`}
         style={{ top: TOOLBAR_POSITION.top }}
       >
-        <span className="flex h-full w-5 items-center justify-center rounded-r-xl border border-l-0 border-white/60 bg-brand-blue-primary/90 text-white shadow-md group-focus-visible/tab:ring-2 group-focus-visible/tab:ring-brand-blue-light">
+        <span className="flex h-full w-5 items-center justify-center rounded-r-xl border border-l-0 border-white/60 bg-brand-blue-primary/90 text-white shadow-md">
           <ChevronRight className="w-4 h-4" strokeWidth={3} aria-hidden />
         </span>
       </button>
@@ -156,7 +150,8 @@ export const FadingToolbar: FC<ToolbarProps> = ({
         globalStyle={globalStyle}
         data-floating-toolbar=""
         data-tour-obstacle=""
-        inert={away}
+        data-faded={away}
+        onFocus={onFocus}
         onPointerDown={onPointerDown}
         className={`relative isolate flex items-center gap-2 p-2 rounded-full transition duration-200 ease-out motion-reduce:transition-none ${
           away
