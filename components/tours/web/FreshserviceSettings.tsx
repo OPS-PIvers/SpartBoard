@@ -12,8 +12,8 @@ import {
   saveFreshserviceSettings,
   type FreshserviceStatus,
 } from './freshservice';
-import { Spinner } from '@/components/common/Spinner';
 import { BusyLabel } from '@/components/common/BusyLabel';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const errorText = (err: unknown, fallback: string) => {
   const code = (err as { code?: string } | null)?.code ?? '';
@@ -94,9 +94,7 @@ export const FreshserviceSettings: React.FC<{
       }
     >
       {!status ? (
-        <div className="flex justify-center py-8">
-          <Spinner size="ml" tone="muted" label="Loading" />
-        </div>
+        <PageSkeleton layout="dialog" rows={2} className="pb-4" />
       ) : (
         <div className="flex flex-col gap-4 pb-4">
           <div className="flex flex-col gap-1">

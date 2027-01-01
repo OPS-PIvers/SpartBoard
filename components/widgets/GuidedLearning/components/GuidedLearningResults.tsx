@@ -95,8 +95,8 @@ import {
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { iconBtn } from '@/components/common/lightChrome';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
 import { sameClassId } from '@/utils/districtClassMatch';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 type PeriodSession = PeriodAccessSessionFields & {
   id: string;
@@ -893,12 +893,8 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       )}
 
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Spinner
-            size="ml"
-            style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-            className="text-slate-500"
-          />
+        <div className="min-h-0 flex-1">
+          <WidgetSkeleton />
         </div>
       ) : (
         <div

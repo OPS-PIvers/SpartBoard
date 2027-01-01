@@ -9,7 +9,7 @@ export interface PageSkeletonProps {
   tone?: PageSkeletonTone;
   rail?: boolean;
   toolbar?: boolean;
-  searchBar?: boolean;
+  searchBar?: boolean | 'wide';
   padded?: boolean;
   plain?: boolean;
   rows?: number;
@@ -33,9 +33,13 @@ const LINE_TONE: Record<PageSkeletonTone, string> = {
 
 const ToneContext = createContext<PageSkeletonTone>('light');
 
-const Bone: React.FC<{ className: string }> = ({ className }) => (
+const Bone: React.FC<{ className: string; style?: React.CSSProperties }> = ({
+  className,
+  style,
+}) => (
   <div
     className={`${BONE} ${BONE_TONE[useContext(ToneContext)]} ${className}`}
+    style={style}
   />
 );
 
@@ -162,6 +166,30 @@ export const PageSkeletonRail: React.FC = () => (
   </div>
 );
 
+const SearchBar: React.FC<{ wideOnly: boolean }> = ({ wideOnly }) => (
+  <Bone
+    className={`mb-4 h-[38px] w-full rounded-lg ${wideOnly ? 'hidden md:block' : ''}`}
+  />
+);
+
+const Body: React.FC<{
+  layout: PageSkeletonLayout;
+  tone: PageSkeletonTone;
+  plain: boolean;
+  rows: number;
+}> = ({ layout, tone, plain, rows }) => {
+  switch (layout) {
+    case 'table':
+      return <TableRows line={LINE_TONE[tone]} />;
+    case 'list':
+      return <ListRows plain={plain} rows={rows} line={LINE_TONE[tone]} />;
+    case 'cards':
+      return <Cards dark={tone === 'dark'} />;
+    case 'dialog':
+      return <DialogFields rows={rows} />;
+  }
+};
+
 export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   layout = 'table',
   tone = 'light',
@@ -187,14 +215,35 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
         aria-hidden="true"
       >
         {toolbar && <Toolbar />}
-        {searchBar && <Bone className="mb-4 h-[38px] w-full rounded-lg" />}
-        {layout === 'table' && <TableRows line={LINE_TONE[tone]} />}
-        {layout === 'list' && (
-          <ListRows plain={plain} rows={rows} line={LINE_TONE[tone]} />
-        )}
-        {layout === 'cards' && <Cards dark={tone === 'dark'} />}
-        {layout === 'dialog' && <DialogFields rows={rows} />}
+        {searchBar && <SearchBar wideOnly={searchBar === 'wide'} />}
+        <Body layout={layout} tone={tone} plain={plain} rows={rows} />
       </div>
     </div>
   </ToneContext.Provider>
+);
+
+export const WidgetSkeleton: React.FC<{ label?: string }> = ({
+  label = 'Loading',
+}) => (
+  <div
+    {...pieceMarker('WidgetSkeleton', {})}
+    role="status"
+    aria-label={label}
+    className="h-full w-full overflow-hidden"
+    style={{ containerType: 'size' }}
+  >
+    <div
+      aria-hidden="true"
+      className="flex h-full w-full flex-col justify-center"
+      style={{ gap: 'min(16px, 4cqmin)', padding: 'min(24px, 6cqmin)' }}
+    >
+      {['60%', '100%', '100%', '80%'].map((width, i) => (
+        <Bone
+          key={width + i}
+          className="shrink-0"
+          style={{ width, height: 'min(40px, 11cqmin)' }}
+        />
+      ))}
+    </div>
+  </div>
 );

@@ -1,4 +1,3 @@
-import { Spinner } from '@/components/common/Spinner';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -64,6 +63,8 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
 import { CONTROL_ICON } from '@/components/widgets/QuizWidget/components/results/resultsStyles';
 import type { StudentSort } from '@/components/widgets/QuizWidget/components/results/studentViewPrefs';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { Spinner } from '@/components/common/Spinner';
 
 const ACCENT = LIBRARY_HEADER_ACCENTS.writing ?? '#854d0e';
 
@@ -373,11 +374,8 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
       )}
 
       {loading ? (
-        <div className="flex flex-1 items-center justify-center text-yellow-800">
-          <Spinner
-            label="Loading"
-            style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-          />
+        <div className="min-h-0 flex-1">
+          <WidgetSkeleton />
         </div>
       ) : error ? (
         <ScaledEmptyState

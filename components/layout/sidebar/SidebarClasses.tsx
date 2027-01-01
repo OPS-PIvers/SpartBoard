@@ -53,9 +53,9 @@ import { CourseClassList } from '@/components/classes/course/CourseClassList';
 import { CourseActionsMenu } from '@/components/classes/course/CourseActionsMenu';
 import { useCourses } from '@/hooks/useCourses';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 import type { GoogleClassroomCourse } from '@/utils/classroomCourses';
 import { BusyLabel } from '@/components/common/BusyLabel';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const CLASSROOM_COURSES_READONLY_SCOPE =
   'https://www.googleapis.com/auth/classroom.courses.readonly';
@@ -819,115 +819,124 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
               })}
             </p>
 
-            {courseLoadState === 'loading' && (
-              <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-500">
-                <Spinner size="lg" tone="brand" />
-                <p className="text-sm font-semibold">
-                  {t('sidebar.classes.linkGoogleClassroom.loading', {
-                    defaultValue: 'Loading your Google Classroom courses…',
-                  })}
-                </p>
-              </div>
-            )}
-
-            {courseLoadState === 'error' && (
-              <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-                <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-slate-700">
-                    {t('sidebar.classes.linkGoogleClassroom.errorTitle', {
-                      defaultValue: 'Could not load Classroom courses',
+            <div className="h-80">
+              {courseLoadState === 'loading' && (
+                <div className="flex h-full flex-col gap-3 overflow-hidden text-slate-500">
+                  <p className="text-sm font-semibold">
+                    {t('sidebar.classes.linkGoogleClassroom.loading', {
+                      defaultValue: 'Loading your Google Classroom courses…',
                     })}
                   </p>
-                  {courseLoadError && (
-                    <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                      {courseLoadError}
+                  <PageSkeleton
+                    layout="list"
+                    padded={false}
+                    toolbar={false}
+                    label={t('sidebar.classes.linkGoogleClassroom.loading', {
+                      defaultValue: 'Loading your Google Classroom courses…',
+                    })}
+                  />
+                </div>
+              )}
+
+              {courseLoadState === 'error' && (
+                <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+                  <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
+                    <AlertTriangle className="w-6 h-6 text-red-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-700">
+                      {t('sidebar.classes.linkGoogleClassroom.errorTitle', {
+                        defaultValue: 'Could not load Classroom courses',
+                      })}
                     </p>
-                  )}
+                    {courseLoadError && (
+                      <p className="text-xs text-slate-500 mt-1 max-w-xs">
+                        {courseLoadError}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    onClick={() => void loadCourses()}
+                    {...tourAttr('classes.classroom-retry')}
+                    type="button"
+                    size="sm"
+                    shape="xl"
+                    className="mt-1"
+                  >
+                    {t('common.retry', { defaultValue: 'Try Again' })}
+                  </Button>
                 </div>
-                <Button
-                  onClick={() => void loadCourses()}
-                  {...tourAttr('classes.classroom-retry')}
-                  type="button"
-                  size="sm"
-                  shape="xl"
-                  className="mt-1"
-                >
-                  {t('common.retry', { defaultValue: 'Try Again' })}
-                </Button>
-              </div>
-            )}
+              )}
 
-            {courseLoadState === 'loaded' && courses.length === 0 && (
-              <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
-                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
-                  <GraduationCap className="w-6 h-6 text-slate-300" />
+              {courseLoadState === 'loaded' && courses.length === 0 && (
+                <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
+                    <GraduationCap className="w-6 h-6 text-slate-300" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm font-bold text-slate-600">
+                      {t('sidebar.classes.linkGoogleClassroom.emptyTitle', {
+                        defaultValue: 'No active Classroom courses found',
+                      })}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5 max-w-xs">
+                      {t('sidebar.classes.linkGoogleClassroom.emptySubtitle', {
+                        defaultValue:
+                          'You don’t teach any active Google Classroom courses on this account.',
+                      })}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-center">
-                  <p className="text-sm font-bold text-slate-600">
-                    {t('sidebar.classes.linkGoogleClassroom.emptyTitle', {
-                      defaultValue: 'No active Classroom courses found',
-                    })}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-0.5 max-w-xs">
-                    {t('sidebar.classes.linkGoogleClassroom.emptySubtitle', {
-                      defaultValue:
-                        'You don’t teach any active Google Classroom courses on this account.',
-                    })}
-                  </p>
-                </div>
-              </div>
-            )}
+              )}
 
-            {courseLoadState === 'loaded' && courses.length > 0 && (
-              <div className="flex flex-col gap-2 max-h-80 overflow-y-auto custom-scrollbar -mx-1 px-1">
-                {courses.map((course, courseIndex) => {
-                  const isSelected = selectedCourseId === course.id;
-                  return (
-                    <button
-                      key={course.id}
-                      onClick={() => setSelectedCourseId(course.id)}
-                      {...tourFieldAttr(
-                        'classes.classroom-course-row',
-                        'classes',
-                        `row-${courseIndex + 1}`
-                      )}
-                      aria-pressed={isSelected}
-                      className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
-                        isSelected
-                          ? 'border-brand-blue-primary bg-brand-blue-lighter ring-1 ring-brand-blue-primary/20'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div
-                        className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${
+              {courseLoadState === 'loaded' && courses.length > 0 && (
+                <div className="flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar -mx-1 px-1">
+                  {courses.map((course, courseIndex) => {
+                    const isSelected = selectedCourseId === course.id;
+                    return (
+                      <button
+                        key={course.id}
+                        onClick={() => setSelectedCourseId(course.id)}
+                        {...tourFieldAttr(
+                          'classes.classroom-course-row',
+                          'classes',
+                          `row-${courseIndex + 1}`
+                        )}
+                        aria-pressed={isSelected}
+                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
                           isSelected
-                            ? 'bg-brand-blue-primary text-white'
-                            : 'bg-slate-100 text-slate-400'
+                            ? 'border-brand-blue-primary bg-brand-blue-lighter ring-1 ring-brand-blue-primary/20'
+                            : 'border-slate-200 hover:border-slate-300 bg-white'
                         }`}
                       >
-                        <GraduationCap className="w-4 h-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold text-slate-800 truncate">
-                          {course.name}
+                        <div
+                          className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${
+                            isSelected
+                              ? 'bg-brand-blue-primary text-white'
+                              : 'bg-slate-100 text-slate-400'
+                          }`}
+                        >
+                          <GraduationCap className="w-4 h-4" />
                         </div>
-                        {course.section && (
-                          <div className="text-xs text-slate-500 truncate">
-                            {course.section}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold text-slate-800 truncate">
+                            {course.name}
                           </div>
+                          {course.section && (
+                            <div className="text-xs text-slate-500 truncate">
+                              {course.section}
+                            </div>
+                          )}
+                        </div>
+                        {isSelected && (
+                          <Check className="shrink-0 w-4 h-4 text-brand-blue-primary" />
                         )}
-                      </div>
-                      {isSelected && (
-                        <Check className="shrink-0 w-4 h-4 text-brand-blue-primary" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </Modal>
       )}

@@ -28,7 +28,7 @@ import {
 } from './publicLinkModel';
 import { publicLinkDevSeed, readConfirmedPicture } from './publicLinkStore';
 import { Checkbox } from '@/components/common/Checkbox';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface SeenPicture {
   src: string;
@@ -306,13 +306,16 @@ export const PublicLinkConfirm: React.FC<{
           {t('tourPublicLink.confirmIntro')}
         </p>
         {loaded.kind === 'loading' ? (
-          <p
-            role="status"
-            className="flex items-center gap-2 py-8 text-sm text-slate-500"
-          >
-            <Spinner size="sm" className="motion-reduce:animate-none" />
-            {t('tourPublicLink.confirmLoading')}
-          </p>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-slate-500">
+              {t('tourPublicLink.confirmLoading')}
+            </p>
+            <PageSkeleton
+              layout="dialog"
+              rows={3}
+              label={t('tourPublicLink.confirmLoading')}
+            />
+          </div>
         ) : loaded.kind === 'failed' || !view ? (
           <p role="alert" className="py-8 text-sm text-brand-red-primary">
             {t('tourPublicLink.confirmFailed')}

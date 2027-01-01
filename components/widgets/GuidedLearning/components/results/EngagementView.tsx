@@ -6,7 +6,7 @@ import type { EngagementSummary } from '../../utils/progress';
 import { StepFunnel } from './StepFunnel';
 import { MisclickHeatmap } from './MisclickHeatmap';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 const headingStyle = {
   fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
   marginBottom: 'min(8px, 2cqmin)',
@@ -35,11 +35,9 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
     }
     if (!summary) {
       return (
-        <Spinner
-          size="ml"
-          style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          className="text-slate-500 mx-auto"
-        />
+        <div style={{ height: 'min(96px, 24cqmin)' }}>
+          <WidgetSkeleton />
+        </div>
       );
     }
     if (summary.viewers === 0) {
