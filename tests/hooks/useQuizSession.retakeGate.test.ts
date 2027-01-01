@@ -37,6 +37,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 let pointer: Record<string, unknown> | null;
 let response: Record<string, unknown>;
 let pointerFails: string | null;
+let ownTimes: Record<string, unknown> | null | 'refused';
 
 async function open(over: Record<string, unknown>) {
   sessionData.current = {
@@ -73,6 +74,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   pointer = null;
   pointerFails = null;
+  ownTimes = null;
   response = {
     studentUid: UID,
     classId: 'A',
@@ -94,11 +96,15 @@ beforeEach(() => {
       return Promise.reject(
         Object.assign(new Error(pointerFails), { code: pointerFails })
       );
-    const data = ref.path.includes('/responses/')
-      ? response
-      : ref.path.startsWith('student_assignments/')
-        ? pointer
-        : null;
+    if (ref.path.startsWith('student_times/') && ownTimes === 'refused')
+      return Promise.reject(new Error('permission-denied'));
+    const data = ref.path.startsWith('student_times/')
+      ? ownTimes
+      : ref.path.includes('/responses/')
+        ? response
+        : ref.path.startsWith('student_assignments/')
+          ? pointer
+          : null;
     return Promise.resolve({ exists: () => data !== null, data: () => data });
   }) as never);
   vi.mocked(firestore.onSnapshot).mockReturnValue(vi.fn());
@@ -391,5 +397,40 @@ describe('opening a view-only link', () => {
     });
     expect(firestore.setDoc).not.toHaveBeenCalled();
     expect(firestore.updateDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe("a session that keeps a student's own times on their own doc", () => {
+  const later = Date.now() + DAY;
+  const closedClass = {
+    studentTimesHidden: true,
+    periodAccess: { A: row({ state: 'closed' }) },
+  };
+
+  it('uses the pass on the doc', async () => {
+    ownTimes = { studentAccess: { [UID]: later } };
+    const { result, error, reset } = await open(closedClass);
+    expect(error).toBeNull();
+    expect(reset).toBe(true);
+    expect(result.current.session?.studentAccess).toEqual({ [UID]: later });
+  });
+
+  it.each([
+    ['missing', null],
+    ['refused', 'refused' as const],
+  ])('falls back to the session when the doc is %s', async (_n, doc) => {
+    ownTimes = doc;
+    const { error, reset } = await open({
+      ...closedClass,
+      studentAccess: { [UID]: later },
+    });
+    expect(error).toBeNull();
+    expect(reset).toBe(true);
+  });
+
+  it('ignores the doc while the session does not hide times', async () => {
+    ownTimes = { studentAccess: { [UID]: later } };
+    const { reset } = await open({ periodAccess: closedClass.periodAccess });
+    expect(reset).toBe(false);
   });
 });

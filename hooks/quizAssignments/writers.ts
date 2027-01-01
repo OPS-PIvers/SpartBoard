@@ -12,6 +12,15 @@ import {
   findQuizSessionsByCode,
   readJoinCodeOwner,
 } from '@/utils/quizJoinCodes';
+import { workedAfterPass } from '@/functions/src/shared/passWindows';
+import {
+  readsStudentTimeDocs,
+  type StudentTimePatch,
+} from '@/functions/src/shared/studentTimeDocs';
+import {
+  setStudentTimeDocs,
+  withAllStudentTimes,
+} from '@/utils/studentTimeDocs';
 import type { QuizResponse, QuizSession, QuizSessionSection } from '@/types';
 import {
   acceptsStudents,
@@ -41,7 +50,10 @@ export async function commitQuizLifecycle(
   );
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(sessionRef);
-    const session = snap.data() as QuizSession | undefined;
+    const session = await withAllStudentTimes(
+      sessionRef,
+      snap.data() as QuizSession | undefined
+    );
     const ended = session
       ? deriveRunState('quiz', session)?.phase === 'ended'
       : false;
@@ -64,15 +76,21 @@ export async function commitQuizLifecycle(
       (session.reopenedFor?.length ?? 0) > 0
         ? { passHold: deleteField() }
         : {};
-    const clearPasses: Record<string, unknown> =
-      event.type === 'end'
-        ? Object.fromEntries(
-            (session?.reopenedFor ?? []).flatMap((uid) => [
-              [`studentAccess.${uid}`, deleteField()],
-              [`studentAccessFrom.${uid}`, deleteField()],
-            ])
-          )
-        : {};
+    const clearPasses: Record<string, unknown> = {};
+    const times: Record<string, StudentTimePatch> = {};
+    for (const uid of (session && Object.keys(clearPicks).length > 0
+      ? session.reopenedFor
+      : null) ?? []) {
+      times[uid] = { reopenedFor: deleteField() };
+      if (event.type !== 'end' || !session) continue;
+      const worked = workedAfterPass(session, uid, now);
+      times[uid].studentAccess = deleteField();
+      times[uid].studentAccessFrom = deleteField();
+      if (worked) times[uid].studentWorked = worked;
+      clearPasses[`studentAccess.${uid}`] = deleteField();
+      clearPasses[`studentAccessFrom.${uid}`] = deleteField();
+      if (worked) clearPasses[`studentWorked.${uid}`] = worked;
+    }
     const clearMarks =
       event.type === 'reopen' || event.type === 'resume'
         ? { closedAt: deleteField(), doneAt: deleteField() }
@@ -102,12 +120,14 @@ export async function commitQuizLifecycle(
     tx.update(sessionRef, {
       ...sessionPatch,
       ...(event.type === 'end' ? { revealedAnswers: deleteField() } : {}),
-      ...clearPicks,
+      ...(readsStudentTimeDocs(session)
+        ? {}
+        : { ...clearPicks, ...clearPasses }),
       ...clearHold,
-      ...clearPasses,
       ...(pauseSpans ? { pauseSpans } : {}),
       ...(session && extraSessionPatch ? extraSessionPatch(session) : {}),
     });
+    setStudentTimeDocs(tx, sessionRef, times);
     return patches;
   });
 }

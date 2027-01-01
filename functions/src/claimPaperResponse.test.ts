@@ -436,6 +436,17 @@ describe('handleReleasePaperResponse', () => {
     expect(store.get(`quiz_sessions/${SESSION}`)?.teacherUid).toBe(TEACHER);
   });
 
+  it('drops the pass on the old device doc of a session that hides times', async () => {
+    session({ studentTimesHidden: true });
+    await release();
+    expect(store.has(`quiz_sessions/${SESSION}/student_times/anon-1`)).toBe(
+      true
+    );
+    expect(store.get(`quiz_sessions/${SESSION}`)).not.toHaveProperty(
+      'studentAccess'
+    );
+  });
+
   it('leaves passes alone when the row is already at its PIN key', async () => {
     row();
     session({ studentAccess: { [KEY]: NOW + 1, 'anon-1': NOW + 1 } });

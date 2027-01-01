@@ -30,6 +30,7 @@ import {
 } from './progress';
 import { startHoldRef } from './startHold';
 import { teacherIssuerOrgs } from '../issuerClassId';
+import { withQuizStudentTimes } from '../quizStudentTimes';
 
 type Doc = Record<string, unknown>;
 
@@ -334,7 +335,12 @@ export async function buildCaseloadNow(
               db,
               s.kind,
               s.sessionId,
-              s.data,
+              await withQuizStudentTimes(
+                db.collection(SESSION_COLLECTION[s.kind]).doc(s.sessionId),
+                s.data,
+                undefined,
+                uid
+              ),
               uid,
               found,
               deps,

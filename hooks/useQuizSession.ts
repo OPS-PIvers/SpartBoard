@@ -260,6 +260,10 @@ import {
   responseClassForJoin,
 } from '@/hooks/quizSession/responseClass';
 import { ownSessionClasses, sessionClassLabel } from '@/utils/responseClass';
+import {
+  useAllStudentTimes,
+  useOwnStudentTimes,
+} from '@/hooks/quizSession/useStudentTimeDocs';
 import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
@@ -328,13 +332,14 @@ export const useQuizSessionTeacher = (
     readsModifiedLevels(rawSession) ? sessionId : null,
     2
   );
+  const timedSession = useAllStudentTimes(sessionId, rawSession);
   const session = useMemo(
     () =>
       mergeModifiedLevels(
-        mergeQuizSessionContent(rawSession, content),
+        mergeQuizSessionContent(timedSession, content),
         modifiedLevels
       ),
-    [rawSession, content, modifiedLevels]
+    [timedSession, content, modifiedLevels]
   );
   useBlockReload(
     session !== null &&
@@ -618,7 +623,7 @@ export const useQuizSessionTeacher = (
       ]);
       const restartClock = reopenRestartsClock(
         target,
-        rawSession ?? {},
+        timedSession ?? {},
         getServerNow(),
         multiplier
       );
@@ -659,7 +664,7 @@ export const useQuizSessionTeacher = (
       }
       await batch.commit();
     },
-    [sessionId, responses, rawSession, overridesByStudentUid]
+    [sessionId, responses, rawSession, timedSession, overridesByStudentUid]
   );
   const unlockStudentAttempt = useCallback(
     (responseKey: string, opts?: UnlockOpts) =>
@@ -941,7 +946,7 @@ export interface UseQuizSessionStudentResult {
 }
 
 export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
-  const [session, setSession] = useState<QuizSession | null>(null);
+  const [rawSession, setSession] = useState<QuizSession | null>(null);
   const [myResponse, setMyResponse] = useState<QuizResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -992,12 +997,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
   const mediaResponseEnabledRef = useRef(false);
   useLayoutEffect(() => {
-    mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
-  }, [session?.mediaResponseEnabled]);
+    mediaResponseEnabledRef.current = rawSession?.mediaResponseEnabled === true;
+  }, [rawSession?.mediaResponseEnabled]);
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
   useLayoutEffect(() => {
-    paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
-  }, [session?.paperWrittenQuestionIds]);
+    paperWrittenIdsRef.current = rawSession?.paperWrittenQuestionIds ?? [];
+  }, [rawSession?.paperWrittenQuestionIds]);
   const isPaperAnswered = useCallback(
     (existing: QuizResponse, questionId: string) =>
       !!existing.answers?.some(
@@ -1047,6 +1052,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
   const [sessionIdState, setSessionIdState] = useState<string | null>(null);
   const [periodKeys, setPeriodKeys] = useState<string[]>([]);
+  const { session, withOwnTimes } = useOwnStudentTimes(
+    sessionIdState,
+    rawSession
+  );
 
   useEffect(() => {
     if (!sessionIdState) return;
@@ -1350,7 +1359,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
         const sessionDoc = joinable[0];
-        const sessionData = sessionDoc.data;
+        let sessionData = sessionDoc.data;
         const viewOnly = sessionData.mode === 'view-only';
         if (isAnonymous && !sanitizedPin && !viewOnly)
           throw new Error('PIN is required');
@@ -1435,6 +1444,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             throw new Error(NOT_IN_CLASS_MESSAGE);
           }
         }
+
+        sessionData = await withOwnTimes(
+          sessionDoc.id,
+          sessionData,
+          studentUid
+        );
 
         if (viewOnly) {
           if (needsQuizPassword(sessionData, studentUid))
@@ -1858,7 +1873,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setLoading(false);
       }
     },
-    [waitWhileAbsent, recheckContent]
+    [waitWhileAbsent, recheckContent, withOwnTimes]
   );
   useLayoutEffect(() => {
     joinAgainRef.current = joinQuizSession;

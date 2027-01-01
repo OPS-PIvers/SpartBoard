@@ -11,6 +11,7 @@ import {
 const store = vi.hoisted(() => ({
   doc: null as Record<string, unknown> | null,
   writes: [] as Array<[string, Record<string, unknown>]>,
+  times: [] as Array<{ id: string; data: () => unknown }>,
   periodArgs: [] as unknown[],
 }));
 
@@ -56,7 +57,9 @@ vi.mock('firebase/firestore', () => {
   };
   return {
     FieldPath,
+    collection: (...segs: string[]) => segs.join('/'),
     doc: (_db: unknown, ...segs: string[]) => segs.join('/'),
+    getDocs: vi.fn(() => Promise.resolve({ docs: store.times })),
     getDoc: vi.fn(() =>
       Promise.resolve({
         data: () => (store.doc ? structuredClone(store.doc) : undefined),
@@ -450,6 +453,28 @@ describe('closing the last class with a later own Opens', () => {
       expect(lifecycle.end).not.toHaveBeenCalled();
     }
   );
+
+  it('names no student on a session that hides times', async () => {
+    const until = Date.now() + 3_600_000;
+    store.times = [
+      { id: 's1', data: () => ({ studentAccess: { s1: until } }) },
+    ];
+    const own = {
+      ...run({ periodAccess: { c1: row() } }),
+      studentTimesHidden: true,
+    };
+    const x = setup(own, lifecycleOf({ keepLiveForPasses: true }));
+    await act(() => x.current.closeClass('c1'));
+    store.times = [];
+    const holds = store.writes.map(([path, w]) => [path, w.passHold]);
+    expect(holds).toEqual([
+      [expect.stringMatching(/_sessions\//), { until }],
+      [
+        expect.stringMatching(/^users\//),
+        { until, students: { s1: { from: null, until } } },
+      ],
+    ]);
+  });
 });
 
 describe('useAssignmentClassActions with a server writer (Writing)', () => {

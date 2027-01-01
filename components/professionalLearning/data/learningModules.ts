@@ -47,12 +47,10 @@ export function watchModules(
 ): () => void {
   const ref = collection(db, PL_MODULES_COLLECTION);
   const q =
-    'all' in scope ? ref : query(ref, where('ownerEmail', '==', scope.ownerEmail));
-  return onSnapshot(
-    q,
-    (snap) => onChange(splitDocs(snap.docs)),
-    onError
-  );
+    'all' in scope
+      ? ref
+      : query(ref, where('ownerEmail', '==', scope.ownerEmail));
+  return onSnapshot(q, (snap) => onChange(splitDocs(snap.docs)), onError);
 }
 
 export async function saveModule(module: LearningModule): Promise<void> {

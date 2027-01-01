@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import {
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   runTransaction,
@@ -8,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { deriveAssignedStatus } from '@/utils/assignedStatus';
+import { classPauses } from '@/utils/quizTimeLimit';
 import type { PassHold, PeriodAccess } from '@/types';
 import { useQuizAssignments } from './useQuizAssignments';
 
@@ -16,6 +18,7 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
   collection: vi.fn(() => 'coll'),
   deleteField: vi.fn(() => '__delete'),
   doc: vi.fn(),
+  getDoc: vi.fn(),
   FieldPath: vi.fn(function (this: { path: string }, ...segs: string[]) {
     this.path = segs.join('.');
   }),
@@ -58,15 +61,24 @@ const UNTIL = Date.now() + 3_600_000;
 
 async function reopenFor(
   uids: string[],
-  saved: Record<string, unknown> = {}
+  saved: Record<string, unknown> = {},
+  session: Record<string, unknown> | Error = {}
 ): Promise<Record<string, Written>> {
   const written: Record<string, Written> = {};
+  (getDoc as Mock).mockImplementation(() =>
+    session instanceof Error
+      ? Promise.reject(session)
+      : Promise.resolve({ data: () => session })
+  );
   (writeBatch as Mock).mockReturnValue({
     update: (ref: string, ...pairs: unknown[]) => {
       const out: Written = {};
       for (let i = 0; i < pairs.length; i += 2)
         out[(pairs[i] as { path: string }).path] = pairs[i + 1];
       written[ref] = out;
+    },
+    set: (ref: string, data: Written) => {
+      written[ref] = data;
     },
     commit: vi.fn().mockResolvedValue(undefined),
   });
@@ -103,8 +115,8 @@ const passOf = (written: Record<string, Written>) =>
 
 describe('reopenForStudents', () => {
   beforeEach(() => {
-    (doc as Mock).mockImplementation((_db: unknown, ...segs: string[]) =>
-      segs.join('/')
+    (doc as Mock).mockImplementation((parent: unknown, ...segs: string[]) =>
+      [...(typeof parent === 'string' ? [parent] : []), ...segs].join('/')
     );
     (getDocs as Mock).mockResolvedValue({ docs: [], empty: true });
     (runTransaction as Mock).mockResolvedValue({ status: 'ended' });
@@ -120,6 +132,68 @@ describe('reopenForStudents', () => {
       expect(written[ref]['periodAccess.cl-2.state']).toBe('closed');
       expect(typeof written[ref]['periodAccess.cl-2.closedAt']).toBe('number');
     }
+  });
+
+  it("puts the reopen on the student's own doc too", async () => {
+    const written = await reopenFor(['u1']);
+    const letIn = written['quiz_sessions/a-1']['studentLetIn.u1'] as {
+      at: number;
+    };
+    expect(letIn).toMatchObject({ until: UNTIL });
+    expect(Math.abs(letIn.at - Date.now())).toBeLessThan(60_000);
+    expect(written['quiz_sessions/a-1/student_times/u1']).toEqual({
+      reopenedFor: ['u1'],
+      studentAccess: { u1: UNTIL },
+      studentAccessFrom: { u1: '__delete' },
+      studentLetIn: { u1: letIn },
+    });
+  });
+
+  it('takes no time from a student already working on a pass with no start', async () => {
+    const MIN = 60_000;
+    const now = Date.now();
+    const closedAt = now - 90 * MIN;
+    const running = {
+      periodAccess: {
+        c: { state: 'closed', closedAt, pausedAt: closedAt },
+      },
+      studentAccess: { u1: UNTIL },
+    };
+    const written = await reopenFor(['u1'], {}, running);
+    const letIn = written['quiz_sessions/a-1']['studentLetIn.u1'] as {
+      at: number;
+      until: number;
+    };
+    const { pauseSpans } = classPauses(
+      { ...running, studentLetIn: { u1: letIn } },
+      'c',
+      { uid: 'u1', now: now + MIN }
+    );
+    expect(pauseSpans).toEqual([{ from: closedAt, to: letIn.at }]);
+    expect(letIn.at).toBeGreaterThanOrEqual(now);
+  });
+
+  it('still saves when the session cannot be read offline', async () => {
+    const offline = Object.assign(new Error('offline'), {
+      code: 'unavailable',
+    });
+    const written = await reopenFor(['u1'], {}, offline);
+    expect(written['quiz_sessions/a-1']['studentAccess.u1']).toBe(UNTIL);
+    expect(written['quiz_sessions/a-1/student_times/u1']).toBeDefined();
+  });
+
+  it('keeps student times off a session that hides them', async () => {
+    (getDocs as Mock).mockResolvedValue({ docs: [], empty: true });
+    const written = await reopenFor(['u1'], {}, { studentTimesHidden: true });
+    const saved = written['quiz_sessions/a-1'];
+    expect(saved.passHold).toEqual({ until: UNTIL });
+    expect(
+      Object.keys(saved).filter((k) => /^(student|reopenedFor)/.test(k))
+    ).toEqual([]);
+    expect(written['quiz_sessions/a-1/student_times/u1']).toMatchObject({
+      reopenedFor: ['u1'],
+      studentAccess: { u1: UNTIL },
+    });
   });
 
   it('closes at the time the teacher selected', async () => {

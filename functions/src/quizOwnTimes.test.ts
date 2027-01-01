@@ -4,6 +4,7 @@ import { quizAttemptDeadline } from './quizTurnIn';
 import {
   HANDOVER_LEAD_MS,
   classChangeOwnTimes,
+  ownTimesChanges,
   ownTimesMark,
   ownTimesPass,
   savedOwnTimes,
@@ -704,5 +705,36 @@ describe('own times through a run', () => {
       until: at(25),
       students: { u: day },
     });
+  });
+});
+
+describe('a pass that moved with no stored own times left', () => {
+  const had = { from: at(-2), to: at(-1) };
+  const change = (ownOpenBefore: number | null) =>
+    ownTimesChanges(
+      start(manualOpen).session,
+      { status: 'active' },
+      NOW,
+      new Map([
+        [
+          'u',
+          {
+            before: { from: had.from, until: had.to },
+            after: { from: null, until: null },
+            had,
+            changedAt: NOW,
+            ownOpenBefore,
+            ownOpenAt: null,
+          },
+        ],
+      ])
+    );
+
+  it('still records the time a student with own times had', () => {
+    expect(change(had.from)?.worked.get('u')).toEqual([had]);
+  });
+
+  it('records nothing for a student who had no own times', () => {
+    expect(change(null)).toBeNull();
   });
 });
