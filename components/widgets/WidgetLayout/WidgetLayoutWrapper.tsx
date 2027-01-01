@@ -2,13 +2,7 @@ import React, { Suspense } from 'react';
 import { WidgetComponentProps } from '@/types';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
-import { Spinner } from '@/components/common/Spinner';
-
-const LoadingFallback = () => (
-  <div className="flex items-center justify-center h-full w-full">
-    <Spinner size="lg" tone="brand" />
-  </div>
-);
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface WidgetLayoutWrapperProps extends Omit<
   WidgetComponentProps,
@@ -49,7 +43,7 @@ export const WidgetLayoutWrapper: React.FC<WidgetLayoutWrapperProps> = ({
 
   return (
     <LazyChunkErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
+      <Suspense fallback={<WidgetSkeleton />}>
         <WidgetComponent {...componentProps} />
       </Suspense>
     </LazyChunkErrorBoundary>

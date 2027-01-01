@@ -4,7 +4,7 @@ import { Speech, ExternalLink } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { useBlendingBoardConfig } from '@/components/widgets/BlendingBoard/hooks/useBlendingBoardConfig';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 export const BlendingBoardWidget: React.FC<{ widget: WidgetData }> = ({
   widget: _widget,
@@ -12,23 +12,7 @@ export const BlendingBoardWidget: React.FC<{ widget: WidgetData }> = ({
   const { url, isLoading } = useBlendingBoardConfig();
 
   if (isLoading) {
-    return (
-      <WidgetLayout
-        padding="p-0"
-        content={
-          <div className="w-full h-full flex items-center justify-center">
-            <Spinner
-              size="ml"
-              style={{
-                width: 'min(32px, 8cqmin)',
-                height: 'min(32px, 8cqmin)',
-              }}
-              className="text-slate-300"
-            />
-          </div>
-        }
-      />
-    );
+    return <WidgetLayout padding="p-0" content={<WidgetSkeleton />} />;
   }
 
   const isValidUrl = url.toLowerCase().startsWith('https://');

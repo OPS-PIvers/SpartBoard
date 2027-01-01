@@ -19,7 +19,7 @@
   "components/tours/editor/shell/TourEditorShell.tsx": 1,
   "components/widgets/Agenda/Widget.tsx": 2,
   "components/widgets/DiceWidget/ClassicWidget.tsx": 1,
-  "components/widgets/DrawingWidget/Widget.tsx": 4,
+  "components/widgets/DrawingWidget/Widget.tsx": 3,
   "components/widgets/GuidedLearning/components/studio/StudioFilmstrip.tsx": 1,
   "components/widgets/LunchCount/MiddleHighLunchCount.tsx": 1,
   "components/widgets/LunchCount/redesign/RedesignedLunchCount.tsx": 1,
