@@ -542,7 +542,7 @@ const handle = createExternalHandler({
             .catch(() => undefined);
       }
     }
-    await runs.forget(message.tour.setId);
+    await runs.forget(message.tour.setId, parsed.check ? 'keep' : 'drop');
     return tabId;
   },
   openWebTour: (setId, stepIndex) => openPublished(setId, null, stepIndex),

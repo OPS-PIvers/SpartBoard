@@ -132,7 +132,7 @@ describe('createRunRecorder', () => {
   it('stops recording a tour that was handed over another way', async () => {
     const { r, sent } = recorder();
     await r.begin('set1', 1700, locators, pages);
-    await r.forget('set1');
+    await r.forget('set1', 'drop');
     const count = sent.length;
     await r.onPost({ type: 'web-tour/done', setId: 'set1' });
     expect(sent.length).toBe(count);
@@ -240,6 +240,17 @@ describe('createRunRecorder', () => {
       expect(kept.get('set1')?.at.index).toBe(landing || undefined);
     }
   );
+
+  it('drops the position when a page plays the tour itself, and keeps it through a check', async () => {
+    const { r, kept } = recorder();
+    await r.begin('set1', 1700, locators, pages);
+    void r.onPost({ type: 'web-tour/exit', setId: 'set1', stepIndex: 2 });
+    await r.forget('set1', 'keep');
+    expect(kept.get('set1')?.at.index).toBe(2);
+    await r.forget('set1', 'drop');
+    await r.onPost({ type: 'web-tour/closed', setId: 'set1', stepIndex: 3 });
+    expect(kept.size).toBe(0);
+  });
 
   it('drops the position when the tour starts over', async () => {
     const { r, kept, sent } = recorder();
