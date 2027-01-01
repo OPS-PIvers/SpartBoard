@@ -30,9 +30,18 @@ async function withInlineContent<T extends Record<string, unknown>>(
 
 export async function withQuizSessionContent<T extends Record<string, unknown>>(
   sessionRef: admin.firestore.DocumentReference,
-  session: T
+  session: T,
+  timesOf: 'everyone' | 'nobody' | { uid: string } = 'everyone'
 ): Promise<T> {
-  const data = await withQuizStudentTimes(sessionRef, session);
+  const data =
+    timesOf === 'nobody'
+      ? session
+      : await withQuizStudentTimes(
+          sessionRef,
+          session,
+          undefined,
+          timesOf === 'everyone' ? undefined : timesOf.uid
+        );
   const readLevel = async (level: 1 | 2) =>
     (
       await sessionRef

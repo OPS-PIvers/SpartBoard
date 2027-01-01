@@ -234,7 +234,7 @@ import {
   publishedKeyRef,
   refreshPublishedKey,
 } from './quizAssignments/publishedKey';
-import { commitReopen, reopenFields } from './quizAssignments/reopenFields';
+import { commitReopen } from './quizAssignments/reopenFields';
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
 import { quizGradeDoc, quizGradeRef } from './quizAssignments/gradeDocs';
 import {
@@ -1100,12 +1100,11 @@ export const useQuizAssignments = (
         (await convertQuizToPerClass(userId, assignmentId, rosters, orgId));
       if (!periodAccess) throw new Error('Could not reopen for these students');
       await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
-      const fields = reopenFields(live, periodAccess, {
+      await commitReopen(userId, assignmentId, live, periodAccess, {
         uids,
         letInUids,
         until,
       });
-      await commitReopen(userId, assignmentId, fields);
       await resumeAssignment(assignmentId);
     },
     [userId, resumeAssignment, setAssignmentTargets, orgId]

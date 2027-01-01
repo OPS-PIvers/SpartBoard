@@ -721,13 +721,7 @@ export async function writeQuizStudentPasses(
             runCloseAt,
             now,
           });
-    await writePassChanges(
-      tx,
-      sessionRef,
-      assignmentRef,
-      session.reopenedFor,
-      changes
-    );
+    await writePassChanges(tx, sessionRef, assignmentRef, session, changes);
     if (changes.checkAt !== null && dueSooner(changes.checkAt, check))
       tx.set(checkRef, { dueAt: changes.checkAt });
   });

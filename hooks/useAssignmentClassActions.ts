@@ -8,6 +8,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { sessionPassHold } from '@/functions/src/shared/studentTimeDocs';
 import { useAuth } from '@/context/useAuth';
 import type { ClassRoster, PassHold, PeriodAccessSessionFields } from '@/types';
 import {
@@ -286,11 +287,11 @@ export function useAssignmentClassActions(
   }, [id, fresh, ended, end]);
 
   const writeHold = useCallback(
-    async (hold: PassHold) => {
+    async (hold: PassHold, stored: object | undefined) => {
       if (writer) throw new Error('This assignment cannot wait on passes.');
       const { session, assignment: assignmentRef } = owned();
       const batch = writeBatch(db);
-      batch.update(session, { passHold: hold });
+      batch.update(session, { passHold: sessionPassHold(stored, hold) });
       batch.update(assignmentRef, { passHold: hold });
       await batch.commit();
     },
@@ -313,7 +314,7 @@ export function useAssignmentClassActions(
           Date.now()
         );
         if (hold) {
-          await writeHold(hold);
+          await writeHold(hold, snap.data());
           return hold;
         }
       }
@@ -445,15 +446,19 @@ export function useAssignmentClassActions(
               now
             )
           : null;
-        const [first, firstValue, ...rest] = [
-          ...Object.entries(closedRow(now)).flatMap(([f, v]) => [
-            new FieldPath('periodAccess', key, f),
-            v,
-          ]),
-          ...(hold ? [new FieldPath('passHold'), hold] : []),
-        ];
-        for (const ref of [session, assignmentRef])
+        for (const [ref, held] of [
+          [session, hold && sessionPassHold(s, hold)],
+          [assignmentRef, hold],
+        ] as const) {
+          const [first, firstValue, ...rest] = [
+            ...Object.entries(closedRow(now)).flatMap(([f, v]) => [
+              new FieldPath('periodAccess', key, f),
+              v,
+            ]),
+            ...(held ? [new FieldPath('passHold'), held] : []),
+          ];
           tx.update(ref, first as FieldPath, firstValue, ...rest);
+        }
         return {
           last: last && !hold,
           closedAt: now,

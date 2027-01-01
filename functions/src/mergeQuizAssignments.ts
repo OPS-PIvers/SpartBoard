@@ -18,7 +18,10 @@ import { movedQuizGrade, quizGradeRef } from './quizGradeDocs';
 import { quizGradeApplies } from './shared/readQuizGrade';
 import { setStudentTimeDocs, withQuizStudentTimes } from './quizStudentTimes';
 import { studentPassWindows } from './shared/passWindows';
-import type { StudentTimePatch } from './shared/studentTimeDocs';
+import {
+  readsStudentTimeDocs,
+  type StudentTimePatch,
+} from './shared/studentTimeDocs';
 import { stringsIn } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
@@ -1272,8 +1275,10 @@ async function writeMergedSession(
     for (const [uid, value] of Object.entries(rec(merged[field])))
       (docs[uid] ??= {})[field] = value;
   const batch = deps.db.batch();
-  batch.set(target.sessionRef, merged, { merge: true });
-  if (fields.length > 0)
+  const hidden = readsStudentTimeDocs(target.session);
+  const { studentOwnTimes: _own, ownTimesTaken: _taken, ...shared } = merged;
+  batch.set(target.sessionRef, hidden ? shared : merged, { merge: true });
+  if (!hidden && fields.length > 0)
     batch.set(
       target.sessionRef,
       {

@@ -24,7 +24,34 @@ import {
   type StudentTimePatches,
 } from '@/functions/src/shared/studentTimeDocs';
 
+import { logError } from '@/utils/logError';
+
 type Writer = Pick<WriteBatch, 'set'> | Pick<Transaction, 'set'>;
+
+const RETRY_STEP_MS = 1000;
+const MAX_RETRY_MS = 15_000;
+
+export function listenWithRetry(
+  listen: (failed: (err: unknown) => void) => () => void,
+  source: string
+): () => void {
+  let stop: () => void = () => undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const start = (tries: number) => {
+    stop = listen((err) => {
+      if (tries === 0) logError(source, err);
+      timer = setTimeout(
+        () => start(tries + 1),
+        Math.min(RETRY_STEP_MS * (tries + 1), MAX_RETRY_MS)
+      );
+    });
+  };
+  start(0);
+  return () => {
+    clearTimeout(timer);
+    stop();
+  };
+}
 
 export const studentTimesCollection = (sessionRef: DocumentReference) =>
   collection(sessionRef, STUDENT_TIMES_COLLECTION);
@@ -55,7 +82,8 @@ export async function updateStudentPass(
   sessionRef: DocumentReference,
   sessionCollection: string,
   uid: string,
-  patch: StudentTimePatch
+  patch: StudentTimePatch,
+  session: object | null
 ): Promise<void> {
   const fields = STUDENT_TIME_FIELDS.flatMap((field) =>
     field in patch ? [new FieldPath(field, uid), patch[field]] : []
@@ -66,7 +94,8 @@ export async function updateStudentPass(
     return;
   }
   const batch = writeBatch(db);
-  batch.update(sessionRef, first, value, ...rest);
+  if (!readsStudentTimeDocs(session))
+    batch.update(sessionRef, first, value, ...rest);
   setStudentTimeDocs(batch, sessionRef, { [uid]: patch });
   await batch.commit();
 }

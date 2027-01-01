@@ -6,7 +6,11 @@ import { ownTimesChanges } from './quizOwnTimes';
 import { writePassChanges } from './quizPassWrites';
 import { setStudentTimeDocs, withQuizStudentTimes } from './quizStudentTimes';
 import { workedAfterPass } from './shared/passWindows';
-import type { StudentTimePatch } from './shared/studentTimeDocs';
+import {
+  readsStudentTimeDocs,
+  sessionPassHold,
+  type StudentTimePatch,
+} from './shared/studentTimeDocs';
 
 const MAX_PER_RUN = 200;
 
@@ -113,10 +117,10 @@ export const HELD_KINDS: Record<HeldKind, KindSpec> = {
             endedAt: at,
             autoProgressAt: null,
             revealedAnswers: del(),
-            reopenedFor: del(),
+            ...(readsStudentTimeDocs(s) ? {} : { reopenedFor: del() }),
             passHold: del(),
           }),
-          ...passes,
+          ...(readsStudentTimeDocs(s) ? [] : passes),
         ],
         assignment: {
           status: 'inactive',
@@ -281,7 +285,7 @@ async function processHeld(
     if (s.kind === 'end' && spec === HELD_KINDS.quiz && assignmentRef) {
       const own = ownTimesChanges(data, assignment, now);
       if (own && [...own.passes.values()].some((p) => p && p.until > now)) {
-        await writePassChanges(tx, ref, assignmentRef, data.reopenedFor, own);
+        await writePassChanges(tx, ref, assignmentRef, data, own);
         return 'wait';
       }
     }
@@ -290,7 +294,7 @@ async function processHeld(
       if (assignment && assignmentRef)
         tx.update(assignmentRef, { passHold: del() });
     } else if (s.kind === 'wait') {
-      tx.update(ref, { passHold: s.hold });
+      tx.update(ref, { passHold: sessionPassHold(data, s.hold) });
       if (assignment && assignmentRef)
         tx.update(assignmentRef, { passHold: s.hold });
     } else {

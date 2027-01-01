@@ -50,13 +50,7 @@ export async function settleOwnTimes(
       : undefined;
     const changes = ownTimesChanges(session, assignment, at, moves);
     if (changes && assignmentRef)
-      await writePassChanges(
-        tx,
-        sessionRef,
-        assignmentRef,
-        session?.reopenedFor,
-        changes
-      );
+      await writePassChanges(tx, sessionRef, assignmentRef, session, changes);
     const checkAt = changes?.checkAt ?? null;
     if (checkAt === null) {
       if (checkDoc) tx.delete(checkRef);

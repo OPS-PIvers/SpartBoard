@@ -6,6 +6,10 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import {
+  readsStudentTimeDocs,
+  sessionPassHold,
+} from '@/functions/src/shared/studentTimeDocs';
 import { isLetInPass } from '@/utils/periodAccess';
 import {
   setStudentTimeDocs,
@@ -105,10 +109,14 @@ export function nextHold(
   return { until: untils.length > 0 ? Math.max(...untils) : nowMs, students };
 }
 
-const keepsOwnTimes = async (docs: PassDocs, uid: string): Promise<boolean> => {
-  const pass = (await readPasses(docs, [uid]))[uid];
-  return isLetInPass(pass?.until, pass?.from);
-};
+const isQuiz = (docs: PassDocs): boolean =>
+  docs.sessionCollection === 'quiz_sessions';
+
+async function readSession(docs: PassDocs): Promise<Record<string, unknown>> {
+  const sessionRef = refsOf(docs).session;
+  const stored = (await getDoc(sessionRef)).data();
+  return (await withAllStudentTimes(sessionRef, stored)) ?? {};
+}
 
 export async function setHeldStudentTime(
   docs: PassDocs,
@@ -122,24 +130,27 @@ export async function setHeldStudentTime(
   }
   const { session, assignment } = refsOf(docs);
   const next = nextHold(hold, uid, time, Date.now());
+  const stored = isQuiz(docs) ? await readSession(docs) : {};
+  const prior = passesIn(stored, [uid], isQuiz(docs))[uid];
   const dropsOwnTimes =
-    !time &&
-    docs.sessionCollection === 'quiz_sessions' &&
-    !(await keepsOwnTimes(docs, uid));
+    !time && isQuiz(docs) && !isLetInPass(prior?.until, prior?.from);
   const batch = writeBatch(db);
-  batch.update(
-    session,
-    new FieldPath('studentAccess', uid),
-    time ? time.until : deleteField(),
-    new FieldPath('studentAccessFrom', uid),
-    time ? time.from : deleteField(),
-    new FieldPath('passHold'),
-    next,
-    ...(dropsOwnTimes
-      ? [new FieldPath('studentOwnTimes', uid), deleteField()]
-      : [])
-  );
-  if (docs.sessionCollection === 'quiz_sessions')
+  if (readsStudentTimeDocs(stored))
+    batch.update(session, { passHold: sessionPassHold(stored, next) });
+  else
+    batch.update(
+      session,
+      new FieldPath('studentAccess', uid),
+      time ? time.until : deleteField(),
+      new FieldPath('studentAccessFrom', uid),
+      time ? time.from : deleteField(),
+      new FieldPath('passHold'),
+      next,
+      ...(dropsOwnTimes
+        ? [new FieldPath('studentOwnTimes', uid), deleteField()]
+        : [])
+    );
+  if (isQuiz(docs))
     setStudentTimeDocs(batch, session, {
       [uid]: {
         studentAccess: time ? time.until : deleteField(),
@@ -172,16 +183,20 @@ export async function readPasses(
   docs: PassDocs,
   uids: readonly string[]
 ): Promise<Record<string, PriorPass>> {
-  const sessionRef = doc(db, docs.sessionCollection, docs.sessionId);
-  const stored = (await getDoc(sessionRef)).data();
-  const session = (await withAllStudentTimes(sessionRef, stored)) ?? {};
+  return passesIn(await readSession(docs), uids, isQuiz(docs));
+}
+
+function passesIn(
+  session: Record<string, unknown>,
+  uids: readonly string[],
+  quiz: boolean
+): Record<string, PriorPass> {
   const access = (session.studentAccess ?? {}) as Record<string, unknown>;
   const from = (session.studentAccessFrom ?? {}) as Record<string, unknown>;
-  const own = (
-    docs.sessionCollection === 'quiz_sessions'
-      ? (session.studentOwnTimes ?? {})
-      : {}
-  ) as Record<string, { openAt?: unknown; withClass?: unknown } | undefined>;
+  const own = (quiz ? (session.studentOwnTimes ?? {}) : {}) as Record<
+    string,
+    { openAt?: unknown; withClass?: unknown } | undefined
+  >;
   return Object.fromEntries(
     uids.map((u): [string, PriorPass] => {
       const until = access[u];
@@ -234,9 +249,13 @@ async function writePasses(
   if (hold && next) pairs.push(new FieldPath('passHold'), next);
   const [field, value, ...rest] = pairs as [FieldPath, unknown, ...unknown[]];
   const { session, assignment } = refsOf(docs);
+  const stored = isQuiz(docs) ? (await getDoc(session)).data() : undefined;
   const batch = writeBatch(db);
-  batch.update(session, field, value, ...rest);
-  if (docs.sessionCollection === 'quiz_sessions')
+  if (!readsStudentTimeDocs(stored))
+    batch.update(session, field, value, ...rest);
+  else if (hold && next)
+    batch.update(session, { passHold: sessionPassHold(stored, next) });
+  if (isQuiz(docs))
     setStudentTimeDocs(
       batch,
       session,

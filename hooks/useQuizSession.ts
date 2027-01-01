@@ -623,7 +623,7 @@ export const useQuizSessionTeacher = (
       ]);
       const restartClock = reopenRestartsClock(
         target,
-        rawSession ?? {},
+        timedSession ?? {},
         getServerNow(),
         multiplier
       );
@@ -664,7 +664,7 @@ export const useQuizSessionTeacher = (
       }
       await batch.commit();
     },
-    [sessionId, responses, rawSession, overridesByStudentUid]
+    [sessionId, responses, rawSession, timedSession, overridesByStudentUid]
   );
   const unlockStudentAttempt = useCallback(
     (responseKey: string, opts?: UnlockOpts) =>

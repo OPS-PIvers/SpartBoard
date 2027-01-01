@@ -37,6 +37,12 @@ export const readsStudentTimeDocs = (
   (session as { studentTimesHidden?: unknown } | null | undefined)
     ?.studentTimesHidden === true;
 
+export const sessionPassHold = <H extends { until: number }>(
+  session: object | null | undefined,
+  hold: H
+): H | { until: number } =>
+  readsStudentTimeDocs(session) ? { until: hold.until } : hold;
+
 const mapOf = (raw: unknown): Doc =>
   typeof raw === 'object' && raw !== null ? (raw as Doc) : {};
 

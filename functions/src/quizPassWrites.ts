@@ -1,7 +1,11 @@
 import * as admin from './firebaseAdmin';
 import { ownTimesMark, type OwnTimesChanges } from './quizOwnTimes';
 import { setStudentTimeDocs } from './quizStudentTimes';
-import type { StudentTimePatch } from './shared/studentTimeDocs';
+import {
+  readsStudentTimeDocs,
+  sessionPassHold,
+  type StudentTimePatch,
+} from './shared/studentTimeDocs';
 
 const RESPONSE_IN_LIMIT = 30;
 
@@ -9,7 +13,7 @@ export async function writePassChanges(
   tx: admin.firestore.Transaction,
   sessionRef: admin.firestore.DocumentReference,
   assignmentRef: admin.firestore.DocumentReference,
-  reopened: unknown,
+  session: { reopenedFor?: unknown; studentTimesHidden?: unknown } | undefined,
   {
     passes,
     hold,
@@ -20,6 +24,8 @@ export async function writePassChanges(
     worked,
   }: Omit<OwnTimesChanges, 'checkAt'>
 ): Promise<void> {
+  const hidden = readsStudentTimeDocs(session);
+  const reopened = session?.reopenedFor;
   const changed =
     passes.size +
     opens.size +
@@ -105,7 +111,14 @@ export async function writePassChanges(
     sessionFields.push(new FieldPath(key));
     assignmentFields.push(new FieldPath(key));
   }
-  if (sessionFields.length > 0)
+  if (hidden) {
+    if (hold !== undefined)
+      tx.set(
+        sessionRef,
+        { passHold: hold ? sessionPassHold(session, hold) : del },
+        { mergeFields: [new FieldPath('passHold')] }
+      );
+  } else if (sessionFields.length > 0)
     tx.set(
       sessionRef,
       {

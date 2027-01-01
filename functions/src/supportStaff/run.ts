@@ -52,6 +52,7 @@ import {
   PAPER_SETTINGS_PATH,
   isPaperSheetsEnabled,
 } from '../paperAnswerSheetsSettings';
+import { readsStudentTimeDocs } from '../shared/studentTimeDocs';
 import { setStudentTimeDocs, withQuizStudentTimes } from '../quizStudentTimes';
 import { quizAttemptDeadline } from '../quizTurnIn';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from '../quizFinalize';
@@ -317,17 +318,18 @@ async function letInIfHeld(
     return;
   const until = now + RUN_PASS_MS;
   const batch = db.batch();
-  batch.set(
-    target.sessionRef,
-    {
-      studentAccess: { [target.uid]: until },
-      studentAccessFrom: { [target.uid]: FieldValue.delete() },
-      ...(target.input.kind === 'quiz'
-        ? { studentLetIn: { [target.uid]: { at: now, until } } }
-        : {}),
-    },
-    { merge: true }
-  );
+  if (!readsStudentTimeDocs(target.session))
+    batch.set(
+      target.sessionRef,
+      {
+        studentAccess: { [target.uid]: until },
+        studentAccessFrom: { [target.uid]: FieldValue.delete() },
+        ...(target.input.kind === 'quiz'
+          ? { studentLetIn: { [target.uid]: { at: now, until } } }
+          : {}),
+      },
+      { merge: true }
+    );
   if (target.input.kind === 'quiz')
     setStudentTimeDocs(batch, target.sessionRef, {
       [target.uid]: {

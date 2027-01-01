@@ -13,7 +13,10 @@ import {
   readJoinCodeOwner,
 } from '@/utils/quizJoinCodes';
 import { workedAfterPass } from '@/functions/src/shared/passWindows';
-import type { StudentTimePatch } from '@/functions/src/shared/studentTimeDocs';
+import {
+  readsStudentTimeDocs,
+  type StudentTimePatch,
+} from '@/functions/src/shared/studentTimeDocs';
 import {
   setStudentTimeDocs,
   withAllStudentTimes,
@@ -117,9 +120,10 @@ export async function commitQuizLifecycle(
     tx.update(sessionRef, {
       ...sessionPatch,
       ...(event.type === 'end' ? { revealedAnswers: deleteField() } : {}),
-      ...clearPicks,
+      ...(readsStudentTimeDocs(session)
+        ? {}
+        : { ...clearPicks, ...clearPasses }),
       ...clearHold,
-      ...clearPasses,
       ...(pauseSpans ? { pauseSpans } : {}),
       ...(session && extraSessionPatch ? extraSessionPatch(session) : {}),
     });
