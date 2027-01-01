@@ -324,3 +324,12 @@ export const BOARD_TEMPLATES: readonly BoardTemplate[] = TEMPLATE_SPECS.map(
 
 export const getBoardTemplate = (id: string): BoardTemplate | undefined =>
   BOARD_TEMPLATES.find((template) => template.id === id);
+
+const CLEARLY_BIGGER = 1.3;
+
+export const templateMainZone = (template: BoardTemplate): string | null => {
+  const sizes = template.zones
+    .map(({ id, w, h }) => ({ id, size: w * h }))
+    .sort((a, b) => b.size - a.size);
+  return sizes[0].size > sizes[1].size * CLEARLY_BIGGER ? sizes[0].id : null;
+};

@@ -110,6 +110,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'library-copy-links': 'basic',
   'widget-links': 'basic',
   'note-auto-text': 'basic',
+  'board-arranging': 'basic',
   'page-frame': 'basic',
   'prompt-live-italic': 'basic',
   'starter-board': 'basic',

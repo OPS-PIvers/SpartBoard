@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FieldValue } from 'firebase-admin/firestore';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -12,11 +12,15 @@ import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
 import { DEFAULT_SCREEN, placeInZone } from '../shared/boardLayout/geometry';
 import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
 
+const arranging = vi.hoisted(() => ({ on: false }));
+
 vi.mock('../featureGrant', () => ({
   deriveTeacherTier: vi.fn(() => Promise.resolve('internal')),
   isBetaTeacher: vi.fn(() => Promise.resolve(false)),
   meetsMinTierServer: () => true,
-  isGlobalFeatureGranted: vi.fn(() => Promise.resolve(true)),
+  isGlobalFeatureGranted: vi.fn((_db: unknown, feature: string) =>
+    Promise.resolve(feature !== 'board-arranging' || arranging.on)
+  ),
 }));
 
 type Data = Record<string, unknown>;
@@ -1747,6 +1751,121 @@ describe('tidy_board', () => {
     expect(shared.map((w) => w.xProp)).toEqual(
       widgetsOf(docs).map((w) => w.xProp)
     );
+  });
+});
+
+describe('boards Spartboard arranges', () => {
+  beforeEach(() => {
+    arranging.on = true;
+  });
+  afterEach(() => {
+    arranging.on = false;
+  });
+
+  const shapeOf = (w: Data) => Number(w.w) / Number(w.h);
+  const instructions = {
+    type: 'text',
+    most_important: true,
+    settings: { content: '<h3>Debate</h3><p>Talk with a partner.</p>' },
+  };
+  const activity = [instructions, { type: 'time-tool' }, { type: 'random' }];
+
+  it('gives each widget a place and a shape that suits it', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('create_board', {
+      boards: [{ name: 'Debate', widgets: activity }],
+    });
+    expect(out.error).toBeUndefined();
+    const [made] = out.boards as Data[];
+    const [text, timer, random] = widgetsOf(
+      docs,
+      `users/u1/dashboards/${String(made.board_id)}`
+    );
+    expect(Number(text.w) * Number(text.h)).toBeGreaterThan(
+      Number(timer.w) * Number(timer.h)
+    );
+    for (const w of [timer, random]) expect(shapeOf(w)).toBeLessThan(3);
+    expect(made.layout_check).toEqual([expect.stringContaining('No overlaps')]);
+  });
+
+  it('needs a zone_id when the feature is off', async () => {
+    arranging.on = false;
+    const { db } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('create_board', {
+      boards: [{ name: 'Debate', widgets: activity }],
+    });
+    expect(out.error).toContain('zone_id');
+  });
+
+  it('asks before it builds a crowded board', async () => {
+    const { db, docs } = fakeDb(seed());
+    const before = docs.size;
+    const call = await connect(db);
+    const widgets = Array.from({ length: 12 }, (_, i) => ({
+      type: ['schedule', 'calendar', 'checklist'][i % 3],
+    }));
+    const args = { boards: [{ name: 'Lots', widgets }] };
+    const refused = await call('create_board', args);
+    expect(refused.error).toContain('crowded_ok');
+    expect(docs.size).toBe(before);
+    const built = await call('create_board', { ...args, crowded_ok: true });
+    expect(built.error).toBeUndefined();
+  });
+
+  it('goes across the top when asked and says so', async () => {
+    const { db } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('create_board', {
+      boards: [
+        {
+          name: 'Debate',
+          widgets: [instructions, { type: 'time-tool', across: 'top' }],
+        },
+      ],
+    });
+    expect(out.error).toBeUndefined();
+    expect(JSON.stringify(out)).toContain('went across the edge as asked');
+  });
+
+  it('adds a widget without moving locked ones', async () => {
+    const { db, docs } = fakeDb(seed());
+    const before = widgetsOf(docs)[2];
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      crowded_ok: true,
+      changes: [{ op: 'add_widget', type: 'clock' }],
+    });
+    expect(out.error).toBeUndefined();
+    const after = widgetsOf(docs);
+    expect(after).toHaveLength(4);
+    expect(after[2]).toEqual(before);
+  });
+
+  it('arranges the whole board again around the main widget', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [{ op: 'arrange', most_important_widget_id: 'w1' }],
+    });
+    expect(out.error).toBeUndefined();
+    const [timer, random, note] = widgetsOf(docs);
+    expect(timer.version).toBe(5);
+    expect(random.version).toBe(3);
+    expect(note).toEqual(seed()[BOARD].widgets?.[2 as never]);
+  });
+
+  it('tidies to good sizes and finds nothing to do the second time', async () => {
+    const { db } = fakeDb(seed());
+    const call = await connect(db);
+    expect(
+      (await call('tidy_board', { board_id: 'b1' })).error
+    ).toBeUndefined();
+    const again = await call('tidy_board', { board_id: 'b1' });
+    expect(JSON.stringify(again)).toContain('already tidy');
   });
 });
 

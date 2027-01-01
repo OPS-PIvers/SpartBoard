@@ -54,6 +54,7 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
       const widgets = await generateDashboardLayout(fullDescription, {
         screen: { w: window.innerWidth, h: window.innerHeight },
         canUseWidget: canAccessWidget,
+        arranged: canAccessFeature('board-arranging'),
       });
       addWidgets(widgets);
       addToast('Layout generated!', 'success');

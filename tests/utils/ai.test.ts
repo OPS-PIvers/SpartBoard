@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/require-await */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 
+import { widgetSize } from '@/functions/src/shared/boardLayout/widgetSizes';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { httpsCallable } from 'firebase/functions';
 import {
@@ -329,6 +330,18 @@ describe('generateDashboardLayout with board templates', () => {
     const [side, main] = result.map((w) => w.placement);
     expect(side && main && side.xProp < main.xProp).toBe(true);
     expect(result[1].config).toEqual({ question: 'Test?' });
+  });
+
+  it('arranges by widget size when board arranging is on', async () => {
+    const result = await generateDashboardLayout('Review', {
+      screen,
+      arranged: true,
+    });
+    const [clock, poll] = result.map((w) => w.placement);
+    if (!clock || !poll) throw new Error('Both widgets need a place');
+    expect(clock.aspectRatio).toBeLessThan(widgetSize('clock').widest * 1.05);
+    expect(poll.aspectRatio).toBeLessThan(widgetSize('poll').widest * 1.05);
+    expect(poll.wProp * poll.hProp).toBeGreaterThan(clock.wProp * clock.hProp);
   });
 
   it('drops widgets the teacher cannot use', async () => {
