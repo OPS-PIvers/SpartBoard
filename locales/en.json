@@ -4008,6 +4008,7 @@
     "languageTagLabel": "Language tag",
     "languageOther": "Other…",
     "readQuestion": "Read question",
+    "readWritingPrompt": "Read prompt",
     "readPrompt": "Read question aloud",
     "readChoice": "Read choice {{n}} aloud",
     "readItem": "Read item aloud",

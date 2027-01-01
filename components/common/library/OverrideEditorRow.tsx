@@ -443,7 +443,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
             </SectionLabel>
           )}
 
-          {quizMode && readAloudAvailable && (
+          {(quizMode || writingMode) && readAloudAvailable && (
             <div>
               <SectionLabel
                 size="xs"
