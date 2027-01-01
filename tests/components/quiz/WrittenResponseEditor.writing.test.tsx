@@ -127,4 +127,27 @@ describe('WrittenResponseEditor writing hooks', () => {
       screen.queryByRole('button', { name: 'Increase indent' })
     ).toBeNull();
   });
+
+  it('undoes and redoes a heading without touching the words', () => {
+    vi.restoreAllMocks();
+    document.execCommand = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <WrittenResponseEditor
+        value="<p>one</p><p>two</p>"
+        onChange={onChange}
+        questionKey="w"
+        headingsAndIndent
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Heading' }));
+    expect(editor().innerHTML).toBe('<h2>one</h2><p>two</p>');
+    fireEvent.keyDown(editor(), { key: 'z', ctrlKey: true });
+    expect(editor().innerHTML).toBe('<p>one</p><p>two</p>');
+    expect(onChange).toHaveBeenLastCalledWith('<p>one</p><p>two</p>');
+    fireEvent.keyDown(editor(), { key: 'z', ctrlKey: true });
+    expect(editor().innerHTML).toBe('<p>one</p><p>two</p>');
+    fireEvent.keyDown(editor(), { key: 'y', ctrlKey: true });
+    expect(onChange).toHaveBeenLastCalledWith('<h2>one</h2><p>two</p>');
+  });
 });

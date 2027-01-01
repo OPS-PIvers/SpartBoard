@@ -134,11 +134,26 @@ function touches(range: Range, line: Line): boolean {
     : endToStart > 0 && startToEnd < 0;
 }
 
+function elementFor(line: Line, tag: string, reused: Set<Element>): Element {
+  const { source, nodes } = line;
+  const el =
+    source?.localName === tag && !reused.has(source)
+      ? source
+      : document.createElement(tag);
+  reused.add(el);
+  const same =
+    el.childNodes.length === nodes.length &&
+    nodes.every((n, i) => el.childNodes[i] === n);
+  if (!same) el.replaceChildren(...nodes);
+  return el;
+}
+
 function writeLines(
   editor: HTMLElement,
   lines: readonly Line[]
 ): Map<Line, Element> {
   const made = new Map<Line, Element>();
+  const reused = new Set<Element>();
   const root = document.createDocumentFragment();
   let quotes: Element[] = [];
   let levels: { list: Element; item: Element }[] = [];
@@ -156,8 +171,7 @@ function writeLines(
 
   for (const line of lines) {
     if (line.nodes.length === 0) line.nodes.push(document.createElement('br'));
-    const el = document.createElement(isList(line.kind) ? 'li' : line.kind);
-    el.append(...line.nodes);
+    const el = elementFor(line, isList(line.kind) ? 'li' : line.kind, reused);
     made.set(line, el);
     if (!isList(line.kind)) {
       levels = [];

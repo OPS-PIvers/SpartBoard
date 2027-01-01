@@ -2,6 +2,7 @@ import { logError } from '@/utils/logError';
 import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -57,6 +58,11 @@ import {
   applyWritingBlockOp,
   type WritingBlockOp,
 } from '@/utils/writingBlocks';
+import {
+  WritingHistory,
+  historyStepOf,
+  type HistoryStep,
+} from '@/utils/writingHistory';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
 import { countWords } from '@/utils/wordCount';
 import { QUOTE_ATTR, buildQuoteNodes } from '@/utils/quizQuotes';
@@ -174,6 +180,9 @@ const WrittenResponseEditorInner: React.FC<
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [wordCount, setWordCount] = useState(() => countWords(value));
   const [isEmpty, setIsEmpty] = useState(() => !value.trim());
+  const [history] = useState(() =>
+    headingsAndIndent ? new WritingHistory() : null
+  );
 
   const minHeight = minHeightPx ?? ESSAY_MIN_HEIGHT_PX;
   const draggingInsideRef = useRef(false);
@@ -245,13 +254,18 @@ const WrittenResponseEditorInner: React.FC<
     return installDragSelectEnhancer(editorRef.current);
   }, []);
 
+  const drawSaved = (el: HTMLDivElement, html: string) => {
+    el.innerHTML = html;
+    normalizeEditorBlocks(el, { wrapTag: 'p' });
+    lockMathChips(el);
+    void drawMathChips(el);
+  };
+
   useEffect(() => {
     if (!editorRef.current) return;
     const initial = sanitizeQuizResponse(value, { headingsAndIndent });
-    editorRef.current.innerHTML = initial;
-    normalizeEditorBlocks(editorRef.current, { wrapTag: 'p' });
-    lockMathChips(editorRef.current);
-    void drawMathChips(editorRef.current);
+    drawSaved(editorRef.current, initial);
+    history?.reset(initial);
     setWordCount(countWords(initial));
     setIsEmpty(!editorRef.current.textContent?.trim());
     // We intentionally don't depend on `value` — the `questionKey`-driven
@@ -267,14 +281,15 @@ const WrittenResponseEditorInner: React.FC<
       const range = sel.getRangeAt(0);
       if (el.contains(range.commonAncestorContainer)) {
         savedRangeRef.current = range.cloneRange();
+        history?.noteCaret(el);
       }
     };
     document.addEventListener('selectionchange', onSelectionChange);
     return () =>
       document.removeEventListener('selectionchange', onSelectionChange);
-  }, []);
+  }, [history]);
 
-  const handleInput = () => {
+  const handleInput = (e?: React.InputEvent<HTMLDivElement>) => {
     if (!editorRef.current) return;
     if (needsBlockNormalization(editorRef.current, { wrapTag: 'p' })) {
       normalizeEditorBlocks(editorRef.current, { wrapTag: 'p' });
@@ -283,8 +298,43 @@ const WrittenResponseEditorInner: React.FC<
     const clean = sanitizeQuizResponse(raw, { headingsAndIndent });
     setWordCount(countWords(clean));
     setIsEmpty(!editorRef.current.textContent?.trim());
+    history?.record(
+      editorRef.current,
+      clean,
+      e?.nativeEvent.inputType ?? 'format',
+      Date.now()
+    );
     onChange(clean);
   };
+
+  const stepHistory = (step: HistoryStep) => {
+    const el = editorRef.current;
+    if (!el || !history || disabled) return;
+    if (history.step(el, step, (html) => drawSaved(el, html)))
+      el.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: step })
+      );
+  };
+
+  const handleHistoryKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = historyStepOf(e);
+    if (!step || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    stepHistory(step);
+  };
+
+  const onHistoryInput = useEffectEvent((e: InputEvent) => {
+    if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return;
+    e.preventDefault();
+    stepHistory(e.inputType);
+  });
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el || !history) return undefined;
+    const onBeforeInput = (e: InputEvent) => onHistoryInput(e);
+    el.addEventListener('beforeinput', onBeforeInput);
+    return () => el.removeEventListener('beforeinput', onBeforeInput);
+  }, [history]);
 
   const insertionRange = (create: boolean): Range | null => {
     const el = editorRef.current;
@@ -921,6 +971,7 @@ const WrittenResponseEditorInner: React.FC<
               : undefined
           }
           onInput={handleInput}
+          onKeyDown={history ? handleHistoryKey : undefined}
           onClick={(e) => {
             if (!mathEnabled || !(e.target instanceof Element)) return;
             const chip = e.target.closest<HTMLElement>(`span[${MATH_ATTR}]`);

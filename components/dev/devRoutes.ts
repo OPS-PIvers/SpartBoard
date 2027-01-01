@@ -11,12 +11,6 @@ export interface DevRoute {
 
 const LOCAL: Record<string, DevRoute> = import.meta.env.DEV
   ? {
-      '/writing-dev': {
-        Page: lazyNamed(
-          () => import('./WritingDevHarness'),
-          'WritingDevHarness'
-        ),
-      },
       '/writing-peer-dev': {
         Page: lazyNamed(
           () => import('./WritingPeerDevHarness'),
@@ -411,6 +405,12 @@ const DEV_SITE: Record<string, DevRoute> =
 const BYPASS_BUILD: Record<string, DevRoute> =
   import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
     ? {
+        '/writing-dev': {
+          Page: lazyNamed(
+            () => import('./WritingDevHarness'),
+            'WritingDevHarness'
+          ),
+        },
         '/library-managers-dev': {
           Page: lazyNamed(
             () => import('./LibraryManagersDevHarness'),
