@@ -310,12 +310,30 @@ describe('useActivityWallLibrary — saveActivity', () => {
       id: entry.id,
       title: entry.title,
       prompt: entry.prompt,
-      mode: entry.mode,
       moderationEnabled: entry.moderationEnabled,
-      identificationMode: entry.identificationMode,
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
     });
+  });
+
+  it('keeps an old PIN step that the names setting cannot express', async () => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+
+    await act(async () => {
+      await result.current.saveActivity(
+        baseEntry({
+          layout: 'wall',
+          mode: 'photo',
+          showNames: true,
+          identificationMode: 'name-pin',
+        })
+      );
+    });
+
+    const payload = mockSetDoc.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload.identificationMode).toBe('name-pin');
+    expect(payload).not.toHaveProperty('mode');
   });
 
   it('includes classId in the payload when present', async () => {

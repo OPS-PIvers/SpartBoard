@@ -32,6 +32,7 @@ import type { WallMovePatch } from '@/components/activityWall/render';
 import { activityWallSessionId } from '@/utils/activityWallLinks';
 import {
   classWallSession,
+  clearingWallModes,
   setWallAssignmentOpen,
   syncSharedWallAssignments,
 } from '@/utils/activityWallAssign';
@@ -57,7 +58,7 @@ export const writeSessionMirror = async (
   const sessionId = activityWallSessionId(uid, entry.id);
   const payload: Record<string, unknown> = {
     ...(await withIssuedClassIds({
-      ...mirrorSessionFromEntry(entry, uid),
+      ...clearingWallModes(mirrorSessionFromEntry(entry, uid)),
       ...(effectiveWallClassIds(entry).length === 0
         ? { memberClassIds: {} }
         : {}),
@@ -266,7 +267,7 @@ export const useActivityWallSession = (
       .then(([issued, district]) =>
         setDoc(
           doc(db, 'activity_wall_sessions', sessionId),
-          { ...issued, ...district },
+          { ...clearingWallModes(issued), ...district },
           { merge: true }
         )
       )

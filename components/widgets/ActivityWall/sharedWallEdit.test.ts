@@ -50,6 +50,26 @@ describe('diffSharedWallEdit', () => {
   });
 });
 
+describe('diffSharedWallEdit old fields', () => {
+  it('never sends them', () => {
+    const { changes } = diffSharedWallEdit(
+      entry({ showNames: false, layout: 'wordcloud' }),
+      entry({ showNames: true, layout: 'wall' }),
+      'me'
+    );
+    expect(changes).toEqual({ showNames: true, layout: 'wall' });
+  });
+
+  it('sends the names setting so the server clears an old PIN step', () => {
+    const { changes } = diffSharedWallEdit(
+      entry({ showNames: true, identificationMode: 'name-pin' }),
+      entry({ showNames: true, identificationMode: undefined }),
+      'me'
+    );
+    expect(changes).toEqual({ showNames: true });
+  });
+});
+
 describe('sharedWallClassLock', () => {
   it("locks the owner's and other colleagues' classes", () => {
     const lock = sharedWallClassLock(

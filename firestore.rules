@@ -2257,8 +2257,8 @@ service cloud.firestore {
         myDistrictDoc(incoming()) &&
         isStr('title') &&
         isStr('prompt') &&
-        incoming().mode in ['text', 'photo'] &&
-        incoming().identificationMode in ['anonymous', 'name', 'pin', 'name-pin'] &&
+        incoming().get('mode', 'text') in ['text', 'photo'] &&
+        incoming().get('identificationMode', 'pin') in ['anonymous', 'name', 'pin', 'name-pin'] &&
         isBool('allowComments') &&
         isBool('allowCommentResponses') &&
         isBool('allowLikes') &&

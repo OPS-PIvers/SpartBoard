@@ -1717,9 +1717,9 @@ export interface ActivityWallMapCenter {
 export interface ActivityWallSettings {
   title: string;
   prompt: string;
-  mode: ActivityWallMode;
+  mode?: ActivityWallMode;
   moderationEnabled: boolean;
-  identificationMode: ActivityWallIdentificationMode;
+  identificationMode?: ActivityWallIdentificationMode;
   /**
    * @deprecated Phase 3D single-class targeting. Prefer `classIds` (Phase 5A).
    * Retained so legacy entries created before multi-class support continue to
