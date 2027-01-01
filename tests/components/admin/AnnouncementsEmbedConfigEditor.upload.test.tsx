@@ -44,7 +44,7 @@ describe('EmbedConfigEditor video upload', () => {
     });
     await waitFor(() =>
       expect(addToast).toHaveBeenCalledWith(
-        'Failed to upload video. Please try again.',
+        'Failed to upload video. Try again.',
         'error'
       )
     );

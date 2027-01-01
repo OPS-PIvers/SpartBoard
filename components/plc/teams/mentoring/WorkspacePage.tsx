@@ -206,10 +206,7 @@ export const WorkspaceScreen: React.FC<
             () => true,
             (err: unknown) => {
               logError('WorkspacePage.addItem', err);
-              addToast?.(
-                "Couldn't save your changes. Please try again.",
-                'error'
-              );
+              addToast?.("Couldn't save your changes. Try again.", 'error');
               return false;
             }
           )

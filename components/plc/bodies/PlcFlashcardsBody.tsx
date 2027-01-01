@@ -413,7 +413,7 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
       className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
     >
       {t('plcDashboard.flashcards.loadError', {
-        defaultValue: "Couldn't load. Please try again.",
+        defaultValue: "Couldn't load. Try again.",
       })}
     </div>
   );

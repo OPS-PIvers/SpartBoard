@@ -416,7 +416,7 @@ export const Results: React.FC<ResultsProps> = ({
     });
     if (!token) {
       setExportError(
-        'Google Drive access is required to export. Please sign out and sign in again.'
+        'Google Drive access is required to export. Sign out and sign in again.'
       );
       return;
     }
@@ -484,7 +484,7 @@ export const Results: React.FC<ResultsProps> = ({
       setExportUrl(url);
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Export failed. Please try again.'
+        err instanceof Error ? err.message : 'Export failed. Try again.'
       );
     } finally {
       setExporting(false);

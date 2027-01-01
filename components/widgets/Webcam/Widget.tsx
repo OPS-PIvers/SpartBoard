@@ -524,7 +524,7 @@ export const WebcamWidget: React.FC<{
       }
     } catch (err) {
       console.error('OCR Error:', err);
-      await showAlert('Failed to extract text. Please try again.', {
+      await showAlert('Failed to extract text. Try again.', {
         title: 'OCR Failed',
         variant: 'error',
       });

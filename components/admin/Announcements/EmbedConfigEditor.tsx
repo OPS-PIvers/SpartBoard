@@ -175,7 +175,7 @@ export const EmbedConfigEditor: React.FC<{
       }
     } catch (err) {
       console.error('Failed to upload video:', err);
-      addToast('Failed to upload video. Please try again.', 'error');
+      addToast('Failed to upload video. Try again.', 'error');
     } finally {
       setUploadingVideo(false);
     }

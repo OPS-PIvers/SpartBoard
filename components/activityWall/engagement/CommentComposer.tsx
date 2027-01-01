@@ -40,7 +40,7 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({
       onDone?.();
     } catch (err) {
       console.error('[ActivityWallEngagement] Comment submit failed:', err);
-      setError('Could not post your comment. Please try again.');
+      setError('Could not post your comment. Try again.');
     } finally {
       setSubmitting(false);
     }

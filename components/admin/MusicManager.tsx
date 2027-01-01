@@ -257,9 +257,7 @@ export const MusicManager: React.FC = () => {
   const saveEdit = () => {
     if (!editingId) return;
     if (!isValidStationUrl(editForm.url ?? '')) {
-      setValidationError(
-        'Please enter a valid YouTube or Spotify URL (https only).'
-      );
+      setValidationError('Enter a valid YouTube or Spotify URL (https only).');
       return;
     }
     if (!isValidImageUrl(editForm.thumbnail ?? '')) {

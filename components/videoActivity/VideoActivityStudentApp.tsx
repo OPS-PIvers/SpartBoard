@@ -167,7 +167,7 @@ export const VideoActivityStudentApp: React.FC = () => {
   if (authFailed || !auth.currentUser) {
     return (
       <ErrorScreen
-        message="Unable to connect. Please refresh and try again."
+        message="Unable to connect. Refresh and try again."
         backToAssignments={isStudentRole}
       />
     );
@@ -381,7 +381,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       } catch (err) {
         logError('VideoActivityStudentApp.ssoAutoJoin', err, { sessionId });
         setSsoAutoJoinError(
-          'Something went wrong joining this activity. Please refresh and try again.'
+          'Something went wrong joining this activity. Refresh and try again.'
         );
       }
     })();
@@ -686,7 +686,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
 
   if (!sessionId || sessionId.includes('/')) {
     return (
-      <ErrorScreen message="Invalid activity link. Please ask your teacher for the correct URL." />
+      <ErrorScreen message="Invalid activity link. Ask your teacher for the correct URL." />
     );
   }
 

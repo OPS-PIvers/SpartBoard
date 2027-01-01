@@ -1223,7 +1223,7 @@ Output JSON ONLY in this exact shape:
         if (!layout) {
           throw new HttpsError(
             'internal',
-            "AI couldn't generate any widgets for this description. Please try a more specific lesson plan."
+            "AI couldn't generate any widgets for this description. Try a more specific lesson plan."
           );
         }
         return {
@@ -1812,7 +1812,7 @@ export const generateVideoActivity = onCall(
     if (!videoId) {
       throw new HttpsError(
         'invalid-argument',
-        'Could not extract a video ID from the provided URL. Please paste a valid YouTube link.'
+        'Could not extract a video ID from the provided URL. Paste a valid YouTube link.'
       );
     }
 
@@ -2236,7 +2236,7 @@ export const generateGuidedLearning = onCall(
     if (images.length > MAX_IMAGES) {
       throw new HttpsError(
         'invalid-argument',
-        `Too many images — please limit to ${MAX_IMAGES} per request.`
+        `Too many images. Limit to ${MAX_IMAGES} per request.`
       );
     }
 
@@ -2253,7 +2253,7 @@ export const generateGuidedLearning = onCall(
     if (totalRawBytes > MAX_TOTAL_RAW_BYTES) {
       throw new HttpsError(
         'invalid-argument',
-        'Image payload is too large. Please use fewer or smaller images (under 20 MB total).'
+        'Image payload is too large. Use fewer or smaller images (under 20 MB total).'
       );
     }
 

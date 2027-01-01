@@ -148,7 +148,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   maxWidth = 'max-w-7xl',
   className = 'h-[85vh]',
   bodyClassName = 'px-6 py-5',
-  saveErrorMessage = 'Could not save your changes. Please try again.',
+  saveErrorMessage = 'Could not save your changes. Try again.',
   allowPopOut = false,
   tourScope,
   saveAnchor,

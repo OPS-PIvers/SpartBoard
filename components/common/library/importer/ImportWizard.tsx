@@ -287,7 +287,7 @@ export function ImportWizard<TData>({
 
   const handleSheetSubmit = (): void => {
     if (!sheetUrl.trim()) {
-      setParseError('Please enter a Google Sheet URL.');
+      setParseError('Enter a Google Sheet URL.');
       return;
     }
     void runParse({ kind: 'sheet', url: sheetUrl.trim() });
@@ -534,7 +534,7 @@ export function ImportWizard<TData>({
       setParseError(
         err instanceof Error
           ? err.message
-          : 'Failed to generate from AI. Please try again.'
+          : 'Failed to generate from AI. Try again.'
       );
     } finally {
       if (session === sessionRef.current) setAiGenerating(false);
@@ -545,7 +545,7 @@ export function ImportWizard<TData>({
     if (!parsed) return;
     const trimmed = title.trim();
     if (!trimmed) {
-      setValidationErrors(['Please enter a title before saving.']);
+      setValidationErrors(['Enter a title before saving.']);
       return;
     }
     const v = adapter.validate(parsed);
@@ -1170,7 +1170,7 @@ export function ImportWizard<TData>({
             <Spinner size="lg" tone="brand" />
             <p className="font-bold text-slate-700 text-sm">{loadingLabel}</p>
             <p className="text-xs text-slate-500 font-medium">
-              This can take a moment. Please keep this window open.
+              This can take a moment. Keep this window open.
             </p>
           </div>
         ) : null

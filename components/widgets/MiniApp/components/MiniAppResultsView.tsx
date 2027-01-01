@@ -254,7 +254,7 @@ export const MiniAppResultsView: React.FC<{
       setExportUrl(await onExport());
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Export failed. Please try again.'
+        err instanceof Error ? err.message : 'Export failed. Try again.'
       );
     } finally {
       setExporting(false);

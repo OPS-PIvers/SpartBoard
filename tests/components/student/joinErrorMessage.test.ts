@@ -21,10 +21,10 @@ describe('joinErrorMessage', () => {
 
   it('keeps the existing session-not-found and network messages', () => {
     expect(joinErrorMessage(new Error('Session not found'))).toBe(
-      'Session not found. Please check your join code.'
+      'Session not found. Check your join code.'
     );
     expect(joinErrorMessage(new Error('Failed to fetch'))).toBe(
-      'Connection error. Please check your internet.'
+      'Connection error. Check your internet.'
     );
   });
 

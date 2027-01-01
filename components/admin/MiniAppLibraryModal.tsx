@@ -130,11 +130,11 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
 
   const handleSave = async () => {
     if (!editTitle.trim()) {
-      showMessage('error', 'Please enter a title');
+      showMessage('error', 'Enter a title');
       return;
     }
     if (!editCode.trim()) {
-      showMessage('error', 'Please enter some HTML code');
+      showMessage('error', 'Enter some HTML code');
       return;
     }
 

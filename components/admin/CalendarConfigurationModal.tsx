@@ -150,7 +150,7 @@ export const CalendarConfigurationModal: React.FC<
       interactive: true,
     });
     if (!token) {
-      addToast('Please sign in with Google to sync calendars.', 'error');
+      addToast('Sign in with Google to sync calendars.', 'error');
       return;
     }
     setIsCalendarConnected(true);

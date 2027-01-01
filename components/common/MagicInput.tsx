@@ -34,7 +34,7 @@ export const MagicInput = <T,>({
       onSuccess(result);
       setPrompt('');
     } catch (err) {
-      let message = 'Generation failed. Please try again.';
+      let message = 'Generation failed. Try again.';
       if (err instanceof Error) {
         message = err.message;
       } else if (typeof err === 'string') {

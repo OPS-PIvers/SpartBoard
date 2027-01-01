@@ -934,7 +934,7 @@ export const DrawingWidget: React.FC<{
       console.error('PDF export failed:', e);
       const message =
         e instanceof Error && /blocked/i.test(e.message)
-          ? 'Please allow pop-ups to export as PDF.'
+          ? 'Allow pop-ups to export as PDF.'
           : 'Failed to export PDF.';
       addToast(message, 'error');
     } finally {

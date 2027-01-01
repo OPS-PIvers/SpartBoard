@@ -220,7 +220,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
       const oversized = files.find((f) => f.size > MAX_FILE_BYTES);
       if (oversized) {
         setError(
-          `"${oversized.name}" is larger than 10 MB. Please choose a smaller image.`
+          `"${oversized.name}" is larger than 10 MB. Select a smaller image.`
         );
         return;
       }
@@ -276,7 +276,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         const msg =
           err instanceof Error
             ? err.message
-            : 'Image upload failed. Please check your connection and try again.';
+            : 'Image upload failed. Check your connection and try again.';
         setError(msg);
       } finally {
         uploadingBatchesRef.current -= 1;

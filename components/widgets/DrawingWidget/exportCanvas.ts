@@ -82,7 +82,7 @@ export const exportPdf = async (
 
   const printWindow = openWindow('', '_blank');
   if (!printWindow) {
-    throw new Error('PDF export blocked: please allow pop-ups for this site.');
+    throw new Error('PDF export blocked. Allow pop-ups for this site.');
   }
 
   const imgsHtml = pngs

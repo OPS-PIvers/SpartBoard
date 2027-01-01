@@ -355,7 +355,7 @@ export const useGuidedLearningSessionStudent = (
         console.error('[useGuidedLearningSession] Snapshot error:', err);
         setRawSession((prev) => {
           if (prev === null) {
-            setError('Failed to load the session. Please try again.');
+            setError('Failed to load the session. Try again.');
           }
           return prev;
         });

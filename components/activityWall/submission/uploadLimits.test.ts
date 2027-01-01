@@ -27,7 +27,7 @@ describe('validateUpload', () => {
 
   it('rejects images outside the allowlist and names the accepted formats', () => {
     expect(validateUpload('photo', fileOf('image/bmp'))).toBe(
-      'Please choose a JPEG, PNG, GIF, WebP, or HEIC image.'
+      'Select a JPEG, PNG, GIF, WebP, or HEIC image.'
     );
   });
 
@@ -36,7 +36,7 @@ describe('validateUpload', () => {
     expect(validateUpload('video', fileOf('video/webm'))).toBeNull();
     expect(validateUpload('video', fileOf('video/quicktime'))).toBeNull();
     expect(validateUpload('video', fileOf('video/x-msvideo'))).toBe(
-      'Please choose an MP4, WebM, or MOV (QuickTime) video.'
+      'Select an MP4, WebM, or MOV (QuickTime) video.'
     );
   });
 

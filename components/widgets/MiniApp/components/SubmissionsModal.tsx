@@ -341,7 +341,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                   });
                   if (!token)
                     throw new Error(
-                      'Google Drive access is required to export. Please sign out and sign in again.'
+                      'Google Drive access is required to export. Sign out and sign in again.'
                     );
                   return exportMiniAppResults(
                     token,

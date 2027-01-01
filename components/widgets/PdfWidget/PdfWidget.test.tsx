@@ -308,10 +308,7 @@ describe('PdfWidget', () => {
       fireEvent.change(fileInput, { target: { files: [imageFile] } });
     }
 
-    expect(mockAddToast).toHaveBeenCalledWith(
-      'Please upload a PDF file.',
-      'error'
-    );
+    expect(mockAddToast).toHaveBeenCalledWith('Upload a PDF file.', 'error');
     expect(mockUploadAndRegisterPdf).not.toHaveBeenCalled();
   });
 

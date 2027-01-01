@@ -362,7 +362,7 @@ export async function generateDashboardLayout(
     const placed = placeTemplateLayout(data, templates);
     if (placed.length === 0) {
       throw new Error(
-        "AI couldn't generate any widgets for this description. Please try a more specific lesson plan."
+        "AI couldn't generate any widgets for this description. Try a more specific lesson plan."
       );
     }
     return placed;
@@ -374,7 +374,7 @@ export async function generateDashboardLayout(
 
   if (data.widgets.length === 0) {
     throw new Error(
-      "AI couldn't generate any widgets for this description. Please try a more specific lesson plan."
+      "AI couldn't generate any widgets for this description. Try a more specific lesson plan."
     );
   }
 
