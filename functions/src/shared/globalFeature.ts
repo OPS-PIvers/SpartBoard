@@ -199,6 +199,7 @@ export type GlobalFeature =
   | 'import-notebook'
   | 'import-video-activity'
   | 'import-mini-app'
+  | 'mini-app-delete-attempt'
   | 'import-pdf'
   | 'import-sticker'
   | 'import-embed'

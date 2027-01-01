@@ -172,6 +172,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'import-guided-learning': 'expanded',
   'import-video-activity': 'expanded',
   'import-mini-app': 'expanded',
+  'mini-app-delete-attempt': 'expanded',
   'assigned-tab': 'expanded',
   'assignment-page': 'expanded',
   'assignments-hub': 'expanded',

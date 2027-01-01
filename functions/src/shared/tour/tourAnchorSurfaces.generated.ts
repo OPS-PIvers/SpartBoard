@@ -368,6 +368,12 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'library.mini-app.submissions',
       'widgets.writing.monitor',
     ],
+    'assignment-monitor.student-delete-attempt': [
+      'library.mini-app.submissions',
+    ],
+    'assignment-monitor.student-delete-attempt-pick': [
+      'library.mini-app.submissions',
+    ],
     'assign-step.classes': ['library.assign-stepper'],
     'assign-step.modifications': ['library.assign-stepper'],
     'assign-step.when': ['library.assign-stepper'],

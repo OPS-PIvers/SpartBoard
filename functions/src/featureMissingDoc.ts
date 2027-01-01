@@ -90,6 +90,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'import-notebook',
   'import-video-activity',
   'import-mini-app',
+  'mini-app-delete-attempt',
   'import-pdf',
   'import-sticker',
   'import-embed',

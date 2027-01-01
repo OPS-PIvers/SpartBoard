@@ -2769,6 +2769,7 @@ export interface MiniAppSubmission extends StaffResponseFields {
   studentUid: string;
   payload: Record<string, unknown>;
   attemptCount?: number;
+  deletedAttempts?: number[];
   best?: MiniAppBestAttempt | null;
   lastSubmittedAt?: number;
 }

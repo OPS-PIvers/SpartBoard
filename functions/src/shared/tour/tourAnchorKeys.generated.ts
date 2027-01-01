@@ -2,6 +2,8 @@
 export const TOUR_ANCHOR_KEYS: Readonly<Record<string, readonly string[]>> = {
   'calendar.start-timer': ['calendar'],
   'calendar.connect-google': ['calendar'],
+  'assignment-monitor.student-delete-attempt': ['miniApp'],
+  'assignment-monitor.student-delete-attempt-pick': ['miniApp'],
   'assign-when.mode-option': ['assign#manual', 'assign#scheduled'],
   'assign-rule.toggle': [
     'assign#allow-skipping',

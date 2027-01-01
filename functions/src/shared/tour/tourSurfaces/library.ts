@@ -596,6 +596,12 @@ export const SURFACES: TourSurfaceMap = {
     ],
     opensWith: 'mini-app.session-submissions:miniApp',
     needs: ['student-data'],
+    inner: {
+      'assignment-monitor.student-delete-attempt':
+        'assignment-monitor.row-actions:miniApp#row-1',
+      'assignment-monitor.student-delete-attempt-pick':
+        'assignment-monitor.student-delete-attempt:miniApp',
+    },
   },
   'library.mini-app.save-as-widget': {
     label: 'Save mini app as widget dialog',
