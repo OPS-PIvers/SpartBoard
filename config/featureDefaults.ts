@@ -2250,6 +2250,7 @@ export const WIDGET_DEFAULT_ACCESS_LEVEL: Partial<
   writing: 'admin',
   agenda: 'admin',
   'ai-responsible-use': 'admin',
+  'ai-responsible-use-card': 'admin',
 };
 
 export const getWidgetDefaultAccessLevel = (

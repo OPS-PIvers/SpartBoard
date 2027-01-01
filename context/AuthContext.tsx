@@ -108,6 +108,7 @@ import {
   isAdminPreviewFeature,
 } from '@/config/featureDefaults';
 import { resolveWidgetAccess } from '@/utils/widgetAccess';
+import { widgetPermissionType } from '@/functions/src/shared/widgetPermissionType';
 import {
   canAccessQuizMediaResponse,
   QUIZ_MEDIA_FEATURE_ID,
@@ -2693,10 +2694,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!user) return false;
       if (!packageAllowsWidget(districtPackage, widgetType)) return false;
 
+      const gateType = widgetPermissionType(widgetType);
       return resolveWidgetAccess(
-        widgetType,
+        gateType,
         featurePermissions.find(
-          (p: FeaturePermission) => p.widgetType === widgetType
+          (p: FeaturePermission) => p.widgetType === gateType
         ),
         {
           isAdmin,
@@ -2821,7 +2823,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const canAccessWidget = useCallback(
     (widgetType: WidgetType): boolean =>
-      districtAllowsWidget(districtOffLists, widgetType) &&
+      districtAllowsWidget(
+        districtOffLists,
+        widgetPermissionType(widgetType)
+      ) &&
       (widgetType !== 'routineGuide' || canAccessFeature('routine-guide')) &&
       canAccessWidgetPermission(widgetType),
     [districtOffLists, canAccessFeature, canAccessWidgetPermission]

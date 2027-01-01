@@ -1,4 +1,5 @@
 import type {
+  AiCustomQuestion,
   AiLevelContent,
   AiLevelId,
   AiQuestion,
@@ -92,6 +93,45 @@ export function pickRandomQuestionId(
       : questions;
   return pool[Math.floor(random() * pool.length)]?.id ?? null;
 }
+
+export function withCustomAiContent(
+  content: ResolvedAiContent,
+  customTerms: AiTerm[] = [],
+  customQuestions: AiCustomQuestion[] = []
+): ResolvedAiContent {
+  const terms = customTerms.filter((t) => t.term?.trim());
+  const questions = customQuestions.filter((q) => q.text?.trim());
+  const phaseIds = new Set(content.questionPhases.map((p) => p.id));
+  const phaseOf = (q: AiCustomQuestion) =>
+    phaseIds.has(q.phaseId) ? q.phaseId : content.questionPhases[0]?.id;
+  return {
+    ...content,
+    terms: [...content.terms, ...terms],
+    questionPhases: content.questionPhases.map((phase) => ({
+      ...phase,
+      questions: [
+        ...phase.questions,
+        ...questions.filter((q) => phaseOf(q) === phase.id),
+      ],
+    })),
+  };
+}
+
+export function nextAiQuestionId(
+  questions: FlatAiQuestion[],
+  currentId: string | null | undefined
+): string | null {
+  if (questions.length === 0) return null;
+  const index = questions.findIndex((q) => q.id === currentId);
+  return questions[(index + 1) % questions.length].id;
+}
+
+export const AI_ROTATE_DEFAULT_SEC = 60;
+
+export const clampAiRotateSec = (value: number | undefined): number =>
+  Number.isFinite(value)
+    ? Math.min(600, Math.max(30, value as number))
+    : AI_ROTATE_DEFAULT_SEC;
 
 export type BoldSegment = { text: string; bold: boolean };
 

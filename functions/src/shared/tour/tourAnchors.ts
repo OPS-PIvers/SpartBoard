@@ -23835,6 +23835,19 @@ export const TOUR_ANCHORS = {
     label: 'Stop showing the large question in AI Responsible Use',
     perWidget: true,
   },
+  'ai-responsible-use.pin-term': {
+    label: 'Pin to board button on an AI Responsible Use term, by term id',
+    perField: true,
+  },
+  'ai-responsible-use.pin-question': {
+    label:
+      'Pin to board button on an AI Responsible Use question, by question id',
+    perField: true,
+  },
+  'ai-responsible-use.rotate-questions': {
+    label: 'Rotate button in AI Responsible Use questions',
+    perWidget: true,
+  },
   'expectations.volume': {
     label: 'Volume category button in Expectations',
     perWidget: true,

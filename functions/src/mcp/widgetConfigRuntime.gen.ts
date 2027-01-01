@@ -979,6 +979,14 @@ var WIDGET_DEFAULTS = {
       level: 'remember',
     },
   },
+  'ai-responsible-use-card': {
+    w: 420,
+    h: 300,
+    config: {
+      kind: 'term',
+      refId: '',
+    },
+  },
   'need-do-put-then': {
     w: 400,
     h: 460,
@@ -1855,6 +1863,7 @@ const TABLES = {
     writing: 'admin',
     agenda: 'admin',
     'ai-responsible-use': 'admin',
+    'ai-responsible-use-card': 'admin',
   },
   minTiers: { calendar: 'org' },
 };
