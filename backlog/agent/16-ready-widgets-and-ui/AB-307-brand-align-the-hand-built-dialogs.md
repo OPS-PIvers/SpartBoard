@@ -1,5 +1,0 @@
-- **AB-307 Brand-align the hand-built dialogs** (M). Put each dialog's header on `components/common/ModalHeader.tsx`. A first slice moved 15 teacher dialogs off hand-copied brand headers. No teacher dialog with a plain white header was left on its own `fixed inset-0` shell outside full pages. Screenshot each whole dialog before and after. Left:
-  - White header bars on `Modal variant="bare"` surfaces: `SettingsModal`, `GradebookSettingsModal`. Leave `SaveToBankModal`, `BankPickerModal` and `TargetPicker` to AB-791.
-  - Dark `DialogContainer` alert, confirm and prompt.
-  - White overlays drawn inside a widget: SmartNotebook `LinkTargetPicker` and `PageEditorOverlay`, `GuidedLearningAIGenerator`.
-  - `plc/redesignMockup/LayoutEditorModal` renders only in the dev harness.

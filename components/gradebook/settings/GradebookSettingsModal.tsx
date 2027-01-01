@@ -3,6 +3,7 @@ import { Copy, Pencil, Settings2, Trash2 } from 'lucide-react';
 import { Btn } from '@/components/admin/Organization/components/primitives';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useUndoToast, type UndoEntry } from './useUndoToast';
 import { useAuth } from '@/context/useAuth';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -189,17 +190,12 @@ export const GradebookSettingsModalView: React.FC<
         ariaLabelledby="gb-settings-title"
         className="max-h-[92vh]! overflow-hidden rounded-2xl bg-slate-50 font-sans shadow-xl"
       >
-        <div className="flex flex-col gap-4 px-6 pb-6">
-          <header className="sticky top-0 z-10 -mx-6 flex items-center gap-2.5 border-b border-slate-100 bg-white px-6 py-[18px]">
-            <h2
-              id="gb-settings-title"
-              className="text-lg font-bold text-slate-900"
-            >
-              Gradebook settings
-            </h2>
-            <span className="flex-1" />
+        <ModalHeader
+          title="Gradebook settings"
+          titleId="gb-settings-title"
+          className="sticky top-0 z-10"
+          actions={
             <Btn
-              variant="primary"
               size="sm"
               className="h-[34px]! px-3.5! text-[13px]!"
               {...tourAttr('gradebook.settings.done')}
@@ -207,8 +203,9 @@ export const GradebookSettingsModalView: React.FC<
             >
               Done
             </Btn>
-          </header>
-
+          }
+        />
+        <div className="flex flex-col gap-4 px-6 pt-4 pb-6">
           <section className={`${SECTION} gap-3.5`}>
             <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="gb-cfg" className={ROW_LABEL}>

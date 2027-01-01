@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextAreaField } from '@/components/common/TextField';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
+import { GripVertical, Trash2, AlertTriangle } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -36,7 +36,8 @@ import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
+import { ModalHeader } from '@/components/common/ModalHeader';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
@@ -380,213 +381,211 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
       ref={overlayRef}
       tabIndex={-1}
       className="absolute inset-0 z-widget-internal-overlay bg-white/95 backdrop-blur-xs flex flex-col focus:outline-hidden"
-      style={{ padding: 'min(24px, 5cqmin)' }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
-      <div
-        className="flex items-center justify-between"
-        style={{ marginBottom: 'min(16px, 3.5cqmin)' }}
-      >
-        <h4
-          className="font-black text-slate-800"
-          style={{
-            fontSize: 'calc(min(18px, 6.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Draft with AI
-        </h4>
-        <IconButton
-          icon={
-            <X
-              style={{
-                width: 'min(20px, 5cqmin)',
-                height: 'min(20px, 5cqmin)',
-              }}
-            />
-          }
-          label="Close generator"
-          size="sm"
-          onClick={onClose}
-          {...tourAttr('modal.close')}
-        />
-      </div>
-
-      <div
-        className="flex flex-col flex-1 overflow-y-auto"
-        style={{ gap: 'min(12px, 3cqmin)' }}
-      >
-        <div className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
-          <ImagePicker
-            takeFiles={takeImages}
-            multiple
-            maxBytes={MAX_FILE_BYTES}
-            disabled={busy}
-            tourScope={{ type: 'guided-learning', field: 'ai-images' }}
-            tourOverrides={{ upload: tourAttr('gl-ai.add-images') }}
-          />
-
-          <div className="flex flex-wrap" style={{ gap: 'min(8px, 2cqmin)' }}>
-            {canAccessFeature('ai-file-context') && (
-              <DriveFileAttachment
-                onFileContent={(content, name) => {
-                  setFileContext(content);
-                  setFileName(name);
-                }}
-                disabled={busy}
-                label="Attach context doc"
-                anchor={tourAttr('gl-ai.attach-doc')}
-              />
-            )}
-          </div>
-        </div>
-
-        {uploadingImages && (
-          <div
-            className="flex items-center text-slate-500"
+      <ModalHeader
+        accent={LIBRARY_HEADER_ACCENTS['guided-learning']}
+        className="rounded-none! px-[min(24px,5cqmin)]! py-[min(12px,2.5cqmin)]!"
+        title={
+          <h4
+            className="font-black leading-snug text-white break-words"
             style={{
-              gap: 'min(8px, 2cqmin)',
-              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            <Spinner
-              size="ml"
-              style={{
-                width: 'min(14px, 4.5cqmin)',
-                height: 'min(14px, 4.5cqmin)',
-              }}
-            />
-            Uploading images…
-          </div>
-        )}
-
-        {images.length > 0 && (
-          <div className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
-            <div className="flex items-center justify-between">
-              <SectionLabel
-                size="inherit"
-                block={false}
-                style={{
-                  fontSize:
-                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                {images.length} image{images.length === 1 ? '' : 's'}
-              </SectionLabel>
-            </div>
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={images.map((img) => img.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div
-                  className="flex flex-col"
-                  style={{ gap: 'min(8px, 2cqmin)' }}
-                >
-                  {images.map((image, index) => (
-                    <SortableImageRow
-                      key={image.id}
-                      image={image}
-                      index={index}
-                      onCaptionChange={handleCaptionChange}
-                      onRemove={handleRemove}
-                      disabled={busy}
-                    />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          </div>
-        )}
-
-        <div>
-          <SectionLabel
-            size="inherit"
-            space="none"
-            style={{
-              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-              marginBottom: 'min(4px, 1cqmin)',
-            }}
-          >
-            Additional instructions (optional)
-          </SectionLabel>
-          <TextAreaField
-            value={prompt}
-            onChange={setPrompt}
-            rows={3}
-            anchor={tourAttr('gl-ai.prompt')}
-            placeholder="e.g. Focus on vocabulary, include 3 questions, make it for 5th grade…"
-            style={{
-              padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
               fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                'calc(min(18px, 6.5cqmin) * var(--widget-text-scale, 1))',
             }}
-            resize="none"
-          />
-        </div>
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="shrink-0 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl flex items-start text-brand-red-dark font-bold"
-          style={{
-            marginTop: 'min(12px, 3cqmin)',
-            padding: 'min(12px, 3cqmin)',
-            gap: 'min(8px, 2cqmin)',
-            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          <AlertTriangle
-            className="shrink-0"
-            style={{
-              width: 'min(16px, 4.5cqmin)',
-              height: 'min(16px, 4.5cqmin)',
-              marginTop: 'min(2px, 0.5cqmin)',
-            }}
-          />
-          <span className="whitespace-pre-wrap">{error}</span>
-        </div>
-      )}
+          >
+            Draft with AI
+          </h4>
+        }
+        closeLabel="Close generator"
+        closeAttrs={tourAttr('modal.close')}
+        onClose={onClose}
+      />
 
       <div
-        className="flex justify-center"
-        style={{ marginTop: 'min(16px, 3.5cqmin)' }}
+        className="flex flex-col flex-1 min-h-0"
+        style={{ padding: 'min(24px, 5cqmin)' }}
       >
-        <Button
-          {...tourAttr('gl-ai.generate')}
-          onClick={handleGenerate}
-          disabled={images.length === 0 || busy || outward.locked}
-          title={outward.lockedTitle}
-          type="button"
-          textCase="sentence"
-          size="sm"
-          shape="xl"
-          style={{
-            padding: 'min(8px, 2cqmin) min(20px, 5cqmin)',
-            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
-            gap: 'min(6px, 1.5cqmin)',
-          }}
+        <div
+          className="flex flex-col flex-1 overflow-y-auto"
+          style={{ gap: 'min(12px, 3cqmin)' }}
         >
-          {generating ? (
-            <>
+          <div className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
+            <ImagePicker
+              takeFiles={takeImages}
+              multiple
+              maxBytes={MAX_FILE_BYTES}
+              disabled={busy}
+              tourScope={{ type: 'guided-learning', field: 'ai-images' }}
+              tourOverrides={{ upload: tourAttr('gl-ai.add-images') }}
+            />
+
+            <div className="flex flex-wrap" style={{ gap: 'min(8px, 2cqmin)' }}>
+              {canAccessFeature('ai-file-context') && (
+                <DriveFileAttachment
+                  onFileContent={(content, name) => {
+                    setFileContext(content);
+                    setFileName(name);
+                  }}
+                  disabled={busy}
+                  label="Attach context doc"
+                  anchor={tourAttr('gl-ai.attach-doc')}
+                />
+              )}
+            </div>
+          </div>
+
+          {uploadingImages && (
+            <div
+              className="flex items-center text-slate-500"
+              style={{
+                gap: 'min(8px, 2cqmin)',
+                fontSize:
+                  'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
               <Spinner
                 size="ml"
                 style={{
-                  width: 'min(16px, 4.5cqmin)',
-                  height: 'min(16px, 4.5cqmin)',
+                  width: 'min(14px, 4.5cqmin)',
+                  height: 'min(14px, 4.5cqmin)',
                 }}
               />
-              Generating…
-            </>
-          ) : (
-            'Draft with AI'
+              Uploading images…
+            </div>
           )}
-        </Button>
+
+          {images.length > 0 && (
+            <div className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
+              <div className="flex items-center justify-between">
+                <SectionLabel
+                  size="inherit"
+                  block={false}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                  }}
+                >
+                  {images.length} image{images.length === 1 ? '' : 's'}
+                </SectionLabel>
+              </div>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={images.map((img) => img.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div
+                    className="flex flex-col"
+                    style={{ gap: 'min(8px, 2cqmin)' }}
+                  >
+                    {images.map((image, index) => (
+                      <SortableImageRow
+                        key={image.id}
+                        image={image}
+                        index={index}
+                        onCaptionChange={handleCaptionChange}
+                        onRemove={handleRemove}
+                        disabled={busy}
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            </div>
+          )}
+
+          <div>
+            <SectionLabel
+              size="inherit"
+              space="none"
+              style={{
+                fontSize:
+                  'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                marginBottom: 'min(4px, 1cqmin)',
+              }}
+            >
+              Additional instructions (optional)
+            </SectionLabel>
+            <TextAreaField
+              value={prompt}
+              onChange={setPrompt}
+              rows={3}
+              anchor={tourAttr('gl-ai.prompt')}
+              placeholder="e.g. Focus on vocabulary, include 3 questions, make it for 5th grade…"
+              style={{
+                padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
+                fontSize:
+                  'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+              }}
+              resize="none"
+            />
+          </div>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="shrink-0 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl flex items-start text-brand-red-dark font-bold"
+            style={{
+              marginTop: 'min(12px, 3cqmin)',
+              padding: 'min(12px, 3cqmin)',
+              gap: 'min(8px, 2cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            <AlertTriangle
+              className="shrink-0"
+              style={{
+                width: 'min(16px, 4.5cqmin)',
+                height: 'min(16px, 4.5cqmin)',
+                marginTop: 'min(2px, 0.5cqmin)',
+              }}
+            />
+            <span className="whitespace-pre-wrap">{error}</span>
+          </div>
+        )}
+
+        <div
+          className="flex justify-center"
+          style={{ marginTop: 'min(16px, 3.5cqmin)' }}
+        >
+          <Button
+            {...tourAttr('gl-ai.generate')}
+            onClick={handleGenerate}
+            disabled={images.length === 0 || busy || outward.locked}
+            title={outward.lockedTitle}
+            type="button"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
+            style={{
+              padding: 'min(8px, 2cqmin) min(20px, 5cqmin)',
+              fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+              gap: 'min(6px, 1.5cqmin)',
+            }}
+          >
+            {generating ? (
+              <>
+                <Spinner
+                  size="ml"
+                  style={{
+                    width: 'min(16px, 4.5cqmin)',
+                    height: 'min(16px, 4.5cqmin)',
+                  }}
+                />
+                Generating…
+              </>
+            ) : (
+              'Draft with AI'
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );
