@@ -18,6 +18,7 @@ import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 import { copyText } from '@/utils/copyText';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 
 interface ShareCollectionLinkCreatorModalProps {
   isOpen: boolean;
@@ -141,18 +142,29 @@ export const ShareCollectionLinkCreatorModal: FC<
       className="bg-white rounded-2xl shadow-2xl overflow-hidden"
     >
       <div>
-        <div className="p-5 border-b border-slate-100 flex items-center gap-2">
-          <Folder
-            className="w-5 h-5 shrink-0"
-            style={collection.color ? { color: collection.color } : undefined}
-          />
-          <h2 id={headingId} className="text-lg font-bold text-slate-800">
-            {t('shareCollection.title', {
-              defaultValue: 'Share Folder',
-            })}
-            : <span className="font-normal">{collection.name}</span>
-          </h2>
-        </div>
+        <ModalHeader
+          leading={
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600">
+              <Folder
+                className="h-5 w-5"
+                style={
+                  collection.color ? { color: collection.color } : undefined
+                }
+              />
+            </div>
+          }
+          title={
+            <h3
+              id={headingId}
+              className="font-black text-lg leading-snug text-white break-words"
+            >
+              {t('shareCollection.title', {
+                defaultValue: 'Share Folder',
+              })}
+              : <span className="font-normal">{collection.name}</span>
+            </h3>
+          }
+        />
 
         {!shareUrl && (
           <div className="p-5 space-y-4">

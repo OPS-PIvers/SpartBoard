@@ -2296,7 +2296,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'link-dialog.cancel': ['board.link-dialog'],
     'link-dialog.remove': ['board.link-dialog'],
     'modal.close': [
-      'admin.widgets.config.video-activity',
       'board.shared-shells',
       'board.web-tour-editor',
       'guidedLearning.ai-generator',
