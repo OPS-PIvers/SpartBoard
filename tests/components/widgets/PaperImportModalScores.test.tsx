@@ -8,6 +8,7 @@ import type {
   PaperBatch,
   PaperPageItem,
   PaperPageMap,
+  PaperPendingReview,
   QuizData,
 } from '@/types';
 import { memoryCropStore } from '@/utils/paperCropStore';
@@ -141,7 +142,10 @@ const rasterizer = (pages: RasterizedPage['page'][]) =>
 
 type ImportFn = React.ComponentProps<typeof PaperImportModal>['onImport'];
 
-const setup = (pages: RasterizedPage['page'][]) => {
+const setup = (
+  pages: RasterizedPage['page'][],
+  shown: { quiz: QuizData; batch: PaperBatch } = { quiz, batch }
+) => {
   const onImport = vi.fn<ImportFn>().mockImplementation((_b, _a, sheets) =>
     Promise.resolve({
       written: sheets.map((s) => s.seat),
@@ -154,9 +158,9 @@ const setup = (pages: RasterizedPage['page'][]) => {
   );
   render(
     <PaperImportModal
-      quiz={quiz}
+      quiz={shown.quiz}
       uid="teacher-1"
-      batches={[batch]}
+      batches={[shown.batch]}
       rosters={[roster]}
       assignments={[]}
       onCreateAssignment={() => Promise.resolve('assignment-1')}
@@ -174,6 +178,7 @@ const setup = (pages: RasterizedPage['page'][]) => {
       cropStore={memoryCropStore()}
     />
   );
+  if (pages.length === 0) return { onImport };
   fireEvent.change(screen.getByLabelText('Scan file'), {
     target: {
       files: [
@@ -237,6 +242,106 @@ describe('PaperImportModal with score bubbles', () => {
     expect(bySeat.get(2)?.written?.[0]).not.toHaveProperty('score');
   });
 
+  it('reviews a score out of the total the sheet printed after the question total changed', async () => {
+    const rescored = {
+      quiz: {
+        ...quiz,
+        questions: quiz.questions.map((q) =>
+          q.id === 's3' ? { ...q, points: 10 } : q
+        ),
+      },
+      batch: {
+        ...batch,
+        pageMaps: pageMaps.map((m) => ({
+          ...m,
+          items: m.items.map((i) =>
+            i.kind === 'written' && i.score
+              ? { ...i, score: { ...i.score, points: 4 } }
+              : i
+          ),
+        })),
+      },
+    };
+    setup(
+      [
+        sheet(1, [{ questionId: 's3', values: [4, 0.5] }]),
+        sheet(2, [{ questionId: 's3', values: [3] }]),
+      ],
+      rescored
+    );
+    const input = await screen.findByLabelText('Question 3 score');
+    expect(screen.getByText('More than 4 points')).toBeInTheDocument();
+    expect(screen.getByText('of 4')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: '5' } });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('asks again about a parked score over the total the sheet printed', async () => {
+    const parkedBatch: PaperBatch = {
+      ...batch,
+      pageMaps: pageMaps.map((m) => ({
+        ...m,
+        items: m.items.map((i) =>
+          i.kind === 'written' && i.score
+            ? { ...i, score: { ...i.score, points: 4 } }
+            : i
+        ),
+      })),
+    };
+    const parkedSheet = (seat: number) => ({
+      seat,
+      kind: 'student' as const,
+      student: { rosterId: 'r1', studentId: `s${seat}` },
+      answers: [
+        { question: 0, choice: 1 },
+        { question: 1, choice: 2 },
+      ],
+      pagesSeen: [1],
+      missingPages: [],
+      isBlank: false,
+      flags: [],
+    });
+    const box = (seat: number, score: number) => ({
+      seat,
+      questionId: 's3',
+      page: 1,
+      state: 'ink' as const,
+      uploaded: true,
+      scoreRow: true as const,
+      score,
+      scoreReviewed: true as const,
+    });
+    const pendingReview: PaperPendingReview = {
+      savedAt: Date.UTC(2026, 11, 30),
+      assignmentId: '',
+      keySheet: null,
+      unreadablePages: [],
+      foreignPages: [],
+      unknownPages: [],
+      key: {},
+      keyConfirmed: false,
+      spareAssignments: {},
+      targets: {},
+      sheets: [parkedSheet(1), parkedSheet(2)],
+      written: { scanId: 'scan-parked', boxes: [box(1, 6), box(2, 3)] },
+    };
+    setup([], {
+      quiz: {
+        ...quiz,
+        questions: quiz.questions.map((q) =>
+          q.id === 's3' ? { ...q, points: 10 } : q
+        ),
+      },
+      batch: { ...parkedBatch, pendingReview },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Resume review' }));
+    expect(await screen.findByText('More than 4 points')).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Question 3 score')).toHaveLength(2);
+    expect(
+      screen.getAllByRole('button', { name: 'Question 3: ungraded' })[0]
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('leaves a doubtful score ungraded when the teacher says so', async () => {
     const { onImport } = setup([
       sheet(1, [{ questionId: 's3', values: [1, 2] }]),
@@ -280,7 +385,10 @@ describe('PaperImportModal with score bubbles', () => {
         Promise.resolve({
           written: [2],
           collisions: [],
-          keptScores: [{ seat: 2, questionId: 's3', score: 2 }],
+          keptScores: [
+            { seat: 2, questionId: 's3', score: 2 },
+            { seat: 1, questionId: 's3', score: 1.5, reason: 'scaled' },
+          ],
           keptRubrics: [{ seat: 2, questionId: 's3' }],
         })
       );
@@ -303,6 +411,8 @@ describe('PaperImportModal with score bubbles', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/paper score 3/)).toBeInTheDocument();
     expect(screen.getByText(/paper score 2/)).toBeInTheDocument();
+    expect(screen.getByText('Score is kept')).toBeInTheDocument();
+    expect(screen.queryByText(/1\.5/)).toBeNull();
     expect(screen.getByText('Skipped rubric categories')).toBeInTheDocument();
   });
 });

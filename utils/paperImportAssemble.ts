@@ -169,6 +169,41 @@ function scoreFieldsOf(
   return { scoreRow: true, score: read.value };
 }
 
+export function printedScoreTotal(
+  batch: PaperBatch,
+  seat: number,
+  questionId: string
+): number | undefined {
+  const sharedByVersions = batch.versions?.some(({ swaps }) =>
+    Object.entries(swaps).some((pair) => pair.includes(questionId))
+  );
+  if (sharedByVersions) return undefined;
+  const rows = (batch.pageMaps ?? []).flatMap((m) =>
+    m.items.flatMap((i) =>
+      i.kind === 'written' &&
+      i.score &&
+      seatQuestionId(batch, seat, i.questionId) === questionId
+        ? [i.score]
+        : []
+    )
+  );
+  const total = rows[0]?.points;
+  return total && rows.every((row) => row.points === total) ? total : undefined;
+}
+
+export function recheckScore<
+  T extends Pick<SheetWritten, 'score' | 'scoreDoubt' | 'scoreReviewed'>,
+>(written: T, total: number | undefined): T {
+  if (
+    written.score === undefined ||
+    total === undefined ||
+    written.score <= total
+  )
+    return written;
+  const { score: _over, scoreReviewed: _reviewed, ...rest } = written;
+  return { ...rest, scoreDoubt: 'over-max' } as T;
+}
+
 export function assemblePaperScan(
   batch: PaperBatch,
   pages: readonly ScannedPage[],
@@ -225,7 +260,11 @@ export function assemblePaperScan(
         state: w.state,
         inkMm2: w.inkMm2,
         scanIndex,
-        ...scoreFieldsOf(w.score, options.pointsOf?.(questionId)),
+        ...scoreFieldsOf(
+          w.score,
+          printedScoreTotal(batch, marker.seat, questionId) ??
+            options.pointsOf?.(questionId)
+        ),
       };
     });
     const rubrics: SheetRubric[] = (read.rubrics ?? []).map((r) => ({
