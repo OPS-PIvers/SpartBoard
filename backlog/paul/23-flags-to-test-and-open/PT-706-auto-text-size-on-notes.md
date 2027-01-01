@@ -1,0 +1,1 @@
+| PT-706 | Auto text size on notes (`note-auto-text`) | Add a Text note, type a few lines and resize it: the words grow and shrink to fit. Pick another size in Style to turn Auto off. Check an older note kept its size. | "Auto text size on notes is Public: retire `note-auto-text` and write the release note." |

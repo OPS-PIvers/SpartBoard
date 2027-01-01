@@ -1864,6 +1864,22 @@ describe('boards Spartboard arranges', () => {
     expect(after[2]).toEqual(before);
   });
 
+  it('blames the zone when a widget placed by hand fills the board', async () => {
+    const call = await connect(fakeDb(seed()).db);
+    const out = await call('create_board', {
+      boards: [
+        {
+          name: 'Full',
+          widgets: [
+            { type: 'clock', layout_id: 'full', zone_id: 'full' },
+            { type: 'time-tool' },
+          ],
+        },
+      ],
+    });
+    expect(out.error).toContain('Leave out zone_id');
+  });
+
   it('never covers locked widgets, even on a crowded board', async () => {
     const s = seed();
     const one = (s[BOARD].widgets as Data[])[0];
@@ -1924,6 +1940,212 @@ describe('boards Spartboard arranges', () => {
     ).toBeUndefined();
     const again = await call('tidy_board', { board_id: 'b1' });
     expect(JSON.stringify(again)).toContain('already tidy');
+  });
+});
+
+describe('the guide when Spartboard arranges', () => {
+  afterEach(() => {
+    arranging.on = false;
+  });
+
+  it('teaches importance instead of zones, and says what can connect', async () => {
+    arranging.on = true;
+    const call = await connect(fakeDb(seed()).db);
+    const guide = (await call('get_board_guide')) as Data & {
+      templates: { suggested_widgets: Data[] }[];
+      connections: Data[];
+    };
+    expect(JSON.stringify(guide.templates)).not.toContain('zone_id');
+    expect(JSON.stringify(guide.templates)).toContain('most_important');
+    expect(guide.looks).toEqual(expect.any(Array));
+    expect(guide.connections).toContainEqual({
+      type: 'music',
+      can_follow: ['time-tool'],
+    });
+  });
+});
+
+describe('connections', () => {
+  beforeEach(() => {
+    arranging.on = true;
+  });
+  afterEach(() => {
+    arranging.on = false;
+  });
+
+  const edit = async (fake: ReturnType<typeof fakeDb>, changes: Data[]) =>
+    (await connect(fake.db))('edit_board', { board_id: 'b1', changes });
+  const saved = (docs: Map<string, Data>, path = BOARD) =>
+    docs.get(path)?.connections as Data[] | undefined;
+  const loop = {
+    op: 'connect_steps',
+    steps: [{ widget_id: 'w2' }, { widget_id: 'w1', wait_seconds: 5 }],
+    repeat: 'until_done',
+  };
+
+  it('saves steps the board can run', async () => {
+    const fake = fakeDb(seed());
+    const out = await edit(fake, [loop]);
+    expect(out.error).toBeUndefined();
+    const [made] = saved(fake.docs) ?? [];
+    expect(made).toMatchObject({
+      kind: 'sequence',
+      repeat: 'until-done',
+      steps: [
+        { actions: [{ widgetId: 'w2', action: 'next' }] },
+        { actions: [{ widgetId: 'w1', action: 'restart' }] },
+        { actions: [], waitSeconds: 5 },
+      ],
+    });
+    expect(out.connections).toHaveLength(1);
+  });
+
+  it('refuses actions and pairs the board does not have', async () => {
+    const fake = fakeDb(seed());
+    const out = await edit(fake, [
+      {
+        ...loop,
+        steps: [{ widget_id: 'w2', action: 'explode' }, loop.steps[1]],
+      },
+      { op: 'follow', leader_widget_id: 'w1', follower_widget_id: 'w2' },
+      { op: 'connect_steps', steps: [{ widget_id: 'w1' }] },
+      {
+        op: 'connect_steps',
+        steps: [{ widget_id: 'w1' }, { widget_id: 'w3' }],
+      },
+      { op: 'remove_connection', connection_id: 'nope' },
+    ]);
+    const error = String(out.error);
+    for (const text of [
+      'explode',
+      'can follow stations, not time-tool',
+      'at least two widgets',
+      'no step Claude can add',
+      'that connection is not on this board',
+    ])
+      expect(error).toContain(text);
+    expect(saved(fake.docs)).toBeUndefined();
+  });
+
+  it('is off without the preview', async () => {
+    arranging.on = false;
+    const fake = fakeDb(seed());
+    expect((await edit(fake, [loop])).error).toContain('done in Spartboard');
+  });
+
+  it('leaves a running connection alone when something else changes', async () => {
+    const s = seed();
+    const running = {
+      id: 'c1',
+      kind: 'sequence',
+      repeat: 'once',
+      steps: [],
+      run: { deviceId: 'd', stepIndex: 0, stepStartedAt: 1, loops: 0 },
+    };
+    s[BOARD] = { ...s[BOARD], connections: [running] };
+    const fake = fakeDb(s);
+    await edit(fake, [{ op: 'rename', name: 'New' }]);
+    const write = fake.commits.flat().find((c) => c.path === BOARD);
+    expect(write?.data).not.toHaveProperty('connections');
+    expect(saved(fake.docs)).toEqual([running]);
+  });
+
+  it('starts from the live share and sends co-teachers no run', async () => {
+    const s = seed();
+    const steps = [{ id: 's', actions: [{ widgetId: 'w1', action: 'pause' }] }];
+    const shared = { id: 'c1', kind: 'sequence', repeat: 'once', steps };
+    const run = { deviceId: 'd', stepIndex: 0, stepStartedAt: 1, loops: 0 };
+    s[BOARD] = {
+      ...s[BOARD],
+      linkedShareId: 'sh',
+      linkedShareRole: 'owner',
+      linkedShareEnded: false,
+      connections: [{ ...shared, steps: [], run }],
+    };
+    s['shared_boards/sh'] = {
+      originalAuthor: 'u1',
+      intendedMode: 'synced',
+      name: 'Period 2',
+      background: 'bg-white',
+      updatedAt: old,
+      widgets: s[BOARD].widgets,
+      connections: [{ ...shared, id: 'stale' }],
+      shareConnections: [shared],
+    };
+    const fake = fakeDb(s);
+    expect((await edit(fake, [loop])).error).toBeUndefined();
+    const [mine, added] = saved(fake.docs) ?? [];
+    expect(mine).toEqual({ ...shared, run });
+    expect(saved(fake.docs, 'shared_boards/sh')).toEqual([shared, added]);
+    expect(fake.docs.get('shared_boards/sh')?.shareConnections).toEqual([
+      shared,
+      added,
+    ]);
+  });
+
+  it('waits after the chosen advance, and hides what a removal breaks', async () => {
+    const fake = fakeDb(seed());
+    const out = await edit(fake, [
+      {
+        op: 'connect_steps',
+        steps: [
+          { widget_id: 'w1', then: 'right_away', wait_seconds: 5 },
+          { widget_id: 'w2' },
+        ],
+      },
+    ]);
+    expect(out.connections).toHaveLength(1);
+    expect(saved(fake.docs)?.[0].steps).toMatchObject([
+      { advance: 'now' },
+      { waitSeconds: 5 },
+      {},
+    ]);
+    const after = await edit(fake, [{ op: 'remove_widget', widget_id: 'w2' }]);
+    expect(after.error).toBeUndefined();
+    expect(after).not.toHaveProperty('connections');
+    expect(saved(fake.docs)).toHaveLength(1);
+  });
+
+  it('keeps a connection running through a restore', async () => {
+    const s = seed();
+    const running = {
+      id: 'c1',
+      kind: 'sequence',
+      repeat: 'count',
+      repeatCount: 5,
+      steps: [
+        {
+          id: 's',
+          actions: [
+            { widgetId: 'w1', action: 'pause' },
+            { widgetId: 'w2', action: 'next' },
+          ],
+        },
+      ],
+      run: { deviceId: 'd', stepIndex: 0, stepStartedAt: 1, loops: 0 },
+    };
+    s[BOARD] = { ...s[BOARD], connections: [running] };
+    const fake = fakeDb(s);
+    const out = await edit(fake, [{ op: 'rename', name: 'New' }]);
+    expect(out.connections).toMatchObject([{ repeat_count: 5 }]);
+    const rev = fake.docs.get(
+      `users/u1/claude_revisions/${String(out.previous_version_revision_id)}`
+    );
+    await restoreBoard(ctxFor(fake.db), {
+      get: (k: string) => rev?.[k],
+    } as never);
+    expect(saved(fake.docs)).toEqual([running]);
+  });
+
+  it('goes back to the old connections on restore', async () => {
+    const fake = fakeDb(seed());
+    const out = await edit(fake, [loop]);
+    const id = String(out.previous_version_revision_id);
+    const rev = fake.docs.get(`users/u1/claude_revisions/${id}`);
+    await restoreBoard(ctxFor(fake.db), {
+      get: (k: string) => rev?.[k],
+    } as never);
+    expect(saved(fake.docs)).toEqual([]);
   });
 });
 

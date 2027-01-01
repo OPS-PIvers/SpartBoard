@@ -14,7 +14,10 @@ import {
   timeToolClockPatch,
 } from '@/utils/timeToolClock';
 import { currentShuffleName } from '@/utils/randomCurrentName';
-import { VOLUME_OPTIONS } from '@/config/expectationsData';
+import {
+  CONNECTION_ROLES,
+  type ConnectionRole,
+} from '@/functions/src/shared/connectionRoles';
 import { checkOffCurrent } from '@/utils/checklistCurrent';
 import {
   computeEffectiveTimes,
@@ -49,7 +52,7 @@ export type ConnectionHandAction = 'start' | 'next';
 export interface WidgetConnectionDef {
   actions: ConnectionActionDef[];
   defaultAction: string;
-  follows?: WidgetType[];
+  follows?: readonly WidgetType[];
   followSlots?: Partial<Record<WidgetType, string>>;
 }
 
@@ -63,14 +66,12 @@ const timerFinished = (c: Config, now: number): boolean => {
   return phase === 'running' && secondsAt(t, now) <= 0;
 };
 
+type ActionBehaviour = Omit<ConnectionActionDef, 'id' | 'label'>;
+
 const timerAction = (
-  id: string,
-  label: string,
   event: 'restart' | 'start' | 'pause' | 'reset',
   waits: boolean
-): ConnectionActionDef => ({
-  id,
-  label,
+): ActionBehaviour => ({
   apply: (c, now) => {
     const t = asTimer(c);
     const patch =
@@ -85,9 +86,7 @@ const timerAction = (
   ...(event === 'restart' || event === 'start' ? { hand: 'start' } : {}),
 });
 
-const randomNext: ConnectionActionDef = {
-  id: 'next',
-  label: 'Pick next name',
+const randomNext: ActionBehaviour = {
   hand: 'next',
   runsOut: (c) => (c.mode === 'shuffle' ? 'names' : undefined),
   apply: (c, now) => {
@@ -101,27 +100,16 @@ const randomNext: ConnectionActionDef = {
   },
 };
 
-const setField = (
-  id: string,
-  label: string,
-  patch: Config
-): ConnectionActionDef => ({ id, label, apply: () => ({ patch }) });
+const setField = (patch: Config): ActionBehaviour => ({
+  apply: () => ({ patch }),
+});
 
-const bump = (
-  id: string,
-  label: string,
-  field: string,
-  hand?: ConnectionHandAction
-): ConnectionActionDef => ({
-  id,
-  label,
+const bump = (field: string, hand?: ConnectionHandAction): ActionBehaviour => ({
   ...(hand && { hand }),
   apply: (_c, now) => ({ patch: { [field]: now } }),
 });
 
-const checklistNext: ConnectionActionDef = {
-  id: 'next',
-  label: 'Check next item',
+const checklistNext: ActionBehaviour = {
   hand: 'next',
   runsOut: () => 'items',
   apply: (c) => {
@@ -159,9 +147,7 @@ const nextBlockStarted = (c: Config, now: number, startedAt: number) => {
   return secondsOfDay(now) >= Math.min(...starts);
 };
 
-const blockWarn: ConnectionActionDef = {
-  id: 'warn',
-  label: 'Warn when a block is ending',
+const blockWarn: ActionBehaviour = {
   apply: (_c, now, _params, block) =>
     block
       ? {
@@ -178,135 +164,115 @@ const blockWarn: ConnectionActionDef = {
       : { patch: {} },
 };
 
-export const WIDGET_CONNECTIONS: Partial<
-  Record<WidgetType, WidgetConnectionDef>
-> = {
+type ConnectableType = keyof typeof CONNECTION_ROLES;
+
+type Behaviours = {
+  [T in ConnectableType]: Record<
+    keyof (typeof CONNECTION_ROLES)[T]['actions'],
+    ActionBehaviour
+  >;
+};
+
+const BEHAVIOURS: Behaviours = {
   'time-tool': {
-    defaultAction: 'restart',
-    actions: [
-      timerAction('restart', 'Start', 'restart', true),
-      timerAction('start', 'Resume', 'start', true),
-      timerAction('pause', 'Pause', 'pause', false),
-      timerAction('reset', 'Reset', 'reset', false),
-      {
-        id: 'start-to-block-end',
-        label: 'Start until the block ends',
-        apply: (_c, now, _params, block) => {
-          if (!block) return null;
-          const seconds = Math.max(1, Math.round((block.endsAt - now) / 1000));
-          return { patch: { ...startFreshClock(seconds, now) } };
-        },
-        waitsFor: 'end',
-        isFinished: timerFinished,
+    restart: timerAction('restart', true),
+    start: timerAction('start', true),
+    pause: timerAction('pause', false),
+    reset: timerAction('reset', false),
+    'start-to-block-end': {
+      apply: (_c, now, _params, block) => {
+        if (!block) return null;
+        const seconds = Math.max(1, Math.round((block.endsAt - now) / 1000));
+        return { patch: { ...startFreshClock(seconds, now) } };
       },
-    ],
+      waitsFor: 'end',
+      isFinished: timerFinished,
+    },
   },
-  random: {
-    defaultAction: 'next',
-    actions: [randomNext],
-    follows: ['stations'],
-  },
-  music: { defaultAction: '', actions: [], follows: ['time-tool'] },
+  random: { next: randomNext },
+  music: {},
   traffic: {
-    defaultAction: 'red',
-    actions: [
-      setField('red', 'Turn red', { active: 'red' }),
-      setField('yellow', 'Turn yellow', { active: 'yellow' }),
-      setField('green', 'Turn green', { active: 'green' }),
-      setField('off', 'Turn off', { active: 'none' }),
-    ],
-    follows: ['sound'],
+    red: setField({ active: 'red' }),
+    yellow: setField({ active: 'yellow' }),
+    green: setField({ active: 'green' }),
+    off: setField({ active: 'none' }),
   },
   expectations: {
-    defaultAction: 'voice-0',
-    actions: VOLUME_OPTIONS.map((o) =>
-      setField(`voice-${o.id}`, o.label, {
-        voiceLevel: o.id,
-      })
-    ),
+    'voice-0': setField({ voiceLevel: 0 }),
+    'voice-1': setField({ voiceLevel: 1 }),
+    'voice-2': setField({ voiceLevel: 2 }),
+    'voice-3': setField({ voiceLevel: 3 }),
+    'voice-4': setField({ voiceLevel: 4 }),
   },
-  nextUp: {
-    defaultAction: 'next',
-    actions: [bump('next', 'Next student', 'externalTrigger', 'next')],
-  },
-  stations: {
-    defaultAction: 'rotate',
-    actions: [bump('rotate', 'Rotate', 'rotationTrigger', 'next')],
-  },
-  sound: { defaultAction: '', actions: [], follows: ['expectations'] },
-  qr: {
-    defaultAction: '',
-    actions: [],
-    follows: ['text', 'activity-wall', 'miniApp'],
-  },
-  recessGear: { defaultAction: '', actions: [], follows: ['weather'] },
-  'need-do-put-then': {
-    defaultAction: '',
-    actions: [],
-    follows: ['materials'],
-  },
-  checklist: { defaultAction: 'next', actions: [checklistNext] },
+  nextUp: { next: bump('externalTrigger', 'next') },
+  stations: { rotate: bump('rotationTrigger', 'next') },
+  sound: {},
+  qr: {},
+  recessGear: {},
+  'need-do-put-then': {},
+  checklist: { next: checklistNext },
   schedule: {
-    defaultAction: 'next-block',
-    actions: [
-      {
-        id: 'next-block',
-        label: 'Wait for next block',
-        apply: () => ({ patch: {} }),
-        isFinished: nextBlockStarted,
-        waitsFor: 'next-block',
-      },
-      blockWarn,
-    ],
+    'next-block': {
+      apply: () => ({ patch: {} }),
+      isFinished: nextBlockStarted,
+      waitsFor: 'next-block',
+    },
+    warn: blockWarn,
   },
-  'specialist-schedule': { defaultAction: 'warn', actions: [blockWarn] },
+  'specialist-schedule': { warn: blockWarn },
   'work-symbols': {
-    defaultAction: 'show',
-    actions: [
-      {
-        id: 'show',
-        label: 'Show',
-        apply: (_c, _now, params) =>
-          typeof params?.symbolId === 'string'
-            ? { patch: { selectedSymbolId: params.symbolId } }
-            : { patch: {} },
-        defaultParams: (c) => ({ symbolId: c.selectedSymbolId ?? null }),
-      },
-    ],
+    show: {
+      apply: (_c, _now, params) =>
+        typeof params?.symbolId === 'string'
+          ? { patch: { selectedSymbolId: params.symbolId } }
+          : { patch: {} },
+      defaultParams: (c) => ({ symbolId: c.selectedSymbolId ?? null }),
+    },
   },
   materials: {
-    defaultAction: 'show',
-    actions: [
-      {
-        id: 'show',
-        label: 'Show',
-        apply: (c, _now, params) => {
-          const offered = new Set(
-            Array.isArray(c.selectedItems) ? (c.selectedItems as unknown[]) : []
-          );
-          const items = Array.isArray(params?.items) ? params.items : [];
-          return {
-            patch: { activeItems: items.filter((id) => offered.has(id)) },
-          };
-        },
-        defaultParams: (c) => ({
-          items: Array.isArray(c.activeItems) ? c.activeItems : [],
-        }),
+    show: {
+      apply: (c, _now, params) => {
+        const offered = new Set(
+          Array.isArray(c.selectedItems) ? (c.selectedItems as unknown[]) : []
+        );
+        const items = Array.isArray(params?.items) ? params.items : [];
+        return {
+          patch: { activeItems: items.filter((id) => offered.has(id)) },
+        };
       },
-    ],
+      defaultParams: (c) => ({
+        items: Array.isArray(c.activeItems) ? c.activeItems : [],
+      }),
+    },
   },
-  scoreboard: {
-    defaultAction: '',
-    actions: [],
-    follows: ['random', 'review', 'sound'],
-    followSlots: { random: 'teams', review: 'teams', sound: 'points' },
-  },
-  text: { defaultAction: '', actions: [] },
-  'activity-wall': { defaultAction: '', actions: [] },
-  miniApp: { defaultAction: '', actions: [] },
-  review: { defaultAction: '', actions: [] },
-  weather: { defaultAction: '', actions: [] },
+  scoreboard: {},
+  text: {},
+  'activity-wall': {},
+  miniApp: {},
+  review: {},
+  weather: {},
 };
+
+const withRole = (
+  role: ConnectionRole,
+  behaviours: Record<string, ActionBehaviour>
+): WidgetConnectionDef => ({
+  ...role,
+  actions: Object.entries(role.actions).map(([id, label]) => ({
+    id,
+    label,
+    ...behaviours[id],
+  })),
+});
+
+export const WIDGET_CONNECTIONS: Partial<
+  Record<WidgetType, WidgetConnectionDef>
+> = Object.fromEntries(
+  (Object.keys(CONNECTION_ROLES) as ConnectableType[]).map((type) => [
+    type,
+    withRole(CONNECTION_ROLES[type], BEHAVIOURS[type]),
+  ])
+);
 
 export const connectionDefFor = (
   type: WidgetType

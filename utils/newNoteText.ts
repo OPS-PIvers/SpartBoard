@@ -20,11 +20,11 @@ export const withoutNoteSize = (
   config: Partial<WidgetConfig>
 ): Partial<WidgetConfig> =>
   enabled
-    ? (Object.fromEntries(
+    ? Object.fromEntries(
         Object.entries(config).filter(
           ([key]) => key !== 'fontSize' && key !== 'textSizePreset'
         )
-      ) as Partial<WidgetConfig>)
+      )
     : config;
 
 type Values = Record<string, unknown>;

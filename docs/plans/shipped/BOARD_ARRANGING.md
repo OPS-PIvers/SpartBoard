@@ -1,5 +1,9 @@
 # Board arranging: boards that look right without moving anything
 
+Built 2027-01-01: #8493 (Auto text size), #8496 (arranging, sizes, self-check, guide, sample boards) and the PR that
+moved this file (Connections). Left: Paul's review of the sizes, opening the two flags, and the `spartboard` skill's
+wording (PT-706, PT-707).
+
 Grilled and settled with Paul on 2027-01-01. Builds on `shipped/AI_BOARDS.md` and replaces its fixed
 template zones (D9, D12).
 
