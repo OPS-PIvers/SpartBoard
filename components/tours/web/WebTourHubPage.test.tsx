@@ -449,7 +449,7 @@ describe('WebTourHubPage with an extension that keeps the step (protocol 25)', (
     expect(h.saved).toHaveBeenCalledWith('s1', 25);
     expect(h.open.mock.calls).toEqual([['s1']]);
     expect(heading()).toBe('Post grades');
-    expect(document.title).toBe('Post grades');
+    await waitFor(() => expect(document.title).toBe('Post grades'));
     await post(step);
     expect(screen.getByText('Step 7 of 14')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull();
