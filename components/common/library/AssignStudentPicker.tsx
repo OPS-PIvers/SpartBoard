@@ -380,8 +380,8 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
         </div>
       )}
 
-      <div className="flex" style={{ height: 380 }}>
-        <div className="w-56 shrink-0 border-r border-slate-100 overflow-y-auto custom-scrollbar py-2">
+      <div className="flex max-sm:flex-col" style={{ height: 380 }}>
+        <div className="w-56 shrink-0 border-r border-slate-100 overflow-y-auto custom-scrollbar py-2 max-sm:w-full max-sm:max-h-36 max-sm:border-r-0 max-sm:border-b">
           {rosters.map((roster, rowIndex) => (
             <div key={roster.id}>
               <button
@@ -481,7 +481,7 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
           )}
         </div>
 
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
           <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100 shrink-0">
             <SearchField
               value={search}
